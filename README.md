@@ -79,7 +79,9 @@ And if a child is expected but **doesn't arrive and nobody reported it**, Schulk
 - Collision-free parent conference booking
 - Own modules: create one in a short form, offer and release it for an epoch, copy it from the last epoch
 - Module rules that warn instead of block; the teacher or coach accepts or rejects such an enrolment
-- Coaching view: confirm each coachee's epoch plan, approve self modules, enrol on a student's behalf
+- Coaching view: confirm each coachee's epoch plan, approve self modules, enrol on a student's behalf, look back at the plans of every epoch
+- Read-only week plan of any student, for every teacher
+- Time windows and colour-coded kinds of offering per site and level
 - Participant lists per module (CSV, PDF) and module completion at the end of the epoch
 - Coach statistics per epoch and school year: who is below the target, with every coachee's report as PDF
 - Learning reports and support plans
@@ -163,7 +165,7 @@ flowchart LR
 | 📱 Smallest screen | **320 px**, 44 px tap targets, WCAG 2.2 AA | `axe-core` on every page |
 | 🧪 Tests | **≥ 90 %** coverage on core Go packages · every journey step has an E2E test | CI gate |
 | 🔁 Recovery | RPO ≤ 1 h · RTO < 30 min | Weekly automated restore test |
-| 🗂️ Specification | **227** requirements · **19** journeys · **680** tested steps · **15** personas · **28** ADRs | Traceability matrix |
+| 🗂️ Specification | **231** requirements · **19** journeys · **692** tested steps · **15** personas · **28** ADRs | Traceability matrix |
 
 ---
 
@@ -278,8 +280,8 @@ Every GitHub release comes with how-to videos of the user journeys, recorded fro
 | ⚖️ [`docs/DECISIONS.md`](docs/DECISIONS.md) | 28 fact-based architecture decisions |
 | 🎨 [`design/`](design/README.md) | Design system: tokens, components, adjustable theme, all screens of the first version with the journey steps that test them |
 | 🏗️ [`docs/architecture/`](docs/architecture/OVERVIEW.md) | Overview, transport, auth, data model, contracts, frontend, operations |
-| 📋 [`docs/requirements/`](docs/requirements/README.md) | 227 requirements in 14 areas, conventions, definition of done, non-goals |
-| 🎬 [`docs/user-journeys/`](docs/user-journeys/00-TRACEABILITY-MATRIX.md) | 19 journeys with 680 tested steps (every screen action, also at phone width), traceability matrix |
+| 📋 [`docs/requirements/`](docs/requirements/README.md) | 231 requirements in 14 areas, conventions, definition of done, non-goals |
+| 🎬 [`docs/user-journeys/`](docs/user-journeys/00-TRACEABILITY-MATRIX.md) | 19 journeys with 692 tested steps (every screen action, also at phone width), traceability matrix |
 | 👥 [`docs/user-profiles/PROFILES.md`](docs/user-profiles/PROFILES.md) | 15 personas and the role × capability matrix |
 | 📖 [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | Swiss school, finance, legal and technical terms |
 

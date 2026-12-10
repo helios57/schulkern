@@ -47,11 +47,12 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 
 In dieser Reihenfolge:
 
-1. **Änderungen während der Epoche:** Absage-Anfragen der Lehrperson an die Schulleitung, Abmelde-Anfragen nach Anmeldeschluss (nur solange der Plan nicht bestätigt ist), mehrere Schüler:innen oder eine ganze Klasse auf einmal einschreiben.
-2. **Listen und Kalender:** Teilnehmerlisten, Kontrollblätter, Wochenpläne, Coach-Übersicht und Katalog als PDF drucken, Tagesblatt mit Blockzeiten und wer nicht da ist, Familienkalender auf dem Handy abonnieren, tägliche Zusammenfassung statt vieler einzelner Nachrichten, Modulkatalog importieren.
-3. **Abschlüsse und Reflexion:** Abschlussblätter mit zweitem Versuch, Bewertung der Lernziele, Selbstreflexion, Wochenrückblick, Zeiterfassung und persönliche Ziele.
-4. **Berichte und Statistiken:** Epochenbericht, Jahresbericht, Statistiken für Coaches und Schulleitung, Gruppenübersicht zum Drucken.
-5. **Umfragen:** Umfragen erstellen, anonym beantworten, Ergebnisse nach Abschluss ansehen. Sie folgen, sobald die Serienbriefe gebaut sind.
+1. **Rückmeldungen der Schulleitung (zuerst):** Coaches sehen die Wochenpläne ihrer Coachees in allen Epochen, auch in vergangenen und kommenden; eine vergangene Epoche nur zum Ansehen. Jede Lehrperson kann den Wochenplan jeder Schüler:in ansehen, ohne etwas zu ändern und ohne Notizen oder persönliche Angaben. Danach eigene Zeitraster pro Standort und Stufe, zum Beispiel andere Anfangszeiten für die Mittelstufe an einem Standort; jede Schüler:in sieht im Wochenplaner das Raster ihres Standorts und ihrer Stufe. Zuletzt eigene Arten von Angeboten pro Raster, mit selbst gewählten Namen und Farben. Eine Schule ohne Standorte und Stufen merkt davon nichts.
+2. **Änderungen während der Epoche:** Absage-Anfragen der Lehrperson an die Schulleitung, Abmelde-Anfragen nach Anmeldeschluss (nur solange der Plan nicht bestätigt ist), mehrere Schüler:innen oder eine ganze Klasse auf einmal einschreiben.
+3. **Listen und Kalender:** Teilnehmerlisten, Kontrollblätter, Wochenpläne, Coach-Übersicht und Katalog als PDF drucken, Tagesblatt mit Blockzeiten und wer nicht da ist, Familienkalender auf dem Handy abonnieren, tägliche Zusammenfassung statt vieler einzelner Nachrichten, Modulkatalog importieren.
+4. **Abschlüsse und Reflexion:** Abschlussblätter mit zweitem Versuch, Bewertung der Lernziele, Selbstreflexion, Wochenrückblick, Zeiterfassung und persönliche Ziele.
+5. **Berichte und Statistiken:** Epochenbericht, Jahresbericht, Statistiken für Coaches und Schulleitung, Gruppenübersicht zum Drucken.
+6. **Umfragen:** Umfragen erstellen, anonym beantworten, Ergebnisse nach Abschluss ansehen. Sie folgen, sobald die Serienbriefe gebaut sind.
 
 Mit diesen Schritten und den Serienbriefen ist die erste Testversion mit den Epochen vollständig.
 

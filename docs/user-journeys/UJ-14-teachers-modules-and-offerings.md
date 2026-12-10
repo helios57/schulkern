@@ -1,7 +1,7 @@
 # User Journey `UJ-14`: Teachers Create Modules, Set Rules and Release Offerings
 
 - **Actors:** `UP-04` (Teacher/Coach Lukas), `UP-03` (OS Student Nora), `UP-09` (School Admin), teacher Simon Hunziker (synthetic colleague)
-- **Requirements:** `REQ-CUST-ACAD-007`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-018`, `REQ-CUST-ACAD-019`, `REQ-CUST-ACAD-028`, `REQ-CUST-ACAD-029`, `REQ-CUST-ACAD-030`, `REQ-CUST-COMM-005`, `REQ-CUST-GOV-021`, `REQ-TECH-DB-002`, `REQ-TECH-SEC-009`
+- **Requirements:** `REQ-CUST-ACAD-007`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-018`, `REQ-CUST-ACAD-019`, `REQ-CUST-ACAD-028`, `REQ-CUST-ACAD-029`, `REQ-CUST-ACAD-030`, `REQ-CUST-ACAD-038`, `REQ-CUST-ACAD-039`, `REQ-CUST-COMM-005`, `REQ-CUST-GOV-021`, `REQ-TECH-DB-002`, `REQ-TECH-SEC-009`
 - **Features:** core + `epochs` for every step (Phase 2). A prerequisite cycle is `UJ-02.E3`; the room warning (`COULD`) is `UJ-02.E7`.
 - **Preconditions:**
   1. *Spiel-Schule* with the demo roster, time windows and epochs of `UJ-02`; today is `2026-10-06` (`clock.Clock`): the Epoch 2 enrolment window is open until `2026-10-09 18:00`; Epoch 3 `[2027-01-04, 2027-02-20)` has its window `2026-11-30`–`2026-12-11`.
@@ -112,6 +112,15 @@
 ### `UJ-14.S25` — An Offering with Its Own Time
 1. **Action:** On `2026-12-01` (`clock.Clock`; the Epoch 3 window is open) `UP-04` offers *Holzwerkstatt III* (`WER-003`) for Epoch 3, switches the time of the offering from *Zeitfenster* to *Eigene Zeit*, picks Thursday and enters `13:45` to `15:15`, room *Werkraum*, `1.5` WS, and releases it (screens: `OfferingEdit`, `Modules`).
 2. **Expected:** The window picker is replaced by the two time fields; saved and released. The module list shows *Do 13:45–15:15* with the mark *eigene Zeit*; the mini week grid shows it in the windows W4 (`13:30–14:30`) and W5 (`14:45–15:45`), the two it overlaps, with its real times ([placement rule](../architecture/DATA-MODEL.md), §4). It is released like any other offering; nobody is notified.
+
+### `UJ-14.S26` — Offer on the Time Grid of a Site and Level
+1. **Action:** On `2026-12-01` (`clock.Clock`), with the grids of `UJ-17.S69` and *Holzwerkstatt III* released in Epoch 3 as in `UJ-14.S25` (own time, *Standardraster*), `UP-04` offers his module *Werken* (subject *Werken*, kind *Treffpunkt*) for Epoch 3: he picks the *Zeitraster* *Mittelstufe Pavillon*, Thursday's first window (`08:15–09:45`) and the room *Werkraum* (at *Pavillon*, `UJ-17.S62`) and releases it; he creates its Epoch 4 offering with *Aus letzter Epoche übernehmen*; then he opens *Start* for Epoch 3 (screens: `OfferingEdit`, `Modules`, `TeacherWeek`).
+2. **Expected:** *Zeitraster* lists *Standardraster* (preselected), *Mittelstufe Hauptgebäude* and *Mittelstufe Pavillon*; after the choice the mini week grid shows the three windows of *Mittelstufe Pavillon* per day. *Meine Module* shows *Werken* with *Do 08:15–09:45 · Mittelstufe Pavillon*. The Epoch 4 draft keeps the grid and the window. *Start* draws the *Standardraster*, since each grid has one of his Epoch 3 offerings and a tie goes to the default grid, and offers *Zeitraster*; switched to *Mittelstufe Pavillon*, *Werken* stands in Thursday's first window and *Holzwerkstatt III* in Thursday's third window (`13:30–15:00`) with its real times *13:45–15:15* printed. A school with only the default grid shows no *Zeitraster* (`UJ-14.S15`).
+
+### `UJ-14.S27` — Choose the *Art* of an Offering
+1. **Action:** With the *Arten* of `UJ-17.S70`, while offering *Holzwerkstatt III* (kind *Treffpunkt*) for Epoch 3 as in `UJ-14.S25` on the *Standardraster*, `UP-04` picks the *Art* *Werkstatt* and releases it; then he starts a new Epoch 3 offering of *Werken* and switches its *Zeitraster* to *Mittelstufe Pavillon* (screens: `OfferingEdit`, `Modules`).
+2. **Expected:** The field *Art* lists the two *Arten* of the kind *Treffpunkt* on the *Standardraster*: *Input* (preselected, the first) and *Werkstatt*. After the release *Meine Module* shows *Holzwerkstatt III* with *Werkstatt* in green. On *Mittelstufe Pavillon* the form has no field *Art*, because that grid has only one *Art* of the kind *Treffpunkt* (its built-in label *Treffpunkt*). Nobody is notified.
+
 ## Edge Cases
 
 | Case ID | Trigger | Expected |

@@ -20,6 +20,7 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Modul* | `module` | Course in the catalog, created by a teacher (generated code, title, subject, kind, weekly hours, description, optional rules). Not a software **feature** ([ADR-24](DECISIONS.md)); the `epochs` feature contains the modules. |
 | *Modulregel* | `module_rule` | Optional rule of a module: grade range (*"ab OS 8"*), prerequisite (modules attended before) or agreement (*"nur nach Absprache"*). It never blocks an enrolment; it warns, and the teacher or coach decides ([ADR-27](DECISIONS.md)). |
 | *Angebot* | `module_offering` | A module offered in one epoch: group (G1, G2), weekday and time window(s) or no fixed time, room, teacher(s), workload, optional minimum and maximum places. `DRAFT → RELEASED → CANCELLED`. |
+| *Art* | `offering_type` | The school's own label and optional colour for one kind of offering (e.g. a kind of meeting, the block times), kept per time grid; it changes only how an offering is shown, never a rule (`REQ-CUST-ACAD-039`). |
 | *freigeben* | `release` | The teacher's step that turns a draft offering into a `RELEASED` one: visible to students and guardians at once and open for enrolment during the enrolment window. |
 | *wartet auf Entscheid* | `PENDING` | State of an enrolment that carries a warning (module rule, clash, window closed, trial) until the offering's teacher or the student's coach accepts or rejects it ([DATA-MODEL §4](architecture/DATA-MODEL.md)). |
 | *Modulabschlussblatt* | `module_completion` | The completion sheet per participant at the end of the epoch: `COMPLETED` or `NOT_COMPLETED`, optional assessment date, percent required and achieved, a second attempt, a rating per learning goal and a comment. Feeds the epoch and year reports and is shown next to a prerequisite rule. |
@@ -55,6 +56,7 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Wiedereinschreibung* | re-enrollment | Families confirm continuation for the next school year. |
 | *Wochenstunden* (WS) | `workload_ws` | Expected work per week for a module (meetings and assignments), e.g. 1, 1.5, 2 or 3. A plan's total is compared with the student's target band (default bands 16–18, 22–24, 28). |
 | *Zeitfenster* | `time_window` | A lesson window in the week grid (weekday, position, start, end), set by the school. An offering takes one window or two consecutive ones. |
+| *Zeitraster* | `time_grid` | A school's set of time windows for one site and level (a range of grades), or the default grid (*Standardraster*) for everyone else; a student's planner and *Meine Woche* draw the grid of her class's site and her grade (`REQ-CUST-ACAD-038`). |
 | Draw | — | The seeded, repeatable lottery that runs by itself at the close of the enrolment window and fills an oversubscribed offering with a maximum; everyone else is waitlisted. |
 
 ## Finance

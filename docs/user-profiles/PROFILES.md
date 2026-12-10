@@ -46,7 +46,8 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Request schedule change | ◐ custody | – | – | – | – | – | – | – | – | – | ✓ decide | – | – | – |
 | Epoch plan: build and submit | ◐ children without login; R others | R | ◐ own | ◐ on behalf (own coachees; accepts her own entry) | – | ✓ on behalf | – | – | – | – | ✓ on behalf | – | – | – |
 | Change an epoch plan the coach confirmed (enrol, remove, undo, alternative, trial, self module) | – (`plan_confirmed`; ask the coach) | – | – (`plan_confirmed`; ask the coach) | ◐ on behalf (own coachees); send it back | – | ✓ on behalf | – | – | – | – | ✓ on behalf; send it back | – | – | – |
-| Confirm an epoch plan, send it back, set the target band | – | – | – | ◐ own coachees | – | – | – | – | – | – | ✓ | – | – | – |
+| Confirm an epoch plan, send it back, set the target band (only while its epoch is not over: `epoch_over`) | – | – | – | ◐ own coachees | – | – | – | – | – | – | ✓ | – | – | – |
+| Coach list in any epoch: the plans of the own coachees in every epoch of every school year, also from before the coach change; read-only once the epoch is over (`REQ-CUST-ACAD-040`) | – | – | – | ◐ own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | Decide a pending enrolment (accept / reject) | – | – | – | ◐ own offerings or own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | Self modules: propose / decide | ◐ propose (children without login) | – | ◐ propose own | ◐ decide (own coachees) | – | – | – | – | – | – | ✓ | – | – | – |
 | Epochs: catalog and offerings | R released | R released | R released | ◐ own (create, edit also when released and enrolled, release, copy; cancel without enrolments; mark *zählt nicht*; delete if never offered, else archive); R others | – | R | – | – | – | – | ✓ all | – | – | – |
@@ -61,6 +62,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Self-reflection: fill in / view | ◐ fill in (children without login); R others | – | ◐ own | R own offerings and own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | Weekly and epoch reflection, self-module time log: write / view | ◐ write (children without login); R others | – | ◐ own | R own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | *My week* and the week plan PDF | ◐ | ◐ | ◐ own | ◐ own coachees | – | – | – | – | – | – | ✓ | – | – | – |
+| Week plan of any student, read-only, in any epoch (*Wochenplan ansehen*: name, class, coach, plan state; on the student's grid the fixed blocks, each choice with title, *Art*, colour, time, room, teachers and state, the approved self modules with title and time; nothing else, no personal offering outside the teacher's circle; `REQ-CUST-ACAD-041`) | – | – | – | R any student | – | – | – | – | – | – | ✓ | – | – | – |
 | Epoch and year reports (view, PDF) | R own children (`custody` or `academic_view`) | – | R own | ◐ own coachees (statistics, remark, group PDFs) | – | – | – | – | – | – | ✓ | – | – | – |
 | School statistics (whole school, per subject, grade filter); a teacher's students of the year | – | – | – | ◐ own students of the year | – | – | – | – | – | – | ✓ | – | – | – |
 | Surveys (`epochs`): answer an offering or coach survey (one answer per student) | ◐ children without login | – | ◐ own | – | – | – | – | – | – | – | – | – | – | – |
@@ -90,7 +92,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Documents & learning reports | ◐ | ◐ | ◐ own (OS) | ◐ author | – | ◐ confirmations | – | – | – | ◐ finance docs | ✓ | – | ◐ contract | – |
 | Roster import/sync, exports, pupil lists | – | – | – | – | – | ✓ | – | – | – | ◐ billing export | ✓ | – | – | – |
 | People list, manual entry, local corrections, addresses and phone numbers, statistics data (AHV number only here and in the statistics export), class list export, coach assignment, invitation waves | – | – | – | – | – | ✓ | – | – | – | – | ✓ | – | – | – |
-| School settings, rooms, subjects, time windows, epochs of the year | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
+| School settings, rooms, subjects, time windows and time grids, kinds (*Art*) and their colours, epochs of the year | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Override a soft rule (table below) | – | – | – | ◐ own coachees, offerings, events | – | ◐ | – | – | ◐ | ◐ | ✓ | – | – | – |
 | School theme | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Own account and notifications (sessions, second factor, further sign-in addresses and linked Google or Microsoft accounts, notification list and choices, own calendar links) | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | – | – |
@@ -147,20 +149,20 @@ Every change, decision, cancellation or override that affects other people write
 | Calendar link renewed by the office | The person (for a student: the family) |
 | Override request approved or declined | The requester; an approved command then follows its own row |
 | Offerings created, copied or imported for a teacher by someone else; a teacher added to or removed from an offering; the lead and the second teacher swap their places | That teacher (one notice per run; a swap tells both, one notice each) |
-| Master data corrected by the office, roster sync, school name and short name, privacy notice address, school year and holidays, a sign-in method switched on, the login grade, sites and the site of a class or room, rooms, subjects, workload bands, unused time windows, theme | Live only, with an audit row (the office sees the sync report; students the login grade reaches get their invitation with a wave, `UJ-17.S14`) |
+| Master data corrected by the office, roster sync, school name and short name, privacy notice address, school year and holidays, a sign-in method switched on, the login grade, sites and the site of a class or room, rooms, subjects, workload bands, unused time windows, time grids and their site and grades (a student's views redraw on her new grid; no time of an offering changes), theme | Live only, with an audit row (the office sees the sync report; students the login grade reaches get their invitation with a wave, `UJ-17.S14`) |
 | A student assigned to or removed from a chore | Family; the class teacher when the school admin did it (a check is live only) |
 | A transport pass entered or changed by the office | Family (a pass the family entered itself: live only) |
 | A school doctor or dentist round planned or its date changed | Families of the classes (kind and date only; no child, no class, no state) |
 | A check entry marked *erfolgt* by the office, *entschuldigt* by a guardian, or removed when the student leaves the class or the school; added by a class change: the joining family gets the round's notice (kind and date only) | Marked, removed or added: live (the office's and the guardian's views follow); removed: nobody is told; no email, no push except the joining family's round notice; only the state and the date are stored |
 | A serial letter sent | Each recipient (notice and neutral email); the sender gets none |
-| *Nicht da* mark set or removed; a goal (*Mein Ziel*) saved; a subject colour changed | Live only (staff and family views follow; nobody is told; families do not see the marks) |
+| *Nicht da* mark set or removed; a goal (*Mein Ziel*) saved; a subject colour changed; a kind (*Art*) of a grid added, renamed, recoloured or removed | Live only (staff and family views follow; nobody is told; families do not see the marks) |
 | **`epochs`** | |
 | The enrolment window opens; the admin's reminder | Students with a login and their guardians with custody or academic view, never an information-only one (reminder: only those whose plan is missing or a draft, each student through her own account and those guardians; for a submitted plan its coach, once) |
 | Dates, enrolment window or closing week of an epoch with released offerings changed | Students with a login, guardians and teachers |
 | A time window that offerings or self modules use changed; time, room or teachers of a released offering changed | Families of the enrolled students and of the students whose self module holds the window (any state), their coaches, the offering's teachers (old and new), each person once; a teacher who is added or removed, or who changes her place, gets the teacher notice instead, and the change as well when she is the coach or a guardian of an enrolled student (the new time and room for the child) |
 | Offering cancelled (with enrolments only by the school admin; its enrolments end and the window is free again) | Families of the enrolled students, their coaches, the offering's teachers, each person once (a teacher who coaches or is a guardian of an enrolled student gets the family's notice only) |
 | Personal offering released | That student's family and coach |
-| Offering released; topic, week programme, pass mark, places, module texts or rules changed; draft changed; a module marked *zählt nicht*, deleted, archived or restored | Live only |
+| Offering released; topic, *Art*, week programme, pass mark, places, module texts or rules changed; draft changed; a module marked *zählt nicht*, deleted, archived or restored | Live only |
 | Plan submitted; enrolment waiting for a decision (also a trial); self-module proposal or resubmission; removal request after the window (a plan that is not confirmed) | The deciders (coach, the offering's teachers): to-do list live and a notice |
 | Pending enrolment accepted, put on the waitlist or rejected | Family (the comment included); the coach when someone else decided; the offering's teachers live |
 | Enrolment added, removed or moved by staff, or a plan submitted by staff (on behalf, several at once, over the maximum, waitlist, other group, approved removal) | Family, coach, the teachers of the offerings concerned (several at once: the teachers one notice per run; a plan submitted on behalf: family and coach, who submitted it) |
