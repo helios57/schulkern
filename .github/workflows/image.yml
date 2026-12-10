@@ -4,7 +4,7 @@
 # short commit. The hosting side picks the newest version and rolls it out (ADR-25). It never
 # commits.
 #
-# The registry is given only by secrets, never in this repository:
+# The registry is given only by secrets of the environment `registry`, never in this repository:
 #   REGISTRY        registry host and repository path (host/owner/schulkern)
 #   REGISTRY_USER   REGISTRY_TOKEN
 # Without them (a fork, the state before the hosting side set them) the image is built and judged

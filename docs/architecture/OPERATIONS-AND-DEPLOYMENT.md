@@ -41,7 +41,7 @@ The daily export makes tampering detectable twice: by the chain and by compariso
 
 ## 2. Environment (No Config Files)
 
-`schulkern` refuses to boot if a required variable is missing or insecure (e.g. an `http://` base URL outside `development`). There is one release binary; `SCHULKERN_ENV` decides what is switched on. On the cluster every value comes from the cluster's secret store, synced into the namespace as one Kubernetes Secret; the registry push token is the only secret in GitHub.
+`schulkern` refuses to boot if a required variable is missing or insecure (e.g. an `http://` base URL outside `development`). There is one release binary; `SCHULKERN_ENV` decides what is switched on. On the cluster every value comes from the cluster's secret store, synced into the namespace as one Kubernetes Secret; the only GitHub secrets are the registry credentials (environment `registry`, which only `main` may use; `main` takes changes only through a reviewed pull request, the owner excepted) and the privacy denylist (a repository secret, also seen by pull requests from branches of this repository).
 
 | Variable | Required | Description |
 | :--- | :--- | :--- |
