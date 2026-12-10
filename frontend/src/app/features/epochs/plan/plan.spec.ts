@@ -2,7 +2,13 @@ import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { GrpcError, GrpcStatus } from 'nggorpc';
-import { EnrolmentStatus, GetWeekGridResponse, Plan, PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
+import {
+  Enrolment,
+  EnrolmentStatus,
+  GetWeekGridResponse,
+  Plan,
+  PlanState,
+} from '../../../../gen/schulkern/epochs/v1/plans';
 import type { I18n } from '../../../core/i18n/i18n';
 import {
   PlanModel,
@@ -273,14 +279,23 @@ describe('Rückgängig of a removal', () => {
     expect(restoreFor('student-1', held)).toEqual({ trial: false, note: '', alternative: '' });
   });
 
-  it('offers no Rückgängig to staff for a removed trial, but for everything else', () => {
+  it('offers no Rückgängig to staff for a removed trial or pending enrolment, but for everything else', () => {
     expect(undoable('student-1', held)).toBe(false);
     expect(undoable('student-1', { ...held, trial: false })).toBe(true);
+    expect(undoable('student-1', { ...held, trial: false, pending: true })).toBe(false);
+    expect(undoable('', { ...held, pending: true })).toBe(true);
     expect(undoable('', held)).toBe(true);
   });
 
   it('remembers nothing of an enrolment that is not there', () => {
-    expect(restoreOf(undefined)).toEqual({ trial: false, note: '', alternative: '' });
+    expect(restoreOf(undefined)).toEqual({ trial: false, note: '', alternative: '', pending: false });
+  });
+
+  it('remembers that a removed enrolment waited for a decision', () => {
+    expect(restoreOf(Enrolment.fromPartial({ status: EnrolmentStatus.ENROLMENT_STATUS_PENDING })).pending).toBe(true);
+    expect(restoreOf(Enrolment.fromPartial({ status: EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED })).pending).toBe(
+      false,
+    );
   });
 
   it('knows the refusal of an alternative that is valid no more', () => {

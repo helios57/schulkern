@@ -260,6 +260,7 @@
   "self.tag": "Selbstmodul",
   "self.review.over": "Epoche {n} · Selbstmodul-Vorschlag",
   "self.review.back": "Meine Coachees",
+  "self.review.backPlan": "Zum Plan von {first}",
   "self.review.card": "Vorschlag von {name}",
   "self.review.card.sub": "{class} · eingereicht am {date}, {time}",
   "self.review.effect": "Auswirkung auf die Wochenstunden von {first}",
@@ -283,5 +284,6 @@
   "self.review.status.revision": "Überarbeitung verlangt. {first} kann den Vorschlag anpassen und neu einreichen; der Plan bleibt bei {total} WS.",
   "self.review.readonly": "Du siehst den Vorschlag. Entscheiden kann der Coach {coach}.",
   "self.review.view": "Selbstmodul ansehen",
+  "self.decide": "Vorschlag entscheiden",
   "self.review.decided.comment": "«{comment}»"
 }

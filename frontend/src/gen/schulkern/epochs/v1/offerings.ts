@@ -141,7 +141,11 @@ export interface Offering {
   /** The caller may change and release it: one of its teachers, or the school admin. */
   editable: boolean;
   rowVersion: bigint;
-  /** Released over TEACHER_BUSY with a reason (the Override chip; slice 2A.6, UJ-14.E2). */
+  /**
+   * The Ausnahme chip: released over TEACHER_BUSY or ROOM_BUSY with a reason (slice 2A.6, UJ-14.E2), or a
+   * maximum lowered below the confirmed students with a reason while they are more than it (CAPACITY, slice
+   * 2D.2, UJ-14.E13).
+   */
   overridden: boolean;
   /** The module's subject (empty for *ohne Fach*) and kind, for the catalog's rows (slice 2A.7). */
   subjectName: string;

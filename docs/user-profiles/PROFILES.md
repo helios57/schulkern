@@ -146,7 +146,7 @@ Every change, decision, cancellation or override that affects other people write
 | A sign-in address or a Google or Microsoft account added to or removed from the own account | The person only, by email in any case (not mutable) to every sign-in address the account had before the change, a removed one included, with what to do if it was not her (`UJ-11.S19`–`S21`); nobody else, also not when the address or provider account belongs to another account (`UJ-11.E19`, `E22`) |
 | Calendar link renewed by the office | The person (for a student: the family) |
 | Override request approved or declined | The requester; an approved command then follows its own row |
-| Offerings created, copied or imported for a teacher by someone else; a teacher added to or removed from an offering | That teacher (one notice per run) |
+| Offerings created, copied or imported for a teacher by someone else; a teacher added to or removed from an offering; the lead and the second teacher swap their places | That teacher (one notice per run; a swap tells both, one notice each) |
 | Master data corrected by the office, roster sync, school name and short name, privacy notice address, school year and holidays, a sign-in method switched on, the login grade, sites and the site of a class or room, rooms, subjects, workload bands, unused time windows, theme | Live only, with an audit row (the office sees the sync report; students the login grade reaches get their invitation with a wave, `UJ-17.S14`) |
 | A student assigned to or removed from a chore | Family; the class teacher when the school admin did it (a check is live only) |
 | A transport pass entered or changed by the office | Family (a pass the family entered itself: live only) |
@@ -157,7 +157,7 @@ Every change, decision, cancellation or override that affects other people write
 | **`epochs`** | |
 | The enrolment window opens; the admin's reminder | Students with a login and their guardians with custody or academic view, never an information-only one (reminder: only those whose plan is missing or a draft, each student through her own account and those guardians; for a submitted plan its coach, once) |
 | Dates, enrolment window or closing week of an epoch with released offerings changed | Students with a login, guardians and teachers |
-| A time window that offerings or self modules use changed; time, room or teachers of a released offering changed | Families of the enrolled students and of the students whose self module holds the window (any state), their coaches, the offering's teachers (old and new) |
+| A time window that offerings or self modules use changed; time, room or teachers of a released offering changed | Families of the enrolled students and of the students whose self module holds the window (any state), their coaches, the offering's teachers (old and new), each person once; a teacher who is added or removed, or who changes her place, gets the teacher notice instead, and the change as well when she is the coach or a guardian of an enrolled student (the new time and room for the child) |
 | Offering cancelled | Families of the enrolled students, their coaches, the offering's teachers |
 | Personal offering released | That student's family and coach |
 | Offering released; topic, week programme, pass mark, places, module texts or rules changed; draft changed; a module marked *zählt nicht*, deleted, archived or restored | Live only |

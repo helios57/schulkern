@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Room, TimeWindow, TimeWindowKind } from '../../../../gen/schulkern/core/v1/settings';
 import { Epoch, EpochState, OfferingEffect } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Module, ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
@@ -195,6 +196,8 @@ export class OfferingEditPage {
   protected readonly showReleased = signal(false);
   protected readonly status = signal<I18nKey | null>(null);
   protected readonly failedSave = signal(false);
+  /** What the failed save says: the general text, or why the hand-over was refused (a locked account, slice 2D.8). */
+  protected readonly failedText = signal<I18nKey>('modules.form.saveFailed');
   /** One key per save: a repeated click or a retry after a lost answer saves once. */
   private key = crypto.randomUUID();
 
@@ -412,7 +415,12 @@ export class OfferingEditPage {
       const open = this.released() && !this.showReleased();
       untracked(() => {
         if (current && open) void this.preview(current.id, this.fields(), this.handOver());
-        else this.effect.set(undefined);
+        else {
+          // No preview: an answer still on its way is stale and must not be applied.
+          this.previewed++;
+          this.effect.set(undefined);
+          this.capacity.set(false);
+        }
       });
     });
   }
@@ -825,6 +833,13 @@ export class OfferingEditPage {
       await action();
     } catch (error) {
       console.warn('saving the offering failed', error);
+      this.failedText.set(
+        error instanceof GrpcError &&
+          error.code === GrpcStatus.FAILED_PRECONDITION &&
+          error.message === 'teacher_locked'
+          ? 'modules.offer.handOver.locked'
+          : 'modules.form.saveFailed',
+      );
       this.failedSave.set(true);
     } finally {
       this.saving.set(false);

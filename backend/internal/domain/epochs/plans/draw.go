@@ -259,10 +259,10 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 
 	// The run keeps how many it moved and where to: the status line of the offering is this snapshot, whatever
 	// happens to the moved enrolments later.
-	for run, titles := range movedTo {
-		slices.Sort(titles)
+	for run, alts := range movedTo {
+		slices.Sort(alts)
 		if _, err := tx.Exec(ctx, `UPDATE draw_runs SET moved = $2, moved_to = $3 WHERE draw_run_id = $1::uuid`,
-			run, len(titles), slices.Compact(slices.Clone(titles))); err != nil {
+			run, len(alts), slices.Compact(slices.Clone(alts))); err != nil {
 			return err
 		}
 	}

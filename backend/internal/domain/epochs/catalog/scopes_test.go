@@ -76,3 +76,23 @@ func TestOfferingScopes(t *testing.T) {
 		t.Error("closed pool, circle")
 	}
 }
+
+// Find reads an epoch by its ID without a lock; an unknown ID is ErrNotFound (slice 2D.8).
+func TestFind_byID(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	var id string
+	var number int
+	if err := s.pool.QueryRow(ctx, `SELECT epoch_id::text, number FROM epochs ORDER BY lower(active_period) LIMIT 1`).Scan(&id, &number); err != nil {
+		t.Fatal(err)
+	}
+	if e, err := catalog.Find(ctx, s.pool, id); err != nil || e.ID != id || e.Number != number {
+		t.Fatalf("an epoch by its ID: %+v %v", e, err)
+	}
+	if _, err := catalog.Find(ctx, s.pool, "00000000-0000-0000-0000-000000000000"); err != catalog.ErrNotFound {
+		t.Fatalf("an unknown epoch: %v", err)
+	}
+	if _, err := catalog.Find(ctx, s.pool, "not-a-uuid"); err == nil || err == catalog.ErrNotFound {
+		t.Fatalf("a broken ID: %v", err)
+	}
+}

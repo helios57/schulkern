@@ -84,9 +84,9 @@ test.describe('UJ-17 the office changes what is released', () => {
     expect(await notices(stefan, 'wurde geändert')).toEqual([text]);
     // Lukas coaches two of the three students and is told once.
     expect(await notices(lukas, 'wurde geändert')).toEqual([text]);
-    // Both teachers are told of their own part, not of the change; the person who made it gets none.
+    // Both teachers are told of their own part (neither coaches one of the three); the person who made it gets none.
     expect(await notices(ruth, 'unterrichtest')).toEqual(['Du unterrichtest «Töpfern» nicht mehr.']);
-    expect(await notices(petra, 'unterrichtest')).toEqual(['Du unterrichtest jetzt auch «Töpfern».']);
+    expect(await notices(petra, 'unterrichtest')).toEqual(['Du unterrichtest jetzt «Töpfern».']);
     await page.goto('/notifications');
     await expect(page.getByTestId('notifications.entry.what').filter({ hasText: 'wurde geändert' })).toHaveCount(0);
     await server.quiesce();

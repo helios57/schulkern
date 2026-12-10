@@ -4022,7 +4022,8 @@ export const CatalogServiceDefinition = {
     },
     /**
      * Changes time, room and places, in every state. The same INVALID_ARGUMENT as CreateOffering;
-     * FAILED_PRECONDITION "epoch_fixed" for another epoch once released, "cancelled" for a cancelled one;
+     * FAILED_PRECONDITION "epoch_fixed" for another epoch once released, "cancelled" for a cancelled one,
+     * "teacher_locked" when the school admin hands it to a teacher whose account is locked (slice 2D.8);
      * PERMISSION_DENIED for a teacher who does not teach it; NOT_FOUND as for GetOffering.
      */
     updateOffering: {

@@ -77,6 +77,10 @@ a{color:inherit}
         <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
         <span style="flex: 1; min-width: 0">Dein Coach Lukas Meier prüft den Vorschlag. Du siehst hier sofort, wenn er entschieden hat.</span>
       </div>
+      <!-- the school admin on the student's plan decides like the coach (slice 2D.8) -->
+      <sc-if value="{{decides}}" hint-placeholder-val="{{ false }}">
+        <div class="sk-actions"><a href="SelfModuleReview.dc.html" class="sk-btn sk-btn--primary">Vorschlag entscheiden</a></div>
+      </sc-if>
     </sc-if>
     <sc-if value="{{isApproved}}" hint-placeholder-val="{{ false }}">
       <div class="sk-row" style="background: var(--sk-ok-soft); border-color: transparent; color: var(--sk-ok)">
@@ -180,7 +184,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"example":{"editor":"enum","default":"Überarbeitung verlangt","options":["Neuer Vorschlag","Vorgeschlagen","Überarbeitung verlangt","Angenommen","Plan bestätigt"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1260}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"example":{"editor":"enum","default":"Überarbeitung verlangt","options":["Neuer Vorschlag","Vorgeschlagen","Vorgeschlagen · Schulleitung","Überarbeitung verlangt","Angenommen","Plan bestätigt"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1260}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -199,6 +203,8 @@ class Component extends DCLogic {
     const cases = {
       'Neuer Vorschlag': { stage: 'draft', v: { title: '', goals: '', commit: '', ws: '1', win: 'none' } },
       'Vorgeschlagen': { stage: 'proposed', v: filled },
+      // the school admin opens the proposal from the student's plan and may decide it (slice 2D.8)
+      'Vorgeschlagen · Schulleitung': { stage: 'proposed', decides: true, v: filled },
       'Überarbeitung verlangt': { stage: 'revision', v: filled },
       'Angenommen': { stage: 'approved', v: Object.assign({}, filled, { commit: commit2 }) },
       // the coach confirmed the plan meanwhile: the revision cannot be sent any more (slice 2D.6)
@@ -230,7 +236,7 @@ class Component extends DCLogic {
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1260px',
       h1: stage === 'draft' ? 'Selbstmodul vorschlagen' : (title || 'Selbstmodul'),
       isDraft: stage === 'draft', isProposed: stage === 'proposed', isRevision: stage === 'revision', isApproved: approved,
-      editing: editing, reading: !editing, isConfirmed: confirmed,
+      editing: editing, reading: !editing, isConfirmed: confirmed, decides: !!cs.decides,
       wsChip: fmt(ws) + ' WS', wsLabel: fmt(ws) + ' WS', winLabel: wins[win],
       steps: ['Vorschlagen', 'Coach prüft', 'Angenommen'].map((label, i) => ({ label: label, done: i < cur, cur: i === cur, todo: i > cur })),
       title: title, goals: get('goals'), commit: get('commit'),

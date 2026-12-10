@@ -422,7 +422,7 @@
   "trail.allPeople": "All people",
   "trail.action": "Action",
   "trail.allActions": "All actions",
-  "trail.group.override": "Override",
+  "trail.group.override": "Exception",
   "trail.group.corrections": "Corrections and changes",
   "trail.group.created": "Added by hand",
   "trail.group.guardians": "Guardians",

@@ -18,7 +18,7 @@
   "state.running": "Running",
   "state.done": "Done",
   "chip.closingWeek": "Closing week",
-  "chip.override": "Override",
+  "chip.override": "Exception",
   "form.new": "Add epoch {n}",
   "form.edit": "Edit epoch {n}",
   "form.hint": "An epoch's status follows from these dates.",
@@ -311,6 +311,6 @@
   "form.message.placeholder": "e.g. Enrolment starts earlier.",
   "form.message.help": "Appears in the notice with the old and the new period.",
   "tm.places.over": "{n} / {max}",
-  "tm.override": "Override",
+  "tm.override": "Exception",
   "coach.cell.doubled": "Time window double-booked: {titles}"
 }

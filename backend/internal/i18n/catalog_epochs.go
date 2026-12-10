@@ -4,9 +4,14 @@ package i18n
 // a teacher added to or removed from an offering, and an offering cancelled. Each takes {module}, the
 // module's title; the list names who made the change.
 const (
-	NoticeTopicOfferings    Key = "notice.topic.offerings"
-	NoticeTeacherAdded      Key = "notice.teacher_added"
-	NoticeTeacherRemoved    Key = "notice.teacher_removed"
+	NoticeTopicOfferings Key = "notice.topic.offerings"
+	NoticeTeacherAdded   Key = "notice.teacher_added"
+	NoticeTeacherRemoved Key = "notice.teacher_removed"
+	// The only teacher of an offering she was added to, and the two teachers who swap their places in a
+	// hand-over (slice 2D.8).
+	NoticeTeacherAddedSole  Key = "notice.teacher_added_sole"
+	NoticeTeacherLead       Key = "notice.teacher_lead"
+	NoticeTeacherSecond     Key = "notice.teacher_second"
 	NoticeOfferingCancelled Key = "notice.offering_cancelled"
 	// A personal offering is released (slice 2B.4): {module}.
 	NoticePersonalOffering Key = "notice.personal_offering"
@@ -120,6 +125,9 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeTopicOfferings:         "Module",
 		NoticeTeacherAdded:           "Du unterrichtest jetzt auch «{module}».",
 		NoticeTeacherRemoved:         "Du unterrichtest «{module}» nicht mehr.",
+		NoticeTeacherAddedSole:       "Du unterrichtest jetzt «{module}».",
+		NoticeTeacherLead:            "Du bist jetzt die Lehrperson von «{module}», nicht mehr die zweite.",
+		NoticeTeacherSecond:          "Du bist jetzt die zweite Lehrperson von «{module}».",
 		NoticeOfferingCancelled:      "Das Angebot «{module}» ist abgesagt.",
 		NoticePersonalOffering:       "Ein persönliches Angebot ist freigegeben: «{module}».",
 		NoticeOfferingCreated:        "1 Angebot für dich erstellt.",
@@ -190,6 +198,9 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeTopicOfferings:         "Modules",
 		NoticeTeacherAdded:           "Tu enseignes maintenant aussi « {module} ».",
 		NoticeTeacherRemoved:         "Tu n'enseignes plus « {module} ».",
+		NoticeTeacherAddedSole:       "Tu enseignes maintenant « {module} ».",
+		NoticeTeacherLead:            "Tu es maintenant l'enseignant·e responsable de « {module} », plus le ou la deuxième.",
+		NoticeTeacherSecond:          "Tu es maintenant le ou la deuxième enseignant·e de « {module} ».",
 		NoticeOfferingCancelled:      "L'offre « {module} » est annulée.",
 		NoticePersonalOffering:       "Une offre personnelle est publiée : « {module} ».",
 		NoticeOfferingCreated:        "1 offre créée pour toi.",
@@ -260,6 +271,9 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeTopicOfferings:         "Moduli",
 		NoticeTeacherAdded:           "Ora insegni anche «{module}».",
 		NoticeTeacherRemoved:         "Non insegni più «{module}».",
+		NoticeTeacherAddedSole:       "Ora insegni «{module}».",
+		NoticeTeacherLead:            "Ora sei il o la docente responsabile di «{module}», non più il o la secondo/a.",
+		NoticeTeacherSecond:          "Ora sei il o la secondo/a docente di «{module}».",
 		NoticeOfferingCancelled:      "L'offerta «{module}» è annullata.",
 		NoticePersonalOffering:       "Un'offerta personale è pubblicata: «{module}».",
 		NoticeOfferingCreated:        "1 offerta creata per te.",
@@ -330,6 +344,9 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeTopicOfferings:         "Modules",
 		NoticeTeacherAdded:           "You now also teach “{module}”.",
 		NoticeTeacherRemoved:         "You no longer teach “{module}”.",
+		NoticeTeacherAddedSole:       "You now teach “{module}”.",
+		NoticeTeacherLead:            "You are now the teacher of “{module}”, no longer the second teacher.",
+		NoticeTeacherSecond:          "You are now the second teacher of “{module}”.",
 		NoticeOfferingCancelled:      "The offering “{module}” is cancelled.",
 		NoticePersonalOffering:       "A personal offering is released: “{module}”.",
 		NoticeOfferingCreated:        "1 offering created for you.",

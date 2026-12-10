@@ -613,7 +613,7 @@
         <div class="sk-xs sk-muted" role="status" data-e2e="offeringEdit.informed">{{ informed() }}</div>
       }
       @if (failedSave()) {
-        <div class="sk-error" role="alert" data-e2e="offeringEdit.failed">{{ i18n.t('modules.form.saveFailed') }}</div>
+        <div class="sk-error" role="alert" data-e2e="offeringEdit.failed">{{ i18n.t(failedText()) }}</div>
       }
     </div>
 

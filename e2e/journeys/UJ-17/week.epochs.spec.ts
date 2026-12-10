@@ -10,6 +10,7 @@ import { signInByLink, useSession } from '../../fixtures/login';
 import { JOURNEY_DAY, enrolAll, noraAccepts } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
 import { enrolAllFor, enrolFor, showEpoch2, studentIds, weekCell } from '../../fixtures/week';
+import { proposeSelf } from '../../fixtures/self';
 import { epochOf, moduleId, offer } from '../../fixtures/warnings';
 
 // UJ-17: *Meine Woche* follows what the office changes (slice 2C.4, feature epochs, boards MyWeek,
@@ -132,6 +133,7 @@ test.describe('UJ-17 my week follows the office', () => {
     await server.quiesce();
     await useSession(page, 'karin');
     const admin = await rawRpc(page.request, server.url);
+    let elinId: string;
     try {
       // Five offerings on Monday's fourth and fifth window; the 55 students of the school are enrolled in them
       // on their behalf: Elin is in the first of the fourth window.
@@ -160,6 +162,7 @@ test.describe('UJ-17 my week follows the office', () => {
       let next = 0;
       for (const [title, n] of sizes) for (let i = 0; i < n; i++) pairs.push([ids.get(names[next++]!)!, made[title]!]);
       await enrolAllFor(admin, pairs);
+      elinId = ids.get(ELIN.name)!;
     } finally {
       admin.close();
     }
@@ -205,6 +208,8 @@ test.describe('UJ-17 my week follows the office', () => {
     ]);
     await expect(page.getByTestId('tw.save')).toHaveCount(0);
     await shot('UJ-17.S27', 'TimeWindows');
+    // Meanwhile Elin's self module for Monday's fifth window is proposed: its change reaches her family too.
+    await proposeSelf(page, server, { title: 'Kurzfilm', window: '1-5' }, elinId);
 
     // Without a reason nothing is saved; with it the grid is.
     await page.getByTestId('tw.override').click();
@@ -224,11 +229,13 @@ test.describe('UJ-17 my week follows the office', () => {
     await page.goto('/audit');
     await expect(page.getByTestId('audit.row').first().getByTestId('audit.reason')).toHaveText(reason);
 
-    // Elin, her guardian and Lukas (coach of some and teacher of Atelier A) each got one notice, and the neutral email.
+    // Elin, her guardian and Lukas (coach of some and teacher of Atelier A) each got one notice, and the neutral
+    // email; Elin's family reads both windows: the fourth of Atelier A and the fifth her self module holds.
     const told = (p: Page) => p.getByTestId('notifications.entry.what').filter({ hasText: 'Zeiten geändert' });
     for (const who of [elin, nicole, lukas]) await who.goto('/notifications');
-    await expect(told(elin)).toHaveText(['Zeiten geändert: Mo 13:30–14:30 → 13:45–14:45']);
-    await expect(told(nicole)).toHaveText(['Zeiten geändert: Mo 13:30–14:30 → 13:45–14:45']);
+    const both = 'Zeiten geändert: Mo 13:30–14:30 → 13:45–14:45; Mo 14:45–15:45 → 15:00–16:00';
+    await expect(told(elin)).toHaveText([both]);
+    await expect(told(nicole)).toHaveText([both]);
     await expect(told(lukas)).toHaveCount(1);
     await server.quiesce();
     for (const email of [ELIN.email, STEFAN.email]) {

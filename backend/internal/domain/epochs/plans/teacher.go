@@ -11,6 +11,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -28,7 +29,7 @@ func NewTeacherService(s *Service) *TeacherService { return &TeacherService{s: s
 
 // teacherOfferingsSQL reads released offerings of an epoch: $1 the epoch, $2 the teacher ("" for every
 // teacher), $3 one offering ("" for every).
-const teacherOfferingsSQL = `
+var teacherOfferingsSQL = `
 	SELECT o.offering_id::text, o.module_id::text, m.title, m.code, e.number,
 	       coalesce(o.weekday, 0), coalesce(o.first_window, 0), coalesce(o.last_window, 0),
 	       coalesce(to_char(coalesce(o.starts_at, fw.starts_at), 'HH24:MI'), ''), coalesce(to_char(coalesce(o.ends_at, lw.ends_at), 'HH24:MI'), ''),
@@ -39,7 +40,7 @@ const teacherOfferingsSQL = `
 	       o.row_version,
 	       coalesce((SELECT array_agg(u.first_name || ' ' || u.last_name ORDER BY u.last_name, u.first_name)
 	                 FROM module_offering_teachers t JOIN users u ON u.user_id = t.user_id WHERE t.offering_id = o.offering_id), '{}'),
-	       o.override_reason IS NOT NULL
+	       ` + offerings.OverriddenSQL("o") + `
 	FROM module_offerings o
 	JOIN modules m ON m.module_id = o.module_id
 	LEFT JOIN subjects s ON s.subject_id = m.subject_id

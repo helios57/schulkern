@@ -3,6 +3,7 @@ import { Routes } from '@angular/router';
 import { I18n } from '../../../core/i18n/i18n';
 import { peopleDictionary } from '../../../core/people/people.i18n';
 import { teacherOnly } from '../../../core/people/office';
+import { adminOnly } from '../../../core/settings/admin';
 import { DecideApi } from '../decide/decide.api';
 import { epochsDictionary } from '../epochs.i18n';
 import { planDictionary } from '../plan/plan.i18n';
@@ -12,9 +13,22 @@ import { CoachApi } from './coach.api';
 
 /**
  * The coach's plans under /coachees (feature epochs; slice 2C.1, board CoachPlans): a teacher's view, and the
- * review of a self module under /coachees/self-modules/:id (slice 2D.1, board SelfModuleReview).
+ * review of a self module under /coachees/self-modules/:id (slice 2D.1, board SelfModuleReview), which the school
+ * admin opens too: she decides a self module like the coach (slice 2D.8).
  */
 export const coachRoutes: Routes = [
+  {
+    path: 'self-modules/:id',
+    canMatch: [adminOnly],
+    providers: [SelfModuleApi],
+    resolve: {
+      epochs: () => inject(I18n).register('epochs', epochsDictionary),
+      plan: () => inject(I18n).register('plan', planDictionary),
+      modules: () => inject(I18n).register('modules', modulesDictionary),
+      people: () => inject(I18n).register('people', peopleDictionary),
+    },
+    loadComponent: () => import('./self-module-review.page').then((m) => m.SelfModuleReviewPage),
+  },
   {
     path: '',
     canMatch: [teacherOnly],

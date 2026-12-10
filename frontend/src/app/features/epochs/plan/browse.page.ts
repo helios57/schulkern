@@ -231,6 +231,11 @@ export class BrowsePage {
   });
 
   constructor() {
+    // The toast of a removal goes for good once the plan is bound or the window closed: a plan sent back or a
+    // window opened again later shows no old *Rückgängig* (slice 2D.8).
+    effect(() => {
+      if (!this.canPick()) untracked(() => this.removed.set(undefined));
+    });
     effect(() => {
       const request = toRequest(this.filters());
       this.api.changes();

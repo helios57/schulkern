@@ -287,11 +287,11 @@
   "offer.capacity.help": "L’offerta mostra l’avviso finché non si liberano posti. Le nuove richieste vanno in lista d’attesa.",
   "offer.capacity.reason": "Motivazione",
   "offer.capacity.reason.error": "Senza motivazione non si salva.",
-  "offer.capacity.over": "{n} / {max}: più iscrizioni confermate che posti.",
   "offer.saveAnyway": "Salva comunque",
   "offer.informed": "Sono informati: gli allievi delle {n} iscrizioni, i loro genitori, i loro coach e i docenti (portale ed e-mail neutra «Piano modificato»).",
   "offer.informed.teachers": "I docenti sono informati (portale ed e-mail neutra «Piano modificato»).",
   "offer.teacher.keep": "Invariato",
   "offer.handOver": "Cambiare docente",
-  "offer.handOver.help": "Il docente precedente e quello nuovo vengono informati."
+  "offer.handOver.help": "Il docente precedente e quello nuovo vengono informati.",
+  "offer.handOver.locked": "L’account di questo o questa docente è bloccato. Scegliere un’altra persona."
 }

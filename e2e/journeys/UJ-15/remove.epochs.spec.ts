@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { firstValueFrom } from 'rxjs';
 import { CoachServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/coach';
 import { CatalogServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/catalog';
-import { PlanServiceDefinition, PlanState } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
+import { EnrolmentStatus, PlanServiceDefinition, PlanState } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { expect, test } from '../../fixtures';
 import { NORA, coacheeId } from '../../fixtures/coach';
 import { planFor } from '../../fixtures/behalf';
@@ -279,6 +279,26 @@ test.describe('UJ-15 remove and undo', () => {
     await coachConfirms(newPage, server);
     await expect(page.getByTestId('plan.state')).toHaveText('Bestätigt');
     await expect(page.getByTestId('plan.undo')).toHaveCount(0);
+
+    // The coach sends the plan back: it is a draft again, and the old toast does not come back.
+    const lukas = await newPage();
+    await useSession(lukas, 'lukas');
+    const rpc = await rawRpc(lukas.request, server.url);
+    try {
+      await firstValueFrom(
+        rpc.transport.request(CoachServiceDefinition, CoachServiceDefinition.methods.returnPlan, {
+          idempotencyKey: crypto.randomUUID(),
+          studentId: await coacheeId(rpc, NORA.name),
+          epochId: '',
+          note: 'Bitte noch ein Modul am Freitag.',
+        }),
+      );
+    } finally {
+      rpc.close();
+    }
+    await expect(page.getByTestId('plan.state')).not.toHaveText('Bestätigt');
+    await expect(page.getByTestId('plan.submit')).toBeVisible();
+    await expect(page.getByTestId('plan.undo')).toHaveCount(0);
   });
 
   test('Rückgängig after Entfernen of a trial in a choice without a fixed time brings the trial and its note back (UJ-15.S36, no second step test)', async ({
@@ -318,7 +338,7 @@ test.describe('UJ-15 remove and undo', () => {
     expect(back.warnings).toEqual(was.warnings);
   });
 
-  test('Rückgängig on behalf: the coach removes a regular choice of a coachee and brings it back without her note, trial or alternative (UJ-15.S36, no second step test)', async ({
+  test('Rückgängig on behalf: the coach brings a removed regular choice back as it was; a removed pending one has no Rückgängig (UJ-15.S36, no second step test)', async ({
     page,
     server,
     mail,
@@ -327,38 +347,43 @@ test.describe('UJ-15 remove and undo', () => {
     const world = await openSearch({ page, server, mail, newPage }, searchWorld, '23 Module');
     await server.quiesce();
     const lesetagebuch = world.offerings['lesetagebuch']!;
-    // The module needs an agreement, so her enrolment waits for a decision and holds her note.
     const karin = await newPage();
     await useSession(karin, 'karin');
-    const admin = await rawRpc(karin.request, server.url);
-    try {
-      await setRules(admin, await moduleId(admin, 'Lesetagebuch'), [{ agreement: true }]);
-    } finally {
-      admin.close();
-    }
-    const hers = await rawRpc(page.request, server.url);
-    try {
-      await firstValueFrom(
-        hers.transport.request(PlanServiceDefinition, PlanServiceDefinition.methods.enrol, {
-          idempotencyKey: crypto.randomUUID(),
-          studentId: '',
-          offeringId: lesetagebuch,
-          replaceEnrolmentId: '',
-          studentNote: 'Möchte zwei Wochen reinschauen.',
-          alternativeOfferingId: '',
-          trial: false,
-        }),
-      );
-    } finally {
-      hers.close();
-    }
-    const was = (await planOf(page, server)).byOffering.get(lesetagebuch)!;
-    expect(was.trial).toBe(false);
-    expect(was.warnings).toEqual(['RULE_AGREEMENT']);
-    expect(was.studentNote).toBe('Möchte zwei Wochen reinschauen.');
+    const rules = async (agreement: boolean) => {
+      const admin = await rawRpc(karin.request, server.url);
+      try {
+        await setRules(admin, await moduleId(admin, 'Lesetagebuch'), agreement ? [{ agreement: true }] : []);
+      } finally {
+        admin.close();
+      }
+    };
+    const enrol = async () => {
+      const hers = await rawRpc(page.request, server.url);
+      try {
+        await firstValueFrom(
+          hers.transport.request(PlanServiceDefinition, PlanServiceDefinition.methods.enrol, {
+            idempotencyKey: crypto.randomUUID(),
+            studentId: '',
+            offeringId: lesetagebuch,
+            replaceEnrolmentId: '',
+            studentNote: 'Möchte zwei Wochen reinschauen.',
+            alternativeOfferingId: '',
+            trial: false,
+          }),
+        );
+      } finally {
+        hers.close();
+      }
+      return (await planOf(page, server)).byOffering.get(lesetagebuch)!;
+    };
+    // The module needs an agreement, so her enrolment waits for a decision and holds her note.
+    await rules(true);
+    const pending = await enrol();
+    expect(pending.status).toBe(EnrolmentStatus.ENROLMENT_STATUS_PENDING);
+    expect(pending.warnings).toEqual(['RULE_AGREEMENT']);
 
-    // Lukas, her coach, removes it for her. The note, a trial and an alternative stay with the student, so
-    // Rückgängig sends none of them (as the deciding coach Lukas would take her note as his decision comment).
+    // Lukas, her coach, removes it for her: picked again by him it would be accepted at once, so there is
+    // nothing to bring back.
     const lukas = await newPage();
     await useSession(lukas, 'lukas');
     const rpc = await rawRpc(lukas.request, server.url);
@@ -368,15 +393,29 @@ test.describe('UJ-15 remove and undo', () => {
     const row = lukas.getByTestId('plan.nofixed.item');
     await expect(row.getByTestId('plan.nofixed.title')).toHaveText(['Lesetagebuch']);
     await row.getByTestId('plan.nofixed.remove').click();
-    await expect(lukas.getByTestId('plan.undo.text')).toHaveText('Lesetagebuch entfernt');
     await expect(row).toHaveCount(0);
     expect((await planFor(lukas, server, noraId)).enrolments.some((e) => e.offeringId === lesetagebuch)).toBe(false);
+    await expect(lukas.getByTestId('plan.undo')).toHaveCount(0);
 
+    // Without the rule her new pick is confirmed at once (a note goes only with a warning).
+    await rules(false);
+    const was = await enrol();
+    expect(was.status).toBe(EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED);
+    expect(was.trial).toBe(false);
+
+    // Lukas removes it for her and brings it back as it was: confirmed, without a note, trial or alternative of hers
+    // (Rückgängig on behalf sends none of them).
+    await expect(row.getByTestId('plan.nofixed.title')).toHaveText(['Lesetagebuch']);
+    await row.getByTestId('plan.nofixed.remove').click();
+    await expect(lukas.getByTestId('plan.undo.text')).toHaveText('Lesetagebuch entfernt');
+    await expect(row).toHaveCount(0);
     await lukas.getByTestId('plan.undo.act').click();
     await expect(lukas.getByTestId('plan.undo')).toHaveCount(0);
     await expect(row.getByTestId('plan.nofixed.title')).toHaveText(['Lesetagebuch']);
     const back = (await planFor(lukas, server, noraId)).enrolments.find((e) => e.offeringId === lesetagebuch)!;
     expect(back).toBeDefined();
+    expect(back.status).toBe(was.status);
+    expect(back.warnings).toEqual(was.warnings);
     expect(back.trial).toBe(false);
     expect(back.alternativeOfferingId).toBe('');
     expect(back.studentNote).toBe('');

@@ -266,6 +266,19 @@ func Get(ctx context.Context, tx DB, id string) (Epoch, error) {
 	return e, nil
 }
 
+// Find returns one epoch of any school year without locking it (a read of an earlier year's epoch, e.g. an
+// old self module).
+func Find(ctx context.Context, db DB, id string) (Epoch, error) {
+	e, err := scanEpoch(db.QueryRow(ctx, selectEpoch+` WHERE epoch_id = $1::uuid`, id))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Epoch{}, ErrNotFound
+	}
+	if err != nil {
+		return Epoch{}, fmt.Errorf("epochs: reading: %w", err)
+	}
+	return e, nil
+}
+
 // LockYear takes the school year's row for the rest of the transaction: two saves of its epochs run
 // one after the other, so neither misses the other's overlap or number.
 func LockYear(ctx context.Context, tx DB, yearID string) error {

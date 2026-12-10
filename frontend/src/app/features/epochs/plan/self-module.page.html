@@ -68,6 +68,13 @@
         i18n.t('plan.self.row.proposed', { coach: coachName() })
       }}</span>
     </div>
+    @if (data()?.canDecide) {
+      <div class="sk-actions">
+        <a [routerLink]="['/coachees/self-modules', sm()!.id]" class="sk-btn sk-btn--primary" data-e2e="self.decide">{{
+          i18n.t('plan.self.decide')
+        }}</a>
+      </div>
+    }
   }
   @case ('approved') {
     <div class="sk-row sk-sm-ok" data-e2e="self.row.approved">

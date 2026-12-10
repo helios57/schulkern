@@ -4,10 +4,13 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { GetSelfModuleResponse, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
+import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { SessionStore } from '../../../core/rpc/session.store';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { tenths } from '../plan/plan';
+import { Attempt } from '../plan/self-module';
 import { SelfModuleApi } from '../plan/self-module.api';
 import { DAYS, date } from '../teacher/offering-labels';
 import { initials } from './coach';
@@ -18,7 +21,8 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
  * The coach's review of a self module (board SelfModuleReview, slice 2D.1; UJ-02.S3, UJ-15.S23, UJ-16.E5): the
  * proposal, its effect on the weekly hours of the student, and the decision: *Annehmen* (the comment is
  * optional) or *Zurückweisen zur Überarbeitung* (the comment is required). Live: the student's resubmission
- * and another decider's decision show at once.
+ * and another decider's decision show at once. The school admin decides here too (slice 2D.8): she comes from
+ * the student's plan and goes back to it.
  */
 @Component({
   selector: 'sk-self-module-review-page',
@@ -31,6 +35,9 @@ export class SelfModuleReviewPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(SelfModuleApi);
   private readonly route = inject(ActivatedRoute);
+  private readonly session = inject(SessionStore);
+  /** One key per attempt to decide: a double tap or a retry decides once. */
+  private readonly attempt = new Attempt();
 
   private readonly id = toSignal(this.route.paramMap.pipe(map((p) => p.get('id') ?? '')), { initialValue: '' });
   protected readonly data = signal<GetSelfModuleResponse | undefined>(undefined);
@@ -140,6 +147,15 @@ export class SelfModuleReviewPage {
           .join(', ')}`;
   });
   protected readonly initials = computed(() => initials(this.data()?.studentName ?? ''));
+  /** The school admin came from the student's plan and goes back to it; the coach to her coachees. */
+  protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
+  protected readonly backPath = computed(() => (this.admin() ? '/plan' : '/coachees'));
+  protected readonly backQuery = computed(() => (this.admin() && this.sm() ? { student: this.sm()!.studentId } : null));
+  protected readonly backText = computed(() =>
+    this.admin()
+      ? this.i18n.t('plan.self.review.backPlan', { first: this.first() })
+      : this.i18n.t('plan.self.review.back'),
+  );
   protected readonly decidedAt = computed(() => `${date(this.sm()?.decidedOn, true)}, ${this.sm()?.decidedAt ?? ''}`);
 
   constructor() {
@@ -182,7 +198,8 @@ export class SelfModuleReviewPage {
     }
     this.busy.set(true);
     try {
-      await this.api.decide(crypto.randomUUID(), s.id, approve, comment);
+      await this.api.decide(this.attempt.current, s.id, approve, comment);
+      this.attempt.done();
       this.error.set(false);
       await this.load();
     } catch {

@@ -3,7 +3,7 @@ import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { Enrolment, EnrolmentStatus, GetWeekGridResponse, Plan } from '../../../../gen/schulkern/epochs/v1/plans';
 import { SelfModule, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { PlanModel } from './plan';
-import { NO_WINDOW, approved, selfWindows, stateKey, windowKey, windowOf } from './self-module';
+import { Attempt, NO_WINDOW, approved, selfWindows, stateKey, windowKey, windowOf } from './self-module';
 
 // The self module in the plan (slice 2D.1; UJ-02.S3, UJ-15.S21): the windows the form offers, what an approved
 // self module holds and counts, and the words of its states.
@@ -94,5 +94,16 @@ describe('self module in the plan', () => {
     expect(stateKey(list[0]!)).toBe('plan.self.step.approved');
     expect(stateKey(list[2]!)).toBe('plan.self.chip.proposed');
     expect(stateKey(list[3]!)).toBe('plan.self.chip.revision');
+  });
+});
+
+describe('the key of an attempt to send the self-module form', () => {
+  it('stays the same for a second tap and a retry, and is new once the change went through', () => {
+    let n = 0;
+    const attempt = new Attempt(() => `key-${++n}`);
+    expect(attempt.current).toBe('key-1');
+    expect(attempt.current).toBe('key-1');
+    attempt.done();
+    expect(attempt.current).toBe('key-2');
   });
 });

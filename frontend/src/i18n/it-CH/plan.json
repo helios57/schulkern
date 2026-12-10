@@ -260,6 +260,7 @@
   "self.tag": "Modulo personale",
   "self.review.over": "Epoca {n} · proposta di modulo personale",
   "self.review.back": "I miei coachee",
+  "self.review.backPlan": "Al piano di {first}",
   "self.review.card": "Proposta di {name}",
   "self.review.card.sub": "{class} · inviato il {date}, {time}",
   "self.review.effect": "Effetto sulle ore settimanali di {first}",
@@ -283,5 +284,6 @@
   "self.review.status.revision": "Revisione richiesta. {first} può adattare la proposta e inviarla di nuovo; il piano resta a {total} OS.",
   "self.review.readonly": "Vedi la proposta. Può decidere il coach {coach}.",
   "self.review.view": "Vedere il modulo personale",
+  "self.decide": "Decidere la proposta",
   "self.review.decided.comment": "«{comment}»"
 }

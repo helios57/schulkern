@@ -181,6 +181,25 @@ func TestOfferings_changeReleased(t *testing.T) {
 	if s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'OFFERING_CHANGED' AND override AND reason = 'Nur eine Scheibe' AND before_value = 'max=' AND after_value = 'max=1'`) != 1 {
 		t.Fatal("the audit row of the override")
 	}
+	// The mark shows while the confirmed students are more than the maximum: a cancellation that brings them to
+	// it ends the mark, without an edit; a confirmed student again brings it back.
+	overridden := func() bool {
+		got, err := s.svc.GetOffering(karin, &epochsv1.GetOfferingRequest{OfferingId: id})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got.Offering.Overridden
+	}
+	s.exec(`UPDATE enrolments SET status = 'CANCELLED', cancel_reason = 'REMOVED', cancelled_at = '2026-10-02T10:00:00Z' WHERE offering_id = $1::uuid AND plan_id = (SELECT plan_id FROM epoch_plans WHERE student_id = $2::uuid AND epoch_id = $3::uuid)`, id, students[1], epoch2)
+	if overridden() {
+		t.Fatal("the mark stays with as many confirmed students as places")
+	}
+	s.exec(`UPDATE enrolments SET status = 'CONFIRMED', cancel_reason = NULL, cancelled_at = NULL WHERE offering_id = $1::uuid AND plan_id = (SELECT plan_id FROM epoch_plans WHERE student_id = $2::uuid AND epoch_id = $3::uuid)`, id, students[1], epoch2)
+	if !overridden() {
+		t.Fatal("the mark is back with more confirmed students than places")
+	}
+	// The offering was also released over a soft rule (its own reason): the end of the capacity override keeps it.
+	s.exec(`UPDATE module_offerings SET override_reason = 'Lehrperson doppelt', override_at = '2026-10-01T10:00:00Z' WHERE offering_id = $1::uuid`, id)
 	topic := fields()
 	topic.Topic = "Glasuren"
 	if r, err := update(lead, topic, nil); err != nil || len(r.Warnings) != 0 || r.Effect.Notifies {
@@ -190,11 +209,14 @@ func TestOfferings_changeReleased(t *testing.T) {
 	if r, err := update(lead, func() *epochsv1.OfferingFields { f := fields(); f.MaxParticipants = 5; return f }(), nil); err != nil || len(r.Warnings) != 0 {
 		t.Fatalf("raised: %v %v", r, err)
 	}
-	// The override ends with the maximum below the confirmed students; its audit row stays.
-	if s.count(`SELECT count(*) FROM module_offerings WHERE offering_id = $1::uuid AND override_reason IS NULL AND override_by IS NULL AND override_at IS NULL`, id) != 1 ||
-		s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'OFFERING_CHANGED' AND override AND reason = 'Nur eine Scheibe'`) != 1 {
-		t.Fatal("the override of the maximum did not end with it")
+	// The capacity override ends with the maximum below the confirmed students; its audit row and the release
+	// override stay, and so does the mark.
+	if s.count(`SELECT count(*) FROM module_offerings WHERE offering_id = $1::uuid AND capacity_override_reason IS NULL AND capacity_override_by IS NULL
+			AND capacity_override_at IS NULL AND override_reason = 'Lehrperson doppelt'`, id) != 1 ||
+		s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'OFFERING_CHANGED' AND override AND reason = 'Nur eine Scheibe'`) != 1 || !overridden() {
+		t.Fatal("the override of the maximum did not end with it, or took the release override along")
 	}
+	s.exec(`UPDATE module_offerings SET override_reason = NULL, override_at = NULL WHERE offering_id = $1::uuid`, id)
 
 	// The hand-over: the second teacher becomes the lead teacher, the former lead leaves; a teacher who already
 	// leads changes nothing; an old lead who becomes the second teacher is told once.
@@ -215,8 +237,9 @@ func TestOfferings_changeReleased(t *testing.T) {
 		t.Fatal("the second teacher leads alone now")
 	}
 	if s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, offerings.KindTeacherRemoved, teacher) != 1 ||
-		s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, offerings.KindTeacherAdded, other) != 1 {
-		t.Fatal("the former lead is told she left, the new lead was the second teacher and is not told again")
+		s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, offerings.KindTeacherAdded, other) != 1 ||
+		s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, offerings.KindTeacherLead, other) != 1 {
+		t.Fatal("the former lead is told she left, the new lead that she leads it now (she was added as the second teacher before)")
 	}
 	// The former lead comes back as the second teacher: one notice of that, none of the removal.
 	swapped := fields()
@@ -228,10 +251,52 @@ func TestOfferings_changeReleased(t *testing.T) {
 		s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, offerings.KindTeacherRemoved, other) != 1 {
 		t.Fatal("the teachers of the second hand-over")
 	}
+	// The two teachers swap their places: each is told once, the new lead that she leads, the former lead that
+	// she is the second teacher now; the list of names is the same, so nobody else is told.
+	count := func(kind, user string) int {
+		return s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid AND related_id = $3::uuid`, kind, user, id)
+	}
+	before := map[string]map[string]int{}
+	for _, u := range []string{teacher, third} {
+		before[u] = map[string]int{}
+		for _, k := range []string{offerings.KindTeacherAdded, offerings.KindTeacherRemoved, offerings.KindTeacherLead, offerings.KindTeacherSecond, offerings.KindOfferingChanged} {
+			before[u][k] = count(k, u)
+		}
+	}
+	changed := s.count(`SELECT count(*) FROM notifications WHERE kind = $1`, offerings.KindOfferingChanged)
+	swap := fields()
+	swap.SecondTeacherId = third
+	if _, err := update(karin, swap, func(r *epochsv1.UpdateOfferingRequest) { r.TeacherId = teacher }); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ user, kind string }{{teacher, offerings.KindTeacherLead}, {third, offerings.KindTeacherSecond}} {
+		for _, k := range []string{offerings.KindTeacherAdded, offerings.KindTeacherRemoved, offerings.KindTeacherLead, offerings.KindTeacherSecond, offerings.KindOfferingChanged} {
+			want := before[c.user][k]
+			if k == c.kind {
+				want++
+			}
+			if got := count(k, c.user); got != want {
+				t.Errorf("the swap: %s for %s: %d, want %d", k, c.kind, got, want)
+			}
+		}
+	}
+	if s.count(`SELECT count(*) FROM notifications WHERE kind = $1`, offerings.KindOfferingChanged) != changed {
+		t.Fatal("a swap of the two teachers tells nobody else")
+	}
+	// A locked account cannot take the offering: refused with the reason, nothing changes and nobody is told.
+	s.exec(`UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`, other)
+	notices := s.count(`SELECT count(*) FROM notifications`)
+	if _, err := update(karin, fields(), func(r *epochsv1.UpdateOfferingRequest) { r.TeacherId = other }); code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "teacher_locked") {
+		t.Fatalf("a locked teacher: %v", err)
+	}
+	if s.count(`SELECT count(*) FROM module_offering_teachers WHERE offering_id = $1::uuid AND lead AND user_id = $2::uuid`, id, teacher) != 1 ||
+		s.count(`SELECT count(*) FROM notifications`) != notices {
+		t.Fatal("the refused hand-over changed something")
+	}
 }
 
-// A teacher who is added or removed and also coaches an enrolled student gets the notice of that, not a second one
-// of the change; a draft hand-over tells both teachers too.
+// A teacher who is added or removed and also coaches an enrolled student gets the notice of that and the change as
+// well (she needs the new time and room for the child); a draft hand-over tells both teachers too.
 func TestOfferings_changeOnePerPerson(t *testing.T) {
 	s := newSite(t)
 	karin := s.as(s.only(authz.RoleSchoolAdmin, 0))
@@ -283,14 +348,42 @@ func TestOfferings_changeOnePerPerson(t *testing.T) {
 	for _, c := range []struct {
 		user, kind string
 	}{{teacher, offerings.KindTeacherRemoved}, {other, offerings.KindTeacherAdded}} {
-		if about(id, c.kind, c.user) != 1 || about(id, offerings.KindOfferingChanged, c.user) != 0 {
-			t.Fatalf("one notice for %s: the teacher notice, not the change as well", c.kind)
+		if about(id, c.kind, c.user) != 1 || about(id, offerings.KindOfferingChanged, c.user) != 1 {
+			t.Fatalf("%s: the teacher notice and, as a coach, the change", c.kind)
 		}
 	}
-	// The lead teacher who becomes the second teacher (and coaches a student) is told of that only.
+	// The lead teacher who becomes the second teacher (and coaches a student) is told of that and of the change.
 	handOver(id, third, other)
-	if about(id, offerings.KindTeacherAdded, other) != 2 || about(id, offerings.KindOfferingChanged, other) != 0 {
-		t.Fatal("the former lead who stays as the second teacher gets one notice")
+	if about(id, offerings.KindTeacherSecond, other) != 1 || about(id, offerings.KindTeacherAdded, other) != 1 ||
+		about(id, offerings.KindOfferingChanged, other) != 2 {
+		t.Fatal("the former lead who stays as the second teacher and coaches a student")
+	}
+	// A teacher who coaches nobody of the offering gets the teacher notice only.
+	if about(id, offerings.KindTeacherAdded, third) != 1 || about(id, offerings.KindOfferingChanged, third) != 0 {
+		t.Fatal("the new lead who coaches nobody")
+	}
+}
+
+// The texts of the teacher notices: a sole teacher teaches it without "also"; the swap of the two teachers.
+func TestOfferings_teacherNoticeTexts(t *testing.T) {
+	r := offerings.Renderers()
+	for _, c := range []struct {
+		kind, before, want string
+	}{
+		{offerings.KindTeacherAdded, "", "Du unterrichtest jetzt auch «Töpfern»."},
+		{offerings.KindTeacherAdded, offerings.SoleTeacher, "Du unterrichtest jetzt «Töpfern»."},
+		{offerings.KindTeacherLead, "", "Du bist jetzt die Lehrperson von «Töpfern», nicht mehr die zweite."},
+		{offerings.KindTeacherSecond, "", "Du bist jetzt die zweite Lehrperson von «Töpfern»."},
+	} {
+		got := r[c.kind].Render(i18n.DeCH, notify.View{Params: notify.Params{Before: c.before, After: "Töpfern"}})
+		if got.What != c.want || got.Link != "/modules" {
+			t.Errorf("%s %q: %+v", c.kind, c.before, got)
+		}
+		for _, l := range []i18n.Locale{i18n.FrCH, i18n.ItCH, i18n.En} {
+			if got := r[c.kind].Render(l, notify.View{Params: notify.Params{Before: c.before, After: "Töpfern"}}); !strings.Contains(got.What, "Töpfern") || strings.Contains(got.What, "notice.") {
+				t.Errorf("%s %s: %q", c.kind, l, got.What)
+			}
+		}
 	}
 }
 

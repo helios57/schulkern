@@ -588,6 +588,12 @@ func TestSelfModule_staffProposalTellsFamily(t *testing.T) {
 	if got := r.Render(i18n.En, view).What; !strings.Contains(got, msg+" proposed") {
 		t.Fatalf("the staff text in English: %q", got)
 	}
+	// The renderer is shared: a staff text before leaves the student's own proposal its own text (slice 2D.8).
+	own := view
+	own.Params.Message = ""
+	if got := r.Render(i18n.DeCH, own).What; got != "Norah schlägt das Selbstmodul «Kurzfilm» vor." {
+		t.Fatalf("the student's text after a staff text: %q", got)
+	}
 	if _, err := w.decide(w.lukasCtx, sm.Id, false, "Mehr."); err != nil {
 		t.Fatal(err)
 	}
@@ -596,5 +602,37 @@ func TestSelfModule_staffProposalTellsFamily(t *testing.T) {
 	}
 	if w.notices(w.noraUser, plans.KindSelfResubmitted) != 1 || w.notices(w.mirjam, plans.KindSelfResubmitted) != 1 || w.notices(w.lukas, plans.KindSelfResubmitted) != 1 {
 		t.Fatal("the family and the coach are told of the resubmission")
+	}
+}
+
+// A self module of an earlier school year opens by its epoch (slice 2D.8): reading it, its plan and its week
+// works; a decision on it is refused because its epoch is over, not because the epoch is unknown.
+func TestSelfModule_earlierYear(t *testing.T) {
+	w := newSelfWorld(t)
+	year := w.id(`INSERT INTO academic_years (name, period) VALUES ('2024/25', '[2024-08-01,2025-08-01)') RETURNING academic_year_id::text`)
+	epoch := w.id(`INSERT INTO epochs (academic_year_id, number, active_period, enrolment_window, closing_week, draw_seed)
+		VALUES ($1::uuid, 1, '[2024-09-02,2024-10-19)', '[2024-08-19 08:00+02,2024-08-30 18:00+02)', '[2024-10-14,2024-10-19)', 7)
+		RETURNING epoch_id::text`, year)
+	id := w.id(`INSERT INTO self_modules (student_id, epoch_id, title, workload_ws, state, submitted_at, created_at, updated_at, decided_at)
+		VALUES ($1::uuid, $2::uuid, 'Vogelhaus bauen', 2, 'APPROVED', '2024-08-20T10:00:00Z', '2024-08-20T10:00:00Z', '2024-08-20T10:00:00Z', '2024-08-21T10:00:00Z')
+		RETURNING self_module_id::text`, w.nora, epoch)
+	got, err := w.self.GetSelfModule(w.noraCtx, &epochsv1.GetSelfModuleRequest{Id: id})
+	if err != nil || got.Epoch.GetId() != epoch || got.SelfModule.Fields.Title != "Vogelhaus bauen" || got.TotalTenths != 20 {
+		t.Fatalf("the self module of an earlier year: %v %v", got, err)
+	}
+	plan, err := w.svc.GetPlan(w.noraCtx, &epochsv1.GetPlanRequest{EpochId: epoch})
+	if err != nil || plan.Plan.EpochId != epoch || len(plan.Plan.SelfModules) != 1 {
+		t.Fatalf("the plan of an earlier year: %v %v", plan, err)
+	}
+	grid, err := w.svc.GetWeekGrid(w.noraCtx, &epochsv1.GetWeekGridRequest{EpochId: epoch})
+	if err != nil || grid.Epoch.GetId() != epoch || len(grid.Epochs) != 1 {
+		t.Fatalf("the week of an earlier year: %v %v", grid, err)
+	}
+	w.exec(`UPDATE self_modules SET state = 'PROPOSED', decided_at = NULL WHERE self_module_id = $1::uuid`, id)
+	if _, err := w.decide(w.lukasCtx, id, true, ""); code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "epoch_over") {
+		t.Fatalf("a decision in an epoch that is over: %v", err)
+	}
+	if _, err := w.svc.GetPlan(w.noraCtx, &epochsv1.GetPlanRequest{EpochId: "00000000-0000-0000-0000-000000000000"}); code(err) != codes.NotFound {
+		t.Fatalf("an unknown epoch: %v", err)
 	}
 }

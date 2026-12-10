@@ -227,16 +227,25 @@ export function planConfirmed(error: unknown): boolean {
   );
 }
 
-/** What the undo of a removal brings back: the trial flag, the student's note and the alternative of the removed enrolment. */
+/**
+ * What the undo of a removal brings back: the trial flag, the student's note and the alternative of the removed
+ * enrolment; `pending` tells that it waited for a decision.
+ */
 export interface Restore {
   trial: boolean;
   note: string;
   alternative: string;
+  pending?: boolean;
 }
 
 /** The enrolment as the removal remembers it for *Rückgängig*. */
 export function restoreOf(en: Enrolment | undefined): Restore {
-  return { trial: en?.trial ?? false, note: en?.studentNote ?? '', alternative: en?.alternativeOfferingId ?? '' };
+  return {
+    trial: en?.trial ?? false,
+    note: en?.studentNote ?? '',
+    alternative: en?.alternativeOfferingId ?? '',
+    pending: en?.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING,
+  };
 }
 
 /**
@@ -248,9 +257,12 @@ export function restoreFor(behalf: string, r: Restore): Restore {
   return behalf ? { trial: false, note: '', alternative: '' } : r;
 }
 
-/** *Rückgängig* is offered unless staff removed a trial for the student: it would come back as a regular enrolment. */
+/**
+ * *Rückgängig* is offered unless staff removed a trial or an enrolment that waited for a decision for the student: the
+ * trial would come back as a regular enrolment, and a deciding coach or school admin who picks again accepts it.
+ */
 export function undoable(behalf: string, r: Restore): boolean {
-  return !(behalf && r.trial);
+  return !(behalf && (r.trial || r.pending));
 }
 
 /** The server refused the alternative (INVALID_ARGUMENT `alternative_offering_id`): it is released no more, no longer overlaps or is in the plan. */

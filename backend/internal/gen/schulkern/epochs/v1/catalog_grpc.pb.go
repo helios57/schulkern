@@ -77,7 +77,8 @@ type CatalogServiceClient interface {
 	// "max_participants" (not 0–999), "idempotency_key". NOT_FOUND for no such module.
 	CreateOffering(ctx context.Context, in *CreateOfferingRequest, opts ...grpc.CallOption) (*CreateOfferingResponse, error)
 	// Changes time, room and places, in every state. The same INVALID_ARGUMENT as CreateOffering;
-	// FAILED_PRECONDITION "epoch_fixed" for another epoch once released, "cancelled" for a cancelled one;
+	// FAILED_PRECONDITION "epoch_fixed" for another epoch once released, "cancelled" for a cancelled one,
+	// "teacher_locked" when the school admin hands it to a teacher whose account is locked (slice 2D.8);
 	// PERMISSION_DENIED for a teacher who does not teach it; NOT_FOUND as for GetOffering.
 	UpdateOffering(ctx context.Context, in *UpdateOfferingRequest, opts ...grpc.CallOption) (*UpdateOfferingResponse, error)
 	// Releases a draft: students and guardians see it from now on. A released one stays as it is;
@@ -312,7 +313,8 @@ type CatalogServiceServer interface {
 	// "max_participants" (not 0–999), "idempotency_key". NOT_FOUND for no such module.
 	CreateOffering(context.Context, *CreateOfferingRequest) (*CreateOfferingResponse, error)
 	// Changes time, room and places, in every state. The same INVALID_ARGUMENT as CreateOffering;
-	// FAILED_PRECONDITION "epoch_fixed" for another epoch once released, "cancelled" for a cancelled one;
+	// FAILED_PRECONDITION "epoch_fixed" for another epoch once released, "cancelled" for a cancelled one,
+	// "teacher_locked" when the school admin hands it to a teacher whose account is locked (slice 2D.8);
 	// PERMISSION_DENIED for a teacher who does not teach it; NOT_FOUND as for GetOffering.
 	UpdateOffering(context.Context, *UpdateOfferingRequest) (*UpdateOfferingResponse, error)
 	// Releases a draft: students and guardians see it from now on. A released one stays as it is;

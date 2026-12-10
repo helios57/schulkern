@@ -7,7 +7,7 @@ import type { Server } from '../../fixtures/harness';
 import { guardian } from '../../fixtures/behalf';
 import { NORA, coachWorld } from '../../fixtures/coach';
 import { loginStudents, windowCloses } from '../../fixtures/enrol-admin';
-import { signInByLink, useSession } from '../../fixtures/login';
+import { signIn, signInByLink, useSession } from '../../fixtures/login';
 import { JOURNEY_DAY, plannerWorld } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
@@ -175,8 +175,10 @@ test.describe('UJ-14 a released offering is changed', () => {
     await expect(lukas.getByTestId('offeringEdit.saveChange')).toHaveText('Trotzdem speichern');
     // Without a reason nothing is saved.
     await lukas.getByTestId('offeringEdit.saveChange').click();
-    await expect(lukas.getByTestId('offeringEdit.status')).not.toHaveText('Gespeichert.');
     await expect(lukas.getByTestId('offeringEdit.capacity')).toContainText('Ohne Begründung wird nicht gespeichert.');
+    await expect(lukas.getByTestId('offeringEdit.capacity.reason')).toHaveAttribute('aria-invalid', 'true');
+    await expect(lukas.getByTestId('offeringEdit.status')).toHaveText('Beim Speichern gilt die Änderung sofort.');
+    await expect(lukas.getByTestId('offeringEdit.saveChange')).toHaveText('Trotzdem speichern');
     await shot('UJ-14.E13', 'OfferingEdit', lukas);
     await lukas.goto(`/modules/offering/${holzId}`);
     await expect(lukas.getByTestId('tm.places')).toHaveText('11 von 12');
@@ -220,5 +222,26 @@ test.describe('UJ-14 a released offering is changed', () => {
     await lukas.goto(`/modules/offering/${holzId}`);
     await expect(lukas.getByTestId('tm.participant')).toHaveCount(11);
     await expect(lukas.getByTestId('tm.asking')).toHaveText(new RegExp(`${twelfth.name}.*Warteliste`));
+
+    // Nobody was told of the new maximum in the portal either: an enrolled student, her guardian and her coach
+    // have no notice of a change of Holzwerkstatt II.
+    const first = loginStudents()[0]!;
+    const parent = seed.roster.guardians.find(
+      (g) => g.status === 'ACTIVE' && g.children.split(', ').includes(first.name),
+    )!;
+    const coach = seed.roster.staff.find((s) => s.name === first.coach)!;
+    for (const email of [first.email, parent.email, coach.email]) {
+      const reader = await newPage();
+      if (email === seed.people.lukas.email) await useSession(reader, 'lukas');
+      else await signIn(reader, server, mail, email);
+      await reader.goto('/notifications');
+      await expect(
+        reader.getByTestId('notifications.entry').or(reader.getByTestId('notifications.empty')).first(),
+      ).toBeVisible();
+      await expect(
+        reader.getByTestId('notifications.entry.what').filter({ hasText: '«Holzwerkstatt II» wurde geändert' }),
+        email,
+      ).toHaveCount(0);
+    }
   });
 });

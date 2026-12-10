@@ -258,6 +258,22 @@ func epochOf(ctx context.Context, db catalog.DB, now time.Time, id string) (cata
 	return catalog.Epoch{}, status.Error(codes.NotFound, "epoch")
 }
 
+// epochByID is the epoch with the ID in any school year (a read, or the epoch_over check of a self module of an
+// earlier year); without an ID it is the planning epoch of epochOf.
+func epochByID(ctx context.Context, db catalog.DB, now time.Time, id string) (catalog.Epoch, error) {
+	if id == "" {
+		return epochOf(ctx, db, now, id)
+	}
+	if !isUUID(id) {
+		return catalog.Epoch{}, status.Error(codes.InvalidArgument, "epoch_id")
+	}
+	e, err := catalog.Find(ctx, db, id)
+	if errors.Is(err, catalog.ErrNotFound) {
+		return catalog.Epoch{}, status.Error(codes.NotFound, "epoch")
+	}
+	return e, err
+}
+
 // GetWeekGrid returns the time windows and the released offerings of an epoch.
 func (s *Service) GetWeekGrid(ctx context.Context, req *epochsv1.GetWeekGridRequest) (*epochsv1.GetWeekGridResponse, error) {
 	p, err := principal(ctx)
@@ -269,7 +285,7 @@ func (s *Service) GetWeekGrid(ctx context.Context, req *epochsv1.GetWeekGridRequ
 	if err != nil {
 		return nil, s.done("finding the student", err)
 	}
-	e, err := epochOf(ctx, s.pool, now, req.GetEpochId())
+	e, err := epochByID(ctx, s.pool, now, req.GetEpochId())
 	if err != nil {
 		return nil, s.done("finding the epoch", err)
 	}
@@ -277,8 +293,8 @@ func (s *Service) GetWeekGrid(ctx context.Context, req *epochsv1.GetWeekGridRequ
 	if out.Windows, err = windowsOf(ctx, s.pool); err != nil {
 		return nil, s.done("listing the windows", err)
 	}
-	// The epochs of the school year, for the switcher of *Meine Woche* (the epoch was found, so there are some).
-	year, err := yearEpochs(ctx, s.pool, now)
+	// The epochs of its school year, for the switcher of *Meine Woche* (the epoch was found, so there are some).
+	year, err := catalog.List(ctx, s.pool, e.YearID)
 	if err != nil {
 		return nil, s.done("listing the epochs", err)
 	}
@@ -366,7 +382,7 @@ func (s *Service) GetPlan(ctx context.Context, req *epochsv1.GetPlanRequest) (*e
 	if err != nil {
 		return nil, s.done("finding the student", err)
 	}
-	e, err := epochOf(ctx, s.pool, now, req.GetEpochId())
+	e, err := epochByID(ctx, s.pool, now, req.GetEpochId())
 	if err != nil {
 		return nil, s.done("finding the epoch", err)
 	}

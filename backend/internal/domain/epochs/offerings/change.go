@@ -21,7 +21,9 @@ import (
 // Changing a released offering (slice 2D.2; UJ-14.E12, E13, UJ-17.S47; PROFILES §3, "Changes and who is
 // informed"): a change of time, room or teachers tells the families of the enrolled students, their coaches
 // and the offering's other teachers, each person once; a teacher who is added or removed gets the notice of
-// that instead. A maximum below the confirmed students is the soft rule CAPACITY (ADR-23).
+// that instead, and the change as well when she is the coach or a guardian of an enrolled student (she needs
+// the new time and room for the child). A maximum below the confirmed students is the soft rule CAPACITY
+// (ADR-23).
 
 // KindOfferingChanged is the notice of such a change: subject the reader's own account, related the offering,
 // Params.Before the module's title, Params.After the changes as lines "key<US>old<US>new" joined by "\n" (key
@@ -82,6 +84,14 @@ func auditLines(changes []delta) (before, after string) {
 		b, a = append(b, c.key+"="+c.old), append(a, c.key+"="+c.new)
 	}
 	return strings.Join(b, "; "), strings.Join(a, "; ")
+}
+
+// OverriddenSQL is the *Ausnahme* mark of the offering with the alias o: released over a soft rule with a
+// reason, or a maximum lowered below the confirmed students with a reason while they are more than it (the
+// capacity mark goes by itself when cancellations bring them to the maximum).
+func OverriddenSQL(o string) string {
+	return `(` + o + `.override_reason IS NOT NULL OR (` + o + `.capacity_override_reason IS NOT NULL AND ` + o + `.max_participants IS NOT NULL
+	  AND (SELECT count(*) FROM enrolments ce WHERE ce.offering_id = ` + o + `.offering_id AND ce.status = 'CONFIRMED' AND NOT ce.trial) > ` + o + `.max_participants))`
 }
 
 // counts reads the students enrolled in an offering (a pending, requested, confirmed or waitlisted
@@ -162,6 +172,7 @@ func tellChange(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Ti
 		return err
 	}
 	told := map[string]bool{}
+	family := map[string]bool{} // the circles of the enrolled students: families and coaches
 	today := catalog.Day(now)
 	for _, st := range students {
 		circle, err := catalog.CircleOf(ctx, tx, today, st)
@@ -169,29 +180,24 @@ func tellChange(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Ti
 			return err
 		}
 		for _, u := range circle {
-			told[u] = true
+			told[u], family[u] = true, true
 		}
 	}
-	// A teacher who stays; one added or removed is told of that instead, also when she coaches an enrolled
-	// student (a person gets one notice).
+	// A teacher who stays; one added or removed, or one who changed her place (the lead who becomes the second
+	// teacher), is told of that instead, unless she is in the circle of an enrolled student: then she gets
+	// this notice as well, for the child.
 	for _, t := range nowTeachers {
 		if slices.Contains(wasTeachers, t) {
 			told[t] = true
 		}
 	}
-	for _, t := range wasTeachers {
-		if !slices.Contains(nowTeachers, t) {
+	moved := append(slices.Clone(switched), wasTeachers...)
+	moved = append(moved, nowTeachers...)
+	for _, t := range moved {
+		stays := slices.Contains(wasTeachers, t) && slices.Contains(nowTeachers, t) && !slices.Contains(switched, t)
+		if !stays && !family[t] {
 			delete(told, t)
 		}
-	}
-	for _, t := range nowTeachers {
-		if !slices.Contains(wasTeachers, t) {
-			delete(told, t)
-		}
-	}
-	// A teacher who changed her place (the lead who becomes the second teacher) was told of that.
-	for _, t := range switched {
-		delete(told, t)
 	}
 	people := make([]string, 0, len(told))
 	for u := range told {
@@ -260,7 +266,8 @@ func timeText(l i18n.Locale, v string) string {
 	return fmt.Sprintf("%s %s–%s", names[day-1], a, b)
 }
 
-// changeRenderer is the text of the notice in the notification list; it links to the plan.
+// changeRenderer is the text of the notice in the notification list; it links to the reader's start page,
+// where the family's and the teacher's week show the new time and room.
 func changeRenderer() notify.Renderer {
 	return notify.Renderer{Render: func(l i18n.Locale, v notify.View) notify.Text {
 		var parts []string

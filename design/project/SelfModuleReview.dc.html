@@ -35,7 +35,13 @@ a{color:inherit}
 
   <main class="sk-main">
     <div>
-      <a href="CoachPlans.dc.html" class="sk-btn sk-btn--ghost" style="margin-left: -12px; padding: 0 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Meine Coachees</a>
+      <sc-if value="{{coach}}" hint-placeholder-val="{{ true }}">
+        <a href="CoachPlans.dc.html" class="sk-btn sk-btn--ghost" style="margin-left: -12px; padding: 0 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Meine Coachees</a>
+      </sc-if>
+      <!-- the school admin decides too (slice 2D.8): she came from Nora's plan and goes back to it -->
+      <sc-if value="{{office}}" hint-placeholder-val="{{ false }}">
+        <a href="Planner.dc.html" class="sk-btn sk-btn--ghost" style="margin-left: -12px; padding: 0 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Zum Plan von Nora</a>
+      </sc-if>
     </div>
 
     <header class="sk-pagehead">
@@ -90,6 +96,10 @@ a{color:inherit}
             <div class="sk-meter"><span style="width: 85%"></span></div>
           </div>
           <p class="sk-xs sk-muted" style="margin: 0">Ziel 22–24 WS: mit dem Selbstmodul noch 1,5 WS darunter. Das Minimum der Schule (16 WS) ist erfüllt. Das Selbstmodul zählt erst, wenn es angenommen ist.</p>
+          <!-- the window is held by another choice of the plan: a warning (CLASH), approving still works (UJ-16.E20) -->
+          <sc-if value="{{clash}}" hint-placeholder-val="{{ false }}">
+            <p class="sk-sm" style="margin: 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg> Zeitfenster schon belegt: Theater (Do 13:30–15:45)</p>
+          </sc-if>
         </section>
 
         <section class="sk-card" aria-labelledby="sr-decide" style="display: flex; flex-direction: column; gap: 10px">
@@ -115,7 +125,8 @@ a{color:inherit}
               <p class="sk-sm" style="margin: 0; padding: 10px 12px; border-radius: var(--sk-r); background: var(--sk-sunken)">«{{comment}}»</p>
             </sc-if>
             <div class="sk-actions">
-              <a href="CoachPlans.dc.html" class="sk-btn sk-btn--primary">Zurück zu den Coachees</a>
+              <sc-if value="{{coach}}" hint-placeholder-val="{{ true }}"><a href="CoachPlans.dc.html" class="sk-btn sk-btn--primary">Zurück zu den Coachees</a></sc-if>
+              <sc-if value="{{office}}" hint-placeholder-val="{{ false }}"><a href="Planner.dc.html" class="sk-btn sk-btn--primary">Zum Plan von Nora</a></sc-if>
             </div>
           </sc-if>
         </section>
@@ -155,7 +166,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Vorschlag","options":["Vorschlag","Abschlusswoche"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":880}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Vorschlag","options":["Vorschlag","Zeitfenster belegt","Schulleitung","Abschlusswoche"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":880}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -173,6 +184,9 @@ class Component extends DCLogic {
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 880px',
       isProposed: stage === 'proposed', isRevision: stage === 'revision', isApproved: stage === 'approved',
+      // Tweak «stand»: a proposal for a window another choice holds; the school admin's view
+      clash: this.props.stand === 'Zeitfenster belegt',
+      office: this.props.stand === 'Schulleitung', coach: this.props.stand !== 'Schulleitung',
       decided: stage !== 'proposed',
       comment: st.comment, hasComment: !!st.comment.trim(),
       setComment: (e) => this.setState({ comment: e.target.value, err: false }),

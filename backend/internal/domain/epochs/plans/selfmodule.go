@@ -276,7 +276,11 @@ func (c *SelfModuleService) ProposeSelfModule(ctx context.Context, req *epochsv1
 			student, e.ID, title, goals, commitments, f.GetWorkloadTenths(), f.GetWeekday(), f.GetWindow(), p.UserID, now).Scan(&id); err != nil {
 			return err
 		}
-		if err := c.tell(ctx, tx, p, now, student, id, KindSelfProposed, title, e.Number, actorName(ctx, tx, p, staff), staff); err != nil {
+		actor, err := actorName(ctx, tx, p, staff)
+		if err != nil {
+			return err
+		}
+		if err := c.tell(ctx, tx, p, now, student, id, KindSelfProposed, title, e.Number, actor, staff); err != nil {
 			return err
 		}
 		out.SelfModule, err = selfModuleOf(ctx, tx, id)
@@ -307,7 +311,7 @@ func locked(ctx context.Context, tx pgx.Tx, now time.Time, id string) (state, ti
 		return "", "", 0, err
 	}
 	// Like a proposal, a revision and a decision take no epoch that is over.
-	e, err := epochOf(ctx, tx, now, epochID)
+	e, err := epochByID(ctx, tx, now, epochID)
 	if err == nil && e.StatusAt(now).State == catalog.Done {
 		err = status.Error(codes.FailedPrecondition, "epoch_over")
 	}
@@ -397,7 +401,11 @@ func (c *SelfModuleService) ResubmitSelfModule(ctx context.Context, req *epochsv
 			WHERE self_module_id = $1::uuid`, req.GetId(), title, goals, commitments, f.GetWorkloadTenths(), f.GetWeekday(), f.GetWindow(), now); err != nil {
 			return err
 		}
-		if err := c.tell(ctx, tx, p, now, student, req.GetId(), KindSelfResubmitted, title, epoch, actorName(ctx, tx, p, staff), staff); err != nil {
+		actor, err := actorName(ctx, tx, p, staff)
+		if err != nil {
+			return err
+		}
+		if err := c.tell(ctx, tx, p, now, student, req.GetId(), KindSelfResubmitted, title, epoch, actor, staff); err != nil {
 			return err
 		}
 		out.SelfModule, err = selfModuleOf(ctx, tx, req.GetId())
@@ -472,13 +480,13 @@ func (c *SelfModuleService) DecideSelfModule(ctx context.Context, req *epochsv1.
 
 // actorName is the name of the staff member who proposed or revised on a student's behalf, "" for the student
 // or a guardian: the notice then names who made the change (AGENTS §5).
-func actorName(ctx context.Context, tx pgx.Tx, p session.Principal, staff bool) string {
+func actorName(ctx context.Context, tx pgx.Tx, p session.Principal, staff bool) (string, error) {
 	if !staff {
-		return ""
+		return "", nil
 	}
 	var name string
-	_ = tx.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, p.UserID).Scan(&name)
-	return name
+	err := tx.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, p.UserID).Scan(&name)
+	return name, err
 }
 
 // tell writes the notice of a change to a self module and sends the live event: a proposal or a revision
@@ -541,7 +549,7 @@ func (c *SelfModuleService) GetSelfModule(ctx context.Context, req *epochsv1.Get
 	if err != nil {
 		return nil, s.done("finding the student", err)
 	}
-	e, err := epochOf(ctx, s.pool, now, m.EpochId)
+	e, err := epochByID(ctx, s.pool, now, m.EpochId)
 	if err != nil {
 		return nil, s.done("finding the epoch", err)
 	}
@@ -631,11 +639,13 @@ func SelfRenderers() map[string]notify.Renderer {
 			if v.Params.Message != "" {
 				note = " «" + v.Params.Message + "»"
 			}
-			// A proposal or resubmission by staff carries the staff member's name instead of a comment.
-			if staff[key] != "" && v.Params.Message != "" {
-				key, note = staff[key], ""
+			// A proposal or resubmission by staff carries the staff member's name instead of a comment. The key
+			// is this notice's own: the renderer is shared by every list that is read at the same time.
+			k := key
+			if staff[k] != "" && v.Params.Message != "" {
+				k, note = staff[k], ""
 			}
-			t.What = i18n.T(l, key, map[string]string{"student": name, "module": v.Params.Before, "note": note, "actor": v.Params.Message})
+			t.What = i18n.T(l, k, map[string]string{"student": name, "module": v.Params.Before, "note": note, "actor": v.Params.Message})
 			return t
 		}}
 	}

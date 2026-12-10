@@ -287,11 +287,11 @@
   "offer.capacity.help": "Das Angebot zeigt den Hinweis, bis wieder Plätze frei sind. Neue Anfragen kommen auf die Warteliste.",
   "offer.capacity.reason": "Begründung",
   "offer.capacity.reason.error": "Ohne Begründung wird nicht gespeichert.",
-  "offer.capacity.over": "{n} / {max}: Mehr bestätigte Einschreibungen als Plätze.",
   "offer.saveAnyway": "Trotzdem speichern",
   "offer.informed": "Informiert sind die Lernenden der {n} Einschreibungen, ihre Eltern, ihre Coaches und die Lehrpersonen (Portal und neutrale E-Mail «Plan geändert»).",
   "offer.informed.teachers": "Die Lehrpersonen sind informiert (Portal und neutrale E-Mail «Plan geändert»).",
   "offer.teacher.keep": "Unverändert",
   "offer.handOver": "Lehrperson wechseln",
-  "offer.handOver.help": "Die bisherige und die neue Lehrperson werden informiert."
+  "offer.handOver.help": "Die bisherige und die neue Lehrperson werden informiert.",
+  "offer.handOver.locked": "Das Konto dieser Lehrperson ist gesperrt. Bitte eine andere Lehrperson wählen."
 }

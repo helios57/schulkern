@@ -232,6 +232,11 @@ export class PlannerPage {
 
   constructor() {
     this.api.actFor(this.studentParam);
+    // The toast of a removal goes for good once the plan is bound or the window closed: a plan sent back or a
+    // window opened again later shows no old *Rückgängig* (slice 2D.8).
+    effect(() => {
+      if (!this.canPick()) untracked(() => this.removed.set(undefined));
+    });
     effect(() => {
       this.api.changes();
       untracked(() => void this.load());

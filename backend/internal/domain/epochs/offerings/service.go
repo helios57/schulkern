@@ -72,8 +72,12 @@ const WarningRoomBusy = "ROOM_BUSY"
 // The kinds of notices of an offering (PROFILES §3, "Changes and who is informed"): subject the
 // account told, related the offering, after the module's title (the list names who did it).
 const (
-	KindTeacherAdded      = "epochs.teacher_added"
-	KindTeacherRemoved    = "epochs.teacher_removed"
+	KindTeacherAdded   = "epochs.teacher_added"
+	KindTeacherRemoved = "epochs.teacher_removed"
+	// A hand-over that swaps the two teachers (slice 2D.8): the second teacher who becomes the lead teacher,
+	// and the lead teacher who stays as the second one.
+	KindTeacherLead       = "epochs.teacher_lead"
+	KindTeacherSecond     = "epochs.teacher_second"
 	KindOfferingCancelled = "epochs.offering_cancelled"
 	// A personal offering was released (slice 2B.4; UJ-14.S13): its student, her guardians and her coach.
 	KindPersonalOffering = "epochs.personal_offering"
@@ -158,7 +162,7 @@ type querier interface {
 func office(p session.Principal) bool { return p.Roles&authz.Office != 0 }
 
 // selectOfferings reads offerings as the caller ($1) sees them; a condition adds $2, ….
-const selectOfferings = `
+var selectOfferings = `
 	SELECT o.offering_id::text, o.module_id::text, m.title, m.code, o.epoch_id::text, e.number,
 	       coalesce(o.weekday, 0), coalesce(o.first_window, 0), coalesce(o.last_window, 0),
 	       coalesce(to_char(o.starts_at, 'HH24:MI'), to_char(fw.starts_at, 'HH24:MI'), ''), coalesce(to_char(o.ends_at, 'HH24:MI'), to_char(lw.ends_at, 'HH24:MI'), ''),
@@ -168,7 +172,8 @@ const selectOfferings = `
 	                 FROM module_offering_teachers t JOIN users u ON u.user_id = t.user_id
 	                 WHERE t.offering_id = o.offering_id), '{}'),
 	       EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.user_id = $1::uuid),
-	       coalesce(o.group_label, ''), coalesce(o.topic, ''), coalesce(o.pass_percent, 0), o.override_reason IS NOT NULL,
+	       coalesce(o.group_label, ''), coalesce(o.topic, ''), coalesce(o.pass_percent, 0),
+	       ` + OverriddenSQL("o") + `,
 	       coalesce((SELECT t.user_id::text FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND NOT t.lead), ''),
 	       coalesce(s.name, ''), m.kind, coalesce(to_char(o.starts_at, 'HH24:MI'), ''), coalesce(to_char(o.ends_at, 'HH24:MI'), ''),
 	       coalesce(o.personal_for_student_id::text, ''), coalesce(ps.first_name || ' ' || ps.last_name, ''),
@@ -535,7 +540,7 @@ func (s *Service) CreateOffering(ctx context.Context, req *epochsv1.CreateOfferi
 			orNull(f.max), now, teacher, orNull(f.min), orNull(f.group), orNull(f.topic), orNull(f.pass), orNull(f.ownStart), orNull(f.ownEnd), orNull(f.personal)).Scan(&id); err != nil {
 			return err
 		}
-		if err := s.setSecond(ctx, tx, p, now, id, "", f.second); err != nil {
+		if err := s.setSecond(ctx, tx, p, now, id, "", f.second, false); err != nil {
 			return err
 		}
 		if teacher != p.UserID {
@@ -682,7 +687,7 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 		if lead != "" && lead == was {
 			was = ""
 		}
-		if err := s.setSecond(ctx, tx, p, now, before.Id, was, f.second); err != nil {
+		if err := s.setSecond(ctx, tx, p, now, before.Id, was, f.second, len(switched) > 0); err != nil {
 			return err
 		}
 		after, err := one(ctx, tx, p, before.Id)
@@ -713,17 +718,17 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 				out.Offering = before
 				return errHeld
 			}
-			if before.Overridden && before.Fields.MaxParticipants > 0 && int(before.Fields.MaxParticipants) < confirmed &&
-				(f.max == 0 || f.max >= confirmed) {
-				// The maximum is no longer below the confirmed students: the override and its badge end (the audit rows stay).
-				if _, err := tx.Exec(ctx, `UPDATE module_offerings SET override_reason = NULL, override_by = NULL, override_at = NULL
-					WHERE offering_id = $1::uuid`, before.Id); err != nil {
+			if f.max == 0 || f.max >= confirmed {
+				// The maximum is no longer below the confirmed students: the capacity override ends (the audit rows
+				// stay); a release override stays.
+				if _, err := tx.Exec(ctx, `UPDATE module_offerings SET capacity_override_reason = NULL, capacity_override_by = NULL,
+					capacity_override_at = NULL WHERE offering_id = $1::uuid AND capacity_override_reason IS NOT NULL`, before.Id); err != nil {
 					return err
 				}
 			}
 			if capacity {
-				if _, err := tx.Exec(ctx, `UPDATE module_offerings SET override_reason = $2, override_by = $3::uuid, override_at = $4
-					WHERE offering_id = $1::uuid`, before.Id, reason, p.UserID, now); err != nil {
+				if _, err := tx.Exec(ctx, `UPDATE module_offerings SET capacity_override_reason = $2, capacity_override_by = $3::uuid,
+					capacity_override_at = $4 WHERE offering_id = $1::uuid`, before.Id, reason, p.UserID, now); err != nil {
 					return err
 				}
 				out.Warnings = nil
@@ -764,11 +769,12 @@ func (s *Service) newLead(ctx context.Context, tx pgx.Tx, o *epochsv1.Offering, 
 	if teacher == "" {
 		return "", nil
 	}
-	var isTeacher, same bool
+	var isTeacher, locked, same bool
 	if err := tx.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM users WHERE user_id = $2::uuid AND roles & $3 <> 0),
+		       EXISTS (SELECT 1 FROM users WHERE user_id = $2::uuid AND status = 'LOCKED'),
 		       EXISTS (SELECT 1 FROM module_offering_teachers WHERE offering_id = $1::uuid AND user_id = $2::uuid AND lead)`,
-		o.Id, teacher, int32(authz.RoleTeacher)).Scan(&isTeacher, &same); err != nil {
+		o.Id, teacher, int32(authz.RoleTeacher)).Scan(&isTeacher, &locked, &same); err != nil {
 		return "", err
 	}
 	switch {
@@ -776,6 +782,9 @@ func (s *Service) newLead(ctx context.Context, tx pgx.Tx, o *epochsv1.Offering, 
 		return "", status.Error(codes.InvalidArgument, "teacher")
 	case same:
 		return "", nil
+	case locked:
+		// A locked account cannot teach: the form names it and keeps the lead teacher.
+		return "", status.Error(codes.FailedPrecondition, "teacher_locked")
 	}
 	if f.second == teacher {
 		f.second = ""
@@ -794,22 +803,24 @@ func swapLead(ctx context.Context, tx pgx.Tx, offeringID, teacher string) error 
 	return err
 }
 
-// leadNotices tells the lead teacher who was added and the one who was removed (the second teacher's own
-// notices come from setSecond): not the new lead when she was the second teacher, nor the former lead when she
-// becomes the second one.
+// leadNotices tells both lead teachers of a hand-over, one notice each (the second teacher's own notices come
+// from setSecond): the former lead that she left, or that she is the second teacher now; the new lead that she
+// teaches it, or that she leads it now when she was the second teacher.
 func leadNotices(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, offeringID, oldLead, lead, wasSecond, second string) error {
 	if lead == "" {
 		return nil
 	}
-	if oldLead != second {
-		if err := notice(ctx, tx, p, now, KindTeacherRemoved, offeringID, oldLead); err != nil {
-			return err
-		}
+	kind := KindTeacherRemoved
+	if oldLead == second {
+		kind = KindTeacherSecond
 	}
-	if lead != wasSecond {
-		return notice(ctx, tx, p, now, KindTeacherAdded, offeringID, lead)
+	if err := notice(ctx, tx, p, now, kind, offeringID, oldLead); err != nil {
+		return err
 	}
-	return nil
+	if lead == wasSecond {
+		return notice(ctx, tx, p, now, KindTeacherLead, offeringID, lead)
+	}
+	return notice(ctx, tx, p, now, KindTeacherAdded, offeringID, lead)
 }
 
 // ReleaseOffering releases a draft; a released offering stays as it is.
@@ -961,6 +972,9 @@ func overlapping(ctx context.Context, tx pgx.Tx, o *epochsv1.Offering, sameTeach
 
 // notice tells one teacher about an offering: the kind and the module's title.
 // The person who made the change gets none (notify.Batch).
+// SoleTeacher marks the notice KindTeacherAdded to the only teacher of an offering (Params.Before).
+const SoleTeacher = "sole"
+
 func notice(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, kind, offeringID, teacherID string) error {
 	var title string
 	if err := tx.QueryRow(ctx, `
@@ -968,9 +982,21 @@ func notice(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, 
 		offeringID).Scan(&title); err != nil {
 		return err
 	}
+	// A teacher added as the only teacher of the offering teaches it, not "also" (Params.Before "sole").
+	sole := ""
+	if kind == KindTeacherAdded {
+		var others bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM module_offering_teachers WHERE offering_id = $1::uuid AND user_id <> $2::uuid)`,
+			offeringID, teacherID).Scan(&others); err != nil {
+			return err
+		}
+		if !others {
+			sole = SoleTeacher
+		}
+	}
 	b := notify.NewBatch(p.UserID, now)
 	if _, err := b.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectAccount, SubjectID: teacherID, RelatedID: offeringID,
-		Params: notify.Params{After: title}}, teacherID); err != nil {
+		Params: notify.Params{Before: sole, After: title}}, teacherID); err != nil {
 		return err
 	}
 	return b.Close(ctx, tx)
@@ -978,7 +1004,7 @@ func notice(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, 
 
 // setSecond makes second the offering's second teacher instead of was ("" for none) and tells the
 // teacher added and the teacher removed. A lead teacher cannot be the second one.
-func (s *Service) setSecond(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, offeringID, was, second string) error {
+func (s *Service) setSecond(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, offeringID, was, second string, quiet bool) error {
 	if was == second {
 		return nil
 	}
@@ -1006,6 +1032,10 @@ func (s *Service) setSecond(ctx context.Context, tx pgx.Tx, p session.Principal,
 	if _, err := tx.Exec(ctx, `INSERT INTO module_offering_teachers (offering_id, user_id, lead) VALUES ($1::uuid, $2::uuid, false)`,
 		offeringID, second); err != nil {
 		return err
+	}
+	if quiet {
+		// The former lead teacher who stays as the second one: leadNotices tells her.
+		return nil
 	}
 	return notice(ctx, tx, p, now, KindTeacherAdded, offeringID, second)
 }
@@ -1285,8 +1315,12 @@ func (s *Service) CancelOffering(ctx context.Context, req *epochsv1.CancelOfferi
 func Renderers() map[string]notify.Renderer {
 	text := func(key i18n.Key) notify.Renderer {
 		return notify.Renderer{Render: func(l i18n.Locale, v notify.View) notify.Text {
+			k := key
+			if key == i18n.NoticeTeacherAdded && v.Params.Before == SoleTeacher {
+				k = i18n.NoticeTeacherAddedSole
+			}
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicOfferings, nil),
-				What: i18n.T(l, key, map[string]string{"module": v.Params.After}), Link: "/modules"}
+				What: i18n.T(l, k, map[string]string{"module": v.Params.After}), Link: "/modules"}
 		}}
 	}
 	// The offerings someone else made for the reader: one text for one, another for several.
@@ -1303,6 +1337,8 @@ func Renderers() map[string]notify.Renderer {
 	return map[string]notify.Renderer{
 		KindTeacherAdded:      text(i18n.NoticeTeacherAdded),
 		KindTeacherRemoved:    text(i18n.NoticeTeacherRemoved),
+		KindTeacherLead:       text(i18n.NoticeTeacherLead),
+		KindTeacherSecond:     text(i18n.NoticeTeacherSecond),
 		KindOfferingCancelled: text(i18n.NoticeOfferingCancelled),
 		KindPersonalOffering: {Render: func(l i18n.Locale, v notify.View) notify.Text {
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicOfferings, nil),

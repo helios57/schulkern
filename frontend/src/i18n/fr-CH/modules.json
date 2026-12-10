@@ -287,11 +287,11 @@
   "offer.capacity.help": "L’offre affiche l’avis jusqu’à ce que des places se libèrent. Les nouvelles demandes vont sur la liste d’attente.",
   "offer.capacity.reason": "Justification",
   "offer.capacity.reason.error": "Sans justification, rien n’est enregistré.",
-  "offer.capacity.over": "{n} / {max} : plus d’inscriptions confirmées que de places.",
   "offer.saveAnyway": "Enregistrer quand même",
   "offer.informed": "Sont informés : les élèves des {n} inscriptions, leurs parents, leurs coachs et les enseignants (portail et e-mail neutre « Plan modifié »).",
   "offer.informed.teachers": "Les enseignants sont informés (portail et e-mail neutre « Plan modifié »).",
   "offer.teacher.keep": "Inchangé",
   "offer.handOver": "Changer d’enseignant",
-  "offer.handOver.help": "L’ancien et le nouvel enseignant sont informés."
+  "offer.handOver.help": "L’ancien et le nouvel enseignant sont informés.",
+  "offer.handOver.locked": "Le compte de cet·te enseignant·e est bloqué. Merci de choisir une autre personne."
 }

@@ -291,7 +291,9 @@ type Offering struct {
 	// The caller may change and release it: one of its teachers, or the school admin.
 	Editable   bool  `protobuf:"varint,13,opt,name=editable,proto3" json:"editable,omitempty"`
 	RowVersion int64 `protobuf:"varint,14,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
-	// Released over TEACHER_BUSY with a reason (the Override chip; slice 2A.6, UJ-14.E2).
+	// The Ausnahme chip: released over TEACHER_BUSY or ROOM_BUSY with a reason (slice 2A.6, UJ-14.E2), or a
+	// maximum lowered below the confirmed students with a reason while they are more than it (CAPACITY, slice
+	// 2D.2, UJ-14.E13).
 	Overridden bool `protobuf:"varint,15,opt,name=overridden,proto3" json:"overridden,omitempty"`
 	// The module's subject (empty for *ohne Fach*) and kind, for the catalog's rows (slice 2A.7).
 	SubjectName string     `protobuf:"bytes,16,opt,name=subject_name,json=subjectName,proto3" json:"subject_name,omitempty"`

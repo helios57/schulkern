@@ -10,7 +10,7 @@ import { Icon } from '../../../ui/icon';
 import { date } from '../teacher/offering-labels';
 import { PlanModel, bound, confirmedHint, epochOver, mayChange, planConfirmed, tenths } from './plan';
 import { PlanApi } from './plan.api';
-import { NO_WINDOW, SELF_WORKLOADS, WindowChoice, selfWindows, windowKey, windowOf } from './self-module';
+import { Attempt, NO_WINDOW, SELF_WORKLOADS, WindowChoice, selfWindows, windowKey, windowOf } from './self-module';
 import { SelfModuleApi } from './self-module.api';
 
 const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3', 'plan.day.4', 'plan.day.5'];
@@ -56,6 +56,8 @@ export class SelfModulePage {
   protected readonly win = signal<WindowChoice>(NO_WINDOW);
   /** What the form was last filled from: the self module and its state, so a live reload keeps what is typed. */
   private filledFrom = '';
+  /** One key per attempt to send the form: a double tap or a retry proposes once. */
+  private readonly attempt = new Attempt();
 
   protected readonly state = SelfModuleState;
   protected readonly workloads = SELF_WORKLOADS;
@@ -267,8 +269,9 @@ export class SelfModulePage {
     this.busy.set(true);
     try {
       const done = this.isNew()
-        ? await this.api.propose(crypto.randomUUID(), this.plan.child(), this.model()?.grid.epoch?.id ?? '', fields)
-        : await this.api.resubmit(crypto.randomUUID(), this.id(), fields);
+        ? await this.api.propose(this.attempt.current, this.plan.child(), this.model()?.grid.epoch?.id ?? '', fields)
+        : await this.api.resubmit(this.attempt.current, this.id(), fields);
+      this.attempt.done();
       this.error.set(false);
       this.sent.set(true);
       if (done && this.isNew())

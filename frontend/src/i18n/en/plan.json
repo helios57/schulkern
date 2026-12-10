@@ -260,6 +260,7 @@
   "self.tag": "Self module",
   "self.review.over": "Epoch {n} · self module proposal",
   "self.review.back": "My coachees",
+  "self.review.backPlan": "Back to {first}'s plan",
   "self.review.card": "Proposal by {name}",
   "self.review.card.sub": "{class} · submitted on {date} at {time}",
   "self.review.effect": "Effect on the weekly hours of {first}",
@@ -283,5 +284,6 @@
   "self.review.status.revision": "Revision requested. {first} can adjust the proposal and submit it again; the plan stays at {total} WS.",
   "self.review.readonly": "You are viewing the proposal. The coach {coach} can decide.",
   "self.review.view": "View self module",
+  "self.decide": "Decide the proposal",
   "self.review.decided.comment": "“{comment}”"
 }

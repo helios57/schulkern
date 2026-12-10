@@ -1,6 +1,10 @@
 <div>
-  <a routerLink="/coachees" class="sk-btn sk-btn--ghost sk-btn--flush" data-e2e="review.back"
-    ><sk-icon name="back" />{{ i18n.t('plan.self.review.back') }}</a
+  <a
+    [routerLink]="backPath()"
+    [queryParams]="backQuery()"
+    class="sk-btn sk-btn--ghost sk-btn--flush"
+    data-e2e="review.back"
+    ><sk-icon name="back" />{{ backText() }}</a
   >
 </div>
 
@@ -153,9 +157,13 @@
             {{ s.decidedByName }} · {{ decidedAt() }}
           </div>
           <div class="sk-actions">
-            <a routerLink="/coachees" class="sk-btn sk-btn--primary" data-e2e="review.list">{{
-              i18n.t('plan.self.review.list')
-            }}</a>
+            <a
+              [routerLink]="backPath()"
+              [queryParams]="backQuery()"
+              class="sk-btn sk-btn--primary"
+              data-e2e="review.list"
+              >{{ admin() ? backText() : i18n.t('plan.self.review.list') }}</a
+            >
           </div>
         }
       </section>
