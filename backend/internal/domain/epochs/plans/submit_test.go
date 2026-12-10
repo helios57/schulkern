@@ -89,6 +89,9 @@ func TestSubmitPlan(t *testing.T) {
 		t.Fatalf("a confirmed plan stays as it is: %v", after)
 	}
 
+	// The coach sent it back.
+	s.exec(`UPDATE epoch_plans SET state = 'DRAFT' WHERE student_id = $1::uuid`, leo)
+
 	// Nora has a login: her mother reads her plan and changes nothing.
 	if got, err := s.svc.GetPlan(mirjam, &epochsv1.GetPlanRequest{StudentId: nora}); err != nil || got.CanAct {
 		t.Fatalf("Nora's plan for her mother: %v %v", got, err)

@@ -655,6 +655,13 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 		if err != nil {
 			return err
 		}
+		// A confirmed plan is binding: this answer comes before every other business refusal (slice 2D.6; staff
+		// are not refused). The plan row is the first lock, as in lock.go.
+		if !staff {
+			if err := notBound(ctx, tx, `SELECT state FROM epoch_plans WHERE student_id = $1::uuid AND epoch_id = $2::uuid FOR UPDATE`, student, epochID); err != nil {
+				return err
+			}
+		}
 		closed, err := openWindow(e, now)
 		if err != nil {
 			return err

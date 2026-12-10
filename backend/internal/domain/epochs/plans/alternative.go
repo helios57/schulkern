@@ -132,6 +132,10 @@ func (s *Service) SetAlternative(ctx context.Context, req *epochsv1.SetAlternati
 		if err != nil {
 			return err
 		}
+		// A confirmed plan is binding: this answer comes before every other business refusal (slice 2D.6).
+		if err := notBound(ctx, tx, `SELECT state FROM epoch_plans WHERE plan_id = $1::uuid FOR UPDATE`, planID); err != nil {
+			return err
+		}
 		if state != Requested {
 			return status.Error(codes.FailedPrecondition, "not_requested")
 		}

@@ -74,7 +74,11 @@ export class SelfModulePage {
   /** The way forward on a confirmed plan: ask the coach. */
   protected readonly boundHint = computed(() => {
     const child = this.plan.children().find((c) => c.studentId === this.plan.child());
-    if (!this.binding() || !mayChange(child) || (!this.isNew() && !this.data()?.canAct)) return '';
+    if (!this.binding() || !mayChange(child)) return '';
+    const open =
+      this.isNew() ||
+      (this.sm()?.state === SelfModuleState.SELF_MODULE_STATE_REVISION_REQUESTED && !!this.data()?.canAct);
+    if (!open) return '';
     return confirmedHint(this.i18n, child);
   });
   /** The proposal is for a child: the texts say *das Selbstmodul* instead of *dein Selbstmodul*. */

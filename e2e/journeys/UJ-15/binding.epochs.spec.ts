@@ -16,7 +16,7 @@ import { createModule, offer } from '../../fixtures/warnings';
 import { guardianAccepts } from '../../fixtures/week';
 
 // UJ-15.S37, E26: a plan the coach confirmed is binding (slice 2D.6, feature epochs, boards Planner, Browse,
-// OfferingInfo and CoachPlans; owner, 2026-12-10). Nora (UP-03) has submitted her plan of 13 picks (19 WS) to
+// OfferingInfo, SelfModule and CoachPlans; owner, 2026-12-10). Nora (UP-03) has submitted her plan of 13 picks (19 WS) to
 // Lukas Meier (UP-04); *Schulgarten* (Thu W4) is offered in place of *Theater* (Thu W4–W5). On Thursday
 // 2026-10-08 the enrolment window is still open.
 
@@ -155,6 +155,12 @@ test.describe('UJ-15 a confirmed plan is binding', () => {
     await expect(w.nora.getByTestId('info.trial')).toHaveCount(0);
     await expect(w.nora.getByTestId('info.warnings')).toHaveCount(0);
     await shot('UJ-15.S37', 'OfferingInfo', w.nora);
+
+    // The self-module page by its link: the hint and no form.
+    await w.nora.goto('/plan/self-module');
+    await expect(w.nora.getByTestId('self.confirmed.hint')).toHaveText(HINT);
+    await expect(w.nora.getByTestId('self.form')).toHaveCount(0);
+    await shot('UJ-15.S37', 'SelfModule', w.nora);
 
     // Lukas sends the plan back; it reaches her open planner live.
     await w.nora.goto('/plan');

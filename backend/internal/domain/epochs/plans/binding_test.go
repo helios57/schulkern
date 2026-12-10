@@ -241,3 +241,85 @@ func TestConfirmedPlanWithdrawAfterWindow(t *testing.T) {
 		t.Fatalf("a confirmed plan after the window: %v", err)
 	}
 }
+
+// On a confirmed plan the answer is plan_confirmed before every other business refusal (a closed or not yet open window,
+// not a requested enrolment, not a trial); on a submitted plan the old reason stands (owner, 2026-12-10, ADR-27).
+// UJ-15.E26
+func TestConfirmedPlanRefusalComesFirst(t *testing.T) {
+	s := newSite(t)
+	coach := plans.NewCoachService(s.svc)
+	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
+	history := s.offer("Geschichte: Entdeckungen", 1, 2, 2, 0, true)
+	limited := s.offer("Töpfern", 2, 4, 4, 6, true)
+	zeichnen := s.offer("Zeichnen", 2, 4, 4, 0, true)
+	lukas := s.as(s.id(`SELECT user_id::text FROM users WHERE first_name = 'Lukas' AND last_name = 'Meier'`))
+	nora := s.id(`SELECT student_id::text FROM students WHERE user_id IS NOT NULL AND last_name = 'Keller'`)
+	noraCtx := s.as(s.id(`SELECT user_id::text FROM students WHERE student_id = $1::uuid`, nora))
+	held, err := s.enrol(noraCtx, math, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	asked, err := s.enrol(noraCtx, limited, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tried, err := s.trial(noraCtx, history, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.svc.SubmitPlan(noraCtx, &epochsv1.SubmitPlanRequest{IdempotencyKey: key()}); err != nil {
+		t.Fatal(err)
+	}
+	// Each command with the business refusal it meets: the window closed, not open yet, not requested, not a trial.
+	closed := time.Date(2026, 10, 9, 18, 0, 0, 0, clock.Zurich)
+	notOpen := time.Date(2026, 1, 5, 9, 0, 0, 0, clock.Zurich)
+	cases := []struct {
+		name string
+		at   time.Time
+		want string
+		call func() error
+	}{
+		{"an alternative after the window", closed, "window_closed", func() error {
+			_, err := s.svc.SetAlternative(noraCtx, &epochsv1.SetAlternativeRequest{IdempotencyKey: key(), EnrolmentId: asked.Enrolment.Id, AlternativeOfferingId: zeichnen})
+			return err
+		}},
+		{"an alternative on an enrolment not asked for", closed, "not_requested", func() error {
+			_, err := s.svc.SetAlternative(noraCtx, &epochsv1.SetAlternativeRequest{IdempotencyKey: key(), EnrolmentId: held.Enrolment.Id})
+			return err
+		}},
+		{"a trial turned regular that is none", closed, "not_trial", func() error {
+			_, err := s.convert(noraCtx, held.Enrolment.Id, "")
+			return err
+		}},
+		{"a pick before the window opens", notOpen, "window_not_open", func() error {
+			_, err := s.svc.Enrol(noraCtx, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: zeichnen})
+			return err
+		}},
+		{"a replacement after the window", closed, "window_closed", func() error {
+			_, err := s.svc.Enrol(noraCtx, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: zeichnen, ReplaceEnrolmentId: held.Enrolment.Id})
+			return err
+		}},
+	}
+	for _, c := range cases {
+		s.clock.Set(c.at)
+		if err := c.call(); code(err) != codes.FailedPrecondition || status.Convert(err).Message() != c.want {
+			t.Errorf("%s on a submitted plan: %v, want %s", c.name, err, c.want)
+		}
+	}
+	// The trial turns regular after the window only with the warning; the coach confirms and everything is refused first.
+	s.clock.Set(closed)
+	if _, err := coach.ConfirmPlan(lukas, &epochsv1.ConfirmPlanRequest{IdempotencyKey: key(), StudentId: nora, OverrideReason: "besprochen"}); err != nil {
+		t.Fatal(err)
+	}
+	before := s.snapshot()
+	for _, c := range cases {
+		s.clock.Set(c.at)
+		refused(t, c.name, c.call())
+	}
+	s.clock.Set(closed)
+	_, err = s.convert(noraCtx, tried.Enrolment.Id, "")
+	refused(t, "a trial turned regular after the window", err)
+	if after := s.snapshot(); after != before {
+		t.Fatalf("a refused change changed something:\n%s\n%s", before, after)
+	}
+}
