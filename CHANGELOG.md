@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-11: open questions in FRAGEN.md
+
+The owner asked for one German document with all open questions, so the head of the partner school can answer them in one go: `docs/FRAGEN.md` replaces the list in PLAN Status. Question 4 (branch protection against force pushes to `main`) is settled: a ruleset on `main` exists since 2026-12-10. Question 1 (the field lists of the partner school's old databases) is answered: the school delivered access to its old databases and their field lists on 2026-12-08; ADR-24 and ADR-27 state it.
+
 ## 2026-12-10: no removal request on a confirmed plan
 
 The owner answered the question «may the student send a removal request after the window on a plan the coach confirmed?» with no: «nein, das konzept ist, dass man zwar wählen kann was man machen will, es aber dann durchziehen muss. wenn man das ändern will muss man mit seinem coach sprechen». The fact is in ADR-27; `UJ-15.E2` and `UJ-15.E11` start from a submitted plan.

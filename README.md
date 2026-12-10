@@ -277,6 +277,7 @@ Every GitHub release comes with how-to videos of the user journeys, recorded fro
 | 🤖 [`AGENTS.md`](AGENTS.md) | Engineering rules for Claude Code sessions (`CLAUDE.md` imports it) |
 | 🛣️ [`docs/PLAN.md`](docs/PLAN.md) | Current status and the implementation plan: slices with their journey steps, milestones, exit checks |
 | 🇨🇭 [`docs/STAND.md`](docs/STAND.md) | Plain-language status in German for testers and the school: what works today, what comes next |
+| ❓ [`docs/FRAGEN.md`](docs/FRAGEN.md) | All open questions in German, grouped by who answers, each with a yes-proposal and the default until the answer |
 | ⚖️ [`docs/DECISIONS.md`](docs/DECISIONS.md) | 28 fact-based architecture decisions |
 | 🎨 [`design/`](design/README.md) | Design system: tokens, components, adjustable theme, all screens of the first version with the journey steps that test them |
 | 🏗️ [`docs/architecture/`](docs/architecture/OVERVIEW.md) | Overview, transport, auth, data model, contracts, frontend, operations |

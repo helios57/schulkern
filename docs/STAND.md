@@ -1,6 +1,6 @@
 # Stand von Schulkern
 
-Diese Seite sagt in einfachen Worten, was Schulkern heute kann und was als Nächstes kommt. Sie richtet sich an Lehrpersonen, Eltern, Schüler:innen und alle, die die Software ausprobieren möchten. Die technische Planung steht in [PLAN.md](PLAN.md).
+Diese Seite sagt in einfachen Worten, was Schulkern heute kann und was als Nächstes kommt. Sie richtet sich an Lehrpersonen, Eltern, Schüler:innen und alle, die die Software ausprobieren möchten. Die technische Planung steht in [PLAN.md](PLAN.md), die offenen Fragen an die Schule und an Luc in [FRAGEN.md](FRAGEN.md).
 
 ## Ausprobieren
 
