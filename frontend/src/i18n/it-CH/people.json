@@ -730,5 +730,7 @@
   "trail.offering.day.2": "ma",
   "trail.offering.day.3": "me",
   "trail.offering.day.4": "gi",
-  "trail.offering.day.5": "ve"
+  "trail.offering.day.5": "ve",
+  "trail.action.ENROLMENT_MOVED": "Spostamento",
+  "trail.change.enrolmentMoved": "Spostato/a da «{before}» a «{after}»"
 }

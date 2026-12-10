@@ -64,12 +64,16 @@ service CatalogService {
   // teachers, weekly hours, pass mark and places; not the topic and no enrolments. The rights and
   // NOT_FOUND as for UpdateOffering; INVALID_ARGUMENT "epoch" for no such epoch.
   rpc CopyOffering(CopyOfferingRequest) returns (CopyOfferingResponse);
-  // Cancels a released offering that has no enrolments (*Angebot absagen*, slice 2A.6); its other
-  // teachers are told. FAILED_PRECONDITION "cancelled" for a cancelled one and "draft" for a draft (a
-  // draft is changed, never cancelled: no family saw it); the rights and NOT_FOUND as for
-  // UpdateOffering. One audit row (OFFERING_CANCELLED, slice 2A.8, UJ-14.S16). (Enrolments arrive with
-  // milestone 2B; then a teacher's cancel of an offering with enrolments becomes a request to the
-  // school admin, UJ-14.E4.)
+  // Cancels a released offering (*Angebot absagen*, slice 2A.6; with enrolments slice 2D.3, UJ-17.S40, E18).
+  // FAILED_PRECONDITION "cancelled" for a cancelled one and "draft" for a draft (a draft is changed, never
+  // cancelled: no family saw it); the rights and NOT_FOUND as for UpdateOffering. An offering that holds
+  // enrolments (pending, requested, confirmed or waitlisted) is cancelled only by the school admin
+  // (PERMISSION_DENIED "has_enrolments" for a teacher; her request to the school admin is UJ-14.E4): its
+  // enrolments become CANCELLED (OFFERING_CANCELLED), so the window is free again in those plans, and the
+  // families of the students, their coaches and its teachers are told once each (portal and neutral email,
+  // with the optional message). Once its epoch has started the soft rule EPOCH_STARTED holds such a cancel
+  // back without override_reason; with one it is cancelled and the audit row is an override. One audit row
+  // (OFFERING_CANCELLED, slice 2A.8, UJ-14.S16). `preview` writes nothing and answers the warnings.
   rpc CancelOffering(CancelOfferingRequest) returns (CancelOfferingResponse);
   // The week programme of an offering (slice 2A.10, UJ-14.S24): one entry per school week of its epoch
   // with the texts (empty for a week without any). Everyone who may see the offering reads it; NOT_FOUND
@@ -280,10 +284,21 @@ message SaveWeekProgrammeResponse {
 message CancelOfferingRequest {
   string idempotency_key = 1;
   string offering_id = 2;
+  // The school admin's reason to cancel after the epoch started (EPOCH_STARTED); at most 500 characters.
+  string override_reason = 3;
+  // The optional message to the people told, at most 200 characters.
+  string message = 4;
+  // Only the warnings: nothing is written.
+  bool preview = 5;
 }
 
 message CancelOfferingResponse {
+  // The offering as it is now; as it was when a warning held the cancel back or for a preview.
   Offering offering = 1;
+  // Soft rules that held the cancel back ("EPOCH_STARTED"); for a preview the ones a cancel meets.
+  repeated string warnings = 2;
+  // The enrolments the cancel ends (pending, requested, confirmed or waitlisted), counted before it.
+  int32 enrolments = 3;
 }
 
 // The state of an epoch: it follows from the dates and the server's clock alone.

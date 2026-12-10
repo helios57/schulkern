@@ -44,7 +44,10 @@ func newSite(t *testing.T) *site {
 	pool := testfx.NewPool(t)
 	clk := clocktest.NewFakeClock(time.Date(2026, 10, 6, 10, 0, 0, 0, clock.Zurich))
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	return &site{t: t, pool: pool, clock: clk, svc: plans.NewService(pool, clk, log), off: offerings.NewService(pool, clk, log)}
+	svc, off := plans.NewService(pool, clk, log), offerings.NewService(pool, clk, log)
+	// The feature's wiring: a cancel ends the enrolments, a raised maximum promotes the waitlist (slice 2D.3).
+	off.Places = svc
+	return &site{t: t, pool: pool, clock: clk, svc: svc, off: off}
 }
 
 func (s *site) id(sql string, args ...any) string {

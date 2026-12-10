@@ -225,3 +225,34 @@
   content: '·';
   padding: 0 6px;
 }
+
+/* Cancel and move on the offering page and the enrolments page (boards OfferingDetail and Enrolments, slice 2D.3). */
+.sk-banner--danger {
+  border-color: var(--sk-danger);
+  background: var(--sk-danger-soft);
+}
+
+.sk-banner--danger > .sk-i {
+  color: var(--sk-danger);
+}
+
+.sk-list-bullets {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sk-od-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 2px 8px;
+}
+
+.sk-od-divider {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sk-border);
+}

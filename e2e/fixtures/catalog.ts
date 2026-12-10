@@ -91,6 +91,9 @@ export async function writeOfferings(rpc: RawRpc, epochNumber: number, planned: 
         rpc.transport.request(catalog, catalog.methods.cancelOffering, {
           idempotencyKey: crypto.randomUUID(),
           offeringId: id,
+          overrideReason: '',
+          message: '',
+          preview: false,
         }),
       );
   }

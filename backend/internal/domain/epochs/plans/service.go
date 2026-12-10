@@ -805,7 +805,7 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 		}
 		// A confirmed place that goes back to a drawn offering goes to its waitlist (slice 2B.6).
 		for _, id := range freed {
-			if err := s.promote(ctx, tx, now, id); err != nil {
+			if err := s.promoteBy(ctx, tx, now, p.UserID, id); err != nil {
 				return err
 			}
 		}
@@ -981,7 +981,7 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 			return err
 		}
 		if state == Confirmed {
-			if err := s.promote(ctx, tx, now, offeringID); err != nil {
+			if err := s.promoteBy(ctx, tx, now, p.UserID, offeringID); err != nil {
 				return err
 			}
 		}

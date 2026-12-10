@@ -16,7 +16,7 @@ option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulker
 // ✓ school admin; "Move, add to the waitlist, enrol several students at once, …" ✓ school admin alone.
 // The draw is a job; no RPC starts, previews or repeats it.
 service EnrolmentAdminService {
-  // The limited released offerings of an epoch with their requests, places, waitlist and whether their
+  // The limited released offerings of an epoch (a maximum or a minimum) with their requests, places, waitlist and whether their
   // places are settled (`drawn`: the draw ran, or the window closed with everyone fitting; board Enrolments). Empty epoch_id: the epoch being planned (DATA-MODEL, "Epoch being planned").
   rpc GetEnrolmentOverview(GetEnrolmentOverviewRequest) returns (GetEnrolmentOverviewResponse);
   // One offering with its participants, its waitlist in lottery order and, for the school admin, the
@@ -40,6 +40,16 @@ service EnrolmentAdminService {
   // are left out; nothing is assigned or changed. FAILED_PRECONDITION "nobody" when nobody is to
   // be reminded; NOT_FOUND for an unknown epoch.
   rpc SendPlanReminder(SendPlanReminderRequest) returns (SendPlanReminderResponse);
+  // Moves a confirmed student into another group of the module or another offering in the same window
+  // (slice 2D.3; UJ-17.S37): the enrolment is CANCELLED (MOVED), she is CONFIRMED in the target (entered
+  // by the caller), a freed place goes to the waitlist in lottery order, the plan keeps its state. The
+  // student, her guardians, her coach and the teachers of both offerings are told once each (portal and
+  // neutral email); one audit row (ENROLMENT_MOVED: before, after, reason). INVALID_ARGUMENT "reason" without
+  // a reason (at most 500 characters) and "message" over 200 characters; NOT_FOUND "enrolment" when she holds
+  // no confirmed enrolment in the offering; FAILED_PRECONDITION "target" for a target that is none of
+  // GetOfferingEnrolmentsResponse.move_targets and "target_full" for one without a free place; ALREADY_EXISTS
+  // when she holds an enrolment in the target.
+  rpc MoveEnrolment(MoveEnrolmentRequest) returns (MoveEnrolmentResponse);
 }
 
 message GetEnrolmentOverviewRequest {
@@ -50,8 +60,8 @@ message GetEnrolmentOverviewResponse {
   Epoch epoch = 1;
   // The students enrolled today.
   int32 student_count = 2;
-  // The released offerings with a maximum, by weekday, window and title; enrolled, requested, waitlisted
-  // and drawn are filled.
+  // The released offerings with a maximum or a minimum, by weekday, window and title; enrolled, requested,
+  // waitlisted and drawn are filled.
   repeated Offering offerings = 3;
   // The state of the plans of the students enrolled today (slice 2B.7; UJ-17.S32): confirmed and
   // submitted ones, and the students without a plan (none saved, or no active enrolment in it).
@@ -163,6 +173,41 @@ message GetOfferingEnrolmentsResponse {
   // places, the moves and the titles they went to) that a later promotion, removal, new pick or staff addition
   // does not change (UJ-02.S16, UJ-17.E17).
   DrawResult draw_result = 9;
+  // For the school admin, the offerings a participant can be moved to (MoveEnrolment): the other released
+  // groups of the module and the released offerings that overlap it on its weekday, in the same epoch.
+  repeated MoveTarget move_targets = 10;
+}
+
+// An offering a participant can be moved to.
+message MoveTarget {
+  string offering_id = 1;
+  // "Geografie: Alpen · G2".
+  string title = 2;
+  // 1 Monday … 5 Friday; 0 without a fixed time.
+  int32 weekday = 3;
+  // "HH:MM"; empty without a fixed time.
+  string starts_at = 4;
+  string ends_at = 5;
+  // The confirmed students (without trials) and the maximum (0 for none).
+  int32 enrolled = 6;
+  int32 max_participants = 7;
+}
+
+message MoveEnrolmentRequest {
+  string idempotency_key = 1;
+  // The offering she leaves and the student.
+  string offering_id = 2;
+  string student_id = 3;
+  string target_offering_id = 4;
+  // Required, at most 500 characters: kept in the audit row.
+  string reason = 5;
+  // Optional, at most 200 characters: the message in the notices.
+  string message = 6;
+}
+
+message MoveEnrolmentResponse {
+  // The offering she left, as GetOfferingEnrolments reads it.
+  GetOfferingEnrolmentsResponse offering = 1;
 }
 
 // The counts of one draw run: the confirmed and the waitlisted (from draw_runs), and of the waitlisted those

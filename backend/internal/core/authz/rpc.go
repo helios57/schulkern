@@ -153,6 +153,7 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.EnrolmentAdminService/GetOfferingEnrolments": ActionEnrolmentsRead,
 	"/schulkern.epochs.v1.EnrolmentAdminService/AddToWaitlist":         ActionEnrolmentsWrite,
 	"/schulkern.epochs.v1.EnrolmentAdminService/EnrolOverMaximum":      ActionEnrolmentsWrite,
+	"/schulkern.epochs.v1.EnrolmentAdminService/MoveEnrolment":         ActionEnrolmentsWrite,
 	"/schulkern.epochs.v1.EnrolmentAdminService/SendPlanReminder":      ActionEnrolmentsWrite,
 }
 

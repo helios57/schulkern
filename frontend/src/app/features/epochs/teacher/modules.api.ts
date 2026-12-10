@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { SchoolSettings, SettingsServiceDefinition, Subject } from '../../../../gen/schulkern/core/v1/settings';
 import {
   CatalogServiceDefinition,
+  CancelOfferingResponse,
   CopyOfferingResponse,
   ListMyOfferingsResponse,
   ReleaseOfferingResponse,
@@ -250,10 +251,36 @@ export class ModulesApi {
     return answer.weeks;
   }
 
+  /**
+   * Cancels a released offering, also with enrolments for the school admin (slice 2D.3): `preview` only reads the
+   * enrolments it ends and the warnings (EPOCH_STARTED); after the start the reason saves it.
+   */
+  cancelWith(
+    idempotencyKey: string,
+    offeringId: string,
+    options: { overrideReason?: string; message?: string; preview?: boolean },
+  ): Promise<CancelOfferingResponse> {
+    return firstValueFrom(
+      this.transport.request(this.catalog, this.catalog.methods.cancelOffering, {
+        idempotencyKey,
+        offeringId,
+        overrideReason: options.overrideReason ?? '',
+        message: options.message ?? '',
+        preview: options.preview ?? false,
+      }),
+    );
+  }
+
   /** Cancels a released offering without enrolments (slice 2A.6). */
   async cancelOffering(idempotencyKey: string, offeringId: string): Promise<Offering | undefined> {
     const answer = await firstValueFrom(
-      this.transport.request(this.catalog, this.catalog.methods.cancelOffering, { idempotencyKey, offeringId }),
+      this.transport.request(this.catalog, this.catalog.methods.cancelOffering, {
+        idempotencyKey,
+        offeringId,
+        overrideReason: '',
+        message: '',
+        preview: false,
+      }),
     );
     return answer.offering;
   }

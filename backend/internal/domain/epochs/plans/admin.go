@@ -26,7 +26,7 @@ import (
 
 // EnrolmentAdminService (slice 2B.6; REQ-CUST-ACAD-009, REQ-CUST-GOV-021; UJ-17.S38, S39, UJ-02.S9,
 // UJ-17.S68; DATA-MODEL §4, "Places"): the office sees the enrolments of an epoch and helps where places
-// are short. The overview and an offering's participants and waitlist are read by the secretary and the
+// are short; the school admin moves a participant (slice 2D.3, move.go). The overview and an offering's participants and waitlist are read by the secretary and the
 // school admin; adding a student to a waitlist and enrolling over the maximum (the warning CAPACITY,
 // with the school admin's reason) are the school admin's alone (PROFILES §3). Everyone concerned is
 // told in the same transaction: the student, her guardians, her coach and the offering's teachers.
@@ -44,6 +44,9 @@ const (
 	outcomeWaitlist    = "waitlist"
 	// KindPromoted tells that a freed place went to the first waitlisted student.
 	KindPromoted = "epochs.promoted"
+	// KindMoved tells that the school admin moved a student into another offering (slice 2D.3): subject the
+	// student, related the new offering, Params.Before the title she left, After the new one, Message the message.
+	KindMoved = "epochs.enrolment_moved"
 )
 
 // AdminService implements EnrolmentAdminService.
@@ -304,6 +307,13 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 		x.Status, x.WaitlistPosition = enrolmentStatuses[state], position[x.StudentId]
 		return &x, err
 	})
+	if err != nil {
+		return nil, err
+	}
+	// Where a participant can be moved (slice 2D.3): only a released offering has participants to move.
+	if o.Status == epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED {
+		out.MoveTargets, err = moveTargets(ctx, db, offeringID)
+	}
 	return out, err
 }
 

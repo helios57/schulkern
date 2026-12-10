@@ -289,10 +289,23 @@ export interface SaveWeekProgrammeResponse {
 export interface CancelOfferingRequest {
   idempotencyKey: string;
   offeringId: string;
+  /** The school admin's reason to cancel after the epoch started (EPOCH_STARTED); at most 500 characters. */
+  overrideReason: string;
+  /** The optional message to the people told, at most 200 characters. */
+  message: string;
+  /** Only the warnings: nothing is written. */
+  preview: boolean;
 }
 
 export interface CancelOfferingResponse {
-  offering: Offering | undefined;
+  /** The offering as it is now; as it was when a warning held the cancel back or for a preview. */
+  offering:
+    | Offering
+    | undefined;
+  /** Soft rules that held the cancel back ("EPOCH_STARTED"); for a preview the ones a cancel meets. */
+  warnings: string[];
+  /** The enrolments the cancel ends (pending, requested, confirmed or waitlisted), counted before it. */
+  enrolments: number;
 }
 
 /** The days and the window of an epoch as the form edits them. */
@@ -2778,7 +2791,7 @@ export const SaveWeekProgrammeResponse: MessageFns<SaveWeekProgrammeResponse> = 
 };
 
 function createBaseCancelOfferingRequest(): CancelOfferingRequest {
-  return { idempotencyKey: "", offeringId: "" };
+  return { idempotencyKey: "", offeringId: "", overrideReason: "", message: "", preview: false };
 }
 
 export const CancelOfferingRequest: MessageFns<CancelOfferingRequest> = {
@@ -2788,6 +2801,15 @@ export const CancelOfferingRequest: MessageFns<CancelOfferingRequest> = {
     }
     if (message.offeringId !== "") {
       writer.uint32(18).string(message.offeringId);
+    }
+    if (message.overrideReason !== "") {
+      writer.uint32(26).string(message.overrideReason);
+    }
+    if (message.message !== "") {
+      writer.uint32(34).string(message.message);
+    }
+    if (message.preview !== false) {
+      writer.uint32(40).bool(message.preview);
     }
     return writer;
   },
@@ -2821,6 +2843,30 @@ export const CancelOfferingRequest: MessageFns<CancelOfferingRequest> = {
             message.offeringId = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.overrideReason = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.message = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.preview = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2845,6 +2891,13 @@ export const CancelOfferingRequest: MessageFns<CancelOfferingRequest> = {
         : isSet(object.offering_id)
         ? globalThis.String(object.offering_id)
         : "",
+      overrideReason: isSet(object.overrideReason)
+        ? globalThis.String(object.overrideReason)
+        : isSet(object.override_reason)
+        ? globalThis.String(object.override_reason)
+        : "",
+      message: isSet(object.message) ? globalThis.String(object.message) : "",
+      preview: isSet(object.preview) ? globalThis.Boolean(object.preview) : false,
     };
   },
 
@@ -2856,6 +2909,15 @@ export const CancelOfferingRequest: MessageFns<CancelOfferingRequest> = {
     if (message.offeringId !== "") {
       obj.offeringId = message.offeringId;
     }
+    if (message.overrideReason !== "") {
+      obj.overrideReason = message.overrideReason;
+    }
+    if (message.message !== "") {
+      obj.message = message.message;
+    }
+    if (message.preview !== false) {
+      obj.preview = message.preview;
+    }
     return obj;
   },
 
@@ -2866,18 +2928,27 @@ export const CancelOfferingRequest: MessageFns<CancelOfferingRequest> = {
     const message = createBaseCancelOfferingRequest();
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.offeringId = object.offeringId ?? "";
+    message.overrideReason = object.overrideReason ?? "";
+    message.message = object.message ?? "";
+    message.preview = object.preview ?? false;
     return message;
   },
 };
 
 function createBaseCancelOfferingResponse(): CancelOfferingResponse {
-  return { offering: undefined };
+  return { offering: undefined, warnings: [], enrolments: 0 };
 }
 
 export const CancelOfferingResponse: MessageFns<CancelOfferingResponse> = {
   encode(message: CancelOfferingResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.offering !== undefined) {
       Offering.encode(message.offering, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.warnings) {
+      writer.uint32(18).string(v!);
+    }
+    if (message.enrolments !== 0) {
+      writer.uint32(24).int32(message.enrolments);
     }
     return writer;
   },
@@ -2903,6 +2974,22 @@ export const CancelOfferingResponse: MessageFns<CancelOfferingResponse> = {
             message.offering = Offering.decode(reader, reader.uint32());
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.warnings.push(reader.string());
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.enrolments = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2916,13 +3003,23 @@ export const CancelOfferingResponse: MessageFns<CancelOfferingResponse> = {
   },
 
   fromJSON(object: any): CancelOfferingResponse {
-    return { offering: isSet(object.offering) ? Offering.fromJSON(object.offering) : undefined };
+    return {
+      offering: isSet(object.offering) ? Offering.fromJSON(object.offering) : undefined,
+      warnings: globalThis.Array.isArray(object?.warnings) ? object.warnings.map((e: any) => globalThis.String(e)) : [],
+      enrolments: isSet(object.enrolments) ? globalThis.Number(object.enrolments) : 0,
+    };
   },
 
   toJSON(message: CancelOfferingResponse): unknown {
     const obj: any = {};
     if (message.offering !== undefined) {
       obj.offering = Offering.toJSON(message.offering);
+    }
+    if (message.warnings?.length) {
+      obj.warnings = message.warnings;
+    }
+    if (message.enrolments !== 0) {
+      obj.enrolments = Math.round(message.enrolments);
     }
     return obj;
   },
@@ -2935,6 +3032,8 @@ export const CancelOfferingResponse: MessageFns<CancelOfferingResponse> = {
     message.offering = (object.offering !== undefined && object.offering !== null)
       ? Offering.fromPartial(object.offering)
       : undefined;
+    message.warnings = object.warnings?.map((e) => e) || [];
+    message.enrolments = object.enrolments ?? 0;
     return message;
   },
 };
@@ -4067,12 +4166,16 @@ export const CatalogServiceDefinition = {
       options: {},
     },
     /**
-     * Cancels a released offering that has no enrolments (*Angebot absagen*, slice 2A.6); its other
-     * teachers are told. FAILED_PRECONDITION "cancelled" for a cancelled one and "draft" for a draft (a
-     * draft is changed, never cancelled: no family saw it); the rights and NOT_FOUND as for
-     * UpdateOffering. One audit row (OFFERING_CANCELLED, slice 2A.8, UJ-14.S16). (Enrolments arrive with
-     * milestone 2B; then a teacher's cancel of an offering with enrolments becomes a request to the
-     * school admin, UJ-14.E4.)
+     * Cancels a released offering (*Angebot absagen*, slice 2A.6; with enrolments slice 2D.3, UJ-17.S40, E18).
+     * FAILED_PRECONDITION "cancelled" for a cancelled one and "draft" for a draft (a draft is changed, never
+     * cancelled: no family saw it); the rights and NOT_FOUND as for UpdateOffering. An offering that holds
+     * enrolments (pending, requested, confirmed or waitlisted) is cancelled only by the school admin
+     * (PERMISSION_DENIED "has_enrolments" for a teacher; her request to the school admin is UJ-14.E4): its
+     * enrolments become CANCELLED (OFFERING_CANCELLED), so the window is free again in those plans, and the
+     * families of the students, their coaches and its teachers are told once each (portal and neutral email,
+     * with the optional message). Once its epoch has started the soft rule EPOCH_STARTED holds such a cancel
+     * back without override_reason; with one it is cancelled and the audit row is an override. One audit row
+     * (OFFERING_CANCELLED, slice 2A.8, UJ-14.S16). `preview` writes nothing and answers the warnings.
      */
     cancelOffering: {
       name: "CancelOffering",

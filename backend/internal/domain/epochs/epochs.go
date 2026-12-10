@@ -33,11 +33,12 @@ func Feature() feature.Feature {
 		Name:     Name,
 		Services: []*grpc.ServiceDesc{&epochsv1.CatalogService_ServiceDesc, &epochsv1.ModuleService_ServiceDesc, &epochsv1.PlanService_ServiceDesc, &epochsv1.EnrolmentAdminService_ServiceDesc, &epochsv1.CoachService_ServiceDesc, &epochsv1.TeacherService_ServiceDesc, &epochsv1.SelfModuleService_ServiceDesc},
 		Register: func(r *feature.Registrar) error {
-			r.Service(&epochsv1.CatalogService_ServiceDesc, catalogServer{
-				catalog.NewService(r.Pool, r.Clock, r.Log), offerings.NewService(r.Pool, r.Clock, r.Log),
-			})
-			r.Service(&epochsv1.ModuleService_ServiceDesc, modules.NewService(r.Pool, r.Clock, r.Log))
 			planner := plans.NewService(r.Pool, r.Clock, r.Log)
+			// A cancel ends the enrolments of the offering and a raised maximum promotes its waitlist (slice 2D.3).
+			offeringsSvc := offerings.NewService(r.Pool, r.Clock, r.Log)
+			offeringsSvc.Places = planner
+			r.Service(&epochsv1.CatalogService_ServiceDesc, catalogServer{catalog.NewService(r.Pool, r.Clock, r.Log), offeringsSvc})
+			r.Service(&epochsv1.ModuleService_ServiceDesc, modules.NewService(r.Pool, r.Clock, r.Log))
 			r.Service(&epochsv1.PlanService_ServiceDesc, planner)
 			r.Service(&epochsv1.EnrolmentAdminService_ServiceDesc, plans.NewAdminService(planner))
 			r.Service(&epochsv1.CoachService_ServiceDesc, plans.NewCoachService(planner))

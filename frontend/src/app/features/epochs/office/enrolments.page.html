@@ -102,6 +102,9 @@
 
   <section class="sk-vstack" aria-labelledby="en-limited-title">
     <h2 class="sk-h3" id="en-limited-title">{{ i18n.t('epochs.enrol.limited') }}</h2>
+    @if (cancelledNote()) {
+      <p class="sk-sm" role="status" data-e2e="enrolments.cancelled">{{ cancelledNote() }}</p>
+    }
     @for (o of offerings(); track o.id) {
       @let st = placesState(o);
       <article class="sk-card sk-vstack sk-vstack--tight" data-e2e="enrolments.offering">
@@ -124,6 +127,12 @@
           </div>
           <span class="sk-sm sk-strong sk-num" data-e2e="enrolments.offering.count">{{ st.count }} / {{ st.max }}</span>
         </div>
+        @if (admin() && underFilled(o)) {
+          <div class="sk-sm sk-muted" data-e2e="enrolments.offering.cancelHint">
+            {{ i18n.t('epochs.enrol.cancelHint', { n: st.count }) }}
+          </div>
+          <sk-cancel-panel [offering]="o" [ask]="ask(o)" (cancelled)="onCancelled($event)" />
+        }
       </article>
     } @empty {
       <div class="sk-empty sk-card" data-e2e="enrolments.empty">{{ i18n.t('epochs.enrol.none') }}</div>

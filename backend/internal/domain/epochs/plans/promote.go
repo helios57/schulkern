@@ -10,11 +10,18 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 )
 
-// promote gives the places a drawn offering has free to the first waitlisted students in lottery order
+// Promote is promoteBy for a change of the offering itself (offerings.Places, slice 2D.3): a raised maximum, or
+// none any more, gives the new places to the waitlist.
+func (s *Service) Promote(ctx context.Context, tx pgx.Tx, now time.Time, actor, offeringID string) error {
+	return s.promoteBy(ctx, tx, now, actor, offeringID)
+}
+
+// promoteBy gives the places a drawn offering has free to the first waitlisted students in lottery order
 // (slice 2B.6; DATA-MODEL §4, "Places"): CONFIRMED in the transaction that freed the place. A student the
 // draw had enrolled in the alternative she named leaves it (cancel_reason PROMOTED), which frees a place
-// there in turn. The family, the coach and the offering's teachers are told.
-func (s *Service) promote(ctx context.Context, tx pgx.Tx, now time.Time, offeringID string) error {
+// there in turn. The family, the coach and the offering's teachers are told, never actor, whose change freed the
+// places ("" for none).
+func (s *Service) promoteBy(ctx context.Context, tx pgx.Tx, now time.Time, actor, offeringID string) error {
 	var max, taken int
 	var title, module, epoch, personal, run string
 	var version int64
@@ -28,7 +35,15 @@ func (s *Service) promote(ctx context.Context, tx pgx.Tx, now time.Time, offerin
 		return err
 	}
 	if max == 0 {
-		return nil
+		// Without a maximum (it was taken away) every waitlisted student has a place.
+		var waiting int
+		if err := tx.QueryRow(ctx, `SELECT count(*)::integer FROM enrolments WHERE offering_id = $1::uuid AND status = 'WAITLISTED'`, offeringID).Scan(&waiting); err != nil {
+			return err
+		}
+		if waiting == 0 {
+			return nil
+		}
+		max = taken + waiting
 	}
 	if ran, err := decided(ctx, tx, offeringID, now); err != nil || !ran {
 		return err
@@ -61,7 +76,7 @@ func (s *Service) promote(ctx context.Context, tx pgx.Tx, now time.Time, offerin
 				return err
 			}
 		}
-		b := notify.NewBatch("", now)
+		b := notify.NewBatch(actor, now)
 		circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), student)
 		if err != nil {
 			return err
@@ -82,7 +97,7 @@ func (s *Service) promote(ctx context.Context, tx pgx.Tx, now time.Time, offerin
 			return err
 		}
 		if left != "" {
-			if err := s.promote(ctx, tx, now, left); err != nil {
+			if err := s.promoteBy(ctx, tx, now, actor, left); err != nil {
 				return err
 			}
 		}

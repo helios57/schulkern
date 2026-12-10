@@ -730,5 +730,7 @@
   "trail.offering.day.2": "Tue",
   "trail.offering.day.3": "Wed",
   "trail.offering.day.4": "Thu",
-  "trail.offering.day.5": "Fri"
+  "trail.offering.day.5": "Fri",
+  "trail.action.ENROLMENT_MOVED": "Moved",
+  "trail.change.enrolmentMoved": "Moved from “{before}” to “{after}”"
 }

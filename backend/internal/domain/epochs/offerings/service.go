@@ -79,6 +79,10 @@ const (
 	KindTeacherLead       = "epochs.teacher_lead"
 	KindTeacherSecond     = "epochs.teacher_second"
 	KindOfferingCancelled = "epochs.offering_cancelled"
+	// An offering with enrolments was cancelled (slice 2D.3; UJ-17.S40): the families of the enrolled students
+	// and their coaches, one notice each (subject the reader's account, related the offering; Params.Before
+	// the offering's title, Params.After its time as in KindOfferingChanged, Params.Message the message).
+	KindOfferingCancelledPlan = "epochs.offering_cancelled_plan"
 	// A personal offering was released (slice 2B.4; UJ-14.S13): its student, her guardians and her coach.
 	KindPersonalOffering = "epochs.personal_offering"
 	// The office made offerings for a teacher (slice 2A.7; one notice per run): related the epoch,
@@ -104,6 +108,20 @@ type Service struct {
 	pool  Conn
 	clock clock.Clock
 	log   *slog.Logger
+	// Places reaches the enrolments of the feature's plans (package plans; the feature's wiring sets it): a
+	// cancel ends the enrolments of the offering, a raised maximum promotes its waitlist (slice 2D.3).
+	Places Places
+}
+
+// Places is what an offering change needs from the enrolments (package plans implements it; plans imports
+// this package, so the feature's wiring hands it over).
+type Places interface {
+	// Promote gives the free places of a released offering whose places are settled to its waitlist in lottery
+	// order, with the notices of a promotion (never to actor).
+	Promote(ctx context.Context, tx pgx.Tx, now time.Time, actor, offeringID string) error
+	// CancelEnrolments ends the enrolments of a cancelled offering (CANCELLED, OFFERING_CANCELLED), sends the
+	// live events of the plans and returns the students, by ID.
+	CancelEnrolments(ctx context.Context, tx pgx.Tx, now time.Time, offeringID string) ([]string, error)
 }
 
 // NewService returns the service.
@@ -605,7 +623,7 @@ func lockFor(ctx context.Context, tx pgx.Tx, p session.Principal, id string) (ro
 // UpdateOffering changes an offering in any state (UJ-14.S15, E12, E13, UJ-17.S47). A draft tells nobody. A
 // released offering tells the families of the enrolled students, their coaches and its teachers what changed
 // in its time, room or teachers (tellChange); a maximum below the confirmed students is the soft rule CAPACITY:
-// held back without a reason, saved with one (marked, audited). The school admin hands it to another lead
+// held back without a reason, saved with one (marked, audited); a raised maximum promotes the waitlist (UJ-17.E43). The school admin hands it to another lead
 // teacher. A preview computes the effect and writes nothing.
 func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferingRequest) (*epochsv1.UpdateOfferingResponse, error) {
 	p, err := principal(ctx)
@@ -753,6 +771,13 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 			}
 			if err := auditChange(ctx, tx, p, now, before, after.offering, capReason); err != nil {
 				return err
+			}
+			// A raised maximum (or none any more) gives the new places to the waitlist in lottery order, as a freed place
+			// does (slice 2D.3, UJ-17.E43); before the places are settled there is no waitlist.
+			if was := before.Fields.MaxParticipants; was > 0 && (f.max == 0 || int32(f.max) > was) && s.Places != nil {
+				if err := s.Places.Promote(ctx, tx, now, p.UserID, before.Id); err != nil {
+					return err
+				}
 			}
 		} else if req.GetPreview() {
 			out.Offering = before
@@ -1274,59 +1299,6 @@ func (s *Service) CopyEpochOfferings(ctx context.Context, req *epochsv1.CopyEpoc
 	return out, nil
 }
 
-// CancelOffering cancels a released offering; its other teachers are told.
-func (s *Service) CancelOffering(ctx context.Context, req *epochsv1.CancelOfferingRequest) (*epochsv1.CancelOfferingResponse, error) {
-	p, err := principal(ctx)
-	if err != nil {
-		return nil, err
-	}
-	out := &epochsv1.CancelOfferingResponse{}
-	err = s.command(ctx, p, req.GetIdempotencyKey(), "CancelOffering", out, func(tx pgx.Tx, now time.Time) error {
-		r, err := lockFor(ctx, tx, p, req.GetOfferingId())
-		if err != nil {
-			return err
-		}
-		// A draft was never seen by the families: it is changed, not cancelled.
-		if r.status == Draft {
-			return status.Error(codes.FailedPrecondition, "draft")
-		}
-		if _, err := tx.Exec(ctx, `
-			UPDATE module_offerings SET status = $2, updated_at = $3, row_version = row_version + 1
-			WHERE offering_id = $1::uuid`, r.offering.Id, Cancelled, now); err != nil {
-			return err
-		}
-		teachers, err := tx.Query(ctx, `SELECT user_id::text FROM module_offering_teachers WHERE offering_id = $1::uuid ORDER BY user_id`, r.offering.Id)
-		if err != nil {
-			return err
-		}
-		ids, err := pgx.CollectRows(teachers, pgx.RowTo[string])
-		if err != nil {
-			return err
-		}
-		for _, t := range ids {
-			if err := notice(ctx, tx, p, now, KindOfferingCancelled, r.offering.Id, t); err != nil {
-				return err
-			}
-		}
-		// One audit row (UJ-14.S16): who cancelled which offering.
-		if err := audit.Append(ctx, tx, now, audit.Entry{
-			ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.OfferingCancelled, SubjectKind: audit.KindSchool,
-			SubjectID: audit.SchoolID, RelatedID: r.offering.Id, Field: "offering", Before: Released, After: r.offering.ModuleTitle,
-		}); err != nil {
-			return err
-		}
-		if r, err = one(ctx, tx, p, r.offering.Id); err != nil {
-			return err
-		}
-		out.Offering = r.offering
-		return changed(ctx, tx, now, r.offering)
-	})
-	if err != nil {
-		return nil, s.done("cancelling an offering", err)
-	}
-	return out, nil
-}
-
 // Renderers are the texts of the notices of an offering in the notification list: the topic
 // *Module*, what happened to the module and the teacher's module page.
 func Renderers() map[string]notify.Renderer {
@@ -1357,6 +1329,15 @@ func Renderers() map[string]notify.Renderer {
 		KindTeacherLead:       text(i18n.NoticeTeacherLead),
 		KindTeacherSecond:     text(i18n.NoticeTeacherSecond),
 		KindOfferingCancelled: text(i18n.NoticeOfferingCancelled),
+		KindOfferingCancelledPlan: {Render: func(l i18n.Locale, v notify.View) notify.Text {
+			note := ""
+			if v.Params.Message != "" {
+				note = " «" + v.Params.Message + "»"
+			}
+			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicPlanChanged, nil),
+				What: i18n.T(l, i18n.NoticeOfferingCancelledPlan, map[string]string{"module": v.Params.Before, "time": timeText(l, v.Params.After), "note": note}),
+				Link: "/"}
+		}},
 		KindPersonalOffering: {Render: func(l i18n.Locale, v notify.View) notify.Text {
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicOfferings, nil),
 				What: i18n.T(l, i18n.NoticePersonalOffering, map[string]string{"module": v.Params.After}), Link: "/plan"}

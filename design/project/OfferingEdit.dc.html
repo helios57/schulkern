@@ -89,6 +89,18 @@ a{color:inherit}
             </div>
           </div>
         </sc-if>
+        <sc-if value="{{handOverShow}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-field">
+            <label class="sk-label" for="oe-handover">Lehrperson wechseln</label>
+            <select class="sk-input" id="oe-handover" value="{{handOver}}" onChange="{{setHandOver}}" aria-invalid="{{handOverLocked}}">
+              <option value="">Unverändert</option><option>Petra Lang</option><option>Simon Hunziker</option><option>Ruth Ammann</option><option>Daniel Ryser</option><option>Miriam Hofer</option>
+            </select>
+            <div class="sk-help">Die bisherige und die neue Lehrperson werden informiert.</div>
+            <sc-if value="{{handOverLocked}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg>Das Konto dieser Lehrperson ist gesperrt. Bitte eine andere Lehrperson wählen.</div>
+            </sc-if>
+          </div>
+        </sc-if>
 
         <div class="sk-field">
           <label class="sk-label" for="oe-epoch">Epoche</label>
@@ -360,21 +372,24 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"view":{"editor":"enum","default":"form","options":["form","warnings","released","enrolled","enrolled, fewer places","minimum above maximum","office","own time","own time, end before start"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"view":{"editor":"enum","default":"form","options":["form","warnings","released","enrolled","enrolled, fewer places","minimum above maximum","office","own time","own time, end before start","office, change: Lehrperson wechseln","office, change: locked teacher"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1300}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.state = {
       touched: false, ep: '2', day: 'Do', first: 4, len: 2, none: false, room: 'Werkraum', min: '', max: '12', ws: '2',
       group: '', taken: null, more: false, personal: false, reason: '', tried: false, released: false, overridden: false, status: '',
-      topic: '', pass: '', msg: '', isChange: false, cancel: '', office: false, own: false, ownStart: '13:45', ownEnd: '15:15'
+      topic: '', pass: '', msg: '', isChange: false, cancel: '', office: false, own: false, ownStart: '13:45', ownEnd: '15:15', handOver: '', locked: false
     };
   }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
     // enrolled: the teacher changes a released offering that has enrolments (Holzwerkstatt II, Tue → Thu); no reason, everybody is informed
-    const presets = { form: {}, warnings: { day: 'Di' }, released: { released: true }, enrolled: { isChange: true, day: 'Do', first: 4, len: 2, topic: 'Vogelhaus', pass: '60', more: true }, 'enrolled, fewer places': { isChange: true, day: 'Di', first: 4, len: 2, topic: 'Vogelhaus', pass: '60', max: '6' }, 'minimum above maximum': { min: '14', max: '12' }, office: { office: true }, 'own time': { own: true, day: 'Do' }, 'own time, end before start': { own: true, day: 'Do', ownStart: '15:15', ownEnd: '13:45', tried: true } };
+    const presets = { form: {}, warnings: { day: 'Di' }, released: { released: true }, enrolled: { isChange: true, day: 'Do', first: 4, len: 2, topic: 'Vogelhaus', pass: '60', more: true }, 'enrolled, fewer places': { isChange: true, day: 'Di', first: 4, len: 2, topic: 'Vogelhaus', pass: '60', max: '6' }, 'minimum above maximum': { min: '14', max: '12' }, office: { office: true }, 'own time': { own: true, day: 'Do' }, 'own time, end before start': { own: true, day: 'Do', ownStart: '15:15', ownEnd: '13:45', tried: true },
+      // the school admin hands a saved offering to another lead teacher (UJ-17.S47); a locked account is refused (slice 2D.8)
+      'office, change: Lehrperson wechseln': { office: true, isChange: true, day: 'Di', first: 4, len: 1, handOver: 'Petra Lang' },
+      'office, change: locked teacher': { office: true, isChange: true, day: 'Di', first: 4, len: 1, handOver: 'Miriam Hofer', locked: true } };
     const st = this.state.touched ? this.state : Object.assign({}, this.state, presets[this.props.view] || {});
     const up = (patch) => this.setState(Object.assign({}, st, patch, { touched: true }));
 
@@ -468,6 +483,8 @@ class Component extends DCLogic {
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1300px',
       released: cur.released, editing: !cur.released, overridden: cur.overridden,
+      handOverShow: !!cur.office && isChange, handOver: cur.handOver || '', handOverLocked: !!cur.locked && cur.handOver === 'Miriam Hofer',
+      setHandOver: (ev) => up({ handOver: ev.target.value, locked: false }),
       isChange: isChange, isNew: !isChange, isOffice: !!cur.office, notOffice: !cur.office, backLabel: cur.office ? 'Angebote der Epoche' : 'Meine Module', backHref: cur.office ? 'Catalog.dc.html' : 'Modules.dc.html',
       errMinMax: !!cur.min && !!cur.max && Number(cur.min) > Number(cur.max),
       belowConfirmed: isChange && !!cur.max && Number(cur.max) < 11, belowText: '11 / ' + cur.max + ': Mehr bestätigte Einschreibungen als Plätze.',

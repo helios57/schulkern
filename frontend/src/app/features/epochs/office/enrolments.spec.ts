@@ -1,10 +1,11 @@
-import { Candidate, PlanReminder } from '../../../../gen/schulkern/epochs/v1/enrolments';
+import { Candidate, MoveTarget, PlanReminder } from '../../../../gen/schulkern/epochs/v1/enrolments';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
 import type { I18n } from '../../../core/i18n/i18n';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import {
+  cancelConsequences,
   candidateText,
   canRemind,
   percent,
@@ -14,6 +15,10 @@ import {
   remindRefusal,
   reminderText,
   rulesText,
+  targetFull,
+  targetSlot,
+  targetText,
+  underFilled,
 } from './enrolments';
 
 const i18n = {
@@ -101,5 +106,55 @@ describe('the enrolment overview', () => {
     expect(remindRefusal(refusal('nobody'))).toBe('epochs.enrol.remind.nobody');
     expect(remindRefusal(refusal('other'))).toBe('epochs.enrol.remind.failed');
     expect(remindRefusal(new Error('offline'))).toBe('epochs.enrol.remind.failed');
+  });
+});
+
+describe('cancel and move (slice 2D.3)', () => {
+  const minOnly = (enrolled: number) =>
+    Offering.fromPartial({ enrolled, fields: { maxParticipants: 0, minParticipants: 6 } });
+
+  it('measures an offering with only a minimum against it and offers to cancel it while it is under-filled', () => {
+    expect(placesState(minOnly(3))).toMatchObject({ key: 'epochs.catalog.hint.low', count: 3, max: 6 });
+    expect(underFilled(minOnly(3))).toBe(true);
+    expect(placesState(minOnly(6))).toMatchObject({ key: 'epochs.enrol.state.enough', count: 6, max: 6 });
+    expect(underFilled(minOnly(6))).toBe(false);
+    expect(underFilled(limited({ requested: 11 }))).toBe(false);
+  });
+
+  it('names a move target with its time and places, and a full one as full', () => {
+    const g2 = MoveTarget.fromPartial({
+      title: 'Geografie: Alpen · G2',
+      weekday: 2,
+      startsAt: '11:00',
+      endsAt: '12:00',
+      enrolled: 5,
+      maxParticipants: 8,
+    });
+    expect(targetSlot(i18n, g2)).toBe('modules.day.2 11:00–12:00');
+    expect(targetText(i18n, g2)).toBe(
+      'epochs.od.move.target(Geografie: Alpen · G2,modules.day.2 11:00–12:00,epochs.od.move.places(5,8))',
+    );
+    expect(targetFull(g2)).toBe(false);
+    const full = { ...g2, enrolled: 8 };
+    expect(targetFull(full)).toBe(true);
+    expect(targetText(i18n, full)).toContain('epochs.od.move.full');
+    const open = MoveTarget.fromPartial({ title: 'Zeichnen', weekday: 0, enrolled: 2 });
+    expect(targetSlot(i18n, open)).toBe('modules.offer.noFixedTime');
+    expect(targetText(i18n, open)).toContain('epochs.od.move.confirmed(2)');
+    expect(targetFull(open)).toBe(false);
+  });
+
+  it('lists the consequences of a cancel', () => {
+    expect(cancelConsequences(i18n, 3, 'Di 13:30–14:30', 'Ruth Ammann')).toEqual([
+      'epochs.cancel.enrolments(3)',
+      'epochs.cancel.window(Di 13:30–14:30)',
+      'epochs.cancel.told(Ruth Ammann)',
+      'epochs.cancel.visible',
+    ]);
+    expect(cancelConsequences(i18n, 1, 'x', 'y')[0]).toBe('epochs.cancel.enrolments.one');
+    expect(cancelConsequences(i18n, 0, 'x', 'Ruth Ammann')).toEqual([
+      'epochs.cancel.toldTeachers(Ruth Ammann)',
+      'epochs.cancel.visible',
+    ]);
   });
 });

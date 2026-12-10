@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { SessionStore } from '../../../core/rpc/session.store';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { GetOfferingEnrolmentsResponse } from '../../../../gen/schulkern/epochs/v1/enrolments';
+import { GetOfferingEnrolmentsResponse, MoveTarget } from '../../../../gen/schulkern/epochs/v1/enrolments';
 import { EnrolmentStatus, PendingEnrolment } from '../../../../gen/schulkern/epochs/v1/plans';
 import { DecideApi } from '../decide/decide.api';
 import { DecisionCard } from '../decide/decision-card';
@@ -17,14 +17,16 @@ import { ModulesApi } from '../teacher/modules.api';
 import { roomText, slotText } from '../teacher/offering-labels';
 import { enrolledText, placesText, stateLook, workloadText } from './catalog';
 import { EnrolmentsApi } from './enrolments.api';
-import { candidateText, rulesText } from './enrolments';
+import { CancelPanel } from './cancel-panel';
+import { candidateText, rulesText, targetFull, targetText } from './enrolments';
 
 /**
  * One offering for the office (board OfferingDetail; slice 2A.7): its state, time, room, teachers,
  * places and enrolments, live; the school admin opens the offering form from here. Slice 2B.6 adds the
  * participants, the waitlist in lottery order, the time of the draw and, for the school admin, enrolling
- * over the maximum and adding to the waitlist (UJ-17.S38, S39, UJ-02.S9). The decisions and moves join
- * with the enrolments of milestone 2D.
+ * over the maximum and adding to the waitlist (UJ-17.S38, S39, UJ-02.S9). Slice 2D.3 adds, for the school admin,
+ * moving a participant into another group or an offering of the same window (UJ-17.S37) and cancelling the
+ * offering (UJ-17.S40, E18).
  */
 const ROLE_KEYS: Record<
   string,
@@ -37,7 +39,7 @@ const ROLE_KEYS: Record<
 
 @Component({
   selector: 'sk-offering-detail-page',
-  imports: [RouterLink, Button, Chip, DecisionCard, Icon],
+  imports: [RouterLink, Button, CancelPanel, Chip, DecisionCard, Icon],
   templateUrl: './offering-detail.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -72,6 +74,29 @@ export class OfferingDetailPage {
       this.max() > 0 &&
       this.offering()?.status === OfferingStatus.OFFERING_STATUS_RELEASED,
   );
+
+  /** The school admin acts on a released offering: move, over the maximum, cancel (slice 2D.3). */
+  protected readonly actions = computed(
+    () => this.admin() && this.offering()?.status === OfferingStatus.OFFERING_STATUS_RELEASED,
+  );
+  protected readonly isCancelled = computed(() => this.offering()?.status === OfferingStatus.OFFERING_STATUS_CANCELLED);
+  protected readonly cancelledNote = signal('');
+
+  /** *In andere Gruppe verschieben* (UJ-17.S37): the confirmed participants (no trial) and the targets. */
+  protected readonly moveOpen = signal(false);
+  protected readonly movable = computed(() => this.roster()?.participants.filter((p) => !p.trial) ?? []);
+  protected readonly targets = computed<readonly MoveTarget[]>(() => this.roster()?.moveTargets ?? []);
+  protected readonly moveWho = signal('');
+  protected readonly moveTo = signal('');
+  protected readonly moveReason = signal('');
+  protected readonly moveReasonMissing = signal(false);
+  protected readonly moveMessage = signal('');
+  protected readonly moveNote = signal('');
+  protected readonly moveFailed = signal(false);
+  protected readonly targetText = (t: MoveTarget) => targetText(this.i18n, t);
+  protected readonly targetFull = targetFull;
+  /** A key per intent: a repeated click or a retry moves once; a new pick is a new intent. */
+  private moveKey = crypto.randomUUID();
 
   protected readonly decided = computed(() =>
     this.decisions.items().filter((i) => i.status !== EnrolmentStatus.ENROLMENT_STATUS_PENDING),
@@ -192,6 +217,55 @@ export class OfferingDetailPage {
       this.note.set(this.i18n.t('epochs.od.done.waitlist', { name }));
       return answer;
     });
+  }
+
+  protected pickMove(field: 'who' | 'to', id: string): void {
+    (field === 'who' ? this.moveWho : this.moveTo).set(id);
+    this.moveKey = crypto.randomUUID();
+    this.moveNote.set('');
+    this.moveFailed.set(false);
+  }
+
+  /** Moves the picked participant; without a reason nothing is moved (*Ohne Begründung wird nicht verschoben.*). */
+  protected async move(): Promise<void> {
+    const student = this.moveWho();
+    const target = this.targets().find((t) => t.offeringId === this.moveTo());
+    if (!student || !target || this.busy()) return;
+    const reason = this.moveReason().trim();
+    this.moveReasonMissing.set(reason === '');
+    if (reason === '') return;
+    const name = this.movable().find((p) => p.studentId === student)?.name ?? '';
+    this.busy.set(true);
+    try {
+      const answer = await this.enrolments.move(
+        this.moveKey,
+        this.id,
+        student,
+        target.offeringId,
+        reason,
+        this.moveMessage().trim(),
+      );
+      if (answer) this.roster.set(answer);
+      this.moveNote.set(this.i18n.t('epochs.od.move.done', { name, title: target.title }));
+      this.moveWho.set('');
+      this.moveTo.set('');
+      this.moveReason.set('');
+      this.moveMessage.set('');
+      this.moveFailed.set(false);
+      this.moveKey = crypto.randomUUID();
+    } catch (error) {
+      console.warn('the student was not moved', error);
+      this.moveNote.set('');
+      this.moveFailed.set(true);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** The offering is cancelled: the page reads it again (*Abgesagt*, no participants any more). */
+  protected async onCancelled(o: Offering): Promise<void> {
+    this.cancelledNote.set(this.i18n.t('epochs.cancel.done', { title: this.title() || o.moduleTitle }));
+    await this.load();
   }
 
   private async act(run: () => Promise<GetOfferingEnrolmentsResponse | undefined>): Promise<void> {

@@ -179,7 +179,7 @@ class Component extends DCLogic {
         canCancel: low && !gone,
         cancelText: 'Bei einer Absage wählen die ' + count + ' Eingeschriebenen neu; ihre Coaches werden informiert.',
         asking: low && st.asking && !gone,
-        askText: count + ' Lernende und ihre Coaches werden informiert (Portal und neutrale E-Mail). Das Zeitfenster Di 13:30–14:30 wird in ihren Plänen wieder frei. Möglich bis zum Epochenbeginn am 26.10.2026.',
+        askText: count + ' Lernende und ihre Coaches werden informiert (Portal und neutrale E-Mail). Das Zeitfenster Di 13:30–14:30 wird in ihren Plänen wieder frei. Das Angebot bleibt als «Abgesagt» sichtbar.',
         ask: () => this.setState({ asking: !st.asking }),
         keep: () => this.setState({ asking: false }),
         cancel: () => this.setState({ cancelled: true, asking: false }),

@@ -28,6 +28,7 @@ const (
 	EnrolmentAdminService_AddToWaitlist_FullMethodName         = "/schulkern.epochs.v1.EnrolmentAdminService/AddToWaitlist"
 	EnrolmentAdminService_EnrolOverMaximum_FullMethodName      = "/schulkern.epochs.v1.EnrolmentAdminService/EnrolOverMaximum"
 	EnrolmentAdminService_SendPlanReminder_FullMethodName      = "/schulkern.epochs.v1.EnrolmentAdminService/SendPlanReminder"
+	EnrolmentAdminService_MoveEnrolment_FullMethodName         = "/schulkern.epochs.v1.EnrolmentAdminService/MoveEnrolment"
 )
 
 // EnrolmentAdminServiceClient is the client API for EnrolmentAdminService service.
@@ -38,7 +39,7 @@ const (
 // ✓ school admin; "Move, add to the waitlist, enrol several students at once, …" ✓ school admin alone.
 // The draw is a job; no RPC starts, previews or repeats it.
 type EnrolmentAdminServiceClient interface {
-	// The limited released offerings of an epoch with their requests, places, waitlist and whether their
+	// The limited released offerings of an epoch (a maximum or a minimum) with their requests, places, waitlist and whether their
 	// places are settled (`drawn`: the draw ran, or the window closed with everyone fitting; board Enrolments). Empty epoch_id: the epoch being planned (DATA-MODEL, "Epoch being planned").
 	GetEnrolmentOverview(ctx context.Context, in *GetEnrolmentOverviewRequest, opts ...grpc.CallOption) (*GetEnrolmentOverviewResponse, error)
 	// One offering with its participants, its waitlist in lottery order and, for the school admin, the
@@ -62,6 +63,16 @@ type EnrolmentAdminServiceClient interface {
 	// are left out; nothing is assigned or changed. FAILED_PRECONDITION "nobody" when nobody is to
 	// be reminded; NOT_FOUND for an unknown epoch.
 	SendPlanReminder(ctx context.Context, in *SendPlanReminderRequest, opts ...grpc.CallOption) (*SendPlanReminderResponse, error)
+	// Moves a confirmed student into another group of the module or another offering in the same window
+	// (slice 2D.3; UJ-17.S37): the enrolment is CANCELLED (MOVED), she is CONFIRMED in the target (entered
+	// by the caller), a freed place goes to the waitlist in lottery order, the plan keeps its state. The
+	// student, her guardians, her coach and the teachers of both offerings are told once each (portal and
+	// neutral email); one audit row (ENROLMENT_MOVED: before, after, reason). INVALID_ARGUMENT "reason" without
+	// a reason (at most 500 characters) and "message" over 200 characters; NOT_FOUND "enrolment" when she holds
+	// no confirmed enrolment in the offering; FAILED_PRECONDITION "target" for a target that is none of
+	// GetOfferingEnrolmentsResponse.move_targets and "target_full" for one without a free place; ALREADY_EXISTS
+	// when she holds an enrolment in the target.
+	MoveEnrolment(ctx context.Context, in *MoveEnrolmentRequest, opts ...grpc.CallOption) (*MoveEnrolmentResponse, error)
 }
 
 type enrolmentAdminServiceClient struct {
@@ -122,6 +133,16 @@ func (c *enrolmentAdminServiceClient) SendPlanReminder(ctx context.Context, in *
 	return out, nil
 }
 
+func (c *enrolmentAdminServiceClient) MoveEnrolment(ctx context.Context, in *MoveEnrolmentRequest, opts ...grpc.CallOption) (*MoveEnrolmentResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MoveEnrolmentResponse)
+	err := c.cc.Invoke(ctx, EnrolmentAdminService_MoveEnrolment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // EnrolmentAdminServiceServer is the server API for EnrolmentAdminService service.
 // All implementations must embed UnimplementedEnrolmentAdminServiceServer
 // for forward compatibility.
@@ -130,7 +151,7 @@ func (c *enrolmentAdminServiceClient) SendPlanReminder(ctx context.Context, in *
 // ✓ school admin; "Move, add to the waitlist, enrol several students at once, …" ✓ school admin alone.
 // The draw is a job; no RPC starts, previews or repeats it.
 type EnrolmentAdminServiceServer interface {
-	// The limited released offerings of an epoch with their requests, places, waitlist and whether their
+	// The limited released offerings of an epoch (a maximum or a minimum) with their requests, places, waitlist and whether their
 	// places are settled (`drawn`: the draw ran, or the window closed with everyone fitting; board Enrolments). Empty epoch_id: the epoch being planned (DATA-MODEL, "Epoch being planned").
 	GetEnrolmentOverview(context.Context, *GetEnrolmentOverviewRequest) (*GetEnrolmentOverviewResponse, error)
 	// One offering with its participants, its waitlist in lottery order and, for the school admin, the
@@ -154,6 +175,16 @@ type EnrolmentAdminServiceServer interface {
 	// are left out; nothing is assigned or changed. FAILED_PRECONDITION "nobody" when nobody is to
 	// be reminded; NOT_FOUND for an unknown epoch.
 	SendPlanReminder(context.Context, *SendPlanReminderRequest) (*SendPlanReminderResponse, error)
+	// Moves a confirmed student into another group of the module or another offering in the same window
+	// (slice 2D.3; UJ-17.S37): the enrolment is CANCELLED (MOVED), she is CONFIRMED in the target (entered
+	// by the caller), a freed place goes to the waitlist in lottery order, the plan keeps its state. The
+	// student, her guardians, her coach and the teachers of both offerings are told once each (portal and
+	// neutral email); one audit row (ENROLMENT_MOVED: before, after, reason). INVALID_ARGUMENT "reason" without
+	// a reason (at most 500 characters) and "message" over 200 characters; NOT_FOUND "enrolment" when she holds
+	// no confirmed enrolment in the offering; FAILED_PRECONDITION "target" for a target that is none of
+	// GetOfferingEnrolmentsResponse.move_targets and "target_full" for one without a free place; ALREADY_EXISTS
+	// when she holds an enrolment in the target.
+	MoveEnrolment(context.Context, *MoveEnrolmentRequest) (*MoveEnrolmentResponse, error)
 	mustEmbedUnimplementedEnrolmentAdminServiceServer()
 }
 
@@ -178,6 +209,9 @@ func (UnimplementedEnrolmentAdminServiceServer) EnrolOverMaximum(context.Context
 }
 func (UnimplementedEnrolmentAdminServiceServer) SendPlanReminder(context.Context, *SendPlanReminderRequest) (*SendPlanReminderResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SendPlanReminder not implemented")
+}
+func (UnimplementedEnrolmentAdminServiceServer) MoveEnrolment(context.Context, *MoveEnrolmentRequest) (*MoveEnrolmentResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method MoveEnrolment not implemented")
 }
 func (UnimplementedEnrolmentAdminServiceServer) mustEmbedUnimplementedEnrolmentAdminServiceServer() {}
 func (UnimplementedEnrolmentAdminServiceServer) testEmbeddedByValue()                               {}
@@ -290,6 +324,24 @@ func _EnrolmentAdminService_SendPlanReminder_Handler(srv interface{}, ctx contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _EnrolmentAdminService_MoveEnrolment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MoveEnrolmentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(EnrolmentAdminServiceServer).MoveEnrolment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: EnrolmentAdminService_MoveEnrolment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(EnrolmentAdminServiceServer).MoveEnrolment(ctx, req.(*MoveEnrolmentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // EnrolmentAdminService_ServiceDesc is the grpc.ServiceDesc for EnrolmentAdminService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -316,6 +368,10 @@ var EnrolmentAdminService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SendPlanReminder",
 			Handler:    _EnrolmentAdminService_SendPlanReminder_Handler,
+		},
+		{
+			MethodName: "MoveEnrolment",
+			Handler:    _EnrolmentAdminService_MoveEnrolment_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

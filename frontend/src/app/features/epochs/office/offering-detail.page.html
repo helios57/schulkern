@@ -49,6 +49,17 @@
 }
 
 @if (offering(); as o) {
+  @if (isCancelled()) {
+    <div class="sk-banner sk-banner--danger" role="status" data-e2e="offeringDetail.cancelled">
+      <sk-icon name="close" />
+      <div class="sk-grow">
+        @if (cancelledNote()) {
+          <span class="sk-strong" data-e2e="offeringDetail.cancelled.note">{{ cancelledNote() }}</span>
+        }
+        {{ i18n.t('epochs.od.cancelled') }}
+      </div>
+    </div>
+  }
   <section class="sk-card" [attr.aria-label]="i18n.t('epochs.detail.facts')" data-e2e="offeringDetail.facts">
     <dl class="sk-kv">
       <dt>{{ i18n.t('epochs.catalog.col.time') }}</dt>
@@ -221,91 +232,203 @@
     </section>
   }
 
-  @if (canAct()) {
+  @if (actions()) {
     <section class="sk-card sk-vstack" aria-labelledby="od-act-title" data-e2e="offeringDetail.actions">
       <h2 class="sk-h3" id="od-act-title">{{ i18n.t('epochs.od.actions') }}</h2>
-      <h3 class="sk-label sk-m0">{{ i18n.t('epochs.od.over.open') }}</h3>
-      @if (roster()!.candidates.length === 0) {
-        <div class="sk-sm" role="status">{{ i18n.t('epochs.od.noCandidates') }}</div>
-      } @else {
-        <div class="sk-field">
-          <label class="sk-label" for="od-add-who">{{ i18n.t('epochs.od.who') }}</label>
-          <select class="sk-input" id="od-add-who" (change)="pick(value($event))" data-e2e="offeringDetail.who">
-            <option value="" [selected]="who() === ''"></option>
-            @for (c of roster()!.candidates; track c.studentId) {
-              <option [value]="c.studentId" [selected]="who() === c.studentId">{{ candidateText(i18n, c) }}</option>
-            }
-          </select>
-        </div>
-        @if (full()) {
-          <div class="sk-banner" role="alert" data-e2e="offeringDetail.full">
-            <sk-icon name="alert" />
-            <div class="sk-vstack">
-              <div>
-                <span class="sk-strong">{{ i18n.t('epochs.od.full', { n: o.enrolled, max: max() }) }}</span>
-                {{ i18n.t('epochs.od.full.waitlist', { w: o.waitlisted }) }}
-              </div>
-              <div class="sk-field">
-                <label class="sk-label" for="od-add-reason">{{ i18n.t('epochs.od.reason') }}</label>
-                <input
-                  class="sk-input"
-                  id="od-add-reason"
-                  type="text"
-                  autocomplete="off"
-                  [placeholder]="i18n.t('epochs.od.reason.hint')"
-                  [value]="reason()"
-                  [attr.aria-invalid]="reasonMissing()"
-                  (input)="reason.set(value($event)); reasonMissing.set(false)"
-                  data-e2e="offeringDetail.reason"
-                />
-                @if (reasonMissing()) {
-                  <div class="sk-error" role="alert" data-e2e="offeringDetail.reasonMissing">
-                    <sk-icon name="alert" />{{ i18n.t('epochs.od.reason.required') }}
-                  </div>
+      @if (movable().length > 0 && targets().length > 0) {
+        <button
+          type="button"
+          class="sk-row"
+          [attr.aria-expanded]="moveOpen()"
+          (click)="moveOpen.set(!moveOpen())"
+          data-e2e="offeringDetail.move.open"
+        >
+          <span class="sk-strong sk-grow">{{ i18n.t('epochs.od.move.open') }}</span>
+          <sk-icon [name]="moveOpen() ? 'up' : 'down'" />
+        </button>
+        @if (moveOpen()) {
+          <div class="sk-od-panel" data-e2e="offeringDetail.move">
+            <div class="sk-field">
+              <label class="sk-label" for="od-move-who">{{ i18n.t('epochs.od.who') }}</label>
+              <select
+                class="sk-input"
+                id="od-move-who"
+                (change)="pickMove('who', value($event))"
+                data-e2e="offeringDetail.move.who"
+              >
+                <option value="" [selected]="moveWho() === ''"></option>
+                @for (p of movable(); track p.studentId) {
+                  <option [value]="p.studentId" [selected]="moveWho() === p.studentId">
+                    {{ i18n.t('epochs.od.who.plain', { name: p.name, class: p.className }) }}
+                  </option>
                 }
-              </div>
-              <div class="sk-notice-line" role="note">
-                <sk-icon name="bell" /><span>{{ i18n.t('epochs.od.notice', { teachers: teachers() }) }}</span>
-              </div>
-              <div class="sk-actions">
-                <button
-                  skButton
-                  variant="primary"
-                  type="button"
-                  [disabled]="who() === '' || busy()"
-                  (click)="enrolOver()"
-                  data-e2e="offeringDetail.enrolOver"
-                >
-                  {{ i18n.t('epochs.od.enrolAnyway') }}
-                </button>
-                @if (o.drawn) {
-                  <button
-                    skButton
-                    type="button"
-                    [disabled]="who() === '' || busy() || picked()?.status === Status.ENROLMENT_STATUS_WAITLISTED"
-                    (click)="addToWaitlist()"
-                    data-e2e="offeringDetail.addWaitlist"
-                  >
-                    {{ i18n.t('epochs.od.addWaitlist') }}
-                  </button>
-                }
-              </div>
+              </select>
             </div>
-          </div>
-        } @else {
-          <div class="sk-sm sk-muted" data-e2e="offeringDetail.notFull">
-            {{ o.drawn ? i18n.t('epochs.od.notFull', { n: o.enrolled, max: max() }) : i18n.t('epochs.od.notDrawn') }}
+            <div class="sk-field">
+              <label class="sk-label" for="od-move-to">{{ i18n.t('epochs.od.move.to') }}</label>
+              <select
+                class="sk-input"
+                id="od-move-to"
+                aria-describedby="od-move-help"
+                (change)="pickMove('to', value($event))"
+                data-e2e="offeringDetail.move.to"
+              >
+                <option value="" [selected]="moveTo() === ''"></option>
+                @for (t of targets(); track t.offeringId) {
+                  <option [value]="t.offeringId" [selected]="moveTo() === t.offeringId" [disabled]="targetFull(t)">
+                    {{ targetText(t) }}
+                  </option>
+                }
+              </select>
+              <div class="sk-help" id="od-move-help">{{ i18n.t('epochs.od.move.help') }}</div>
+            </div>
+            <div class="sk-field">
+              <label class="sk-label" for="od-move-reason">{{ i18n.t('epochs.od.reason') }}</label>
+              <input
+                class="sk-input"
+                id="od-move-reason"
+                type="text"
+                autocomplete="off"
+                maxlength="500"
+                [value]="moveReason()"
+                [attr.aria-invalid]="moveReasonMissing()"
+                (input)="moveReason.set(value($event)); moveReasonMissing.set(false)"
+                data-e2e="offeringDetail.move.reason"
+              />
+              @if (moveReasonMissing()) {
+                <div class="sk-error" role="alert" data-e2e="offeringDetail.move.reasonMissing">
+                  <sk-icon name="alert" />{{ i18n.t('epochs.od.move.reason.required') }}
+                </div>
+              }
+            </div>
+            <div class="sk-notice-line" role="note">
+              <sk-icon name="bell" /><span>{{ i18n.t('epochs.od.move.notice') }}</span>
+            </div>
+            <div class="sk-field">
+              <label class="sk-label" for="od-move-msg"
+                >{{ i18n.t('epochs.od.message') }}
+                <span class="sk-muted sk-fw-normal">{{ i18n.t('epochs.od.optional') }}</span></label
+              >
+              <input
+                class="sk-input"
+                id="od-move-msg"
+                type="text"
+                autocomplete="off"
+                maxlength="200"
+                [value]="moveMessage()"
+                (input)="moveMessage.set(value($event))"
+                data-e2e="offeringDetail.move.message"
+              />
+            </div>
+            <button
+              skButton
+              variant="primary"
+              block
+              type="button"
+              [disabled]="moveWho() === '' || moveTo() === '' || busy()"
+              (click)="move()"
+              data-e2e="offeringDetail.move.submit"
+            >
+              {{ i18n.t('epochs.od.move.submit') }}
+            </button>
           </div>
         }
       }
-      @if (note()) {
-        <div class="sk-xs sk-muted" role="status" data-e2e="offeringDetail.note">{{ note() }}</div>
+      @if (moveNote()) {
+        <div class="sk-xs sk-muted" role="status" data-e2e="offeringDetail.move.note">{{ moveNote() }}</div>
       }
-      @if (actionFailed()) {
-        <p class="sk-error" role="alert" data-e2e="offeringDetail.actionFailed">
+      @if (moveFailed()) {
+        <p class="sk-error" role="alert" data-e2e="offeringDetail.move.failed">
           <sk-icon name="alert" />{{ i18n.t('epochs.od.failed.action') }}
         </p>
       }
+      @if (canAct()) {
+        <h3 class="sk-label sk-m0">{{ i18n.t('epochs.od.over.open') }}</h3>
+        @if (roster()!.candidates.length === 0) {
+          <div class="sk-sm" role="status">{{ i18n.t('epochs.od.noCandidates') }}</div>
+        } @else {
+          <div class="sk-field">
+            <label class="sk-label" for="od-add-who">{{ i18n.t('epochs.od.who') }}</label>
+            <select class="sk-input" id="od-add-who" (change)="pick(value($event))" data-e2e="offeringDetail.who">
+              <option value="" [selected]="who() === ''"></option>
+              @for (c of roster()!.candidates; track c.studentId) {
+                <option [value]="c.studentId" [selected]="who() === c.studentId">{{ candidateText(i18n, c) }}</option>
+              }
+            </select>
+          </div>
+          @if (full()) {
+            <div class="sk-banner" role="alert" data-e2e="offeringDetail.full">
+              <sk-icon name="alert" />
+              <div class="sk-vstack">
+                <div>
+                  <span class="sk-strong">{{ i18n.t('epochs.od.full', { n: o.enrolled, max: max() }) }}</span>
+                  {{ i18n.t('epochs.od.full.waitlist', { w: o.waitlisted }) }}
+                </div>
+                <div class="sk-field">
+                  <label class="sk-label" for="od-add-reason">{{ i18n.t('epochs.od.reason') }}</label>
+                  <input
+                    class="sk-input"
+                    id="od-add-reason"
+                    type="text"
+                    autocomplete="off"
+                    [placeholder]="i18n.t('epochs.od.reason.hint')"
+                    [value]="reason()"
+                    [attr.aria-invalid]="reasonMissing()"
+                    (input)="reason.set(value($event)); reasonMissing.set(false)"
+                    data-e2e="offeringDetail.reason"
+                  />
+                  @if (reasonMissing()) {
+                    <div class="sk-error" role="alert" data-e2e="offeringDetail.reasonMissing">
+                      <sk-icon name="alert" />{{ i18n.t('epochs.od.reason.required') }}
+                    </div>
+                  }
+                </div>
+                <div class="sk-notice-line" role="note">
+                  <sk-icon name="bell" /><span>{{ i18n.t('epochs.od.notice', { teachers: teachers() }) }}</span>
+                </div>
+                <div class="sk-actions">
+                  <button
+                    skButton
+                    variant="primary"
+                    type="button"
+                    [disabled]="who() === '' || busy()"
+                    (click)="enrolOver()"
+                    data-e2e="offeringDetail.enrolOver"
+                  >
+                    {{ i18n.t('epochs.od.enrolAnyway') }}
+                  </button>
+                  @if (o.drawn) {
+                    <button
+                      skButton
+                      type="button"
+                      [disabled]="who() === '' || busy() || picked()?.status === Status.ENROLMENT_STATUS_WAITLISTED"
+                      (click)="addToWaitlist()"
+                      data-e2e="offeringDetail.addWaitlist"
+                    >
+                      {{ i18n.t('epochs.od.addWaitlist') }}
+                    </button>
+                  }
+                </div>
+              </div>
+            </div>
+          } @else {
+            <div class="sk-sm sk-muted" data-e2e="offeringDetail.notFull">
+              {{ o.drawn ? i18n.t('epochs.od.notFull', { n: o.enrolled, max: max() }) : i18n.t('epochs.od.notDrawn') }}
+            </div>
+          }
+        }
+        @if (note()) {
+          <div class="sk-xs sk-muted" role="status" data-e2e="offeringDetail.note">{{ note() }}</div>
+        }
+        @if (actionFailed()) {
+          <p class="sk-error" role="alert" data-e2e="offeringDetail.actionFailed">
+            <sk-icon name="alert" />{{ i18n.t('epochs.od.failed.action') }}
+          </p>
+        }
+      }
+      <div class="sk-od-divider">
+        <sk-cancel-panel [offering]="o" (cancelled)="onCancelled($event)" />
+      </div>
     </section>
   }
 }

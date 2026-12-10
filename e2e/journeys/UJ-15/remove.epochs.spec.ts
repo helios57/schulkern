@@ -503,6 +503,9 @@ test.describe('UJ-15 remove and undo', () => {
         again.transport.request(CatalogServiceDefinition, CatalogServiceDefinition.methods.cancelOffering, {
           idempotencyKey: crypto.randomUUID(),
           offeringId: toepfern,
+          overrideReason: '',
+          message: '',
+          preview: false,
         }),
       );
     } finally {

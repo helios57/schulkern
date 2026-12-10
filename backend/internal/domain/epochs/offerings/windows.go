@@ -25,6 +25,7 @@ const KindWindowChanged = "epochs.window_changed"
 func RegisterTopics() {
 	notify.RegisterTopic(KindWindowChanged, i18n.NoticeTopicPlanChanged)
 	notify.RegisterTopic(KindOfferingChanged, i18n.NoticeTopicPlanChanged)
+	notify.RegisterTopic(KindOfferingCancelledPlan, i18n.NoticeTopicPlanChanged)
 }
 
 // Effects is what the feature does when a time window in use changes (slice 2C.4; UJ-17.S27, ADR-24): it

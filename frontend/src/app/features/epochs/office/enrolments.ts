@@ -1,11 +1,12 @@
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
-import { Candidate, PlanReminder } from '../../../../gen/schulkern/epochs/v1/enrolments';
+import { Candidate, MoveTarget, PlanReminder } from '../../../../gen/schulkern/epochs/v1/enrolments';
 import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import type { I18n, I18nKey } from '../../../core/i18n/i18n';
 import type { ChipTone } from '../../../ui/chip';
 import type { IconName } from '../../../ui/icon';
+import { DAYS } from '../teacher/offering-labels';
 
 /** The state of a limited offering in the overview: after the draw, before it, too few, or enough. */
 export interface PlacesState {
@@ -19,8 +20,10 @@ export interface PlacesState {
 }
 
 export function placesState(o: Offering): PlacesState {
-  const max = o.fields?.maxParticipants ?? 0;
+  const limit = o.fields?.maxParticipants ?? 0;
   const min = o.fields?.minParticipants ?? 0;
+  // The meter of an offering with only a minimum runs against the minimum (slice 2D.3: *3 / 6*).
+  const max = limit > 0 ? limit : min;
   // A draw run decided the places. A limited offering whose requests fit them is settled at the close without
   // a draw and reads as enough for all.
   if (o.drawn && o.lottery) {
@@ -34,7 +37,7 @@ export function placesState(o: Offering): PlacesState {
     };
   }
   const asked = o.enrolled + o.requested;
-  if (o.requested > max) {
+  if (limit > 0 && o.requested > limit) {
     return { key: 'epochs.catalog.hint.draw', params: {}, tone: 'accent', icon: 'clock', count: asked, max };
   }
   if (min > 0 && asked < min) {
@@ -114,4 +117,46 @@ export function remindRefusal(error: unknown): I18nKey {
     }
   }
   return 'epochs.enrol.remind.failed';
+}
+
+/** An offering below its minimum (*Unter Mindestgrösse*): the overview offers to cancel it (UJ-17.S40). */
+export function underFilled(o: Offering): boolean {
+  return placesState(o).key === 'epochs.catalog.hint.low';
+}
+
+/** "Di 11:00–12:00", or "Ohne feste Zeit". */
+export function targetSlot(i18n: I18n, t: MoveTarget): string {
+  if (t.weekday < 1 || t.weekday > 5) return i18n.t('modules.offer.noFixedTime');
+  return `${i18n.t(DAYS[t.weekday - 1]!)} ${t.startsAt}–${t.endsAt}`;
+}
+
+/** A target has no free place for a move. */
+export function targetFull(t: MoveTarget): boolean {
+  return t.maxParticipants > 0 && t.enrolled >= t.maxParticipants;
+}
+
+/** "Geografie: Alpen · G2 · Di 11:00–12:00 (5 von 8)" in the move picker; "(voll)" for a full one. */
+export function targetText(i18n: I18n, t: MoveTarget): string {
+  const places = targetFull(t)
+    ? i18n.t('epochs.od.move.full')
+    : t.maxParticipants > 0
+      ? i18n.t('epochs.od.move.places', { n: t.enrolled, max: t.maxParticipants })
+      : i18n.t('epochs.od.move.confirmed', { n: t.enrolled });
+  return i18n.t('epochs.od.move.target', { title: t.title, slot: targetSlot(i18n, t), places });
+}
+
+/** What a cancel does, as the confirmation lists it (UJ-17.S40): the enrolments, the window, who is told. */
+export function cancelConsequences(i18n: I18n, enrolments: number, slot: string, teachers: string): string[] {
+  const lines: string[] = [];
+  if (enrolments > 0) {
+    lines.push(
+      enrolments === 1 ? i18n.t('epochs.cancel.enrolments.one') : i18n.t('epochs.cancel.enrolments', { n: enrolments }),
+      i18n.t('epochs.cancel.window', { slot }),
+      i18n.t('epochs.cancel.told', { teachers }),
+    );
+  } else {
+    lines.push(i18n.t('epochs.cancel.toldTeachers', { teachers }));
+  }
+  lines.push(i18n.t('epochs.cancel.visible'));
+  return lines;
 }

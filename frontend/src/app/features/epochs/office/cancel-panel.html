@@ -1,0 +1,93 @@
+<div class="sk-vstack sk-vstack--tight" data-e2e="cancel">
+  <button
+    skButton
+    variant="danger"
+    type="button"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="ids().panel"
+    (click)="toggle()"
+    data-e2e="cancel.open"
+  >
+    {{ i18n.t('epochs.cancel.open') }}
+  </button>
+  @if (open()) {
+    <div class="sk-banner sk-banner--danger" role="alert" [id]="ids().panel" data-e2e="cancel.confirmation">
+      <sk-icon name="alert" />
+      <div class="sk-vstack sk-grow">
+        <div>
+          @if (ask()) {
+            <span class="sk-strong" data-e2e="cancel.ask">{{ ask() }}</span>
+          } @else {
+            <span class="sk-strong">{{ i18n.t('epochs.cancel.title') }}</span>
+          }
+        </div>
+        <ul class="sk-list-bullets">
+          @for (line of consequences(); track line) {
+            <li data-e2e="cancel.consequence">{{ line }}</li>
+          }
+        </ul>
+        @if (started()) {
+          <div class="sk-vstack sk-vstack--tight" data-e2e="cancel.started">
+            <div class="sk-strong">{{ i18n.t('epochs.cancel.started') }}</div>
+            <div class="sk-sm">{{ i18n.t('epochs.cancel.startedHelp') }}</div>
+          </div>
+          <div class="sk-field">
+            <label class="sk-label" [for]="ids().reason">{{ i18n.t('epochs.od.reason') }}</label>
+            <input
+              class="sk-input"
+              [id]="ids().reason"
+              type="text"
+              autocomplete="off"
+              maxlength="500"
+              [value]="reason()"
+              [attr.aria-invalid]="reasonMissing()"
+              (input)="reason.set(value($event)); reasonMissing.set(false)"
+              data-e2e="cancel.reason"
+            />
+            @if (reasonMissing()) {
+              <div class="sk-error" role="alert" data-e2e="cancel.reasonMissing">
+                <sk-icon name="alert" />{{ i18n.t('epochs.cancel.reason.required') }}
+              </div>
+            }
+          </div>
+        }
+        <div class="sk-field">
+          <label class="sk-label" [for]="ids().message"
+            >{{ i18n.t('epochs.od.message') }}
+            <span class="sk-muted sk-fw-normal">{{ i18n.t('epochs.od.optional') }}</span></label
+          >
+          <input
+            class="sk-input"
+            [id]="ids().message"
+            type="text"
+            autocomplete="off"
+            maxlength="200"
+            [value]="message()"
+            (input)="message.set(value($event))"
+            data-e2e="cancel.message"
+          />
+        </div>
+        <div class="sk-actions">
+          <button
+            skButton
+            variant="danger"
+            type="button"
+            [disabled]="busy()"
+            (click)="confirm()"
+            data-e2e="cancel.confirm"
+          >
+            {{ i18n.t('epochs.cancel.confirm') }}
+          </button>
+          <button skButton type="button" (click)="open.set(false)" data-e2e="cancel.keep">
+            {{ i18n.t('epochs.cancel.keep') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+  @if (failed()) {
+    <p class="sk-error" role="alert" data-e2e="cancel.failed">
+      <sk-icon name="alert" />{{ i18n.t('epochs.cancel.failed') }}
+    </p>
+  }
+</div>

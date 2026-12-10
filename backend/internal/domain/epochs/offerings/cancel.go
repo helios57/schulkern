@@ -1,0 +1,162 @@
+package offerings
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"sort"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+)
+
+// Cancelling an offering (slice 2A.6; with enrolments slice 2D.3, UJ-17.S40, E18; DATA-MODEL §4, "Cancelling an
+// offering"; PROFILES §3, "Offering cancelled"): its enrolments end (OFFERING_CANCELLED) and the window is free
+// again in those plans; the families of the enrolled students, their coaches and its teachers are told once each.
+// Cancelling an offering that holds enrolments is the school admin's; after its epoch started that is the soft rule
+// EPOCH_STARTED (ADR-23).
+
+// WarningEpochStarted is the soft rule of a cancel of an offering with enrolments once its epoch has started.
+const WarningEpochStarted = "EPOCH_STARTED"
+
+// CancelOffering cancels a released offering.
+func (s *Service) CancelOffering(ctx context.Context, req *epochsv1.CancelOfferingRequest) (*epochsv1.CancelOfferingResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	reason := strings.TrimSpace(req.GetOverrideReason())
+	message := strings.TrimSpace(req.GetMessage())
+	switch {
+	case utf8.RuneCountInString(reason) > MaxReason:
+		return nil, status.Error(codes.InvalidArgument, "override_reason")
+	case utf8.RuneCountInString(message) > MaxMessage:
+		return nil, status.Error(codes.InvalidArgument, "message")
+	}
+	out := &epochsv1.CancelOfferingResponse{}
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "CancelOffering", out, func(tx pgx.Tx, now time.Time) error {
+		r, err := lockFor(ctx, tx, p, req.GetOfferingId())
+		if err != nil {
+			return err
+		}
+		// A draft was never seen by the families: it is changed, not cancelled.
+		if r.status == Draft {
+			return status.Error(codes.FailedPrecondition, "draft")
+		}
+		enrolled, _, err := counts(ctx, tx, r.offering.Id)
+		if err != nil {
+			return err
+		}
+		// An offering with enrolments is the school admin's to cancel (a teacher asks her, UJ-14.E4).
+		if enrolled > 0 && !p.Roles.Has(authz.RoleSchoolAdmin) {
+			return status.Error(codes.PermissionDenied, "has_enrolments")
+		}
+		// Students lose a running module only when it holds enrolments: an empty offering is cancelled without a word.
+		var started bool
+		if err := tx.QueryRow(ctx, `SELECT $3 AND lower(active_period) <= $2::date FROM epochs WHERE epoch_id = $1::uuid`,
+			r.offering.Fields.EpochId, catalog.Day(now).Format(time.DateOnly), enrolled > 0).Scan(&started); err != nil {
+			return err
+		}
+		out.Enrolments = int32(enrolled)
+		if started {
+			out.Warnings = []string{WarningEpochStarted}
+		}
+		if req.GetPreview() || started && reason == "" {
+			// Only the warnings, or held back: the offering as it is, nothing written.
+			out.Offering = r.offering
+			return errHeld
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE module_offerings SET status = $2, updated_at = $3, row_version = row_version + 1
+			WHERE offering_id = $1::uuid`, r.offering.Id, Cancelled, now); err != nil {
+			return err
+		}
+		var students []string
+		if enrolled > 0 {
+			if s.Places == nil {
+				return errors.New("offerings: no places to cancel the enrolments in")
+			}
+			if students, err = s.Places.CancelEnrolments(ctx, tx, now, r.offering.Id); err != nil {
+				return err
+			}
+		}
+		if err := tellCancelled(ctx, tx, p, now, r.offering, students, message); err != nil {
+			return err
+		}
+		// One audit row (UJ-14.S16): who cancelled which offering; after the start with the reason (UJ-17.E18).
+		if err := audit.Append(ctx, tx, now, audit.Entry{
+			ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.OfferingCancelled, SubjectKind: audit.KindSchool,
+			SubjectID: audit.SchoolID, RelatedID: r.offering.Id, Field: "offering", Before: Released, After: r.offering.ModuleTitle,
+			Reason: reason, Override: started,
+		}); err != nil {
+			return err
+		}
+		out.Warnings = nil
+		if r, err = one(ctx, tx, p, r.offering.Id); err != nil {
+			return err
+		}
+		out.Offering = r.offering
+		return changed(ctx, tx, now, r.offering)
+	})
+	if err != nil && !errors.Is(err, errHeld) {
+		return nil, s.done("cancelling an offering", err)
+	}
+	return out, nil
+}
+
+// tellCancelled tells everyone concerned once (never the actor): the circles of the enrolled students (the student,
+// her guardians, her coach) that the offering is cancelled and its window free again, and its teachers that it is
+// cancelled; a teacher in such a circle gets the circle's notice only.
+func tellCancelled(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, o *epochsv1.Offering, students []string, message string) error {
+	family := map[string]bool{}
+	for _, st := range students {
+		circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), st)
+		if err != nil {
+			return err
+		}
+		for _, u := range circle {
+			family[u] = true
+		}
+	}
+	people := make([]string, 0, len(family))
+	for u := range family {
+		people = append(people, u)
+	}
+	sort.Strings(people)
+	teachers, err := teacherIDs(ctx, tx, o.Id)
+	if err != nil {
+		return err
+	}
+	title := o.ModuleTitle
+	if g := o.Fields.GetGroupLabel(); g != "" {
+		title += " · " + g
+	}
+	b := notify.NewBatch(p.UserID, now)
+	for _, u := range people {
+		if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindOfferingCancelledPlan, SubjectKind: notify.SubjectAccount, SubjectID: u, RelatedID: o.Id,
+			Params: notify.Params{Before: title, After: values(o)["time"], Message: message}}, u); err != nil {
+			return err
+		}
+	}
+	for _, t := range teachers {
+		if slices.Contains(people, t) {
+			continue
+		}
+		if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindOfferingCancelled, SubjectKind: notify.SubjectAccount, SubjectID: t, RelatedID: o.Id,
+			Params: notify.Params{After: o.ModuleTitle}}, t); err != nil {
+			return err
+		}
+	}
+	return b.Close(ctx, tx)
+}

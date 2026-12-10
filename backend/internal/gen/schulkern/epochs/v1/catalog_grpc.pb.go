@@ -95,12 +95,16 @@ type CatalogServiceClient interface {
 	// teachers, weekly hours, pass mark and places; not the topic and no enrolments. The rights and
 	// NOT_FOUND as for UpdateOffering; INVALID_ARGUMENT "epoch" for no such epoch.
 	CopyOffering(ctx context.Context, in *CopyOfferingRequest, opts ...grpc.CallOption) (*CopyOfferingResponse, error)
-	// Cancels a released offering that has no enrolments (*Angebot absagen*, slice 2A.6); its other
-	// teachers are told. FAILED_PRECONDITION "cancelled" for a cancelled one and "draft" for a draft (a
-	// draft is changed, never cancelled: no family saw it); the rights and NOT_FOUND as for
-	// UpdateOffering. One audit row (OFFERING_CANCELLED, slice 2A.8, UJ-14.S16). (Enrolments arrive with
-	// milestone 2B; then a teacher's cancel of an offering with enrolments becomes a request to the
-	// school admin, UJ-14.E4.)
+	// Cancels a released offering (*Angebot absagen*, slice 2A.6; with enrolments slice 2D.3, UJ-17.S40, E18).
+	// FAILED_PRECONDITION "cancelled" for a cancelled one and "draft" for a draft (a draft is changed, never
+	// cancelled: no family saw it); the rights and NOT_FOUND as for UpdateOffering. An offering that holds
+	// enrolments (pending, requested, confirmed or waitlisted) is cancelled only by the school admin
+	// (PERMISSION_DENIED "has_enrolments" for a teacher; her request to the school admin is UJ-14.E4): its
+	// enrolments become CANCELLED (OFFERING_CANCELLED), so the window is free again in those plans, and the
+	// families of the students, their coaches and its teachers are told once each (portal and neutral email,
+	// with the optional message). Once its epoch has started the soft rule EPOCH_STARTED holds such a cancel
+	// back without override_reason; with one it is cancelled and the audit row is an override. One audit row
+	// (OFFERING_CANCELLED, slice 2A.8, UJ-14.S16). `preview` writes nothing and answers the warnings.
 	CancelOffering(ctx context.Context, in *CancelOfferingRequest, opts ...grpc.CallOption) (*CancelOfferingResponse, error)
 	// The week programme of an offering (slice 2A.10, UJ-14.S24): one entry per school week of its epoch
 	// with the texts (empty for a week without any). Everyone who may see the offering reads it; NOT_FOUND
@@ -332,12 +336,16 @@ type CatalogServiceServer interface {
 	// teachers, weekly hours, pass mark and places; not the topic and no enrolments. The rights and
 	// NOT_FOUND as for UpdateOffering; INVALID_ARGUMENT "epoch" for no such epoch.
 	CopyOffering(context.Context, *CopyOfferingRequest) (*CopyOfferingResponse, error)
-	// Cancels a released offering that has no enrolments (*Angebot absagen*, slice 2A.6); its other
-	// teachers are told. FAILED_PRECONDITION "cancelled" for a cancelled one and "draft" for a draft (a
-	// draft is changed, never cancelled: no family saw it); the rights and NOT_FOUND as for
-	// UpdateOffering. One audit row (OFFERING_CANCELLED, slice 2A.8, UJ-14.S16). (Enrolments arrive with
-	// milestone 2B; then a teacher's cancel of an offering with enrolments becomes a request to the
-	// school admin, UJ-14.E4.)
+	// Cancels a released offering (*Angebot absagen*, slice 2A.6; with enrolments slice 2D.3, UJ-17.S40, E18).
+	// FAILED_PRECONDITION "cancelled" for a cancelled one and "draft" for a draft (a draft is changed, never
+	// cancelled: no family saw it); the rights and NOT_FOUND as for UpdateOffering. An offering that holds
+	// enrolments (pending, requested, confirmed or waitlisted) is cancelled only by the school admin
+	// (PERMISSION_DENIED "has_enrolments" for a teacher; her request to the school admin is UJ-14.E4): its
+	// enrolments become CANCELLED (OFFERING_CANCELLED), so the window is free again in those plans, and the
+	// families of the students, their coaches and its teachers are told once each (portal and neutral email,
+	// with the optional message). Once its epoch has started the soft rule EPOCH_STARTED holds such a cancel
+	// back without override_reason; with one it is cancelled and the audit row is an override. One audit row
+	// (OFFERING_CANCELLED, slice 2A.8, UJ-14.S16). `preview` writes nothing and answers the warnings.
 	CancelOffering(context.Context, *CancelOfferingRequest) (*CancelOfferingResponse, error)
 	// The week programme of an offering (slice 2A.10, UJ-14.S24): one entry per school week of its epoch
 	// with the texts (empty for a week without any). Everyone who may see the offering reads it; NOT_FOUND

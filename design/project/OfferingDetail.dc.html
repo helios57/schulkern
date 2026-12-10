@@ -295,13 +295,22 @@ a{color:inherit}
                         <li>{{c.text}}</li>
                       </sc-for>
                     </ul>
-                    <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Alle Eingeschriebenen, ihre Eltern, ihre Coaches und Simon Hunziker werden informiert.</span></div>
+                    <sc-if value="{{started}}" hint-placeholder-val="{{ false }}">
+                      <div><span class="sk-strong">Die Epoche läuft bereits.</span> <span class="sk-sm">Absagen geht trotzdem, mit einer Begründung im Protokoll.</span></div>
+                      <div class="sk-field">
+                        <label class="sk-label" for="od-cancel-reason">Begründung</label>
+                        <input class="sk-input" id="od-cancel-reason" type="text" autocomplete="off" value="{{cancelReason}}" aria-invalid="{{cancelErr}}" onChange="{{setCancelReason}}">
+                        <sc-if value="{{cancelErr}}" hint-placeholder-val="{{ false }}">
+                          <div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg>Ohne Begründung wird nicht abgesagt.</div>
+                        </sc-if>
+                      </div>
+                    </sc-if>
                     <div class="sk-field">
                       <label class="sk-label" for="od-cancel-msg">Nachricht dazu <span class="sk-muted" style="font-weight: 400">(freiwillig)</span></label>
                       <input class="sk-input" id="od-cancel-msg" type="text" autocomplete="off" maxlength="200">
                     </div>
                     <div class="sk-actions">
-                      <button type="button" class="sk-btn sk-btn--danger" onClick="{{cancel}}">Ja, Angebot absagen</button>
+                      <button type="button" class="sk-btn sk-btn--danger" onClick="{{cancel}}">Ja, absagen</button>
                       <button type="button" class="sk-btn" onClick="{{toggleCancel}}">Nicht absagen</button>
                     </div>
                   </div>
@@ -316,7 +325,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1780}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Vor Epochenbeginn","options":["Vor Epochenbeginn","Epoche läuft"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1780}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -346,13 +355,14 @@ class Component extends DCLogic {
       comments: {}, tried: '',
       panel: '', moveWho: 'Olivia Nyffeler', moveTo: 'Robotik-Labor · G2', moveReason: 'Empfehlung des Coachs', moveTried: false, moveStatus: '',
       addWho: 'Selina Liechti', addReason: '', addTried: false, addStatus: '',
-      cancelOpen: false, cancelled: false
+      cancelOpen: false, cancelled: false, cancelReason: '', cancelTried: false
     };
   }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
     const st = this.state;
+    const started = (this.props.stand ?? 'Vor Epochenbeginn') === 'Epoche läuft';
     const max = 8;
     const icons = {
       check: 'M5 12l5 5 9-10', x: 'M6 6l12 12M18 6L6 18', clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2',
@@ -463,10 +473,13 @@ class Component extends DCLogic {
       consequences: [
         { text: n + ' bestätigte Einschreibungen, ' + st.requested.length + ' Anfragen und ' + st.waitlist.length + ' Wartelistenplätze werden aufgehoben.' },
         { text: 'Das Zeitfenster Di 13:30–14:30 wird in diesen Plänen wieder frei; die Lernenden wählen dort neu.' },
-        { text: 'Die Lernenden, ihre Coaches und Simon Hunziker werden informiert (Portal und neutrale E-Mail).' },
-        { text: 'Das Angebot bleibt als «Abgesagt» sichtbar. Möglich bis zum Epochenbeginn am 26.10.2026.' }
+        { text: 'Die Lernenden, ihre Eltern, ihre Coaches und Simon Hunziker werden informiert (Portal und neutrale E-Mail).' },
+        { text: 'Das Angebot bleibt als «Abgesagt» sichtbar.' }
       ],
-      cancel: () => this.setState({ cancelled: true, cancelOpen: false, panel: '' })
+      // after the start of the epoch the cancel warns and needs a reason (UJ-17.E18)
+      started: started, cancelReason: st.cancelReason, cancelErr: started && st.cancelTried && !st.cancelReason.trim(),
+      setCancelReason: (ev) => this.setState({ cancelReason: ev.target.value }),
+      cancel: () => (started && !st.cancelReason.trim() ? this.setState({ cancelTried: true }) : this.setState({ cancelled: true, cancelOpen: false, panel: '' }))
     };
   }
 }

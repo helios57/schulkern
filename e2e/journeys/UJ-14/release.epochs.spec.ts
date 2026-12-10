@@ -210,6 +210,9 @@ test.describe('UJ-14 released offerings are live', () => {
         cancel.transport.request(catalog, catalog.methods.cancelOffering, {
           idempotencyKey: crypto.randomUUID(),
           offeringId,
+          overrideReason: '',
+          message: '',
+          preview: false,
         }),
       );
     } finally {

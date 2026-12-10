@@ -215,6 +215,8 @@ export class DashboardPage {
         return this.i18n.t('people.trail.change.enrolmentAccepted', { offering: entry.after });
       case 'ENROLMENT_REJECTED':
         return this.i18n.t('people.trail.change.enrolmentRejected', { offering: entry.after });
+      case 'ENROLMENT_MOVED':
+        return this.i18n.t('people.trail.change.enrolmentMoved', { before: entry.before, after: entry.after });
       case 'PLAN_CONFIRMED_OVERRIDE':
         return this.i18n.t('people.trail.change.planConfirmedOverride', {
           total: this.text.decimal(entry.before),

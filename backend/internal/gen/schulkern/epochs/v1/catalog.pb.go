@@ -1502,8 +1502,14 @@ type CancelOfferingRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	OfferingId     string                 `protobuf:"bytes,2,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// The school admin's reason to cancel after the epoch started (EPOCH_STARTED); at most 500 characters.
+	OverrideReason string `protobuf:"bytes,3,opt,name=override_reason,json=overrideReason,proto3" json:"override_reason,omitempty"`
+	// The optional message to the people told, at most 200 characters.
+	Message string `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
+	// Only the warnings: nothing is written.
+	Preview       bool `protobuf:"varint,5,opt,name=preview,proto3" json:"preview,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CancelOfferingRequest) Reset() {
@@ -1550,9 +1556,35 @@ func (x *CancelOfferingRequest) GetOfferingId() string {
 	return ""
 }
 
+func (x *CancelOfferingRequest) GetOverrideReason() string {
+	if x != nil {
+		return x.OverrideReason
+	}
+	return ""
+}
+
+func (x *CancelOfferingRequest) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+func (x *CancelOfferingRequest) GetPreview() bool {
+	if x != nil {
+		return x.Preview
+	}
+	return false
+}
+
 type CancelOfferingResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Offering      *Offering              `protobuf:"bytes,1,opt,name=offering,proto3" json:"offering,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The offering as it is now; as it was when a warning held the cancel back or for a preview.
+	Offering *Offering `protobuf:"bytes,1,opt,name=offering,proto3" json:"offering,omitempty"`
+	// Soft rules that held the cancel back ("EPOCH_STARTED"); for a preview the ones a cancel meets.
+	Warnings []string `protobuf:"bytes,2,rep,name=warnings,proto3" json:"warnings,omitempty"`
+	// The enrolments the cancel ends (pending, requested, confirmed or waitlisted), counted before it.
+	Enrolments    int32 `protobuf:"varint,3,opt,name=enrolments,proto3" json:"enrolments,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1592,6 +1624,20 @@ func (x *CancelOfferingResponse) GetOffering() *Offering {
 		return x.Offering
 	}
 	return nil
+}
+
+func (x *CancelOfferingResponse) GetWarnings() []string {
+	if x != nil {
+		return x.Warnings
+	}
+	return nil
+}
+
+func (x *CancelOfferingResponse) GetEnrolments() int32 {
+	if x != nil {
+		return x.Enrolments
+	}
+	return 0
 }
 
 // The days and the window of an epoch as the form edits them.
@@ -2226,13 +2272,20 @@ const file_schulkern_epochs_v1_catalog_proto_rawDesc = "" +
 	"week_start\x18\x01 \x01(\tR\tweekStart\x124\n" +
 	"\x05texts\x18\x02 \x01(\v2\x1e.schulkern.epochs.v1.WeekTextsR\x05texts\"U\n" +
 	"\x19SaveWeekProgrammeResponse\x128\n" +
-	"\x05weeks\x18\x01 \x03(\v2\".schulkern.epochs.v1.ProgrammeWeekR\x05weeks\"a\n" +
+	"\x05weeks\x18\x01 \x03(\v2\".schulkern.epochs.v1.ProgrammeWeekR\x05weeks\"\xbe\x01\n" +
 	"\x15CancelOfferingRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1f\n" +
 	"\voffering_id\x18\x02 \x01(\tR\n" +
-	"offeringId\"S\n" +
+	"offeringId\x12'\n" +
+	"\x0foverride_reason\x18\x03 \x01(\tR\x0eoverrideReason\x12\x18\n" +
+	"\amessage\x18\x04 \x01(\tR\amessage\x12\x18\n" +
+	"\apreview\x18\x05 \x01(\bR\apreview\"\x8f\x01\n" +
 	"\x16CancelOfferingResponse\x129\n" +
-	"\boffering\x18\x01 \x01(\v2\x1d.schulkern.epochs.v1.OfferingR\boffering\"\xe8\x03\n" +
+	"\boffering\x18\x01 \x01(\v2\x1d.schulkern.epochs.v1.OfferingR\boffering\x12\x1a\n" +
+	"\bwarnings\x18\x02 \x03(\tR\bwarnings\x12\x1e\n" +
+	"\n" +
+	"enrolments\x18\x03 \x01(\x05R\n" +
+	"enrolments\"\xe8\x03\n" +
 	"\n" +
 	"EpochDates\x12;\n" +
 	"\tfirst_day\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bfirstDay\x129\n" +

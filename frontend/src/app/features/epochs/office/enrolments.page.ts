@@ -12,18 +12,29 @@ import { Icon } from '../../../ui/icon';
 import { ModulesApi } from '../teacher/modules.api';
 import { slotText } from '../teacher/offering-labels';
 import { EnrolmentsApi } from './enrolments.api';
-import { canRemind, percent, placesState, remindFigures, remindLabel, remindRefusal, reminderText } from './enrolments';
+import { CancelPanel } from './cancel-panel';
+import {
+  canRemind,
+  percent,
+  placesState,
+  remindFigures,
+  remindLabel,
+  remindRefusal,
+  reminderText,
+  underFilled,
+} from './enrolments';
 import { STATE_LOOK, rangeText } from './epochs';
 
 /**
  * The enrolments of an epoch for the office (board Enrolments; slice 2B.6, UJ-02.S9, UJ-17.S32): the
  * limited offerings with their requests, places and waitlist, and the state of each one (*Ziehung
  * nötig*, *Reicht für alle*, *Unter Mindestgrösse*, after the draw *8 Plätze vergeben · 3 auf der
- * Warteliste*). The draw runs by itself at window close; there is nothing to start. Live.
+ * Warteliste*). The draw runs by itself at window close; there is nothing to start. Live. The school admin cancels
+ * an offering below its minimum here (slice 2D.3, UJ-17.S40).
  */
 @Component({
   selector: 'sk-enrolments-page',
-  imports: [RouterLink, Button, Chip, Icon],
+  imports: [RouterLink, Button, CancelPanel, Chip, Icon],
   templateUrl: './enrolments.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,6 +49,9 @@ export class EnrolmentsPage {
   protected readonly look = STATE_LOOK;
   protected readonly rangeText = rangeText;
   protected readonly placesState = placesState;
+  protected readonly underFilled = underFilled;
+  /** The line after a cancel: the offering leaves the list, everyone concerned is told. */
+  protected readonly cancelledNote = signal('');
   protected readonly percent = percent;
   protected readonly slotText = (o: Offering) => slotText(this.i18n, o);
 
@@ -149,6 +163,16 @@ export class EnrolmentsPage {
 
   protected percentOf(n: number, of: number): number {
     return percent(n, of);
+  }
+
+  /** "Töpfern wirklich absagen?". */
+  protected ask(o: Offering): string {
+    return this.i18n.t('epochs.cancel.ask', { title: this.title(o) });
+  }
+
+  protected async onCancelled(o: Offering): Promise<void> {
+    this.cancelledNote.set(this.i18n.t('epochs.cancel.done', { title: this.title(o) }));
+    await this.load();
   }
 
   protected title(o: Offering): string {

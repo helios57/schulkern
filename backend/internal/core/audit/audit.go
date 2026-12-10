@@ -173,6 +173,11 @@ const (
 	EnrolmentAccepted Action = "ENROLMENT_ACCEPTED"
 	// EnrolmentRejected: a pending enrolment was rejected (the comment is required).
 	EnrolmentRejected Action = "ENROLMENT_REJECTED"
+
+	// EnrolmentMoved: the school admin moved a confirmed student into another offering (slice 2D.3, UJ-17.S37;
+	// subject the student, related the offering she is in now, field "offering", before the title of the one she
+	// left, after the title of the new one, reason the required reason).
+	EnrolmentMoved Action = "ENROLMENT_MOVED"
 )
 
 // Entry is one row to append.
