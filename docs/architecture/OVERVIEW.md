@@ -50,7 +50,7 @@ There is no allocation solver ([ADR-27](../DECISIONS.md)): students enrol direct
 | Go RSS | `< 40 MB` idle, `< 250 MB` peak, `GOMEMLIMIT ≈ 225MiB` | No ORM; streaming I/O; disabled features not started; send and receive queues `512 << 10` each per socket (≤ 150 MiB if all 150 sockets stall in both directions), frames ≤ `256 << 10` |
 | PostgreSQL | 256–512 MB (`shared_buffers = 256MB`) | Compact schema, `uuidv7()` keys |
 | TLS in front | outside the budget on the cluster (shared ingress); ≈ 40 MB for Caddy on an own VM | The app serves plain HTTP on one port |
-| Binary | `< 25 MB` | No cloud SDKs; 17.7 MB since K3, because `wsgrpc` links `google.golang.org/grpc` |
+| Binary | `< 50 MB` (owner, 2026-12-10) | No cloud SDKs; `wsgrpc` links `google.golang.org/grpc` |
 | Initial bundle | `≤ 102 400` bytes gz, enforced in CI (`REQ-TECH-SYS-004`); empty shell in K1: `69 224` bytes | Zoneless, signals, own CSS; each feature and role area is a lazy chunk; the event envelope keeps feature messages out of the shell |
 | Live update | p95 `< 100 ms` commit → client (release benchmark) | `LISTEN/NOTIFY` → EventHub → WebSocket frame → signal |
 

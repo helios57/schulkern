@@ -1,5 +1,5 @@
 # Builds the release image of every green main build (after the workflow "gates"), judges it
-# (ci/image.sh: FROM scratch, < 25 MB, no schulkern-e2e, no pprof) and pushes it as the strictly
+# (ci/image.sh: FROM scratch, under the budget in ci/budgets.json, no schulkern-e2e, no pprof) and pushes it as the strictly
 # increasing version 0.1.<run number>; the build ID (WhoAmI `build`) is that version plus the
 # short commit. The hosting side picks the newest version and rolls it out (ADR-25). It never
 # commits.
