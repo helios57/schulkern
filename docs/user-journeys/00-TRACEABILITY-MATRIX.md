@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)` or is one of the raw-RPC denials named here (`UJ-17.E31`, `UJ-19.E5`, `E9` and `E10`), otherwise a Go integration test on the real binary or a CI check (all of UJ-12, every other raw-RPC denial, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The journeys of later features (UJ-03…UJ-10, UJ-18, UJ-19) get their boards and `(screens: …)` before their phase starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**233 requirements (197 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 708 steps · 15 personas**
+**234 requirements (198 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 717 steps · 15 personas**
 
 ## Journeys
 
@@ -69,11 +69,11 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-035` | MUST | Marking *nicht da* per child, day and window | `UP-12`, `UP-09`, `UP-04` | `UJ-17.S64`, `UJ-17.E32`, `UJ-17.E33`, `UJ-17.E35`, `UJ-17.S65` |
 | `REQ-CUST-ACAD-036` | MUST | Subject colours | `UP-09`, `UP-03` | `UJ-17.S63`, `UJ-17.E31`, `UJ-15.S5`, `UJ-15.S16`, `UJ-15.S31`, `UJ-15.E14`, `UJ-17.S65` |
 | `REQ-CUST-ACAD-037` | MUST | My goal (*Mein Ziel*) in the week plan | `UP-03`, `UP-01`, `UP-04` | `UJ-15.S35`, `UJ-15.E19`, `UJ-15.E21` |
-| `REQ-CUST-ACAD-038` | MUST | Time grids per site and level (*Zeitraster*) | `UP-09`, `UP-04`, `UP-01`, `UP-03` | `UJ-17.S69`, `UJ-17.E44`, `UJ-14.S26`, `UJ-15.S38`, `UJ-17.E50` |
+| `REQ-CUST-ACAD-038` | MUST | Time grids per site and level (*Zeitraster*) | `UP-09`, `UP-04`, `UP-01`, `UP-03` | `UJ-17.S69`, `UJ-17.E44`, `UJ-14.S26`, `UJ-15.S38`, `UJ-17.E50`, `UJ-15.E28` |
 | `REQ-CUST-ACAD-039` | MUST | Kinds per grid (*Art*) and their colours | `UP-09`, `UP-04`, `UP-03`, `UP-01`, `UP-12` | `UJ-17.S70`, `UJ-17.E45`, `UJ-14.S27`, `UJ-15.S39` |
 | `REQ-CUST-ACAD-040` | MUST | The coach sees the plans of every epoch | `UP-04` | `UJ-16.S30`, `UJ-16.E21` |
 | `REQ-CUST-ACAD-041` | MUST | Every teacher sees a student's plan, read-only | `UP-04`, `UP-03`, `UP-01` | `UJ-16.S31`, `UJ-16.E22`, `UJ-16.S32`, `UJ-16.E23` |
-| `REQ-CUST-ACAD-042` | MUST | Offerings of another level for one student | `UP-04`, `UP-12`, `UP-01`, `UP-03` | `UJ-15.E27`, `UJ-16.S33`, `UJ-17.S71`, `UJ-16.E24`, `UJ-16.E25`, `UJ-16.E26` |
+| `REQ-CUST-ACAD-042` | MUST | Offerings of another level for one student | `UP-04`, `UP-12`, `UP-01`, `UP-03` | `UJ-15.E28`, `UJ-16.S33`, `UJ-17.S75`, `UJ-16.E24`, `UJ-16.E25`, `UJ-16.E26` |
 | `REQ-CUST-OPS-001` | MUST | One-tap absence | `UP-01` | `UJ-03.S1`, `UJ-03.E2`, `UJ-03.E8` |
 | `REQ-CUST-OPS-002` | MUST | Cascade | `UP-01`, `UP-04`..`UP-07` | `UJ-03.S1`, `UJ-03.E2`, `UJ-03.E4`, `UJ-03.E6` |
 | `REQ-CUST-OPS-003` | MUST | Meal subscriptions | `UP-01`, `UP-05` | `UJ-03.S1`, `UJ-03.S2`, `UJ-03.S11`, `UJ-03.S12`, `UJ-03.E6`, `UJ-03.E12` |
@@ -160,7 +160,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-GOV-025` | MUST | People, classes & coaches | `UP-09`, `UP-12` | `UJ-17.S1`, `UJ-17.S2`, `UJ-17.S3`, `UJ-17.S4`, `UJ-17.S5`, `UJ-17.S6`, `UJ-17.S7`, `UJ-17.S8`, `UJ-17.S9`, `UJ-17.S10`, `UJ-17.S17`, `UJ-17.S18`, `UJ-17.S26`, `UJ-01.S4`, `UJ-01.S11`, `UJ-17.E1`, `UJ-17.E4`, `UJ-17.E6`, `UJ-17.E7`, `UJ-17.E8`, `UJ-17.S49`, `UJ-17.S53`, `UJ-17.S54`, `UJ-17.E25`, `UJ-11.E18`, `UJ-17.S58`, `UJ-17.S59`, `UJ-17.S60`, `UJ-17.E30`, `UJ-17.S67`, `UJ-17.E36` |
 | `REQ-CUST-GOV-026` | MUST | School doctor and dentist checks (state and date only) | `UP-09`, `UP-12`, `UP-04`, `UP-01` | `UJ-19.S7`, `UJ-19.S8`, `UJ-19.S9`, `UJ-19.E5`, `UJ-19.E6`, `UJ-19.E7`, `UJ-19.E20`, `UJ-19.E22`, `UJ-19.E30`, `UJ-19.E34` |
 | `REQ-CUST-GOV-027` | MUST | Several sign-in addresses and linked accounts | `UP-01`, `UP-02`, `UP-04` | `UJ-11.S19`, `UJ-11.S20`, `UJ-11.S21`, `UJ-11.E19`, `UJ-11.E20`, `UJ-11.E21`, `UJ-11.E22` |
-| `REQ-CUST-GOV-028` | MUST | The school's levels (*Stufen*) and grade labels | `UP-09`, `UP-12` | `UJ-17.S71`, `UJ-17.E46`, `UJ-17.E50`, `UJ-17.S74`, `UJ-17.E52` |
+| `REQ-CUST-GOV-028` | MUST | The school's levels (*Stufen*) and grade labels | `UP-09`, `UP-12`, `UP-04` | `UJ-17.S71`, `UJ-17.E46`, `UJ-17.E50`, `UJ-17.S74`, `UJ-17.E52`, `UJ-17.S77`, `UJ-17.S76`, `UJ-17.E54` |
 | `REQ-CUST-GOV-029` | MUST | Classes in the settings | `UP-09`, `UP-12` | `UJ-17.S72`, `UJ-17.S73`, `UJ-17.E47`, `UJ-17.E48`, `UJ-17.E49`, `UJ-17.E51`, `UJ-17.E53` |
 | `REQ-CUST-ADM-001` | MUST | Public inquiry form | `UP-13`, `UP-12` | `UJ-08.S1`, `UJ-08.E1` |
 | `REQ-CUST-ADM-002` | MUST | Pipeline & waitlist | `UP-12`, `UP-09` | `UJ-08.S2`, `UJ-08.S3`, `UJ-08.E3` |
