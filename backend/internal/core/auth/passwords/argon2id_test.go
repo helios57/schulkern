@@ -156,3 +156,66 @@ func TestStats_countsComputations(t *testing.T) {
 		t.Fatalf("stats %+v → %+v", before, after)
 	}
 }
+
+// HashAll hashes each secret on its own, under the policy and with a salt of its own: each hash
+// verifies its secret and no other, and two equal secrets get different hashes. A caller whose
+// context has ended gets nothing.
+func TestHashAll_eachSecretOnItsOwn(t *testing.T) {
+	ctx := context.Background()
+	secrets := []string{"K7QM4XPA", "Z2RT9WQE", "K7QM4XPA"}
+	hashes, err := HashAll(ctx, secrets, DefaultParams)
+	if err != nil || len(hashes) != len(secrets) {
+		t.Fatalf("HashAll = %d hashes, %v", len(hashes), err)
+	}
+	for i, hash := range hashes {
+		if !strings.HasPrefix(hash, "$argon2id$v=19$m=19456,t=2,p=1$") {
+			t.Fatalf("not on the policy m=19456, t=2, p=1: %s", hash)
+		}
+		if ok, err := Verify(ctx, hash, secrets[i]); !ok || err != nil {
+			t.Fatalf("Verify(secret %d) = %v, %v", i, ok, err)
+		}
+		if ok, err := Verify(ctx, hash, secrets[(i+1)%2]); ok || err != nil {
+			t.Fatalf("Verify(another secret against %d) = %v, %v", i, ok, err)
+		}
+	}
+	if hashes[0] == hashes[2] {
+		t.Fatal("two equal secrets have equal hashes: the salt is not their own")
+	}
+	if empty, err := HashAll(ctx, nil, DefaultParams); len(empty) != 0 || err != nil {
+		t.Fatalf("HashAll(nothing) = %v, %v", empty, err)
+	}
+	cancelled, cancel := context.WithCancel(ctx)
+	cancel()
+	if got, err := HashAll(cancelled, secrets, DefaultParams); got != nil || !errors.Is(err, context.Canceled) {
+		t.Fatalf("HashAll(cancelled) = %v, %v; want nothing and context.Canceled", got, err)
+	}
+}
+
+// VerifyAny finds the one hash among several that the secret matches, says -1 when none does, and
+// refuses a string that is no Argon2id hash.
+func TestVerifyAny_findsTheMatchingHash(t *testing.T) {
+	ctx := context.Background()
+	hashes, err := HashAll(ctx, []string{"K7QM4XPA", "Z2RT9WQE", "M3NB8VCX"}, DefaultParams)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, secret := range []string{"K7QM4XPA", "Z2RT9WQE", "M3NB8VCX"} {
+		if got, err := VerifyAny(ctx, hashes, secret); got != i || err != nil {
+			t.Fatalf("VerifyAny(secret %d) = %d, %v", i, got, err)
+		}
+	}
+	if got, err := VerifyAny(ctx, hashes, "Z2RT9WQF"); got != -1 || err != nil {
+		t.Fatalf("VerifyAny(another secret) = %d, %v; want -1", got, err)
+	}
+	if got, err := VerifyAny(ctx, nil, "K7QM4XPA"); got != -1 || err != nil {
+		t.Fatalf("VerifyAny(no hashes) = %d, %v; want -1", got, err)
+	}
+	if _, err := VerifyAny(ctx, append(hashes, "$argon2i$v=19$m=19456,t=2,p=1$c2FsdA$aGFzaA"), "K7QM4XPA"); !errors.Is(err, errInvalidFormat) {
+		t.Fatalf("VerifyAny(not a hash) = %v, want errInvalidFormat", err)
+	}
+	cancelled, cancel := context.WithCancel(ctx)
+	cancel()
+	if got, err := VerifyAny(cancelled, hashes, "K7QM4XPA"); got != -1 || !errors.Is(err, context.Canceled) {
+		t.Fatalf("VerifyAny(cancelled) = %d, %v; want -1 and context.Canceled", got, err)
+	}
+}

@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -437,21 +436,20 @@ func (s *Service) UseRecoveryCode(ctx context.Context, id Identity, code string)
 	if err != nil {
 		return fmt.Errorf("auth: reading recovery codes: %w", err)
 	}
-	// At most 10 Argon2id computations, each through the semaphore.
-	matched := ""
-	for _, c := range unused {
-		ok, err := passwords.Verify(ctx, c.hash, typed)
-		if err != nil {
-			return err
-		}
-		if ok {
-			matched = c.id
-			break
-		}
+	// At most 10 Argon2id computations, as one batch in the semaphore's slots (passwords.VerifyAny):
+	// in parallel as far as the free slots allow, and none more once one matched.
+	hashes := make([]string, len(unused))
+	for i, c := range unused {
+		hashes[i] = c.hash
 	}
-	if matched == "" {
+	found, err := passwords.VerifyAny(ctx, hashes, typed)
+	if err != nil {
+		return err
+	}
+	if found < 0 {
 		return ErrCodeInvalid
 	}
+	matched := unused[found].id
 	now := s.clock.Now()
 	return s.withTx(ctx, func(tx dbtx) error {
 		if err := lockAccount(ctx, tx, id.UserID); err != nil {
@@ -507,13 +505,14 @@ func normalizeRecoveryCode(code string) string {
 	}, strings.ToUpper(strings.TrimSpace(code)))
 }
 
-// newRecoveryCodes returns RecoveryCodes fresh codes and their hashes. The hashes are computed at
-// once, as many at a time as the semaphore lets through.
+// newRecoveryCodes returns RecoveryCodes fresh codes and their hashes, each with Argon2id under the
+// policy and a salt of its own. They are hashed as one batch (passwords.HashAll): it waits for a
+// slot like any computation, then keeps the slots it got until all ten are done, in parallel as far
+// as the free slots allow. Hashed one by one, the last codes would wait for the slots the first ones
+// hold and could get ErrBusy from their own set-up.
 func newRecoveryCodes(ctx context.Context) (codes, hashes []string, err error) {
 	codes = make([]string, RecoveryCodes)
-	hashes = make([]string, RecoveryCodes)
-	errs := make([]error, RecoveryCodes)
-	var wg sync.WaitGroup
+	normalized := make([]string, RecoveryCodes)
 	for i := range codes {
 		var raw [recoveryCodeLength]byte
 		if _, err := rand.Read(raw[:]); err != nil {
@@ -523,14 +522,10 @@ func newRecoveryCodes(ctx context.Context) (codes, hashes []string, err error) {
 			raw[j] = recoveryAlphabet[b%32]
 		}
 		codes[i] = string(raw[:4]) + "-" + string(raw[4:])
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			hashes[i], errs[i] = passwords.Hash(ctx, normalizeRecoveryCode(codes[i]), passwords.DefaultParams)
-		}()
+		normalized[i] = normalizeRecoveryCode(codes[i])
 	}
-	wg.Wait()
-	if err := errors.Join(errs...); err != nil {
+	hashes, err = passwords.HashAll(ctx, normalized, passwords.DefaultParams)
+	if err != nil {
 		return nil, nil, err
 	}
 	return codes, hashes, nil

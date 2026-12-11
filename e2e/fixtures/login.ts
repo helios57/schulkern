@@ -79,7 +79,13 @@ export async function signIn(page: Page, server: Server, mail: Mail, email: stri
     const secret = (await page.getByTestId('auth.setup.secret').textContent())!.trim();
     const now = await server.clock.now();
     await page.getByTestId('auth.setup.code').fill(totpCode(secret, now));
+    // Activating hashes the 10 recovery codes with Argon2id (m = 19 MiB, t = 2, in at most 4 slots;
+    // under the race detector of the test build and with the other workers busy, that is seconds).
+    // That is the time of an answer, not of a live update (LIVE_MS): the answer is awaited, as in
+    // UJ-01.S8, and must be a success; then the page is judged.
+    const activated = page.waitForResponse((r) => new URL(r.url()).pathname === '/auth/totp/activate');
     await page.getByTestId('auth.setup.submit').click();
+    expect((await activated).status(), `the second factor of ${email} is activated`).toBe(200);
     const codes = page.getByTestId('auth.codes.code');
     await expect(codes).toHaveCount(10);
     const recoveryCodes = await codes.allTextContents();

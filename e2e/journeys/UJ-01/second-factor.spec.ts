@@ -24,6 +24,18 @@ const ticketStatus = (page: Page) =>
   page.evaluate(async () => (await fetch('/auth/ws-ticket', { method: 'POST', cache: 'no-store' })).status);
 
 /**
+ * Submits a recovery code and returns the status of the answer. Checking a code verifies it against the
+ * unused ones with Argon2id (up to 10, in at most 4 slots; seconds under the race detector of the test
+ * build on a busy machine): that is the time of an answer, not of a live update, so the answer is
+ * awaited, as for the set-up (UJ-01.S8), and then the page is judged.
+ */
+async function submitRecovery(page: Page): Promise<number> {
+  const answered = page.waitForResponse((r) => new URL(r.url()).pathname === '/auth/recovery/verify');
+  await page.getByTestId('auth.totp.submit').click();
+  return (await answered).status();
+}
+
+/**
  * Records the text the element with the test ID shows at any moment, also when the page moves on
  * right after it (the confirmation before the start page opens).
  */
@@ -206,7 +218,7 @@ test.describe('UJ-01 second factor of staff', () => {
     ).toBeVisible();
     await shot('UJ-01.S10', 'Totp', laptop);
     await field.fill(used);
-    await laptop.getByTestId('auth.totp.submit').click();
+    expect(await submitRecovery(laptop)).toBe(200);
     await expect(laptop).toHaveURL('/');
     await expect(laptop.getByTestId('shell.start.title')).toHaveText(`Hallo ${lukas.name}`);
 
@@ -215,13 +227,13 @@ test.describe('UJ-01 second factor of staff', () => {
     await confirmLink(tablet, server, mail, lukas.email);
     await tablet.getByTestId('auth.totp.toggle').click();
     await tablet.getByTestId('auth.totp.recovery').fill(used);
-    await tablet.getByTestId('auth.totp.submit').click();
+    expect(await submitRecovery(tablet)).toBe(422);
     await expect(tablet.getByRole('alert')).toHaveText('Dieser Code stimmt nicht oder wurde schon benutzt.');
     await expect(tablet).toHaveURL('/login/totp');
     expect(await ticketStatus(tablet)).toBe(403);
     await shot('UJ-01.S10', 'Totp', tablet);
     await tablet.getByTestId('auth.totp.recovery').fill(recoveryCodes[7]!);
-    await tablet.getByTestId('auth.totp.submit').click();
+    expect(await submitRecovery(tablet)).toBe(200);
     await expect(tablet).toHaveURL('/');
     expect(await ticketStatus(tablet)).toBe(200);
   });
