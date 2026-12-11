@@ -56,8 +56,9 @@ func startControl(a *app.App, fake *clocktest.FakeClock, mailer taggedMailer, id
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /stats", func(w http.ResponseWriter, _ *http.Request) {
 		// Without the listener's own goroutines (goroutines.go): the number does not depend on how
-		// many control calls are under way.
-		goroutines, _ := countGoroutines()
+		// many control calls are under way. Without the background readers of pgx that wait on
+		// an idle database connection either, at most one per such connection (serverGoroutines).
+		goroutines := serverGoroutines(a.IdleDBConns())
 		writeJSON(w, stats{Stats: a.Stats(), Goroutines: goroutines, RSSBytes: rssBytes()})
 	})
 	mux.HandleFunc("POST /clock", func(w http.ResponseWriter, r *http.Request) {

@@ -469,6 +469,15 @@ func (a *App) Stats() Stats {
 	}
 }
 
+// IdleDBConns is the number of database connections that wait for work: the pool's idle ones and
+// the relay's own, which waits for notifications (the test build's leak check reads it).
+func (a *App) IdleDBConns() int {
+	if a.pool == nil {
+		return 0
+	}
+	return int(a.pool.Stat().IdleConns()) + 1
+}
+
 // Shutdown stops accepting, lets running requests finish, stops the job runner
 // (a job under way is cut and queued again) and closes the pool.
 // When ctx expires first, the remaining connections are cut and ctx's error is

@@ -538,3 +538,36 @@ func TestControl_shutdownAnswersTheCallsUnderWay(t *testing.T) {
 		t.Fatalf("run: %v", err)
 	}
 }
+
+// GET /stats leaves out the background readers of pgx that wait on an idle database connection,
+// at most one per idle connection: a goroutine left behind by a slow write to the database, not
+// by the test (goroutines.go). A reader more than idle connections counts, and so does every
+// other goroutine of the server; the control listener's never do. The profile is the text form
+// of a server at rest after such a write (cut to the frames that matter).
+func TestCountServer_leavesOutTheReadersOfIdleConnections(t *testing.T) {
+	const profile = `goroutine profile: total 6
+1 @ 0x4c990a 0x486557 0xe99bd9 0x4d0e21
+#	0x748c0c	net.(*conn).Read+0xac								/usr/local/go/src/net/net.go:196
+#	0xe99bd8	github.com/jackc/pgx/v5/pgconn/internal/bgreader.(*BGReader).bgRead+0x118	/go/pkg/mod/github.com/jackc/pgx/v5@v5.13.0/pgconn/internal/bgreader/bgreader.go:77
+
+2 @ 0x4c990a 0x486557 0xe9a24f 0x4d0e21
+#	0x748c0c	net.(*conn).Read+0xac								/usr/local/go/src/net/net.go:196
+#	0xe9a24e	github.com/jackc/pgx/v5/pgconn/internal/bgreader.(*BGReader).Read+0x2ce		/go/pkg/mod/github.com/jackc/pgx/v5@v5.13.0/pgconn/internal/bgreader/bgreader.go:117
+#	0x11d6871	github.com/helios57/schulkern/backend/internal/core/events.(*Relay).lead+0xc71	/work/backend/internal/core/events/relay.go:158
+
+2 @ 0x4c990a 0x486557 0xe99bd9 0x4d0e21
+# labels: {"schulkern-e2e":"control"}
+#	0xe99bd8	github.com/jackc/pgx/v5/pgconn/internal/bgreader.(*BGReader).bgRead+0x118	/go/pkg/mod/github.com/jackc/pgx/v5@v5.13.0/pgconn/internal/bgreader/bgreader.go:77
+
+1 @ 0x4c990a 0x4a0e37 0x10c508c 0x10cab28 0x4d0e21
+#	0x10c508b	github.com/jackc/pgx/v5/pgxpool.(*Pool).backgroundHealthCheck+0x1cb	/go/pkg/mod/github.com/jackc/pgx/v5@v5.13.0/pgxpool/pool.go:523
+`
+	if app, control, parked := countProfile(strings.NewReader(profile)); app != 4 || control != 2 || parked != 1 {
+		t.Fatalf("countProfile = %d of the server, %d of the listener, %d parked readers; want 4, 2, 1", app, control, parked)
+	}
+	for _, c := range []struct{ idle, want int }{{0, 4}, {1, 3}, {5, 3}} {
+		if got := countServer(strings.NewReader(profile), c.idle); got != c.want {
+			t.Errorf("countServer with %d idle connections = %d, want %d", c.idle, got, c.want)
+		}
+	}
+}

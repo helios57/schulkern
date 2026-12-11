@@ -376,7 +376,17 @@ export async function launchServer(
               (error: unknown) => (error instanceof Error ? error.message : 'the leak check failed'),
             );
       // A server that ended meanwhile fails the leak check on its request; its exit says more.
-      if (leak !== undefined && running(child)) failures.push(leak);
+      if (leak !== undefined && running(child)) {
+        failures.push(leak);
+        // What still runs explains the leak: the goroutine profile with labels and stacks.
+        const goroutines = await control('GET', '/debug/pprof/goroutine?debug=1').then(
+          (response) => response.text(),
+          () => undefined,
+        );
+        if (goroutines !== undefined) {
+          await testInfo.attach('goroutines', { body: goroutines, contentType: 'text/plain' });
+        }
+      }
       const stopped = await stop();
       if (stopped !== undefined) failures.push(stopped);
     } finally {
