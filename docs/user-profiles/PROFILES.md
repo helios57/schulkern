@@ -51,7 +51,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Decide a pending enrolment (accept / reject) | – | – | – | ◐ own offerings or own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | Self modules: propose / decide | ◐ propose (children without login) | – | ◐ propose own | ◐ decide (own coachees) | – | – | – | – | – | – | ✓ | – | – | – |
 | Epochs: catalog and offerings | R released of the child's grid and unlocked grids (`REQ-CUST-ACAD-042`) | R released of the child's grid and unlocked grids | R released of the own grid and unlocked grids | ◐ own (create, edit also when released and enrolled, release, copy; cancel without enrolments; mark *zählt nicht*; delete if never offered, else archive); R others | – | R | – | – | – | – | ✓ all | – | – | – |
-| Unlock the offerings of another level for one student (*Andere Stufe freischalten*: another grid of her class's site, for the current school year, `REQ-CUST-ACAD-042`) | – | – | – | ◐ own coachees; R every student | – | ✓ | – | – | – | – | ✓ | – | – | – |
+| Unlock the offerings of another level for one student (*Andere Stufe freischalten*: another grid of her class's site, for the school year of the plan, `REQ-CUST-ACAD-042`) | – | – | – | ◐ own coachees; R every student | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | Move, add to the waitlist, enrol several students at once, cancel an offering with enrolments, import the catalog (the draw is a job, nobody runs it) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Enrolment overview; reminder | – | – | – | R overview | – | R overview | – | – | – | – | ✓ | – | – | – |
 | Participant lists and control sheet (view, CSV, PDF) | – | – | – | ◐ own offerings; R every offering | ◐ window | R | – | – | – | – | ✓ | – | – | – |
@@ -158,6 +158,8 @@ Every change, decision, cancellation or override that affects other people write
 | A check entry marked *erfolgt* by the office, *entschuldigt* by a guardian, or removed when the student leaves the class or the school; added by a class change: the joining family gets the round's notice (kind and date only) | Marked, removed or added: live (the office's and the guardian's views follow); removed: nobody is told; no email, no push except the joining family's round notice; only the state and the date are stored |
 | A serial letter sent | Each recipient (notice and neutral email); the sender gets none |
 | Another level unlocked for a student, or the unlock removed (`REQ-CUST-ACAD-042`) | Family, and the coach when someone else did it |
+| A student's level set by hand or reset (`REQ-CUST-GOV-028`) | Family, and the coach when someone else did it |
+| The school's levels or grade labels changed (`REQ-CUST-GOV-028`) | Live only (every view follows; nobody is told) |
 | *Nicht da* mark set or removed; a goal (*Mein Ziel*) saved; a subject colour changed; a kind (*Art*) of a grid added, renamed, recoloured or removed | Live only (staff and family views follow; nobody is told; families do not see the marks) |
 | **`epochs`** | |
 | The enrolment window opens; the admin's reminder | Students with a login and their guardians with custody or academic view, never an information-only one (reminder: only those whose plan is missing or a draft, each student through her own account and those guardians; for a submitted plan its coach, once) |

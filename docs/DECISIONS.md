@@ -117,7 +117,7 @@ Sections: Platform (01–06, 09, 24) · Security & Privacy (07, 08, 10, 18, 19, 
   - `POST /education/classes` works app-only (`EduRoster.ReadWrite.All`). `POST /teams` with the `educationClass` template is asynchronous (202 + poll); a group younger than 15 min can return 404. `POST /teams/{id}/archive` works app-only but cannot make SharePoint read-only.
   - App-only OneNote access ended 31 Mar 2025. Team member adds are throttled to 4 requests/min per team; group membership is not.
   - Sources: [SDS FAQ](https://learn.microsoft.com/en-us/schooldatasync/frequently-asked-questions) · [team-post](https://learn.microsoft.com/en-us/graph/api/team-post?view=graph-rest-1.0) · [throttling](https://learn.microsoft.com/en-us/graph/throttling-limits)
-- **Decision:** a ~150-line `net/http` Graph client as background jobs: create class → create team from template with teacher owner → poll → add members via `/groups/{id}/members` → archive at epoch end → remove on exit. `Retry-After` + backoff; never wait for OneNote. Only `school_level >= 'OS'` with consent, and only when `M365_*` is configured.
+- **Decision:** a ~150-line `net/http` Graph client as background jobs: create class → create team from template with teacher owner → poll → add members via `/groups/{id}/members` → archive at epoch end → remove on exit. `Retry-After` + backoff; never wait for OneNote. Only from the grade the school sets for M365 (default OS 7, `REQ-CUST-GOV-024`) with consent, and only when `M365_*` is configured.
 - **Consequences:** everything else works without M365; SDS remains a fallback the school can run itself.
 
 ### ADR-22 · School rules are settings; leave is decided individually

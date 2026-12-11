@@ -2,9 +2,13 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-11: the school's own levels and grade labels
+
+The head of the partner school asked for one time grid per level and site and for levels the school names itself: «ich brauche ein eigenes raster für jede Stufe pro Standort. Ich möchte auch die Stufen selber benennen können». The school's levels also replace the built-in levels in the class list and the finance overviews; student logins and Microsoft 365 start at a grade the school sets. A child's level can be set by hand during the year («einige Kinder der 3H wechseln schon während dem Jahr in eine neue Stufe»), and the school can name the grades itself, for example *1H* to *11H*. New `REQ-CUST-GOV-028`; slices 2D.14 (`UJ-17.S72`, `E46`, `S74`, `E48`) and 2D.15 (`UJ-17.S73`, `E47`); `UJ-17.S69` and `E44` pick a level instead of a range of grades. Two follow-up questions, answered the same day: the student's coach and the school admin set a level by hand (17), and it ends with the school year (18, yes).
+
 ## 2026-12-11: the school answers questions 3, 6, 7, 8, 9, 15 and 16
 
-The head of the partner school answered the five questions for the school in `docs/FRAGEN.md`:
+The head of the partner school answered the seven questions for the school in `docs/FRAGEN.md`:
 
 - **3:** yes, a 13th salary in a partial year is pro rata by months of employment (ADR-28, `REQ-CUST-PAY-001`).
 - **6:** the colour of the *Art* comes first, else the subject's colour (ADR-27).
