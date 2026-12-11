@@ -2,7 +2,7 @@
 
 - **Actors:** `UP-12` (Secretary Andrea), `UP-09` (School Admin Karin), `UP-04` (Teacher and class teacher Lukas), `UP-01` (Mirjam Keller), `UP-02` (Reto and Sandra Wyss), `UP-03` (OS student Nora), `UP-14` (Anna and Daniel Graf), `UP-05` (Kitchen Elena), teachers Miriam Hofer, Daniel Ryser, Simon Hunziker, Petra Lang and Ruth Ammann (synthetic colleagues)
 - **Requirements:** `REQ-CUST-OPS-019`, `REQ-CUST-OPS-020`, `REQ-CUST-GOV-026`, `REQ-CUST-COMM-018`, `REQ-CUST-SAFE-012`, `REQ-CUST-ACAD-032`, `REQ-CUST-ACAD-033`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-010`, `REQ-CUST-GOV-021`, `REQ-TECH-DB-007`
-- **Features:** core (Phase 1, milestone 1D): S1–S13, S19, S20, E1–E12, E19, E20, E23, E24, E26–E30, E32–E34. Phase 7 (`safety`, pickup restrictions): E21. Phase 9 (withdrawal, `UJ-10.S4`): E22. Core + `epochs` (Phase 2, milestone 2H): S14–S18, E13–E15, E17, E18, E31, E35.
+- **Features:** core (Phase 1, milestone 1D): S1–S13, S19–S21, E1–E12, E19, E20, E23, E24, E26–E30, E32–E34. Phase 7 (`safety`, pickup restrictions): E21. Phase 9 (withdrawal, `UJ-10.S4`): E22. Core + `epochs` (Phase 2, milestone 2H): S14–S18, E13–E15, E17, E18, E31, E35.
 - **Boards:** none of the screens is drawn yet. They are drawn before their slice starts ([design/README §6](../../design/README.md), *Boards to draw*): `ChoreList`, `PassList`, `CheckRounds`, `LetterComposer`, `LetterPdf`, `SurveyAdmin`, `SurveyAnswer`, `SurveyResults`. Until then the steps name them as *new boards*, and every step is a Go integration test on the real binary (the raw-RPC denials `E4`, `E15` and `E34` are Go tests too), except `E5`, `E9`, `E10` (raw RPC client of §6.8) and `E26` (the SMTP stub of the harness), which are Playwright tests; `(screens: …)` will name the boards when they exist.
 - **Phone (390 px):** none until the boards exist; then S2 (the class teacher's weekly check), S5 and S8 (the guardians' screens) and S15 (the students' screen).
 - **Preconditions:**
@@ -74,6 +74,11 @@
 ### `UJ-19.S19` — A Class Teacher Writes to the Own Class
 1. **Action:** On `2026-10-13` class teacher `UP-04` writes the letter *"Elternabend 3./4. Klasse"* (`de-CH` text with the field *Vorname des Kindes*, no attachment); the audience offers only *3./4. Klasse*; he previews, sends and downloads the print PDF. Daniel Ryser (class teacher of *5./6. Klasse*) then opens his letters list (new boards: LetterComposer, LetterPdf).
 2. **Expected:** The preview lists the 10 households of *3./4. Klasse* (Mael in both of his) with the reach count *"10 über Portal und E-Mail"*; the audience has no staff option and no other class. Sent: the 14 accounts of the 10 households (Mirjam, Reto and Sandra among them) get the notice and the neutral email, Lukas none. The print PDF holds only households of his class that have a postal address. Lukas sees the sent counts of his own letter and reads the earlier letter of `UJ-19.S11` too, since it went to households of his class, but not its sent counts (*"25 gesendet · …"*), which only its sender sees. Daniel's list holds the letter of `UJ-19.S11` (it reached households of his class) and not *"Elternabend 3./4. Klasse"*.
+
+### `UJ-19.S21` — Every Teacher Reads the Chore Lists
+1. **Action:** Ruth Ammann (no own class) opens the chores of *5./6. Klasse* for the school year (new boards: ChoreList).
+2. **Expected:** She reads its chores, assignments and checks with the count of *nicht erledigt*, read-only: no add, assign or check action, which stay with the class teacher Daniel Ryser and the school admin ([ADR-27](../DECISIONS.md), *Every teacher reads every student's school data*). Nobody is notified.
+
 ## Scenarios: Surveys (core + `epochs`)
 
 ### `UJ-19.S14` — The School Admin Opens the Offering Survey

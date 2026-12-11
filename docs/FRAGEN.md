@@ -86,6 +86,46 @@ Bis zur Antwort gilt: Die Epochen werden bis Meilenstein 2G gebaut; danach warte
 
 <small>Slice 1D.4, Meilenstein 2H</small>
 
+### 11. Persönliche Angebote für alle Lehrpersonen
+
+Alle Lehrpersonen sehen die schulischen Angaben aller Kinder. Ein persönliches Angebot (ein Angebot nur für eine Schüler:in) sehen heute nur die Schüler:in, ihre Familie, ihr Coach, die Lehrpersonen des Angebots und das Büro.
+
+Bleibt ein persönliches Angebot für die übrigen Lehrpersonen unsichtbar, auch im Plan der Schüler:in?
+
+Bis zur Antwort gilt: ja, es bleibt unsichtbar.
+
+<small>`REQ-CUST-ACAD-007`, `REQ-CUST-ACAD-041`, ADR-27, Slice 2D.9</small>
+
+### 12. Schularzt und Schulzahnarzt für alle Lehrpersonen
+
+Bei den Kontrollen von Schularzt und Schulzahnarzt speichert Schulkern nur den Stand (offen, erfolgt, entschuldigt) und das Datum, keine Befunde. Heute sieht die Klassenlehrperson die Liste ihrer Klasse.
+
+Bleibt die Liste der Kontrollen bei der Klassenlehrperson ihrer Klasse, auch wenn sonst alle Lehrpersonen die Angaben aller Kinder sehen?
+
+Bis zur Antwort gilt: ja, nur die Klassenlehrperson der eigenen Klasse.
+
+<small>`REQ-CUST-GOV-026`, `UJ-19.E5`, Slice 1D.3</small>
+
+### 13. Personenseite für Lehrpersonen
+
+Die Personenseite einer Schüler:in (mit Adressen, Telefonnummern und den Angaben für die Statistik) sieht heute nur das Büro. Lehrpersonen erreichen die schulischen Angaben über den Plan, die Teilnehmerlisten und die Berichte.
+
+Reicht es, wenn Lehrpersonen die schulischen Angaben über Plan, Teilnehmerlisten und Berichte sehen, ohne eigene Personenseite?
+
+Bis zur Antwort gilt: ja, keine Personenseite für Lehrpersonen.
+
+<small>`REQ-CUST-GOV-024`, `UJ-17.E7`, ADR-27</small>
+
+### 14. Grund einer Absenz
+
+Wenn Absenzen gebaut sind (Phase 6), sehen alle Lehrpersonen, wann ein Kind fehlt. Der Grund einer Absenz kann eine Krankheit verraten.
+
+Sehen die Lehrpersonen bei einer Absenz nur, dass und wann ein Kind fehlt, ohne den Grund?
+
+Bis zur Antwort gilt: ja, ohne den Grund.
+
+<small>ADR-27, Phase 6</small>
+
 ### 10. Alte Datenbanken in die Importdateien umwandeln
 
 Die Schule hat am 8. Dezember 2026 den Zugang zu ihren bisherigen Datenbanken und deren Feldlisten geliefert. Schulkern liest beim Wechsel feste CSV-Dateien ein: die Klassenlisten, die zwei Dateien des Modulkatalogs und die Lohnangaben des Personals. Echte Feldnamen und Daten der Schule gehören nicht ins öffentliche Repository.

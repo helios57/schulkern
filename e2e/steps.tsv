@@ -153,6 +153,7 @@ UJ-11.E21	1	1D	1D.13	playwright
 UJ-11.S20	1	1D	1D.14	playwright
 UJ-11.S21	1	1D	1D.14	playwright
 UJ-11.E22	1	1D	1D.14	playwright
+UJ-19.S21	1	1D	1D.15	go
 UJ-17.S29	2	2A	2A.1	playwright
 UJ-17.E14	2	2A	2A.1	playwright
 UJ-17.E15	2	2A	2A.1	playwright
@@ -319,6 +320,8 @@ UJ-16.S30	2	2D	2D.9	playwright
 UJ-16.E21	2	2D	2D.9	playwright
 UJ-16.S31	2	2D	2D.9	playwright
 UJ-16.E22	2	2D	2D.9	playwright
+UJ-16.S32	2	2D	2D.12	playwright
+UJ-16.E23	2	2D	2D.12	playwright
 UJ-17.S69	2	2D	2D.10	playwright
 UJ-17.E44	2	2D	2D.10	playwright
 UJ-14.S26	2	2D	2D.10	playwright
