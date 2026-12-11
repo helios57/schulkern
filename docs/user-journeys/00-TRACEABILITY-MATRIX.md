@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)` or is one of the raw-RPC denials named here (`UJ-17.E31`, `UJ-19.E5`, `E9` and `E10`), otherwise a Go integration test on the real binary or a CI check (all of UJ-12, every other raw-RPC denial, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The journeys of later features (UJ-03…UJ-10, UJ-18, UJ-19) get their boards and `(screens: …)` before their phase starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**233 requirements (197 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 703 steps · 15 personas**
+**233 requirements (197 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 704 steps · 15 personas**
 
 ## Journeys
 
@@ -160,7 +160,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-GOV-026` | MUST | School doctor and dentist checks (state and date only) | `UP-09`, `UP-12`, `UP-04`, `UP-01` | `UJ-19.S7`, `UJ-19.S8`, `UJ-19.S9`, `UJ-19.E5`, `UJ-19.E6`, `UJ-19.E7`, `UJ-19.E20`, `UJ-19.E22`, `UJ-19.E30`, `UJ-19.E34` |
 | `REQ-CUST-GOV-027` | MUST | Several sign-in addresses and linked accounts | `UP-01`, `UP-02`, `UP-04` | `UJ-11.S19`, `UJ-11.S20`, `UJ-11.S21`, `UJ-11.E19`, `UJ-11.E20`, `UJ-11.E21`, `UJ-11.E22` |
 | `REQ-CUST-GOV-028` | MUST | The school's levels (*Stufen*) | `UP-09`, `UP-12` | `UJ-17.S71`, `UJ-17.E46`, `UJ-17.E50` |
-| `REQ-CUST-GOV-029` | MUST | Classes in the settings | `UP-09`, `UP-12` | `UJ-17.S72`, `UJ-17.S73`, `UJ-17.E47`, `UJ-17.E48`, `UJ-17.E49` |
+| `REQ-CUST-GOV-029` | MUST | Classes in the settings | `UP-09`, `UP-12` | `UJ-17.S72`, `UJ-17.S73`, `UJ-17.E47`, `UJ-17.E48`, `UJ-17.E49`, `UJ-17.E51` |
 | `REQ-CUST-ADM-001` | MUST | Public inquiry form | `UP-13`, `UP-12` | `UJ-08.S1`, `UJ-08.E1` |
 | `REQ-CUST-ADM-002` | MUST | Pipeline & waitlist | `UP-12`, `UP-09` | `UJ-08.S2`, `UJ-08.S3`, `UJ-08.E3` |
 | `REQ-CUST-ADM-003` | MUST | Info events & trial days | `UP-13`, `UP-04`, `UP-12` | `UJ-08.S2`, `UJ-08.S6`, `UJ-08.E6` |
@@ -213,7 +213,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-TECH-SYS-008` | MUST | Supply chain | `UJ-12.S1` + CI `govulncheck` / `npm audit` |
 | `REQ-TECH-SYS-009` | MUST | In-house PDF | `UJ-16.S10`, `UJ-02.S11`, `UJ-02.S12`, `UJ-16.S17`, `UJ-16.S18`, `UJ-03.S7`, `UJ-05.S1`, `UJ-05.S7`, `UJ-10.S4`, `UJ-08.S3`, `UJ-17.S42`, `UJ-18.S5`, `UJ-18.S13` |
 | `REQ-TECH-SYS-010` | MUST | Independent features | `UJ-13.S1`, `UJ-13.S2`, `UJ-13.E2`, `UJ-13.E3` |
-| `REQ-TECH-SYS-011` | MUST | Adapters | `UJ-13.S1`, `UJ-13.S3`, `UJ-17.S13`, `UJ-17.S42`, `UJ-17.S43`, `UJ-16.S9`, `UJ-07.S1`, `UJ-15.S18`, `UJ-17.S48`, `UJ-18.S16`, `UJ-03.S14`, `UJ-05.S18`, `UJ-13.E1`, `UJ-17.E4`, `UJ-17.E19`, `UJ-17.E20`, `UJ-18.E13`, `UJ-03.E13`, `UJ-05.E16`, `UJ-17.S73`, `UJ-17.E48` |
+| `REQ-TECH-SYS-011` | MUST | Adapters | `UJ-13.S1`, `UJ-13.S3`, `UJ-17.S13`, `UJ-17.S42`, `UJ-17.S43`, `UJ-16.S9`, `UJ-07.S1`, `UJ-15.S18`, `UJ-17.S48`, `UJ-18.S16`, `UJ-03.S14`, `UJ-05.S18`, `UJ-13.E1`, `UJ-17.E4`, `UJ-17.E19`, `UJ-17.E20`, `UJ-18.E13`, `UJ-03.E13`, `UJ-05.E16`, `UJ-17.S73`, `UJ-17.E48`, `UJ-17.E51` |
 | `REQ-TECH-RPC-001` | MUST | NgGoRPC v2 baseline | All `UJ-*` E2E specs |
 | `REQ-TECH-RPC-002` | MUST | Flow control | Go integration test: slow subscriber is reset, others unaffected |
 | `REQ-TECH-RPC-004` | MUST | Multi-tab | `UJ-01.S4`, `UJ-11.S1` |

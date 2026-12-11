@@ -30,7 +30,7 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Jahresauswertung* | year report | Per student and school year: the epochs with WS enrolled and completed, totals for the school year, WS completed by subject and all modules with status; on screen and as A4 PDF. Not the *Lernbericht* of `learning`. |
 | *Kindergarten* (KG) | `school_level = 'KG'` | Pre-primary stage, 2 years (HarmoS 1–2, ages 4–6). |
 | *Klassenlager* | camp | Multi-day class trip. |
-| *Klassenstufe* | grade (`student_enrollments.grade`) | A student's year, 0–12 (playgroup, HarmoS 1–11, the voluntary 10th year); labelled *Spielgruppe*, *Kindergarten*, *1. Klasse* … *6. Klasse*, *OS 7* … *OS 9*, *10. Schuljahr*. |
+| *Klassenstufe* | grade (`student_enrollments.grade`) | A student's year, 0–12 (playgroup, HarmoS 1–11, the voluntary 10th year); labelled *Spielgruppe*, *Kindergarten*, *1. Klasse* … *6. Klasse*, *OS 7* … *OS 9*, *10. Schuljahr*; grade pickers show the number with the label (*1 · Kindergarten*, *2 · Kindergarten*), so the two Kindergarten years can be told apart. |
 | *Spielgruppe* | grade `0` | Playgroup year before Kindergarten; `student_enrollments.grade = 0` ([DATA-MODEL](architecture/DATA-MODEL.md)). |
 | *Standort* | `sites` | A site of the school (school setting); each class and room belongs to one, and the people, class, kitchen and bus views filter by it (`REQ-CUST-GOV-024`). |
 | *Stufe* | level (`school_levels`) | One of the school's own levels: a name and a range of grades (`REQ-CUST-GOV-028`; defaults *Spielgruppe*, *Kindergarten*, *Primarschule*, *Orientierungsschule*); a student's level follows from her grade. The cantonal school types below (`school_level`) stay fixed for rules such as Microsoft 365 from OS. |

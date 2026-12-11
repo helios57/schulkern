@@ -141,7 +141,7 @@ Every change, decision, cancellation or override that affects other people write
 | :--- | :--- |
 | **Core** | |
 | A student's coach changed (also by an offboarding) | Family, the old and the new coach |
-| The class teacher of a class set or changed in the settings (`REQ-CUST-GOV-029`; no coach changes with it, except that a student without a coach gets the new class teacher, which is the row above) | The old and the new class teacher |
+| The class teacher of a class set or changed in the settings (`REQ-CUST-GOV-029`; no coach data changes; a student without an own coach assignment has the class teacher as coach by default, [DATA-MODEL §2](../architecture/DATA-MODEL.md), so for her the row above applies) | The old and the new class teacher |
 | A guardian linked to a child, the guardian's flags changed, the link removed | That guardian only (also an info-only guardian: it is about the own access) |
 | Roles changed; account locked or unlocked; second factor reset by a recovery | The person; by email in any case (not mutable); after `recover-admin` also the DPO by email (`UJ-11.S16`) |
 | A language or a sign-in method switched off | The users who used it |

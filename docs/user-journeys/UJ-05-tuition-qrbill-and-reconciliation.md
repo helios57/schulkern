@@ -64,11 +64,11 @@
 2. **Expected:** *By payment month* (December 2026): Kindergarten / Hauptgebäude `CHF 900.00`, Primarschule / Pavillon `CHF 1'150.00`, group *Personal* `CHF 1'000.00`, total `CHF 3'050.00`. *By service month*: December `CHF 2'150.00`, January `CHF 900.00`. *Planned yearly fee per level*: Kindergarten `CHF 9'900.00`, Primarschule `CHF 12'650.00`, Personal `CHF 11'000.00`, each next to billed and paid. List, CSV and A4 portrait PDF.
 
 ### `UJ-05.S14` — Statement of Account, Letter Salutation and Batch Print
-1. **Action:** The Odermatt household (two guardians, Petra and Marc, both with `billing`; level *Primar*) has a contract of `CHF 1'265.00` per month: October is paid, November and December are open. `UP-08` sets the letter salutation to *Liebe Familie Odermatt* (proposed: *Sehr geehrte Familie Odermatt*), starts the first dunning stage, and prints the statements of all debtors with an open balance (the Odermatt household, Reto and Sandra Wyss) as one batch.
+1. **Action:** The Odermatt household (two guardians, Petra and Marc, both with `billing`; level *Primarschule*) has a contract of `CHF 1'265.00` per month: October is paid, November and December are open. `UP-08` sets the letter salutation to *Liebe Familie Odermatt* (proposed: *Sehr geehrte Familie Odermatt*), starts the first dunning stage, and prints the statements of all debtors with an open balance (the Odermatt household, Reto and Sandra Wyss) as one batch.
 2. **Expected:** The Odermatt letter is an A4 portrait statement that opens with *Liebe Familie Odermatt* and lists October to December with amount due `CHF 1'265.00`, reduction `CHF 0.00`, paid and open per month and the total open `CHF 2'530.00`. Petra and Marc each get a notice with a link; their email carries no amount. The batch is one PDF of three statements, one per debtor, sorted by name, one page each.
 
 ### `UJ-05.S15` — Billing Calendar: Billable Months and First and Last Billed Month
-1. **Action:** `UP-08` sets the billable months of the tariff *Primar* to August–June (eleven months) and, for Finn Odermatt (Primar), a contract of `CHF 1'265.00` with the first billed month *Oktober 2026* and the last billed month *Juni 2027*.
+1. **Action:** `UP-08` sets the billable months of the tariff *Primarschule* to August–June (eleven months) and, for Finn Odermatt (Primarschule), a contract of `CHF 1'265.00` with the first billed month *Oktober 2026* and the last billed month *Juni 2027*.
 2. **Expected:** The contract shows nine instalments of `CHF 1'265.00` (October 2026 to June 2027) and the planned yearly fee `CHF 11'385.00`; the billing run of July 2027 creates no instalment for Finn, and none exists for August or September 2026.
 
 ### `UJ-05.S16` — Carry-Over of Open Items at the Year Change
