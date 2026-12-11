@@ -1,0 +1,49 @@
+name: Frage
+description: Eine offene Frage an die Schule oder an Luc (für Agenten und Luc)
+title: 'Frage: '
+labels: [frage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Eine Frage, die ein einfaches «ja» beantwortet. Bis zur Antwort wird nach dem Vorschlag weitergebaut. Wer antwortet, schreibt einen Kommentar; die Session, die die Antwort einträgt, hält sie mit Datum im Entscheid oder in der Anforderung fest und schliesst das Issue mit `Closes #<Nummer>` in ihrem Pull Request.
+
+        **Datenschutz:** Dieses Repository ist öffentlich. Bitte keine echten Namen von Kindern, Eltern oder Mitarbeitenden.
+  - type: textarea
+    id: hintergrund
+    attributes:
+      label: Hintergrund
+      description: Ein oder zwei Sätze, worum es geht.
+    validations:
+      required: true
+  - type: textarea
+    id: vorschlag
+    attributes:
+      label: Vorschlag
+      description: Ein ganzer Satz als Frage, die ein einfaches «ja» annimmt. Keine Entweder-oder-Frage.
+    validations:
+      required: true
+  - type: input
+    id: bis
+    attributes:
+      label: Bis zur Antwort gilt
+      description: Was bis zur Antwort gebaut wird, meist «ja, …».
+    validations:
+      required: true
+  - type: input
+    id: ids
+    attributes:
+      label: Betroffene IDs
+      description: Anforderungen, Journey-Schritte, Entscheide oder Slices.
+      placeholder: REQ-CUST-ACAD-038, UJ-15.S12, ADR-27, Slice 2D.10
+    validations:
+      required: true
+  - type: dropdown
+    id: wer
+    attributes:
+      label: Wer antwortet
+      options:
+        - Schule
+        - Luc
+    validations:
+      required: true

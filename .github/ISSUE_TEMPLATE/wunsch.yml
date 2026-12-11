@@ -1,0 +1,47 @@
+name: Wunsch
+description: Etwas, das Schulkern können soll
+title: 'Wunsch: '
+labels: [wunsch]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke für deinen Wunsch. Ein Agent macht daraus eine Anforderung und plant sie ein; Rückfragen kommen hier als Kommentar.
+
+        **Datenschutz:** Dieses Repository ist öffentlich. Bitte keine echten Namen von Kindern, Eltern oder Mitarbeitenden und keine echten Adressen, Telefonnummern oder Kontodaten. Erfundene Namen sind gut, zum Beispiel aus der *Spiel-Schule* der Demo.
+  - type: textarea
+    id: was
+    attributes:
+      label: Was soll Schulkern können?
+      description: In ein paar Sätzen, mit deinen eigenen Worten.
+    validations:
+      required: true
+  - type: textarea
+    id: heute
+    attributes:
+      label: Wie läuft es heute an der Schule?
+      description: Wie macht ihr es heute, und was daran ist mühsam?
+    validations:
+      required: true
+  - type: textarea
+    id: wer
+    attributes:
+      label: Wer macht es und wie oft?
+      description: Zum Beispiel «das Sekretariat, jede Woche» oder «jede Lehrperson, einmal pro Epoche».
+    validations:
+      required: true
+  - type: textarea
+    id: beispiel
+    attributes:
+      label: Ein konkretes Beispiel
+      description: Ein Fall von Anfang bis Ende. Nur erfundene Namen verwenden, keine echten, weil das Repository öffentlich ist.
+      placeholder: 'Mia Muster (5. Klasse) möchte ... ; ihre Mutter Anna Muster sieht dann ...'
+    validations:
+      required: true
+  - type: textarea
+    id: anhang
+    attributes:
+      label: Bild oder Datei
+      description: Freiwillig. Ein Bild oder eine Datei einfach hierher ziehen. Vorher alle echten Namen und Daten unkenntlich machen.
+    validations:
+      required: false

@@ -6,7 +6,7 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 
 | | |
 | :--- | :--- |
-| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; slice 1D.1 and milestones 2A and 2B are built and milestone 2C is built, one slice at a time ([§1a](#1a-lanes-and-merges)); milestone 2D is in progress (2D.1, 2D.2, 2D.3, 2D.6, 2D.7 and 2D.8 built; the feedback of the head of the partner school comes next as slices 2D.9, 2D.12, 1D.15 (released by the owner's rule of 2026-12-11), 1D.16 and 1D.17 (the school's levels and classes, released by the owner on 2026-12-11), 2D.10 and 2D.11, before 2D.4 and 2D.5, AGENTS §9); 2E–2G follow; 2H needs slice 1D.4 (its notices go out as letters) and waits with the rest of milestone 1D until the owner releases it (owner, 2026-12-09: «lass 1D bis auf weiteres bleiben (niedere prio)»; question 5 in [FRAGEN.md](FRAGEN.md)). Phase 0 is accepted and released as `v0.1.9`. |
+| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; slice 1D.1 and milestones 2A and 2B are built and milestone 2C is built, one slice at a time ([§1a](#1a-lanes-and-merges)); milestone 2D is in progress (2D.1, 2D.2, 2D.3, 2D.6, 2D.7 and 2D.8 built; the feedback of the head of the partner school comes next as slices 2D.9, 2D.12, 1D.15 (released by the owner's rule of 2026-12-11), 1D.16 and 1D.17 (the school's levels and classes, released by the owner on 2026-12-11), 2D.10 and 2D.11, before 2D.4 and 2D.5, AGENTS §9); 2E–2G follow; 2H needs slice 1D.4 (its notices go out as letters) and waits with the rest of milestone 1D until the owner releases it (owner, 2026-12-09: «lass 1D bis auf weiteres bleiben (niedere prio)»; question 5, [#14](https://github.com/helios57/schulkern/issues/14)). Phase 0 is accepted and released as `v0.1.9`. |
 | **Milestone** | 1D, 2D |
 | **Accepted build** | `v0.1.9` (`914af62`, milestone 0) |
 | **Next slice** | 2D.9 ([§1a](#1a-lanes-and-merges)); then 2D.12 and 1D.15 (every teacher reads every student's school data, owner 2026-12-11), 1D.16 and 1D.17 (the school's levels and classes in the settings), 2D.10 and 2D.11, the feedback of the head of the partner school (AGENTS §9), then 2D.4 and 2D.5 |
@@ -17,7 +17,7 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 | **Order of phases 3–10** | owner, 2026-12-08: Phase 3 is `finance` and `meals`, directly after Phase 2, because the partner school wants to drop its old databases and licences soon; Phase 4 is the small `payroll` feature, so the school can also drop its old staff database ([ADR-28](DECISIONS.md)); Phases 5–10 follow in the order listed below ([ADR-24](DECISIONS.md)) |
 | **Open feedback** | none |
 
-**Open owner questions:** in [FRAGEN.md](FRAGEN.md), the one place for them, grouped by who answers ([AGENTS §9](../AGENTS.md)); a question keeps its number, and an answer becomes a dated fact in its ADR or requirement and an entry in [CHANGELOG.md](../CHANGELOG.md).
+**Open owner questions:** the open [`frage` issues](https://github.com/helios57/schulkern/issues?q=is%3Aissue+is%3Aopen+label%3Afrage), the one place for them ([AGENTS §9](../AGENTS.md) *Open questions*); an answer becomes a dated fact in its ADR or requirement, and the pull request that records it closes the issue.
 
 **Answered:** owner decisions are dated facts in the ADRs ([DECISIONS.md](DECISIONS.md)) and in the requirement rows; the questions and answers as they came in are in [CHANGELOG.md](../CHANGELOG.md).
 
@@ -163,7 +163,7 @@ Each design board is built by exactly one slice, the one that first creates the 
 | Pins | Angular 22.3.x, `typescript@~6.0`, Vitest 5.1.x, Playwright 1.65.x, `ts-proto` 2.24.x + `@bufbuild/protobuf`, `nggorpc` 2.0.0; `wsgrpc/v2` v2.0.0, pgx v5.13.x, `google.golang.org/grpc`, `google.golang.org/protobuf`; `@bufbuild/buf` with pinned plugins (no `protoc`); Go tools in `tools/go.mod`; Go 1.27.5 and Node 24.22.3 in `ci/toolchain/Dockerfile` (no `.nvmrc`) | done in K1 |
 | CI (GitHub Actions) | checks out and runs the same `ci/gates.sh` (no `setup-go`/`setup-node`, no service containers: toolchain image, PostgreSQL and Mailpit come from `deploy/compose.yaml`); tests with `-race`, release build with `CGO_ENABLED=0`; a `kind` job on changes under `deploy/` and nightly | K1 (gates), K8 (image, rehearsal) |
 | Needs no owner input | K1–K9 and all of phases 1–2 locally | — |
-| Waits for the owner | OAuth registrations (question 2 in [FRAGEN.md](FRAGEN.md)) only for real providers on the test instance (slice 1C.4 tests against local `httptest` providers). Mail on the demo goes through the hosting side's Google SMTP relay (2026-12-08). Pushing, registry and build location are decided (2026-12-08) | asked |
+| Waits for the owner | OAuth registrations (question 2, [#13](https://github.com/helios57/schulkern/issues/13)) only for real providers on the test instance (slice 1C.4 tests against local `httptest` providers). Mail on the demo goes through the hosting side's Google SMTP relay (2026-12-08). Pushing, registry and build location are decided (2026-12-08) | asked |
 
 ## 3. Repository Layout
 
@@ -529,7 +529,7 @@ Self-check (run after every change to this table or to the phase rows; must prin
 | Fixture drift over 250 tests | One seed package with exported constants; tests never hold literals of names, dates or WS | K2 onward |
 | Mailpit cannot reject a single recipient | Check in 1A.7; else a local SMTP stub in the harness | 1A.7 |
 | The OAuth registrations arrive late | Phases 1–2 run locally without them; 1C.4 tests against local providers | 1C.4 |
-| The old databases of the partner school (delivered with their field lists, 2026-12-08) do not match the import files | The imports take fixed CSV files (roster, catalog, staff pay profiles); turning the old databases into them is question 10 in [FRAGEN.md](FRAGEN.md), and no real field name or record enters the repository | 1A.4, 2E.4, Phase 4 |
+| The old databases of the partner school (delivered with their field lists, 2026-12-08) do not match the import files | The imports take fixed CSV files (roster, catalog, staff pay profiles); turning the old databases into them is question 10, [#15](https://github.com/helios57/schulkern/issues/15), and no real field name or record enters the repository | 1A.4, 2E.4, Phase 4 |
 | On a Linux host the toolchain container runs as uid 0, so files it writes into the bind-mounted checkout (`ci/.out`, `e2e/.bin`, `backend/web/dist`, `frontend/dist`) belong to root | Unchanged in K1; fix when a Linux developer machine or self-hosted runner is used | K8 |
 | A slice turns out larger than one run | The agent stops after the happy-path steps, reports, and the orchestrator splits the slice here in the plan | every slice |
 | One PDF writer for lists and reports | Built once in 2E.1 with a golden-file test; 2G.2 and 2G.4 only add layouts | 2E.1 |

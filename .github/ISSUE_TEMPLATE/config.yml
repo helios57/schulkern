@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Demo ausprobieren
+    url: https://schulkern.ch
+    about: Die öffentliche Demo mit erfundenen Daten. Rückmeldungen gehen dort auch über den Knopf «Feedback».
+  - name: Was Schulkern heute kann
+    url: https://github.com/helios57/schulkern/blob/main/docs/STAND.md
+    about: Der Stand in einfachen Worten und was als Nächstes kommt.

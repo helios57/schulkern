@@ -1,0 +1,53 @@
+name: Fehler
+description: Etwas funktioniert auf schulkern.ch nicht wie erwartet
+title: 'Fehler: '
+labels: [technik]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke für die Meldung. Ein Agent prüft den Fehler und behebt ihn; Rückfragen kommen hier als Kommentar.
+
+        **Datenschutz:** Dieses Repository ist öffentlich. Bitte keine echten Namen von Kindern, Eltern oder Mitarbeitenden und keine echten Adressen, Telefonnummern oder Kontodaten. Auf der Demo sind alle Personen erfunden; die darfst du nennen.
+  - type: textarea
+    id: passiert
+    attributes:
+      label: Was ist passiert?
+      description: Was hast du gemacht, und was hast du dann gesehen? Ein Screenshot hilft, einfach hierher ziehen.
+    validations:
+      required: true
+  - type: textarea
+    id: erwartet
+    attributes:
+      label: Was hätte passieren sollen?
+    validations:
+      required: true
+  - type: input
+    id: seite
+    attributes:
+      label: Seite oder Adresse auf schulkern.ch
+      description: Die Adresse aus der Adresszeile des Browsers oder der Name der Seite.
+      placeholder: https://schulkern.ch/...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Der Wert bei «build» auf https://schulkern.ch/school.json. Wenn du ihn nicht findest, leer lassen.
+    validations:
+      required: false
+  - type: dropdown
+    id: rolle
+    attributes:
+      label: Rolle
+      description: Mit welcher Rolle warst du angemeldet?
+      options:
+        - Lehrperson und Coach
+        - Schüler:in
+        - Eltern
+        - Schulleitung
+        - Sekretariat
+        - andere oder weiss nicht
+    validations:
+      required: true

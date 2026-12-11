@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-11: open questions and slices move to GitHub issues
+
+The owner asked to coordinate the work on GitHub («mach das sauber»): the project board [Schulkern](https://github.com/users/helios57/projects/2) tracks every slice as an issue under its milestone issue (AGENTS §10 *Board*), and the open questions moved from `docs/FRAGEN.md` to [issues with label `frage`](https://github.com/helios57/schulkern/issues?q=is%3Aissue+label%3Afrage), the one place for them now (AGENTS §9 *Open questions*); `docs/FRAGEN.md` is deleted. The questions keep their numbers in the titles: 2 → #13, 5 → #14, 10 → #15, 11 → #16, 12 → #17, 13 → #18, 14 → #19, 3 → #20, 6 → #21, 7 → #22, 9 → #23. Questions 3, 6, 7 and 9 are answered in pull request #2 and close with its merge. New issue forms in `.github/ISSUE_TEMPLATE/` take wishes (`wunsch`), bugs (`technik`) and questions (`frage`). The answers recorded before this move stay in the entries below.
+
 ## 2026-12-11: grade labels are a school setting
 
 The owner answered question 15 («Reicht es, wenn die Schule ihre Stufen selbst benennt und die einzelnen Klassenstufen ihre heutigen Bezeichnungen behalten?») with «initiales Datenset ja, aber alles anpassbar». The built-in grade labels are the initial data set, and the school admin can give every grade a label of her own in the same settings section as the levels (`REQ-CUST-GOV-028`, slice 1D.16, `UJ-17.S74`, `E52`); the import keeps the grade number. The fact is in ADR-24.

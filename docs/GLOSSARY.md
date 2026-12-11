@@ -112,7 +112,7 @@ English is the working language; Swiss terms stay where a translation would lose
 | Personal appearance | Scheme, high contrast, text size and language, set by each user for themselves. |
 | Test build | The container image of a green `main` build; the same image later runs in production ([ADR-25](DECISIONS.md)). |
 | Test instance | The installation where test builds run with the synthetic demo school, a *Feedback* button and the screenshot gallery. |
-| Owner | The person who commissions Schulkern, sets priorities and answers open questions ([FRAGEN.md](FRAGEN.md)). |
+| Owner | The person who commissions Schulkern, sets priorities and answers open questions (the [`frage` issues](https://github.com/helios57/schulkern/issues?q=is%3Aissue+is%3Aopen+label%3Afrage)). |
 | Tester | A school user bound to a demo persona on the test instance (`SCHULKERN_TESTERS`); accepts a phase on the test instance; the owner then approves the production roll-out. |
 | NgGoRPC v2 | First-party gRPC-over-WebSocket library (`wsgrpc/v2` + `nggorpc`). |
 | `published_seq` | Commit-ordered event sequence stamped by the single-leader outbox relay. |
