@@ -21,7 +21,7 @@ COPY backend/web/ backend/web/
 RUN npm run build -w frontend
 
 # 2. The release binary: static, no cgo, stripped, the build ID stamped at link time (WhoAmI `build`).
-FROM golang:1.27.4-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34 AS go
+FROM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS go
 ARG BUILD_ID=dev
 WORKDIR /src/backend
 ENV GOTOOLCHAIN=local GOFLAGS=-mod=readonly GOMODCACHE=/go/pkg/mod GOCACHE=/root/.cache/go-build
