@@ -6,7 +6,7 @@
 - **Preconditions:**
   1. School, time windows, Epoch 2 and offerings as in `UJ-02` and `UJ-15`; today is `2026-10-06` (`clock.Clock`) unless a step sets another date.
   2. `UP-04` coaches 10 students: eight OS students and Leo and Mael (Primary 3 and 4). Plans for Epoch 2: Nora Keller (OS 8, band 22–24, `SUBMITTED`, 19 WS), Jonas Flury (OS 9, band 16–18, `SUBMITTED`, 14.5 WS), Luca Bianchi (OS 8, no plan), Elin Bucher (OS 7), Finn Gerber (OS 8), Lara Wenger (OS 7), Mia Roth (OS 9), Tim Aebi (OS 7), Leo and Mael (all `CONFIRMED`).
-  3. `UP-04` teaches six offerings in Epoch 2: *Lernzeit* (Mon W1), *Mathematik: Prozentrechnen* (Mon W4), *Holzwerkstatt II* (Tue W4–W5, max 12, 11 participants), *Geometrie: Dreiecke* (Thu W2), *Werken* (Thu W4, rule *"bis 6. Klasse"*, 9 participants), *Klassenrat* (Fri W2); the fixed block *Coaching* is on Wed and Fri `11:00–11:45`.
+  3. `UP-04` teaches six offerings in Epoch 2: *Lernzeit* (Mon W1), *Mathematik: Prozentrechnen* (Mon W4), *Holzwerkstatt II* (Tue W4–W5, max 12, 11 participants), *Geometrie: Dreiecke* (Thu W2), *Werken* (Thu W4, rule grades 1–6, 9 participants), *Klassenrat* (Fri W2); the fixed block *Coaching* is on Wed and Fri `11:00–11:45`.
 - **Phone (390 px):** S1–S4, S7, S9, S11, S15, S16, S30 and S31 also run in the phone project (boards `TeacherWeek`, `CoachPlans`, `TeacherModule`, `SelfModuleReview`, `CoachReports`); on the phone the coach list and the coachee's plan are two views with *Alle Coachees* to go back.
 
 "Live" means within 2 s without reload (AGENTS.md §6). A step without `(screens: …)` is a Go integration test on the real binary; a clause marked *(Go)* is asserted by a Go test with the same step tag ([matrix](00-TRACEABILITY-MATRIX.md)).
@@ -42,7 +42,7 @@
 2. **Expected:** `REJECTED` with the comment; Tue W4 is free again in her plan and open WS drop. Elin sees *Zurückgewiesen* with *"Lukas Meier: «nächstes Jahr»"* live on the card and the offering page (*"Dein Plan ist unverändert."*, *Anderes Modul suchen*) and gets the notice and a neutral email without the comment; her mother, still only invited, has no account yet. The enrolment leaves Simon Hunziker's list.
 
 ### `UJ-16.S8` — The Teacher Accepts from *Meine Woche*
-1. **Action:** Tim Aebi (OS 7) enrolled in *Werken* (rule *"bis 6. Klasse"*) with a note. `UP-04`, teacher of *Werken*, writes *"Hilft den Jüngeren"* in the card on his start page and clicks *Annehmen* (screens: `TeacherWeek`, `TeacherModule`).
+1. **Action:** Tim Aebi (OS 7) enrolled in *Werken* (rule grades 1–6) with a note. `UP-04`, teacher of *Werken*, writes *"Hilft den Jüngeren"* in the card on his start page and clicks *Annehmen* (screens: `TeacherWeek`, `TeacherModule`).
 2. **Expected:** The card shows the student, class, coach, the unmet rule and the note. Accepted: `CONFIRMED` at once (no maximum); Tim is the one participant on the list of *Werken* (*1 Teilnehmende*); the card reads *Angenommen* with the comment; Tim and his guardians see it live and get the notice with the comment.
 
 ### `UJ-16.S9` — Participant List and CSV

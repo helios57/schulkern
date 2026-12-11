@@ -2,7 +2,7 @@
 
 ## Status
 
-Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLAUDE.md](../CLAUDE.md) rule 11). The order of the slices is the [board](https://github.com/users/helios57/projects/2) (the topmost *Bereit* card is next), and the scope, acceptance criteria, tests and definition of done of a slice are its story issue ([AGENTS §10](../AGENTS.md) *Board*); this plan keeps what the step gate reads and the slices of later milestones that have no issue yet.
+Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLAUDE.md](../CLAUDE.md) rule 11). The order of the slices is the [board](https://github.com/users/helios57/projects/2) (the topmost *Bereit* card is next), and the scope, acceptance criteria, tests and definition of done of a slice are its story issue ([AGENTS §10](../AGENTS.md) *Board*); this plan keeps what the step gate reads and the rows of the slices not yet released for building, which have no issue yet.
 
 | | |
 | :--- | :--- |
@@ -10,7 +10,7 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 | **Milestone** | 1D, 2D |
 | **Accepted build** | `v0.1.9` (`914af62`, milestone 0) |
 | **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.10, 2A.11, 2A.12, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2C.1, 2C.2, 2C.3, 2C.4, 2C.5, 2C.9, 2C.10, 2D.1, 2D.2, 2D.3, 2D.6, 2D.7, 2D.8 |
-| **Steps green** | 262 of 443 in phases 0–2: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
+| **Steps green** | 262 of 444 in phases 0–2: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
 | **Last green commit** | `6bc1999` (`main`, slice 2D.8), gates green locally |
 | **Build on the test instance** | the newest green `main` image: the hosting project rolls the demo and test instance forward by itself ([CLAUDE.md](../CLAUDE.md) rule 13) |
 | **Order of phases 3–10** | owner, 2026-12-08: Phase 3 is `finance` and `meals`, directly after Phase 2, because the partner school wants to drop its old databases and licences soon; Phase 4 is the small `payroll` feature, so the school can also drop its old staff database ([ADR-28](DECISIONS.md)); Phases 5–10 follow in the order listed below ([ADR-24](DECISIONS.md)) |
@@ -53,7 +53,7 @@ flowchart LR
     P0["0 skeleton<br/>K1–K10"] --> P1["1 core<br/>1A · 1B · 1C · 1D"] --> P2["2 epochs<br/>2A–2H<br/>first test version"] --> P3["3 finance<br/>and meals"] --> P4["4 payroll"] --> P510["5–10 features<br/>in the owner's order"] --> P11["11 v1.0"]
 ```
 
-Phases 0–2 hold 443 steps (34 · 132 · 277) in 102 slices. They are planned in full below; phases 3–11 get their slice plan when Phase 2 is accepted (Phase 3, finance and meals, is planned in slices when Phase 2 ends, so its first slice can start right after the Phase 2 roll-out; Phase 4, payroll, is planned in slices when Phase 3 ends).
+Phases 0–2 hold 444 steps (34 · 132 · 278) in 102 slices. They are planned in full below; phases 3–11 get their slice plan when Phase 2 is accepted (Phase 3, finance and meals, is planned in slices when Phase 2 ends, so its first slice can start right after the Phase 2 roll-out; Phase 4, payroll, is planned in slices when Phase 3 ends).
 
 ## 1. How We Build
 
@@ -61,10 +61,10 @@ Rules live in [AGENTS §6 and §10](../AGENTS.md); this is the short form for a 
 
 | | |
 | :--- | :--- |
-| **Slice** | One to six journey steps, built end to end by one agent in one commit whose message names the step IDs. From the current milestone on, each slice is a story issue (form *Slice*) that holds its scope, acceptance criteria, tests and definition of done; its row here shrinks to the ID, a title, the steps, the issue link and the *Needs* ([AGENTS §10](../AGENTS.md) *Board*). |
+| **Slice** | One to six journey steps, built end to end by one agent in one commit whose message names the step IDs. Once released for building, each slice is a story issue (form *Slice*) that holds its scope, acceptance criteria, tests and definition of done; its row here shrinks to the ID, a title, the steps, the issue link and the *Needs* ([AGENTS §10](../AGENTS.md) *Board*). |
 | **Step placement** | Use cases first: the slices that make a use case work come first in their milestone; special rules and rare edge steps sit in the last slices of the milestone. A step sits in a slice whose *Needs* (with itself) reach every slice that builds a screen, table, RPC or PDF it asserts: preferably the builder of the last of them; otherwise an existing slice of the milestone that already reaches them all; only if none has room, a tests-only slice that needs them all, which carries no code of its own. A step names only boards built by its own slice or by a slice it needs ([§1a](#boards-and-their-building-slices)). Slice IDs are never reused, and a moved slice keeps its ID: 1D.9, 1D.10, 2A.13, 2B.10 and 2C.6–2C.8 are retired. |
 | **Tests first** | The agent writes the tagged tests of its steps from the step's *Expected* text, sees them fail, then builds. No test is skipped, retried or loosened to get green. |
-| **Done** | The *Definition of Done* of the slice's story ([AGENTS §10](../AGENTS.md) *Done per slice*); Vitest for new stores and services. |
+| **Done** | Tagged tests green on desktop (and phone for the steps in the journey's Phone line), and the rest of the *Definition of Done* of the slice's story ([AGENTS §10](../AGENTS.md) *Done per slice*); Vitest for new stores and services. |
 | **The orchestrator checks** | Reruns `ci/gates.sh` on the merged tree; compares every assertion with the step text; runs each new tagged test five times; compares the gallery screenshot with the design board; rejects waits, skips, weakened thresholds, edited migrations and new dependencies. |
 | **Race detector** | Every Go test run uses `-race`, and the journey suite runs against a `-race` build of `schulkern-e2e`; a race report fails the gate. Shared state gets a concurrent test (AGENTS §10). |
 | **Profiling** | `ci/profile.sh` after every slice: Go CPU, heap and allocation profiles, the slowest SQL with plans, transfer size and a browser trace per new screen. The slice report names the hot spots and fixes; numbers are compared with `ci/profile-baseline.tsv` (K1: binary 11.5 MB, idle RSS 12.6 MB, initial bundle 67.7 KB gzip, start screen 71.0 KB in 4 requests), and a regression needs a fix or a stated reason. |
@@ -275,7 +275,7 @@ Owner, 2026-12-08: these functions of the partner school's current system are `M
 
 **Exit of Phase 1 (milestone 1D):** all 131 steps green in `core-only`; authorization matrix covers every core RPC; security review of the letters (merge fields, recipients, the info-only choice), of the check entries and of the further sign-in addresses and linked accounts; phase review done. **Owner can test:** assign a chore and check it, enter a pass and print the list for an excursion day, plan a dentist round and mark the class, send a letter to the two Primary classes and print it two-sided, add a second sign-in address and a Google account with another address and sign in with each.
 
-## 6. Phase 2: Epoch Modules (277 Steps)
+## 6. Phase 2: Epoch Modules (278 Steps)
 
 Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`–`0149`. Proto: `epochs.v1`. Backend: `internal/domain/epochs/{catalog,plan,enrol,draw,decide,selfmodule,completion,report,ical,export,importer}`; frontend: `features/epochs/{teacher,student,coach,office}`. Seed v4 (added in 2A.1 and extended per slice): epochs 1–5 of 2026/27, the fixture table of `UJ-02` (Nora's plan with WS per offering), modules `WER-001`…, the offerings of the boards.
 
@@ -328,14 +328,14 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 
 **Exit of 2C:** security review of decisions and on-behalf actions. **Owner can test:** as coach accept and reject pending enrolments with the child, send a plan back with a note, confirm it; as guardian see *Meine Woche* of the child.
 
-### Milestone 2D: Self Modules, Changes, Cancellations, Week Plans for Coaches and Teachers, Time Grids and Kinds, Requests (47 Steps)
+### Milestone 2D: Self Modules, Changes, Cancellations, Week Plans for Coaches and Teachers, Time Grids and Kinds, Requests (48 Steps)
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **2D.1** Self modules | A student proposes a self module; the coach decides | `UJ-02.S3`, `UJ-15.S21`, `S23`, `E10`, `UJ-16.E5`, `UJ-15.S16` | `self_modules` (`PROPOSED → REVISION_REQUESTED → APPROVED`, `decision_comment`), counts WS, occupies its window (a pick into it is a `CLASH`); `SelfModuleService`; the proposals waiting for the coach in `GetTeacherWeek`; `GetWeekGrid.now` so that *Als Nächstes* lists only what has not started; `0119_epochs_self_modules` | `/plan/self-module` (`SelfModule`), `/coachees/self-modules/:id` (`SelfModuleReview`); self modules in `Planner`, `MyWeek`, `CoachPlans` and the *Zu erledigen* of `TeacherWeek` | Go tests: notices, window clash, deny rows | 2C.1, 2C.2, 2C.4 |
 | **2D.2** Change a released offering | A teacher or the admin changes an offering with enrolments; all are told | `UJ-14.E12`, `E13`, `UJ-17.S47`, `S55` | `UpdateOffering` in any state with notices (old → new, message), clash warnings in plans, maximum below confirmed (`CAPACITY` with reason), window change of an epoch | Effect line in `OfferingEdit`, `Epochs`; clash state in `Planner`, `CoachPlans` | Go test: three groups notified once each | 2C.2, 1B.3 |
 | **2D.3** Cancel and move | Offerings are cancelled and students moved, with notices; a raised maximum fills from the waitlist | `UJ-17.S40`, `E18`, `S37`, `E43` | `CancelOffering` with enrolments for the school admin (`OFFERING_CANCELLED`, `EPOCH_STARTED` warning with reason, `preview`; a teacher's cancel with enrolments answers `has_enrolments` until 2D.4, and `only_if_empty` holds any cancel of an offering with enrolments back with the count), `MoveEnrolment` (`MOVED`, the targets in `GetOfferingEnrolmentsResponse.move_targets`), `UpdateOffering` that raises or removes the maximum promotes the waitlist (`offerings.Places`, implemented by `plans`); offerings with only a minimum in the enrolment overview | Cancel and move panels in `OfferingDetail`, cancel in `Enrolments`; the school admin's *Lehrperson wechseln* drawn on `OfferingEdit` | Go tests: notices once each, promotion, deny rows | 2B.6, 2C.2, 2C.4 |
-| **2D.4** Requests to the rule owner | Story, acceptance criteria, tests and definition of done: [#11](https://github.com/helios57/schulkern/issues/11) | `UJ-15.E2`, `UJ-16.S24`, `UJ-17.S45`, `S46`, `E21`, `UJ-14.E4` | — | — | — | 2C.2, 2C.4, 2D.3 |
+| **2D.4** Requests to the rule owner | Story, acceptance criteria, tests and definition of done: [#11](https://github.com/helios57/schulkern/issues/11) | `UJ-15.E2`, `E27`, `UJ-16.S24`, `UJ-17.S45`, `S46`, `E21`, `UJ-14.E4` | — | — | — | 2C.2, 2C.4, 2D.3 |
 | **2D.5** Several students at once | Story, acceptance criteria, tests and definition of done: [#12](https://github.com/helios57/schulkern/issues/12) | `UJ-17.S57`, `E29`, `S66`, `E37`, `S41` (the promotion after an approved removal) | — | — | — | 2C.3, 2D.4 |
 | **2D.6** Confirmed plan is binding | A plan the coach confirmed cannot be changed by the student or a guardian (owner, 2026-12-10) | `UJ-15.S37`, `E26` | Every command of the student or a guardian that changes the enrolments or self modules of a confirmed plan (`Enrol`, `Withdraw`, `SetAlternative`, `ConvertTrial`, `ProposeSelfModule`, `ResubmitSelfModule`) answers `FAILED_PRECONDITION` `plan_confirmed` under the plan lock; on behalf and `ReturnPlan` unchanged | Read-only `Planner`, `Browse`, `OfferingInfo` and `SelfModule` with the hint to ask the coach | Go tests: each refused command for the student and the guardian, nothing changed and nobody told; on behalf stays confirmed; after `ReturnPlan` a change works | 2C.1, 2D.1 |
 | **2D.7** Follow-ups of 2C and 2D | A choice without a fixed time is removed in the planner like any other; the follow-ups of milestone 2C and slice 2D.6 | `UJ-15.S36`, `UJ-17.E40` | `GetOfferingEnrolments.draw_result`: the counts of the draw run (confirmed and waitlisted from `draw_runs`, the moved count and the alternatives' titles as the run stored them, `0120_epochs_draw_moved`), unchanged by later promotions, removals and new picks; `ProposeSelfModule` and `ResubmitSelfModule` answer `plan_confirmed` before `epoch_over` and the window | *Entfernen* with *Rückgängig* under *Ohne feste Zeit* in `Planner`; the toast goes once a plan is bound; no hint to ask the coach once the epoch is over (`Planner`, `Browse`, `OfferingInfo`, `SelfModule`); a pick on behalf that replaces a choice shows no clash with it; the status line of the draw in `OfferingDetail` from `draw_result` | Go tests: the draw result stays after a removal; the guardian's refused `SetAlternative`, `ConvertTrial` and `ResubmitSelfModule`; the self-module refusal order | 2D.6 |
@@ -404,7 +404,7 @@ Owner, 2026-12-08 (`MUST`, [AGENTS §9](../AGENTS.md)). Proto `epochs.v1` (`Surv
 
 ## 7. Step → Slice Table (Source of `e2e/steps.tsv`)
 
-Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`, `E11`; `UJ-11.S16`, `E3`, `E15`; all of `UJ-12`; `UJ-13.S5`, `S6`, `S7`, `E2`, `E3`, `E5`, `E7`, `E8`; `UJ-14.E7`, `E22`; `UJ-15.E7`, `E9`, `E16`, `E17`; `UJ-16.E1`, `E8`, `E13`, `E14`, `E15`; `UJ-19.S1`–`S13`, `S19`, `S20`, `S21`, `E1`–`E4`, `E6`–`E8`, `E11`, `E12`, `E19`–`E24`, `E27`–`E30`, `E32`–`E34`, `S14`–`S18`, `E13`–`E15`, `E17`, `E18`, `E31`, `E35` (until its boards exist, then the steps with a screen become `playwright`; the four UJ-19 steps named in the header of that journey (three raw-RPC denials and the bounce step) are `playwright` from the start, the other raw-RPC denials stay `go`); `UJ-17.S64`, `S65`, `E32`, `E33`, `E34` (until the boards `DaySheet` and `DaySheetPdf` exist).
+Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`, `E11`; `UJ-11.S16`, `E3`, `E15`; all of `UJ-12`; `UJ-13.S5`, `S6`, `S7`, `E2`, `E3`, `E5`, `E7`, `E8`; `UJ-14.E7`, `E22`; `UJ-15.E7`, `E9`, `E16`, `E17`; `UJ-16.E1`, `E8`, `E13`, `E14`, `E15`; `UJ-19.S1`–`S13`, `S19`, `S20`, `E1`–`E4`, `E6`–`E8`, `E11`, `E12`, `E19`–`E24`, `E27`–`E30`, `E32`–`E34`, `S14`–`S18`, `E13`–`E15`, `E17`, `E18`, `E31`, `E35` (until its boards exist, then the steps with a screen become `playwright`; the five UJ-19 steps named in the header of that journey (four raw-RPC steps and the bounce step) are `playwright` from the start, the other raw-RPC denials stay `go`); `UJ-17.S64`, `S65`, `E32`, `E33`, `E34` (until the boards `DaySheet` and `DaySheetPdf` exist).
 
 | Slice | Steps |
 | :--- | :--- |
@@ -481,7 +481,7 @@ Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`,
 | 2D.1 | UJ-02.S3, UJ-15.S21, UJ-15.S23, UJ-15.E10, UJ-16.E5, UJ-15.S16 |
 | 2D.2 | UJ-14.E12, UJ-14.E13, UJ-17.S47, UJ-17.S55 |
 | 2D.3 | UJ-17.S40, UJ-17.E18, UJ-17.S37, UJ-17.E43 |
-| 2D.4 | UJ-15.E2, UJ-16.S24, UJ-17.S45, UJ-17.S46, UJ-17.E21, UJ-14.E4 |
+| 2D.4 | UJ-15.E2, UJ-15.E27, UJ-16.S24, UJ-17.S45, UJ-17.S46, UJ-17.E21, UJ-14.E4 |
 | 2D.5 | UJ-17.S57, UJ-17.E29, UJ-17.S66, UJ-17.E37, UJ-17.S41 |
 | 2D.6 | UJ-15.S37, UJ-15.E26 |
 | 2D.7 | UJ-15.S36, UJ-17.E40 |

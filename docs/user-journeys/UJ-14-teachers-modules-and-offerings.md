@@ -5,7 +5,7 @@
 - **Features:** core + `epochs` for every step (Phase 2). A prerequisite cycle is `UJ-02.E3`; the room warning (`COULD`) is `UJ-02.E7`.
 - **Preconditions:**
   1. *Spiel-Schule* with the demo roster, time windows and epochs of `UJ-02`; today is `2026-10-06` (`clock.Clock`): the Epoch 2 enrolment window is open until `2026-10-09 18:00`; Epoch 3 `[2027-01-04, 2027-02-20)` has its window `2026-11-30`–`2026-12-11`.
-  2. `UP-04`'s modules: *Holzwerkstatt I* (subject *Werken*, `WER-001`, offered in Epoch 1: Thu W4–W5, *Werkraum*, max 12, 12 participants; not yet in Epoch 2), *Holzwerkstatt II* (`WER-002`, released in Epoch 2: Tue W4–W5, *Werkraum*, 6–12), *Holzwerkstatt III* (`WER-003`, never offered), *Werken* (subject *Werken*, kind *Treffpunkt*, 1 WS, rule *"bis 6. Klasse"*; released in Epoch 2: Thu W4, 9 participants; not yet in Epoch 3), *Klassenrat* (released, Fri W2, *Zimmer 4*).
+  2. `UP-04`'s modules: *Holzwerkstatt I* (subject *Werken*, `WER-001`, offered in Epoch 1: Thu W4–W5, *Werkraum*, max 12, 12 participants; not yet in Epoch 2), *Holzwerkstatt II* (`WER-002`, released in Epoch 2: Tue W4–W5, *Werkraum*, 6–12), *Holzwerkstatt III* (`WER-003`, never offered), *Werken* (subject *Werken*, kind *Treffpunkt*, 1 WS, rule grades 1–6; released in Epoch 2: Thu W4, 9 participants; not yet in Epoch 3), *Klassenrat* (released, Fri W2, *Zimmer 4*).
   3. `UP-03` has the planner open on a second browser.
 - **Phone (390 px):** S1, S6, S7, S10 and S19 also run in the phone project (boards `Modules`, `ModuleEdit`, `OfferingEdit`).
 

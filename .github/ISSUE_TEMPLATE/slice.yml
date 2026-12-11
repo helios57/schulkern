@@ -8,7 +8,7 @@ body:
       value: |
         Eine Story, nach der ein Agent den Slice bauen kann, ohne PLAN zu lesen (AGENTS.md §10 *Board*). Die Issue ist die Quelle für Umfang, Akzeptanzkriterien, Tests, Definition of Done und Reihenfolge; docs/PLAN.md führt nur die ID, die Steps, die Needs und den Link auf diese Issue. Die Issue kommt als Sub-Issue unter ihren Meilenstein und auf das Board.
 
-        Jede Story hat mindestens einen getaggten Playwright-e2e-Test, der jeden Screen mit `shot()` prüft und auf dem Desktop und im Telefonprojekt (390 × 844) läuft. Jeder Screen, den die Story baut oder ändert, ist zuerst für 320–390 px gestaltet (mobile first, AGENTS.md §6.3 *Phone*).
+        Jede Story hat mindestens einen getaggten Playwright-e2e-Test, der jeden Screen mit `shot()` prüft und auf dem Desktop läuft, für die Schritte der Phone-Zeile der Journey auch im Telefonprojekt (390 × 844); eine Story ohne Screen läuft nur auf dem Desktop. Jeder Screen, den die Story baut oder ändert, ist zuerst für 320–390 px gestaltet (mobile first, AGENTS.md §6.3 *Phone*).
 
         **Datenschutz:** Dieses Repository und seine Issues sind öffentlich. Nur Personas der *Spiel-Schule*, keine echten Namen, kein Schulname, keine Begriffe des alten Systems der Schule, keine internen Hosts (AGENTS.md §9).
   - type: textarea
@@ -80,8 +80,8 @@ body:
         - [ ] Eigener Branch, auf `main` rebased (Worktree `.worktrees/<slice>`)
         - [ ] Karte auf *In Arbeit*, Issue der Person zugewiesen, für die gebaut wird
         - [ ] Migration → Go → Proto → Angular → getaggte Tests, in einem Commit, der die Step-IDs nennt
-        - [ ] Jeder Step-Test grün, auf dem Desktop und im Telefonprojekt (390 × 844); jeder neue Test fünfmal gelaufen
-        - [ ] Ein neuer oder geänderter getaggter Playwright-e2e-Test prüft genau dieses Feature bzw. diese Änderung (ein bestehender Test, der bloss weiter grün ist, zählt nicht), mit `shot()` auf jedem Screen, und ist im Gates-Lauf des Pull Requests auf dem Desktop und im Telefonprojekt grün; die PR-Beschreibung nennt ihn (Datei und Tag) und verlinkt den grünen CI-Lauf
+        - [ ] Jeder Step-Test grün, auf dem Desktop (und im Telefonprojekt, 390 × 844, für die Schritte der Phone-Zeile der Journey); jeder neue Test fünfmal gelaufen
+        - [ ] Ein neuer oder geänderter getaggter Playwright-e2e-Test prüft genau dieses Feature bzw. diese Änderung (ein bestehender Test, der bloss weiter grün ist, zählt nicht), mit `shot()` auf jedem Screen, und ist im Gates-Lauf des Pull Requests auf dem Desktop (und im Telefonprojekt für die Schritte der Phone-Zeile der Journey) grün; die PR-Beschreibung nennt ihn (Datei und Tag) und verlinkt den grünen CI-Lauf
         - [ ] Jeder neue oder geänderte Screen bei 320 px ohne waagrechtes Scrollen (mobile first)
         - [ ] Go-Tests auf einem Datenbank-Klon mit den Deny-Zeilen, Abdeckung ≥ 90 %
         - [ ] Alle vier Sprachen (`de-CH`, `fr-CH`, `it-CH`, `en`)
