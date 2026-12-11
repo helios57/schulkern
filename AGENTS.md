@@ -116,7 +116,7 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 - camt `.001.08` / pain.001 `.001.09` only; deduplicate on `UNIQUE (bank_account_id, acct_svcr_ref)`. Vouchers are immutable for 10 years; corrections only via *Gutschrift*/*Storno*.
 - Locales `de-CH` (always `ss`, never the sharp s), `fr-CH`, `it-CH`, `en`, all complete in v1. `320 px` first (mobile first, §6.3 *Phone*), `44 px` targets, `16 px` inputs, `data-e2e` selectors, WCAG 2.2 AA. Official printouts are server PDFs, A4 portrait; every other screen prints through one print stylesheet (`REQ-TECH-RPC-013`).
 - Canton Fribourg, school's own rules: no leave quota, pupil lists on request, calendar and holidays in `school_settings`, never hard-coded cantonal law ([ADR-22](docs/DECISIONS.md)).
-- M365 only for `school_level >= 'OS'` with consent, off by default, never waiting on OneNote.
+- M365 only from the grade the school sets for it (default OS 7) with consent, off by default, never waiting on OneNote.
 
 ## 6. Testing
 

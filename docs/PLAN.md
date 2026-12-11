@@ -553,6 +553,6 @@ Self-check (run after every change to this table or to the phase rows; must prin
 
 **9: Admissions & lifecycle.** Inquiry form, pipeline, trial days, offer, atomic acceptance through `Lifecycle`; address and guardian changes with live rights invalidation; withdrawal with exit checklist. Exit: an inquiry becomes an enrolled student without re-typing.
 
-**10: Privacy & M365.** Co-consent, DPO viewer, DSAR export, retention job, deletion requests, privacy notices; M365 via Graph ([ADR-17](DECISIONS.md)). Exit: a data export contains every enabled feature's data; expired data is deleted on the simulated date.
+**10: Privacy & M365.** Co-consent, DPO viewer, DSAR export, retention job, deletion requests, privacy notices; M365 via Graph ([ADR-17](DECISIONS.md)) with the school setting of the grade it starts from (`REQ-CUST-GOV-024`; its journey step in `UJ-06` is written with this phase). Exit: a data export contains every enabled feature's data; expired data is deleted on the simulated date.
 
 **11: Release.** Full day-1 import with all features, rollover wizard, pupil lists on request, remaining operator commands and watchdog alerts, maintenance notice and reload prompt, incident response, benchmark on `1 vCPU / 1 GB`. The own-VM install path is built only if a school asks for it. Exit: the rollover is all-or-nothing under a kill test; the benchmark meets the budgets of [OVERVIEW](architecture/OVERVIEW.md).

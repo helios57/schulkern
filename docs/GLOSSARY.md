@@ -28,7 +28,7 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Halbtag* | half-day | The unit of the `schedules` feature: 10 per week (Mon–Fri, morning and afternoon); minimum 5 per student. Modules use time windows instead. |
 | *Hort* | after-school care | Supervised care before/after lessons and in holidays, booked and billed separately. |
 | *Jahresauswertung* | year report | Per student and school year: the epochs with WS enrolled and completed, totals for the school year, WS completed by subject and all modules with status; on screen and as A4 PDF. Not the *Lernbericht* of `learning`. |
-| *Kindergarten* (KG) | `school_level = 'KG'` | Pre-primary stage, 2 years (HarmoS 1–2, ages 4–6). |
+| *Kindergarten* (KG) | `level` (default) | Pre-primary stage, 2 years (HarmoS 1–2, ages 4–6). |
 | *Klassenlager* | camp | Multi-day class trip. |
 | *Klassenstufe* | grade (`student_enrollments.grade`) | A student's year, 0–12 (playgroup, HarmoS 1–11, the voluntary 10th year); labelled by the school (`grade_labels`, `REQ-CUST-GOV-028`), else by the built-in labels *Spielgruppe*, *Kindergarten*, *1. Klasse* … *6. Klasse*, *OS 7* … *OS 9*, *10. Schuljahr*; grade pickers show the number with the label (*1 · Kindergarten*, *2 · Kindergarten*), so the two Kindergarten years can be told apart. Files and rules carry the number. |
 | *Spielgruppe* | grade `0` | Playgroup year before Kindergarten; `student_enrollments.grade = 0` ([DATA-MODEL](architecture/DATA-MODEL.md)). |
@@ -40,8 +40,8 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Lernzeit* / *Blockzeit* | kind `STUDY_TIME` | Supervised work time for module assignments; no workload of its own. |
 | *Lernbericht* | learning report | Qualitative report on a student's learning (often instead of grades). |
 | *Mittagstisch* | lunch service | School lunch with recurring subscriptions and cutoffs. |
-| *Orientierungsschule* (OS) | `school_level = 'OS'` | Lower secondary, grades 7–9 (HarmoS 9–11). M365 integration starts here; so do student logins by default (role `STUDENT_OS`, the grade is a setting). |
-| *Primarschule* | `school_level = 'PRIMARY'` | Primary school, grades 1–6 (HarmoS 3–8). |
+| *Orientierungsschule* (OS) | `level` (default) | Lower secondary, grades 7–9 and the voluntary 10th year (HarmoS 9–11 and 12). By default M365 and student logins start at OS 7 (role `STUDENT_OS`); both grades are settings (`REQ-CUST-GOV-024`). |
+| *Primarschule* | `level` (default) | Primary school, grades 1–6 (HarmoS 3–8). |
 | *Schnupperlehre* | trial apprenticeship | An OS student's trial days at a company. |
 | *Schulbestätigung* | school confirmation | Official enrollment/attendance confirmation PDF. |
 | *Schulleitung* | leadership | The people who decide (leave, overrides, admissions). In Schulkern this is the `SCHOOL_ADMIN` role, not a separate one. |
