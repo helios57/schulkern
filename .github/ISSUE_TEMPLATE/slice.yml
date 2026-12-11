@@ -22,7 +22,7 @@ body:
     id: umfang
     attributes:
       label: Umfang
-      description: Was drin ist und was ausdrücklich nicht (mit dem Slice oder der Issue, die es macht). Jeder Screen, den die Story baut oder ändert, hat seinen Hauptschritt in der Phone-Zeile der Journey; fehlt er, steht hier, dass er beim Slice-Start aufgenommen wird. Rand- und Verweigerungsschritte laufen nur auf dem Desktop.
+      description: Was drin ist und was ausdrücklich nicht (mit dem Slice oder der Issue, die es macht). Jeder Screen, den die Story baut oder ändert, hat seinen Hauptschritt in der Phone-Zeile der Journey; fehlt er, steht hier, dass er beim Slice-Start aufgenommen wird. Rand- und Verweigerungsschritte laufen nur auf dem Desktop, ausser ein Randschritt ist der einzige, der einen von der Story gebauten oder geänderten Screen prüft.
     validations:
       required: true
   - type: textarea
