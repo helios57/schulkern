@@ -86,6 +86,16 @@ Bis zur Antwort gilt: Die Epochen werden bis Meilenstein 2G gebaut; danach warte
 
 <small>Slice 1D.4, Meilenstein 2H</small>
 
+### 10. Alte Datenbanken in die Importdateien umwandeln
+
+Die Schule hat am 8. Dezember 2026 den Zugang zu ihren bisherigen Datenbanken und deren Feldlisten geliefert. Schulkern liest beim Wechsel feste CSV-Dateien ein: die Klassenlisten, die zwei Dateien des Modulkatalogs und die Lohnangaben des Personals. Echte Feldnamen und Daten der Schule gehören nicht ins öffentliche Repository.
+
+Werden die alten Datenbanken beim Wechsel einmalig ausserhalb des Repositorys, auf einer Kopie bei der Schule, in diese CSV-Dateien umgewandelt, statt dass Schulkern die alten Formate selbst liest?
+
+Bis zur Antwort gilt: ja; die Umwandlung wird mit dem Datenimport zum Start geplant (Phase 11).
+
+<small>`REQ-TECH-SYS-011`, `REQ-CUST-ACAD-022`, ADR-24, ADR-28, Phase 11</small>
+
 ### 11. Persönliche Angebote für alle Lehrpersonen
 
 Alle Lehrpersonen sehen die schulischen Angaben aller Kinder. Ein persönliches Angebot (ein Angebot nur für eine Schüler:in) sehen heute nur die Schüler:in, ihre Familie, ihr Coach, die Lehrpersonen des Angebots und das Büro.
@@ -125,13 +135,3 @@ Sehen die Lehrpersonen bei einer Absenz nur, dass und wann ein Kind fehlt, ohne 
 Bis zur Antwort gilt: ja, ohne den Grund.
 
 <small>ADR-27, Phase 6</small>
-
-### 10. Alte Datenbanken in die Importdateien umwandeln
-
-Die Schule hat am 8. Dezember 2026 den Zugang zu ihren bisherigen Datenbanken und deren Feldlisten geliefert. Schulkern liest beim Wechsel feste CSV-Dateien ein: die Klassenlisten, die zwei Dateien des Modulkatalogs und die Lohnangaben des Personals. Echte Feldnamen und Daten der Schule gehören nicht ins öffentliche Repository.
-
-Werden die alten Datenbanken beim Wechsel einmalig ausserhalb des Repositorys, auf einer Kopie bei der Schule, in diese CSV-Dateien umgewandelt, statt dass Schulkern die alten Formate selbst liest?
-
-Bis zur Antwort gilt: ja; die Umwandlung wird mit dem Datenimport zum Start geplant (Phase 11).
-
-<small>`REQ-TECH-SYS-011`, `REQ-CUST-ACAD-022`, ADR-24, ADR-28, Phase 11</small>
