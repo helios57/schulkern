@@ -44,16 +44,6 @@ Bis zur Antwort gilt: ja, alle Angebote sind sichtbar.
 
 <small>`REQ-CUST-ACAD-038`, Slice 2D.10</small>
 
-### 8. Stufen über die Klassenstufe festlegen
-
-Ein Zeitraster gilt für einen Standort und für eine Stufe, zum Beispiel die Mittelstufe. Welches Raster eine Schüler:in hat, ergibt sich dann aus dem Standort ihrer Klasse und ihrer Klassenstufe.
-
-Ist es richtig, die Stufe eines Zeitrasters als Bereich von Klassenstufen festzulegen (zum Beispiel 3. bis 6. Klasse für die Mittelstufe)?
-
-Bis zur Antwort gilt: ja.
-
-<small>`REQ-CUST-ACAD-038`, Slice 2D.10</small>
-
 ### 9. Erreichte Stufe und fehlende Abgabe auf dem Abschlussblatt
 
 Im bisherigen System kann ein Abschlussblatt zusätzlich eine erreichte Stufe (drei Stufen) und den Vermerk festhalten, dass eine Abgabe noch fehlt. Das Abschlussblatt in Schulkern hält heute fest: abgeschlossen oder nicht, Prozente, zweiter Versuch, Bewertung der Lernziele und einen Kommentar.
@@ -63,6 +53,16 @@ Reicht das Abschlussblatt vorerst ohne erreichte Stufe und ohne den Vermerk «Ab
 Bis zur Antwort gilt: ja. Beides folgt erst, wenn die Schule es verlangt; die Abschlussblätter kommen mit dem Meilenstein 2F.
 
 <small>`REQ-CUST-ACAD-018`, ADR-27, Meilenstein 2F</small>
+
+### 15. Bezeichnungen der einzelnen Klassenstufen
+
+Neu benennt die Schule ihre Stufen selbst, zum Beispiel Unterstufe, Mittelstufe und Oberstufe, und legt fest, welche Klassenstufen dazugehören. Die einzelnen Klassenstufen heissen weiterhin wie heute: Spielgruppe, Kindergarten, 1. bis 6. Klasse, OS 7 bis OS 9 und 10. Schuljahr. In der Importdatei steht die Klassenstufe weiterhin als Zahl von 0 bis 12.
+
+Reicht es, wenn die Schule ihre Stufen selbst benennt und die einzelnen Klassenstufen ihre heutigen Bezeichnungen behalten?
+
+Bis zur Antwort gilt: ja, die Bezeichnungen der einzelnen Klassenstufen bleiben.
+
+<small>`REQ-CUST-GOV-028`, ADR-24, Slice 1D.16</small>
 
 ## Fragen an Luc
 

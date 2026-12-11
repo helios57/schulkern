@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-11: the school's levels and classes in the settings
+
+The head of the partner school asked on the demo to name the levels (*Stufen*) and the classes herself (two notes; the owner confirmed them and their priority on 2026-12-11). The levels became a school setting (`REQ-CUST-GOV-028`) and the classes can be created, renamed and archived in the settings (`REQ-CUST-GOV-029`); the facts are in ADR-24, the slices are 1D.16 and 1D.17, built before the time grids of 2D.10. Question 8 («Stufen über die Klassenstufe festlegen») is answered by this feedback: a time grid names one of the school's levels, and each level is a range of grades. New question 15 asks whether the single grades keep their labels.
+
 ## 2026-12-11: open questions in FRAGEN.md
 
 The owner asked for one German document with all open questions, so the head of the partner school can answer them in one go: `docs/FRAGEN.md` replaces the list in PLAN Status. Question 4 (branch protection against force pushes to `main`) is settled: a ruleset on `main` exists since 2026-12-10. Question 1 (the field lists of the partner school's old databases) is answered: the school delivered access to its old databases and their field lists on 2026-12-08; ADR-24 and ADR-27 state it.

@@ -92,7 +92,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Documents & learning reports | ◐ | ◐ | ◐ own (OS) | ◐ author; R every student's released learning reports | – | ◐ confirmations | – | – | – | ◐ finance docs | ✓ | – | ◐ contract | – |
 | Roster import/sync, exports, pupil lists | – | – | – | – | – | ✓ | – | – | – | ◐ billing export | ✓ | – | – | – |
 | People list, manual entry, local corrections, addresses and phone numbers, statistics data (AHV number only here and in the statistics export), class list export, coach assignment, invitation waves | – | – | – | – | – | ✓ | – | – | – | – | ✓ | – | – | – |
-| School settings, rooms, subjects, time windows and time grids, kinds (*Art*) and their colours, epochs of the year | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
+| School settings, rooms, subjects, the school's levels, classes (create, rename, archive, site, class teacher), time windows and time grids, kinds (*Art*) and their colours, epochs of the year | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Override a soft rule (table below) | – | – | – | ◐ own coachees, offerings, events | – | ◐ | – | – | ◐ | ◐ | ✓ | – | – | – |
 | School theme | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Own account and notifications (sessions, second factor, further sign-in addresses and linked Google or Microsoft accounts, notification list and choices, own calendar links) | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | – | – |
@@ -141,6 +141,7 @@ Every change, decision, cancellation or override that affects other people write
 | :--- | :--- |
 | **Core** | |
 | A student's coach changed (also by an offboarding) | Family, the old and the new coach |
+| The class teacher of a class set or changed in the settings (`REQ-CUST-GOV-029`; no coach changes with it, except that a student without a coach gets the new class teacher, which is the row above) | The old and the new class teacher |
 | A guardian linked to a child, the guardian's flags changed, the link removed | That guardian only (also an info-only guardian: it is about the own access) |
 | Roles changed; account locked or unlocked; second factor reset by a recovery | The person; by email in any case (not mutable); after `recover-admin` also the DPO by email (`UJ-11.S16`) |
 | A language or a sign-in method switched off | The users who used it |
@@ -149,7 +150,7 @@ Every change, decision, cancellation or override that affects other people write
 | Calendar link renewed by the office | The person (for a student: the family) |
 | Override request approved or declined | The requester; an approved command then follows its own row |
 | Offerings created, copied or imported for a teacher by someone else; a teacher added to or removed from an offering; the lead and the second teacher swap their places | That teacher (one notice per run; a swap tells both, one notice each) |
-| Master data corrected by the office, roster sync, school name and short name, privacy notice address, school year and holidays, a sign-in method switched on, the login grade, sites and the site of a class or room, rooms, subjects, workload bands, unused time windows, time grids and their site and grades (a student's views redraw on her new grid; no time of an offering changes), theme | Live only, with an audit row (the office sees the sync report; students the login grade reaches get their invitation with a wave, `UJ-17.S14`) |
+| Master data corrected by the office, roster sync, school name and short name, privacy notice address, school year and holidays, a sign-in method switched on, the login grade, sites and the site of a class or room, rooms, subjects, workload bands, unused time windows, time grids and their site and level, the school's levels and their grades (a student's views redraw on her new grid; no time of an offering changes), a class created, renamed, archived or restored, theme | Live only, with an audit row (the office sees the sync report; students the login grade reaches get their invitation with a wave, `UJ-17.S14`) |
 | A student assigned to or removed from a chore | Family; the class teacher when the school admin did it (a check is live only) |
 | A transport pass entered or changed by the office | Family (a pass the family entered itself: live only) |
 | A school doctor or dentist round planned or its date changed | Families of the classes (kind and date only; no child, no class, no state) |

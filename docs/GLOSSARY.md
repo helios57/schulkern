@@ -30,8 +30,10 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Jahresauswertung* | year report | Per student and school year: the epochs with WS enrolled and completed, totals for the school year, WS completed by subject and all modules with status; on screen and as A4 PDF. Not the *Lernbericht* of `learning`. |
 | *Kindergarten* (KG) | `school_level = 'KG'` | Pre-primary stage, 2 years (HarmoS 1–2, ages 4–6). |
 | *Klassenlager* | camp | Multi-day class trip. |
+| *Klassenstufe* | grade (`student_enrollments.grade`) | A student's year, 0–12 (playgroup, HarmoS 1–11, the voluntary 10th year); labelled *Spielgruppe*, *Kindergarten*, *1. Klasse* … *6. Klasse*, *OS 7* … *OS 9*, *10. Schuljahr*. |
 | *Spielgruppe* | grade `0` | Playgroup year before Kindergarten; `student_enrollments.grade = 0` ([DATA-MODEL](architecture/DATA-MODEL.md)). |
 | *Standort* | `sites` | A site of the school (school setting); each class and room belongs to one, and the people, class, kitchen and bus views filter by it (`REQ-CUST-GOV-024`). |
+| *Stufe* | level (`school_levels`) | One of the school's own levels: a name and a range of grades (`REQ-CUST-GOV-028`; defaults *Spielgruppe*, *Kindergarten*, *Primarschule*, *Orientierungsschule*); a student's level follows from her grade. The cantonal school types below (`school_level`) stay fixed for rules such as Microsoft 365 from OS. |
 | *10. Schuljahr* | grade `12` | Voluntary tenth school year after OS 9. |
 | *KESB* | child protection authority | *Kindes- und Erwachsenenschutzbehörde*; may issue contact or pickup restrictions. |
 | *Coach* / *Lernbegleitung* | `coach` (`coach_user_id`) | The teacher who accompanies a student: plans each epoch with them, confirms the epoch plan, approves self modules, decides pending enrolments (as does the offering's teacher) and owns the workload rule. |
@@ -56,7 +58,7 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Wiedereinschreibung* | re-enrollment | Families confirm continuation for the next school year. |
 | *Wochenstunden* (WS) | `workload_ws` | Expected work per week for a module (meetings and assignments), e.g. 1, 1.5, 2 or 3. A plan's total is compared with the student's target band (default bands 16–18, 22–24, 28). |
 | *Zeitfenster* | `time_window` | A lesson window in the week grid (weekday, position, start, end), set by the school. An offering takes one window or two consecutive ones. |
-| *Zeitraster* | `time_grid` | A school's set of time windows for one site and level (a range of grades), or the default grid (*Standardraster*) for everyone else; a student's planner and *Meine Woche* draw the grid of her class's site and her grade (`REQ-CUST-ACAD-038`). |
+| *Zeitraster* | `time_grid` | A school's set of time windows for one site and one of its levels (*Stufe*), or the default grid (*Standardraster*) for everyone else; a student's planner and *Meine Woche* draw the grid of her class's site and her level (`REQ-CUST-ACAD-038`). |
 | Draw | — | The seeded, repeatable lottery that runs by itself at the close of the enrolment window and fills an oversubscribed offering with a maximum; everyone else is waitlisted. |
 
 ## Finance
