@@ -13,7 +13,7 @@
 
 ### `UJ-06.S2` — Co-Consent (Art. 16 ZGB) & OS Microsoft 365 Lifecycle
 1. **Action:** `UP-01` and Nora both grant the M365 consent. The Epoch 2 enrolment window closes and coach `UP-04` confirms Nora's plan.
-2. **Expected:** No M365 job for Leo (below OS). For Nora's offering *Holzwerkstatt II*: class and team (template `educationClass`, owner `UP-04`) created and polled, Nora added (school email and name only); `429`/`404` retried; `TEAM_READY` without waiting for OneNote; *Open in Microsoft Teams* appears live.
+2. **Expected:** No M365 job for Leo (below the Microsoft 365 grade, default OS 7). For Nora's offering *Holzwerkstatt II*: class and team (template `educationClass`, owner `UP-04`) created and polled, Nora added (school email and name only); `429`/`404` retried; `TEAM_READY` without waiting for OneNote; *Open in Microsoft Teams* appears live.
 3. **Action:** Epoch 2 ends; later an OS test student is withdrawn mid-year.
 4. **Expected:** The team is archived (`isArchived = true`). The withdrawal ends the enrollment and its dependent periods in one transaction, and a job removes the student's M365 memberships.
 
@@ -27,7 +27,7 @@
 
 ### `UJ-06.S5` — Processing Register & Privacy Notice Re-Acknowledgement
 1. **Action:** `UP-10` exports the processing register. `UP-09` publishes a privacy-notice update (new SMTP processor).
-2. **Expected:** The register lists purpose, retention and processors per data category (Microsoft 365 for OS only, EU/EFTA-hosted; storage in Switzerland). At their next login all users acknowledge the new notice; the version is stored.
+2. **Expected:** The register lists purpose, retention and processors per data category (Microsoft 365 for students from the Microsoft 365 grade, EU/EFTA-hosted; storage in Switzerland). At their next login all users acknowledge the new notice; the version is stored.
 
 ## Edge Cases
 
