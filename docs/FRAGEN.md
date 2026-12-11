@@ -58,9 +58,9 @@ Bis zur Antwort gilt: ja.
 
 Im bisherigen System kann ein Abschlussblatt zusätzlich eine erreichte Stufe (drei Stufen) und den Vermerk festhalten, dass eine Abgabe noch fehlt. Das Abschlussblatt in Schulkern hält heute fest: abgeschlossen oder nicht, Prozente, zweiter Versuch, Bewertung der Lernziele und einen Kommentar.
 
-Sollen auf dem Abschlussblatt auch die erreichte Stufe und der Vermerk «Abgabe fehlt» erfasst werden können?
+Reicht das Abschlussblatt vorerst ohne erreichte Stufe und ohne den Vermerk «Abgabe fehlt»?
 
-Bis zur Antwort gilt: Beides wird noch nicht gebaut; die Abschlussblätter folgen mit dem Meilenstein 2F.
+Bis zur Antwort gilt: ja. Beides folgt erst, wenn die Schule es verlangt; die Abschlussblätter kommen mit dem Meilenstein 2F.
 
 <small>`REQ-CUST-ACAD-018`, ADR-27, Meilenstein 2F</small>
 
