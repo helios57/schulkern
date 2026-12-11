@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-11: grade labels are a school setting
+
+The owner answered question 15 («Reicht es, wenn die Schule ihre Stufen selbst benennt und die einzelnen Klassenstufen ihre heutigen Bezeichnungen behalten?») with «initiales Datenset ja, aber alles anpassbar». The built-in grade labels are the initial data set, and the school admin can give every grade a label of her own in the same settings section as the levels (`REQ-CUST-GOV-028`, slice 1D.16, `UJ-17.S74`, `E52`); the import keeps the grade number. The fact is in ADR-24.
+
 ## 2026-12-11: the school's levels and classes in the settings
 
 The head of the partner school asked on the demo to name the levels (*Stufen*) and the classes herself (two notes; the owner confirmed them and their priority on 2026-12-11). The levels became a school setting (`REQ-CUST-GOV-028`) and the classes can be created, renamed and archived in the settings (`REQ-CUST-GOV-029`); the facts are in ADR-24, the slices are 1D.16 and 1D.17, built before the time grids of 2D.10. Question 8 («Stufen über die Klassenstufe festlegen») is answered by this feedback: a time grid names one of the school's levels, and each level is a range of grades. New question 15 asks whether the single grades keep their labels.

@@ -54,16 +54,6 @@ Bis zur Antwort gilt: ja. Beides folgt erst, wenn die Schule es verlangt; die Ab
 
 <small>`REQ-CUST-ACAD-018`, ADR-27, Meilenstein 2F</small>
 
-### 15. Bezeichnungen der einzelnen Klassenstufen
-
-Neu benennt die Schule ihre Stufen selbst, zum Beispiel Unterstufe, Mittelstufe und Oberstufe, und legt fest, welche Klassenstufen dazugehören. Die einzelnen Klassenstufen heissen weiterhin wie heute: Spielgruppe, Kindergarten, 1. bis 6. Klasse, OS 7 bis OS 9 und 10. Schuljahr. In der Importdatei steht die Klassenstufe weiterhin als Zahl von 0 bis 12.
-
-Reicht es, wenn die Schule ihre Stufen selbst benennt und die einzelnen Klassenstufen ihre heutigen Bezeichnungen behalten?
-
-Bis zur Antwort gilt: ja, die Bezeichnungen der einzelnen Klassenstufen bleiben.
-
-<small>`REQ-CUST-GOV-028`, ADR-24, Slice 1D.16</small>
-
 ## Fragen an Luc
 
 ### 2. Anmeldung mit Microsoft und Google auf der Testinstanz
