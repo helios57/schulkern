@@ -28,20 +28,20 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Halbtag* | half-day | The unit of the `schedules` feature: 10 per week (Mon–Fri, morning and afternoon); minimum 5 per student. Modules use time windows instead. |
 | *Hort* | after-school care | Supervised care before/after lessons and in holidays, booked and billed separately. |
 | *Jahresauswertung* | year report | Per student and school year: the epochs with WS enrolled and completed, totals for the school year, WS completed by subject and all modules with status; on screen and as A4 PDF. Not the *Lernbericht* of `learning`. |
-| *Kindergarten* (KG) | `level` (default) | Pre-primary stage, 2 years (HarmoS 1–2, ages 4–6). |
+| *Kindergarten* (KG) | default level (`school_levels`) | Pre-primary stage, 2 years (HarmoS 1–2, ages 4–6). |
 | *Klassenlager* | camp | Multi-day class trip. |
 | *Klassenstufe* | grade (`student_enrollments.grade`) | A student's year, 0–12 (playgroup, HarmoS 1–11, the voluntary 10th year); labelled by the school (`grade_labels`, `REQ-CUST-GOV-028`), else by the built-in labels *Spielgruppe*, *Kindergarten*, *1. Klasse* … *6. Klasse*, *OS 7* … *OS 9*, *10. Schuljahr*; grade pickers show the number with the label (*1 · Kindergarten*, *2 · Kindergarten*), so the two Kindergarten years can be told apart. Files and rules carry the number. |
 | *Spielgruppe* | grade `0` | Playgroup year before Kindergarten; `student_enrollments.grade = 0` ([DATA-MODEL](architecture/DATA-MODEL.md)). |
 | *Standort* | `sites` | A site of the school (school setting); each class and room belongs to one, and the people, class, kitchen and bus views filter by it (`REQ-CUST-GOV-024`). |
-| *Stufe* | level (`school_levels`) | One of the school's own levels: a name and a range of grades (`REQ-CUST-GOV-028`; defaults *Spielgruppe*, *Kindergarten*, *Primarschule*, *Orientierungsschule*); a student's level follows from her grade. The cantonal school types below (`school_level`) stay fixed for rules such as Microsoft 365 from OS. |
+| *Stufe* | level (`school_levels`) | One of the school's own levels: a name and a range of grades (`REQ-CUST-GOV-028`; defaults *Spielgruppe*, *Kindergarten*, *Primarschule*, *Orientierungsschule*); a student's level follows from her grade, unless her coach or the school admin set it by hand for the school year (`student_levels`). The Swiss school types below are the default levels; student logins and Microsoft 365 start at a grade the school sets, never at a level. |
 | *10. Schuljahr* | grade `12` | Voluntary tenth school year after OS 9. |
 | *KESB* | child protection authority | *Kindes- und Erwachsenenschutzbehörde*; may issue contact or pickup restrictions. |
 | *Coach* / *Lernbegleitung* | `coach` (`coach_user_id`) | The teacher who accompanies a student: plans each epoch with them, confirms the epoch plan, approves self modules, decides pending enrolments (as does the offering's teacher) and owns the workload rule. |
 | *Lernzeit* / *Blockzeit* | kind `STUDY_TIME` | Supervised work time for module assignments; no workload of its own. |
 | *Lernbericht* | learning report | Qualitative report on a student's learning (often instead of grades). |
 | *Mittagstisch* | lunch service | School lunch with recurring subscriptions and cutoffs. |
-| *Orientierungsschule* (OS) | `level` (default) | Lower secondary, grades 7–9 and the voluntary 10th year (HarmoS 9–11 and 12). By default M365 and student logins start at OS 7 (role `STUDENT_OS`); both grades are settings (`REQ-CUST-GOV-024`). |
-| *Primarschule* | `level` (default) | Primary school, grades 1–6 (HarmoS 3–8). |
+| *Orientierungsschule* (OS) | default level (`school_levels`) | Lower secondary, grades 7–9 and the voluntary 10th year (HarmoS 9–11 and 12). By default M365 and student logins start at OS 7 (role `STUDENT_OS`); both grades are settings (`REQ-CUST-GOV-024`). |
+| *Primarschule* | default level (`school_levels`) | Primary school, grades 1–6 (HarmoS 3–8). |
 | *Schnupperlehre* | trial apprenticeship | An OS student's trial days at a company. |
 | *Schulbestätigung* | school confirmation | Official enrollment/attendance confirmation PDF. |
 | *Schulleitung* | leadership | The people who decide (leave, overrides, admissions). In Schulkern this is the `SCHOOL_ADMIN` role, not a separate one. |

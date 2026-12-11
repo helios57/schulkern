@@ -158,6 +158,7 @@ UJ-17.S71	1	1D	1D.16	playwright
 UJ-17.E46	1	1D	1D.16	playwright
 UJ-17.S74	1	1D	1D.16	playwright
 UJ-17.E52	1	1D	1D.16	playwright
+UJ-17.S77	1	1D	1D.16	playwright
 UJ-17.S72	1	1D	1D.17	playwright
 UJ-17.S73	1	1D	1D.17	playwright
 UJ-17.E47	1	1D	1D.17	playwright
@@ -339,6 +340,14 @@ UJ-17.E44	2	2D	2D.10	playwright
 UJ-17.E50	2	2D	2D.10	playwright
 UJ-14.S26	2	2D	2D.10	playwright
 UJ-15.S38	2	2D	2D.10	playwright
+UJ-15.E28	2	2D	2D.10	playwright
+UJ-17.S76	2	2D	2D.15	playwright
+UJ-17.E54	2	2D	2D.15	playwright
+UJ-16.S33	2	2D	2D.13	playwright
+UJ-17.S75	2	2D	2D.13	playwright
+UJ-16.E24	2	2D	2D.13	playwright
+UJ-16.E25	2	2D	2D.13	playwright
+UJ-16.E26	2	2D	2D.13	go
 UJ-17.S70	2	2D	2D.11	playwright
 UJ-17.E45	2	2D	2D.11	playwright
 UJ-14.S27	2	2D	2D.11	playwright
