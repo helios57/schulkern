@@ -22,7 +22,7 @@ body:
     id: umfang
     attributes:
       label: Umfang
-      description: Was drin ist und was ausdrücklich nicht (mit dem Slice oder der Issue, die es macht). Fehlt ein Schritt der Story in der Phone-Zeile seiner Journey, steht hier, dass er beim Slice-Start aufgenommen wird.
+      description: Was drin ist und was ausdrücklich nicht (mit dem Slice oder der Issue, die es macht). Jeder Screen, den die Story baut oder ändert, hat seinen Hauptschritt in der Phone-Zeile der Journey; fehlt er, steht hier, dass er beim Slice-Start aufgenommen wird. Rand- und Verweigerungsschritte laufen nur auf dem Desktop.
     validations:
       required: true
   - type: textarea
