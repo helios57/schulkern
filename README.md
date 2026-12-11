@@ -275,7 +275,8 @@ Every GitHub release comes with how-to videos of the user journeys, recorded fro
 | Document | Contents |
 | :--- | :--- |
 | 🤖 [`AGENTS.md`](AGENTS.md) | Engineering rules for Claude Code sessions (`CLAUDE.md` imports it) |
-| 🛣️ [`docs/PLAN.md`](docs/PLAN.md) | Current status and the implementation plan: slices with their journey steps, milestones, exit checks |
+| 🛣️ [`docs/PLAN.md`](docs/PLAN.md) | Current status and the implementation plan: phases, milestones, the journey steps of every slice, exit checks |
+| 📋 [Board](https://github.com/users/helios57/projects/2) | The order of the work: every slice of the current milestone is a story issue (label `slice`) with its acceptance criteria, tests and definition of done; the topmost *Bereit* card is next |
 | 🇨🇭 [`docs/STAND.md`](docs/STAND.md) | Plain-language status in German for testers and the school: what works today, what comes next |
 | ❓ [Open questions](https://github.com/helios57/schulkern/issues?q=is%3Aissue+is%3Aopen+label%3Afrage) | All open questions as GitHub issues in German (label `frage`), each with a yes-proposal and the default until the answer |
 | ⚖️ [`docs/DECISIONS.md`](docs/DECISIONS.md) | 28 fact-based architecture decisions |
@@ -307,7 +308,7 @@ schulkern/
 └── docs/               architecture · requirements · personas · journeys · plan
 ```
 
-*Current state and next step: [`docs/PLAN.md` → Status](docs/PLAN.md).*
+*Current state: [`docs/PLAN.md` → Status](docs/PLAN.md); next step: the topmost *Bereit* card of the [board](https://github.com/users/helios57/projects/2).*
 
 ---
 
@@ -322,7 +323,7 @@ schulkern/
 | **5–10** | Theme studio, schedules & accounts · health, learning & daily operations · safety · communication · admissions · privacy & M365 |
 | **11** | Full import, rollover, incident response, benchmark → **v1.0** |
 
-Slices, milestones and exit checks: [`docs/PLAN.md`](docs/PLAN.md).
+Milestones and exit checks: [`docs/PLAN.md`](docs/PLAN.md); the slices of the current milestone as stories: the [board](https://github.com/users/helios57/projects/2).
 
 ---
 

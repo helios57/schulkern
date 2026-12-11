@@ -1,0 +1,95 @@
+name: Slice
+description: Ein Slice als vollständige Story (für Agenten und Orchestrator)
+title: '<Slice-ID> '
+labels: [slice]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Eine Story, nach der ein Agent den Slice bauen kann, ohne PLAN zu lesen (AGENTS.md §10 *Board*). Die Issue ist die Quelle für Umfang, Akzeptanzkriterien, Tests, Definition of Done und Reihenfolge; docs/PLAN.md führt nur die ID, die Steps, die Needs und den Link auf diese Issue. Die Issue kommt als Sub-Issue unter ihren Meilenstein und auf das Board.
+
+        Jede Story hat mindestens einen getaggten Playwright-e2e-Test, der jeden Screen mit `shot()` prüft und auf dem Desktop und im Telefonprojekt (390 × 844) läuft. Jeder Screen, den die Story baut oder ändert, ist zuerst für 320–390 px gestaltet (mobile first, AGENTS.md §6.3 *Phone*).
+
+        **Datenschutz:** Dieses Repository und seine Issues sind öffentlich. Nur Personas der *Spiel-Schule*, keine echten Namen, kein Schulname, keine Begriffe des alten Systems der Schule, keine internen Hosts (AGENTS.md §9).
+  - type: textarea
+    id: story
+    attributes:
+      label: Story
+      description: «Als <Rolle> will ich …, damit …» (eine oder mehrere), dazu der Kontext: warum, wer es wollte, die datierten Entscheide (Inhaber oder Schulleitung der Partnerschule, ohne Namen).
+    validations:
+      required: true
+  - type: textarea
+    id: umfang
+    attributes:
+      label: Umfang
+      description: Was drin ist und was ausdrücklich nicht (mit dem Slice oder der Issue, die es macht). Fehlt ein Schritt der Story in der Phone-Zeile seiner Journey, steht hier, dass er beim Slice-Start aufgenommen wird.
+    validations:
+      required: true
+  - type: textarea
+    id: kriterien
+    attributes:
+      label: Akzeptanzkriterien
+      description: Nummeriert und prüfbar, aus den erwarteten Ergebnissen der Journey-Schritte und den Anforderungszeilen; konkret (Daten, Texte, Zustände, Hinweise und wer sie bekommt, Ablehnungen mit Fehlerschlüssel), mit einem Kriterium für das Telefon-Layout.
+      placeholder: |
+        1. …
+        2. **Telefon (mobile first):** …
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: Tests
+      description: Jeder Journey-Schritt mit ID, Link auf seine Überschrift, einer Zeile Inhalt, Desktop und/oder Telefon, Art (playwright oder go aus e2e/steps.tsv), Spec-Datei unter e2e/journeys/UJ-xx/ und Projekt (core-only oder alone-epochs, dazu phone oder phone-epochs) und was der Test im Browser tut. Dazu die Go-Tests, die Zeilen der Autorisierungsmatrix und die fertigen Tests, die der Slice anpasst.
+      value: |
+        ### Journey-Schritte (e2e)
+        | Schritt | Kurz | Art | Desktop | Telefon | Spec-Datei (Projekt) |
+        | --- | --- | --- | --- | --- | --- |
+
+        ### Go-Tests und Autorisierungsmatrix
+
+        ### Bestehende Tests, die der Slice anpasst
+    validations:
+      required: true
+  - type: textarea
+    id: technik
+    attributes:
+      label: Technik
+      description: Anforderungen (verlinkt), ADRs, Datenmodell und Migration (die Nummer reserviert der Orchestrator beim Start), Proto und RPCs, Screens und Boards (design/README §6), Ereignisse und Hinweise (PROFILES §3), i18n-Schlüssel in allen vier Sprachen, die betroffenen Code-Bereiche.
+    validations:
+      required: true
+  - type: textarea
+    id: abhaengigkeiten
+    attributes:
+      label: Abhängigkeiten
+      description: Was der Slice braucht (#n, sonst die Slice-ID) und seine Position auf dem Board.
+    validations:
+      required: true
+  - type: textarea
+    id: hinweise
+    attributes:
+      label: Hinweise
+      description: Offene Review-Hinweise zu diesem Slice oder seinen Dateien und bekannte Stolpersteine.
+    validations:
+      required: false
+  - type: textarea
+    id: dod
+    attributes:
+      label: Definition of Done
+      description: AGENTS.md §10. Die Liste bleibt vollständig; was nicht zutrifft, wird mit Begründung abgehakt.
+      value: |
+        - [ ] Eigener Branch, auf `main` rebased (Worktree `.worktrees/<slice>`)
+        - [ ] Karte auf *In Arbeit*, Issue der Person zugewiesen, für die gebaut wird
+        - [ ] Migration → Go → Proto → Angular → getaggte Tests, in einem Commit, der die Step-IDs nennt
+        - [ ] Jeder Step-Test grün, auf dem Desktop und im Telefonprojekt (390 × 844); jeder neue Test fünfmal gelaufen
+        - [ ] Ein neuer oder geänderter getaggter Playwright-e2e-Test prüft genau dieses Feature bzw. diese Änderung (ein bestehender Test, der bloss weiter grün ist, zählt nicht), mit `shot()` auf jedem Screen, und ist im Gates-Lauf des Pull Requests auf dem Desktop und im Telefonprojekt grün; die PR-Beschreibung nennt ihn (Datei und Tag) und verlinkt den grünen CI-Lauf
+        - [ ] Jeder neue oder geänderte Screen bei 320 px ohne waagrechtes Scrollen (mobile first)
+        - [ ] Go-Tests auf einem Datenbank-Klon mit den Deny-Zeilen, Abdeckung ≥ 90 %
+        - [ ] Alle vier Sprachen (`de-CH`, `fr-CH`, `it-CH`, `en`)
+        - [ ] `ci/gates.sh` grün
+        - [ ] Doku im Gleichschritt (AGENTS §8): Anforderung, Journey, Matrix, design/README §6, PROFILES §3
+        - [ ] Bericht von `ci/profile.sh` (Hot Spots, Vergleich mit `ci/profile-baseline.tsv`)
+        - [ ] Sonnet-Review bis fehlerfrei, danach Opus-Review bis kein Blocker (AGENTS §10)
+        - [ ] Pull Request mit `Closes #<n>`, Karte auf *Pull Request*
+        - [ ] Nach dem Merge zeigt die Demo den Build (https://schulkern.ch/school.json), Karte auf *Auf der Demo*
+    validations:
+      required: true
