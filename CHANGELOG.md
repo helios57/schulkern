@@ -8,7 +8,7 @@ The head of the partner school answered the open questions for the school; the p
 
 - **Question 11, personal offerings:** no, they are not hidden from the other teachers: every teacher reads a student's personal offerings like her other choices (`REQ-CUST-ACAD-007`, `-041`; `UJ-16.E22`). `UJ-14.E11` keeps the denial for another student.
 - **Question 12, school doctor and dentist:** every teacher reads the entries of every class, state and date only (`REQ-CUST-GOV-026`; `UJ-19.E36`, slice 1D.3).
-- **Question 13, person page:** teachers get a read-only person page of every student with the master data, the student's and the guardians' addresses, phone numbers and email, and the statistics data; the AHV number, the account details, the guardians' rights and every action stay with the office (`REQ-CUST-GOV-025`; `UJ-17.S78`, `E55`, `E56`, new slice 2D.16).
+- **Question 13, person page:** teachers get a read-only person page of every student with the master data, the student's and the guardians' addresses, phone numbers and email, and the statistics data; the AHV number, the external ID, the local corrections, the account details, the guardians' rights and every action stay with the office (`REQ-CUST-GOV-025`; `UJ-17.S78`, `E55`, `E56`, new slice 2D.16).
 - **Question 14, the reason of an absence:** every teacher reads the category and the note of an absence (`REQ-CUST-OPS-001`, `UJ-03.E15`, Phase 6); they still never go into a notice, email, push, iCal, kitchen or bus payload, nor to the other guardians.
 - **#26, several students from another grid:** no; a student whose grid does not show the offering is skipped until her grid is unlocked, as specified (`REQ-CUST-ACAD-027`).
 
