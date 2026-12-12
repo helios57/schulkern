@@ -73,6 +73,7 @@ Every RPC belongs to one row of [PROFILES §3](../user-profiles/PROFILES.md); th
 | `SettingsService.SetSubjectColour` (school admin only; colour 0–12, else `INVALID_ARGUMENT "colour"`; one audit row, live, no notice) | Subject colours (settings) |
 | `SettingsService.SetTheme` | School theme |
 | `MasterDataService` (people list, person, manual entry, corrections, coach assignment) | People list, manual entry, local corrections, coach assignment, invitation waves |
+| `MasterDataService.GetPerson` for a student, read-only (the teacher's response without the AHV number, the external ID, the local corrections, the account and the guardian rights; slice 2D.16) | A student's person page, read-only |
 | `MasterDataService.SetStudentLevel` | A student's level by hand for the school year |
 | `MasterDataService` (guardian links and flags, roles, lock and unlock); `StaffService` | Roles, staff lifecycle, guardian links and flags, account locks |
 | `AdapterService` (roster upload, sync runs, enrolments export) | Roster import/sync, exports, pupil lists |
