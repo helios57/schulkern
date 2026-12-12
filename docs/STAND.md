@@ -52,9 +52,9 @@ In dieser Reihenfolge:
 3. **Listen und Kalender:** Teilnehmerlisten, Kontrollblätter, Wochenpläne, Coach-Übersicht und Katalog als PDF drucken, Tagesblatt mit Blockzeiten und wer nicht da ist, Familienkalender auf dem Handy abonnieren, tägliche Zusammenfassung statt vieler einzelner Nachrichten, Modulkatalog importieren.
 4. **Abschlüsse und Reflexion:** Abschlussblätter mit zweitem Versuch, Bewertung der Lernziele, Selbstreflexion, Wochenrückblick, Zeiterfassung und persönliche Ziele.
 5. **Berichte und Statistiken:** Epochenbericht, Jahresbericht, Statistiken für Coaches und Schulleitung, Gruppenübersicht zum Drucken.
-6. **Umfragen:** Umfragen erstellen, anonym beantworten, Ergebnisse nach Abschluss ansehen. Sie folgen, sobald die Serienbriefe gebaut sind.
+6. **Umfragen:** Umfragen erstellen, anonym beantworten, Ergebnisse nach Abschluss ansehen. Sie brauchen die Serienbriefe; beide sind nicht dringend und folgen später.
 
-Mit diesen Schritten und den Serienbriefen ist die erste Testversion mit den Epochen vollständig.
+Mit den Schritten 1 bis 5 ist die erste Testversion mit den Epochen vollständig; danach kommen Schulgeld und Mittagessen.
 
 ### Weitere Funktionen der Grundlagen
 

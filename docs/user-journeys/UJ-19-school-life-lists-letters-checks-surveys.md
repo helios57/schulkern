@@ -53,7 +53,7 @@
 
 ### `UJ-19.S9` — The List for the Dentist
 1. **Action:** `UP-12` downloads the round's list as A4 portrait PDF and as CSV (new boards: CheckRounds).
-2. **Expected:** One row per student of the 18 with name, birth date, class and state, grouped by class; no finding or result column. The downloads are in the audit trail. Class teacher `UP-04` and every other teacher can open the same list read-only (`UJ-19.E36`); a teacher's download is audited like the office's, her reading is not.
+2. **Expected:** One row per student of the 18 with name, birth date, class and state, grouped by class; no finding or result column. The downloads are in the audit trail. Class teacher `UP-04` and every other teacher can open the same list read-only (`UJ-19.E36`).
 
 ### `UJ-19.S10` — Write a Serial Letter and Preview the Recipients
 1. **Action:** `UP-12` writes the letter *"Informationen Schulanfang Mittelstufe"* with a `de-CH` and a `fr-CH` text, the merge fields *Anrede*, *Familienname*, *Vorname des Kindes*, *Klasse*, *Coach* and *Schulname*, the attachment `Stundenplan.pdf` (120 KB), audience guardians of *3./4. Klasse* and *5./6. Klasse* (custody or academic view), adds two more PDFs of 4.9 MB each and then tries a fourth PDF and a PDF of 6 MB, and opens the preview; she then types the field `{{Diagnose}}` into the text (new boards: LetterComposer).
