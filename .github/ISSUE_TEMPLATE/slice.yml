@@ -89,6 +89,7 @@ body:
         - [ ] Doku im Gleichschritt (AGENTS §8): Anforderung, Journey, Matrix, design/README §6, PROFILES §3
         - [ ] Bericht von `ci/profile.sh` (Hot Spots, Vergleich mit `ci/profile-baseline.tsv`)
         - [ ] Sonnet-Review bis fehlerfrei, danach Opus-Review bis kein Blocker (AGENTS §10)
+        - [ ] Vor dem Merge ein eigenes Opus-Review des Inhabers über den ganzen Pull Request, ohne Blocker (AGENTS §10)
         - [ ] Pull Request mit `Closes #<n>`, Karte auf *Pull Request*
         - [ ] Nach dem Merge zeigt die Demo den Build (https://schulkern.ch/school.json), Karte auf *Auf der Demo*
     validations:
