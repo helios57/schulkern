@@ -15,7 +15,7 @@ Single source of truth for every coding agent (Claude Code loads it via [`CLAUDE
 
 ## 1. Numbers (Keep Current)
 
-237 requirements (201 MUST · 31 SHOULD · 5 COULD) · 15 personas · 19 journeys with 738 steps · 28 ADRs. MIT license; the repository is public since 2026-12-08 (the partner school approved open-sourcing).
+237 requirements (201 MUST · 31 SHOULD · 5 COULD) · 15 personas · 19 journeys with 739 steps · 28 ADRs. MIT license; the repository is public since 2026-12-08 (the partner school approved open-sourcing).
 
 ## 2. What to Read
 
@@ -65,7 +65,7 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 
 **Transport**
 - `wsgrpc/v2` on the shared mux with exact `AllowedOrigins`, `Subprotocols: ["nggorpc.v1"]`, `Authenticate: TicketAuthenticator(store, "nggorpc.ticket.")`, `MaxSendQueueBytes`/`MaxRecvQueueBytes 512 << 10`, `MaxPayloadSize 256 << 10`, `MaxConcurrentStreams 8` (the effective stream window is `MaxRecvQueueBytes / MaxConcurrentStreams`, which then equals `StreamWindowBytes 64 << 10`), `WriteTimeout 30s`, `SlowConsumerResetStream`, compression off. `wsgrpc` cancels a stream that is silent for `IdleTimeout` (default 5 min), so `EventService.Subscribe` sends an empty heartbeat batch every 60 s. Shutdown calls **both** `wsgrpcSrv.Shutdown` and `httpSrv.Shutdown`.
-- Single-use 30 s WS tickets in PG (own `TicketStore{Issue, Redeem}`, `DELETE … RETURNING`). Logout or role change → delete tickets + `CloseConnectionsWhere(…, 1008, …)`. Fact change → `AuthzFactsChanged` (affected streams only). Time-limited facts (substitution, trip window) carry `valid_until`, checked at delivery.
+- Single-use 30 s WS tickets in PG (own `TicketStore{Issue, Redeem}`, `DELETE … RETURNING`). Logout or role change → delete tickets + `CloseConnectionsWhere(…, 1008, …)`. Fact change → `AuthzFactsChanged` (affected streams only). Time-limited facts (substitution, trip window, a coach's deputy) carry `valid_until`, checked at delivery.
 - **Outbox:** never read `domain_events` by `IDENTITY`; a single-leader relay stamps `published_seq` in commit order (ordered subquery). Clients drop events older than the `row_version` they hold.
 - **Events:** one envelope `{type, entity_id, row_version, bytes payload}`, decoded by the lazy feature store. A payload must be safe for all its scopes; health-tier events carry IDs only.
 
