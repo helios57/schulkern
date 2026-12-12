@@ -50,7 +50,7 @@ One package decides everything (RPCs, downloads, event fan-out, iCal): **role bi
 | :--- | :--- |
 | `GUARDIAN` | Per child via the `student_guardians` flags |
 | `STUDENT_OS` | Own data (the role name is kept even when the login grade is configured lower) |
-| `TEACHER` | Own classes, own catalog modules (`modules.owner_user_id`), own module offerings (`module_offering_teachers`) and own coachees (`student_enrollments.coach_user_id`) + active substitution windows. A coach (*Lernbegleitung*) is a teacher with coachees, not a separate role |
+| `TEACHER` | Own classes, own catalog modules (`modules.owner_user_id`), own module offerings (`module_offering_teachers`) and own coachees (`student_enrollments.coach_user_id`) + active substitution windows, plus the read-only school data of every student ([ADR-27](../DECISIONS.md), *Every teacher reads every student's school data*). A coach (*Lernbegleitung*) is a teacher with coachees, not a separate role |
 | `SECRETARY` | Proxy absences, admissions, contact changes, escalations |
 | `KITCHEN_STAFF`, `CARE_STAFF`, `BUS_DRIVER` | Minimised projections; trip data only inside active windows |
 | `FINANCE_ADMIN` | Finance only |
