@@ -1,9 +1,21 @@
+import { GrpcError, GrpcStatus } from 'nggorpc';
 import { describe, expect, it } from 'vitest';
 import { Coachee, GetCoacheePlanResponse } from '../../../../gen/schulkern/epochs/v1/coach';
 import { GetWeekGridResponse, Plan, PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
 import { PlanModel } from '../plan/plan';
 import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
-import { bandLabel, bandText, counts, freeWindows, initials, notYet, rowState, standing, yearLabel } from './coach';
+import {
+  bandLabel,
+  bandText,
+  counts,
+  freeWindows,
+  initials,
+  notYet,
+  planOrRead,
+  rowState,
+  standing,
+  yearLabel,
+} from './coach';
 
 const coachee = (extra: Partial<Coachee>): Coachee => ({
   studentId: 's',
@@ -103,5 +115,31 @@ describe('the epoch choice (UJ-16.S30)', () => {
     expect(yearLabel(choice(2026, 2027))).toBe('2026/27');
     expect(yearLabel(choice(2099, 2100))).toBe('2099/00');
     expect(yearLabel(choice(2026, 2026))).toBe('2026');
+  });
+});
+
+describe('the plan of a selected student (UJ-16.S31)', () => {
+  it('takes the coach’s view when it answers: the school admin keeps her actions', async () => {
+    let read = 0;
+    const got = await planOrRead(
+      async () => 'coach',
+      async () => {
+        read++;
+        return 'read';
+      },
+    );
+    expect(got).toBe('coach');
+    expect(read).toBe(0);
+  });
+
+  it('falls back to the read-only view only on PERMISSION_DENIED', async () => {
+    const denied = async (): Promise<string> => {
+      throw new GrpcError(GrpcStatus.PERMISSION_DENIED, 'coachee');
+    };
+    expect(await planOrRead(denied, async () => 'read')).toBe('read');
+    const broken = async (): Promise<string> => {
+      throw new GrpcError(GrpcStatus.INTERNAL, 'x');
+    };
+    await expect(planOrRead(broken, async () => 'read')).rejects.toBeInstanceOf(GrpcError);
   });
 });

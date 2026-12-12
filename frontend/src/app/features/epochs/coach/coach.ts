@@ -1,3 +1,4 @@
+import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Band, Coachee, EpochChoice, GetCoacheePlanResponse } from '../../../../gen/schulkern/epochs/v1/coach';
 import { PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
@@ -74,4 +75,18 @@ export function yearLabel(c: EpochChoice): string {
   const first = c.yearFirstDay?.year ?? 0;
   const last = c.yearLastDay?.year ?? 0;
   return first === last ? String(first) : `${first}/${String(last % 100).padStart(2, '0')}`;
+}
+
+/**
+ * The plan of a selected student: the coach's view (GetCoacheePlan: the coach of today and the school admin, who
+ * act on it), else, when that is PERMISSION_DENIED, the read-only view every teacher has (GetStudentWeekPlan,
+ * slice 2D.9). Any other error is the caller's.
+ */
+export async function planOrRead<T>(plan: () => Promise<T>, read: () => Promise<T>): Promise<T> {
+  try {
+    return await plan();
+  } catch (e) {
+    if (e instanceof GrpcError && e.code === GrpcStatus.PERMISSION_DENIED) return read();
+    throw e;
+  }
 }

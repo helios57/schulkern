@@ -29,6 +29,7 @@ import {
   freeWindows,
   initials,
   notYet,
+  planOrRead,
   rowState,
   standing,
   yearLabel,
@@ -218,14 +219,16 @@ export class CoachPage {
   }
 
   /**
-   * The plan of the selected student: her coach's view for a coachee, else the read-only view every teacher has
-   * (slice 2D.9). Decisions wait only on a plan the coach acts on.
+   * The plan of the selected student: the coach's view for the coach of today and the school admin, else the
+   * read-only view every teacher has (slice 2D.9). Decisions wait only on a plan the caller acts on.
    */
   private async loadDetail(): Promise<void> {
     const epoch = this.list()?.epoch?.id ?? '';
     const student = this.selected();
-    const own = this.coachees().some((c) => c.studentId === student);
-    const detail = own ? await this.api.plan(student, epoch) : await this.api.readPlan(student, epoch);
+    const detail = await planOrRead(
+      () => this.api.plan(student, epoch),
+      () => this.api.readPlan(student, epoch),
+    );
     const waiting = detail && !detail.readOnly ? await this.decide.pending(epoch, '', student) : [];
     this.detail.set(detail);
     this.waitingList.merge(waiting);
