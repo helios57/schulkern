@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)` or is one of the raw-RPC denials named here (`UJ-17.E31`, `UJ-19.E5`, `E9` and `E10`), otherwise a Go integration test on the real binary or a CI check (all of UJ-12, every other raw-RPC denial, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The journeys of later features (UJ-03…UJ-10, UJ-18, UJ-19) get their boards and `(screens: …)` before their phase starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**237 requirements (201 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 738 steps · 15 personas**
+**237 requirements (201 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 739 steps · 15 personas**
 
 ## Journeys
 
@@ -74,7 +74,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-040` | MUST | The coach sees the plans of every epoch | `UP-04` | `UJ-16.S30`, `UJ-16.E21` |
 | `REQ-CUST-ACAD-041` | MUST | Every teacher sees a student's plan, read-only | `UP-04`, `UP-03`, `UP-01` | `UJ-16.S31`, `UJ-16.E22`, `UJ-16.S32`, `UJ-16.E23` |
 | `REQ-CUST-ACAD-042` | MUST | Offerings of another level for one student | `UP-04`, `UP-12`, `UP-01`, `UP-03` | `UJ-15.E28`, `UJ-16.S33`, `UJ-17.S75`, `UJ-16.E24`, `UJ-16.E25`, `UJ-16.E26` |
-| `REQ-CUST-ACAD-043` | MUST | Offerings of another grid by grade, a rule of the school | `UP-09`, `UP-12`, `UP-04`, `UP-02` | `UJ-17.S79`, `UJ-16.E27`, `UJ-17.E57`, `UJ-17.E58` |
+| `REQ-CUST-ACAD-043` | MUST | Offerings of another grid by grade, a rule of the school | `UP-09`, `UP-12`, `UP-04`, `UP-02` | `UJ-17.S79`, `UJ-16.E27`, `UJ-17.E57`, `UJ-17.E58`, `UJ-17.E62` |
 | `REQ-CUST-ACAD-044` | MUST | Unlock another level for a class or several students in one step | `UP-04`, `UP-12`, `UP-01`, `UP-02` | `UJ-16.S34`, `UJ-17.S80`, `UJ-16.E28` |
 | `REQ-CUST-OPS-001` | MUST | One-tap absence | `UP-01`, `UP-04` | `UJ-03.S1`, `UJ-03.E2`, `UJ-03.E8`, `UJ-03.E15` |
 | `REQ-CUST-OPS-002` | MUST | Cascade | `UP-01`, `UP-04`..`UP-07` | `UJ-03.S1`, `UJ-03.E2`, `UJ-03.E4`, `UJ-03.E6` |
