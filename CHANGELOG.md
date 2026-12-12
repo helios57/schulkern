@@ -2,6 +2,14 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-12: the school plans the whole year: early enrolment and series
+
+The head of the partner school decided on the wish [#36](https://github.com/helios57/schulkern/issues/36) ([ADR-27](docs/DECISIONS.md)).
+
+- **Every epoch from the start of the year (`REQ-CUST-ACAD-045`, slice 2D.21):** from the date *Einschreibung für das ganze Schuljahr ab* that the school admin sets per school year, every epoch whose window has not closed takes enrolments; each keeps its window, draw and plan. Steps `UJ-17.S82`, `E63`, `UJ-15.S40`, `E29`.
+- **Series (`REQ-CUST-ACAD-046`, slice 2D.22):** the offerings of one module in several epochs form a series, enrolled in one action from a chosen epoch; single epochs can be removed. Steps `UJ-14.S28`, `E26`, `UJ-15.S41`.
+- **Whole-year series (`REQ-CUST-ACAD-047`, slice 2D.23):** *Nur für alle Epochen* is enrolled as a whole; the student and her guardians cannot leave it (`series_whole_year`, a hard stop by her decision, AGENTS.md §5); the coach, the offering's teachers or the school admin remove her from an epoch on with a reason, and the family, the coach and the teachers are told. Steps `UJ-14.S29`, `E27`, `UJ-15.S42`, `E30`, `UJ-16.S38`, `E31`.
+
 ## 2026-12-12: the school decides on three wishes from its review of the risks
 
 The head of the partner school decided on the wishes [#32](https://github.com/helios57/schulkern/issues/32), [#33](https://github.com/helios57/schulkern/issues/33) and [#34](https://github.com/helios57/schulkern/issues/34); the pull request that specifies them closes the three issues.
