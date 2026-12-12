@@ -42,6 +42,8 @@ export class TeacherWeekPage {
   /** *Wochenplan ansehen*: the text typed and the students it finds. */
   protected readonly query = signal('');
   protected readonly hits = signal<StudentOption[]>([]);
+  /** The search did not answer; shown instead of «nobody found». */
+  protected readonly findFailed = signal(false);
   private asked = 0;
   private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
 
@@ -166,6 +168,7 @@ export class TeacherWeekPage {
     const text = (e.target as HTMLInputElement).value;
     this.query.set(text);
     const ask = ++this.asked;
+    this.findFailed.set(false);
     if (!text.trim()) {
       this.hits.set([]);
       return;
@@ -175,7 +178,10 @@ export class TeacherWeekPage {
       if (ask === this.asked) this.hits.set(found);
     } catch (err) {
       console.warn('the search did not answer', err);
-      if (ask === this.asked) this.hits.set([]);
+      if (ask === this.asked) {
+        this.hits.set([]);
+        this.findFailed.set(true);
+      }
     }
   }
 }

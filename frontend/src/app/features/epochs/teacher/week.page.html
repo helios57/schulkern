@@ -56,7 +56,11 @@
       />
       <div class="sk-help">{{ i18n.t('epochs.week.find.help') }}</div>
     </div>
-    @if (query().trim()) {
+    @if (findFailed()) {
+      <p class="sk-error" role="alert" data-e2e="week.find.failed">
+        <sk-icon name="alert" />{{ i18n.t('epochs.week.find.failed') }}
+      </p>
+    } @else if (query().trim()) {
       <ul class="sk-tk-hits">
         @for (h of hits(); track h.studentId) {
           <li>

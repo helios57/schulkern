@@ -362,6 +362,7 @@
   "week.find.label": "Cercare un’allieva o un allievo",
   "week.find.help": "Inserisci un nome; vedi il piano come il coach, senza azioni.",
   "week.find.none": "Nessuno trovato.",
+  "week.find.failed": "La ricerca non ha risposto. Riprova.",
   "week.find.hit": "{name} · {class}",
   "tm.weekplan": "Piano settimanale",
   "tm.weekplan.label": "Piano settimanale di {name}"
