@@ -362,6 +362,7 @@
   "week.find.label": "Schülerin oder Schüler suchen",
   "week.find.help": "Name eingeben; du siehst den Plan wie der Coach, ohne Aktionen.",
   "week.find.none": "Niemand gefunden.",
+  "week.find.failed": "Die Suche hat nicht geantwortet. Bitte nochmals versuchen.",
   "week.find.hit": "{name} · {class}",
   "tm.weekplan": "Wochenplan",
   "tm.weekplan.label": "Wochenplan von {name}"
