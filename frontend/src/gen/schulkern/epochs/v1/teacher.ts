@@ -6,7 +6,8 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
-import { Epoch } from "./catalog";
+import { Epoch, StudentOption } from "./catalog";
+import { GetCoacheePlanResponse } from "./coach";
 import { Offering } from "./offerings";
 import { EnrolmentStatus, enrolmentStatusFromJSON, enrolmentStatusToJSON, GridWindow, PendingEnrolment } from "./plans";
 import { PendingSelfModule } from "./self_modules";
@@ -22,6 +23,33 @@ export const protobufFileName = "schulkern/epochs/v1/teacher.proto";
  * waiting for her confirmation and the enrolments waiting for a decision; one offering lists its
  * participants and its decisions.
  */
+
+export interface FindStudentsRequest {
+  query: string;
+}
+
+export interface FindStudentsResponse {
+  /** By last and first name. */
+  students: StudentOption[];
+}
+
+export interface GetStudentWeekPlanRequest {
+  studentId: string;
+  epochId: string;
+}
+
+/**
+ * The week plan of a student as her coach sees it (CoachService.GetCoacheePlan: name, class, coach, epoch, plan
+ * state, band and totals, the student's grid, every choice with its state, note and decision, the self modules),
+ * with read_only set.
+ */
+export interface StudentWeekPlan {
+  view: GetCoacheePlanResponse | undefined;
+}
+
+export interface GetStudentWeekPlanResponse {
+  plan: StudentWeekPlan | undefined;
+}
 
 export interface GetTeacherWeekRequest {
   epochId: string;
@@ -70,6 +98,375 @@ export interface GetTeacherOfferingResponse {
   participants: OfferingParticipant[];
   pending: PendingEnrolment[];
 }
+
+function createBaseFindStudentsRequest(): FindStudentsRequest {
+  return { query: "" };
+}
+
+export const FindStudentsRequest: MessageFns<FindStudentsRequest> = {
+  encode(message: FindStudentsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.query !== "") {
+      writer.uint32(10).string(message.query);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): FindStudentsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseFindStudentsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.query = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): FindStudentsRequest {
+    return { query: isSet(object.query) ? globalThis.String(object.query) : "" };
+  },
+
+  toJSON(message: FindStudentsRequest): unknown {
+    const obj: any = {};
+    if (message.query !== "") {
+      obj.query = message.query;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<FindStudentsRequest>): FindStudentsRequest {
+    return FindStudentsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<FindStudentsRequest>): FindStudentsRequest {
+    const message = createBaseFindStudentsRequest();
+    message.query = object.query ?? "";
+    return message;
+  },
+};
+
+function createBaseFindStudentsResponse(): FindStudentsResponse {
+  return { students: [] };
+}
+
+export const FindStudentsResponse: MessageFns<FindStudentsResponse> = {
+  encode(message: FindStudentsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.students) {
+      StudentOption.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): FindStudentsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseFindStudentsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.students.push(StudentOption.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): FindStudentsResponse {
+    return {
+      students: globalThis.Array.isArray(object?.students)
+        ? object.students.map((e: any) => StudentOption.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: FindStudentsResponse): unknown {
+    const obj: any = {};
+    if (message.students?.length) {
+      obj.students = message.students.map((e) => StudentOption.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<FindStudentsResponse>): FindStudentsResponse {
+    return FindStudentsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<FindStudentsResponse>): FindStudentsResponse {
+    const message = createBaseFindStudentsResponse();
+    message.students = object.students?.map((e) => StudentOption.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseGetStudentWeekPlanRequest(): GetStudentWeekPlanRequest {
+  return { studentId: "", epochId: "" };
+}
+
+export const GetStudentWeekPlanRequest: MessageFns<GetStudentWeekPlanRequest> = {
+  encode(message: GetStudentWeekPlanRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.epochId !== "") {
+      writer.uint32(18).string(message.epochId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetStudentWeekPlanRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetStudentWeekPlanRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.epochId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetStudentWeekPlanRequest {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      epochId: isSet(object.epochId)
+        ? globalThis.String(object.epochId)
+        : isSet(object.epoch_id)
+        ? globalThis.String(object.epoch_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetStudentWeekPlanRequest): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.epochId !== "") {
+      obj.epochId = message.epochId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetStudentWeekPlanRequest>): GetStudentWeekPlanRequest {
+    return GetStudentWeekPlanRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetStudentWeekPlanRequest>): GetStudentWeekPlanRequest {
+    const message = createBaseGetStudentWeekPlanRequest();
+    message.studentId = object.studentId ?? "";
+    message.epochId = object.epochId ?? "";
+    return message;
+  },
+};
+
+function createBaseStudentWeekPlan(): StudentWeekPlan {
+  return { view: undefined };
+}
+
+export const StudentWeekPlan: MessageFns<StudentWeekPlan> = {
+  encode(message: StudentWeekPlan, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.view !== undefined) {
+      GetCoacheePlanResponse.encode(message.view, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): StudentWeekPlan {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseStudentWeekPlan();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.view = GetCoacheePlanResponse.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): StudentWeekPlan {
+    return { view: isSet(object.view) ? GetCoacheePlanResponse.fromJSON(object.view) : undefined };
+  },
+
+  toJSON(message: StudentWeekPlan): unknown {
+    const obj: any = {};
+    if (message.view !== undefined) {
+      obj.view = GetCoacheePlanResponse.toJSON(message.view);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<StudentWeekPlan>): StudentWeekPlan {
+    return StudentWeekPlan.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<StudentWeekPlan>): StudentWeekPlan {
+    const message = createBaseStudentWeekPlan();
+    message.view = (object.view !== undefined && object.view !== null)
+      ? GetCoacheePlanResponse.fromPartial(object.view)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseGetStudentWeekPlanResponse(): GetStudentWeekPlanResponse {
+  return { plan: undefined };
+}
+
+export const GetStudentWeekPlanResponse: MessageFns<GetStudentWeekPlanResponse> = {
+  encode(message: GetStudentWeekPlanResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.plan !== undefined) {
+      StudentWeekPlan.encode(message.plan, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetStudentWeekPlanResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetStudentWeekPlanResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.plan = StudentWeekPlan.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetStudentWeekPlanResponse {
+    return { plan: isSet(object.plan) ? StudentWeekPlan.fromJSON(object.plan) : undefined };
+  },
+
+  toJSON(message: GetStudentWeekPlanResponse): unknown {
+    const obj: any = {};
+    if (message.plan !== undefined) {
+      obj.plan = StudentWeekPlan.toJSON(message.plan);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetStudentWeekPlanResponse>): GetStudentWeekPlanResponse {
+    return GetStudentWeekPlanResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetStudentWeekPlanResponse>): GetStudentWeekPlanResponse {
+    const message = createBaseGetStudentWeekPlanResponse();
+    message.plan = (object.plan !== undefined && object.plan !== null)
+      ? StudentWeekPlan.fromPartial(object.plan)
+      : undefined;
+    return message;
+  },
+};
 
 function createBaseGetTeacherWeekRequest(): GetTeacherWeekRequest {
   return { epochId: "" };
@@ -777,7 +1174,10 @@ export const GetTeacherOfferingResponse: MessageFns<GetTeacherOfferingResponse> 
 
 /**
  * Authorization: a teacher reads her own offerings (an offering of another teacher is PERMISSION_DENIED);
- * the school admin reads every offering.
+ * the school admin reads every offering. Every teacher and the school admin find any student enrolled today and
+ * read her week plan of any epoch, read-only (slice 2D.9; REQ-CUST-ACAD-041; ADR-27, *Every teacher reads every
+ * student's school data*); students, guardians and the secretary are PERMISSION_DENIED. Reading tells nobody and
+ * writes no audit row.
  */
 export type TeacherServiceDefinition = typeof TeacherServiceDefinition;
 export const TeacherServiceDefinition = {
@@ -799,6 +1199,28 @@ export const TeacherServiceDefinition = {
       requestType: GetTeacherOfferingRequest as typeof GetTeacherOfferingRequest,
       requestStream: false,
       responseType: GetTeacherOfferingResponse as typeof GetTeacherOfferingResponse,
+      responseStream: false,
+      options: {},
+    },
+    /** A name search over the students enrolled today: name and class only, at most 20 hits (*Wochenplan ansehen*). */
+    findStudents: {
+      name: "FindStudents",
+      requestType: FindStudentsRequest as typeof FindStudentsRequest,
+      requestStream: false,
+      responseType: FindStudentsResponse as typeof FindStudentsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The week plan of any student enrolled today for an epoch of any school year (empty: the epoch being planned),
+     * as her coach sees it, without actions; personal offerings included. PERMISSION_DENIED for a student who is
+     * not enrolled today or does not exist; NOT_FOUND "epoch" for an unknown epoch.
+     */
+    getStudentWeekPlan: {
+      name: "GetStudentWeekPlan",
+      requestType: GetStudentWeekPlanRequest as typeof GetStudentWeekPlanRequest,
+      requestStream: false,
+      responseType: GetStudentWeekPlanResponse as typeof GetStudentWeekPlanResponse,
       responseStream: false,
       options: {},
     },

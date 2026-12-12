@@ -2,6 +2,7 @@ package plans
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -22,8 +23,13 @@ func planChanged(ctx context.Context, tx pgx.Tx, now time.Time, scopes []string,
 	return officeFollows(ctx, tx, now, student)
 }
 
-// planChangedFor sends only the plan event of a student, for a change the people pages do not show.
+// planChangedFor sends only the plan event of a student, for a change the people pages do not show. Every
+// teacher gets it as well (scope teachers, slice 2D.9): every teacher reads every plan (ADR-27), and the payload
+// is the student's ID alone.
 func planChangedFor(ctx context.Context, tx events.DB, now time.Time, scopes []string, student string) error {
+	if !slices.Contains(scopes, events.ScopeTeachers) {
+		scopes = append(slices.Clone(scopes), events.ScopeTeachers)
+	}
 	payload, _ := proto.Marshal(&epochsv1.PlanChanged{StudentId: student})
 	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: PlanEventType, EntityID: student, RowVersion: 1, Payload: payload})
 }

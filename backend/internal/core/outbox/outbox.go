@@ -67,3 +67,8 @@ const ScopeSchool = "school"
 // ScopeOffice reaches the office: the secretary and the school admin (changes to the people of the
 // school; the payload carries IDs only).
 const ScopeOffice = "office"
+
+// ScopeTeachers reaches every teacher (users with the role teacher; not kitchen, bus, care or finance staff):
+// every teacher reads every student's plan (ADR-27), so a teacher with a plan open follows it live (slice 2D.9).
+// The payload carries IDs only.
+const ScopeTeachers = "teachers"

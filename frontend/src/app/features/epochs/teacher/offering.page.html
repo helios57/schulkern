@@ -50,6 +50,14 @@
           @if (p.trial) {
             <span skChip data-e2e="tm.participant.trial">{{ i18n.t('epochs.decide.trial') }}</span>
           }
+          <a
+            class="sk-btn sk-btn--ghost sk-tk-weekplan"
+            routerLink="/coachees"
+            [queryParams]="{ student: p.studentId, epoch: data()?.epoch?.id }"
+            [attr.aria-label]="i18n.t('epochs.tm.weekplan.label', { name: p.name })"
+            data-e2e="tm.participant.weekplan"
+            >{{ i18n.t('epochs.tm.weekplan') }}</a
+          >
         </li>
       } @empty {
         <li class="sk-sm sk-muted" data-e2e="tm.participants.none">{{ i18n.t('epochs.tm.participants.none') }}</li>

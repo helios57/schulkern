@@ -266,6 +266,8 @@ export interface Plan {
    * only the APPROVED ones count in total_tenths and occupy their window.
    */
   selfModules: SelfModule[];
+  /** Who confirmed the plan (the coach of that day or the school admin; slice 2D.9, UJ-16.S30); empty unless CONFIRMED. */
+  confirmedByName: string;
 }
 
 export interface GetPlanRequest {
@@ -299,8 +301,9 @@ export interface GetPlanResponse {
 }
 
 /**
- * The live event of a plan that was submitted or returned to a draft (scope: the office; the type is
- * schulkern.epochs.v1.PlanChanged): the enrolment overview loads again. It carries the student's ID only.
+ * The live event of a plan that changed (scopes: the student's circle, the office and every teacher, scope
+ * `teachers`, slice 2D.9; the type is schulkern.epochs.v1.PlanChanged): the open views load again. It carries
+ * the student's ID only.
  */
 export interface PlanChanged {
   studentId: string;
@@ -1313,6 +1316,7 @@ function createBasePlan(): Plan {
     returnedByName: "",
     rejected: [],
     selfModules: [],
+    confirmedByName: "",
   };
 }
 
@@ -1365,6 +1369,9 @@ export const Plan: MessageFns<Plan> = {
     }
     for (const v of message.selfModules) {
       SelfModule.encode(v!, writer.uint32(130).fork()).join();
+    }
+    if (message.confirmedByName !== "") {
+      writer.uint32(138).string(message.confirmedByName);
     }
     return writer;
   },
@@ -1510,6 +1517,14 @@ export const Plan: MessageFns<Plan> = {
             message.selfModules.push(SelfModule.decode(reader, reader.uint32()));
             continue;
           }
+          case 17: {
+            if (tag !== 138) {
+              break;
+            }
+
+            message.confirmedByName = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1584,6 +1599,11 @@ export const Plan: MessageFns<Plan> = {
         : globalThis.Array.isArray(object?.self_modules)
         ? object.self_modules.map((e: any) => SelfModule.fromJSON(e))
         : [],
+      confirmedByName: isSet(object.confirmedByName)
+        ? globalThis.String(object.confirmedByName)
+        : isSet(object.confirmed_by_name)
+        ? globalThis.String(object.confirmed_by_name)
+        : "",
     };
   },
 
@@ -1637,6 +1657,9 @@ export const Plan: MessageFns<Plan> = {
     if (message.selfModules?.length) {
       obj.selfModules = message.selfModules.map((e) => SelfModule.toJSON(e));
     }
+    if (message.confirmedByName !== "") {
+      obj.confirmedByName = message.confirmedByName;
+    }
     return obj;
   },
 
@@ -1663,6 +1686,7 @@ export const Plan: MessageFns<Plan> = {
     message.returnedByName = object.returnedByName ?? "";
     message.rejected = object.rejected?.map((e) => Enrolment.fromPartial(e)) || [];
     message.selfModules = object.selfModules?.map((e) => SelfModule.fromPartial(e)) || [];
+    message.confirmedByName = object.confirmedByName ?? "";
     return message;
   },
 };

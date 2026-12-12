@@ -41,3 +41,6 @@ const ScopeSchool = outbox.ScopeSchool
 
 // ScopeOffice reaches the office.
 const ScopeOffice = outbox.ScopeOffice
+
+// ScopeTeachers reaches every teacher (slice 2D.9).
+const ScopeTeachers = outbox.ScopeTeachers

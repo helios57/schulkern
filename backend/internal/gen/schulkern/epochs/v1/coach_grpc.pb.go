@@ -37,11 +37,13 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // Authorization row (PROFILES §3): "Confirm an epoch plan, send it back, set the target band": ◐ own
-// coachees (the students whose coach the caller is), ✓ school admin. Anyone else, and a teacher for a
-// student who is not her coachee, gets PERMISSION_DENIED (NOT_FOUND is never used to hide a student).
+// coachees (the students whose coach the caller is today, `coach_user_id`), ✓ school admin. Anyone else, and a
+// teacher for a student who is not her coachee (also her former coachee), gets PERMISSION_DENIED (NOT_FOUND is
+// never used to hide a student). The reads take any epoch of any school year (slice 2D.9, REQ-CUST-ACAD-040);
+// the commands take an epoch of the current school year, NOT_FOUND "epoch" otherwise.
 type CoachServiceClient interface {
-	// The coachees of the caller with the state of their plan for an epoch, and the school's bands. An
-	// empty epoch_id takes the epoch being planned (as PlanService).
+	// The coachees of the caller with the state of their plan for an epoch of any school year, and the school's
+	// bands. An empty epoch_id takes the epoch being planned (as PlanService).
 	ListCoachees(ctx context.Context, in *ListCoacheesRequest, opts ...grpc.CallOption) (*ListCoacheesResponse, error)
 	// One coachee's plan as a week (the grid, the plan, the hint's figures and the coach's note).
 	GetCoacheePlan(ctx context.Context, in *GetCoacheePlanRequest, opts ...grpc.CallOption) (*GetCoacheePlanResponse, error)
@@ -122,11 +124,13 @@ func (c *coachServiceClient) SetTargetBand(ctx context.Context, in *SetTargetBan
 // for forward compatibility.
 //
 // Authorization row (PROFILES §3): "Confirm an epoch plan, send it back, set the target band": ◐ own
-// coachees (the students whose coach the caller is), ✓ school admin. Anyone else, and a teacher for a
-// student who is not her coachee, gets PERMISSION_DENIED (NOT_FOUND is never used to hide a student).
+// coachees (the students whose coach the caller is today, `coach_user_id`), ✓ school admin. Anyone else, and a
+// teacher for a student who is not her coachee (also her former coachee), gets PERMISSION_DENIED (NOT_FOUND is
+// never used to hide a student). The reads take any epoch of any school year (slice 2D.9, REQ-CUST-ACAD-040);
+// the commands take an epoch of the current school year, NOT_FOUND "epoch" otherwise.
 type CoachServiceServer interface {
-	// The coachees of the caller with the state of their plan for an epoch, and the school's bands. An
-	// empty epoch_id takes the epoch being planned (as PlanService).
+	// The coachees of the caller with the state of their plan for an epoch of any school year, and the school's
+	// bands. An empty epoch_id takes the epoch being planned (as PlanService).
 	ListCoachees(context.Context, *ListCoacheesRequest) (*ListCoacheesResponse, error)
 	// One coachee's plan as a week (the grid, the plan, the hint's figures and the coach's note).
 	GetCoacheePlan(context.Context, *GetCoacheePlanRequest) (*GetCoacheePlanResponse, error)

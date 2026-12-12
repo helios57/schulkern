@@ -59,7 +59,28 @@
 }
 
 .sk-tk-row--people {
-  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) auto;
+}
+
+/* *Wochenplan* of a participant (slice 2D.9): the last column, a 44 px target. */
+.sk-tk-weekplan {
+  grid-column: -2;
+  justify-self: end;
+}
+
+/* *Wochenplan ansehen* on Start (slice 2D.9): the hits as full-width cards. */
+.sk-tk-hits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sk-tk-hit {
+  color: inherit;
+  text-decoration: none;
 }
 
 /* A phone: the name has a line of its own, the class, the coach and the chip share the next ones, so a chip never pushes the page sideways. */
@@ -70,6 +91,11 @@
 
   .sk-tk-row--people > :first-child {
     grid-column: 1 / -1;
+  }
+
+  .sk-tk-weekplan {
+    grid-column: 1 / -1;
+    justify-self: stretch;
   }
 }
 

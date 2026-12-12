@@ -30,6 +30,14 @@
 }
 
 @if (list()) {
+  <div class="sk-field sk-co-epoch">
+    <label class="sk-label" for="coach-epoch">{{ i18n.t('epochs.coach.epoch.label') }}</label>
+    <select class="sk-input" id="coach-epoch" (change)="chooseEpoch($event)" data-e2e="coach.epoch">
+      @for (c of epochs(); track c.epoch?.id) {
+        <option [value]="c.epoch?.id" [selected]="c.epoch?.id === list()?.epoch?.id">{{ epochOption(c) }}</option>
+      }
+    </select>
+  </div>
   <div class="sk-split">
     <div [class.sk-from-desk]="selected()" class="sk-co-list">
       <section [attr.aria-label]="i18n.t('epochs.coach.list')">
@@ -74,7 +82,7 @@
                       }
                       @case ('none') {
                         <span skChip tone="warn" data-e2e="coach.row.state"
-                          ><sk-icon name="alert" />{{ i18n.t('epochs.coach.state.none') }}</span
+                          ><sk-icon name="alert" />{{ i18n.t(noneKey()) }}</span
                         >
                       }
                       @case ('back') {
@@ -136,7 +144,7 @@
             <span class="sk-avatar" aria-hidden="true">{{ initials(d.name) }}</span>
             <div class="sk-co-who">
               <h2 class="sk-h2" data-e2e="coach.detail.name">{{ d.name }}</h2>
-              <div class="sk-sm sk-muted">{{ d.className }}</div>
+              <div class="sk-sm sk-muted" data-e2e="coach.detail.class">{{ classLine() }}</div>
               <div class="sk-cluster">
                 @if (inState().confirmed) {
                   <span skChip tone="ok" data-e2e="coach.detail.state"
@@ -148,7 +156,7 @@
                   >
                 } @else if (!d.hasPlan) {
                   <span skChip tone="warn" data-e2e="coach.detail.state"
-                    ><sk-icon name="alert" />{{ i18n.t('epochs.coach.state.none') }}</span
+                    ><sk-icon name="alert" />{{ i18n.t(noneKey()) }}</span
                   >
                 } @else if (d.plan?.returned) {
                   <span skChip data-e2e="coach.detail.state"
@@ -169,27 +177,43 @@
                     i18n.t('epochs.coach.ws', { ws: ws(), n: m.modules })
                   }}</span>
                 }
-              </div>
-            </div>
-            <div class="sk-co-band">
-              <div class="sk-label" id="coach-band">{{ i18n.t('epochs.coach.band.label') }}</div>
-              <div class="sk-seg" role="group" aria-labelledby="coach-band" data-e2e="coach.bands">
-                @for (b of bands(); track b.index) {
-                  <button
-                    type="button"
-                    [attr.aria-pressed]="b.on"
-                    [disabled]="busy()"
-                    (click)="setBand(b.index)"
-                    data-e2e="coach.band"
+                @if (readOnly()) {
+                  <span skChip data-e2e="coach.detail.readonly"
+                    ><sk-icon name="lock" />{{ i18n.t('epochs.coach.readonly') }}</span
                   >
-                    {{ b.label }}
-                  </button>
                 }
               </div>
+              @if (d.plan?.confirmedByName; as by) {
+                <div class="sk-xs sk-muted" data-e2e="coach.detail.by">
+                  {{ i18n.t('epochs.coach.confirmedBy', { name: by }) }}
+                </div>
+              }
             </div>
-            <div class="sk-xs sk-muted sk-co-bandnote">
-              {{ i18n.t('epochs.coach.band.note', { name: firstName() }) }}
-            </div>
+            @if (readOnly()) {
+              @if (d.hasPlan) {
+                <div class="sk-sm sk-num" data-e2e="coach.detail.band">{{ bandLine() }}</div>
+              }
+            } @else {
+              <div class="sk-co-band">
+                <div class="sk-label" id="coach-band">{{ i18n.t('epochs.coach.band.label') }}</div>
+                <div class="sk-seg" role="group" aria-labelledby="coach-band" data-e2e="coach.bands">
+                  @for (b of bands(); track b.index) {
+                    <button
+                      type="button"
+                      [attr.aria-pressed]="b.on"
+                      [disabled]="busy()"
+                      (click)="setBand(b.index)"
+                      data-e2e="coach.band"
+                    >
+                      {{ b.label }}
+                    </button>
+                  }
+                </div>
+              </div>
+              <div class="sk-xs sk-muted sk-co-bandnote">
+                {{ i18n.t('epochs.coach.band.note', { name: firstName() }) }}
+              </div>
+            }
           </div>
 
           @if (d.hasPlan) {
@@ -216,6 +240,22 @@
 
           @if (model(); as m) {
             @if (d.hasPlan) {
+              @if (readOnly()) {
+                <div class="sk-until-wide">
+                  <div class="sk-seg sk-pl-days" role="group" [attr.aria-label]="i18n.t('plan.days')">
+                    @for (day of days; track day) {
+                      <button
+                        type="button"
+                        [attr.aria-pressed]="day === tab()"
+                        (click)="selectDay(day)"
+                        data-e2e="coach.day"
+                      >
+                        {{ dayShort(day) }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
               <section class="sk-pl-grid" [attr.aria-label]="i18n.t('epochs.coach.week')" data-e2e="coach.grid">
                 @for (day of days; track day) {
                   <div class="sk-only-wide sk-pl-cell sk-pl-head" [style.--c]="day" [style.--r]="1">
@@ -224,6 +264,7 @@
                   @for (cell of m.cells(day); track cell.window.position) {
                     <div
                       class="sk-pl-cell"
+                      [class.sk-only-wide]="readOnly() && day !== tab()"
                       [style.--c]="day"
                       [style.--r]="cell.window.position + 1"
                       data-e2e="coach.cell"
@@ -239,11 +280,19 @@
                         <div class="sk-slot sk-slot--study sk-pl-slot" data-e2e="coach.cell.fixed">
                           {{ cell.window.label }}
                         </div>
-                      } @else if (cell.held.length === 0) {
+                      } @else if (cell.held.length === 0 && cell.selfs.length === 0) {
                         <div class="sk-slot sk-slot--free sk-pl-slot" data-e2e="coach.cell.free">
                           {{ i18n.t('epochs.coach.cell.free') }}
                         </div>
                       } @else {
+                        @for (sm of cell.selfs; track sm.id) {
+                          <div class="sk-slot sk-pl-slot" data-e2e="coach.cell.self">
+                            <span class="sk-strong" lang="de" data-e2e="coach.cell.title">{{ sm.fields?.title }}</span>
+                            <span class="sk-xs sk-num" data-e2e="coach.cell.meta"
+                              >{{ i18n.t('epochs.coach.cell.self') }} · {{ sm.startsAt }}–{{ sm.endsAt }}</span
+                            >
+                          </div>
+                        }
                         @for (h of cell.held; track h.enrolment.id) {
                           <div
                             class="sk-slot sk-pl-slot"
@@ -254,7 +303,14 @@
                             data-e2e="coach.cell.slot"
                           >
                             <span class="sk-strong" lang="de" data-e2e="coach.cell.title">{{ title(h.offering) }}</span>
-                            @if (h.enrolment.status === en.ENROLMENT_STATUS_REQUESTED) {
+                            @if (readOnly()) {
+                              <span class="sk-xs sk-num" data-e2e="coach.cell.meta">{{ choiceMeta(h.offering) }}</span>
+                            }
+                            @if (h.enrolment.status === en.ENROLMENT_STATUS_CONFIRMED && readOnly()) {
+                              <span class="sk-xs" data-e2e="coach.cell.state">{{
+                                i18n.t('epochs.coach.cell.confirmed')
+                              }}</span>
+                            } @else if (h.enrolment.status === en.ENROLMENT_STATUS_REQUESTED) {
                               <span class="sk-xs" data-e2e="coach.cell.state">{{
                                 i18n.t('epochs.coach.cell.requested')
                               }}</span>
@@ -266,6 +322,11 @@
                               <span class="sk-xs" data-e2e="coach.cell.state">{{
                                 i18n.t('epochs.coach.cell.waitlisted')
                               }}</span>
+                            }
+                            @if (readOnly() && h.enrolment.studentNote) {
+                              <span class="sk-xs" lang="de" data-e2e="coach.cell.note"
+                                >«{{ h.enrolment.studentNote }}»</span
+                              >
                             }
                             @if (h.enrolment.trial) {
                               <span class="sk-xs" data-e2e="coach.cell.trial">{{
@@ -294,14 +355,22 @@
               @for (s of m.plan.selfModules; track s.id) {
                 <div class="sk-sm-other" data-e2e="coach.self">
                   <span class="sk-sm" lang="de" data-e2e="coach.self.title">{{ s.fields?.title }}</span>
-                  <a
-                    [routerLink]="['/coachees/self-modules', s.id]"
-                    class="sk-btn sk-btn--ghost"
-                    data-e2e="coach.self.open"
-                    >{{ i18n.t('plan.self.review.view') }}</a
-                  >
+                  @if (readOnly()) {
+                    <span class="sk-xs sk-muted" data-e2e="coach.self.state">{{ selfState(s) }}</span>
+                  } @else {
+                    <a
+                      [routerLink]="['/coachees/self-modules', s.id]"
+                      class="sk-btn sk-btn--ghost"
+                      data-e2e="coach.self.open"
+                      >{{ i18n.t('plan.self.review.view') }}</a
+                    >
+                  }
                 </div>
               }
+            } @else if (readOnly()) {
+              <div class="sk-empty sk-co-empty" data-e2e="coach.empty.plan">
+                <div class="sk-strong">{{ i18n.t('epochs.coach.empty.read', { name: firstName() }) }}</div>
+              </div>
             } @else {
               <div class="sk-empty sk-co-empty" data-e2e="coach.empty.plan">
                 <div class="sk-strong">{{ i18n.t('epochs.coach.empty.title', { name: firstName() }) }}</div>
@@ -357,40 +426,48 @@
               </div>
             }
           }
-          <div class="sk-co-actions">
-            <div class="sk-actions">
-              <a
-                routerLink="/plan"
-                [queryParams]="{ student: d.studentId }"
-                class="sk-btn sk-btn--ghost sk-btn--flush"
-                data-e2e="coach.enrol"
-                >{{ i18n.t('epochs.coach.enrol', { name: firstName() }) }}</a
-              >
+          @if (!readOnly()) {
+            <div class="sk-co-actions">
+              <div class="sk-actions">
+                <a
+                  routerLink="/plan"
+                  [queryParams]="{ student: d.studentId }"
+                  class="sk-btn sk-btn--ghost sk-btn--flush"
+                  data-e2e="coach.enrol"
+                  >{{ i18n.t('epochs.coach.enrol', { name: firstName() }) }}</a
+                >
+              </div>
+              <div class="sk-pin-bottom sk-co-pin" data-e2e="coach.actions">
+                <div class="sk-sm" role="status" data-e2e="coach.status">{{ status() }}</div>
+                @if (d.hasPlan && (canConfirm() || canReturn())) {
+                  <div class="sk-actions">
+                    @if (canReturn()) {
+                      <button
+                        type="button"
+                        class="sk-btn"
+                        [disabled]="busy()"
+                        (click)="sendBack()"
+                        data-e2e="coach.send"
+                      >
+                        {{ i18n.t('epochs.coach.send', { name: firstName() }) }}
+                      </button>
+                    }
+                    @if (canConfirm()) {
+                      <button
+                        type="button"
+                        class="sk-btn sk-btn--primary"
+                        [disabled]="busy()"
+                        (click)="confirm()"
+                        data-e2e="coach.confirm"
+                      >
+                        {{ i18n.t(low() ? 'epochs.coach.confirm.low' : 'epochs.coach.confirm') }}
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
             </div>
-            <div class="sk-pin-bottom sk-co-pin" data-e2e="coach.actions">
-              <div class="sk-sm" role="status" data-e2e="coach.status">{{ status() }}</div>
-              @if (d.hasPlan && (canConfirm() || canReturn())) {
-                <div class="sk-actions">
-                  @if (canReturn()) {
-                    <button type="button" class="sk-btn" [disabled]="busy()" (click)="sendBack()" data-e2e="coach.send">
-                      {{ i18n.t('epochs.coach.send', { name: firstName() }) }}
-                    </button>
-                  }
-                  @if (canConfirm()) {
-                    <button
-                      type="button"
-                      class="sk-btn sk-btn--primary"
-                      [disabled]="busy()"
-                      (click)="confirm()"
-                      data-e2e="coach.confirm"
-                    >
-                      {{ i18n.t(low() ? 'epochs.coach.confirm.low' : 'epochs.coach.confirm') }}
-                    </button>
-                  }
-                </div>
-              }
-            </div>
-          </div>
+          }
         </section>
       }
     </div>

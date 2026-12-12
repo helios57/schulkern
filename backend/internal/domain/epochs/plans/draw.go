@@ -356,15 +356,13 @@ func (s *Service) family(ctx context.Context, tx pgx.Tx, now time.Time, student 
 	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
-// coachOf is the coach of the student (the class teacher when she has none), "" for none.
+// coachOf is the coach of the student today (catalog.CoachSQL), "" for none.
 func coachOf(ctx context.Context, tx interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }, student string, now time.Time) (string, error) {
 	var coach *string
-	err := tx.QueryRow(ctx, `
-		SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se
-		JOIN classes c ON c.class_id = se.class_id WHERE se.student_id = $1::uuid AND se.active_period @> $2::date
-		ORDER BY lower(se.active_period) DESC LIMIT 1`, student, catalog.Day(now).Format(time.DateOnly)).Scan(&coach)
+	err := tx.QueryRow(ctx, `SELECT `+catalog.CoachSQL("$1::uuid", "$2::date")+`::text`,
+		student, catalog.Day(now).Format(time.DateOnly)).Scan(&coach)
 	if errors.Is(err, pgx.ErrNoRows) || coach == nil {
 		return "", nil
 	}

@@ -52,6 +52,17 @@ a{color:inherit}
       </nav>
     </header>
 
+    <div class="sk-field" style="margin-bottom: 12px; max-width: 360px">
+      <label class="sk-label" for="cp-epoch">Epoche</label>
+      <select class="sk-input" id="cp-epoch">
+        <option>Epoche 1 · 2026/27 · vorbei</option>
+        <option selected>Epoche 2 · 2026/27</option>
+        <option>Epoche 3 · 2026/27</option>
+        <option>Epoche 4 · 2026/27</option>
+        <option>Epoche 5 · 2026/27</option>
+      </select>
+    </div>
+
     <div class="sk-split">
 
       <div class="{{listCls}}" style="min-width: 0">
@@ -98,8 +109,13 @@ a{color:inherit}
                 <sc-if value="{{dIsBack}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Zurückgegeben</span></sc-if>
                 <sc-if value="{{dOverride}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Ausnahme</span></sc-if>
                 <span class="sk-chip sk-num">{{dWs}}</span>
+                <sc-if value="{{readOnly}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Nur lesen</span></sc-if>
               </div>
+              <sc-if value="{{hasBy}}" hint-placeholder-val="{{ false }}"><div class="sk-xs sk-muted">{{dBy}}</div></sc-if>
             </div>
+            <sc-if value="{{readOnly}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-sm sk-num">{{roBand}}</div>
+            </sc-if>
             <sc-if value="{{hasBand}}" hint-placeholder-val="{{ true }}">
               <div style="min-width: 0">
                 <div class="sk-label" id="cp-band">Ziel in Wochenstunden</div>
@@ -204,15 +220,17 @@ a{color:inherit}
             </div>
             <div class="sk-xs sk-muted" style="display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px">
               <span style="flex: 1 1 200px; min-width: 0">{{noTime}}</span>
-              <sc-if value="{{hasSelf}}" hint-placeholder-val="{{ false }}"><a href="SelfModuleReview.dc.html" class="sk-btn sk-btn--ghost" style="padding: 0 8px">Selbstmodul ansehen</a></sc-if>
+              <sc-if value="{{selfLink}}" hint-placeholder-val="{{ false }}"><a href="SelfModuleReview.dc.html" class="sk-btn sk-btn--ghost" style="padding: 0 8px">Selbstmodul ansehen</a></sc-if>
             </div>
           </sc-if>
 
           <sc-if value="{{noPlan}}" hint-placeholder-val="{{ false }}">
             <div class="sk-empty" style="border: 1px dashed var(--sk-border-strong); border-radius: var(--sk-r)">
               <div class="sk-strong">{{emptyTitle}}</div>
-              <div>Nichts wird automatisch zugeteilt. Plan zusammen im Coaching erstellen oder direkt einschreiben.</div>
-              <a href="Planner.dc.html" class="sk-btn sk-btn--primary">{{enrolLabel}}</a>
+              <sc-if value="{{canEnrol}}" hint-placeholder-val="{{ true }}">
+                <div>Nichts wird automatisch zugeteilt. Plan zusammen im Coaching erstellen oder direkt einschreiben.</div>
+                <a href="Planner.dc.html" class="sk-btn sk-btn--primary">{{enrolLabel}}</a>
+              </sc-if>
             </div>
           </sc-if>
 
@@ -268,7 +286,7 @@ a{color:inherit}
               <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>{{tellLine}}</span></div>
             </sc-if>
             <div style="display: flex; flex-direction: column; gap: 6px">
-              <div class="sk-actions"><a href="Planner.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush">{{enrolLabel}}</a></div>
+              <sc-if value="{{canEnrol}}" hint-placeholder-val="{{ true }}"><div class="sk-actions"><a href="Planner.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush">{{enrolLabel}}</a></div></sc-if>
               <div class="sk-pin-bottom" style="display: flex; flex-direction: column; gap: 6px">
                 <div class="sk-sm" role="status">{{status}}</div>
                 <sc-if value="{{canAct}}" hint-placeholder-val="{{ true }}">
@@ -287,7 +305,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Schnuppern","Angebot verschoben","Anfrage Modul abgeben"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1700}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Schnuppern","Angebot verschoben","Anfrage Modul abgeben"],"section":"Board state"},"ansicht":{"editor":"enum","default":"Coach","options":["Coach","Nur lesen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1700}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -430,7 +448,10 @@ class Component extends DCLogic {
       hintTitle = fmt(v.ws) + ' Wochenstunden, ' + fmt(minimum - v.ws) + ' unter dem Minimum der Schule (' + minimum + ' WS).';
       hintText = freeText;
     }
-    const canAct = v.state === 'sub';
+    // Tweak «ansicht»: *Nur lesen* is the plan of a student the teacher does not coach (*Wochenplan ansehen*,
+    // *Wochenplan* of a participant) or of an earlier school year: the same view without any action (slice 2D.9).
+    const ro = this.props.ansicht === 'Nur lesen';
+    const canAct = v.state === 'sub' && !ro;
     const low = v.level === 'low';
     const confirm = () => {
       if (low && !st.reason.trim()) { this.setState({ reasonErr: true }); return; }
@@ -473,11 +494,14 @@ class Component extends DCLogic {
       reqState: st.req === 'yes' ? 'Angenommen' : (st.req === 'no' ? 'Zurückgewiesen' : 'Wartet auf Entscheid'),
       reqYes: () => this.setState({ req: 'yes' }), reqNo: () => this.setState({ req: 'no' }),
       dLabel: 'Plan von ' + sel.name, dIni: sel.name.split(' ').map((s) => s[0]).join(''), dName: sel.name,
-      dSub: sel.cls + ' · ' + sel.when,
+      dSub: ro ? sel.cls + ' · Coach Simon Hunziker' : sel.cls + ' · ' + sel.when,
+      readOnly: ro, canEnrol: !ro, selfLink: !!sel.self && !ro,
+      hasBy: v.state === 'ok', dBy: 'Bestätigt von ' + (ro ? 'Simon Hunziker' : 'Lukas Meier'),
+      roBand: v.band ? 'Ziel ' + v.band[2] + ' WS' : 'Kein Ziel',
       dIsOk: v.state === 'ok', dIsSub: v.state === 'sub', dIsNone: v.state === 'none', dIsBack: v.state === 'back',
       dOverride: low && st.done[sel.id] === 'ok',
       dWs: sel.empty ? '0 WS' : fmt(v.ws) + ' WS · ' + v.count + ' Module',
-      hasBand: !!v.band, noBand: !v.band, noBandText: noBandText,
+      hasBand: !!v.band && !ro, noBand: !v.band && !ro, noBandText: noBandText,
       bands: bandList.map((b, i) => ({ label: b[2], on: v.band === b, pick: () => this.setState({ bands: Object.assign({}, st.bands, { [sel.id]: i }) }) })),
       hasPlan: !sel.empty, noPlan: !!sel.empty, cells: cells, dayList: dayKeys.map((d) => ({ name: dayLong[d], rows: dayRows[d] })).filter((d) => d.rows.length > 0),
       noTime: v.extras.length ? 'Ohne feste Zeit: ' + v.extras.map((e) => e[0] + ' (' + fmt(e[1]) + ' WS)').join(', ') + '.' : 'Keine Module ohne feste Zeit.',

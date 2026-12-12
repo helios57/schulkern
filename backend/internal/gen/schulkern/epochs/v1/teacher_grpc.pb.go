@@ -27,6 +27,8 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	TeacherService_GetTeacherWeek_FullMethodName     = "/schulkern.epochs.v1.TeacherService/GetTeacherWeek"
 	TeacherService_GetTeacherOffering_FullMethodName = "/schulkern.epochs.v1.TeacherService/GetTeacherOffering"
+	TeacherService_FindStudents_FullMethodName       = "/schulkern.epochs.v1.TeacherService/FindStudents"
+	TeacherService_GetStudentWeekPlan_FullMethodName = "/schulkern.epochs.v1.TeacherService/GetStudentWeekPlan"
 )
 
 // TeacherServiceClient is the client API for TeacherService service.
@@ -34,12 +36,21 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // Authorization: a teacher reads her own offerings (an offering of another teacher is PERMISSION_DENIED);
-// the school admin reads every offering.
+// the school admin reads every offering. Every teacher and the school admin find any student enrolled today and
+// read her week plan of any epoch, read-only (slice 2D.9; REQ-CUST-ACAD-041; ADR-27, *Every teacher reads every
+// student's school data*); students, guardians and the secretary are PERMISSION_DENIED. Reading tells nobody and
+// writes no audit row.
 type TeacherServiceClient interface {
 	// The teacher's week for an epoch (empty epoch_id: the first epoch that has not ended; an epoch in its closing week yields to the next while the next one's enrolment window is open; `pending` lists every epoch that has not ended).
 	GetTeacherWeek(ctx context.Context, in *GetTeacherWeekRequest, opts ...grpc.CallOption) (*GetTeacherWeekResponse, error)
 	// One offering with its participants and the enrolments waiting for a decision.
 	GetTeacherOffering(ctx context.Context, in *GetTeacherOfferingRequest, opts ...grpc.CallOption) (*GetTeacherOfferingResponse, error)
+	// A name search over the students enrolled today: name and class only, at most 20 hits (*Wochenplan ansehen*).
+	FindStudents(ctx context.Context, in *FindStudentsRequest, opts ...grpc.CallOption) (*FindStudentsResponse, error)
+	// The week plan of any student enrolled today for an epoch of any school year (empty: the epoch being planned),
+	// as her coach sees it, without actions; personal offerings included. PERMISSION_DENIED for a student who is
+	// not enrolled today or does not exist; NOT_FOUND "epoch" for an unknown epoch.
+	GetStudentWeekPlan(ctx context.Context, in *GetStudentWeekPlanRequest, opts ...grpc.CallOption) (*GetStudentWeekPlanResponse, error)
 }
 
 type teacherServiceClient struct {
@@ -70,17 +81,46 @@ func (c *teacherServiceClient) GetTeacherOffering(ctx context.Context, in *GetTe
 	return out, nil
 }
 
+func (c *teacherServiceClient) FindStudents(ctx context.Context, in *FindStudentsRequest, opts ...grpc.CallOption) (*FindStudentsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(FindStudentsResponse)
+	err := c.cc.Invoke(ctx, TeacherService_FindStudents_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *teacherServiceClient) GetStudentWeekPlan(ctx context.Context, in *GetStudentWeekPlanRequest, opts ...grpc.CallOption) (*GetStudentWeekPlanResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetStudentWeekPlanResponse)
+	err := c.cc.Invoke(ctx, TeacherService_GetStudentWeekPlan_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // TeacherServiceServer is the server API for TeacherService service.
 // All implementations must embed UnimplementedTeacherServiceServer
 // for forward compatibility.
 //
 // Authorization: a teacher reads her own offerings (an offering of another teacher is PERMISSION_DENIED);
-// the school admin reads every offering.
+// the school admin reads every offering. Every teacher and the school admin find any student enrolled today and
+// read her week plan of any epoch, read-only (slice 2D.9; REQ-CUST-ACAD-041; ADR-27, *Every teacher reads every
+// student's school data*); students, guardians and the secretary are PERMISSION_DENIED. Reading tells nobody and
+// writes no audit row.
 type TeacherServiceServer interface {
 	// The teacher's week for an epoch (empty epoch_id: the first epoch that has not ended; an epoch in its closing week yields to the next while the next one's enrolment window is open; `pending` lists every epoch that has not ended).
 	GetTeacherWeek(context.Context, *GetTeacherWeekRequest) (*GetTeacherWeekResponse, error)
 	// One offering with its participants and the enrolments waiting for a decision.
 	GetTeacherOffering(context.Context, *GetTeacherOfferingRequest) (*GetTeacherOfferingResponse, error)
+	// A name search over the students enrolled today: name and class only, at most 20 hits (*Wochenplan ansehen*).
+	FindStudents(context.Context, *FindStudentsRequest) (*FindStudentsResponse, error)
+	// The week plan of any student enrolled today for an epoch of any school year (empty: the epoch being planned),
+	// as her coach sees it, without actions; personal offerings included. PERMISSION_DENIED for a student who is
+	// not enrolled today or does not exist; NOT_FOUND "epoch" for an unknown epoch.
+	GetStudentWeekPlan(context.Context, *GetStudentWeekPlanRequest) (*GetStudentWeekPlanResponse, error)
 	mustEmbedUnimplementedTeacherServiceServer()
 }
 
@@ -96,6 +136,12 @@ func (UnimplementedTeacherServiceServer) GetTeacherWeek(context.Context, *GetTea
 }
 func (UnimplementedTeacherServiceServer) GetTeacherOffering(context.Context, *GetTeacherOfferingRequest) (*GetTeacherOfferingResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetTeacherOffering not implemented")
+}
+func (UnimplementedTeacherServiceServer) FindStudents(context.Context, *FindStudentsRequest) (*FindStudentsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method FindStudents not implemented")
+}
+func (UnimplementedTeacherServiceServer) GetStudentWeekPlan(context.Context, *GetStudentWeekPlanRequest) (*GetStudentWeekPlanResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetStudentWeekPlan not implemented")
 }
 func (UnimplementedTeacherServiceServer) mustEmbedUnimplementedTeacherServiceServer() {}
 func (UnimplementedTeacherServiceServer) testEmbeddedByValue()                        {}
@@ -154,6 +200,42 @@ func _TeacherService_GetTeacherOffering_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TeacherService_FindStudents_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(FindStudentsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TeacherServiceServer).FindStudents(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TeacherService_FindStudents_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TeacherServiceServer).FindStudents(ctx, req.(*FindStudentsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TeacherService_GetStudentWeekPlan_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetStudentWeekPlanRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TeacherServiceServer).GetStudentWeekPlan(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TeacherService_GetStudentWeekPlan_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TeacherServiceServer).GetStudentWeekPlan(ctx, req.(*GetStudentWeekPlanRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // TeacherService_ServiceDesc is the grpc.ServiceDesc for TeacherService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -168,6 +250,14 @@ var TeacherService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetTeacherOffering",
 			Handler:    _TeacherService_GetTeacherOffering_Handler,
+		},
+		{
+			MethodName: "FindStudents",
+			Handler:    _TeacherService_FindStudents_Handler,
+		},
+		{
+			MethodName: "GetStudentWeekPlan",
+			Handler:    _TeacherService_GetStudentWeekPlan_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

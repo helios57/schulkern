@@ -96,3 +96,26 @@ func TestFind_byID(t *testing.T) {
 		t.Fatalf("a broken ID: %v", err)
 	}
 }
+
+// The epoch choice of the coach lists every school year in order (slice 2D.9; UJ-16.S30); a dropped table is an error.
+func TestYears(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	if _, err := s.pool.Exec(ctx, `INSERT INTO academic_years (name, period) VALUES ('2025/26', '[2025-08-18,2026-07-04)')`); err != nil {
+		t.Fatal(err)
+	}
+	years, err := catalog.Years(ctx, s.pool)
+	if err != nil || len(years) != 2 || years[0].First.Year() != 2025 || years[1].First.Year() != 2026 ||
+		years[0].Last.Format(time.DateOnly) != "2026-07-03" {
+		t.Fatalf("years: %v %v", years, err)
+	}
+	if d := catalog.DateProto(years[1].First); d.GetYear() != 2026 || d.GetMonth() != 8 || d.GetDay() != 17 {
+		t.Fatalf("date: %v", d)
+	}
+	if _, err := s.pool.Exec(ctx, `ALTER TABLE academic_years RENAME TO gone`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := catalog.Years(ctx, s.pool); err == nil {
+		t.Fatal("no error without the table")
+	}
+}

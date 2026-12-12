@@ -41,6 +41,40 @@
     }
   </section>
 
+  <section class="sk-card sk-vstack" aria-labelledby="tw-find" data-e2e="week.find">
+    <h2 class="sk-h3" id="tw-find">{{ i18n.t('epochs.week.find.title') }}</h2>
+    <div class="sk-field">
+      <label class="sk-label" for="tw-find-input">{{ i18n.t('epochs.week.find.label') }}</label>
+      <input
+        class="sk-input"
+        id="tw-find-input"
+        type="search"
+        autocomplete="off"
+        [value]="query()"
+        (input)="find($event)"
+        data-e2e="week.find.input"
+      />
+      <div class="sk-help">{{ i18n.t('epochs.week.find.help') }}</div>
+    </div>
+    @if (query().trim()) {
+      <ul class="sk-tk-hits">
+        @for (h of hits(); track h.studentId) {
+          <li>
+            <a
+              class="sk-row sk-tk-hit"
+              routerLink="/coachees"
+              [queryParams]="{ student: h.studentId }"
+              data-e2e="week.find.hit"
+              >{{ i18n.t('epochs.week.find.hit', { name: h.name, class: h.className }) }}</a
+            >
+          </li>
+        } @empty {
+          <li class="sk-sm sk-muted" data-e2e="week.find.none">{{ i18n.t('epochs.week.find.none') }}</li>
+        }
+      </ul>
+    }
+  </section>
+
   @if (decisions.items().length > 0) {
     <section class="sk-vstack" [attr.aria-label]="i18n.t('epochs.decide.list')" data-e2e="week.decisions">
       @for (item of decisions.items(); track item.enrolmentId) {

@@ -7,23 +7,26 @@ import {
   ListCoacheesResponse,
 } from '../../../../gen/schulkern/epochs/v1/coach';
 import { Plan } from '../../../../gen/schulkern/epochs/v1/plans';
+import { TeacherServiceDefinition } from '../../../../gen/schulkern/epochs/v1/teacher';
 import { EventStream } from '../../../core/rpc/events';
 import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
 
 /** The live event of an offering (released offerings reach everyone, scope school). */
 const OFFERING_EVENT = 'schulkern.epochs.v1.OfferingChanged';
-/** The live event of a plan that was submitted, returned, confirmed or given a new band (scope: the circle, the office). */
+/** The live event of a plan that changed (scopes: the circle, the office and every teacher). */
 const PLAN_EVENT = 'schulkern.epochs.v1.PlanChanged';
 
 /**
  * The CoachService (slice 2C.1; board CoachPlans): the coachees with their plans, one plan as a week, and
- * the coach's decisions. `changes` moves with every plan or offering event, change of the school's settings
- * and reload the stream asks for, so the list and the open plan load again ("live").
+ * the coach's decisions; and the read-only plan of any student for every teacher (TeacherService, slice 2D.9).
+ * `changes` moves with every plan or offering event, change of the school's settings and reload the stream asks
+ * for, so the list and the open plan load again ("live").
  */
 @Injectable()
 export class CoachApi {
   private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
   private readonly service = CoachServiceDefinition;
+  private readonly teacher = TeacherServiceDefinition;
   readonly changes = signal(0);
 
   constructor() {
@@ -46,6 +49,14 @@ export class CoachApi {
     return firstValueFrom(
       this.transport.request(this.service, this.service.methods.getCoacheePlan, { studentId, epochId }),
     );
+  }
+
+  /** The plan of any student as her coach sees it, read-only (every teacher, slice 2D.9). */
+  async readPlan(studentId: string, epochId = ''): Promise<GetCoacheePlanResponse | undefined> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.teacher, this.teacher.methods.getStudentWeekPlan, { studentId, epochId }),
+    );
+    return answer.plan?.view;
   }
 
   async confirm(

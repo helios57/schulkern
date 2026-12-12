@@ -563,7 +563,7 @@ func (c *SelfModuleService) GetSelfModule(ctx context.Context, req *epochsv1.Get
 		Scan(&out.StudentName, &out.FirstName, &out.ClassName); err != nil {
 		return nil, s.done("reading the student", err)
 	}
-	if out.CoachName, err = coachNameOf(ctx, s.pool, m.StudentId); err != nil {
+	if out.CoachName, err = coachNameOf(ctx, s.pool, m.StudentId, now); err != nil {
 		return nil, s.done("reading the coach", err)
 	}
 	plan, err := planOf(ctx, s.pool, now, m.StudentId, m.EpochId)

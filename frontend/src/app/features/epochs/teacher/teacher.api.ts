@@ -1,6 +1,7 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
+import { StudentOption } from '../../../../gen/schulkern/epochs/v1/catalog';
 import {
   GetTeacherOfferingResponse,
   GetTeacherWeekResponse,
@@ -11,7 +12,7 @@ import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
 
 /** The live event of an offering (released offerings reach everyone, scope school). */
 const OFFERING_EVENT = 'schulkern.epochs.v1.OfferingChanged';
-/** The live event of a plan or an enrolment that changed (scope: the circle, the offering's teachers, the office). */
+/** The live event of a plan that changed (scopes: the circle, the office and every teacher). */
 const PLAN_EVENT = 'schulkern.epochs.v1.PlanChanged';
 
 /**
@@ -39,6 +40,14 @@ export class TeacherApi {
 
   week(epochId = ''): Promise<GetTeacherWeekResponse> {
     return firstValueFrom(this.transport.request(this.service, this.service.methods.getTeacherWeek, { epochId }));
+  }
+
+  /** *Wochenplan ansehen*: the students enrolled today whose name holds the text (name and class, slice 2D.9). */
+  async findStudents(query: string): Promise<StudentOption[]> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.findStudents, { query }),
+    );
+    return answer.students;
   }
 
   offering(offeringId: string): Promise<GetTeacherOfferingResponse> {

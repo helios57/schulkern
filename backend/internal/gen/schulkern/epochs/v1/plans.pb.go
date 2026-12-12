@@ -574,9 +574,11 @@ type Plan struct {
 	Rejected []*Enrolment `protobuf:"bytes,15,rep,name=rejected,proto3" json:"rejected,omitempty"`
 	// The self modules of the student in this epoch (slice 2D.1; UJ-02.S3, UJ-15.S21): every state is listed;
 	// only the APPROVED ones count in total_tenths and occupy their window.
-	SelfModules   []*SelfModule `protobuf:"bytes,16,rep,name=self_modules,json=selfModules,proto3" json:"self_modules,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	SelfModules []*SelfModule `protobuf:"bytes,16,rep,name=self_modules,json=selfModules,proto3" json:"self_modules,omitempty"`
+	// Who confirmed the plan (the coach of that day or the school admin; slice 2D.9, UJ-16.S30); empty unless CONFIRMED.
+	ConfirmedByName string `protobuf:"bytes,17,opt,name=confirmed_by_name,json=confirmedByName,proto3" json:"confirmed_by_name,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Plan) Reset() {
@@ -719,6 +721,13 @@ func (x *Plan) GetSelfModules() []*SelfModule {
 		return x.SelfModules
 	}
 	return nil
+}
+
+func (x *Plan) GetConfirmedByName() string {
+	if x != nil {
+		return x.ConfirmedByName
+	}
+	return ""
 }
 
 type GetPlanRequest struct {
@@ -865,8 +874,9 @@ func (x *GetPlanResponse) GetDecides() bool {
 	return false
 }
 
-// The live event of a plan that was submitted or returned to a draft (scope: the office; the type is
-// schulkern.epochs.v1.PlanChanged): the enrolment overview loads again. It carries the student's ID only.
+// The live event of a plan that changed (scopes: the student's circle, the office and every teacher, scope
+// `teachers`, slice 2D.9; the type is schulkern.epochs.v1.PlanChanged): the open views load again. It carries
+// the student's ID only.
 type PlanChanged struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	StudentId     string                 `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
@@ -2695,7 +2705,7 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	" \x01(\bR\x05trial\x12)\n" +
 	"\x10decision_comment\x18\v \x01(\tR\x0fdecisionComment\x12&\n" +
 	"\x0fdecided_by_name\x18\f \x01(\tR\rdecidedByName\x12&\n" +
-	"\x0fentered_by_name\x18\r \x01(\tR\renteredByName\"\xa8\x05\n" +
+	"\x0fentered_by_name\x18\r \x01(\tR\renteredByName\"\xd4\x05\n" +
 	"\x04Plan\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
@@ -2717,7 +2727,8 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\boverride\x18\r \x01(\bR\boverride\x12(\n" +
 	"\x10returned_by_name\x18\x0e \x01(\tR\x0ereturnedByName\x12:\n" +
 	"\brejected\x18\x0f \x03(\v2\x1e.schulkern.epochs.v1.EnrolmentR\brejected\x12B\n" +
-	"\fself_modules\x18\x10 \x03(\v2\x1f.schulkern.epochs.v1.SelfModuleR\vselfModules\"J\n" +
+	"\fself_modules\x18\x10 \x03(\v2\x1f.schulkern.epochs.v1.SelfModuleR\vselfModules\x12*\n" +
+	"\x11confirmed_by_name\x18\x11 \x01(\tR\x0fconfirmedByName\"J\n" +
 	"\x0eGetPlanRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x19\n" +

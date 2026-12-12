@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { StudentOption } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { GetTeacherWeekResponse } from '../../../../gen/schulkern/epochs/v1/teacher';
 import { longDate } from '../../../core/format/local-date';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
@@ -19,7 +20,8 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
 /**
  * The teacher's start page (board TeacherWeek, slice 2C.2; UJ-16.S1, S8): her offerings and coachees of
  * the epoch, what waits for her (plans to confirm, enrolments to decide, with the decision cards), the
- * timetable by time window and the list of her offerings. Live.
+ * timetable by time window and the list of her offerings. Live. *Wochenplan ansehen* finds any student by name and
+ * opens her week plan read-only (slice 2D.9; UJ-16.S31).
  */
 @Component({
   selector: 'sk-teacher-week-page',
@@ -37,6 +39,10 @@ export class TeacherWeekPage {
   protected readonly week = signal<GetTeacherWeekResponse | undefined>(undefined);
   protected readonly failed = signal(false);
   protected readonly decisions = new DecisionList();
+  /** *Wochenplan ansehen*: the text typed and the students it finds. */
+  protected readonly query = signal('');
+  protected readonly hits = signal<StudentOption[]>([]);
+  private asked = 0;
   private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
 
   protected readonly today = computed(() => {
@@ -153,5 +159,23 @@ export class TeacherWeekPage {
   /** Keeps the decided card on the page. */
   protected decided(item: Parameters<DecisionList['decided']>[0]): void {
     this.decisions.decided(item);
+  }
+
+  /** Looks the typed text up; an answer to an older text is dropped. */
+  protected async find(e: Event): Promise<void> {
+    const text = (e.target as HTMLInputElement).value;
+    this.query.set(text);
+    const ask = ++this.asked;
+    if (!text.trim()) {
+      this.hits.set([]);
+      return;
+    }
+    try {
+      const found = await this.api.findStudents(text);
+      if (ask === this.asked) this.hits.set(found);
+    } catch (err) {
+      console.warn('the search did not answer', err);
+      if (ask === this.asked) this.hits.set([]);
+    }
   }
 }
