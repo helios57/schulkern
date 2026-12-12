@@ -44,13 +44,13 @@ An account signs in with `users.email`, every confirmed row of `auth_login_email
 
 ## 3. Authorization (`internal/core/authz`)
 
-One package decides everything (RPCs, downloads, event fan-out, iCal): **role bitmask + relationship facts + `device_scope`**, deny by default. Checks for a disabled feature never run, because its RPCs are not registered. Facts with a time limit (substitution, trip window) carry `valid_until` and are re-checked at every delivery.
+One package decides everything (RPCs, downloads, event fan-out, iCal): **role bitmask + relationship facts + `device_scope`**, deny by default. Checks for a disabled feature never run, because its RPCs are not registered. Facts with a time limit (substitution, trip window, a coach's deputy) carry `valid_until` and are re-checked at every delivery.
 
 | Role | Scope via relationship facts |
 | :--- | :--- |
 | `GUARDIAN` | Per child via the `student_guardians` flags |
 | `STUDENT_OS` | Own data (the role name is kept even when the login grade is configured lower) |
-| `TEACHER` | Own classes, own catalog modules (`modules.owner_user_id`), own module offerings (`module_offering_teachers`) and own coachees (`student_enrollments.coach_user_id`) + active substitution windows, plus the read-only school data of every student ([ADR-27](../DECISIONS.md), *Every teacher reads every student's school data*). A coach (*Lernbegleitung*) is a teacher with coachees, not a separate role |
+| `TEACHER` | Own classes, own catalog modules (`modules.owner_user_id`), own module offerings (`module_offering_teachers`) and own coachees (`student_enrollments.coach_user_id`, and a coach's coachees during her period as that coach's deputy, `coach_deputies`) + active substitution windows, plus the read-only school data of every student ([ADR-27](../DECISIONS.md), *Every teacher reads every student's school data*). A coach (*Lernbegleitung*) is a teacher with coachees, not a separate role |
 | `SECRETARY` | Proxy absences, admissions, contact changes, escalations |
 | `KITCHEN_STAFF`, `CARE_STAFF`, `BUS_DRIVER` | Minimised projections; trip data only inside active windows |
 | `FINANCE_ADMIN` | Finance only |

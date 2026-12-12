@@ -50,6 +50,7 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Selbstmodul* | kind `SELF` | Module the student designs (title, goals, commitments, workload), approved by the coach. |
 | *Selbstreflexion* | `self_reflection` | The student's own rating of a module's learning goals and short answers before the assessment, with a review after it (`REQ-CUST-ACAD-020`). |
 | *Stellvertretung* | `staff_substitution` | Temporary replacement of an absent staff member, with time-bound access. |
+| *Stellvertretung im Coaching* | `coach_deputies` | A teacher who holds a coach's rights on the coach's coachees from a first to a last day, while the coach stays assigned (`REQ-CUST-GOV-030`). |
 | *Thema* (of an epoch) | `module_offerings.topic` | What an offering covers in that epoch; the module's description stays the same from epoch to epoch. |
 | *Treffpunkt* | kind `GUIDED` | Teacher-led module at a fixed time, no assignments outside it. |
 | *Treffpunkt mit Aufträgen* | kind `GUIDED_TASKS` | The teacher is present at a fixed time; students work on assignments. |

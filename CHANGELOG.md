@@ -2,6 +2,15 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-12: the school decides on three wishes from its review of the risks
+
+The head of the partner school decided on the wishes [#32](https://github.com/helios57/schulkern/issues/32), [#33](https://github.com/helios57/schulkern/issues/33) and [#34](https://github.com/helios57/schulkern/issues/34); the pull request that specifies them closes the three issues.
+
+- **Offerings of another level (#32):** a rule of the school per grade and site (*Auch sichtbar für* on a time grid, `REQ-CUST-ACAD-043`, slice 2D.17) and the unlock for a whole class or several coachees in one step (`REQ-CUST-ACAD-044`, slice 2D.18); the unlock for one student (`REQ-CUST-ACAD-042`, 2D.13) stays. Steps `UJ-17.S79`, `S80`, `E57`, `E58`, `UJ-16.S34`, `E27`, `E28`.
+- **A deputy for a coach (#33):** the office appoints a teacher for a date range, who acts as the coach on the coachees meanwhile and tells the deputy and the coach, not the families (`REQ-CUST-GOV-030`, slice 2D.19). Steps `UJ-17.S81`, `E59`–`E61`, `UJ-16.S35`, `E29`.
+- **Several students at once by teachers (#34):** the class teacher for her own class and the offering's teacher for her own offering (`REQ-CUST-ACAD-027`, slice 2D.20); `UJ-17.E29` now names a teacher who is neither. Steps `UJ-16.S36`, `S37`, `E30`.
+- **No change:** mixed-age classes (the grid follows the student's level, set by hand where needed) and the notes on students, which every teacher keeps reading.
+
 ## 2026-12-12: the owner answers questions 2, 5 and 10; his own review of every pull request
 
 The owner answered his three open questions; the pull request that records them closes [#13](https://github.com/helios57/schulkern/issues/13), [#14](https://github.com/helios57/schulkern/issues/14) and [#15](https://github.com/helios57/schulkern/issues/15).
