@@ -1,13 +1,13 @@
 # User Journey `UJ-14`: Teachers Create Modules, Set Rules and Release Offerings
 
-- **Actors:** `UP-04` (Teacher/Coach Lukas), `UP-03` (OS Student Nora), `UP-09` (School Admin), teacher Simon Hunziker (synthetic colleague)
-- **Requirements:** `REQ-CUST-ACAD-007`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-018`, `REQ-CUST-ACAD-019`, `REQ-CUST-ACAD-028`, `REQ-CUST-ACAD-029`, `REQ-CUST-ACAD-030`, `REQ-CUST-ACAD-038`, `REQ-CUST-ACAD-039`, `REQ-CUST-COMM-005`, `REQ-CUST-GOV-021`, `REQ-TECH-DB-002`, `REQ-TECH-SEC-009`
+- **Actors:** `UP-04` (Teacher/Coach Lukas), `UP-03` (OS Student Nora), `UP-09` (School Admin), teacher Simon Hunziker (synthetic colleague), teacher Daniel Ryser (*Theater*)
+- **Requirements:** `REQ-CUST-ACAD-007`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-018`, `REQ-CUST-ACAD-019`, `REQ-CUST-ACAD-028`, `REQ-CUST-ACAD-029`, `REQ-CUST-ACAD-030`, `REQ-CUST-ACAD-038`, `REQ-CUST-ACAD-039`, `REQ-CUST-ACAD-046`, `REQ-CUST-ACAD-047`, `REQ-CUST-COMM-005`, `REQ-CUST-GOV-021`, `REQ-TECH-DB-002`, `REQ-TECH-SEC-009`
 - **Features:** core + `epochs` for every step (Phase 2). A prerequisite cycle is `UJ-02.E3`; the room warning (`COULD`) is `UJ-02.E7`.
 - **Preconditions:**
   1. *Spiel-Schule* with the demo roster, time windows and epochs of `UJ-02`; today is `2026-10-06` (`clock.Clock`): the Epoch 2 enrolment window is open until `2026-10-09 18:00`; Epoch 3 `[2027-01-04, 2027-02-20)` has its window `2026-11-30`–`2026-12-11`.
   2. `UP-04`'s modules: *Holzwerkstatt I* (subject *Werken*, `WER-001`, offered in Epoch 1: Thu W4–W5, *Werkraum*, max 12, 12 participants; not yet in Epoch 2), *Holzwerkstatt II* (`WER-002`, released in Epoch 2: Tue W4–W5, *Werkraum*, 6–12), *Holzwerkstatt III* (`WER-003`, never offered), *Werken* (subject *Werken*, kind *Treffpunkt*, 1 WS, rule grades 1–6; released in Epoch 2: Thu W4, 9 participants; not yet in Epoch 3), *Klassenrat* (released, Fri W2, *Zimmer 4*).
   3. `UP-03` has the planner open on a second browser.
-- **Phone (390 px):** S1, S6, S7, S10 and S19 also run in the phone project (boards `Modules`, `ModuleEdit`, `OfferingEdit`).
+- **Phone (390 px):** S1, S6, S7, S10, S19 and S28 also run in the phone project (boards `Modules`, `ModuleEdit`, `OfferingEdit`).
 
 "Live" means within 2 s without reload (AGENTS.md §6). A step without `(screens: …)` is a Go integration test on the real binary; a clause marked *(Go)* is asserted by a Go test with the same step tag ([matrix](00-TRACEABILITY-MATRIX.md)).
 
@@ -121,6 +121,14 @@
 1. **Action:** With the *Arten* of `UJ-17.S70` and the Epoch 3 offerings of `UJ-14.S25` (*Holzwerkstatt III*, kind *Treffpunkt*, released on the *Standardraster* without a chosen *Art*) and `UJ-14.S26` (*Werken*, released on *Mittelstufe Pavillon*), `UP-04` opens the released *Holzwerkstatt III*, changes its *Art* from *Input* to *Werkstatt* and saves; then he opens the released *Werken* (screens: `OfferingEdit`, `Modules`).
 2. **Expected:** The field *Art* lists the two *Arten* of the kind *Treffpunkt* on the *Standardraster*, with *Input* (the first of the kind, which the offering had without a choice) selected and *Werkstatt*. After saving, *Meine Module* shows *Holzwerkstatt III* with *Werkstatt* in green; the change is live only: no student, guardian, coach or teacher is notified. *Werken* on *Mittelstufe Pavillon* has no field *Art*, because that grid has only one *Art* of the kind *Treffpunkt* (its built-in label *Treffpunkt*).
 
+### `UJ-14.S28` — Link the Offerings of a Module as a Series
+1. **Action:** On `2026-08-10` (`clock.Clock`), with *Schulgarten* (Simon Hunziker, Thu W4, 1 WS, no maximum) released in each of Epochs 2–5 of 2026/27 (set up by this step), Simon Hunziker opens the Epoch 2 offering in *Angebot bearbeiten*, clicks *Reihe bilden*, ticks Epochs 3, 4 and 5 and saves (screens: `OfferingEdit`).
+2. **Expected:** The choice lists only the offerings of *Schulgarten* in the other epochs of 2026/27, one per epoch; *Nur für alle Epochen* is off. Saved: each of the four offerings reads *Reihe: Epoche 2 – 5*; one audit row; an open search list of Epoch 3 shows the line live; nobody is notified.
+
+### `UJ-14.S29` — A Whole-Year Series for *Theater*
+1. **Action:** On `2026-08-10`, with *Theater* (`THE-001`, Daniel Ryser, Thu W4–W5, 2 WS, no maximum) released in each of Epochs 1–5 of 2026/27 without enrolments (set up by this step), Daniel Ryser opens the Epoch 1 offering, clicks *Reihe bilden*, ticks Epochs 2–5, switches on *Nur für alle Epochen* and saves (screens: `OfferingEdit`).
+2. **Expected:** The switch explains *"Wer sich einschreibt, ist in allen Epochen der Reihe eingeschrieben; abmelden können nur der Coach und die Lehrpersonen des Angebots, mit Begründung."* Saved: the five offerings read *Reihe: Epoche 1 – 5 · Nur für alle Epochen*; one audit row; live; nobody is notified.
+
 ## Edge Cases
 
 | Case ID | Trigger | Expected |
@@ -150,3 +158,5 @@
 | `UJ-14.E23` | Nora has the planner and the search list open when `UP-04` cancels the released *Holzwerkstatt I · G2* (`UJ-14.S16`) (screens: `Planner`, `Browse`). | Within 2 s, without a reload, *Holzwerkstatt I · G2* is gone from the planner and the search list in Nora's second browser context; it is not offered for any enrolment. |
 | `UJ-14.E24` | With the grade rule of `UJ-14.S3` (*Ab OS 8*) on the released *Werkstatt: Velo flicken*, an OS 7 student and Nora (OS 8) open it in the search list (screens: `Browse`). | The OS 7 student sees *Regel nicht erfüllt* with the text *«Ab OS 8»* and the warning before the tap; Nora sees *Regel erfüllt*. Neither rule blocks. |
 | `UJ-14.E25` | *Holzwerkstatt II* requires *Holzwerkstatt I* (the rule of `UJ-02.E4`). A student who was enrolled in *Holzwerkstatt I* in Epoch 1 without a recorded completion opens *Holzwerkstatt II* of Epoch 2 in the search list (screens: `Browse`). | The card shows *Regel erfüllt*: an enrolment in an earlier epoch counts; a completion is not required. |
+| `UJ-14.E26` | After `UJ-14.S28` Simon Hunziker calls `SaveOfferingSeries` through the raw RPC with *Holzwerkstatt III* of Epoch 3 added, then with a second Epoch 4 offering of *Schulgarten* (group G2) added; Petra Lang and Nora call it for the *Schulgarten* series (screens: `OfferingEdit`). | The form offers neither offering; both calls of Simon Hunziker are `INVALID_ARGUMENT` `series_invalid` (another module; a second offering of one epoch); the calls of Petra Lang and Nora are `PERMISSION_DENIED`. The series stays Epochs 2–5, and nobody is notified. |
+| `UJ-14.E27` | After `UJ-14.S29` and Nora's enrolment of `UJ-15.S42`, Daniel Ryser enters the maximum 14 in the Epoch 3 offering of *Theater* and saves, then switches off *Nur für alle Epochen*, then removes the Epoch 5 offering from the series (screens: `OfferingEdit`). | *"Ein Angebot «Nur für alle Epochen» hat keine Höchstzahl."* (`whole_year_maximum`) next to the field; the switch and the removal answer *"Die Reihe hat Einschreibungen und bleibt, wie sie ist."* (`series_has_enrolments`). Nothing changes and nobody is notified. |
