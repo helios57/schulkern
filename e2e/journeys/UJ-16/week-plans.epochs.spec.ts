@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { GrpcStatus } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { CoachServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/coach';
-import { PlanServiceDefinition, PlanState } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
+import { EnrolmentStatus, PlanServiceDefinition, PlanState } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { expect, test } from '../../fixtures';
 import { NORA } from '../../fixtures/coach';
 import { signIn, simonEmail } from '../../fixtures/login';
@@ -224,7 +224,15 @@ test.describe('UJ-16 the week plans of every epoch and of every student', () => 
     shot,
   }) => {
     const w = await yaraWorld(server, mail, newPage);
-    const before = await noticeCount(w.yara, server);
+    const simon = await newPage();
+    await signIn(simon, server, mail, simonEmail());
+    await server.quiesce();
+    const people = { yara: w.yara, lukas: w.lukas, petra: w.petra, simon };
+    const counts = async () =>
+      Object.fromEntries(
+        await Promise.all(Object.entries(people).map(async ([k, p]) => [k, await noticeCount(p, server)] as const)),
+      );
+    const before = await counts();
 
     // Wochenplan ansehen → Yara → Epoche 1: read-only.
     await w.petra.goto('/');
@@ -239,8 +247,6 @@ test.describe('UJ-16 the week plans of every epoch and of every student', () => 
     await shot('UJ-16.E21', 'CoachPlans', w.petra);
 
     // Raw calls: Petra's ReturnPlan and SetTargetBand, Simon's ConfirmPlan.
-    const simon = await newPage();
-    await signIn(simon, server, mail, simonEmail());
     const [petraRpc, simonRpc] = await Promise.all([
       rawRpc(w.petra.request, server.url),
       rawRpc(simon.request, server.url),
@@ -293,7 +299,7 @@ test.describe('UJ-16 the week plans of every epoch and of every student', () => 
       simonRpc.close();
     }
     await server.quiesce();
-    expect(await noticeCount(w.yara, server)).toBe(before);
+    expect(await counts()).toEqual(before);
   });
 
   test('Sofia’s pending Kochen, Gitarre and Lesebegleitung show read-only; Lukas’ commands and other families’ reads are refused @UJ-16.E22', async ({
@@ -305,7 +311,12 @@ test.describe('UJ-16 the week plans of every epoch and of every student', () => 
     const w = await sofiaWorld(server, mail, newPage, { mirjam: true });
     const personal = await sofiasExtras(w, server);
     await server.quiesce();
-    const before = await noticeCount(w.sofia, server);
+    const people = { sofia: w.sofia, lukas: w.lukas, simon: w.simon };
+    const counts = async () =>
+      Object.fromEntries(
+        await Promise.all(Object.entries(people).map(async ([k, p]) => [k, await noticeCount(p, server)] as const)),
+      );
+    const before = await counts();
 
     await w.lukas.goto(`/coachees?student=${w.sofiaId}`);
     await expect(w.lukas.getByTestId('coach.detail.name')).toHaveText(SOFIA.name);
@@ -333,6 +344,19 @@ test.describe('UJ-16 the week plans of every epoch and of every student', () => 
       const read = await readPlan(lukas, w.sofiaId);
       expect(read.plan!.view!.grid!.offerings.map((o) => o.id)).toContain(personal);
       expect(read.plan!.view!.plan!.enrolments.map((e) => e.offeringId)).toContain(personal);
+      // Its weekly hours count in her total (and so against her band): the total is the sum of her confirmed and
+      // requested choices, the personal offering included.
+      const view = read.plan!.view!;
+      const counted = view.plan!.enrolments.filter(
+        (e) =>
+          !e.trial &&
+          (e.status === EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED ||
+            e.status === EnrolmentStatus.ENROLMENT_STATUS_REQUESTED),
+      );
+      const workload = (id: string) => view.grid!.offerings.find((o) => o.id === id)!.workloadTenths;
+      expect(counted.map((e) => e.offeringId)).toContain(personal);
+      expect(workload(personal)).toBeGreaterThan(0);
+      expect(view.plan!.totalTenths).toBe(counted.reduce((sum, e) => sum + workload(e.offeringId), 0));
       const grid = await firstValueFrom(
         lukas.transport.request(plans, plans.methods.getWeekGrid, { studentId: w.sofiaId, epochId: w.world.epoch }),
       );
@@ -388,6 +412,6 @@ test.describe('UJ-16 the week plans of every epoch and of every student', () => 
       mirjam.close();
     }
     await server.quiesce();
-    expect(await noticeCount(w.sofia, server)).toBe(before);
+    expect(await counts()).toEqual(before);
   });
 });

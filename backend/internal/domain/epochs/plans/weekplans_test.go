@@ -270,6 +270,13 @@ func TestWeekPlans_everyTeacherReads(t *testing.T) {
 	if !slices.ContainsFunc(view.Grid.Offerings, func(o *epochsv1.Offering) bool { return o.Id == personal }) {
 		t.Fatal("the personal offering is missing from the view")
 	}
+	// Its weekly hours count in her total and against her band.
+	own := s.count(`SELECT (workload_ws * 10)::integer FROM module_offerings WHERE offering_id = $1::uuid`, personal)
+	all := s.count(`SELECT sum((workload_ws * 10)::integer)::integer FROM module_offerings WHERE offering_id = ANY($1::uuid[])`,
+		[]string{holz, history, personal})
+	if own == 0 || int(view.Plan.TotalTenths) != all {
+		t.Fatalf("the total %d holds the personal offering's %d of %d", view.Plan.TotalTenths, own, all)
+	}
 	// The school admin reads it as well.
 	if _, err := teacher.GetStudentWeekPlan(s.as(admin), &epochsv1.GetStudentWeekPlanRequest{StudentId: sofia}); err != nil {
 		t.Fatal(err)

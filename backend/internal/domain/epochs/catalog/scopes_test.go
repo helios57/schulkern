@@ -42,10 +42,16 @@ func TestCircleOf_coachOfTodaysEnrolment(t *testing.T) {
 	if err != nil || !slices.Contains(got, coach) || slices.Contains(got, other) {
 		t.Fatalf("today's coach %s, not the later %s: %v %v", coach, other, got, err)
 	}
-	// With no enrolment active today the latest one counts.
+	// On a day of the later enrolment its coach counts.
 	got, err = catalog.CircleOf(ctx, s.pool, at(2031, time.January, 5, 9, 0), student)
-	if err != nil || !slices.Contains(got, other) {
-		t.Fatalf("the latest enrolment's coach %s: %v %v", other, got, err)
+	if err != nil || !slices.Contains(got, other) || slices.Contains(got, coach) {
+		t.Fatalf("the later enrolment's coach %s: %v %v", other, got, err)
+	}
+	// A student without an enrolment active today has no coach in her circle (CoachSQL reads today's
+	// enrolment only, slice 2D.9): before her first enrolment neither coach is in it.
+	got, err = catalog.CircleOf(ctx, s.pool, at(2001, time.January, 8, 9, 0), student)
+	if err != nil || slices.Contains(got, coach) || slices.Contains(got, other) {
+		t.Fatalf("no coach without an enrolment today: %v %v", got, err)
 	}
 }
 
