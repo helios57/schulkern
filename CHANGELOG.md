@@ -10,7 +10,7 @@ The owner answered his three open questions; the pull request that records them 
 - **Question 5, serial letters before the surveys:** neither is a priority; 1D.4 and 2H wait with the rest of milestone 1D, and Phase 3 follows milestone 2G ([ADR-24](docs/DECISIONS.md), PLAN Status).
 - **Question 10, the old databases:** yes; the import runs by hand, once or several times, on a copy at the school outside the repository, and an agent may write the transformation scripts it needs ([ADR-24](docs/DECISIONS.md)).
 - **Reviews:** every pull request also gets an Opus review by the owner's session before the merge, which never trusts commit messages or the pull-request text (AGENTS §10).
-- **Slice 2D.16** has its story issue [#28](https://github.com/helios57/schulkern/issues/28), after 2D.12 on the board; the issues of 2D.9 and 2D.12 follow the answer to question 11.
+- **Slice 2D.16** has its story issue [#28](https://github.com/helios57/schulkern/issues/28), after 2D.12 on the board; the acceptance criteria of [#4](https://github.com/helios57/schulkern/issues/4) (2D.9) and [#5](https://github.com/helios57/schulkern/issues/5) (2D.12) follow the answer to question 11.
 
 ## 2026-12-12: the school answers questions 11 to 14 and #26
 
