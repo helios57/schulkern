@@ -1,7 +1,7 @@
 # User Journey `UJ-19`: School Life — Chore Lists, Pass Lists, School Checks, Serial Letters and Surveys
 
 - **Actors:** `UP-12` (Secretary Andrea), `UP-09` (School Admin Karin), `UP-04` (Teacher and class teacher Lukas), `UP-01` (Mirjam Keller), `UP-02` (Reto and Sandra Wyss), `UP-03` (OS student Nora), `UP-14` (Anna and Daniel Graf), `UP-05` (Kitchen Elena), teachers Miriam Hofer, Daniel Ryser, Simon Hunziker, Petra Lang and Ruth Ammann (synthetic colleagues)
-- **Requirements:** `REQ-CUST-OPS-019`, `REQ-CUST-OPS-020`, `REQ-CUST-GOV-026`, `REQ-CUST-COMM-018`, `REQ-CUST-SAFE-012`, `REQ-CUST-ACAD-032`, `REQ-CUST-ACAD-033`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-010`, `REQ-CUST-GOV-021`, `REQ-TECH-DB-007`
+- **Requirements:** `REQ-CUST-OPS-019`, `REQ-CUST-OPS-020`, `REQ-CUST-GOV-026`, `REQ-CUST-COMM-018`, `REQ-CUST-SAFE-012`, `REQ-CUST-ACAD-032`, `REQ-CUST-ACAD-033`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-010`, `REQ-CUST-GOV-021`, `REQ-TECH-DB-007`, `REQ-TECH-SEC-009`
 - **Features:** core (Phase 1, milestone 1D): S1–S13, S19–S21, E1–E12, E19, E20, E23, E24, E26–E30, E32–E34, E36. Phase 7 (`safety`, pickup restrictions): E21. Phase 9 (withdrawal, `UJ-10.S4`): E22. Core + `epochs` (Phase 2, milestone 2H): S14–S18, E13–E15, E17, E18, E31, E35.
 - **Boards:** none of the screens is drawn yet. They are drawn before their slice starts ([design/README §6](../../design/README.md), *Boards to draw*): `ChoreList`, `PassList`, `CheckRounds`, `LetterComposer`, `LetterPdf`, `SurveyAdmin`, `SurveyAnswer`, `SurveyResults`. Until then the steps name them as *new boards*, and every step is a Go integration test on the real binary (the raw-RPC denials `E4`, `E15`, `E34` and `E36` are Go tests too), except `E5`, `E9`, `E10`, `S21` (raw RPC client of §6.8) and `E26` (the SMTP stub of the harness), which are Playwright tests; `(screens: …)` will name the boards when they exist.
 - **Phone (390 px):** none until the boards exist; then S2 (the class teacher's weekly check), S5 and S8 (the guardians' screens) and S15 (the students' screen).
@@ -53,7 +53,7 @@
 
 ### `UJ-19.S9` — The List for the Dentist
 1. **Action:** `UP-12` downloads the round's list as A4 portrait PDF and as CSV (new boards: CheckRounds).
-2. **Expected:** One row per student of the 18 with name, birth date, class and state, grouped by class; no finding or result column. The downloads are in the audit trail. Class teacher `UP-04` and every other teacher can open the same list read-only (`UJ-19.E36`).
+2. **Expected:** One row per student of the 18 with name, birth date, class and state, grouped by class; no finding or result column. The downloads are in the audit trail. Class teacher `UP-04` and every other teacher can open the same list read-only (`UJ-19.E36`); a teacher's download is audited like the office's, her reading is not.
 
 ### `UJ-19.S10` — Write a Serial Letter and Preview the Recipients
 1. **Action:** `UP-12` writes the letter *"Informationen Schulanfang Mittelstufe"* with a `de-CH` and a `fr-CH` text, the merge fields *Anrede*, *Familienname*, *Vorname des Kindes*, *Klasse*, *Coach* and *Schulname*, the attachment `Stundenplan.pdf` (120 KB), audience guardians of *3./4. Klasse* and *5./6. Klasse* (custody or academic view), adds two more PDFs of 4.9 MB each and then tries a fourth PDF and a PDF of 6 MB, and opens the preview; she then types the field `{{Diagnose}}` into the text (new boards: LetterComposer).

@@ -1,6 +1,6 @@
 # User Journey `UJ-03`: Atomic Absence Cascade across Classroom, Kitchen, Bus & Care
 
-- **Actors:** `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-04` (Teacher Lukas), `UP-05` (Kitchen Elena), `UP-06` (Bus Driver Beat), `UP-07` (Care Claudia), `UP-08` (Finance Thomas), `UP-12` (Secretary Andrea)
+- **Actors:** `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-04` (Teacher Lukas), `UP-05` (Kitchen Elena), `UP-06` (Bus Driver Beat), `UP-07` (Care Claudia), `UP-08` (Finance Thomas), `UP-12` (Secretary Andrea), teacher Simon Hunziker (synthetic colleague)
 - **Requirements:** `REQ-CUST-OPS-001`–`REQ-CUST-OPS-011`, `REQ-CUST-OPS-013`–`REQ-CUST-OPS-018`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-008`, `REQ-CUST-GOV-003`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-021`, `REQ-CUST-SAFE-012`, `REQ-TECH-SYS-009`, `REQ-TECH-RPC-005`, `REQ-TECH-RPC-010`, `REQ-TECH-DB-003`, `REQ-TECH-SEC-007`, `REQ-TECH-QA-004`
 - **Features:** all four on here, except the `meals` steps S5, S9, S11–S14 and E11–E14, which run with core + `meals` only (Phase 3; the meals work without `absences` and without `finance`). Phase 6: `absences`: S1, S2, E1, E2, E4, E6, E8, E15 (S2 cancels a meal through the cascade, so it needs `meals` too); `bus`: S3, S6, E5, E7; `care`: S4, S8, S10, E3, E9. S7 and E10 print each enabled feature's list. A disabled feature registers no cascade handler and is simply skipped (`UJ-13.E2`); without `absences`, `meals` simply never receives the fact `StudentAbsenceChanged` ([ADR-24](../DECISIONS.md)).
 - **Preconditions:**
