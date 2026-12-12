@@ -6,7 +6,7 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 
 | | |
 | :--- | :--- |
-| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; slice 1D.1 and milestones 2A and 2B are built and milestone 2C is built, one slice at a time ([§1a](#1a-lanes-and-merges)); milestone 2D is in progress (2D.1, 2D.2, 2D.3, 2D.6, 2D.7 and 2D.8 built; the open slices 2D.9, 2D.12, 1D.15, 1D.16, 1D.17, 2D.10, 2D.15, 2D.13, 2D.11, 2D.4 and 2D.5 are the sub-issues of [#3](https://github.com/helios57/schulkern/issues/3), in the order of the board, and 2D.16 has no issue yet; 1D.15–1D.17 stay in milestone 1D, released by the owner on 2026-12-11); 2E–2G follow; 2H needs slice 1D.4 (its notices go out as letters) and waits with the rest of milestone 1D until the owner releases it (owner, 2026-12-09: «lass 1D bis auf weiteres bleiben (niedere prio)»; question 5, [#14](https://github.com/helios57/schulkern/issues/14)). Phase 0 is accepted and released as `v0.1.9`. |
+| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; slice 1D.1 and milestones 2A and 2B are built and milestone 2C is built, one slice at a time ([§1a](#1a-lanes-and-merges)); milestone 2D is in progress (2D.1, 2D.2, 2D.3, 2D.6, 2D.7 and 2D.8 built; the open slices 2D.9, 2D.12, 2D.16, 1D.15, 1D.16, 1D.17, 2D.10, 2D.15, 2D.13, 2D.11, 2D.4 and 2D.5 are the sub-issues of [#3](https://github.com/helios57/schulkern/issues/3), in the order of the board; 1D.15–1D.17 stay in milestone 1D, released by the owner on 2026-12-11); 2E–2G follow; 2H needs slice 1D.4 (its notices go out as letters) and waits with the rest of milestone 1D until the owner releases it (owner, 2026-12-09: «lass 1D bis auf weiteres bleiben (niedere prio)»; 2026-12-12, question 5: neither is a priority, so Phase 3 follows 2G). Phase 0 is accepted and released as `v0.1.9`. |
 | **Milestone** | 1D, 2D |
 | **Accepted build** | `v0.1.9` (`914af62`, milestone 0) |
 | **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.10, 2A.11, 2A.12, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2C.1, 2C.2, 2C.3, 2C.4, 2C.5, 2C.9, 2C.10, 2D.1, 2D.2, 2D.3, 2D.6, 2D.7, 2D.8 |
@@ -27,7 +27,7 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 3. **Just in time:** build or port a piece in the slice that first needs it, never earlier.
 4. **Gates from the first commit:** `ci/gates.sh` is the same locally and in CI ([AGENTS §10](../AGENTS.md)); `main` stays green.
 5. **Built by Claude Code, accepted by users** ([ADR-25](DECISIONS.md)): every milestone ends with a roll-out to the test instance and a check by the owner.
-6. **Order by value** ([ADR-24](DECISIONS.md)): epoch modules first (Phase 2 right after milestone 1C and slice 1D.1; the rest of 1D, and 2H that needs 1D.4, wait until the owner releases them, owner 2026-12-09), then finance and meals (Phase 3, owner 2026-12-08), then payroll (Phase 4, owner 2026-12-08); phases 3–10 depend only on the core and follow the owner's order (Status).
+6. **Order by value** ([ADR-24](DECISIONS.md)): epoch modules first (Phase 2 right after milestone 1C and slice 1D.1; the rest of 1D, and 2H that needs 1D.4, wait until the owner releases them, owner 2026-12-09; Phase 3 follows 2G, owner 2026-12-12), then finance and meals (Phase 3, owner 2026-12-08), then payroll (Phase 4, owner 2026-12-08); phases 3–10 depend only on the core and follow the owner's order (Status).
 
 ## Phases
 
@@ -53,7 +53,7 @@ flowchart LR
     P0["0 skeleton<br/>K1–K10"] --> P1["1 core<br/>1A · 1B · 1C · 1D"] --> P2["2 epochs<br/>2A–2H<br/>first test version"] --> P3["3 finance<br/>and meals"] --> P4["4 payroll"] --> P510["5–10 features<br/>in the owner's order"] --> P11["11 v1.0"]
 ```
 
-Phases 0–2 hold 457 steps (34 · 134 · 289) in 105 slices. They are planned in full below; phases 3–11 get their slice plan when Phase 2 is accepted (Phase 3, finance and meals, is planned in slices when Phase 2 ends, so its first slice can start right after the Phase 2 roll-out; Phase 4, payroll, is planned in slices when Phase 3 ends).
+Phases 0–2 hold 457 steps (34 · 134 · 289) in 105 slices. They are planned in full below; phases 3–11 get their slice plan when Phase 2 is accepted (Phase 3, finance and meals, is planned in slices when milestone 2G ends, so its first slice can start right after that roll-out, while 2H waits with milestone 1D; Phase 4, payroll, is planned in slices when Phase 3 ends).
 
 ## 1. How We Build
 
@@ -162,7 +162,7 @@ Each design board is built by exactly one slice, the one that first creates the 
 | Pins | Angular 22.3.x, `typescript@~6.0`, Vitest 5.1.x, Playwright 1.65.x, `ts-proto` 2.24.x + `@bufbuild/protobuf`, `nggorpc` 2.0.0; `wsgrpc/v2` v2.0.0, pgx v5.13.x, `google.golang.org/grpc`, `google.golang.org/protobuf`; `@bufbuild/buf` with pinned plugins (no `protoc`); Go tools in `tools/go.mod`; Go 1.27.5 and Node 24.22.3 in `ci/toolchain/Dockerfile` (no `.nvmrc`) | done in K1 |
 | CI (GitHub Actions) | checks out and runs the same `ci/gates.sh` (no `setup-go`/`setup-node`, no service containers: toolchain image, PostgreSQL and Mailpit come from `deploy/compose.yaml`); tests with `-race`, release build with `CGO_ENABLED=0`; a `kind` job on changes under `deploy/` and nightly | K1 (gates), K8 (image, rehearsal) |
 | Needs no owner input | K1–K9 and all of phases 1–2 locally | — |
-| Waits for the owner | OAuth registrations (question 2, [#13](https://github.com/helios57/schulkern/issues/13)) only for real providers on the test instance (slice 1C.4 tests against local `httptest` providers). Mail on the demo goes through the hosting side's Google SMTP relay (2026-12-08). Pushing, registry and build location are decided (2026-12-08) | asked |
+| Waits for the owner | OAuth registrations for real providers: the owner registers Schulkern with Microsoft and Google for the demo instance (2026-12-12; slice 1C.4 tests against local `httptest` providers). Mail on the demo goes through the hosting side's Google SMTP relay (2026-12-08). Pushing, registry and build location are decided (2026-12-08) | OAuth: owner |
 
 ## 3. Repository Layout
 
@@ -346,7 +346,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 | **2D.15** A child's level by hand | Story, acceptance criteria, tests and definition of done: [#25](https://github.com/helios57/schulkern/issues/25) | `UJ-17.S76`, `E54` | — | — | — | 2D.10, 1D.16 |
 | **2D.13** Another level for one student | Story, acceptance criteria, tests and definition of done: [#24](https://github.com/helios57/schulkern/issues/24) | `UJ-16.S33`, `UJ-17.S75`, `UJ-16.E24`, `UJ-16.E25`, `E26` (`go`) | — | — | — | 2D.10, 2D.9 |
 | **2D.11** Kinds per grid and their colours | Story, acceptance criteria, tests and definition of done: [#10](https://github.com/helios57/schulkern/issues/10) | `UJ-17.S70`, `E45`, `UJ-14.S27`, `UJ-15.S39` | — | — | — | 2D.10, 2A.11 |
-| **2D.16** Every teacher reads a student's person page | A teacher opens a student's person page read-only from *Wochenplan ansehen* (head of the partner school, 2026-12-12) | `UJ-17.S78`, `E55`, `E56` | `GetPerson` read-only for every teacher for a student's person (not a guardian or staff member) in `authz`, the teacher's response without the AHV number, external ID, local corrections, account details and guardian rights; `ListPeople` and every change stay with the office | `PersonDetail` (read-only view, to be drawn in this slice), `CoachPlans` (*Personenseite* next to the name) | Matrix rows for `GetPerson` per role; Go test that the teacher's response has no AHV number | 2D.9, 2D.12, 1A.10 |
+| **2D.16** Every teacher reads a student's person page | Story, acceptance criteria, tests and definition of done: [#28](https://github.com/helios57/schulkern/issues/28) | `UJ-17.S78`, `E55`, `E56` | — | — | — | 2D.9, 2D.12, 1A.10 |
 
 **Exit of 2D:** **Owner can test:** move a released module to another time and see who is told; cancel an under-filled offering; ask for a removal after the window as a student whose plan is not confirmed yet and decide it as coach; see that a confirmed plan cannot be changed by the student; as coach look at a coachee's plan of an earlier epoch; as a teacher open the week plan of a student she does not coach; as admin set up a time grid for the middle level of one site and give the kinds of a grid their own labels and colours, then see them in a student's planner.
 
@@ -534,7 +534,7 @@ Self-check (run after every change to this table or to the phase rows; must prin
 | Fixture drift over 250 tests | One seed package with exported constants; tests never hold literals of names, dates or WS | K2 onward |
 | Mailpit cannot reject a single recipient | Check in 1A.7; else a local SMTP stub in the harness | 1A.7 |
 | The OAuth registrations arrive late | Phases 1–2 run locally without them; 1C.4 tests against local providers | 1C.4 |
-| The old databases of the partner school (delivered with their field lists, 2026-12-08) do not match the import files | The imports take fixed CSV files (roster, catalog, staff pay profiles); turning the old databases into them is question 10, [#15](https://github.com/helios57/schulkern/issues/15), and no real field name or record enters the repository | 1A.4, 2E.4, Phase 4 |
+| The old databases of the partner school (delivered with their field lists, 2026-12-08) do not match the import files | The imports take fixed CSV files (roster, catalog, staff pay profiles); the old databases are turned into them by hand, once or several times, on a copy at the school outside the repository, with an agent writing the transformation scripts if needed (owner, 2026-12-12); no real field name, record or script of that conversion enters the repository | 1A.4, 2E.4, Phase 4 |
 | On a Linux host the toolchain container runs as uid 0, so files it writes into the bind-mounted checkout (`ci/.out`, `e2e/.bin`, `backend/web/dist`, `frontend/dist`) belong to root | Unchanged in K1; fix when a Linux developer machine or self-hosted runner is used | K8 |
 | A slice turns out larger than one run | The agent stops after the happy-path steps, reports, and the orchestrator splits the slice here in the plan | every slice |
 | One PDF writer for lists and reports | Built once in 2E.1 with a golden-file test; 2G.2 and 2G.4 only add layouts | 2E.1 |

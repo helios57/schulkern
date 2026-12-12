@@ -2,6 +2,16 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-12: the owner answers questions 2, 5 and 10; his own review of every pull request
+
+The owner answered his three open questions; the pull request that records them closes [#13](https://github.com/helios57/schulkern/issues/13), [#14](https://github.com/helios57/schulkern/issues/14) and [#15](https://github.com/helios57/schulkern/issues/15).
+
+- **Question 2, Microsoft and Google sign-in on the test instance:** yes; the owner registers Schulkern with both for the demo instance, so the sign-in is tested there ([ADR-25](docs/DECISIONS.md)).
+- **Question 5, serial letters before the surveys:** neither is a priority; 1D.4 and 2H wait with the rest of milestone 1D, and Phase 3 follows milestone 2G ([ADR-24](docs/DECISIONS.md), PLAN Status).
+- **Question 10, the old databases:** yes; the import runs by hand, once or several times, on a copy at the school outside the repository, and an agent may write the transformation scripts it needs ([ADR-24](docs/DECISIONS.md)).
+- **Reviews:** every pull request also gets an Opus review by the owner's session before the merge, which never trusts commit messages or the pull-request text (AGENTS §10).
+- **Slice 2D.16** has its story issue [#28](https://github.com/helios57/schulkern/issues/28), after 2D.12 on the board; the issues of 2D.9 and 2D.12 follow the answer to question 11.
+
 ## 2026-12-12: the school answers questions 11 to 14 and #26
 
 The head of the partner school answered the open questions for the school; the pull request that records them closes the issues [#16](https://github.com/helios57/schulkern/issues/16), [#17](https://github.com/helios57/schulkern/issues/17), [#18](https://github.com/helios57/schulkern/issues/18), [#19](https://github.com/helios57/schulkern/issues/19) and [#26](https://github.com/helios57/schulkern/issues/26). All four answers widen what every teacher reads (ADR-27, *Every teacher reads every student's school data*):
