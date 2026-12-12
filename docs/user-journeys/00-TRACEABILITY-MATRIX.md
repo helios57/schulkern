@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)` or is one of the raw-RPC denials named here (`UJ-17.E31`, `UJ-19.E5`, `E9` and `E10`), otherwise a Go integration test on the real binary or a CI check (all of UJ-12, every other raw-RPC denial, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The journeys of later features (UJ-03…UJ-10, UJ-18, UJ-19) get their boards and `(screens: …)` before their phase starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**234 requirements (198 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 717 steps · 15 personas**
+**234 requirements (198 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 720 steps · 15 personas**
 
 ## Journeys
 
@@ -157,8 +157,8 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-GOV-022` | MUST | School theme | `UP-09`, `UP-01`, `UP-04` | `UJ-11.S7`, `UJ-11.S15`, `UJ-11.E7`, `UJ-11.E8`, `UJ-11.E16`, `UJ-11.E17` |
 | `REQ-CUST-GOV-023` | MUST | Personal appearance | `UP-01` | `UJ-11.S8`, `UJ-11.S13`, `UJ-11.E9` |
 | `REQ-CUST-GOV-024` | MUST | School settings | `UP-09` | `UJ-17.S19`, `UJ-17.S20`, `UJ-17.S21`, `UJ-17.S22`, `UJ-17.S23`, `UJ-17.S24`, `UJ-01.E11`, `UJ-17.E9`, `UJ-17.E10`, `UJ-17.E22`, `UJ-17.S50`, `UJ-17.S51`, `UJ-17.E26`, `UJ-17.E28`, `UJ-01.S12`, `UJ-17.S62`, `UJ-17.S63`, `UJ-17.E31`, `UJ-17.E38`, `UJ-17.E39`, `UJ-17.S69`, `UJ-17.E44`, `UJ-17.S71`, `UJ-17.S72` |
-| `REQ-CUST-GOV-025` | MUST | People, classes & coaches | `UP-09`, `UP-12` | `UJ-17.S1`, `UJ-17.S2`, `UJ-17.S3`, `UJ-17.S4`, `UJ-17.S5`, `UJ-17.S6`, `UJ-17.S7`, `UJ-17.S8`, `UJ-17.S9`, `UJ-17.S10`, `UJ-17.S17`, `UJ-17.S18`, `UJ-17.S26`, `UJ-01.S4`, `UJ-01.S11`, `UJ-17.E1`, `UJ-17.E4`, `UJ-17.E6`, `UJ-17.E7`, `UJ-17.E8`, `UJ-17.S49`, `UJ-17.S53`, `UJ-17.S54`, `UJ-17.E25`, `UJ-11.E18`, `UJ-17.S58`, `UJ-17.S59`, `UJ-17.S60`, `UJ-17.E30`, `UJ-17.S67`, `UJ-17.E36` |
-| `REQ-CUST-GOV-026` | MUST | School doctor and dentist checks (state and date only) | `UP-09`, `UP-12`, `UP-04`, `UP-01` | `UJ-19.S7`, `UJ-19.S8`, `UJ-19.S9`, `UJ-19.E5`, `UJ-19.E6`, `UJ-19.E7`, `UJ-19.E20`, `UJ-19.E22`, `UJ-19.E30`, `UJ-19.E34` |
+| `REQ-CUST-GOV-025` | MUST | People, classes & coaches | `UP-09`, `UP-12` | `UJ-17.S1`, `UJ-17.S2`, `UJ-17.S3`, `UJ-17.S4`, `UJ-17.S5`, `UJ-17.S6`, `UJ-17.S7`, `UJ-17.S8`, `UJ-17.S9`, `UJ-17.S10`, `UJ-17.S17`, `UJ-17.S18`, `UJ-17.S26`, `UJ-01.S4`, `UJ-01.S11`, `UJ-17.E1`, `UJ-17.E4`, `UJ-17.E6`, `UJ-17.E7`, `UJ-17.E8`, `UJ-17.S49`, `UJ-17.S53`, `UJ-17.S54`, `UJ-17.E25`, `UJ-11.E18`, `UJ-17.S58`, `UJ-17.S59`, `UJ-17.S60`, `UJ-17.E30`, `UJ-17.S67`, `UJ-17.E36`, `UJ-17.S78`, `UJ-17.E55` |
+| `REQ-CUST-GOV-026` | MUST | School doctor and dentist checks (state and date only) | `UP-09`, `UP-12`, `UP-04`, `UP-01` | `UJ-19.S7`, `UJ-19.S8`, `UJ-19.S9`, `UJ-19.E5`, `UJ-19.E6`, `UJ-19.E7`, `UJ-19.E20`, `UJ-19.E22`, `UJ-19.E30`, `UJ-19.E34`, `UJ-19.E36` |
 | `REQ-CUST-GOV-027` | MUST | Several sign-in addresses and linked accounts | `UP-01`, `UP-02`, `UP-04` | `UJ-11.S19`, `UJ-11.S20`, `UJ-11.S21`, `UJ-11.E19`, `UJ-11.E20`, `UJ-11.E21`, `UJ-11.E22` |
 | `REQ-CUST-GOV-028` | MUST | The school's levels (*Stufen*) and grade labels | `UP-09`, `UP-12`, `UP-04` | `UJ-17.S71`, `UJ-17.E46`, `UJ-17.E50`, `UJ-17.S74`, `UJ-17.E52`, `UJ-17.S77`, `UJ-17.S76`, `UJ-17.E54` |
 | `REQ-CUST-GOV-029` | MUST | Classes in the settings | `UP-09`, `UP-12` | `UJ-17.S72`, `UJ-17.S73`, `UJ-17.E47`, `UJ-17.E48`, `UJ-17.E49`, `UJ-17.E51`, `UJ-17.E53` |
@@ -244,7 +244,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-TECH-SEC-006` | MUST | Health-data access log | `UJ-06.S1`, `UJ-06.E2`, `UJ-12.E4` |
 | `REQ-TECH-SEC-007` | MUST | Ephemeral bus cache | `UJ-03.S3` |
 | `REQ-TECH-SEC-008` | MUST | Headers & log hygiene | Go header test on every route + log-scanner test |
-| `REQ-TECH-SEC-009` | MUST | Central authorization | `UJ-10.S3`, `UJ-11.S5`, `UJ-11.E6`, `UJ-11.E13`, `UJ-09.E6`, `UJ-14.E3`, `UJ-14.E7`, `UJ-14.E22`, `UJ-15.E7`, `UJ-16.E8`, `UJ-17.E7`, `UJ-14.E11`, `UJ-17.E24` + `REQ-TECH-QA-008` matrix test, `UJ-11.E15`, `UJ-15.E16`, `UJ-17.E25` |
+| `REQ-TECH-SEC-009` | MUST | Central authorization | `UJ-10.S3`, `UJ-11.S5`, `UJ-11.E6`, `UJ-11.E13`, `UJ-09.E6`, `UJ-14.E3`, `UJ-14.E7`, `UJ-14.E22`, `UJ-15.E7`, `UJ-16.E8`, `UJ-17.E7`, `UJ-14.E11`, `UJ-17.E24` + `REQ-TECH-QA-008` matrix test, `UJ-11.E15`, `UJ-15.E16`, `UJ-17.E25`, `UJ-17.E55`, `UJ-19.E36` |
 | `REQ-TECH-SEC-010` | MUST | Sessions & step-up | `UJ-11.S1`, `UJ-11.S2`, `UJ-11.E12`, `UJ-05.S5`, `UJ-18.S7`, `UJ-18.E4` |
 | `REQ-TECH-SEC-011` | MUST | Operator separation | `UJ-12.S1`, `UJ-11.S16` |
 | `REQ-TECH-SEC-012` | MUST | Public endpoints | `UJ-08.E1`, `UJ-13.E4`, `UJ-13.E5` |

@@ -36,12 +36,12 @@ The canonical test personas for every integration and E2E test. All names, addre
 
 ## 3. Role × Capability Matrix (Authorization Source of Truth)
 
-Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · **◐** scoped (own children / assigned cohort / active window) · **R** read-only · **–** denied. Rows of disabled features are skipped ([ADR-24](../DECISIONS.md)); a disabled feature answers `UNIMPLEMENTED` for every role. **Every teacher reads the school and academic data of every student** (owner, 2026-12-11, [ADR-27](../DECISIONS.md), *Every teacher reads every student's school data*): the *R every …* cells of the teacher column come from that rule, and its restricted classes keep their narrower cells (health tier, payroll and staff data, billing, custody, consent-gated data, guardians' contact data, personal offerings). "School admin" is the role the specs also call leadership.
+Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · **◐** scoped (own children / assigned cohort / active window) · **R** read-only · **–** denied. Rows of disabled features are skipped ([ADR-24](../DECISIONS.md)); a disabled feature answers `UNIMPLEMENTED` for every role. **Every teacher reads the school and academic data of every student** (owner, 2026-12-11, [ADR-27](../DECISIONS.md), *Every teacher reads every student's school data*): the *R every …* cells of the teacher column come from that rule, and its restricted classes keep their narrower cells (health tier, the AHV number, payroll and staff data, billing, custody and the guardians' rights, consent-gated data). "School admin" is the role the specs also call leadership.
 
 | Capability | Guardian | Info-only guardian | OS student | Teacher / Coach | Substitute | Secretary | Kitchen | Bus | Care | Finance | School admin | DPO | Applicant | Operator |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | View child schedule & calendar | ◐ | ◐ | ◐ own | R every student | ◐ window | ✓ | – | – | ◐ care | – | ✓ | – | – | – |
-| Report / cancel absence | ◐ | – | – | ◐ roll call; R every student's absences without the reason | ◐ roll call | ✓ proxy | – | – | – | – | ✓ | – | – | – |
+| Report / cancel absence | ◐ | – | – | ◐ roll call; R every student's absences with category and note | ◐ roll call | ✓ proxy | – | – | – | – | ✓ | – | – | – |
 | Request leave / decide leave | ◐ request | – | – | – | – | – | – | – | – | – | ✓ decide | – | – | – |
 | Request schedule change | ◐ custody | – | – | – | – | – | – | – | – | – | ✓ decide | – | – | – |
 | Epoch plan: build and submit | ◐ children without login; R others | R | ◐ own | ◐ on behalf (own coachees; accepts her own entry) | – | ✓ on behalf | – | – | – | – | ✓ on behalf | – | – | – |
@@ -63,7 +63,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Self-reflection: fill in / view | ◐ fill in (children without login); R others | – | ◐ own | R every student | – | – | – | – | – | – | ✓ | – | – | – |
 | Weekly and epoch reflection, self-module time log: write / view | ◐ write (children without login); R others | – | ◐ own | R every student | – | – | – | – | – | – | ✓ | – | – | – |
 | *My week* and the week plan PDF | ◐ | ◐ | ◐ own | R every student | – | – | – | – | – | – | ✓ | – | – | – |
-| Plan of any student, read-only, in any epoch (*Wochenplan ansehen*: the coach's plan view without its actions; no offering personal to a student outside the teacher's circle; `REQ-CUST-ACAD-041`) | – | – | – | R any student | – | – | – | – | – | – | ✓ | – | – | – |
+| Plan of any student, read-only, in any epoch (*Wochenplan ansehen*: the coach's plan view without its actions, personal offerings included; `REQ-CUST-ACAD-041`) | – | – | – | R any student | – | – | – | – | – | – | ✓ | – | – | – |
 | Epoch and year reports (view, PDF) | R own children (`custody` or `academic_view`) | – | R own | ◐ own coachees (remark, group PDFs); R every student | – | – | – | – | – | – | ✓ | – | – | – |
 | School statistics (whole school, per subject, grade filter); a teacher's students of the year | – | – | – | R | – | – | – | – | – | – | ✓ | – | – | – |
 | Surveys (`epochs`): answer an offering or coach survey (one answer per student) | ◐ children without login | – | ◐ own | – | – | – | – | – | – | – | – | – | – | – |
@@ -80,7 +80,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Serial letters: read the letters received (portal) | R own household | R only when included | R own | R staff letters; a class teacher also every letter sent to the own class | R staff letters | R | R staff letters | R staff letters | R staff letters | R staff letters | R | R staff letters | – | – |
 | Chore lists (*Ämtli*): keep chores, assign, check | R own children | – | R own | ◐ own class; R every class | – | R | – | – | – | – | ✓ | – | – | – |
 | Transport pass lists: enter and view | ◐ own children (`custody`) | – | ◐ own | R every student | – | ✓ | – | – | – | – | ✓ | – | – | – |
-| School doctor and dentist checks: plan, mark, list (state only, no findings) | ◐ own children: view, excuse (`custody`) | – | – | R own class | – | ✓ | – | – | – | – | ✓ | – | – | – |
+| School doctor and dentist checks: plan, mark, list (state only, no findings) | ◐ own children: view, excuse (`custody`) | – | – | R every class | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | 1:1 threads | ◐ | – | ◐ (OS) | ◐ | ◐ delegated | ◐ admin topics | – | ◐ on duty | ◐ on duty | ◐ finance topics | ✓ | – | – | – |
 | Conference booking | ◐ | – | – | ◐ publish | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | Emergency broadcast / evacuation | R ack | R ack | R ack | ◐ headcount | ◐ headcount | ✓ call list | R ack | ◐ route | ◐ headcount | R ack | ✓ start | – | – | – |
@@ -93,6 +93,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Documents & learning reports | ◐ | ◐ | ◐ own (OS) | ◐ author; R every student's released learning reports | – | ◐ confirmations | – | – | – | ◐ finance docs | ✓ | – | ◐ contract | – |
 | Roster import/sync, exports, pupil lists | – | – | – | – | – | ✓ | – | – | – | ◐ billing export | ✓ | – | – | – |
 | People list, manual entry, local corrections, addresses and phone numbers, statistics data (AHV number only here and in the statistics export), class list export, coach assignment, invitation waves | – | – | – | – | – | ✓ | – | – | – | – | ✓ | – | – | – |
+| A student's person page, read-only (master data, class, coach, her address, the guardians with address, phone numbers and email, statistics data without the AHV number; no account, no guardian rights, no action; `REQ-CUST-GOV-025`) | – | – | – | R every student | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | A student's level by hand for the school year (*Stufe ändern*, *Auf Klassenstufe zurücksetzen*, `REQ-CUST-GOV-028`) | – | – | – | ◐ own coachees | – | – | – | – | – | – | ✓ | – | – | – |
 | School settings, rooms, subjects, the school's levels and grade labels, classes (create, rename, archive, site, class teacher), time windows and time grids, kinds (*Art*) and their colours, epochs of the year | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Override a soft rule (table below) | – | – | – | ◐ own coachees, offerings, events | – | ◐ | – | – | ◐ | ◐ | ✓ | – | – | – |

@@ -2,6 +2,16 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-12: the school answers questions 11 to 14 and #26
+
+The head of the partner school answered the open questions for the school; the pull request that records them closes the issues [#16](https://github.com/helios57/schulkern/issues/16), [#17](https://github.com/helios57/schulkern/issues/17), [#18](https://github.com/helios57/schulkern/issues/18), [#19](https://github.com/helios57/schulkern/issues/19) and [#26](https://github.com/helios57/schulkern/issues/26). All four answers widen what every teacher reads (ADR-27, *Every teacher reads every student's school data*):
+
+- **Question 11, personal offerings:** no, they are not hidden from the other teachers: every teacher reads a student's personal offerings like her other choices (`REQ-CUST-ACAD-007`, `-041`; `UJ-16.E22`). `UJ-14.E11` keeps the denial for another student.
+- **Question 12, school doctor and dentist:** every teacher reads the entries of every class, state and date only (`REQ-CUST-GOV-026`; `UJ-19.E36`, slice 1D.3).
+- **Question 13, person page:** teachers get a read-only person page of every student with the master data, the student's and the guardians' addresses, phone numbers and email, and the statistics data; the AHV number, the account details, the guardians' rights and every action stay with the office (`REQ-CUST-GOV-025`; `UJ-17.S78`, `E55`, new slice 2D.16).
+- **Question 14, the reason of an absence:** every teacher reads the category and the note of an absence (`REQ-CUST-OPS-001`, Phase 6); they still never go into a notice, email, push, iCal, kitchen or bus payload, nor to the other guardians.
+- **#26, several students from another grid:** no; a student whose grid does not show the offering is skipped until her grid is unlocked, as specified (`REQ-CUST-ACAD-027`).
+
 ## 2026-12-11: a level by hand, HarmoS labels and one time grid per site and level
 
 The head of the partner school asked for one time grid per level and site and for levels the school names itself: «ich brauche ein eigenes raster für jede Stufe pro Standort. Ich möchte auch die Stufen selber benennen können». The levels and the grade labels of `REQ-CUST-GOV-028` (slice 1D.16) already do the naming; her pull request adds what they lacked. A child's level can be set by hand during the year («einige Kinder der 3H wechseln schon während dem Jahr in eine neue Stufe»): the student's coach and the school admin set it, and it ends with the school year (her answers to two follow-up questions, the same day; new slice 2D.15, `UJ-17.S76`, `E54`). *HarmoS-Bezeichnungen* sets the grade labels *1H* to *11H* at once (`UJ-17.S77`, slice 1D.16). Each level at each site has at most one grid, and a site can also have one grid without a level (`REQ-CUST-ACAD-038`). Student logins and Microsoft 365 start at a grade the school sets, by default *OS 7* for both (`REQ-CUST-GOV-024`, `-006`, ADR-17).

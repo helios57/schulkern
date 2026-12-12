@@ -10,7 +10,7 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 | **Milestone** | 1D, 2D |
 | **Accepted build** | `v0.1.9` (`914af62`, milestone 0) |
 | **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.10, 2A.11, 2A.12, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2C.1, 2C.2, 2C.3, 2C.4, 2C.5, 2C.9, 2C.10, 2D.1, 2D.2, 2D.3, 2D.6, 2D.7, 2D.8 |
-| **Steps green** | 262 of 453 in phases 0–2: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
+| **Steps green** | 262 of 456 in phases 0–2: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
 | **Last green commit** | `6bc1999` (`main`, slice 2D.8), gates green locally |
 | **Build on the test instance** | the newest green `main` image: the hosting project rolls the demo and test instance forward by itself ([CLAUDE.md](../CLAUDE.md) rule 13) |
 | **Order of phases 3–10** | owner, 2026-12-08: Phase 3 is `finance` and `meals`, directly after Phase 2, because the partner school wants to drop its old databases and licences soon; Phase 4 is the small `payroll` feature, so the school can also drop its old staff database ([ADR-28](DECISIONS.md)); Phases 5–10 follow in the order listed below ([ADR-24](DECISIONS.md)) |
@@ -53,7 +53,7 @@ flowchart LR
     P0["0 skeleton<br/>K1–K10"] --> P1["1 core<br/>1A · 1B · 1C · 1D"] --> P2["2 epochs<br/>2A–2H<br/>first test version"] --> P3["3 finance<br/>and meals"] --> P4["4 payroll"] --> P510["5–10 features<br/>in the owner's order"] --> P11["11 v1.0"]
 ```
 
-Phases 0–2 hold 453 steps (34 · 133 · 286) in 104 slices. They are planned in full below; phases 3–11 get their slice plan when Phase 2 is accepted (Phase 3, finance and meals, is planned in slices when Phase 2 ends, so its first slice can start right after the Phase 2 roll-out; Phase 4, payroll, is planned in slices when Phase 3 ends).
+Phases 0–2 hold 456 steps (34 · 134 · 288) in 105 slices. They are planned in full below; phases 3–11 get their slice plan when Phase 2 is accepted (Phase 3, finance and meals, is planned in slices when Phase 2 ends, so its first slice can start right after the Phase 2 roll-out; Phase 4, payroll, is planned in slices when Phase 3 ends).
 
 ## 1. How We Build
 
@@ -209,7 +209,7 @@ Common exit of every slice: §1 *Done*. Migration range `0001`–`0019`.
 
 **After milestone 0, in parallel to 1A: V1 Journey videos.** A Playwright project `video` records the journey tests at a readable pace, with WebVTT subtitles from the step titles; one video per journey and locale, built by CI; every accepted milestone gets a GitHub release (`v0.1.9` for milestone 0) with the videos and the making-of attached, and the README links them (owner, 2026-12-08). No journey step of its own; it reuses the tagged tests.
 
-## 5. Phase 1: Minimal Core (133 Steps)
+## 5. Phase 1: Minimal Core (134 Steps)
 
 Order: what `epochs` needs comes first (1A people, 1B settings), then the remaining sign-in and account work (1C: password first, Microsoft and Google last, owner 2026-12-08). Migration range `0020`–`0049`. Proto: `core.v1`, `account.v1`. Frontend areas: `features/people`, `features/settings`, `features/account`. Every RPC gets its row in the authorization matrix in the slice that adds it.
 
@@ -251,7 +251,7 @@ Order: what `epochs` needs comes first (1A people, 1B settings), then the remain
 
 **Exit of 1C:** 72 of 120 steps green in `core-only`. **Owner can test:** sign in with a password, then with Google or the school account (once registered), switch language and dark mode, sign out another device.
 
-### Milestone 1D: School Life — Chore Lists, Pass Lists, School Checks, Serial Letters, Class List, Levels and Classes (61 Steps)
+### Milestone 1D: School Life — Chore Lists, Pass Lists, School Checks, Serial Letters, Class List, Levels and Classes (62 Steps)
 
 Owner, 2026-12-08: these functions of the partner school's current system are `MUST` ([AGENTS §9](../AGENTS.md)). All core, no board exists yet (the boards listed in [design/README §6](../design/README.md), *Boards to draw*, are drawn before the slice starts, so until then each step is a Go test), except `UJ-17.S67` and `E36`, Playwright steps on the existing *People* and *PersonEdit* boards, the steps of the school's levels and classes in 1D.16 and 1D.17 (head of the partner school, 2026-12-11), Playwright steps on the existing `SettingsSchool`, `Classes`, `RosterImport`, `People`, `PersonEdit`, `PersonDetail` and `Notifications` boards, the sign-in steps of 1D.13 and 1D.14 (owner, 2026-12-09: several sign-in addresses and linked accounts per account; in milestone 1D because their base, the password, the account page, step-up and OAuth of milestone 1C, is built and 1C is closed), Playwright steps on the existing `Account`, `Login`, `LoginSent` and `Totp` boards, the raw-RPC denials `UJ-19.E5`, `E9` and `E10` (raw RPC client) and the bounce step `UJ-19.E26` (SMTP stub), which are Playwright. Proto: `core.v1` (`ChoreService`, `PassService`, `CheckService`, `LetterService`); migration numbers are reserved by the orchestrator from the Phase 1 range as they free up; every RPC gets its authorization matrix row. Tables: [DATA-MODEL, School Life](architecture/DATA-MODEL.md).
 
@@ -260,7 +260,7 @@ Owner, 2026-12-08: these functions of the partner school's current system are `M
 | **1D.6** Class list printout | The class list prints grouped by class with the coach, counts and subtotals per level of the school (orchestrator, 2026-12-08; the levels of 1D.16) | `UJ-17.S67`, `E36` | Option *Nach Klasse gruppieren* of the people list: classes in school order, `Coach` column, count per class, subtotal per level of the school and total (computed in the list RPC); the print block keeps a class heading with its first row | `People` (grouped list and its print view, to be drawn in this slice) | Go test on the counts; PNG check of the printout | 1A.10, 1D.16 |
 | **1D.1** Chore lists | A class teacher keeps chores, assigns and checks them; families see their own | `UJ-19.S1`, `S2`, `S3`, `S20`, `E1` | `chores`, `chore_assignments`, `chore_checks`; `internal/pdf` (first use: A4 table, Helvetica) for the weekly grid PDF; notices to the family | `ChoreList` (new) | Seed: *3./4. Klasse* with Lukas as class teacher; deny rows for other teachers; PDF golden-file test | 1A.8, 1A.9, 1B.1 |
 | **1D.2** Transport pass lists | The office and families enter passes; the class teacher lists them for a date | `UJ-19.S4`, `S5`, `S6`, `E3`, `E4` | `pass_kinds`, `student_passes`, list for a date (CSV, PDF) | `PassList` (new) | Seed: three kinds; Go tests: expiry mark, date filter | 1B.2, 1A.9, 1D.1 |
-| **1D.3** School doctor and dentist checks | The office plans rounds and marks entries; only state and date are stored | `UJ-19.S7`, `S8`, `S9`, `E5`, `E6` | `check_rounds`, `check_round_classes`, `check_entries` (state and date only), class list PDF and CSV, neutral notices, the excuse of an entry by a guardian with `custody` only | `CheckRounds` (new) | Go test on the columns of `check_entries`; Mailpit and push text neutrality; matrix rows of the excuse: guardian with `custody`, info-only guardian denied | 1A.1, 1A.2, 1A.4, 1A.7, 1A.8, 1A.9, 1D.1, 1B.3 |
+| **1D.3** School doctor and dentist checks | The office plans rounds and marks entries; only state and date are stored | `UJ-19.S7`, `S8`, `S9`, `E5`, `E6`, `E36` | `check_rounds`, `check_round_classes`, `check_entries` (state and date only), class list PDF and CSV, neutral notices, the excuse of an entry by a guardian with `custody` only | `CheckRounds` (new) | Go test on the columns of `check_entries`; Mailpit and push text neutrality; matrix rows of the excuse: guardian with `custody`, info-only guardian denied | 1A.1, 1A.2, 1A.4, 1A.7, 1A.8, 1A.9, 1D.1, 1B.3 |
 | **1D.4** Serial letters: write, preview, send | A letter goes to a filtered group of households, once | `UJ-19.S10`, `S11`, `E8`, `E9`, `E10`, `E24` | class teacher writes to the own class only (audience fixed, no staff, own letters and letters to the own class readable); `serial_letters`, `serial_letter_recipients`, audience filter (Protobuf: the class filter for guardians; level, class, grade, site and coach for students with a login), merge-field whitelist, preview with reach counts, send as one idempotent command and jobs, a minimal core `documents` table for the attachments (name, type, size, `sha256`, blob reference, retention category; the file is stored through `core/blob`) | `LetterComposer` (new) | Mailpit run; trigger refusing `UPDATE` of a sent letter | 1A.7, 1A.9, 1A.10, 1B.2 |
 | **1D.5** Serial letters: print and other audiences | Letters as a two-sided print PDF; staff letters; the info-only choice and the environment guard honoured | `UJ-19.S12`, `S13`, `S19`, `E11`, `E12` | Print PDF (address block, blank back pages), staff audience, `info_only` exclusion (and *auch Info-Eltern*), `nicht gesendet` in test environments (the letter service decides `NOT_SENT_ENV` from the environment and writes no email job for such a recipient, so the e2e mailer, which delivers reserved domains, needs no change) | `LetterPdf` (new) | PDF sheet count test; `SCHULKERN_E2E_ENV=test` run | 1D.4, 1D.1 |
 | **1D.7** Rounds: kinds, moving, class changes | The office plans a *Schularzt* round and moves a planned round; a student who changes class joins or leaves the open round; the families are told neutrally | `UJ-19.E20`, `E30`, `E34`, `E7` | `MoveCheckRound` (new date, audit row old → new), the joiner and leaver hook in `core/people` (an *offen* entry for a joiner, an open entry removed for a leaver), neutral notice per account and email (kind and date only), no email to an address marked *E-Mail unzustellbar* | `CheckRounds` (new): *Termin ändern* | Mailpit and push text neutrality | 1D.3 |
@@ -273,9 +273,9 @@ Owner, 2026-12-08: these functions of the partner school's current system are `M
 | **1D.16** The school's levels and grade labels | Story, acceptance criteria, tests and definition of done: [#7](https://github.com/helios57/schulkern/issues/7) | `UJ-17.S71`, `E46`, `S74`, `E52`, `S77` | — | — | — | 1B.2, 1A.4, 1A.8, 1C.2 |
 | **1D.17** Classes in the settings | Story, acceptance criteria, tests and definition of done: [#8](https://github.com/helios57/schulkern/issues/8) | `UJ-17.S72`, `S73`, `E47`, `E48`, `E49`, `E51`, `E53` | — | — | — | 1D.16, 1A.5, 1A.9 |
 
-**Exit of Phase 1 (milestone 1D):** all 132 steps green in `core-only`; authorization matrix covers every core RPC; security review of the letters (merge fields, recipients, the info-only choice), of the check entries and of the further sign-in addresses and linked accounts; phase review done. **Owner can test:** assign a chore and check it, enter a pass and print the list for an excursion day, plan a dentist round and mark the class, send a letter to the two Primary classes and print it two-sided, add a second sign-in address and a Google account with another address and sign in with each.
+**Exit of Phase 1 (milestone 1D):** all 133 steps green in `core-only`; authorization matrix covers every core RPC; security review of the letters (merge fields, recipients, the info-only choice), of the check entries and of the further sign-in addresses and linked accounts; phase review done. **Owner can test:** assign a chore and check it, enter a pass and print the list for an excursion day, plan a dentist round and mark the class, send a letter to the two Primary classes and print it two-sided, add a second sign-in address and a Google account with another address and sign in with each.
 
-## 6. Phase 2: Epoch Modules (286 Steps)
+## 6. Phase 2: Epoch Modules (288 Steps)
 
 Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`–`0149`. Proto: `epochs.v1`. Backend: `internal/domain/epochs/{catalog,plan,enrol,draw,decide,selfmodule,completion,report,ical,export,importer}`; frontend: `features/epochs/{teacher,student,coach,office}`. Seed v4 (added in 2A.1 and extended per slice): epochs 1–5 of 2026/27, the fixture table of `UJ-02` (Nora's plan with WS per offering), modules `WER-001`…, the offerings of the boards.
 
@@ -328,7 +328,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 
 **Exit of 2C:** security review of decisions and on-behalf actions. **Owner can test:** as coach accept and reject pending enrolments with the child, send a plan back with a note, confirm it; as guardian see *Meine Woche* of the child.
 
-### Milestone 2D: Self Modules, Changes, Cancellations, Week Plans for Coaches and Teachers, Time Grids and Kinds, Levels by Hand and Unlocked Grids, Requests (56 Steps)
+### Milestone 2D: Self Modules, Changes, Cancellations, Week Plans for Coaches and Teachers, Time Grids and Kinds, Levels by Hand and Unlocked Grids, Requests (58 Steps)
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -346,6 +346,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 | **2D.15** A child's level by hand | Story, acceptance criteria, tests and definition of done: [#25](https://github.com/helios57/schulkern/issues/25) | `UJ-17.S76`, `E54` | — | — | — | 2D.10, 1D.16 |
 | **2D.13** Another level for one student | Story, acceptance criteria, tests and definition of done: [#24](https://github.com/helios57/schulkern/issues/24) | `UJ-16.S33`, `UJ-17.S75`, `UJ-16.E24`, `UJ-16.E25`, `E26` (`go`) | — | — | — | 2D.10, 2D.9 |
 | **2D.11** Kinds per grid and their colours | Story, acceptance criteria, tests and definition of done: [#10](https://github.com/helios57/schulkern/issues/10) | `UJ-17.S70`, `E45`, `UJ-14.S27`, `UJ-15.S39` | — | — | — | 2D.10, 2A.11 |
+| **2D.16** Every teacher reads a student's person page | A teacher opens a student's person page read-only from *Wochenplan ansehen* (head of the partner school, 2026-12-12) | `UJ-17.S78`, `E55` | `GetPerson` read-only for every teacher in `authz`, the teacher's response without the AHV number, account details and guardian rights; `ListPeople` and every change stay with the office | `PersonDetail` (read-only view, to be drawn in this slice), `CoachPlans` (*Personenseite* next to the name) | Matrix rows for `GetPerson` per role; Go test that the teacher's response has no AHV number | 2D.12, 1A.10 |
 
 **Exit of 2D:** **Owner can test:** move a released module to another time and see who is told; cancel an under-filled offering; ask for a removal after the window as a student whose plan is not confirmed yet and decide it as coach; see that a confirmed plan cannot be changed by the student; as coach look at a coachee's plan of an earlier epoch; as a teacher open the week plan of a student she does not coach; as admin set up a time grid for the middle level of one site and give the kinds of a grid their own labels and colours, then see them in a student's planner.
 
@@ -440,7 +441,7 @@ Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`,
 | 1D.6 | UJ-17.S67, UJ-17.E36 |
 | 1D.1 | UJ-19.S1, UJ-19.S2, UJ-19.S3, UJ-19.S20, UJ-19.E1 |
 | 1D.2 | UJ-19.S4, UJ-19.S5, UJ-19.S6, UJ-19.E3, UJ-19.E4 |
-| 1D.3 | UJ-19.S7, UJ-19.S8, UJ-19.S9, UJ-19.E5, UJ-19.E6 |
+| 1D.3 | UJ-19.S7, UJ-19.S8, UJ-19.S9, UJ-19.E5, UJ-19.E6, UJ-19.E36 |
 | 1D.4 | UJ-19.S10, UJ-19.S11, UJ-19.E8, UJ-19.E9, UJ-19.E10, UJ-19.E24 |
 | 1D.5 | UJ-19.S12, UJ-19.S13, UJ-19.S19, UJ-19.E11, UJ-19.E12 |
 | 1D.7 | UJ-19.E20, UJ-19.E30, UJ-19.E34, UJ-19.E7 |
@@ -494,6 +495,7 @@ Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`,
 | 2D.15 | UJ-17.S76, UJ-17.E54 |
 | 2D.13 | UJ-16.S33, UJ-17.S75, UJ-16.E24, UJ-16.E25, UJ-16.E26 |
 | 2D.11 | UJ-17.S70, UJ-17.E45, UJ-14.S27, UJ-15.S39 |
+| 2D.16 | UJ-17.S78, UJ-17.E55 |
 | 2E.1 | UJ-16.S9, UJ-16.S10, UJ-17.S42, UJ-17.E19, UJ-13.S3, UJ-17.S34 |
 | 2E.2 | UJ-15.S18, UJ-15.S19, UJ-15.E9, UJ-16.S14, UJ-11.S11, UJ-17.E39 |
 | 2E.3 | UJ-11.S10, UJ-11.E10, UJ-13.S10, UJ-13.E2 |
