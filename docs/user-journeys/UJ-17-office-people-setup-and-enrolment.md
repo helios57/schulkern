@@ -337,7 +337,7 @@
 
 ### `UJ-17.S82` — Enrolment for the Whole School Year Opens
 1. **Action:** On `2026-08-10` (`clock.Clock`), `UP-09` opens *Epochen* for 2026/27, enters *Einschreibung für das ganze Schuljahr ab* `17.08.2026` and saves; then the clock moves to `2026-08-17 08:00` and `quiesce` runs (screens: `Epochs`).
-2. **Expected:** The field explains *"Ab diesem Tag kann man in jede Epoche einschreiben, deren Fenster noch nicht geschlossen ist; jede Epoche behält ihr Fenster für Ergänzungen."* Saved: the epoch list reads *Jahresplanung ab 17.08.2026*, and each epoch keeps its own window; one audit row; open clients follow live; nobody is notified on `2026-08-10`. On `2026-08-17` the students with a login and the guardians with custody or academic view get one neutral notice *Einschreibung für das ganze Schuljahr offen*, without a child or a module (`UP-01` one, not one per child); the push text names no child.
+2. **Expected:** The field explains *"Ab diesem Tag kann man in jede Epoche einschreiben, deren Fenster noch nicht geschlossen ist; jede Epoche behält ihr Fenster für Ergänzungen."* Saved: the epoch list reads *Jahresplanung ab 17.08.2026*, and each epoch keeps its own window; one audit row; open clients follow live; nobody is notified on `2026-08-10`. On `2026-08-17` the students with a login and the guardians with custody or academic view get one neutral notice *Einschreibung für das ganze Schuljahr offen*, without a child or a module (`UP-01` one, not one per child); the push text names no child. Then `UP-09` moves the date to `24.08.2026`: nothing is sent again.
 
 ## Edge Cases
 
