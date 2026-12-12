@@ -117,7 +117,8 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.CatalogService/CopyEpochOfferings": ActionSettings,
 	// The person picker of a personal offering (slice 2B.4): the people who write offerings.
 	"/schulkern.epochs.v1.CatalogService/SearchStudents": ActionModulesRead,
-	// The week planner (slice 2B.1): the row "Epoch plan: build and submit"; the service decides whose plan.
+	// The week planner (slice 2B.1): the row "Epoch plan: build and submit"; the service decides whose plan. The
+	// grid of any student is read by every teacher as well (slice 2D.9, the service decides).
 	"/schulkern.epochs.v1.PlanService/GetWeekGrid":     ActionPlanBuild,
 	"/schulkern.epochs.v1.PlanService/GetPlan":         ActionPlanBuild,
 	"/schulkern.epochs.v1.PlanService/Enrol":           ActionPlanBuild,
@@ -141,6 +142,9 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.PlanService/DecideEnrolment":       ActionDecideEnrolment,
 	"/schulkern.epochs.v1.TeacherService/GetTeacherWeek":     ActionDecideEnrolment,
 	"/schulkern.epochs.v1.TeacherService/GetTeacherOffering": ActionDecideEnrolment,
+	// The week plan of any student, read-only (slice 2D.9): every teacher and the school admin.
+	"/schulkern.epochs.v1.TeacherService/FindStudents":       ActionStudentPlansRead,
+	"/schulkern.epochs.v1.TeacherService/GetStudentWeekPlan": ActionStudentPlansRead,
 	// Self modules (slice 2D.1): the row "Self modules: propose / decide"; propose and revise like the planner, decide
 	// like a pending enrolment (the service decides whose coachee).
 	"/schulkern.epochs.v1.SelfModuleService/GetSelfModule":      ActionPlanBuild,

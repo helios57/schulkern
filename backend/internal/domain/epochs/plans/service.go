@@ -227,6 +227,21 @@ func readStudent(ctx context.Context, db interface {
 	return id, err
 }
 
+// teacherReads tells whether the caller reads the student's plan as a teacher who is not her coach: every
+// teacher and the school admin, for a student enrolled today (slice 2D.9; REQ-CUST-ACAD-041; ADR-27, *Every
+// teacher reads every student's school data*). It writes nothing: no audit row, no notice.
+func teacherReads(ctx context.Context, db interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, now time.Time, p session.Principal, student string) (bool, error) {
+	if p.Roles&(authz.RoleTeacher|authz.RoleSchoolAdmin) == 0 || !isUUID(student) {
+		return false, nil
+	}
+	var enrolled bool
+	err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM student_enrollments WHERE student_id = $1::uuid AND active_period @> $2::date)`,
+		student, catalog.Day(now).Format(time.DateOnly)).Scan(&enrolled)
+	return enrolled, err
+}
+
 // epochOf is the epoch of the plan: the one named, else the epoch being planned (catalog.Planning).
 func epochOf(ctx context.Context, db catalog.DB, now time.Time, id string) (catalog.Epoch, error) {
 	if id != "" && !isUUID(id) {
@@ -282,6 +297,14 @@ func (s *Service) GetWeekGrid(ctx context.Context, req *epochsv1.GetWeekGridRequ
 	}
 	now := s.clock.Now()
 	student, err := readStudent(ctx, s.pool, now, p, req.GetStudentId())
+	if status.Code(err) == codes.PermissionDenied {
+		// Every teacher reads any student's grid, her personal offerings included (slice 2D.9; ADR-27).
+		var ok bool
+		if ok, err = teacherReads(ctx, s.pool, now, p, req.GetStudentId()); err == nil && !ok {
+			err = status.Error(codes.PermissionDenied, "student")
+		}
+		student = req.GetStudentId()
+	}
 	if err != nil {
 		return nil, s.done("finding the student", err)
 	}
@@ -390,7 +413,7 @@ func (s *Service) GetPlan(ctx context.Context, req *epochsv1.GetPlanRequest) (*e
 	if err != nil {
 		return nil, s.done("reading the plan", err)
 	}
-	coach, err := coachNameOf(ctx, s.pool, student)
+	coach, err := coachNameOf(ctx, s.pool, student, now)
 	if err != nil {
 		return nil, s.done("reading the coach", err)
 	}
@@ -430,9 +453,11 @@ func planOf(ctx context.Context, db interface {
 	var submitted *time.Time
 	err := db.QueryRow(ctx, `
 		SELECT plan_id::text, state, (target_min_ws * 10)::integer, (target_max_ws * 10)::integer, submitted_at, coalesce(coach_note, ''), returned_at IS NOT NULL, override_reason IS NOT NULL,
-		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = returned_by), '')
+		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = returned_by), ''),
+		       CASE WHEN state = 'CONFIRMED' THEN coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = confirmed_by), '') ELSE '' END
 		FROM epoch_plans WHERE student_id = $1::uuid AND epoch_id = $2::uuid`, studentID, epochID).
-		Scan(&plan.Id, &state, &plan.TargetMinTenths, &plan.TargetMaxTenths, &submitted, &plan.CoachNote, &plan.Returned, &plan.Override, &plan.ReturnedByName)
+		Scan(&plan.Id, &state, &plan.TargetMinTenths, &plan.TargetMaxTenths, &submitted, &plan.CoachNote, &plan.Returned, &plan.Override, &plan.ReturnedByName,
+			&plan.ConfirmedByName)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		lo, hi, err := newBand(ctx, db, studentID)

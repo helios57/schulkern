@@ -217,6 +217,22 @@ func YearOf(ctx context.Context, db DB, today time.Time) (y Year, ok bool, err e
 	return y, true, nil
 }
 
+// Years lists every school year by its first day (the epoch choice of the coach, slice 2D.9).
+func Years(ctx context.Context, db DB) ([]Year, error) {
+	rows, err := db.Query(ctx, `SELECT academic_year_id::text, lower(period), upper(period) - 1 FROM academic_years ORDER BY lower(period)`)
+	if err != nil {
+		return nil, fmt.Errorf("epochs: listing the school years: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Year, error) {
+		var y Year
+		return y, row.Scan(&y.ID, &y.First, &y.Last)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("epochs: listing the school years: %w", err)
+	}
+	return out, nil
+}
+
 const selectEpoch = `
 	SELECT epoch_id::text, academic_year_id::text, number, lower(active_period), upper(active_period) - 1,
 	       lower(enrolment_window), upper(enrolment_window), lower(closing_week), upper(closing_week) - 1,

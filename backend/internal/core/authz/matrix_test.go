@@ -167,7 +167,8 @@ var matrix = map[string]map[string]bool{
 	// alone (the row of the epochs of the year).
 	"/schulkern.epochs.v1.CatalogService/ListEpochOfferings": moduleReaders,
 	"/schulkern.epochs.v1.CatalogService/SearchStudents":     moduleReaders,
-	// The week planner (slice 2B.1): guardians and students; the service decides whose plan.
+	// The week planner (slice 2B.1): guardians and students; the service decides whose plan. GetWeekGrid: every
+	// teacher also reads any student's grid (slice 2D.9, the service decides).
 	"/schulkern.epochs.v1.PlanService/GetWeekGrid":     planBuilders,
 	"/schulkern.epochs.v1.PlanService/GetPlan":         planBuilders,
 	"/schulkern.epochs.v1.PlanService/Enrol":           planBuilders,
@@ -189,6 +190,10 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.PlanService/DecideEnrolment":       moduleWriters,
 	"/schulkern.epochs.v1.TeacherService/GetTeacherWeek":     moduleWriters,
 	"/schulkern.epochs.v1.TeacherService/GetTeacherOffering": moduleWriters,
+	// The week plan of any student, read-only (slice 2D.9; row "Plan of any student, read-only, in any epoch"):
+	// every teacher (UP-04) and the school admin (UP-09); students, guardians, the secretary and the rest denied.
+	"/schulkern.epochs.v1.TeacherService/FindStudents":       planReaders,
+	"/schulkern.epochs.v1.TeacherService/GetStudentWeekPlan": planReaders,
 	// Self modules (slice 2D.1): UP-03 and guardians propose and revise (the service decides whose child), UP-04
 	// (own coachees, the service decides) and UP-09 decide; the secretary never decides.
 	"/schulkern.epochs.v1.SelfModuleService/GetSelfModule":      planBuilders,
@@ -234,6 +239,12 @@ var moduleReaders = map[string]bool{
 
 // moduleWriters is the row of creating and editing modules: UP-04 (teacher, own) and UP-09 (school admin).
 var moduleWriters = map[string]bool{
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
+}
+
+// planReaders is the row "Plan of any student, read-only, in any epoch": UP-04 (teacher) and UP-09 (school admin).
+var planReaders = map[string]bool{
 	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
 }

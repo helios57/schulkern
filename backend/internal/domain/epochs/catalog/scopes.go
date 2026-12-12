@@ -15,9 +15,18 @@ type Querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
-// CircleOf lists the accounts of a student's circle: her own, her guardians' and her coach's (the class
-// teacher when she has none), for the notice and the live event of a personal offering. Only guardians
-// with custody or academic view and not info-only count (PROFILES §3, *Family*), by their link of today.
+// CoachSQL is the one rule of who a student's coach is (slice 2D.9; DATA-MODEL *Week plans for coaches and
+// teachers*): the coach of her enrolment that is active on the day (the class teacher when it names none), NULL
+// without one. A former coach is no coach any more. student and day are SQL expressions (a uuid and a date).
+func CoachSQL(student, day string) string {
+	return `(SELECT coalesce(se.coach_user_id, c.class_teacher_user_id) FROM student_enrollments se
+	         JOIN classes c ON c.class_id = se.class_id WHERE se.student_id = ` + student + ` AND se.active_period @> ` + day + `
+	         ORDER BY lower(se.active_period) DESC LIMIT 1)`
+}
+
+// CircleOf lists the accounts of a student's circle: her own, her guardians' and her coach's of today
+// (CoachSQL), for the notice and the live event of a personal offering. Only guardians with custody or
+// academic view and not info-only count (PROFILES §3, *Family*), by their link of today.
 func CircleOf(ctx context.Context, db Querier, today time.Time, studentID string) ([]string, error) {
 	rows, err := db.Query(ctx, `
 		SELECT DISTINCT u FROM (
@@ -25,9 +34,7 @@ func CircleOf(ctx context.Context, db Querier, today time.Time, studentID string
 		    UNION ALL SELECT g.user_id::text FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
 		            WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date
 		            AND (sg.custody OR sg.academic_view) AND NOT sg.info_only
-		    UNION ALL SELECT (SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se
-		            JOIN classes c ON c.class_id = se.class_id WHERE se.student_id = $1::uuid
-		            ORDER BY (se.active_period @> $2::date) DESC, lower(se.active_period) DESC LIMIT 1)) x
+		    UNION ALL SELECT `+CoachSQL("$1::uuid", "$2::date")+`::text) x
 		WHERE u IS NOT NULL ORDER BY u`, studentID, today.Format(time.DateOnly))
 	if err != nil {
 		return nil, err
@@ -37,7 +44,8 @@ func CircleOf(ctx context.Context, db Querier, today time.Time, studentID string
 
 // OfferingScopes names who gets the live event of an offering: everyone, except a draft, which reaches
 // only its teachers and the office, and a personal offering, which reaches its teachers, the office and,
-// once released, the circle of its student (UJ-14.E11). personalStudentID is empty for a normal offering.
+// once released, the circle of its student (UJ-14.E11) and every teacher (every teacher reads it, question
+// 11, slice 2D.9). personalStudentID is empty for a normal offering.
 func OfferingScopes(ctx context.Context, tx Querier, now time.Time, offeringID string, draft bool, personalStudentID string) ([]string, error) {
 	if !draft && personalStudentID == "" {
 		return []string{events.ScopeSchool}, nil
@@ -58,6 +66,9 @@ func OfferingScopes(ctx context.Context, tx Querier, now time.Time, offeringID s
 		users = append(users, circle...)
 	}
 	scopes := []string{events.ScopeOffice}
+	if !draft {
+		scopes = append(scopes, events.ScopeTeachers)
+	}
 	for _, u := range users {
 		if !slices.Contains(scopes, events.UserScope(u)) {
 			scopes = append(scopes, events.UserScope(u))

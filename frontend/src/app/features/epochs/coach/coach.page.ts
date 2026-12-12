@@ -1,18 +1,38 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
-import { Coachee, GetCoacheePlanResponse, ListCoacheesResponse } from '../../../../gen/schulkern/epochs/v1/coach';
+import {
+  Coachee,
+  EpochChoice,
+  GetCoacheePlanResponse,
+  ListCoacheesResponse,
+} from '../../../../gen/schulkern/epochs/v1/coach';
+import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
+import { SelfModule, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { EnrolmentStatus, PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { DAYS, date } from '../teacher/offering-labels';
+import { kindName } from '../teacher/labels';
 import { PlanModel, WEEKDAYS, offeringTitle, tenths } from '../plan/plan';
 import { DecideApi } from '../decide/decide.api';
 import { DecisionCard } from '../decide/decision-card';
 import { DecisionList } from '../decide/decisions';
 import { CoachApi } from './coach.api';
-import { RowState, bandLabel, bandText, counts, freeWindows, initials, rowState, standing } from './coach';
+import {
+  RowState,
+  bandLabel,
+  bandText,
+  counts,
+  freeWindows,
+  initials,
+  notYet,
+  rowState,
+  standing,
+  yearLabel,
+} from './coach';
 
 /** The long names of the weekdays 1–5 (the plan dictionary). */
 const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3', 'plan.day.4', 'plan.day.5'];
@@ -22,6 +42,11 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
  * their plan and the workload against the band, and one plan as a week with the actions *Plan bestätigen*
  * (pinned; below the school's minimum only with a reason), *Zurückgeben* with a note and the band of the
  * school's three. On a phone the list and the plan are two views with *Alle Coachees* between them. Live.
+ *
+ * Slice 2D.9 (UJ-16.S30, S31, E21, E22; REQ-CUST-ACAD-040, -041): the epoch choice lists every epoch of every
+ * school year; the chosen epoch and student stay in the address. A plan of an earlier school year, and the plan
+ * of a student the teacher does not coach (*Wochenplan ansehen*, *Wochenplan*), show read-only: the same view
+ * without actions, one day at a time with the day tabs on a phone.
  */
 @Component({
   selector: 'sk-coach-page',
@@ -34,10 +59,12 @@ export class CoachPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(CoachApi);
   private readonly decide = inject(DecideApi);
-  /** An epoch named in the address (`?epoch=`): until an epoch choice is drawn, the way to look at another one. */
-  private readonly epochParam = inject(ActivatedRoute).snapshot.queryParamMap.get('epoch') ?? '';
-  /** A student named in the address (`?student=`, the link of a decision notice) opens her plan at once. */
-  private readonly studentParam = inject(ActivatedRoute).snapshot.queryParamMap.get('student') ?? '';
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  /** The epoch named in the address (`?epoch=`): the epoch choice writes it, so a reload keeps it. */
+  protected readonly epochId = signal(this.route.snapshot.queryParamMap.get('epoch') ?? '');
+  /** A student named in the address (`?student=`, the link of a decision notice, *Wochenplan*) opens her plan at once. */
+  private readonly studentParam = this.route.snapshot.queryParamMap.get('student') ?? '';
   /** The enrolments of the open plan that wait for her decision, and the ones she decided here (slice 2C.2). */
   protected readonly waitingList = new DecisionList();
 
@@ -54,11 +81,18 @@ export class CoachPage {
   protected readonly reasonMissing = signal(false);
   protected readonly note = signal('');
   protected readonly noteMissing = signal(false);
+  /** The weekday the read-only view shows on a phone (the day tabs). */
+  protected readonly tab = signal(1);
 
   protected readonly state = PlanState;
   protected readonly en = EnrolmentStatus;
   private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
   protected readonly coachees = computed(() => this.list()?.coachees ?? []);
+  protected readonly epochs = computed(() => this.list()?.epochs ?? []);
+  /** The plan takes no action: an earlier school year, or a student the caller does not coach. */
+  protected readonly readOnly = computed(() => !!this.detail()?.readOnly);
+  /** The epoch of the list has not opened its window yet: *Noch kein Plan*. */
+  protected readonly notYet = computed(() => notYet(this.list()?.epoch));
   protected readonly counts = computed(() => counts(this.coachees()));
   protected readonly over = computed(() => {
     const e = this.list()?.epoch;
@@ -87,9 +121,24 @@ export class CoachPage {
     return !!d && d.hasPlan && standing(d).kind === 'low';
   });
   /** The coach may confirm: the plan is submitted. */
-  protected readonly canConfirm = computed(() => this.inState().submitted);
+  protected readonly canConfirm = computed(() => !this.readOnly() && this.inState().submitted);
   /** The coach may send the plan back: it is submitted or confirmed. */
-  protected readonly canReturn = computed(() => this.inState().submitted || this.inState().confirmed);
+  protected readonly canReturn = computed(
+    () => !this.readOnly() && (this.inState().submitted || this.inState().confirmed),
+  );
+  /** "OS 8/9 · Coach Simon Hunziker". */
+  protected readonly classLine = computed(() => {
+    const d = this.detail();
+    if (!d) return '';
+    return d.coachName ? this.i18n.t('epochs.coach.class', { class: d.className, coach: d.coachName }) : d.className;
+  });
+  /** "Ziel 22–24": the band of a read-only plan. */
+  protected readonly bandLine = computed(() => {
+    const p = this.detail()?.plan;
+    return p
+      ? this.i18n.t('epochs.coach.band.read', { band: bandText(p.targetMinTenths, p.targetMaxTenths, this.decimal()) })
+      : '';
+  });
   /** The plan is within its band: the hint is no warning. */
   protected readonly inBand = computed(() => {
     const d = this.detail();
@@ -153,7 +202,13 @@ export class CoachPage {
 
   private async load(): Promise<void> {
     try {
-      this.list.set(await this.api.list(this.list()?.epoch?.id ?? this.epochParam));
+      const list = await this.api.list(this.epochId());
+      this.list.set(list);
+      if (!this.epochId() && list.epoch) {
+        // The epoch being planned goes into the address, so a reload shows the same.
+        this.epochId.set(list.epoch.id);
+        this.address();
+      }
       if (this.selected()) await this.loadDetail();
       this.failed.set(false);
     } catch (e) {
@@ -162,18 +217,57 @@ export class CoachPage {
     }
   }
 
+  /**
+   * The plan of the selected student: her coach's view for a coachee, else the read-only view every teacher has
+   * (slice 2D.9). Decisions wait only on a plan the coach acts on.
+   */
   private async loadDetail(): Promise<void> {
     const epoch = this.list()?.epoch?.id ?? '';
-    const [detail, waiting] = await Promise.all([
-      this.api.plan(this.selected(), epoch),
-      this.decide.pending(epoch, '', this.selected()),
-    ]);
+    const student = this.selected();
+    const own = this.coachees().some((c) => c.studentId === student);
+    const detail = own ? await this.api.plan(student, epoch) : await this.api.readPlan(student, epoch);
+    const waiting = detail && !detail.readOnly ? await this.decide.pending(epoch, '', student) : [];
     this.detail.set(detail);
     this.waitingList.merge(waiting);
   }
 
+  /** Writes the epoch and the student into the address without a new history entry. */
+  private address(): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { epoch: this.epochId() || null, student: this.selected() || null },
+      replaceUrl: true,
+    });
+  }
+
+  /** "Epoche 1 · 2026/27 · vorbei". */
+  protected epochOption(c: EpochChoice): string {
+    const n = c.epoch?.number ?? 0;
+    const year = yearLabel(c);
+    return c.epoch?.state === EpochState.EPOCH_STATE_DONE
+      ? this.i18n.t('epochs.coach.epoch.over', { n, year })
+      : this.i18n.t('epochs.coach.epoch.option', { n, year });
+  }
+
+  /** The epoch choice: the list and the open plan load for the epoch. */
+  protected async chooseEpoch(e: Event): Promise<void> {
+    const id = (e.target as HTMLSelectElement).value;
+    if (!id || id === this.epochId()) return;
+    this.epochId.set(id);
+    this.detail.set(undefined);
+    this.waitingList.items.set([]);
+    this.done.set('');
+    this.address();
+    await this.load();
+  }
+
   protected rowState(c: Coachee): RowState {
     return rowState(c);
+  }
+
+  /** *Ohne Plan*, or *Noch kein Plan* in an epoch whose window has not opened. */
+  protected noneKey(): I18nKey {
+    return this.notYet() ? 'epochs.coach.state.notYet' : 'epochs.coach.state.none';
   }
 
   protected rowWs(c: Coachee): string {
@@ -207,6 +301,7 @@ export class CoachPage {
     this.done.set('');
     this.detail.set(undefined);
     this.waitingList.items.set([]);
+    this.address();
     try {
       await this.loadDetail();
       this.error.set(false);
@@ -220,11 +315,46 @@ export class CoachPage {
     this.selected.set('');
     this.detail.set(undefined);
     this.waitingList.items.set([]);
+    this.address();
+  }
+
+  /** A day tab of the read-only view on a phone. */
+  protected selectDay(weekday: number): void {
+    this.tab.set(weekday);
+  }
+
+  /** "Lernzeit · 08:30–09:30 · Raum 2 · Petra Lang": the kind, time, room and teachers of a choice. */
+  protected choiceMeta(o: Offering): string {
+    return [
+      kindName(this.i18n, o.moduleKind),
+      o.startsAt && `${o.startsAt}–${o.endsAt}`,
+      o.roomName,
+      o.teacherNames.join(', '),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  /** A self module of the plan: its state as a word. */
+  protected selfState(m: SelfModule): string {
+    switch (m.state) {
+      case SelfModuleState.SELF_MODULE_STATE_APPROVED:
+        return this.i18n.t('epochs.coach.self.approved');
+      case SelfModuleState.SELF_MODULE_STATE_PROPOSED:
+        return this.i18n.t('epochs.coach.self.proposed');
+      default:
+        return this.i18n.t('epochs.coach.self.revision');
+    }
   }
 
   /** Keeps the decided card on the page; the plan and the list load again. */
   protected decided(item: Parameters<DecisionList['decided']>[0]): void {
     this.waitingList.decided(item);
+  }
+
+  /** "Mo": a day tab of the read-only view. */
+  protected dayShort(weekday: number): string {
+    return this.i18n.t(DAYS[weekday - 1]);
   }
 
   protected dayName(weekday: number): string {

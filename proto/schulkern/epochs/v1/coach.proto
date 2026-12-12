@@ -7,17 +7,20 @@ syntax = "proto3";
 
 package schulkern.epochs.v1;
 
+import "schulkern/common/v1/types.proto";
 import "schulkern/epochs/v1/catalog.proto";
 import "schulkern/epochs/v1/plans.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
 
 // Authorization row (PROFILES §3): "Confirm an epoch plan, send it back, set the target band": ◐ own
-// coachees (the students whose coach the caller is), ✓ school admin. Anyone else, and a teacher for a
-// student who is not her coachee, gets PERMISSION_DENIED (NOT_FOUND is never used to hide a student).
+// coachees (the students whose coach the caller is today, `coach_user_id`), ✓ school admin. Anyone else, and a
+// teacher for a student who is not her coachee (also her former coachee), gets PERMISSION_DENIED (NOT_FOUND is
+// never used to hide a student). The reads take any epoch of any school year (slice 2D.9, REQ-CUST-ACAD-040);
+// the commands take an epoch of the current school year, NOT_FOUND "epoch" otherwise.
 service CoachService {
-  // The coachees of the caller with the state of their plan for an epoch, and the school's bands. An
-  // empty epoch_id takes the epoch being planned (as PlanService).
+  // The coachees of the caller with the state of their plan for an epoch of any school year, and the school's
+  // bands. An empty epoch_id takes the epoch being planned (as PlanService).
   rpc ListCoachees(ListCoacheesRequest) returns (ListCoacheesResponse);
   // One coachee's plan as a week (the grid, the plan, the hint's figures and the coach's note).
   rpc GetCoacheePlan(GetCoacheePlanRequest) returns (GetCoacheePlanResponse);
@@ -75,6 +78,19 @@ message ListCoacheesResponse {
   int32 minimum_tenths = 2;
   repeated Band bands = 3;
   repeated Coachee coachees = 4;
+  // Every epoch of every school year for the epoch choice (slice 2D.9): the current school year first, then
+  // the later ones, then the earlier ones, each by number.
+  repeated EpochChoice epochs = 5;
+}
+
+// One epoch of the epoch choice (slice 2D.9; board CoachPlans).
+message EpochChoice {
+  Epoch epoch = 1;
+  // The first and last day of its school year ("2026/27").
+  schulkern.common.v1.LocalDate year_first_day = 2;
+  schulkern.common.v1.LocalDate year_last_day = 3;
+  // The school year that holds today (else the next one): its plans take the coach's actions.
+  bool current_year = 4;
 }
 
 message GetCoacheePlanRequest {
@@ -97,6 +113,11 @@ message GetCoacheePlanResponse {
   bool has_plan = 9;
   // The first name of the student, for the notice line.
   string first_name = 10;
+  // The student's coach of today ("" for none; slice 2D.9).
+  string coach_name = 11;
+  // The plan takes no action: an epoch of an earlier school year (REQ-CUST-ACAD-040), or the read of a teacher
+  // who is not the coach (TeacherService.GetStudentWeekPlan, REQ-CUST-ACAD-041).
+  bool read_only = 12;
 }
 
 message ConfirmPlanRequest {

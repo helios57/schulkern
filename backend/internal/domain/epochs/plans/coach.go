@@ -103,13 +103,16 @@ func (c *CoachService) ListCoachees(ctx context.Context, req *epochsv1.ListCoach
 		return nil, err
 	}
 	now := c.s.clock.Now()
-	e, err := epochOf(ctx, c.s.pool, now, req.GetEpochId())
+	e, err := epochByID(ctx, c.s.pool, now, req.GetEpochId())
 	if err != nil {
 		return nil, c.s.done("finding the epoch", err)
 	}
 	out := &epochsv1.ListCoacheesResponse{Epoch: catalog.EpochProto(e, now)}
 	if out.Bands, out.MinimumTenths, err = bandsOf(ctx, c.s.pool); err != nil {
 		return nil, c.s.done("reading the bands", err)
+	}
+	if out.Epochs, err = epochChoices(ctx, c.s.pool, now); err != nil {
+		return nil, c.s.done("listing the epochs", err)
 	}
 	rows, err := c.s.pool.Query(ctx, `
 		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, c.name, coalesce(pl.state, 'DRAFT'),
@@ -164,31 +167,101 @@ func (c *CoachService) GetCoacheePlan(ctx context.Context, req *epochsv1.GetCoac
 		return nil, err
 	}
 	now := c.s.clock.Now()
-	name, class, err := c.coachee(ctx, c.s.pool, p, now, req.GetStudentId())
-	if err != nil {
+	if _, _, err := c.coachee(ctx, c.s.pool, p, now, req.GetStudentId()); err != nil {
 		return nil, c.s.done("finding the coachee", err)
 	}
-	e, err := epochOf(ctx, c.s.pool, now, req.GetEpochId())
+	e, err := epochByID(ctx, c.s.pool, now, req.GetEpochId())
 	if err != nil {
 		return nil, c.s.done("finding the epoch", err)
 	}
-	out := &epochsv1.GetCoacheePlanResponse{StudentId: req.GetStudentId(), Name: name, ClassName: class,
-		FirstName: strings.SplitN(name, " ", 2)[0],
-		Grid:      &epochsv1.GetWeekGridResponse{StudentId: req.GetStudentId(), Epoch: catalog.EpochProto(e, now)}}
-	if out.Grid.Windows, err = windowsOf(ctx, c.s.pool); err != nil {
-		return nil, c.s.done("listing the windows", err)
-	}
-	if out.Grid.Offerings, err = releasedOfferings(ctx, c.s.pool, e.ID, req.GetStudentId()); err != nil {
-		return nil, c.s.done("listing the offerings", err)
-	}
-	if out.Plan, err = planOf(ctx, c.s.pool, c.s.clock.Now(), req.GetStudentId(), e.ID); err != nil {
+	out, err := planView(ctx, c.s.pool, now, req.GetStudentId(), e)
+	if err != nil {
 		return nil, c.s.done("reading the plan", err)
 	}
-	if out.Bands, out.MinimumTenths, err = bandsOf(ctx, c.s.pool); err != nil {
-		return nil, c.s.done("reading the bands", err)
+	return out, nil
+}
+
+// planView is the coach's view of a student's plan of an epoch of any school year (slice 2C.1, 2D.9;
+// REQ-CUST-ACAD-009, -040): her name, the class of her enrolment in the epoch's school year, her coach of today,
+// her week grid with the released offerings she sees (her personal ones included), the plan, the bands and
+// whether it takes actions: a plan of an earlier or later school year is read-only (only the current school
+// year is changed, PROTO §3 PlanService). The grid is the school's one grid until the grids per site and level.
+func planView(ctx context.Context, db catalog.DB, now time.Time, student string, e catalog.Epoch) (*epochsv1.GetCoacheePlanResponse, error) {
+	out := &epochsv1.GetCoacheePlanResponse{StudentId: student,
+		Grid: &epochsv1.GetWeekGridResponse{StudentId: student, Epoch: catalog.EpochProto(e, now)}}
+	// The class of the epoch's school year: the enrolment that overlaps that year, the latest first; without
+	// one the latest enrolment.
+	err := db.QueryRow(ctx, `
+		SELECT st.first_name || ' ' || st.last_name, st.first_name, coalesce(c.name, '')
+		FROM students st
+		LEFT JOIN LATERAL (SELECT se.class_id FROM student_enrollments se JOIN academic_years y ON y.academic_year_id = $2::uuid
+		                   WHERE se.student_id = st.student_id
+		                   ORDER BY (se.active_period && y.period) DESC, lower(se.active_period) DESC LIMIT 1) se ON true
+		LEFT JOIN classes c ON c.class_id = se.class_id
+		WHERE st.student_id = $1::uuid`, student, e.YearID).Scan(&out.Name, &out.FirstName, &out.ClassName)
+	if err != nil {
+		return nil, err
+	}
+	if out.CoachName, err = coachNameOf(ctx, db, student, now); err != nil {
+		return nil, err
+	}
+	year, ok, err := catalog.YearOf(ctx, db, catalog.Day(now))
+	if err != nil {
+		return nil, err
+	}
+	out.ReadOnly = !ok || year.ID != e.YearID
+	if out.Grid.Windows, err = windowsOf(ctx, db); err != nil {
+		return nil, err
+	}
+	if out.Grid.Offerings, err = releasedOfferings(ctx, db, e.ID, student); err != nil {
+		return nil, err
+	}
+	if out.Plan, err = planOf(ctx, db, now, student, e.ID); err != nil {
+		return nil, err
+	}
+	if out.Bands, out.MinimumTenths, err = bandsOf(ctx, db); err != nil {
+		return nil, err
 	}
 	out.Band = bandIndex(out.Bands, out.Plan)
 	out.HasPlan = len(out.Plan.Enrolments) > 0
+	return out, nil
+}
+
+// epochChoices lists every epoch of every school year for the coach's epoch choice: the current school year
+// first (the one that holds today, else the next one), then the later ones, then the earlier ones, latest first.
+func epochChoices(ctx context.Context, db catalog.DB, now time.Time) ([]*epochsv1.EpochChoice, error) {
+	years, err := catalog.Years(ctx, db)
+	if err != nil {
+		return nil, err
+	}
+	current, ok, err := catalog.YearOf(ctx, db, catalog.Day(now))
+	if err != nil {
+		return nil, err
+	}
+	at := len(years)
+	for i, y := range years {
+		if ok && y.ID == current.ID {
+			at = i
+		}
+	}
+	order := []catalog.Year{}
+	if at < len(years) {
+		order = append(order, years[at:]...)
+	}
+	for i := min(at, len(years)) - 1; i >= 0; i-- {
+		order = append(order, years[i])
+	}
+	var out []*epochsv1.EpochChoice
+	for _, y := range order {
+		list, err := catalog.List(ctx, db, y.ID)
+		if err != nil {
+			return nil, err
+		}
+		for _, e := range list {
+			out = append(out, &epochsv1.EpochChoice{Epoch: catalog.EpochProto(e, now), YearFirstDay: catalog.DateProto(y.First),
+				YearLastDay: catalog.DateProto(y.Last), CurrentYear: ok && y.ID == current.ID})
+		}
+	}
 	return out, nil
 }
 

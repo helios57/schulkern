@@ -300,6 +300,9 @@ func datesOf(in *epochsv1.EpochDates) (Dates, bool) {
 	return d, ok
 }
 
+// DateProto is a calendar day on the wire.
+func DateProto(t time.Time) *commonv1.LocalDate { return dateProto(t) }
+
 func dateProto(t time.Time) *commonv1.LocalDate {
 	return &commonv1.LocalDate{Year: int32(t.Year()), Month: int32(t.Month()), Day: int32(t.Day())}
 }

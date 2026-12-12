@@ -15,8 +15,9 @@ import (
 )
 
 // A personal offering (slice 2B.4; UJ-14.S13, E11; DATA-MODEL §4): only the student, her guardians and
-// coach, its teachers, the office and the school admin see it; the circle is told when it is released
-// and reached by its live event; who it is for is fixed after the release.
+// coach, its teachers, every other teacher once released (question 11, slice 2D.9), the office and the school
+// admin see it; the circle is told when it is released and reached by its live event with every teacher; who
+// it is for is fixed after the release.
 func TestOfferings_personal(t *testing.T) {
 	s := newSite(t)
 	admin := s.as(s.only(authz.RoleSchoolAdmin, 0))
@@ -66,6 +67,15 @@ func TestOfferings_personal(t *testing.T) {
 	if _, err := s.svc.GetOffering(s.as(stranger), &epochsv1.GetOfferingRequest{OfferingId: id}); code(err) != codes.NotFound {
 		t.Errorf("released for a stranger: %v", err)
 	}
+	// Every teacher reads it, also one who neither teaches it nor coaches the student; she is not told.
+	uninvolved := s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND user_id <> $2::uuid AND user_id <> $3::uuid ORDER BY user_id LIMIT 1`,
+		int32(authz.RoleTeacher), coach, teacher)
+	if _, err := s.svc.GetOffering(s.as(uninvolved), &epochsv1.GetOfferingRequest{OfferingId: id}); err != nil {
+		t.Errorf("released for an uninvolved teacher: %v", err)
+	}
+	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, offerings.KindPersonalOffering, uninvolved); n != 0 {
+		t.Errorf("notices of an uninvolved teacher: %d", n)
+	}
 	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, offerings.KindPersonalOffering, stranger); n != 0 {
 		t.Errorf("notices of a stranger: %d", n)
 	}
@@ -75,7 +85,7 @@ func TestOfferings_personal(t *testing.T) {
 		offerings.EventType, id).Scan(&scopes); err != nil {
 		t.Fatal(err)
 	}
-	if slices.Contains(scopes, "school") || len(scopes) < 3 {
+	if slices.Contains(scopes, "school") || !slices.Contains(scopes, "teachers") || len(scopes) < 4 {
 		t.Errorf("scopes of a personal offering: %v", scopes)
 	}
 	// Fixed once released; the copy stays personal.

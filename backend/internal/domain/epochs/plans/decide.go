@@ -279,17 +279,17 @@ func (s *Service) DecideEnrolment(ctx context.Context, req *epochsv1.DecideEnrol
 	}
 	out := &epochsv1.DecideEnrolmentResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "DecideEnrolment", out, func(tx pgx.Tx, now time.Time) error {
-		var planID, student, offeringID, moduleID, epochID, state, personal string
+		var planID, student, offeringID, moduleID, epochID, state string
 		var trial bool
 		var max int
 		// The decider is checked on an unlocked read (the plan, offering and student of an enrolment never
 		// change), so nobody without the right can hold the student's locks by knowing an enrolment ID.
 		err := tx.QueryRow(ctx, `
 			SELECT pl.plan_id::text, pl.student_id::text, o.offering_id::text, o.module_id::text, o.epoch_id::text, en.status, en.trial,
-			       coalesce(o.max_participants, 0), coalesce(o.personal_for_student_id::text, '')
+			       coalesce(o.max_participants, 0)
 			FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN module_offerings o ON o.offering_id = en.offering_id
 			WHERE en.enrolment_id = $1::uuid`, req.GetEnrolmentId()).
-			Scan(&planID, &student, &offeringID, &moduleID, &epochID, &state, &trial, &max, &personal)
+			Scan(&planID, &student, &offeringID, &moduleID, &epochID, &state, &trial, &max)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return status.Error(codes.NotFound, "enrolment")
 		}
@@ -311,16 +311,8 @@ func (s *Service) DecideEnrolment(ctx context.Context, req *epochsv1.DecideEnrol
 			allowed = coach != "" && coach == p.UserID
 		}
 		if !allowed {
-			// A personal offering does not exist for anyone outside its circle.
-			if personal != "" {
-				circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), personal)
-				if err != nil {
-					return err
-				}
-				if !contains(circle, p.UserID) {
-					return status.Error(codes.NotFound, "enrolment")
-				}
-			}
+			// Every teacher reads a personal offering (question 11, slice 2D.9), so a teacher who is neither its
+			// teacher nor the student's coach is refused like for any offering.
 			return status.Error(codes.PermissionDenied, "enrolment")
 		}
 		// Then the locks (lock.go) and the state under them.

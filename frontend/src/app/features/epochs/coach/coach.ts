@@ -1,4 +1,5 @@
-import { Band, Coachee, GetCoacheePlanResponse } from '../../../../gen/schulkern/epochs/v1/coach';
+import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { Band, Coachee, EpochChoice, GetCoacheePlanResponse } from '../../../../gen/schulkern/epochs/v1/coach';
 import { PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
 import { PlanModel, tenths } from '../plan/plan';
 
@@ -58,4 +59,19 @@ export function freeWindows(model: PlanModel, day: (weekday: number) => string):
       .filter((c) => !c.window.fixed && c.held.length === 0)
       .map((c) => `${day(weekday)} ${c.window.startsAt}`),
   );
+}
+
+/**
+ * An epoch whose enrolment window has not opened yet: a coachee without a plan reads *Noch kein Plan* there
+ * instead of *Ohne Plan* (slice 2D.9; UJ-16.S30).
+ */
+export function notYet(epoch: Epoch | undefined): boolean {
+  return epoch?.state === EpochState.EPOCH_STATE_PLANNED && !epoch.enrolmentClosed;
+}
+
+/** "2026/27": the school year of an epoch of the choice. */
+export function yearLabel(c: EpochChoice): string {
+  const first = c.yearFirstDay?.year ?? 0;
+  const last = c.yearLastDay?.year ?? 0;
+  return first === last ? String(first) : `${first}/${String(last % 100).padStart(2, '0')}`;
 }

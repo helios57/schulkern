@@ -210,15 +210,13 @@ func touch(ctx context.Context, tx pgx.Tx, now time.Time, id string) error {
 	return offeringChanged(ctx, tx, now, id, module, epoch, personal, version)
 }
 
-// coachNameOf is the name of the student's coach (the class teacher when she has none), "" for none.
+// coachNameOf is the name of the student's coach of today (catalog.CoachSQL), "" for none.
 func coachNameOf(ctx context.Context, db interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}, student string) (string, error) {
+}, student string, now time.Time) (string, error) {
 	var name string
-	err := db.QueryRow(ctx, `
-		SELECT u.first_name || ' ' || u.last_name FROM student_enrollments se JOIN classes c ON c.class_id = se.class_id
-		JOIN users u ON u.user_id = coalesce(se.coach_user_id, c.class_teacher_user_id)
-		WHERE se.student_id = $1::uuid ORDER BY lower(se.active_period) DESC LIMIT 1`, student).Scan(&name)
+	err := db.QueryRow(ctx, `SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = `+catalog.CoachSQL("$1::uuid", "$2::date"),
+		student, catalog.Day(now).Format(time.DateOnly)).Scan(&name)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", nil
 	}

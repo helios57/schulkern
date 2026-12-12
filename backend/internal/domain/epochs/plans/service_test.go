@@ -667,8 +667,8 @@ func TestEnrol_noDirectRemovalAfterClose(t *testing.T) {
 	}
 }
 
-// A personal offering exists only for its student (slice 2B.4; UJ-14.S13, E11): a teacher who is not
-// involved and another student get NOT_FOUND; the circle is told when it is released.
+// A personal offering exists only for its student's family and the staff (slice 2B.4; UJ-14.S13, E11): another
+// student gets NOT_FOUND, every teacher reads it (question 11, slice 2D.9); the circle is told when it is released.
 func TestPersonalOffering(t *testing.T) {
 	s := newSite(t)
 	finn := s.id(`SELECT student_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`)

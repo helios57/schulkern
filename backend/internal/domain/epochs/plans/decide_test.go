@@ -206,13 +206,15 @@ func (w *decideWorld) coach2(studentUser string) string {
 		JOIN students s ON s.student_id = se.student_id WHERE s.user_id = $1::uuid`, studentUser)
 }
 
-func TestDecideEnrolment_personalOfferingIsNotFoundOutsideTheCircle(t *testing.T) {
+// Every teacher reads a personal offering (question 11, slice 2D.9; UJ-16.E22), so a teacher who neither teaches it
+// nor coaches its student is refused its decision like for any offering: PERMISSION_DENIED, not NOT_FOUND.
+func TestDecideEnrolment_personalOfferingIsDeniedOutsideTheCircle(t *testing.T) {
 	w := decideSite(t, 0)
 	id := w.pending(w.studentUser)
 	other := w.id(`SELECT s.student_id::text FROM students s JOIN student_enrollments se ON se.student_id = s.student_id JOIN classes c USING (class_id)
 		WHERE s.student_id <> $1::uuid AND coalesce(se.coach_user_id, c.class_teacher_user_id) <> $2::uuid ORDER BY s.student_id LIMIT 1`, w.student, w.outsider)
 	w.exec(`UPDATE module_offerings SET personal_for_student_id = $1::uuid WHERE offering_id = $2::uuid`, other, w.offering)
-	if _, err := w.decide(w.outsider, id, true, ""); code(err) != codes.NotFound {
+	if _, err := w.decide(w.outsider, id, true, ""); code(err) != codes.PermissionDenied {
 		t.Fatalf("outside the circle: %v", err)
 	}
 }

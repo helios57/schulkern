@@ -246,6 +246,12 @@ const ActionCoachPlans Action = "epochs.coach.plans"
 // the offering or the student; the secretary never decides.
 const ActionDecideEnrolment Action = "epochs.enrolments.decide"
 
+// ActionStudentPlansRead is reading the epoch plan of any student, read-only (TeacherService FindStudents and
+// GetStudentWeekPlan, slice 2D.9): the PROFILES §3 row "Plan of any student, read-only, in any epoch", R every
+// teacher, ✓ school admin (ADR-27, *Every teacher reads every student's school data*). Students, guardians and the
+// secretary are denied.
+const ActionStudentPlansRead Action = "epochs.plans.read"
+
 // ActionEnrolmentsRead is the office's enrolment overview and an offering's participants and waitlist
 // (EnrolmentAdminService, slice 2B.6): the PROFILES §3 row "Enrolment overview; reminder", R secretary,
 // ✓ school admin.
@@ -283,7 +289,7 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionPlanBuild:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
-	case ActionCoachPlans, ActionDecideEnrolment:
+	case ActionCoachPlans, ActionDecideEnrolment, ActionStudentPlansRead:
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionOfferingsRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0

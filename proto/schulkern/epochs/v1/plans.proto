@@ -204,6 +204,8 @@ message Plan {
   // The self modules of the student in this epoch (slice 2D.1; UJ-02.S3, UJ-15.S21): every state is listed;
   // only the APPROVED ones count in total_tenths and occupy their window.
   repeated SelfModule self_modules = 16;
+  // Who confirmed the plan (the coach of that day or the school admin; slice 2D.9, UJ-16.S30); empty unless CONFIRMED.
+  string confirmed_by_name = 17;
 }
 
 message GetPlanRequest {
@@ -228,8 +230,9 @@ message GetPlanResponse {
   bool decides = 6;
 }
 
-// The live event of a plan that was submitted or returned to a draft (scope: the office; the type is
-// schulkern.epochs.v1.PlanChanged): the enrolment overview loads again. It carries the student's ID only.
+// The live event of a plan that changed (scopes: the student's circle, the office and every teacher, scope
+// `teachers`, slice 2D.9; the type is schulkern.epochs.v1.PlanChanged): the open views load again. It carries
+// the student's ID only.
 message PlanChanged {
   string student_id = 1;
 }

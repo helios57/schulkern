@@ -6,6 +6,7 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
+import { LocalDate } from "../../common/v1/types";
 import { Epoch } from "./catalog";
 import { GetWeekGridResponse, Plan, PlanState, planStateFromJSON, planStateToJSON } from "./plans";
 
@@ -63,6 +64,25 @@ export interface ListCoacheesResponse {
   minimumTenths: number;
   bands: Band[];
   coachees: Coachee[];
+  /**
+   * Every epoch of every school year for the epoch choice (slice 2D.9): the current school year first, then
+   * the later ones, then the earlier ones, each by number.
+   */
+  epochs: EpochChoice[];
+}
+
+/** One epoch of the epoch choice (slice 2D.9; board CoachPlans). */
+export interface EpochChoice {
+  epoch:
+    | Epoch
+    | undefined;
+  /** The first and last day of its school year ("2026/27"). */
+  yearFirstDay: LocalDate | undefined;
+  yearLastDay:
+    | LocalDate
+    | undefined;
+  /** The school year that holds today (else the next one): its plans take the coach's actions. */
+  currentYear: boolean;
 }
 
 export interface GetCoacheePlanRequest {
@@ -85,6 +105,13 @@ export interface GetCoacheePlanResponse {
   hasPlan: boolean;
   /** The first name of the student, for the notice line. */
   firstName: string;
+  /** The student's coach of today ("" for none; slice 2D.9). */
+  coachName: string;
+  /**
+   * The plan takes no action: an epoch of an earlier school year (REQ-CUST-ACAD-040), or the read of a teacher
+   * who is not the coach (TeacherService.GetStudentWeekPlan, REQ-CUST-ACAD-041).
+   */
+  readOnly: boolean;
 }
 
 export interface ConfirmPlanRequest {
@@ -596,7 +623,7 @@ export const ListCoacheesRequest: MessageFns<ListCoacheesRequest> = {
 };
 
 function createBaseListCoacheesResponse(): ListCoacheesResponse {
-  return { epoch: undefined, minimumTenths: 0, bands: [], coachees: [] };
+  return { epoch: undefined, minimumTenths: 0, bands: [], coachees: [], epochs: [] };
 }
 
 export const ListCoacheesResponse: MessageFns<ListCoacheesResponse> = {
@@ -612,6 +639,9 @@ export const ListCoacheesResponse: MessageFns<ListCoacheesResponse> = {
     }
     for (const v of message.coachees) {
       Coachee.encode(v!, writer.uint32(34).fork()).join();
+    }
+    for (const v of message.epochs) {
+      EpochChoice.encode(v!, writer.uint32(42).fork()).join();
     }
     return writer;
   },
@@ -661,6 +691,14 @@ export const ListCoacheesResponse: MessageFns<ListCoacheesResponse> = {
             message.coachees.push(Coachee.decode(reader, reader.uint32()));
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.epochs.push(EpochChoice.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -683,6 +721,7 @@ export const ListCoacheesResponse: MessageFns<ListCoacheesResponse> = {
         : 0,
       bands: globalThis.Array.isArray(object?.bands) ? object.bands.map((e: any) => Band.fromJSON(e)) : [],
       coachees: globalThis.Array.isArray(object?.coachees) ? object.coachees.map((e: any) => Coachee.fromJSON(e)) : [],
+      epochs: globalThis.Array.isArray(object?.epochs) ? object.epochs.map((e: any) => EpochChoice.fromJSON(e)) : [],
     };
   },
 
@@ -700,6 +739,9 @@ export const ListCoacheesResponse: MessageFns<ListCoacheesResponse> = {
     if (message.coachees?.length) {
       obj.coachees = message.coachees.map((e) => Coachee.toJSON(e));
     }
+    if (message.epochs?.length) {
+      obj.epochs = message.epochs.map((e) => EpochChoice.toJSON(e));
+    }
     return obj;
   },
 
@@ -712,6 +754,140 @@ export const ListCoacheesResponse: MessageFns<ListCoacheesResponse> = {
     message.minimumTenths = object.minimumTenths ?? 0;
     message.bands = object.bands?.map((e) => Band.fromPartial(e)) || [];
     message.coachees = object.coachees?.map((e) => Coachee.fromPartial(e)) || [];
+    message.epochs = object.epochs?.map((e) => EpochChoice.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseEpochChoice(): EpochChoice {
+  return { epoch: undefined, yearFirstDay: undefined, yearLastDay: undefined, currentYear: false };
+}
+
+export const EpochChoice: MessageFns<EpochChoice> = {
+  encode(message: EpochChoice, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.epoch !== undefined) {
+      Epoch.encode(message.epoch, writer.uint32(10).fork()).join();
+    }
+    if (message.yearFirstDay !== undefined) {
+      LocalDate.encode(message.yearFirstDay, writer.uint32(18).fork()).join();
+    }
+    if (message.yearLastDay !== undefined) {
+      LocalDate.encode(message.yearLastDay, writer.uint32(26).fork()).join();
+    }
+    if (message.currentYear !== false) {
+      writer.uint32(32).bool(message.currentYear);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): EpochChoice {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseEpochChoice();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.epoch = Epoch.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.yearFirstDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.yearLastDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.currentYear = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): EpochChoice {
+    return {
+      epoch: isSet(object.epoch) ? Epoch.fromJSON(object.epoch) : undefined,
+      yearFirstDay: isSet(object.yearFirstDay)
+        ? LocalDate.fromJSON(object.yearFirstDay)
+        : isSet(object.year_first_day)
+        ? LocalDate.fromJSON(object.year_first_day)
+        : undefined,
+      yearLastDay: isSet(object.yearLastDay)
+        ? LocalDate.fromJSON(object.yearLastDay)
+        : isSet(object.year_last_day)
+        ? LocalDate.fromJSON(object.year_last_day)
+        : undefined,
+      currentYear: isSet(object.currentYear)
+        ? globalThis.Boolean(object.currentYear)
+        : isSet(object.current_year)
+        ? globalThis.Boolean(object.current_year)
+        : false,
+    };
+  },
+
+  toJSON(message: EpochChoice): unknown {
+    const obj: any = {};
+    if (message.epoch !== undefined) {
+      obj.epoch = Epoch.toJSON(message.epoch);
+    }
+    if (message.yearFirstDay !== undefined) {
+      obj.yearFirstDay = LocalDate.toJSON(message.yearFirstDay);
+    }
+    if (message.yearLastDay !== undefined) {
+      obj.yearLastDay = LocalDate.toJSON(message.yearLastDay);
+    }
+    if (message.currentYear !== false) {
+      obj.currentYear = message.currentYear;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<EpochChoice>): EpochChoice {
+    return EpochChoice.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<EpochChoice>): EpochChoice {
+    const message = createBaseEpochChoice();
+    message.epoch = (object.epoch !== undefined && object.epoch !== null) ? Epoch.fromPartial(object.epoch) : undefined;
+    message.yearFirstDay = (object.yearFirstDay !== undefined && object.yearFirstDay !== null)
+      ? LocalDate.fromPartial(object.yearFirstDay)
+      : undefined;
+    message.yearLastDay = (object.yearLastDay !== undefined && object.yearLastDay !== null)
+      ? LocalDate.fromPartial(object.yearLastDay)
+      : undefined;
+    message.currentYear = object.currentYear ?? false;
     return message;
   },
 };
@@ -821,6 +997,8 @@ function createBaseGetCoacheePlanResponse(): GetCoacheePlanResponse {
     band: 0,
     hasPlan: false,
     firstName: "",
+    coachName: "",
+    readOnly: false,
   };
 }
 
@@ -855,6 +1033,12 @@ export const GetCoacheePlanResponse: MessageFns<GetCoacheePlanResponse> = {
     }
     if (message.firstName !== "") {
       writer.uint32(82).string(message.firstName);
+    }
+    if (message.coachName !== "") {
+      writer.uint32(90).string(message.coachName);
+    }
+    if (message.readOnly !== false) {
+      writer.uint32(96).bool(message.readOnly);
     }
     return writer;
   },
@@ -952,6 +1136,22 @@ export const GetCoacheePlanResponse: MessageFns<GetCoacheePlanResponse> = {
             message.firstName = reader.string();
             continue;
           }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.coachName = reader.string();
+            continue;
+          }
+          case 12: {
+            if (tag !== 96) {
+              break;
+            }
+
+            message.readOnly = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -998,6 +1198,16 @@ export const GetCoacheePlanResponse: MessageFns<GetCoacheePlanResponse> = {
         : isSet(object.first_name)
         ? globalThis.String(object.first_name)
         : "",
+      coachName: isSet(object.coachName)
+        ? globalThis.String(object.coachName)
+        : isSet(object.coach_name)
+        ? globalThis.String(object.coach_name)
+        : "",
+      readOnly: isSet(object.readOnly)
+        ? globalThis.Boolean(object.readOnly)
+        : isSet(object.read_only)
+        ? globalThis.Boolean(object.read_only)
+        : false,
     };
   },
 
@@ -1033,6 +1243,12 @@ export const GetCoacheePlanResponse: MessageFns<GetCoacheePlanResponse> = {
     if (message.firstName !== "") {
       obj.firstName = message.firstName;
     }
+    if (message.coachName !== "") {
+      obj.coachName = message.coachName;
+    }
+    if (message.readOnly !== false) {
+      obj.readOnly = message.readOnly;
+    }
     return obj;
   },
 
@@ -1053,6 +1269,8 @@ export const GetCoacheePlanResponse: MessageFns<GetCoacheePlanResponse> = {
     message.band = object.band ?? 0;
     message.hasPlan = object.hasPlan ?? false;
     message.firstName = object.firstName ?? "";
+    message.coachName = object.coachName ?? "";
+    message.readOnly = object.readOnly ?? false;
     return message;
   },
 };
@@ -1667,8 +1885,10 @@ export const SetTargetBandResponse: MessageFns<SetTargetBandResponse> = {
 
 /**
  * Authorization row (PROFILES §3): "Confirm an epoch plan, send it back, set the target band": ◐ own
- * coachees (the students whose coach the caller is), ✓ school admin. Anyone else, and a teacher for a
- * student who is not her coachee, gets PERMISSION_DENIED (NOT_FOUND is never used to hide a student).
+ * coachees (the students whose coach the caller is today, `coach_user_id`), ✓ school admin. Anyone else, and a
+ * teacher for a student who is not her coachee (also her former coachee), gets PERMISSION_DENIED (NOT_FOUND is
+ * never used to hide a student). The reads take any epoch of any school year (slice 2D.9, REQ-CUST-ACAD-040);
+ * the commands take an epoch of the current school year, NOT_FOUND "epoch" otherwise.
  */
 export type CoachServiceDefinition = typeof CoachServiceDefinition;
 export const CoachServiceDefinition = {
@@ -1676,8 +1896,8 @@ export const CoachServiceDefinition = {
   fullName: "schulkern.epochs.v1.CoachService",
   methods: {
     /**
-     * The coachees of the caller with the state of their plan for an epoch, and the school's bands. An
-     * empty epoch_id takes the epoch being planned (as PlanService).
+     * The coachees of the caller with the state of their plan for an epoch of any school year, and the school's
+     * bands. An empty epoch_id takes the epoch being planned (as PlanService).
      */
     listCoachees: {
       name: "ListCoachees",

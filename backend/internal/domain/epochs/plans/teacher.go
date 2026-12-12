@@ -3,6 +3,7 @@ package plans
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -18,7 +19,9 @@ import (
 // TeacherService (slice 2C.2; REQ-CUST-ACAD-008; UJ-16.S1, S8; boards TeacherWeek, TeacherModule): the
 // teacher's week (her offerings of an epoch by time window with room and participants, her coachees, the
 // plans waiting for her confirmation and the enrolments waiting for her decision) and one offering with its
-// participants. A teacher reads only her own offerings; the school admin reads every offering.
+// participants. A teacher reads only her own offerings; the school admin reads every offering. Every teacher and
+// the school admin find any student enrolled today and read her week plan of any epoch as her coach sees it,
+// without actions (slice 2D.9; REQ-CUST-ACAD-041; UJ-16.S31, E22; boards TeacherWeek, TeacherModule, CoachPlans).
 type TeacherService struct {
 	epochsv1.UnimplementedTeacherServiceServer
 	s *Service
@@ -189,4 +192,69 @@ func (t *TeacherService) GetTeacherOffering(ctx context.Context, req *epochsv1.G
 		return nil, s.done("listing the pending enrolments", err)
 	}
 	return out, nil
+}
+
+// findStudentsLimit is the most students *Wochenplan ansehen* lists.
+const findStudentsLimit = 20
+
+// FindStudents lists the students enrolled today whose name holds the text: name and class only (slice 2D.9).
+func (t *TeacherService) FindStudents(ctx context.Context, req *epochsv1.FindStudentsRequest) (*epochsv1.FindStudentsResponse, error) {
+	s := t.s
+	if _, err := principal(ctx); err != nil {
+		return nil, err
+	}
+	out := &epochsv1.FindStudentsResponse{}
+	query := strings.TrimSpace(req.GetQuery())
+	if query == "" {
+		return out, nil
+	}
+	rows, err := s.pool.Query(ctx, `
+		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, '')
+		FROM students st
+		JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $1::date
+		LEFT JOIN classes c ON c.class_id = se.class_id
+		WHERE position(lower($2) IN lower(st.first_name || ' ' || st.last_name)) > 0
+		ORDER BY st.last_name, st.first_name, st.student_id LIMIT $3`,
+		catalog.Day(s.clock.Now()).Format(time.DateOnly), query, findStudentsLimit)
+	if err != nil {
+		return nil, s.done("finding the students", err)
+	}
+	if out.Students, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.StudentOption, error) {
+		var o epochsv1.StudentOption
+		return &o, r.Scan(&o.StudentId, &o.Name, &o.ClassName)
+	}); err != nil {
+		return nil, s.done("finding the students", err)
+	}
+	return out, nil
+}
+
+// GetStudentWeekPlan reads the week plan of any student enrolled today for an epoch of any school year, as her
+// coach sees it and read-only (slice 2D.9). Reading tells nobody and writes no audit row.
+func (t *TeacherService) GetStudentWeekPlan(ctx context.Context, req *epochsv1.GetStudentWeekPlanRequest) (*epochsv1.GetStudentWeekPlanResponse, error) {
+	s := t.s
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !isUUID(req.GetStudentId()) {
+		return nil, status.Error(codes.InvalidArgument, "student_id")
+	}
+	now := s.clock.Now()
+	ok, err := teacherReads(ctx, s.pool, now, p, req.GetStudentId())
+	if err != nil {
+		return nil, s.done("finding the student", err)
+	}
+	if !ok {
+		return nil, status.Error(codes.PermissionDenied, "student")
+	}
+	e, err := epochByID(ctx, s.pool, now, req.GetEpochId())
+	if err != nil {
+		return nil, s.done("finding the epoch", err)
+	}
+	view, err := planView(ctx, s.pool, now, req.GetStudentId(), e)
+	if err != nil {
+		return nil, s.done("reading the plan", err)
+	}
+	view.ReadOnly = true
+	return &epochsv1.GetStudentWeekPlanResponse{Plan: &epochsv1.StudentWeekPlan{View: view}}, nil
 }

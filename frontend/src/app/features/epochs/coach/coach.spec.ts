@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { Coachee, GetCoacheePlanResponse } from '../../../../gen/schulkern/epochs/v1/coach';
 import { GetWeekGridResponse, Plan, PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
 import { PlanModel } from '../plan/plan';
-import { bandLabel, bandText, counts, freeWindows, initials, rowState, standing } from './coach';
+import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { bandLabel, bandText, counts, freeWindows, initials, notYet, rowState, standing, yearLabel } from './coach';
 
 const coachee = (extra: Partial<Coachee>): Coachee => ({
   studentId: 's',
@@ -31,6 +32,8 @@ const detail = (total: number, min: number, minimum: number): GetCoacheePlanResp
   bands: [],
   band: 0,
   hasPlan: true,
+  coachName: '',
+  readOnly: false,
 });
 
 describe('the coach list (UJ-16.S2)', () => {
@@ -75,5 +78,30 @@ describe('the standing of a plan (UJ-16.S4, E4)', () => {
     } as unknown as GetWeekGridResponse;
     const model = new PlanModel(grid, { enrolments: [], selfModules: [] } as unknown as Plan);
     expect(freeWindows(model, (d) => `T${d}`)).toEqual(['T1 08:30', 'T1 09:45']);
+  });
+});
+
+describe('the epoch choice (UJ-16.S30)', () => {
+  const epoch = (state: EpochState, enrolmentClosed: boolean) => ({ state, enrolmentClosed }) as Epoch;
+
+  it('reads «Noch kein Plan» only before the window of an epoch opened', () => {
+    expect(notYet(epoch(EpochState.EPOCH_STATE_PLANNED, false))).toBe(true);
+    expect(notYet(epoch(EpochState.EPOCH_STATE_PLANNED, true))).toBe(false);
+    expect(notYet(epoch(EpochState.EPOCH_STATE_ENROLMENT_OPEN, false))).toBe(false);
+    expect(notYet(epoch(EpochState.EPOCH_STATE_DONE, false))).toBe(false);
+    expect(notYet(undefined)).toBe(false);
+  });
+
+  it('names the school year of an epoch', () => {
+    const day = (year: number) => ({ year, month: 8, day: 17 });
+    const choice = (first: number, last: number) => ({
+      epoch: undefined,
+      yearFirstDay: day(first),
+      yearLastDay: day(last),
+      currentYear: true,
+    });
+    expect(yearLabel(choice(2026, 2027))).toBe('2026/27');
+    expect(yearLabel(choice(2099, 2100))).toBe('2099/00');
+    expect(yearLabel(choice(2026, 2026))).toBe('2026');
   });
 });

@@ -198,15 +198,12 @@ var selectOfferings = `
 	       coalesce((SELECT t.user_id::text FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND NOT t.lead), ''),
 	       coalesce(s.name, ''), m.kind, coalesce(to_char(o.starts_at, 'HH24:MI'), ''), coalesce(to_char(o.ends_at, 'HH24:MI'), ''),
 	       coalesce(o.personal_for_student_id::text, ''), coalesce(ps.first_name || ' ' || ps.last_name, ''),
-	       -- the circle of a personal offering: the student, her guardians and her coach (a guardian link that has
-	       -- an end is over; the coach is the one of her latest enrolment)
+	       -- the family of a personal offering: the student and her guardians (a guardian link that has an end is
+	       -- over); her coach and every other teacher read it as a teacher (question 11, slice 2D.9)
 	       o.personal_for_student_id IS NOT NULL AND (ps.user_id = $1::uuid
 	         OR EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
 	                    WHERE sg.student_id = ps.student_id AND g.user_id = $1::uuid AND upper_inf(sg.valid_period)
-	                      AND (sg.custody OR sg.academic_view) AND NOT sg.info_only)
-	         OR (SELECT coalesce(se.coach_user_id, c.class_teacher_user_id) FROM student_enrollments se
-	             JOIN classes c ON c.class_id = se.class_id WHERE se.student_id = ps.student_id
-	             ORDER BY lower(se.active_period) DESC LIMIT 1) = $1::uuid)
+	                      AND (sg.custody OR sg.academic_view) AND NOT sg.info_only))
 	FROM module_offerings o
 	LEFT JOIN students ps ON ps.student_id = o.personal_for_student_id
 	JOIN modules m ON m.module_id = o.module_id
@@ -221,14 +218,15 @@ type row struct {
 	offering *epochsv1.Offering
 	status   string
 	teaches  bool
-	// circle: the caller is the student of a personal offering, a guardian or her coach.
+	// circle: the caller is the student of a personal offering or a guardian of hers.
 	circle bool
 }
 
-// visible: a draft only for its teachers and the office; a personal offering only for them and the
-// circle of its student (slice 2B.4, UJ-14.E11).
+// visible: a draft only for its teachers and the office; a personal offering only for them, every teacher
+// (every teacher reads it, question 11, slice 2D.9) and the family of its student (slice 2B.4, UJ-14.E11):
+// for everyone else it does not exist.
 func (r row) visible(p session.Principal) bool {
-	if r.offering.PersonalStudentId != "" && !r.circle && !r.teaches && !office(p) {
+	if r.offering.PersonalStudentId != "" && !r.circle && !r.teaches && !office(p) && !p.Roles.Has(authz.RoleTeacher) {
 		return false
 	}
 	return r.status != Draft || r.teaches || office(p)
