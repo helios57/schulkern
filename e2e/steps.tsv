@@ -122,6 +122,7 @@ UJ-19.S8	1	1D	1D.3	go
 UJ-19.S9	1	1D	1D.3	go
 UJ-19.E5	1	1D	1D.3	playwright
 UJ-19.E6	1	1D	1D.3	go
+UJ-19.E36	1	1D	1D.3	go
 UJ-19.S10	1	1D	1D.4	go
 UJ-19.S11	1	1D	1D.4	go
 UJ-19.E8	1	1D	1D.4	go
@@ -343,6 +344,8 @@ UJ-15.S38	2	2D	2D.10	playwright
 UJ-15.E28	2	2D	2D.10	playwright
 UJ-17.S76	2	2D	2D.15	playwright
 UJ-17.E54	2	2D	2D.15	playwright
+UJ-17.S78	2	2D	2D.16	playwright
+UJ-17.E55	2	2D	2D.16	playwright
 UJ-16.S33	2	2D	2D.13	playwright
 UJ-17.S75	2	2D	2D.13	playwright
 UJ-16.E24	2	2D	2D.13	playwright

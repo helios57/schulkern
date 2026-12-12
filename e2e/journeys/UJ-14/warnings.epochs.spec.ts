@@ -261,7 +261,7 @@ test.describe('UJ-14 warnings wait for a decision', () => {
     await shot('UJ-14.E25', 'Browse');
   });
 
-  test('a personal offering exists only for its student: NOT_FOUND for others, no card, no entry, marked persönlich for the office @UJ-14.E11', async ({
+  test('a personal offering exists only for its student: NOT_FOUND for another student, no card, no entry, marked persönlich for the office @UJ-14.E11', async ({
     page,
     server,
     mail,
@@ -287,26 +287,6 @@ test.describe('UJ-14 warnings wait for a decision', () => {
     } finally {
       admin.close();
     }
-    // Petra Lang teaches elsewhere and is not Finn's coach: every call is NOT_FOUND.
-    const petra = seed.roster.staff.find((s) => s.name === 'Petra Lang')!;
-    const other = await newPage();
-    await signIn(other, server, mail, petra.email);
-    const rpc = await rawRpc(other.request, server.url);
-    try {
-      expect(
-        await codeOf(() =>
-          firstValueFrom(rpc.transport.request(catalog, catalog.methods.getOffering, { offeringId: personal })),
-        ),
-      ).toBe(GrpcStatus.NOT_FOUND);
-      expect(
-        await codeOf(() =>
-          firstValueFrom(rpc.transport.request(catalog, catalog.methods.getWeekProgramme, { offeringId: personal })),
-        ),
-      ).toBe(GrpcStatus.NOT_FOUND);
-    } finally {
-      rpc.close();
-    }
-
     // Nora: no card, no entry in the week grid, no page.
     await page.goto('/plan/search?q=sprech');
     await expect(page.getByTestId('browse.empty')).toContainText('Kein Modul passt zu deiner Suche.');
@@ -318,6 +298,17 @@ test.describe('UJ-14 warnings wait for a decision', () => {
         own.transport.request(plans, plans.methods.getWeekGrid, { studentId: '', epochId: '' }),
       );
       expect(grid.offerings.map((o) => o.id)).not.toContain(personal);
+      // Nora is outside Finn's circle and no teacher: the offering and its week programme are NOT_FOUND.
+      expect(
+        await codeOf(() =>
+          firstValueFrom(own.transport.request(catalog, catalog.methods.getOffering, { offeringId: personal })),
+        ),
+      ).toBe(GrpcStatus.NOT_FOUND);
+      expect(
+        await codeOf(() =>
+          firstValueFrom(own.transport.request(catalog, catalog.methods.getWeekProgramme, { offeringId: personal })),
+        ),
+      ).toBe(GrpcStatus.NOT_FOUND);
       expect(
         await codeOf(() =>
           firstValueFrom(
