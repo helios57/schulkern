@@ -1,6 +1,6 @@
 # User Journey `UJ-14`: Teachers Create Modules, Set Rules and Release Offerings
 
-- **Actors:** `UP-04` (Teacher/Coach Lukas), `UP-03` (OS Student Nora), `UP-09` (School Admin), `UP-01` (Parent Mirjam), teacher Simon Hunziker (synthetic colleague), teacher Daniel Ryser (*Theater*)
+- **Actors:** `UP-04` (Teacher/Coach Lukas), `UP-03` (OS Student Nora), `UP-09` (School Admin), `UP-01` (Parent Mirjam), teachers Simon Hunziker and Petra Lang (synthetic colleague), teacher Daniel Ryser (*Theater*)
 - **Requirements:** `REQ-CUST-ACAD-007`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-018`, `REQ-CUST-ACAD-019`, `REQ-CUST-ACAD-028`, `REQ-CUST-ACAD-029`, `REQ-CUST-ACAD-030`, `REQ-CUST-ACAD-038`, `REQ-CUST-ACAD-039`, `REQ-CUST-ACAD-046`, `REQ-CUST-ACAD-047`, `REQ-CUST-COMM-005`, `REQ-CUST-GOV-021`, `REQ-TECH-DB-002`, `REQ-TECH-SEC-009`
 - **Features:** core + `epochs` for every step (Phase 2). A prerequisite cycle is `UJ-02.E3`; the room warning (`COULD`) is `UJ-02.E7`.
 - **Preconditions:**
