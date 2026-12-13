@@ -28,7 +28,7 @@ Each customer file names the feature that owns each ID ([ADR-24](../DECISIONS.md
 - **IDs are never reused.** Dropped requirements are deleted; gaps such as `REQ-TECH-RPC-003` are intentional.
 - **Priority:** `MUST` = needed when its feature ships (core `MUST`s for every release). `SHOULD` = v1.x; leave room in the design. `COULD` = built only when the school asks for it; in no phase of the plan.
 - **The 50-student test:** a `MUST` is something a 50-student school would miss in its first year. Prefer a printout, a CLI command or a CSV export over a subsystem.
-- **Rules warn, staff override** ([ADR-23](../DECISIONS.md)): write business rules as warnings; hard stops only for access, consent and court orders, integrity, and bank/authority formats.
+- **Rules warn, staff override** ([ADR-23](../DECISIONS.md)): write business rules as warnings; hard stops only for access, consent and court orders, integrity, and bank/authority formats, plus the two decisions of [ADR-27](../DECISIONS.md): a change by the student or a guardian to a plan the coach confirmed, and their removal of an epoch of a whole-year series.
 - **Testable wording:** numbers, states and roles; no "fast" or "secure".
 - **Adding one:** next number, a journey step (happy path + denial or edge case), a matrix row, and the counts (AGENTS.md §8).
 - **One clause, one check:** every clause of a requirement is asserted by a journey step; a clause no step can assert is reworded or removed. A customer `MUST` has at least one happy-path and one edge or denial step.
