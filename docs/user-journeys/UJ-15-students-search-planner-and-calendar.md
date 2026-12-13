@@ -1,6 +1,6 @@
 # User Journey `UJ-15`: Students and Guardians Search, Plan the Week, Enrol and Export the Calendar
 
-- **Actors:** `UP-03` (OS Student Nora), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-14` (Info-only father Daniel), `UP-04` (Teacher/Coach Lukas), `UP-09` (School Admin), students Jonas, Finn and Mia (Lukas's coachees), teacher Daniel Ryser (*Theater*)
+- **Actors:** `UP-03` (OS Student Nora), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-14` (Info-only father Daniel), `UP-04` (Teacher/Coach Lukas), `UP-09` (School Admin), students Jonas, Finn, Mia and Elin (Lukas's coachees), teacher Daniel Ryser (*Theater*)
 - **Requirements:** `REQ-CUST-ACAD-001`, `REQ-CUST-ACAD-002`, `REQ-CUST-ACAD-006`, `REQ-CUST-ACAD-007`, `REQ-CUST-ACAD-008`–`REQ-CUST-ACAD-010`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-018`–`REQ-CUST-ACAD-021`, `REQ-CUST-ACAD-023`–`REQ-CUST-ACAD-025`, `REQ-CUST-ACAD-036`–`REQ-CUST-ACAD-039`, `REQ-CUST-ACAD-042`, `REQ-CUST-ACAD-045`–`REQ-CUST-ACAD-047`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-008`, `REQ-CUST-COMM-009`, `REQ-CUST-GOV-021`, `REQ-TECH-SEC-004`, `REQ-TECH-SEC-009`, `REQ-TECH-SYS-011`
 - **Features:** core + `epochs` for every step (Phase 2). Nora's plan from submission to report is `UJ-02`; decisions by coach and teacher are `UJ-16`.
 - **Preconditions:**
@@ -10,6 +10,7 @@
   4. For `UJ-15.E20`: the released Epoch 3 offerings *Schulgarten* (Simon Hunziker, Thu W4 `13:30–14:30`, 1 WS, no maximum), *Holzwerkstatt III* (Lukas Meier, Thu `13:45–15:15`, own time) and *Zeichnen* (Ruth Ammann, Thu `14:30–15:00`, own time, subject *Gestalten*, `GST`); Nora's Epoch 3 plan holds *Schulgarten* only (a `CONFIRMED` enrolment: no warning and no maximum, so it is confirmed at once; the plan itself stays a `DRAFT`).
   5. Subject colours: the setup of these steps sets *Werken* orange and *Mathematik* blue through `SetSubjectColour` (the same values as the result of `UJ-17.S63`, which itself starts from none); every other subject has none (neutral).
   6. For `UJ-15.S5`: the setup also releases the module *Lesecafé* without a subject (*ohne Fach*; Ruth Ammann, Fri W2, 1 WS, no maximum) in Epoch 2.
+  7. For the steps dated before `2026-09-15` (the year planning and the series): the accounts of the staff, of the students with a login and of the guardians already exist and are active; the setup creates them so.
 - **Phone (390 px):** S1–S5, S9, S10, S13, S16–S20, S27, S32, S33, S35, S36, S37, S38, S40, S41, S42 also run in the phone project (boards `Planner`, `Browse`, `OfferingInfo`, `MyWeek`, `Completions`, `SelfModule`, `SelfReflection`); on the phone the planner shows one day at a time with the day tabs.
 
 "Live" means within 2 s without reload (AGENTS.md §6). A step without `(screens: …)` is a Go integration test on the real binary; a clause marked *(Go)* is asserted by a Go test with the same step tag ([matrix](00-TRACEABILITY-MATRIX.md)).
