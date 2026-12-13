@@ -59,7 +59,7 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Übertritt* | transition | Move from OS to upper secondary school or apprenticeship. |
 | *Unfallmeldung* | `incident_report` | Accident report for insurance. |
 | *Wiedereinschreibung* | re-enrollment | Families confirm continuation for the next school year. |
-| *Wochenstunden* (WS) | `workload_ws` | Expected work per week for a module (meetings and assignments), e.g. 1, 1.5, 2 or 3. A plan's total is compared with the student's target band (default bands 16–18, 22–24, 28). |
+| *Wochenstunden* (WS) | `workload_ws` | Expected work per week for a module (meetings and assignments), e.g. 1, 1.5, 2 or 3. A plan's total is compared with the student's target: a band of her level (default bands 16–18, 22–24, 28) or an individual target (`REQ-CUST-ACAD-048`). |
 | *Zeitfenster* | `time_window` | A lesson window in the week grid (weekday, position, start, end), set by the school. An offering takes one window or two consecutive ones. |
 | *Zeitraster* | `time_grid` | A school's set of time windows for one site and one of its levels (*Stufe*), or the default grid (*Standardraster*) for everyone else; a student's planner and *Meine Woche* draw the grid of her class's site and her level (`REQ-CUST-ACAD-038`). |
 | Draw | — | The seeded, repeatable lottery that runs by itself at the close of the enrolment window and fills an oversubscribed offering with a maximum; everyone else is waitlisted. |

@@ -139,7 +139,7 @@ A teacher decides or overrides only as coach of the student, as teacher of the o
 
 Every change, decision, cancellation or override that affects other people writes a notice for each person in the right-hand column, in the same transaction: an entry in the notification list (what changed, before → after; who did it; the optional message) and, by the person's choice, the neutral email. The person who made the change gets none. This table is the only place that says who is told; a change that is missing here is a specification gap.
 
-- **Family** = the student (with an own login) and the guardians with `custody` or `academic_view`, in every household. An info-only guardian gets no notice about a child.
+- **Family** = the student (with an own login) and the guardians with `custody` or `academic_view`, in every household. A notice about a child goes once per child, so a guardian of two children concerned gets two; a notice that names no child (the open window, the enrolment for the whole school year) goes once per person. An info-only guardian gets no notice about a child.
 - **Coach** and **teachers** are the student's coach and the teachers of the offering concerned; no other teacher is told. The coach's deputy (`REQ-CUST-GOV-030`) is told only where a row names her; when she acts, the coach is told as when another person acts.
 - **Live only** = every open client that may see it follows live; nobody gets a notice.
 - A notice never carries health-tier data or an absence reason, its push text never names a child (also the notices of a grade rule, an unlock, a coach's deputy and an enrolment by staff), is never sent to a person a pickup restriction names, and is listed only while the person may still see its subject.

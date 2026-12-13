@@ -4,7 +4,7 @@ The one document that keeps history besides the commit messages and the making-o
 
 ## 2026-12-13: workload targets per level and per student
 
-The head of the partner school decided on the wish [#37](https://github.com/helios57/schulkern/issues/37) ([ADR-27](docs/DECISIONS.md)): the school admin sets the workload bands of each level (default 16–18 / 22–24 / 28 WS), a plan starts with the target of the latest plan when it was set for the student's current level, else with the lowest band of her level, and the coach chooses another band of that level or enters an individual target; the minimum follows the level or the individual from (`REQ-CUST-ACAD-048`, slice 2D.25). Steps `UJ-17.S83`, `E64`, `UJ-16.S40`, `S41`, `E32`, `E33`; `UJ-17.S23` and `UJ-16.S4` now speak of the bands of a level.
+The head of the partner school decided on the wish [#37](https://github.com/helios57/schulkern/issues/37) ([ADR-27](docs/DECISIONS.md)): the school admin sets the workload bands of each level (default 16–18 / 22–24 / 28 WS), a plan copies the latest plan's target when it is an individual target for the student's current level or one of that level's bands, else starts with the lowest band of her level, and the coach chooses another band of that level or enters an individual target; the minimum follows the level or the individual from (`REQ-CUST-ACAD-048`, slice 2D.25). Steps `UJ-17.S83`, `E64`, `UJ-16.S40`, `S41`, `E32`, `E33`; `UJ-17.S23` and `UJ-16.S4` now speak of the bands of a level.
 
 ## 2026-12-12: the school plans the whole year: early enrolment and series
 
