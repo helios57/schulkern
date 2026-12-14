@@ -27,6 +27,12 @@ describe('the grade labels', () => {
     expect(gradeText(-1).key).toBe('people.grade.noGrade');
   });
 
+  it('names a grade of the import report, which keeps the number, with the school label (ADR-24)', () => {
+    setOwnGradeLabels([{ grade: 10, label: '8. Klasse' }]);
+    expect(gradePick(i18n, Number('10'))).toBe('10 · 8. Klasse');
+    expect(gradePick(i18n, Number('3'))).toBe('3 · people.grade.primary:1');
+  });
+
   it('names the number in a list only where two shown grades share a label', () => {
     expect(gradeNames(i18n, [1, 2])).toEqual(['1 · Kindergarten', '2 · Kindergarten']);
     expect(gradeNames(i18n, [2, 3])).toEqual(['Kindergarten', 'people.grade.primary:1']);

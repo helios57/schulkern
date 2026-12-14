@@ -286,8 +286,8 @@ export class RosterImportPage {
       return new AuditText(this.i18n).statistics(`${c.field}=${value}`).split(': ').slice(1).join(': ');
     if (!value) return this.i18n.t(c.field.startsWith('guardian') ? 'people.import.noGuardian' : 'people.none');
     if (c.field === 'birth_date') return value.split('-').reverse().join('.');
-    // The server names a grade with its number and the school's label ("10 · 8. Klasse").
-    if (c.field === 'grade') return value;
+    // The report keeps the number; the screen adds the school's label, live (REQ-CUST-GOV-028).
+    if (c.field === 'grade') return gradePick(this.i18n, Number(value));
     if (before && c.result === RosterResult.ROSTER_RESULT_KEEP_OVERRIDE)
       return this.i18n.t('people.import.locallyCorrected', { value });
     return value;
