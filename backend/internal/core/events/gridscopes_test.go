@@ -70,3 +70,28 @@ func TestScopesOf_theGridOfTheFamily(t *testing.T) {
 		t.Fatalf("after the move: %v, want grid %s", got, grid)
 	}
 }
+
+// REALTIME §2: only a guardian with custody or academic view, and not info-only, holds the grid scope.
+func TestScopesOf_gridOnlyForGuardiansWithRights(t *testing.T) {
+	ctx := context.Background()
+	pool := testfx.NewPool(t)
+	svc := events.NewService(pool, events.NewHub()).WithClock(clocktest.NewFakeClock(testfx.FixtureStart()))
+	var p session.Principal
+	if err := pool.QueryRow(ctx, `SELECT user_id::text, roles FROM users WHERE lower(email::text) = lower($1)`, seed.Mirjam.Email).Scan(&p.UserID, &p.Roles); err != nil {
+		t.Fatal(err)
+	}
+	p.SessionID = "s"
+	has := func() bool {
+		return slices.ContainsFunc(svc.ScopesOf(ctx, p), func(s string) bool { return strings.HasPrefix(s, "grid:") })
+	}
+	if !has() {
+		t.Fatal("a guardian with rights has the grid scope")
+	}
+	if _, err := pool.Exec(ctx, `UPDATE student_guardians SET custody = false, academic_view = false, info_only = true
+		WHERE guardian_id IN (SELECT guardian_id FROM guardians WHERE user_id = $1::uuid)`, p.UserID); err != nil {
+		t.Fatal(err)
+	}
+	if has() {
+		t.Fatal("an info-only guardian without custody and academic view has none")
+	}
+}

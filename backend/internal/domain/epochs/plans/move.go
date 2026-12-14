@@ -28,8 +28,9 @@ const MaxMessage = 200
 
 // moveTargets lists the offerings a participant of offeringID can be moved to: the other released groups of
 // its module and the released offerings that overlap it in real time on its weekday, in the same epoch (no
-// personal offering), the module's groups first.
-func moveTargets(ctx context.Context, db querier, offeringID string) ([]*epochsv1.MoveTarget, error) {
+// personal offering), the module's groups first. Only offerings the student sees (student_sees_offering, her grid);
+// without a student (the list of an offering) those that at least one of its confirmed participants sees.
+func moveTargets(ctx context.Context, db querier, today time.Time, offeringID, studentID string) ([]*epochsv1.MoveTarget, error) {
 	rows, err := db.Query(ctx, `
 		WITH me AS (
 		    SELECT o.offering_id, o.module_id, o.epoch_id, o.weekday,
@@ -47,10 +48,14 @@ func moveTargets(ctx context.Context, db querier, offeringID string) ([]*epochsv
 		LEFT JOIN time_windows xf ON xf.weekday = x.weekday AND xf.grid_id = x.grid_id AND xf.position = x.first_window
 		LEFT JOIN time_windows xl ON xl.weekday = x.weekday AND xl.grid_id = x.grid_id AND xl.position = x.last_window
 		WHERE x.status = 'RELEASED' AND x.personal_for_student_id IS NULL
+		  AND CASE WHEN $2::text = '' THEN EXISTS (SELECT 1 FROM enrolments pe JOIN epoch_plans pp ON pp.plan_id = pe.plan_id
+		                                        WHERE pe.offering_id = me.offering_id AND pe.status = 'CONFIRMED' AND NOT pe.trial
+		                                          AND student_sees_offering(pp.student_id, x.offering_id, $3::date))
+		           ELSE student_sees_offering(nullif($2::text, '')::uuid, x.offering_id, $3::date) END
 		  AND (x.module_id = me.module_id
 		       OR (x.weekday = me.weekday AND coalesce(x.starts_at, xf.starts_at) < me.e AND me.s < coalesce(x.ends_at, xl.ends_at)))
 		ORDER BY x.module_id <> me.module_id, x.weekday NULLS LAST, coalesce(x.starts_at, xf.starts_at) NULLS LAST, lower(m.title), x.group_label NULLS FIRST, x.offering_id`,
-		offeringID)
+		offeringID, studentID, today.Format(time.DateOnly))
 	if err != nil {
 		return nil, err
 	}
@@ -107,7 +112,7 @@ func (a *AdminService) MoveEnrolment(ctx context.Context, req *epochsv1.MoveEnro
 		if err != nil {
 			return err
 		}
-		targets, err := moveTargets(ctx, tx, source)
+		targets, err := moveTargets(ctx, tx, catalog.Day(now), source, student)
 		if err != nil {
 			return err
 		}
@@ -118,14 +123,6 @@ func (a *AdminService) MoveEnrolment(ctx context.Context, req *epochsv1.MoveEnro
 			}
 		}
 		if to == nil {
-			return status.Error(codes.FailedPrecondition, "target")
-		}
-		// The target must be an offering the student sees, as for an enrolment (slice 2D.10).
-		var sees bool
-		if err := tx.QueryRow(ctx, `SELECT student_sees_offering($1::uuid, $2::uuid, $3::date)`, student, target, catalog.Day(now).Format(time.DateOnly)).Scan(&sees); err != nil {
-			return err
-		}
-		if !sees {
 			return status.Error(codes.FailedPrecondition, "target")
 		}
 		if to.MaxParticipants > 0 && to.Enrolled >= to.MaxParticipants {

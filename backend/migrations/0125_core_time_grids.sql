@@ -61,9 +61,9 @@ CREATE FUNCTION student_grid_id(p_student uuid, p_day date) RETURNS uuid LANGUAG
 $$;
 
 -- Whether a student sees an offering of her grid (slice 2D.10; REQ-CUST-ACAD-042, ADR-27): it is on her
--- grid on the day of the epoch that is nearest to p_today (today when it lies in the epoch), she is
--- enrolled in it, or it is personal to her. Only the feature epochs calls it; its tables are the
--- feature's, so it belongs to this migration only because it reads student_grid_id.
+-- grid on the day of the epoch that is nearest to p_today (today when it lies in the epoch), she has a
+-- running enrolment in it (not CANCELLED or REJECTED), or it is personal to her. Only the feature epochs
+-- calls it; its tables are the feature's, so it belongs to this migration only because it reads student_grid_id.
 CREATE FUNCTION student_sees_offering(p_student uuid, p_offering uuid, p_today date) RETURNS boolean LANGUAGE sql STABLE AS $$
     SELECT EXISTS (
         SELECT 1 FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id
@@ -71,5 +71,6 @@ CREATE FUNCTION student_sees_offering(p_student uuid, p_offering uuid, p_today d
           AND (o.personal_for_student_id = p_student
                OR o.grid_id = student_grid_id(p_student, least(greatest(p_today, lower(e.active_period)), upper(e.active_period) - 1))
                OR EXISTS (SELECT 1 FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
-                          WHERE en.offering_id = o.offering_id AND pl.student_id = p_student)))
+                          WHERE en.offering_id = o.offering_id AND pl.student_id = p_student
+                            AND en.status NOT IN ('CANCELLED', 'REJECTED'))))
 $$;

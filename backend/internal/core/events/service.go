@@ -67,8 +67,7 @@ func Scopes(p session.Principal) []string {
 	return scopes
 }
 
-// ScopesOf is Scopes and, for a student and for every guardian linked to students (a link whatever its rights: the offerings of a grid are
-// no personal data, and a change of rights must not end the stream), the scope of the time grid of
+// ScopesOf is Scopes and, for a student and for every guardian with custody or academic view (not info-only, REALTIME §2), the scope of the time grid of
 // each school year in which a student of hers has a running or coming enrolment (slice 2D.10: the live events
 // of an offering reach the families of the students that see its grid). A database that cannot tell leaves
 // them out: the stream then misses those events, and its client reloads at the next subscribe.
@@ -82,7 +81,7 @@ func (s *Service) ScopesOf(ctx context.Context, p session.Principal) []string {
 		WITH kids AS (
 		    SELECT student_id FROM students WHERE user_id = $1::uuid
 		    UNION SELECT sg.student_id FROM guardians g JOIN student_guardians sg ON sg.guardian_id = g.guardian_id
-		          WHERE g.user_id = $1::uuid AND sg.valid_period @> $2::date)
+		          WHERE g.user_id = $1::uuid AND sg.valid_period @> $2::date AND (sg.custody OR sg.academic_view) AND NOT sg.info_only)
 		SELECT DISTINCT student_grid_id(k.student_id, greatest($2::date, lower(se.active_period)))::text, c.academic_year_id::text
 		FROM kids k JOIN student_enrollments se ON se.student_id = k.student_id AND (upper_inf(se.active_period) OR upper(se.active_period) > $2::date)
 		JOIN classes c ON c.class_id = se.class_id`, p.UserID, today)

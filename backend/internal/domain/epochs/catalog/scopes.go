@@ -48,7 +48,8 @@ func CircleOf(ctx context.Context, db Querier, today time.Time, studentID string
 // only its teachers and the office, and a personal offering its teachers, the office and, once released, the
 // circle of its student (UJ-14.E11) and every teacher (every teacher reads it, question 11, slice 2D.9).
 // personalStudentID is empty for a normal offering.
-func OfferingScopes(ctx context.Context, tx Querier, now time.Time, offeringID string, draft bool, personalStudentID string) ([]string, error) {
+// formerGrids are the grids a change of grid took the offering from: their families are told that it left.
+func OfferingScopes(ctx context.Context, tx Querier, now time.Time, offeringID string, draft bool, personalStudentID string, formerGrids ...string) ([]string, error) {
 	if !draft && personalStudentID == "" {
 		rows, err := tx.Query(ctx, `
 			SELECT o.grid_id::text, e.academic_year_id::text FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id WHERE o.offering_id = $1::uuid`, offeringID)
@@ -68,10 +69,15 @@ func OfferingScopes(ctx context.Context, tx Querier, now time.Time, offeringID s
 		scopes := []string{events.ScopeOffice, events.ScopeTeachers}
 		if grid != "" { // an offering that does not exist has no grid
 			scopes = append(scopes, events.GridScope(grid, year))
+			for _, g := range formerGrids {
+				if g != "" && g != grid && !slices.Contains(scopes, events.GridScope(g, year)) {
+					scopes = append(scopes, events.GridScope(g, year))
+				}
+			}
 		}
 		rows, err = tx.Query(ctx, `
 			SELECT DISTINCT pl.student_id::text FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
-			WHERE en.offering_id = $1::uuid AND en.status <> 'CANCELLED'`, offeringID)
+			WHERE en.offering_id = $1::uuid AND en.status NOT IN ('CANCELLED', 'REJECTED')`, offeringID)
 		if err != nil {
 			return nil, err
 		}
