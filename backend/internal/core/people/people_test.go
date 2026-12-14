@@ -796,9 +796,15 @@ func TestGetPerson_teacherReadsStudentOnly(t *testing.T) {
 	if _, err := s.svc.UpdateStudent(office, noraStatistics(2, noraID, exampleAHV)); err != nil {
 		t.Fatal(err)
 	}
+	// A local correction of an imported field: the office's answer lists it, the teacher's must not.
+	corr := norahUpdate(3, "Nora", map[string]string{"first_name": "Schreibweise gemäss Pass"})
+	corr.Id = noraID
+	if _, err := s.svc.UpdateStudent(office, corr); err != nil {
+		t.Fatal(err)
+	}
 	// The office's page holds what the teacher must not get, so an empty answer is not an empty record.
 	full, err := s.svc.GetPerson(office, &corev1.GetPersonRequest{Id: noraID})
-	if err != nil || full.GetPerson().GetStatistics().GetAhvNumber() == "" || full.GetPerson().GetExternalId() == "" || full.GetPerson().GetAccount() == nil ||
+	if err != nil || full.GetPerson().GetStatistics().GetAhvNumber() == "" || full.GetPerson().GetExternalId() == "" || len(full.GetPerson().GetCorrections()) == 0 || full.GetPerson().GetAccount() == nil ||
 		full.GetPerson().GetGuardians()[0].GetFlags() == nil {
 		t.Fatalf("office page: %v, %v", full, err)
 	}
@@ -814,8 +820,8 @@ func TestGetPerson_teacherReadsStudentOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	n := got.GetPerson()
-	if n.GetFirstName() != "Norah" || n.GetClassName() != "OS 7/8" || n.GetClassTeacherName() != "Petra Lang" ||
-		n.GetCoachName() != "Lukas Meier" || n.GetBirthDate().GetYear() != 2012 {
+	if n.GetFirstName() != "Nora" || n.GetClassName() != "OS 7/8" || n.GetClassTeacherName() != "Petra Lang" ||
+		n.GetCoachName() != "Lukas Meier" || n.GetBirthDate().GetYear() != 2012 || n.GetEmail() != "" {
 		t.Fatalf("Nora: %v", n)
 	}
 	if len(n.GetGuardians()) != 1 || n.GetGuardians()[0].GetName() != "Mirjam Keller" || n.GetGuardians()[0].GetEmail() == "" ||
