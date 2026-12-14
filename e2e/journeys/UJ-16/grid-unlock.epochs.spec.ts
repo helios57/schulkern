@@ -18,6 +18,7 @@ import {
   titlesIn,
   unlockAudit,
   unlockCode,
+  unlockRefusal,
   unlockWorld,
 } from '../../fixtures/unlock';
 import { rawRpc } from '../../fixtures/rpc';
@@ -220,7 +221,14 @@ test.describe('UJ-16 the coach unlocks another level for one student', () => {
     expect(await refused(petraPage, w.grids[upper]!)).toBe(GrpcStatus.PERMISSION_DENIED);
     expect(await refused(mirjam, w.grids[upper]!)).toBe(GrpcStatus.PERMISSION_DENIED);
     for (const grid of [w.grids[seed.grids.grids[1]!.name]!, standard, w.grids[seed.grids.grids[0]!.name]!]) {
-      expect(await refused(lukas, grid)).toBe(GrpcStatus.FAILED_PRECONDITION);
+      const rpc = await rawRpc(lukas.request, server.url);
+      try {
+        expect(await unlockRefusal(rpc, w.leo, w.epochId, grid)).toBe(
+          `${GrpcStatus.FAILED_PRECONDITION}:grid_not_unlockable`,
+        );
+      } finally {
+        rpc.close();
+      }
     }
     await server.quiesce();
     expect(await unlockAudit(page, server, 'STUDENT_GRID_UNLOCKED')).toEqual(auditBefore);
