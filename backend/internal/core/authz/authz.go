@@ -207,7 +207,7 @@ const ActionSettingsRead Action = "settings.read"
 const ActionSettings Action = "settings.write"
 
 // ActionChoresRead is reading chore lists: the PROFILES §3 row "Chore lists (Ämtli): keep chores, assign,
-// check": R own children (guardian), R own (student), ◐ own class (teacher), R secretary, ✓ school
+// check": R own children (guardian), R own (student), R every class (every teacher, ADR-27), R secretary, ✓ school
 // admin. The service decides on the class and the family (internal/core/chores).
 const ActionChoresRead Action = "chores.read"
 
