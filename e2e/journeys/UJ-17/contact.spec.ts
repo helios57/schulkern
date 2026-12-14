@@ -237,7 +237,7 @@ test.describe('UJ-17 the office: contact and statistics data', () => {
       'Nachname',
       'Vorname',
       'Geburtsdatum',
-      'Stufe',
+      'Klassenstufe',
       'Klasse',
       'Coach',
       'Elternteil 1',

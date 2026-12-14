@@ -1,6 +1,12 @@
 package settings_test
 
 import (
+	"context"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/helios57/schulkern/backend/internal/testfx"
 	"strings"
 	"testing"
 
@@ -74,5 +80,80 @@ func TestBuiltinNamesAndLevelNames(t *testing.T) {
 	}
 	if got := strings.Join(settings.LevelNames(levels, []int32{4, 5, 6}), "|"); got != "Unterstufe|Mittelstufe" {
 		t.Errorf("a mixed class counts into several levels: %q", got)
+	}
+}
+
+// UJ-17.S72, REQ-CUST-GOV-028: levels and own grade labels are saved, read back and audited; an
+// unchanged save reports nothing; an unknown or repeated ID is refused by position.
+func TestSaveLevels_andGradeLabels(t *testing.T) {
+	ctx := context.Background()
+	pool := testfx.NewPool(t)
+	run := func(f func(pgx.Tx) error) error { return in(t, pool, f) }
+
+	var changes []settings.Change
+	two := []settings.Level{{Name: "Unterstufe", From: 1, To: 4}, {Name: "Mittelstufe", From: 5, To: 8}}
+	if err := run(func(tx pgx.Tx) (err error) { changes, err = settings.SaveLevels(ctx, tx, two); return }); err != nil {
+		t.Fatal(err)
+	}
+	if len(changes) != 1 || changes[0].Field != "levels" {
+		t.Fatalf("the change: %v", changes)
+	}
+	saved, err := settings.ReadLevels(ctx, pool)
+	if err != nil || len(saved) != 2 || saved[0].Name != "Unterstufe" || saved[1].To != 8 {
+		t.Fatalf("read back: %v %v", saved, err)
+	}
+	// Rename and resize one, drop the other, add a new one.
+	next := []settings.Level{{ID: saved[1].ID, Name: "Mittelstufe 2", From: 5, To: 9}, {Name: "Oberstufe", From: 10, To: 12}}
+	if err := run(func(tx pgx.Tx) (err error) { changes, err = settings.SaveLevels(ctx, tx, next); return }); err != nil {
+		t.Fatal(err)
+	}
+	if len(changes) != 1 || !strings.Contains(changes[0].After, "Oberstufe") || strings.Contains(changes[0].After, "Unterstufe") {
+		t.Errorf("the change: %v", changes)
+	}
+	now, _ := settings.ReadLevels(ctx, pool)
+	if len(now) != 2 || now[0].ID != saved[1].ID || now[0].Name != "Mittelstufe 2" {
+		t.Errorf("after: %v", now)
+	}
+	// The same list again changes nothing.
+	if err := run(func(tx pgx.Tx) (err error) { changes, err = settings.SaveLevels(ctx, tx, now); return }); err != nil || changes != nil {
+		t.Errorf("unchanged: %v %v", changes, err)
+	}
+	for want, list := range map[string][]settings.Level{
+		"level_unknown:0": {{ID: "00000000-0000-0000-0000-000000000000", Name: "X", From: 1, To: 2}},
+		"level_unknown:1": {{ID: now[0].ID, Name: "A", From: 1, To: 2}, {ID: now[0].ID, Name: "B", From: 3, To: 4}},
+	} {
+		if err := run(func(tx pgx.Tx) error { _, err := settings.SaveLevels(ctx, tx, list); return err }); !invalidAs(err, want) {
+			t.Errorf("%s: %v", want, err)
+		}
+	}
+
+	// Own grade labels.
+	labels := []settings.GradeLabel{{Grade: 9, Label: "7. Klasse"}, {Grade: 10, Label: "8. Klasse"}}
+	if err := run(func(tx pgx.Tx) (err error) { changes, err = settings.SaveGradeLabels(ctx, tx, labels); return }); err != nil {
+		t.Fatal(err)
+	}
+	if len(changes) != 1 || changes[0].Field != "grade_labels" {
+		t.Fatalf("label change: %v", changes)
+	}
+	if got, err := settings.ReadGradeLabels(ctx, pool); err != nil || len(got) != 2 || got[1].Label != "8. Klasse" {
+		t.Errorf("labels: %v %v", got, err)
+	}
+	if err := run(func(tx pgx.Tx) (err error) { changes, err = settings.SaveGradeLabels(ctx, tx, labels); return }); err != nil || changes != nil {
+		t.Errorf("unchanged labels: %v %v", changes, err)
+	}
+	if got := settings.GradeLabelsJSON(labels); got != `[{"grade":9,"label":"7. Klasse"},{"grade":10,"label":"8. Klasse"}]` {
+		t.Errorf("audit form: %s", got)
+	}
+	if got := settings.LevelsJSON(two); got != `[{"name":"Unterstufe","from":1,"to":4},{"name":"Mittelstufe","from":5,"to":8}]` {
+		t.Errorf("audit form: %s", got)
+	}
+
+	// Grades without a level: none open when the levels cover 0-12, else the query runs.
+	day := time.Date(2027, 1, 11, 0, 0, 0, 0, time.UTC)
+	if got, err := settings.GradesWithoutLevel(ctx, pool, day, []settings.Level{{Name: "Alle", From: 0, To: 12}}); err != nil || got != nil {
+		t.Errorf("all covered: %v %v", got, err)
+	}
+	if _, err := settings.GradesWithoutLevel(ctx, pool, day, two); err != nil {
+		t.Errorf("open grades: %v", err)
 	}
 }
