@@ -170,6 +170,7 @@
   "od.done.over": "{name} ist über das Maximum eingeschrieben.",
   "od.done.waitlist": "{name} steht am Ende der Warteliste.",
   "od.failed.action": "Das hat nicht geklappt. Bitte neu laden und noch einmal versuchen.",
+  "od.failed.notVisible": "Dieses Kind sieht das Angebot nicht: Es gehört zu einem Raster, das für das Kind nicht freigeschaltet ist. Zuerst im Plan des Kindes «Andere Stufe freischalten».",
   "enrol.tiles": "Stand der Pläne",
   "enrol.tile.confirmed": "Pläne bestätigt",
   "enrol.tile.submitted": "Eingereicht",

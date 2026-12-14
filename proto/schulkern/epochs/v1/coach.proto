@@ -121,6 +121,10 @@ message GetCoacheePlanResponse {
   // The student's level and how she has it (slice 2D.15; REQ-CUST-GOV-028): the coach and the school admin change it
   // here unless read_only. Unset while the student is not enrolled.
   schulkern.common.v1.StudentLevel level = 13;
+  // The grids unlocked for the student in the school year of the epoch, and for the coach and the school admin the grids
+  // to choose from (slice 2D.13; REQ-CUST-ACAD-042); can_unlock is false when read_only. Unset only for a student without
+  // an enrolment.
+  GridUnlocks grid_unlocks = 14;
 }
 
 message ConfirmPlanRequest {

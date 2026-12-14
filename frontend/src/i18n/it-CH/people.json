@@ -780,5 +780,11 @@
   "level.same": "Questo livello vale già.",
   "audit.level": "Livello di {name}: {before} → {after}",
   "trail.action.STUDENT_LEVEL_SET": "Livello",
-  "trail.change.level": "Livello: {before} → {after}"
+  "trail.change.level": "Livello: {before} → {after}",
+  "trail.action.STUDENT_GRID_UNLOCKED": "Griglia sbloccata",
+  "trail.action.STUDENT_GRID_UNLOCK_REMOVED": "Sblocco revocato",
+  "trail.change.gridUnlocked": "Griglia sbloccata: {grid}",
+  "trail.change.gridUnlockRemoved": "Sblocco revocato: {grid}",
+  "audit.gridUnlocked": "Offerte di «{grid}» sbloccate per {name}",
+  "audit.gridUnlockRemoved": "Sblocco di «{grid}» revocato per {name}"
 }

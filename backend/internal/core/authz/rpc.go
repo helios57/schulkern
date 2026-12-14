@@ -144,6 +144,8 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.CoachService/ConfirmPlan":    ActionCoachPlans,
 	"/schulkern.epochs.v1.CoachService/ReturnPlan":     ActionCoachPlans,
 	"/schulkern.epochs.v1.CoachService/SetTargetBand":  ActionCoachPlans,
+	// The offerings of another level for one student (slice 2D.13): her coach, the secretary and the school admin.
+	"/schulkern.epochs.v1.PlanService/SetGridUnlock": ActionGridUnlock,
 	// Deciding pending enrolments and the teacher's week (slice 2C.2): the service decides whose offering or coachee.
 	"/schulkern.epochs.v1.PlanService/ListPendingEnrolments": ActionDecideEnrolment,
 	"/schulkern.epochs.v1.PlanService/DecideEnrolment":       ActionDecideEnrolment,

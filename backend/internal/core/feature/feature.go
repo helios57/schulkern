@@ -23,6 +23,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
@@ -54,6 +55,9 @@ type Deps struct {
 	// People are the hooks of the people pages (the dashboard, the person page, a coach move): an enabled
 	// feature that plans a student's epoch adds its PlanFacts there; nil where the people are not served.
 	People *people.Hooks
+	// Events is the live stream: an enabled feature that changes what a student sees tells the streams of the people
+	// concerned (FactsChanged) and adds the grids it unlocks to their scopes (AddGridSource); nil where no stream is served.
+	Events *events.Service
 }
 
 // Fact is a business fact that core declares (REALTIME-AND-TRANSPORT §2), such as

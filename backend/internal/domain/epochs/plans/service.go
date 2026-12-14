@@ -62,6 +62,15 @@ type Service struct {
 	pool  Conn
 	clock clock.Clock
 	log   *slog.Logger
+	// factsChanged tells the live streams of these accounts that what they may see changed (AuthzFactsChanged); nil in a
+	// test that has no stream.
+	factsChanged func(ctx context.Context, userIDs []string)
+}
+
+// OnFactsChanged sets what a change of what a student sees tells the live streams of her family (slice 2D.13).
+func (s *Service) OnFactsChanged(f func(ctx context.Context, userIDs []string)) *Service {
+	s.factsChanged = f
+	return s
 }
 
 // NewService returns the service.
@@ -407,6 +416,14 @@ func (s *Service) GetPlan(ctx context.Context, req *epochsv1.GetPlanRequest) (*e
 	}
 	out.Level = people.LevelProto(level)
 	if staff {
+		// The grids shown to her besides her own, and for staff who act for her the choice to show another (slice 2D.13).
+		current, err := inCurrentYear(ctx, s.pool, now, e)
+		if err != nil {
+			return nil, s.done("reading the school year", err)
+		}
+		if out.GridUnlocks, err = gridUnlocksOf(ctx, s.pool, now, student, e, canAct && current); err != nil {
+			return nil, s.done("reading the grid unlocks", err)
+		}
 		if err := s.pool.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM students WHERE student_id = $1::uuid`, student).
 			Scan(&out.StudentName); err != nil {
 			return nil, s.done("reading the student", err)

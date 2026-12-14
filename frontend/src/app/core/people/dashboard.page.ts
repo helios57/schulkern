@@ -170,6 +170,10 @@ export class DashboardPage {
         return this.i18n.t('people.audit.coachChanged', { name, before: entry.before, after: entry.after });
       case 'STUDENT_LEVEL_SET':
         return this.i18n.t('people.audit.level', { name, before: entry.before, after: entry.after });
+      case 'STUDENT_GRID_UNLOCKED':
+        return this.i18n.t('people.audit.gridUnlocked', { name, grid: entry.after });
+      case 'STUDENT_GRID_UNLOCK_REMOVED':
+        return this.i18n.t('people.audit.gridUnlockRemoved', { name, grid: entry.before });
       case 'EMAIL_CORRECTED':
         return this.i18n.t('people.audit.emailCorrected', { name, before: entry.before, after: entry.after });
       case 'ROLES_CHANGED':

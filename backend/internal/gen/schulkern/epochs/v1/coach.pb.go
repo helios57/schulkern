@@ -498,7 +498,11 @@ type GetCoacheePlanResponse struct {
 	ReadOnly bool `protobuf:"varint,12,opt,name=read_only,json=readOnly,proto3" json:"read_only,omitempty"`
 	// The student's level and how she has it (slice 2D.15; REQ-CUST-GOV-028): the coach and the school admin change it
 	// here unless read_only. Unset while the student is not enrolled.
-	Level         *v1.StudentLevel `protobuf:"bytes,13,opt,name=level,proto3" json:"level,omitempty"`
+	Level *v1.StudentLevel `protobuf:"bytes,13,opt,name=level,proto3" json:"level,omitempty"`
+	// The grids unlocked for the student in the school year of the epoch, and for the coach and the school admin the grids
+	// to choose from (slice 2D.13; REQ-CUST-ACAD-042); can_unlock is false when read_only. Unset only for a student without
+	// an enrolment.
+	GridUnlocks   *GridUnlocks `protobuf:"bytes,14,opt,name=grid_unlocks,json=gridUnlocks,proto3" json:"grid_unlocks,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -620,6 +624,13 @@ func (x *GetCoacheePlanResponse) GetReadOnly() bool {
 func (x *GetCoacheePlanResponse) GetLevel() *v1.StudentLevel {
 	if x != nil {
 		return x.Level
+	}
+	return nil
+}
+
+func (x *GetCoacheePlanResponse) GetGridUnlocks() *GridUnlocks {
+	if x != nil {
+		return x.GridUnlocks
 	}
 	return nil
 }
@@ -1013,7 +1024,7 @@ const file_schulkern_epochs_v1_coach_proto_rawDesc = "" +
 	"\x15GetCoacheePlanRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x19\n" +
-	"\bepoch_id\x18\x02 \x01(\tR\aepochId\"\xf2\x03\n" +
+	"\bepoch_id\x18\x02 \x01(\tR\aepochId\"\xb7\x04\n" +
 	"\x16GetCoacheePlanResponse\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +
@@ -1032,7 +1043,8 @@ const file_schulkern_epochs_v1_coach_proto_rawDesc = "" +
 	"\n" +
 	"coach_name\x18\v \x01(\tR\tcoachName\x12\x1b\n" +
 	"\tread_only\x18\f \x01(\bR\breadOnly\x127\n" +
-	"\x05level\x18\r \x01(\v2!.schulkern.common.v1.StudentLevelR\x05level\"\xb4\x01\n" +
+	"\x05level\x18\r \x01(\v2!.schulkern.common.v1.StudentLevelR\x05level\x12C\n" +
+	"\fgrid_unlocks\x18\x0e \x01(\v2 .schulkern.epochs.v1.GridUnlocksR\vgridUnlocks\"\xb4\x01\n" +
 	"\x12ConfirmPlanRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
@@ -1099,6 +1111,7 @@ var file_schulkern_epochs_v1_coach_proto_goTypes = []any{
 	(*GetWeekGridResponse)(nil),    // 16: schulkern.epochs.v1.GetWeekGridResponse
 	(*Plan)(nil),                   // 17: schulkern.epochs.v1.Plan
 	(*v1.StudentLevel)(nil),        // 18: schulkern.common.v1.StudentLevel
+	(*GridUnlocks)(nil),            // 19: schulkern.epochs.v1.GridUnlocks
 }
 var file_schulkern_epochs_v1_coach_proto_depIdxs = []int32{
 	13, // 0: schulkern.epochs.v1.Coachee.state:type_name -> schulkern.epochs.v1.PlanState
@@ -1113,24 +1126,25 @@ var file_schulkern_epochs_v1_coach_proto_depIdxs = []int32{
 	17, // 9: schulkern.epochs.v1.GetCoacheePlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
 	0,  // 10: schulkern.epochs.v1.GetCoacheePlanResponse.bands:type_name -> schulkern.epochs.v1.Band
 	18, // 11: schulkern.epochs.v1.GetCoacheePlanResponse.level:type_name -> schulkern.common.v1.StudentLevel
-	17, // 12: schulkern.epochs.v1.ConfirmPlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	17, // 13: schulkern.epochs.v1.ReturnPlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	17, // 14: schulkern.epochs.v1.SetTargetBandResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	2,  // 15: schulkern.epochs.v1.CoachService.ListCoachees:input_type -> schulkern.epochs.v1.ListCoacheesRequest
-	5,  // 16: schulkern.epochs.v1.CoachService.GetCoacheePlan:input_type -> schulkern.epochs.v1.GetCoacheePlanRequest
-	7,  // 17: schulkern.epochs.v1.CoachService.ConfirmPlan:input_type -> schulkern.epochs.v1.ConfirmPlanRequest
-	9,  // 18: schulkern.epochs.v1.CoachService.ReturnPlan:input_type -> schulkern.epochs.v1.ReturnPlanRequest
-	11, // 19: schulkern.epochs.v1.CoachService.SetTargetBand:input_type -> schulkern.epochs.v1.SetTargetBandRequest
-	3,  // 20: schulkern.epochs.v1.CoachService.ListCoachees:output_type -> schulkern.epochs.v1.ListCoacheesResponse
-	6,  // 21: schulkern.epochs.v1.CoachService.GetCoacheePlan:output_type -> schulkern.epochs.v1.GetCoacheePlanResponse
-	8,  // 22: schulkern.epochs.v1.CoachService.ConfirmPlan:output_type -> schulkern.epochs.v1.ConfirmPlanResponse
-	10, // 23: schulkern.epochs.v1.CoachService.ReturnPlan:output_type -> schulkern.epochs.v1.ReturnPlanResponse
-	12, // 24: schulkern.epochs.v1.CoachService.SetTargetBand:output_type -> schulkern.epochs.v1.SetTargetBandResponse
-	20, // [20:25] is the sub-list for method output_type
-	15, // [15:20] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	19, // 12: schulkern.epochs.v1.GetCoacheePlanResponse.grid_unlocks:type_name -> schulkern.epochs.v1.GridUnlocks
+	17, // 13: schulkern.epochs.v1.ConfirmPlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	17, // 14: schulkern.epochs.v1.ReturnPlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	17, // 15: schulkern.epochs.v1.SetTargetBandResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	2,  // 16: schulkern.epochs.v1.CoachService.ListCoachees:input_type -> schulkern.epochs.v1.ListCoacheesRequest
+	5,  // 17: schulkern.epochs.v1.CoachService.GetCoacheePlan:input_type -> schulkern.epochs.v1.GetCoacheePlanRequest
+	7,  // 18: schulkern.epochs.v1.CoachService.ConfirmPlan:input_type -> schulkern.epochs.v1.ConfirmPlanRequest
+	9,  // 19: schulkern.epochs.v1.CoachService.ReturnPlan:input_type -> schulkern.epochs.v1.ReturnPlanRequest
+	11, // 20: schulkern.epochs.v1.CoachService.SetTargetBand:input_type -> schulkern.epochs.v1.SetTargetBandRequest
+	3,  // 21: schulkern.epochs.v1.CoachService.ListCoachees:output_type -> schulkern.epochs.v1.ListCoacheesResponse
+	6,  // 22: schulkern.epochs.v1.CoachService.GetCoacheePlan:output_type -> schulkern.epochs.v1.GetCoacheePlanResponse
+	8,  // 23: schulkern.epochs.v1.CoachService.ConfirmPlan:output_type -> schulkern.epochs.v1.ConfirmPlanResponse
+	10, // 24: schulkern.epochs.v1.CoachService.ReturnPlan:output_type -> schulkern.epochs.v1.ReturnPlanResponse
+	12, // 25: schulkern.epochs.v1.CoachService.SetTargetBand:output_type -> schulkern.epochs.v1.SetTargetBandResponse
+	21, // [21:26] is the sub-list for method output_type
+	16, // [16:21] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_coach_proto_init() }

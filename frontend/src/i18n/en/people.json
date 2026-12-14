@@ -780,5 +780,11 @@
   "level.same": "This level applies already.",
   "audit.level": "Level of {name}: {before} → {after}",
   "trail.action.STUDENT_LEVEL_SET": "Level",
-  "trail.change.level": "Level: {before} → {after}"
+  "trail.change.level": "Level: {before} → {after}",
+  "trail.action.STUDENT_GRID_UNLOCKED": "Grid unlocked",
+  "trail.action.STUDENT_GRID_UNLOCK_REMOVED": "Unlock removed",
+  "trail.change.gridUnlocked": "Grid unlocked: {grid}",
+  "trail.change.gridUnlockRemoved": "Unlock removed: {grid}",
+  "audit.gridUnlocked": "Offerings of «{grid}» unlocked for {name}",
+  "audit.gridUnlockRemoved": "Unlock of «{grid}» removed for {name}"
 }

@@ -422,7 +422,9 @@
         }
         @if (actionFailed()) {
           <p class="sk-error" role="alert" data-e2e="offeringDetail.actionFailed">
-            <sk-icon name="alert" />{{ i18n.t('epochs.od.failed.action') }}
+            <sk-icon name="alert" />{{
+              i18n.t(actionNotVisible() ? 'epochs.od.failed.notVisible' : 'epochs.od.failed.action')
+            }}
           </p>
         }
       }

@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-15: slice 2D.13, the offerings of another level for one student
+
+The coach, the secretary and the school admin unlock one more time grid for one student for the school year of her plan and take that back ([REQ-CUST-ACAD-042](docs/requirements/customer/01-core-academics-and-schedules.md)). The removal notice reads «Die Einschreibungen bleiben.» (the journey no longer says «Seine», which would guess the child's gender). Staff whose enrolment of a student is refused with `NOT_FOUND` because she does not see the offering's grid read that the grid is to be unlocked first.
+
 ## 2026-12-14: the coach of a student who joins later
 
 The head of the partner school answered the question [#40](https://github.com/helios57/schulkern/issues/40) ([ADR-27](docs/DECISIONS.md)): a student without an enrollment at the school active today has the coach of her enrollment with the earliest start after today, who reads her plan, decides on it and is named in the planner. The code follows in [#35](https://github.com/helios57/schulkern/issues/35).

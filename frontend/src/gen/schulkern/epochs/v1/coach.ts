@@ -8,7 +8,7 @@
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { LocalDate, StudentLevel } from "../../common/v1/types";
 import { Epoch } from "./catalog";
-import { GetWeekGridResponse, Plan, PlanState, planStateFromJSON, planStateToJSON } from "./plans";
+import { GetWeekGridResponse, GridUnlocks, Plan, PlanState, planStateFromJSON, planStateToJSON } from "./plans";
 
 export const protobufPackage = "schulkern.epochs.v1";
 
@@ -116,7 +116,15 @@ export interface GetCoacheePlanResponse {
    * The student's level and how she has it (slice 2D.15; REQ-CUST-GOV-028): the coach and the school admin change it
    * here unless read_only. Unset while the student is not enrolled.
    */
-  level: StudentLevel | undefined;
+  level:
+    | StudentLevel
+    | undefined;
+  /**
+   * The grids unlocked for the student in the school year of the epoch, and for the coach and the school admin the grids
+   * to choose from (slice 2D.13; REQ-CUST-ACAD-042); can_unlock is false when read_only. Unset only for a student without
+   * an enrolment.
+   */
+  gridUnlocks: GridUnlocks | undefined;
 }
 
 export interface ConfirmPlanRequest {
@@ -1005,6 +1013,7 @@ function createBaseGetCoacheePlanResponse(): GetCoacheePlanResponse {
     coachName: "",
     readOnly: false,
     level: undefined,
+    gridUnlocks: undefined,
   };
 }
 
@@ -1048,6 +1057,9 @@ export const GetCoacheePlanResponse: MessageFns<GetCoacheePlanResponse> = {
     }
     if (message.level !== undefined) {
       StudentLevel.encode(message.level, writer.uint32(106).fork()).join();
+    }
+    if (message.gridUnlocks !== undefined) {
+      GridUnlocks.encode(message.gridUnlocks, writer.uint32(114).fork()).join();
     }
     return writer;
   },
@@ -1169,6 +1181,14 @@ export const GetCoacheePlanResponse: MessageFns<GetCoacheePlanResponse> = {
             message.level = StudentLevel.decode(reader, reader.uint32());
             continue;
           }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.gridUnlocks = GridUnlocks.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1226,6 +1246,11 @@ export const GetCoacheePlanResponse: MessageFns<GetCoacheePlanResponse> = {
         ? globalThis.Boolean(object.read_only)
         : false,
       level: isSet(object.level) ? StudentLevel.fromJSON(object.level) : undefined,
+      gridUnlocks: isSet(object.gridUnlocks)
+        ? GridUnlocks.fromJSON(object.gridUnlocks)
+        : isSet(object.grid_unlocks)
+        ? GridUnlocks.fromJSON(object.grid_unlocks)
+        : undefined,
     };
   },
 
@@ -1270,6 +1295,9 @@ export const GetCoacheePlanResponse: MessageFns<GetCoacheePlanResponse> = {
     if (message.level !== undefined) {
       obj.level = StudentLevel.toJSON(message.level);
     }
+    if (message.gridUnlocks !== undefined) {
+      obj.gridUnlocks = GridUnlocks.toJSON(message.gridUnlocks);
+    }
     return obj;
   },
 
@@ -1294,6 +1322,9 @@ export const GetCoacheePlanResponse: MessageFns<GetCoacheePlanResponse> = {
     message.readOnly = object.readOnly ?? false;
     message.level = (object.level !== undefined && object.level !== null)
       ? StudentLevel.fromPartial(object.level)
+      : undefined;
+    message.gridUnlocks = (object.gridUnlocks !== undefined && object.gridUnlocks !== null)
+      ? GridUnlocks.fromPartial(object.gridUnlocks)
       : undefined;
     return message;
   },

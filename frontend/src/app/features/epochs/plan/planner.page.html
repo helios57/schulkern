@@ -52,6 +52,16 @@
   <p class="sk-error" role="alert" data-e2e="plan.error"><sk-icon name="alert" />{{ i18n.t('plan.error') }}</p>
 }
 
+@if (behalfName() && gridUnlocks()) {
+  <sk-grid-unlock
+    [studentId]="api.behalf()"
+    [epochId]="model()?.grid?.epoch?.id ?? ''"
+    [unlocks]="gridUnlocks()"
+    (saved)="gridUnlocksSaved()"
+    data-e2e="planner.unlock"
+  />
+}
+
 @if (model(); as m) {
   <section class="sk-card sk-pin-top sk-pl-stand" [attr.aria-label]="i18n.t('plan.stand')" data-e2e="plan.stand">
     <div class="sk-pl-stand-main">

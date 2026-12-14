@@ -234,6 +234,16 @@
             />
           }
 
+          @if (d.gridUnlocks) {
+            <sk-grid-unlock
+              [studentId]="selected()"
+              [epochId]="d.grid?.epoch?.id ?? ''"
+              [unlocks]="d.gridUnlocks"
+              (saved)="levelSaved()"
+              data-e2e="coach.detail.unlock"
+            />
+          }
+
           @if (d.hasPlan) {
             <div [class]="inBand() ? 'sk-notice-line' : 'sk-banner'" role="status" data-e2e="coach.hint">
               <sk-icon [name]="inBand() ? 'check' : 'alert'" />

@@ -64,12 +64,6 @@ message GetTeacherWeekRequest {
   string grid_id = 2;
 }
 
-// A time grid to switch to.
-message GridOption {
-  string id = 1;
-  string name = 2;
-}
-
 // A plan waiting for the coach's confirmation.
 message PlanToConfirm {
   string student_id = 1;

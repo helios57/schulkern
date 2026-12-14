@@ -286,5 +286,16 @@
   "self.review.readonly": "You are viewing the proposal. The coach {coach} can decide.",
   "self.review.view": "View self module",
   "self.decide": "Decide the proposal",
-  "self.review.decided.comment": "“{comment}”"
+  "self.review.decided.comment": "“{comment}”",
+  "unlock.line": "Unlocked: {grid} · school year {year}",
+  "unlock.remove": "Remove",
+  "unlock.change": "Unlock another level",
+  "unlock.choose": "Choose a grid",
+  "unlock.hint": "The student and her parents then also see the offerings of this grid until the end of school year {year}. The enrolments stay, also when the unlock is removed.",
+  "unlock.save": "Unlock",
+  "unlock.cancel": "Cancel",
+  "unlock.failed": "The unlock could not be saved.",
+  "unlock.same": "That is already so.",
+  "unlock.notUnlockable": "This grid cannot be unlocked for the student: it is her own, the default grid or belongs to another site.",
+  "unlock.yearOver": "Offerings are unlocked only in the current school year."
 }

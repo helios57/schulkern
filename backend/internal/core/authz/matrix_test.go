@@ -194,6 +194,9 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.CoachService/SetTargetBand":  moduleWriters,
 	// Deciding pending enrolments and the teacher's week (slice 2C.2): UP-04 (own offerings and coachees, the
 	// service decides) and UP-09; the secretary never decides.
+	// The offerings of another level for one student (slice 2D.13): UP-04 (own coachees, the service decides), UP-09 and the
+	// secretary UP-12; students, guardians and the other roles are denied.
+	"/schulkern.epochs.v1.PlanService/SetGridUnlock":         gridUnlockers,
 	"/schulkern.epochs.v1.PlanService/ListPendingEnrolments": moduleWriters,
 	"/schulkern.epochs.v1.PlanService/DecideEnrolment":       moduleWriters,
 	"/schulkern.epochs.v1.TeacherService/GetTeacherWeek":     moduleWriters,
@@ -249,6 +252,12 @@ var moduleReaders = map[string]bool{
 var moduleWriters = map[string]bool{
 	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
+}
+
+// gridUnlockers is who shows another level's offerings to a student: UP-04 (a teacher, own coachees), UP-09 and UP-12.
+var gridUnlockers = map[string]bool{
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // personReaders is who reads a student's person page (slice 2D.16): every teacher and the office; the service answers a
