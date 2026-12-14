@@ -87,6 +87,18 @@ func TestDecideEnrolment_acceptAndReject(t *testing.T) {
 		t.Fatalf("the teacher's offering list: %v %v", list, err)
 	}
 
+	// Every teacher reads the offering, the participants and the waiting decision of a colleague, read-only (slice
+	// 2D.12; UJ-16.S32); the owner and the school admin act.
+	colleague, err := plans.NewTeacherService(w.svc).GetTeacherOffering(w.as(w.outsider), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.offering})
+	if err != nil || !colleague.ReadOnly || len(colleague.Pending) != 1 || colleague.Pending[0].StudentNote != "Bitte" {
+		t.Fatalf("a colleague reads: %v %v", colleague, err)
+	}
+	for _, who := range []string{w.teacher, w.admin} {
+		if own, err := plans.NewTeacherService(w.svc).GetTeacherOffering(w.as(who), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.offering}); err != nil || own.ReadOnly || len(own.Pending) != 1 {
+			t.Fatalf("the owner reads: %v %v", own, err)
+		}
+	}
+
 	// Denied: another teacher; a student; no session; an unknown enrolment; bad input.
 	if _, err := w.decide(w.outsider, id, true, ""); code(err) != codes.PermissionDenied {
 		t.Fatalf("E1: %v", err)
@@ -242,8 +254,11 @@ func TestTeacherService(t *testing.T) {
 	if err != nil || one.Offering.Requested != 1 || len(one.Participants) != 1 || one.Participants[0].StudentId != w.student || len(one.Pending) != 0 {
 		t.Fatalf("the offering: %v %v", one, err)
 	}
-	if _, err := teacher.GetTeacherOffering(w.as(w.outsider), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.offering}); code(err) != codes.PermissionDenied {
-		t.Fatalf("another teacher's offering: %v", err)
+	if other, err := teacher.GetTeacherOffering(w.as(w.outsider), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.offering}); err != nil || !other.ReadOnly || len(other.Participants) != 1 || one.ReadOnly {
+		t.Fatalf("another teacher reads the offering read-only: %v %v", other, err)
+	}
+	if _, err := teacher.GetTeacherOffering(w.as(w.studentUser), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.offering}); code(err) != codes.PermissionDenied {
+		t.Fatalf("a student does not read the offering: %v", err)
 	}
 	if _, err := teacher.GetTeacherOffering(w.as(w.admin), &epochsv1.GetTeacherOfferingRequest{OfferingId: key()}); code(err) != codes.NotFound {
 		t.Fatalf("an unknown offering: %v", err)

@@ -31,10 +31,15 @@
 }
 
 @if (data()) {
+  @if (data()?.readOnly) {
+    <p class="sk-notice-line" role="status" data-e2e="tm.readonly">
+      <sk-icon name="info" /><span>{{ i18n.t('epochs.tm.readonly') }}</span>
+    </p>
+  }
   @if (decisions.items().length > 0) {
     <section class="sk-vstack" [attr.aria-label]="i18n.t('epochs.decide.list')" data-e2e="tm.decisions">
       @for (item of decisions.items(); track item.enrolmentId) {
-        <sk-decision-card [item]="item" (decided)="decided($event)" />
+        <sk-decision-card [item]="item" [readOnly]="data()?.readOnly ?? false" (decided)="decided($event)" />
       }
     </section>
   }

@@ -140,14 +140,14 @@ const pendingSQL = `
 
 // pendingItems lists the enrolments the caller may decide (or see decided) of an epoch.
 func pendingItems(ctx context.Context, db catalog.DB, p session.Principal, now time.Time, epochs []catalog.Epoch,
-	offering, student, enrolment string, pendingOnly bool) ([]*epochsv1.PendingEnrolment, error) {
+	offering, student, enrolment string, pendingOnly, readAll bool) ([]*epochsv1.PendingEnrolment, error) {
 	today := catalog.Day(now)
 	ids := make([]string, len(epochs))
 	epochOfID := map[string]catalog.Epoch{}
 	for i, e := range epochs {
 		ids[i], epochOfID[e.ID] = e.ID, e
 	}
-	rows, err := db.Query(ctx, pendingSQL, ids, offering, student, enrolment, pendingOnly, p.Roles.Has(authz.RoleSchoolAdmin), p.UserID,
+	rows, err := db.Query(ctx, pendingSQL, ids, offering, student, enrolment, pendingOnly, readAll || p.Roles.Has(authz.RoleSchoolAdmin), p.UserID,
 		today.Format(time.DateOnly), int32(authz.RoleSchoolAdmin))
 	if err != nil {
 		return nil, err
@@ -211,7 +211,7 @@ func (s *Service) ListPendingEnrolments(ctx context.Context, req *epochsv1.ListP
 			return nil, s.done("checking the student", err)
 		}
 	}
-	items, err := pendingItems(ctx, s.pool, p, now, epochs, req.GetOfferingId(), req.GetStudentId(), "", true)
+	items, err := pendingItems(ctx, s.pool, p, now, epochs, req.GetOfferingId(), req.GetStudentId(), "", true, false)
 	if err != nil {
 		return nil, s.done("listing the pending enrolments", err)
 	}
@@ -375,7 +375,7 @@ func (s *Service) DecideEnrolment(ctx context.Context, req *epochsv1.DecideEnrol
 		if err != nil {
 			return err
 		}
-		items, err := pendingItems(ctx, tx, p, now, []catalog.Epoch{e}, "", "", req.GetEnrolmentId(), false)
+		items, err := pendingItems(ctx, tx, p, now, []catalog.Epoch{e}, "", "", req.GetEnrolmentId(), false, false)
 		if err != nil {
 			return err
 		}

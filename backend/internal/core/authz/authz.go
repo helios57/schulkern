@@ -247,10 +247,18 @@ const ActionCoachPlans Action = "epochs.coach.plans"
 const ActionDecideEnrolment Action = "epochs.enrolments.decide"
 
 // ActionStudentPlansRead is reading the epoch plan of any student, read-only (TeacherService FindStudents and
-// GetStudentWeekPlan, slice 2D.9): the PROFILES §3 row "Plan of any student, read-only, in any epoch", R every
+// GetStudentWeekPlan, slice 2D.9) and the participants of any offering (TeacherService GetTeacherOffering, slice
+// 2D.12): the PROFILES §3 rows "Plan of any student, read-only, in any epoch" and "Participant lists", R every
 // teacher, ✓ school admin (ADR-27, *Every teacher reads every student's school data*). Students, guardians and the
 // secretary are denied.
 const ActionStudentPlansRead Action = "epochs.plans.read"
+
+// ActionSchoolDataRead is the read of school data that every teacher and the office share (slice 2D.12; the rule
+// *Every teacher reads every student's school data*, ADR-27): the enrolment overview of an epoch (PROFILES §3
+// "Enrolment overview; reminder", R overview). It only reads: the writes of the same rows keep their own actions,
+// and the service marks the answer read-only for everyone but the owner of the rule. Students, guardians and the
+// rest are denied.
+const ActionSchoolDataRead Action = "epochs.school.read"
 
 // ActionEnrolmentsRead is the office's enrolment overview and an offering's participants and waitlist
 // (EnrolmentAdminService, slice 2B.6): the PROFILES §3 row "Enrolment overview; reminder", R secretary,
@@ -291,6 +299,8 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
 	case ActionCoachPlans, ActionDecideEnrolment, ActionStudentPlansRead:
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
+	case ActionSchoolDataRead:
+		return s.Roles&(RoleTeacher|Office) != 0
 	case ActionOfferingsRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
 	case ActionEnrolmentsRead:

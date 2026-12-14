@@ -79,6 +79,9 @@ message GetEnrolmentOverviewResponse {
   // an account, and the coaches whose coachees submitted plans (0 and 0: the reminder is refused as `nobody`).
   int32 remindable_students = 10;
   int32 remindable_coaches = 11;
+  // True unless the caller is the school admin: the reminder and the cancel are hers. Every teacher and the
+  // secretary read only (slice 2D.12); the server refuses their writes as well.
+  bool read_only = 12;
 }
 
 // A reminder of the plans that are missing: when it went out and how many it reached.

@@ -44,7 +44,7 @@
       {{ i18n.t('epochs.decide.note', { name: item().enteredByName || name(), note: item().studentNote }) }}
     </p>
   }
-  @if (waiting()) {
+  @if (waiting() && !readOnly()) {
     <div class="sk-field">
       <label class="sk-label" [for]="`decide-${item().enrolmentId}`">{{ i18n.t('epochs.decide.comment') }}</label>
       <textarea
@@ -83,7 +83,7 @@
         {{ i18n.t('epochs.decide.accept') }}
       </button>
     </div>
-  } @else if (by()) {
+  } @else if (!waiting() && by()) {
     <p class="sk-sm sk-m0" data-e2e="decide.by">{{ by() }}</p>
   }
 </article>

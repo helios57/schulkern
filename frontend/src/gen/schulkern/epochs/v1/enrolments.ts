@@ -60,6 +60,11 @@ export interface GetEnrolmentOverviewResponse {
    */
   remindableStudents: number;
   remindableCoaches: number;
+  /**
+   * True unless the caller is the school admin: the reminder and the cancel are hers. Every teacher and the
+   * secretary read only (slice 2D.12); the server refuses their writes as well.
+   */
+  readOnly: boolean;
 }
 
 /** A reminder of the plans that are missing: when it went out and how many it reached. */
@@ -326,6 +331,7 @@ function createBaseGetEnrolmentOverviewResponse(): GetEnrolmentOverviewResponse 
     plansDraft: 0,
     remindableStudents: 0,
     remindableCoaches: 0,
+    readOnly: false,
   };
 }
 
@@ -363,6 +369,9 @@ export const GetEnrolmentOverviewResponse: MessageFns<GetEnrolmentOverviewRespon
     }
     if (message.remindableCoaches !== 0) {
       writer.uint32(88).int32(message.remindableCoaches);
+    }
+    if (message.readOnly !== false) {
+      writer.uint32(96).bool(message.readOnly);
     }
     return writer;
   },
@@ -468,6 +477,14 @@ export const GetEnrolmentOverviewResponse: MessageFns<GetEnrolmentOverviewRespon
             message.remindableCoaches = reader.int32();
             continue;
           }
+          case 12: {
+            if (tag !== 96) {
+              break;
+            }
+
+            message.readOnly = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -523,6 +540,11 @@ export const GetEnrolmentOverviewResponse: MessageFns<GetEnrolmentOverviewRespon
         : isSet(object.remindable_coaches)
         ? globalThis.Number(object.remindable_coaches)
         : 0,
+      readOnly: isSet(object.readOnly)
+        ? globalThis.Boolean(object.readOnly)
+        : isSet(object.read_only)
+        ? globalThis.Boolean(object.read_only)
+        : false,
     };
   },
 
@@ -561,6 +583,9 @@ export const GetEnrolmentOverviewResponse: MessageFns<GetEnrolmentOverviewRespon
     if (message.remindableCoaches !== 0) {
       obj.remindableCoaches = Math.round(message.remindableCoaches);
     }
+    if (message.readOnly !== false) {
+      obj.readOnly = message.readOnly;
+    }
     return obj;
   },
 
@@ -582,6 +607,7 @@ export const GetEnrolmentOverviewResponse: MessageFns<GetEnrolmentOverviewRespon
     message.plansDraft = object.plansDraft ?? 0;
     message.remindableStudents = object.remindableStudents ?? 0;
     message.remindableCoaches = object.remindableCoaches ?? 0;
+    message.readOnly = object.readOnly ?? false;
     return message;
   },
 };

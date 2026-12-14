@@ -27,6 +27,8 @@ export class DecisionCard {
   private readonly session = inject(SessionStore);
 
   readonly item = input.required<PendingEnrolment>();
+  /** A colleague's offering read by a teacher who does not teach it (slice 2D.12): the card shows, it does not act. */
+  readonly readOnly = input(false);
   /** The enrolment as decided, for the list that keeps the card. */
   readonly decided = output<PendingEnrolment>();
 

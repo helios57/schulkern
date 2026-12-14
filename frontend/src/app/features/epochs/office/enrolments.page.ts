@@ -30,7 +30,8 @@ import { STATE_LOOK, rangeText } from './epochs';
  * limited offerings with their requests, places and waitlist, and the state of each one (*Ziehung
  * nötig*, *Reicht für alle*, *Unter Mindestgrösse*, after the draw *8 Plätze vergeben · 3 auf der
  * Warteliste*). The draw runs by itself at window close; there is nothing to start. Live. The school admin cancels
- * an offering below its minimum here (slice 2D.3, UJ-17.S40).
+ * an offering below its minimum here (slice 2D.3, UJ-17.S40). Every teacher reads it, without an action (slice 2D.12,
+ * UJ-16.S32).
  */
 @Component({
   selector: 'sk-enrolments-page',
@@ -77,7 +78,11 @@ export class EnrolmentsPage {
   /** The epoch the key belongs to: a reminder of another epoch is another command. */
   private remindEpoch = '';
   /** Only the school admin sends the reminder; the secretary reads the overview (PROFILES §3). */
-  protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
+  protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN && !this.readOnly());
+  /** A teacher or the secretary reads the overview (slice 2D.12, ADR-27): the server says so, the page shows no action. */
+  protected readonly readOnly = signal(true);
+  /** A teacher has no office catalog: her way back is her own modules, and an offering opens as hers. */
+  protected readonly teacher = computed(() => this.session.view() === Role.ROLE_TEACHER);
   /** The reminder goes to an epoch whose window has opened and that is not over (the server refuses any other). */
   protected readonly canRemind = computed(
     () =>
@@ -102,6 +107,7 @@ export class EnrolmentsPage {
   private async load(): Promise<void> {
     try {
       const answer = await this.api.overview(this.epochId);
+      this.readOnly.set(answer.readOnly);
       this.epoch.set(answer.epoch);
       this.students.set(answer.studentCount);
       this.offerings.set(answer.offerings);

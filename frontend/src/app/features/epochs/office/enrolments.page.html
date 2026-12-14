@@ -4,10 +4,10 @@
       skButton
       variant="ghost"
       class="sk-btn--flush sk-self-start"
-      routerLink="/modules/catalog"
-      [queryParams]="epoch() ? { epoch: epoch()!.id } : {}"
+      [routerLink]="teacher() ? '/modules' : '/modules/catalog'"
+      [queryParams]="epoch() && !teacher() ? { epoch: epoch()!.id } : {}"
       data-e2e="enrolments.back"
-      ><sk-icon name="back" />{{ i18n.t('epochs.catalog.title') }}</a
+      ><sk-icon name="back" />{{ i18n.t(teacher() ? 'shell.nav.modules' : 'epochs.catalog.title') }}</a
     >
     @if (epoch(); as e) {
       <div class="sk-over" data-e2e="enrolments.range">
@@ -111,7 +111,11 @@
         <div class="sk-od-head">
           <div class="sk-vstack sk-vstack--tight sk-grow">
             <h3 class="sk-h3 sk-m0">
-              <a [routerLink]="['/modules/offerings', o.id]" data-e2e="enrolments.offering.title">{{ title(o) }}</a>
+              <a
+                [routerLink]="[teacher() ? '/modules/offering' : '/modules/offerings', o.id]"
+                data-e2e="enrolments.offering.title"
+                >{{ title(o) }}</a
+              >
             </h3>
             <div class="sk-xs sk-muted sk-num" data-e2e="enrolments.offering.meta">
               {{ slotText(o) }} · {{ o.teacherNames.join(', ') }}
@@ -138,5 +142,8 @@
       <div class="sk-empty sk-card" data-e2e="enrolments.empty">{{ i18n.t('epochs.enrol.none') }}</div>
     }
     <p class="sk-xs sk-muted">{{ i18n.t('epochs.enrol.note') }}</p>
+    @if (readOnly()) {
+      <p class="sk-xs sk-muted" data-e2e="enrolments.readonly">{{ i18n.t('epochs.enrol.readonly') }}</p>
+    }
   </section>
 }

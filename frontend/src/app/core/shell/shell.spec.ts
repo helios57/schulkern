@@ -75,6 +75,29 @@ describe('Shell', () => {
     expect(entries(teacher.el)).toEqual(['shell.nav.start']);
   });
 
+  it('gives a teacher the enrolments entry with the epochs feature, and a family no such entry (slice 2D.12)', async () => {
+    const entries = (el: HTMLElement) =>
+      [...el.querySelectorAll<HTMLElement>('nav a')].map((a) => a.getAttribute('data-e2e'));
+    const teacher = await render([Role.ROLE_TEACHER]);
+    teacher.store.me.set({ ...mirjam, roles: [Role.ROLE_TEACHER], features: ['epochs'] });
+    await teacher.fixture.whenStable();
+    expect(entries(teacher.el)).toEqual([
+      'shell.nav.start',
+      'shell.nav.modules',
+      'shell.nav.coachees',
+      'shell.nav.enrolments',
+    ]);
+    expect(teacher.at('shell.nav.enrolments')!.getAttribute('href')).toBe('/modules/enrolments');
+    TestBed.resetTestingModule();
+    for (const role of [Role.ROLE_GUARDIAN, Role.ROLE_STUDENT_OS]) {
+      const family = await render([role]);
+      family.store.me.set({ ...mirjam, roles: [role], features: ['epochs'] });
+      await family.fixture.whenStable();
+      expect(entries(family.el)).not.toContain('shell.nav.enrolments');
+      TestBed.resetTestingModule();
+    }
+  });
+
   it('shows the Feedback button outside production only', async () => {
     const { at, fixture, store } = await render([Role.ROLE_GUARDIAN]);
     expect(at('shell.feedback.open')!.textContent!.trim()).toBe('Feedback');

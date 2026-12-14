@@ -90,6 +90,12 @@
         <sk-icon name="people" />{{ i18n.t('shell.nav.coachees') }}
       </a>
     }
+    @if (teacher() && modules()) {
+      <a routerLink="/modules/enrolments" routerLinkActive ariaCurrentWhenActive="page" data-e2e="shell.nav.enrolments">
+        <sk-icon name="file" /><span class="sk-only-desk">{{ i18n.t('shell.nav.enrolments') }}</span
+        ><span class="sk-only-phone">{{ i18n.t('shell.nav.enrolments.short') }}</span>
+      </a>
+    }
     @if (planner() && modules()) {
       <a routerLink="/plan" routerLinkActive ariaCurrentWhenActive="page" data-e2e="shell.nav.plan">
         <sk-icon name="calendar" />{{ i18n.t('shell.nav.modules') }}
