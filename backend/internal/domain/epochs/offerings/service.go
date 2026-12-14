@@ -277,6 +277,32 @@ func one(ctx context.Context, db querier, p session.Principal, id string) (row, 
 	return rows[0], nil
 }
 
+// seesGrid answers NOT_FOUND for a student or a guardian who may not see the offering's grid (REQ-CUST-ACAD-042):
+// the offering must be one the student sees (student_sees_offering) for herself or for a child of the guardian
+// with custody or academic view (not info-only). Teachers and the office read every offering.
+func (s *Service) seesGrid(ctx context.Context, p session.Principal, r row) error {
+	if office(p) || r.teaches || p.Roles.Has(authz.RoleTeacher) {
+		return nil
+	}
+	var ok bool
+	err := s.pool.QueryRow(ctx, `
+		SELECT EXISTS (
+		    SELECT 1 FROM students st
+		    WHERE (st.user_id = $1::uuid
+		           OR EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
+		                      WHERE sg.student_id = st.student_id AND g.user_id = $1::uuid AND upper_inf(sg.valid_period)
+		                        AND (sg.custody OR sg.academic_view) AND NOT sg.info_only))
+		      AND student_sees_offering(st.student_id, $2::uuid, $3::date))`,
+		p.UserID, r.offering.Id, catalog.Day(s.clock.Now()).Format(time.DateOnly)).Scan(&ok)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return status.Error(codes.NotFound, "offering")
+	}
+	return nil
+}
+
 // ListMyOfferings returns the offerings the caller teaches and the epochs of the school year.
 func (s *Service) ListMyOfferings(ctx context.Context, _ *epochsv1.ListMyOfferingsRequest) (*epochsv1.ListMyOfferingsResponse, error) {
 	p, err := principal(ctx)
@@ -328,6 +354,9 @@ func (s *Service) GetOffering(ctx context.Context, req *epochsv1.GetOfferingRequ
 		return nil, err
 	}
 	r, err := one(ctx, s.pool, p, req.GetOfferingId())
+	if err == nil {
+		err = s.seesGrid(ctx, p, r)
+	}
 	if err != nil {
 		return nil, s.done("reading an offering", err)
 	}
