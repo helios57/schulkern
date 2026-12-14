@@ -98,6 +98,13 @@
                     >
                   }
                 </div>
+                @if (o.typeLabel) {
+                  <div class="sk-cluster">
+                    <span class="sk-subj sk-xs" [attr.data-colour]="colourOf(o) || null" data-e2e="modules.card.type">{{
+                      o.typeLabel
+                    }}</span>
+                  </div>
+                }
                 <div class="sk-cluster">
                   <span class="sk-sm sk-strong sk-num" data-e2e="modules.card.time">{{ summaryText(o) }}</span>
                   @if (o.fields?.ownStart) {

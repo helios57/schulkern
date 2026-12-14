@@ -75,9 +75,12 @@ const selfColumns = `
 	       (sm.workload_ws * 10)::integer, coalesce(sm.weekday, 0), coalesce(sm.window_position, 0), sm.state,
 	       coalesce(to_char(tw.starts_at, 'HH24:MI'), ''), coalesce(to_char(tw.ends_at, 'HH24:MI'), ''), sm.submitted_at,
 	       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = sm.decided_by), ''),
-	       sm.decided_at, coalesce(sm.decision_comment, '')
+	       sm.decided_at, coalesce(sm.decision_comment, ''), coalesce(sart.label, ''), coalesce(sart.colour, 0)
 	FROM self_modules sm
-	LEFT JOIN time_windows tw ON tw.weekday = sm.weekday AND tw.grid_id = sm.grid_id AND tw.position = sm.window_position`
+	LEFT JOIN time_windows tw ON tw.weekday = sm.weekday AND tw.grid_id = sm.grid_id AND tw.position = sm.window_position
+	-- the first Art of the kind SELF in the student's grid (slice 2D.11)
+	LEFT JOIN LATERAL (SELECT t.label, t.colour FROM offering_types t WHERE t.grid_id = sm.grid_id AND t.kind = 'SELF'
+	                   ORDER BY t.position, t.type_id LIMIT 1) sart ON true`
 
 func localDate(t time.Time) *commonv1.LocalDate {
 	z := t.In(clock.Zurich)
@@ -90,7 +93,7 @@ func scanSelf(r pgx.CollectableRow) (*epochsv1.SelfModule, error) {
 	var submitted time.Time
 	var decided *time.Time
 	if err := r.Scan(&m.Id, &m.StudentId, &m.EpochId, &m.Fields.Title, &m.Fields.Goals, &m.Fields.Commitments, &m.Fields.WorkloadTenths,
-		&m.Fields.Weekday, &m.Fields.Window, &state, &m.StartsAt, &m.EndsAt, &submitted, &m.DecidedByName, &decided, &m.DecisionComment); err != nil {
+		&m.Fields.Weekday, &m.Fields.Window, &state, &m.StartsAt, &m.EndsAt, &submitted, &m.DecidedByName, &decided, &m.DecisionComment, &m.TypeLabel, &m.TypeColour); err != nil {
 		return nil, err
 	}
 	m.State = selfStates[state]

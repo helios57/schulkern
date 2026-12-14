@@ -10,7 +10,7 @@ import { SessionStore } from '../../../core/rpc/session.store';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
-import { date, slotText } from '../teacher/offering-labels';
+import { colourOf, date, slotText } from '../teacher/offering-labels';
 import { PlanModel, WEEKDAYS, offeringTitle, tenths, weekdayOf } from './plan';
 import { SchoolGrids } from './school-grids';
 import { PlanApi } from './plan.api';
@@ -34,6 +34,8 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MyWeekPage {
+  /** The colour a module carries: its Art's, else its subject's (slice 2D.11). */
+  protected readonly colourOf = colourOf;
   protected readonly i18n = inject(I18n);
   protected readonly api = inject(PlanApi);
   private readonly session = inject(SessionStore);
@@ -244,7 +246,11 @@ export class MyWeekPage {
   /** "Selbstmodul · 1,5 WS · 11:00–12:00": the line of a self module. */
   protected selfMeta(s: SelfModule): string {
     const ws = this.i18n.t('plan.ws', { n: tenths(s.fields?.workloadTenths ?? 0, this.decimal()) });
-    return [this.i18n.t('plan.self.tag'), ws, ...(s.fields?.weekday ? [`${s.startsAt}–${s.endsAt}`] : [])].join(' · ');
+    return [
+      s.typeLabel || this.i18n.t('plan.self.tag'),
+      ws,
+      ...(s.fields?.weekday ? [`${s.startsAt}–${s.endsAt}`] : []),
+    ].join(' · ');
   }
 
   protected wsText(o: Offering): string {

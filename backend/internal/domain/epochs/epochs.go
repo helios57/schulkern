@@ -10,6 +10,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/kinds"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
@@ -19,14 +20,19 @@ import (
 // Name is the feature's name in SCHULKERN_FEATURES.
 const Name = "epochs"
 
-// offeringRPCs names the embedded offerings service in catalogServer.
-type offeringRPCs = offerings.Service
+// offeringRPCs and kindRPCs name the embedded offerings and kinds services in catalogServer.
+type (
+	offeringRPCs = offerings.Service
+	kindRPCs     = kinds.Service
+)
 
-// catalogServer is the feature's CatalogService: the epochs of the year (package catalog) and the
-// offerings (package offerings), one service as PROTO-CONTRACTS §3 lists it.
+// catalogServer is the feature's CatalogService: the epochs of the year (package catalog), the
+// offerings (package offerings) and the kinds of the time grids (package kinds), one service as
+// PROTO-CONTRACTS §3 lists it.
 type catalogServer struct {
 	*catalog.Service
 	*offeringRPCs
+	*kindRPCs
 }
 
 // Feature is the epochs feature for the catalog of the composition root (internal/app).
@@ -39,7 +45,7 @@ func Feature() feature.Feature {
 			// A cancel ends the enrolments of the offering and a raised maximum promotes its waitlist (slice 2D.3).
 			offeringsSvc := offerings.NewService(r.Pool, r.Clock, r.Log)
 			offeringsSvc.Places = planner
-			r.Service(&epochsv1.CatalogService_ServiceDesc, catalogServer{catalog.NewService(r.Pool, r.Clock, r.Log), offeringsSvc})
+			r.Service(&epochsv1.CatalogService_ServiceDesc, catalogServer{catalog.NewService(r.Pool, r.Clock, r.Log), offeringsSvc, kinds.NewService(r.Pool, r.Clock, r.Log)})
 			r.Service(&epochsv1.ModuleService_ServiceDesc, modules.NewService(r.Pool, r.Clock, r.Log))
 			// A change of what a student sees tells her live streams, and the grids unlocked for her are their scopes (slice 2D.13).
 			if r.Events != nil {

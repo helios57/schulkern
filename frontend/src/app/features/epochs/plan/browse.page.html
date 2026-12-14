@@ -147,7 +147,7 @@
               <span class="sk-br-chips">
                 <span
                   class="sk-subj sk-xs"
-                  [attr.data-colour]="c.hit.offering!.subjectColour || null"
+                  [attr.data-colour]="colourOf(c.hit.offering!) || null"
                   data-e2e="browse.card.subject"
                   >{{ c.hit.offering!.subjectName || i18n.t('modules.noSubject') }}</span
                 >

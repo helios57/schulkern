@@ -21,7 +21,7 @@ import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { kindName } from '../teacher/labels';
-import { DAYS, date, epochLabel, slotText, windowText } from '../teacher/offering-labels';
+import { DAYS, artLabel, colourOf, date, epochLabel, slotText, windowText } from '../teacher/offering-labels';
 import { PlanApi } from './plan.api';
 import {
   DAY_VALUES,
@@ -29,6 +29,7 @@ import {
   Day,
   Filters,
   KINDS_FILTER,
+  artMatches,
   enrolmentOf,
   filterParams,
   isFiltered,
@@ -117,6 +118,8 @@ export class BrowsePage {
   private readonly route = inject(ActivatedRoute);
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
 
+  /** The colour a card carries: its Art's, else its subject's (slice 2D.11). */
+  protected readonly colourOf = colourOf;
   protected readonly filters = computed<Filters>(() => parseFilters((k) => this.params().get(k)));
   protected readonly answer = signal<SearchOfferingsResponse | undefined>(undefined);
   protected readonly failed = signal(false);
@@ -180,12 +183,18 @@ export class BrowsePage {
     const f = this.filters();
     if (!isFiltered(f)) return this.i18n.t('plan.search.count.all', { n: a.total });
     return (
-      this.i18n.t('plan.search.count.some', { n: a.hits.length, total: a.total }) +
+      this.i18n.t('plan.search.count.some', { n: this.hits().length, total: a.total }) +
       (f.free ? this.i18n.t('plan.search.count.fit') : '')
     );
   });
   protected readonly canShowAll = computed(() => isFiltered(this.filters()));
-  protected readonly cards = computed(() => this.answer()?.hits.map((h) => this.card(h)) ?? []);
+  /** The hits that meet the filter *Art* of the student's grid (the server filters the text, the day and the kind). */
+  private readonly hits = computed(() => {
+    const a = this.answer();
+    const art = a?.types.find((t) => t.id === this.filters().type);
+    return !a ? [] : art ? a.hits.filter((h) => artMatches(h.offering!, art, a.types)) : a.hits;
+  });
+  protected readonly cards = computed(() => this.hits().map((h) => this.card(h)));
 
   /** The filters that open a list of options, with the label each chip shows. */
   protected readonly drops = computed(() => {
@@ -196,7 +205,7 @@ export class BrowsePage {
       {
         drop: 'kind' as const,
         name: this.i18n.t('plan.search.f.kind'),
-        value: f.kind ? kindName(this.i18n, f.kind) : '',
+        value: this.answer()?.types.find((t) => t.id === f.type)?.label ?? (f.kind ? kindName(this.i18n, f.kind) : ''),
       },
     ];
   });
@@ -216,11 +225,20 @@ export class BrowsePage {
           { ...all, on: !f.day },
           ...DAY_VALUES.map((d) => ({ label: this.dayName(d), on: f.day === d, value: d })),
         ];
-      case 'kind':
+      case 'kind': {
+        // The Arten of her grid (slice 2D.11), then the built-in label of each kind that has none there.
+        const types = this.answer()?.types ?? [];
+        const stored = new Set(types.map((t) => t.kind));
         return [
-          { ...all, on: !f.kind },
-          ...KINDS_FILTER.map((k) => ({ label: kindName(this.i18n, k), on: f.kind === k, value: String(k) })),
+          { ...all, on: !f.kind && !f.type },
+          ...types.map((t) => ({ label: t.label, on: f.type === t.id, value: `t:${t.id}` })),
+          ...KINDS_FILTER.filter((k) => !stored.has(k)).map((k) => ({
+            label: kindName(this.i18n, k),
+            on: f.kind === k,
+            value: String(k),
+          })),
         ];
+      }
       default:
         return [];
     }
@@ -307,7 +325,7 @@ export class BrowsePage {
       hit,
       title: f?.groupLabel ? `${o.moduleTitle} · ${f.groupLabel}` : o.moduleTitle,
       topic: f?.topic ?? '',
-      kind: study ? this.i18n.t('plan.kind.studyTime') : kindName(this.i18n, o.moduleKind),
+      kind: artLabel(o, study ? this.i18n.t('plan.kind.studyTime') : kindName(this.i18n, o.moduleKind)),
       ws:
         study || o.workloadTenths === 0
           ? this.i18n.t('plan.search.noWs')
@@ -373,7 +391,8 @@ export class BrowsePage {
     this.open.set('');
     if (drop === 'subject') this.show({ subject: value });
     else if (drop === 'day') this.show({ day: value as Day });
-    else this.show({ kind: Number(value) as ModuleKind });
+    else if (value.startsWith('t:')) this.show({ kind: ModuleKind.MODULE_KIND_UNSPECIFIED, type: value.slice(2) });
+    else this.show({ kind: Number(value) as ModuleKind, type: '' });
   }
 
   protected toggle(key: 'free' | 'places'): void {

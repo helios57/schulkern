@@ -16,7 +16,7 @@ import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { StudentLevelPanel } from '../../../core/people/student-level';
 import { GridUnlockPanel } from '../plan/grid-unlock';
-import { DAYS, date } from '../teacher/offering-labels';
+import { DAYS, artLabel, colourOf, date } from '../teacher/offering-labels';
 import { kindName } from '../teacher/labels';
 import { SchoolGrids } from '../plan/school-grids';
 import { PlanModel, WEEKDAYS, offeringTitle, tenths } from '../plan/plan';
@@ -60,6 +60,8 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CoachPage {
+  /** The colour a choice carries: its Art's, else its subject's (slice 2D.11). */
+  protected readonly colourOf = colourOf;
   protected readonly i18n = inject(I18n);
   private readonly api = inject(CoachApi);
   private readonly decide = inject(DecideApi);
@@ -347,7 +349,7 @@ export class CoachPage {
   /** "Lernzeit · 08:30–09:30 · Raum 2 · Petra Lang": the kind, time, room and teachers of a choice. */
   protected choiceMeta(o: Offering): string {
     return [
-      kindName(this.i18n, o.moduleKind),
+      artLabel(o, kindName(this.i18n, o.moduleKind)),
       o.startsAt && `${o.startsAt}–${o.endsAt}`,
       o.roomName,
       o.teacherNames.join(', '),

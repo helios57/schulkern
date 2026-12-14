@@ -13,6 +13,8 @@ import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
 
 /** The live event of an offering (released offerings reach everyone, scope school). */
 const OFFERING_EVENT = 'schulkern.epochs.v1.OfferingChanged';
+/** The live event of a change of the Arten of a grid (scope school; slice 2D.11). */
+const TYPES_EVENT = 'schulkern.epochs.v1.OfferingTypesChanged';
 /** The live event of a plan that changed (scopes: the circle, the office and every teacher). */
 const PLAN_EVENT = 'schulkern.epochs.v1.PlanChanged';
 
@@ -35,6 +37,7 @@ export class CoachApi {
     const subs = [
       events?.of(OFFERING_EVENT).subscribe(bump),
       events?.of(PLAN_EVENT).subscribe(bump),
+      events?.of(TYPES_EVENT).subscribe(bump),
       events?.of(SETTINGS_CHANGED).subscribe(bump),
       events?.snapshots.subscribe(bump),
     ];

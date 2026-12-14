@@ -1,0 +1,110 @@
+@if (ready()) {
+  <section class="sk-card sk-st-card sk-kinds" aria-labelledby="kinds-t" data-e2e="kinds">
+    <h2 class="sk-h3 sk-m0" id="kinds-t">{{ i18n.t('epochs.kinds.title') }}</h2>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('epochs.kinds.lead') }}</p>
+    @if (failed()) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="kinds.failed">{{ i18n.t('epochs.kinds.error.load') }}</p>
+    }
+    <ul class="sk-kinds-list" [attr.aria-label]="i18n.t('epochs.kinds.title')">
+      @for (r of rows(); track r.key) {
+        <li class="sk-kinds-row" [attr.data-kind]="r.kind" [attr.data-new]="r.added || null" data-e2e="kinds.row">
+          <sk-field [label]="i18n.t('epochs.kinds.label')" [error]="errors()[r.key]">
+            <input
+              skInput
+              type="text"
+              autocomplete="off"
+              [attr.maxlength]="maxLabel"
+              [value]="r.label"
+              (input)="setLabel(r.key, value($event))"
+              data-e2e="kinds.row.label"
+            />
+          </sk-field>
+          <p class="sk-sm sk-m0">
+            <span class="sk-muted">{{ i18n.t('epochs.kinds.kind') }}:</span>
+            <span class="sk-strong" data-e2e="kinds.row.kind">{{ kindText(r.kind) }}</span>
+            @if (usesText(r); as uses) {
+              <span class="sk-xs sk-muted" data-e2e="kinds.row.uses"> · {{ uses }}</span>
+            }
+          </p>
+          <div class="sk-swatches" role="group" [attr.aria-label]="i18n.t('epochs.kinds.colour', { name: r.label })">
+            <button
+              type="button"
+              class="sk-swatch sk-swatch--none"
+              [attr.aria-pressed]="r.colour === 0"
+              [attr.aria-label]="paletteName(0)"
+              (click)="setColour(r.key, 0)"
+              data-e2e="kinds.row.colour"
+              data-n="0"
+            >
+              <sk-icon name="close" />
+            </button>
+            @for (n of palette; track n) {
+              <button
+                type="button"
+                class="sk-swatch"
+                [attr.data-colour]="n"
+                [attr.aria-pressed]="r.colour === n"
+                [attr.aria-label]="paletteName(n)"
+                (click)="setColour(r.key, n)"
+                data-e2e="kinds.row.colour"
+                [attr.data-n]="n"
+              >
+                @if (r.colour === n) {
+                  <sk-icon name="check" />
+                }
+              </button>
+            }
+          </div>
+          <p class="sk-xs sk-muted sk-m0" data-e2e="kinds.row.colourName">{{ paletteName(r.colour) }}</p>
+          @if (removable(r)) {
+            <button
+              skButton
+              variant="ghost"
+              class="sk-self-start"
+              type="button"
+              [attr.aria-label]="i18n.t('epochs.kinds.remove', { name: r.label || kindText(r.kind) })"
+              (click)="remove(r)"
+              data-e2e="kinds.row.remove"
+            >
+              <sk-icon name="trash" />{{ i18n.t('epochs.kinds.removeShort') }}
+            </button>
+          }
+          @if (blocked()[r.key]; as why) {
+            <p class="sk-error sk-m0" role="alert" data-e2e="kinds.row.error">{{ why }}</p>
+          }
+        </li>
+      }
+    </ul>
+    @if (errors()[0]) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="kinds.error">{{ errors()[0] }}</p>
+    }
+    <div class="sk-kinds-add">
+      <sk-field [label]="i18n.t('epochs.kinds.addKind')">
+        <select skInput (change)="addKind.set(+value($event))" data-e2e="kinds.add.kind">
+          @for (k of kinds; track k.kind) {
+            <option [value]="k.kind" [selected]="addKind() === k.kind">{{ i18n.t(k.name) }}</option>
+          }
+        </select>
+      </sk-field>
+      <button skButton class="sk-btn--block" type="button" (click)="add()" data-e2e="kinds.add">
+        <sk-icon name="plus" />{{ i18n.t('epochs.kinds.add') }}
+      </button>
+    </div>
+    <div class="sk-actions">
+      <button
+        skButton
+        variant="primary"
+        class="sk-btn--block"
+        type="button"
+        [disabled]="saving() || !dirty()"
+        (click)="save()"
+        data-e2e="kinds.save"
+      >
+        {{ i18n.t('epochs.kinds.save') }}
+      </button>
+    </div>
+    @if (note()) {
+      <p class="sk-sm sk-strong sk-m0" role="status" data-e2e="kinds.note">{{ note() }}</p>
+    }
+  </section>
+}

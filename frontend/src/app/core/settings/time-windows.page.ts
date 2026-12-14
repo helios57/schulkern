@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { NgComponentOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, Type, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Button } from '../../ui/button';
@@ -9,6 +10,7 @@ import { WeekBlock, WeekGrid } from '../../ui/week-grid';
 import { zurichTime } from '../format/zurich-time';
 import { I18n } from '../i18n/i18n';
 import { value } from '../people/labels';
+import { SessionStore } from '../rpc/session.store';
 import { SettingsApi } from './settings.api';
 import {
   GridDraft,
@@ -49,7 +51,7 @@ export const MAX_LABEL = 40;
  */
 @Component({
   selector: 'sk-time-windows-page',
-  imports: [RouterLink, Button, Chip, Field, Icon, Input, WeekGrid],
+  imports: [NgComponentOutlet, RouterLink, Button, Chip, Field, Icon, Input, WeekGrid],
   templateUrl: './time-windows.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -57,6 +59,9 @@ export const MAX_LABEL = 40;
 export class TimeWindowsPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(SettingsApi);
+  private readonly session = inject(SessionStore);
+  /** The kinds (*Arten*) of the grid, a part of the feature epochs: loaded only when it is on (slice 2D.11; ADR-24). */
+  protected readonly kindsPanel = signal<Type<unknown> | null>(null);
 
   protected readonly value = value;
   protected readonly weekdays = WEEKDAYS;
@@ -191,6 +196,8 @@ export class TimeWindowsPage {
   );
 
   constructor() {
+    if (this.session.features().includes('epochs'))
+      void import('../../features/epochs/office/kinds-panel').then((m) => this.kindsPanel.set(m.KindsPanel));
     this.api.load().catch((error: unknown) => {
       console.warn('the settings did not load', error);
       this.failed.set(true);

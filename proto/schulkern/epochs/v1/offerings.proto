@@ -63,6 +63,11 @@ message OfferingFields {
   // empty on a save is the default grid; always set on a read. A copy keeps it; an unknown grid is
   // INVALID_ARGUMENT "grid".
   string grid_id = 17;
+  // The Art of the offering (slice 2D.11; REQ-CUST-ACAD-039): an offering_type of its grid with its module's
+  // kind; empty for none, which shows the first Art of its kind in the grid (else the built-in label). Only a
+  // read of the offering's own fields fills it with the chosen Art, never with the one shown by default. An
+  // Art of another grid or kind is INVALID_ARGUMENT "type".
+  string type_id = 18;
 }
 
 // An offering as its teachers, the office and (when released) everyone see it.
@@ -116,6 +121,30 @@ message Offering {
   bool lottery = 26;
   // The name of its time grid (slice 2D.10).
   string grid_name = 27;
+  // The Art it shows (slice 2D.11; REQ-CUST-ACAD-039): the chosen one, else the first Art of its kind in its grid;
+  // all empty/0 when the grid has none of that kind (the built-in label of module_kind stands). type_label
+  // replaces the kind's built-in label wherever the kind shows; type_colour 1-12, when set, replaces the
+  // subject's colour; 0 for none.
+  string type_id = 28;
+  string type_label = 29;
+  int32 type_colour = 30;
+}
+
+// An Art of a time grid: the school's own label for one kind of offering, with an optional colour (slice 2D.11;
+// REQ-CUST-ACAD-039; DATA-MODEL §4, offering_types). The built-in labels are not stored: a kind without a row
+// shows its built-in label without a colour.
+message OfferingType {
+  // Empty for a new one when saving.
+  string id = 1;
+  string grid_id = 2;
+  // At most 30 characters, unique in its grid (compared without regard to case).
+  string label = 3;
+  // Fixed once saved.
+  ModuleKind kind = 4;
+  // 1-12 of the palette, 0 for none.
+  int32 colour = 5;
+  // The offerings that name it (read-only; the school admin's list only).
+  int32 uses = 6;
 }
 
 // A teacher one can name as the second teacher of an offering.

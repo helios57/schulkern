@@ -1,4 +1,5 @@
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
+import { Offering, OfferingType } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { Enrolment, EnrolmentStatus, Plan, SearchOfferingsRequest } from '../../../../gen/schulkern/epochs/v1/plans';
 
 /** The day filter: every day (''), one weekday ('1' Monday … '5') or the offerings without a fixed time. */
@@ -13,6 +14,8 @@ export interface Filters {
   subject: string;
   day: Day;
   kind: ModuleKind;
+  /** An *Art* of the student's time grid (its ID; slice 2D.11); empty for none. It stands instead of the kind. */
+  type: string;
   /** *Nur freie Zeitfenster*: on by default. */
   free: boolean;
   /** *Noch Plätze frei*. */
@@ -26,6 +29,7 @@ export const DEFAULT_FILTERS: Filters = {
   subject: '',
   day: '',
   kind: ModuleKind.MODULE_KIND_UNSPECIFIED,
+  type: '',
   free: true,
   places: false,
   epoch: '',
@@ -49,6 +53,7 @@ export function parseFilters(get: (key: string) => string | null): Filters {
     subject: get('subject') ?? '',
     day: DAY_VALUES.includes(day) ? day : '',
     kind: KIND_VALUES.includes(kind) ? kind : ModuleKind.MODULE_KIND_UNSPECIFIED,
+    type: get('type') ?? '',
     free: get('free') !== '0',
     places: get('places') === '1',
     epoch: get('epoch') ?? '',
@@ -62,6 +67,7 @@ export function filterParams(f: Filters): Record<string, string | null> {
     subject: f.subject || null,
     day: f.day || null,
     kind: f.kind === ModuleKind.MODULE_KIND_UNSPECIFIED ? null : String(f.kind),
+    type: f.type || null,
     free: f.free ? null : '0',
     places: f.places ? '1' : null,
     epoch: f.epoch || null,
@@ -75,7 +81,7 @@ export function setParams(f: Filters): Record<string, string> {
 
 /** True when something differs from the default (the count then reads "n von m Modulen"). */
 export function isFiltered(f: Filters): boolean {
-  return !!(f.q.trim() || f.subject || f.day || f.kind || f.free || f.places);
+  return !!(f.q.trim() || f.subject || f.day || f.kind || f.type || f.free || f.places);
 }
 
 /** The call for the filters. */
@@ -101,3 +107,17 @@ export function enrolmentOf(plan: Plan | undefined, offeringId: string): Enrolme
 
 /** The kinds of the Art filter. */
 export const KINDS_FILTER: readonly ModuleKind[] = KIND_VALUES;
+
+/**
+ * Whether an offering meets the *Art* the filter names (slice 2D.11; REQ-CUST-ACAD-039). The kind must be the same.
+ * One of the student's grid matches by its own *Art*; one of a grid unlocked for her matches when its *Art* has the
+ * same label (without regard to case), else when its label is none of the filter's own options of that kind (or it
+ * has none): the same kind then stands for it. `options` are the *Arten* of the student's grid.
+ */
+export function artMatches(o: Offering, art: OfferingType, options: readonly OfferingType[]): boolean {
+  if (o.moduleKind !== art.kind) return false;
+  if (o.typeId === art.id) return true;
+  const label = o.typeLabel.toLowerCase();
+  if (label === art.label.toLowerCase()) return true;
+  return !options.some((x) => x.kind === art.kind && x.label.toLowerCase() === label);
+}

@@ -13,6 +13,7 @@ import {
   DroppedWeek,
   Offering,
   OfferingFields,
+  OfferingType,
   ProgrammeWeek,
   TeacherOption,
   WeekTexts,
@@ -83,6 +84,42 @@ export function epochStateToJSON(object: EpochState): string {
     default:
       return "UNRECOGNIZED";
   }
+}
+
+export interface ListOfferingTypesRequest {
+  gridId: string;
+}
+
+export interface ListOfferingTypesResponse {
+  types: OfferingType[];
+}
+
+export interface SaveOfferingTypesRequest {
+  idempotencyKey: string;
+  gridId: string;
+  types: OfferingType[];
+}
+
+export interface SaveOfferingTypesResponse {
+  /** The Arten of the grid after the save. */
+  types: OfferingType[];
+}
+
+export interface DeleteOfferingTypeRequest {
+  idempotencyKey: string;
+  id: string;
+}
+
+export interface DeleteOfferingTypeResponse {
+  types: OfferingType[];
+}
+
+/**
+ * The live event of a change of the Arten of a grid (scope school): the grid's ID only. Open clients load the
+ * offerings again.
+ */
+export interface OfferingTypesChanged {
+  gridId: string;
 }
 
 export interface SearchStudentsRequest {
@@ -400,6 +437,557 @@ export interface SaveEpochResponse {
   /** When it was saved (the server's clock). */
   savedAt: Date | undefined;
 }
+
+function createBaseListOfferingTypesRequest(): ListOfferingTypesRequest {
+  return { gridId: "" };
+}
+
+export const ListOfferingTypesRequest: MessageFns<ListOfferingTypesRequest> = {
+  encode(message: ListOfferingTypesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.gridId !== "") {
+      writer.uint32(10).string(message.gridId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListOfferingTypesRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListOfferingTypesRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.gridId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListOfferingTypesRequest {
+    return {
+      gridId: isSet(object.gridId)
+        ? globalThis.String(object.gridId)
+        : isSet(object.grid_id)
+        ? globalThis.String(object.grid_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ListOfferingTypesRequest): unknown {
+    const obj: any = {};
+    if (message.gridId !== "") {
+      obj.gridId = message.gridId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListOfferingTypesRequest>): ListOfferingTypesRequest {
+    return ListOfferingTypesRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ListOfferingTypesRequest>): ListOfferingTypesRequest {
+    const message = createBaseListOfferingTypesRequest();
+    message.gridId = object.gridId ?? "";
+    return message;
+  },
+};
+
+function createBaseListOfferingTypesResponse(): ListOfferingTypesResponse {
+  return { types: [] };
+}
+
+export const ListOfferingTypesResponse: MessageFns<ListOfferingTypesResponse> = {
+  encode(message: ListOfferingTypesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.types) {
+      OfferingType.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListOfferingTypesResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListOfferingTypesResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.types.push(OfferingType.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListOfferingTypesResponse {
+    return {
+      types: globalThis.Array.isArray(object?.types) ? object.types.map((e: any) => OfferingType.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: ListOfferingTypesResponse): unknown {
+    const obj: any = {};
+    if (message.types?.length) {
+      obj.types = message.types.map((e) => OfferingType.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListOfferingTypesResponse>): ListOfferingTypesResponse {
+    return ListOfferingTypesResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ListOfferingTypesResponse>): ListOfferingTypesResponse {
+    const message = createBaseListOfferingTypesResponse();
+    message.types = object.types?.map((e) => OfferingType.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseSaveOfferingTypesRequest(): SaveOfferingTypesRequest {
+  return { idempotencyKey: "", gridId: "", types: [] };
+}
+
+export const SaveOfferingTypesRequest: MessageFns<SaveOfferingTypesRequest> = {
+  encode(message: SaveOfferingTypesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.gridId !== "") {
+      writer.uint32(18).string(message.gridId);
+    }
+    for (const v of message.types) {
+      OfferingType.encode(v!, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveOfferingTypesRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveOfferingTypesRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.gridId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.types.push(OfferingType.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveOfferingTypesRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      gridId: isSet(object.gridId)
+        ? globalThis.String(object.gridId)
+        : isSet(object.grid_id)
+        ? globalThis.String(object.grid_id)
+        : "",
+      types: globalThis.Array.isArray(object?.types) ? object.types.map((e: any) => OfferingType.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: SaveOfferingTypesRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.gridId !== "") {
+      obj.gridId = message.gridId;
+    }
+    if (message.types?.length) {
+      obj.types = message.types.map((e) => OfferingType.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveOfferingTypesRequest>): SaveOfferingTypesRequest {
+    return SaveOfferingTypesRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveOfferingTypesRequest>): SaveOfferingTypesRequest {
+    const message = createBaseSaveOfferingTypesRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.gridId = object.gridId ?? "";
+    message.types = object.types?.map((e) => OfferingType.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseSaveOfferingTypesResponse(): SaveOfferingTypesResponse {
+  return { types: [] };
+}
+
+export const SaveOfferingTypesResponse: MessageFns<SaveOfferingTypesResponse> = {
+  encode(message: SaveOfferingTypesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.types) {
+      OfferingType.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveOfferingTypesResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveOfferingTypesResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.types.push(OfferingType.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveOfferingTypesResponse {
+    return {
+      types: globalThis.Array.isArray(object?.types) ? object.types.map((e: any) => OfferingType.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: SaveOfferingTypesResponse): unknown {
+    const obj: any = {};
+    if (message.types?.length) {
+      obj.types = message.types.map((e) => OfferingType.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveOfferingTypesResponse>): SaveOfferingTypesResponse {
+    return SaveOfferingTypesResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveOfferingTypesResponse>): SaveOfferingTypesResponse {
+    const message = createBaseSaveOfferingTypesResponse();
+    message.types = object.types?.map((e) => OfferingType.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseDeleteOfferingTypeRequest(): DeleteOfferingTypeRequest {
+  return { idempotencyKey: "", id: "" };
+}
+
+export const DeleteOfferingTypeRequest: MessageFns<DeleteOfferingTypeRequest> = {
+  encode(message: DeleteOfferingTypeRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.id !== "") {
+      writer.uint32(18).string(message.id);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteOfferingTypeRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteOfferingTypeRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteOfferingTypeRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+    };
+  },
+
+  toJSON(message: DeleteOfferingTypeRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<DeleteOfferingTypeRequest>): DeleteOfferingTypeRequest {
+    return DeleteOfferingTypeRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<DeleteOfferingTypeRequest>): DeleteOfferingTypeRequest {
+    const message = createBaseDeleteOfferingTypeRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.id = object.id ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteOfferingTypeResponse(): DeleteOfferingTypeResponse {
+  return { types: [] };
+}
+
+export const DeleteOfferingTypeResponse: MessageFns<DeleteOfferingTypeResponse> = {
+  encode(message: DeleteOfferingTypeResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.types) {
+      OfferingType.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteOfferingTypeResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteOfferingTypeResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.types.push(OfferingType.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteOfferingTypeResponse {
+    return {
+      types: globalThis.Array.isArray(object?.types) ? object.types.map((e: any) => OfferingType.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: DeleteOfferingTypeResponse): unknown {
+    const obj: any = {};
+    if (message.types?.length) {
+      obj.types = message.types.map((e) => OfferingType.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<DeleteOfferingTypeResponse>): DeleteOfferingTypeResponse {
+    return DeleteOfferingTypeResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<DeleteOfferingTypeResponse>): DeleteOfferingTypeResponse {
+    const message = createBaseDeleteOfferingTypeResponse();
+    message.types = object.types?.map((e) => OfferingType.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseOfferingTypesChanged(): OfferingTypesChanged {
+  return { gridId: "" };
+}
+
+export const OfferingTypesChanged: MessageFns<OfferingTypesChanged> = {
+  encode(message: OfferingTypesChanged, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.gridId !== "") {
+      writer.uint32(10).string(message.gridId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): OfferingTypesChanged {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseOfferingTypesChanged();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.gridId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): OfferingTypesChanged {
+    return {
+      gridId: isSet(object.gridId)
+        ? globalThis.String(object.gridId)
+        : isSet(object.grid_id)
+        ? globalThis.String(object.grid_id)
+        : "",
+    };
+  },
+
+  toJSON(message: OfferingTypesChanged): unknown {
+    const obj: any = {};
+    if (message.gridId !== "") {
+      obj.gridId = message.gridId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<OfferingTypesChanged>): OfferingTypesChanged {
+    return OfferingTypesChanged.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<OfferingTypesChanged>): OfferingTypesChanged {
+    const message = createBaseOfferingTypesChanged();
+    message.gridId = object.gridId ?? "";
+    return message;
+  },
+};
 
 function createBaseSearchStudentsRequest(): SearchStudentsRequest {
   return { query: "" };
@@ -4277,6 +4865,48 @@ export const CatalogServiceDefinition = {
       requestType: SearchStudentsRequest as typeof SearchStudentsRequest,
       requestStream: false,
       responseType: SearchStudentsResponse as typeof SearchStudentsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The kinds (*Arten*) of the time grids (slice 2D.11; REQ-CUST-ACAD-039; UJ-17.S70, E45): every signed-in role reads
+     * them, the school admin alone saves and removes them. An Art changes only how an offering is shown, never a
+     * rule. A change is audited (field offering_type), reaches open clients live (OfferingTypesChanged) and tells nobody.
+     *
+     * The stored Arten of one grid, by position; an empty grid_id lists those of every grid. uses counts the
+     * offerings that name an Art, for the school admin only.
+     */
+    listOfferingTypes: {
+      name: "ListOfferingTypes",
+      requestType: ListOfferingTypesRequest as typeof ListOfferingTypesRequest,
+      requestStream: false,
+      responseType: ListOfferingTypesResponse as typeof ListOfferingTypesResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Saves the given Arten of a grid: one with an id changes its label and colour (its kind stays), one without is
+     * added after the others of the grid. Arten not named stay as they are. INVALID_ARGUMENT "label" (empty or over
+     * 30 characters), "label_taken:<label>" (another Art of the grid has it), "colour" (outside 1-12), "kind", "grid",
+     * "type" (an id that is not an Art of the grid), "idempotency_key"; a changed kind of a stored one is "kind".
+     */
+    saveOfferingTypes: {
+      name: "SaveOfferingTypes",
+      requestType: SaveOfferingTypesRequest as typeof SaveOfferingTypesRequest,
+      requestStream: false,
+      responseType: SaveOfferingTypesResponse as typeof SaveOfferingTypesResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Removes an unused Art at once (the kind then shows its built-in label again). INVALID_ARGUMENT
+     * "type_in_use:<label>:<n>" while n offerings name it; NOT_FOUND for an unknown one.
+     */
+    deleteOfferingType: {
+      name: "DeleteOfferingType",
+      requestType: DeleteOfferingTypeRequest as typeof DeleteOfferingTypeRequest,
+      requestStream: false,
+      responseType: DeleteOfferingTypeResponse as typeof DeleteOfferingTypeResponse,
       responseStream: false,
       options: {},
     },

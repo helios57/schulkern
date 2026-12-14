@@ -70,6 +70,39 @@ a{color:inherit}
       </form>
     </section>
 
+    <!-- Arten des gewaehlten Rasters (Folge 2D.11): eine Karte je Art, die Farbe als Raster aus 12 Feldern mit 44-px-Zielen. -->
+    <section class="sk-card" aria-labelledby="tw-t-arten" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px">
+      <h2 class="sk-h3" id="tw-t-arten" style="margin: 0">Arten</h2>
+      <p class="sk-sm sk-muted" style="margin: 0">Bezeichnung und Farbe einer Art gelten nur für dieses Raster und ändern nur die Anzeige, nie eine Regel.</p>
+      <ul style="list-style: none; margin: 0; padding: 0; display: grid; gap: 12px">
+        <li style="display: grid; gap: 8px; padding: 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r)">
+          <div class="sk-field"><label class="sk-label" for="tw-a1">Bezeichnung</label><input class="sk-input" id="tw-a1" type="text" value="Input"></div>
+          <p class="sk-sm" style="margin: 0"><span class="sk-muted">Sorte:</span> <span class="sk-strong">Treffpunkt</span> <span class="sk-xs sk-muted">· wird von 2 Angeboten genutzt</span></p>
+          <div role="group" aria-label="Farbe von «Input»" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px">
+            <button type="button" class="sk-btn" style="min-height: 44px" aria-label="Keine Farbe">×</button>
+            <button type="button" class="sk-btn" style="min-height: 44px; background: var(--sk-subject-8); border-color: var(--sk-text)" aria-pressed="true" aria-label="Blau">✓</button>
+            <button type="button" class="sk-btn" style="min-height: 44px; background: var(--sk-subject-5)" aria-label="Grün"></button>
+            <button type="button" class="sk-btn" style="min-height: 44px; background: var(--sk-subject-2)" aria-label="Orange"></button>
+          </div>
+          <p class="sk-xs sk-muted" style="margin: 0">Blau</p>
+          <button type="button" class="sk-btn sk-btn--ghost" style="align-self: flex-start; min-height: 44px">Entfernen</button>
+          <p class="sk-error" role="alert" style="margin: 0">Die Art «Input» wird von 2 Angeboten genutzt. Sie kann darum nicht entfernt werden.</p>
+        </li>
+        <li style="display: grid; gap: 8px; padding: 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r)">
+          <div class="sk-field"><label class="sk-label" for="tw-a2">Bezeichnung</label><input class="sk-input" id="tw-a2" type="text" value="Input" aria-invalid="true"><span class="sk-error" role="alert">Diese Art gibt es in diesem Raster schon.</span></div>
+          <p class="sk-sm" style="margin: 0"><span class="sk-muted">Sorte:</span> <span class="sk-strong">Treffpunkt</span></p>
+        </li>
+        <li style="display: grid; gap: 8px; padding: 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r)">
+          <div class="sk-field"><label class="sk-label" for="tw-a3">Bezeichnung</label><input class="sk-input" id="tw-a3" type="text" value="Selbstauftrag"></div>
+          <p class="sk-sm" style="margin: 0"><span class="sk-muted">Sorte:</span> <span class="sk-strong">Selbstauftrag</span></p>
+        </li>
+      </ul>
+      <div class="sk-field"><label class="sk-label" for="tw-akind">Sorte der neuen Art</label><select class="sk-input" id="tw-akind"><option>Treffpunkt</option><option>Treffpunkt mit Aufträgen</option><option>Selbstauftrag</option><option>Selbstmodul</option><option>Lernzeit</option></select></div>
+      <button type="button" class="sk-btn" style="min-height: 44px; width: 100%">Art hinzufügen</button>
+      <button type="button" class="sk-btn sk-btn--primary" style="min-height: 44px; width: 100%">Arten speichern</button>
+      <p class="sk-sm sk-strong" role="status" style="margin: 0">Die Arten sind gespeichert.</p>
+    </section>
+
     <div class="sk-cols">
 
       <div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 14px">

@@ -786,5 +786,8 @@
   "trail.change.gridUnlocked": "Grille débloquée : {grid}",
   "trail.change.gridUnlockRemoved": "Déblocage annulé : {grid}",
   "audit.gridUnlocked": "Offres de « {grid} » débloquées pour {name}",
-  "audit.gridUnlockRemoved": "Déblocage de « {grid} » annulé pour {name}"
+  "audit.gridUnlockRemoved": "Déblocage de « {grid} » annulé pour {name}",
+  "audit.offeringType.added": "Type « {name} » ajouté ({colour})",
+  "audit.offeringType.removed": "Type « {name} » retiré",
+  "audit.offeringType.changed": "Type « {before} » → « {after} » ({colour})"
 }

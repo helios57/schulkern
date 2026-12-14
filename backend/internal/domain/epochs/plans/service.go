@@ -29,6 +29,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/kinds"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
@@ -371,7 +372,7 @@ func releasedOfferings(ctx context.Context, db interface {
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.Offering, error) {
+	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.Offering, error) {
 		o := &epochsv1.Offering{Fields: &epochsv1.OfferingFields{}, Status: epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED}
 		f := o.Fields
 		var kind string
@@ -384,6 +385,11 @@ func releasedOfferings(ctx context.Context, db interface {
 		f.EpochId, f.WorkloadTenths, f.NoFixedTime = epochID, o.WorkloadTenths, f.Weekday == 0
 		return o, nil
 	})
+	if err != nil {
+		return nil, err
+	}
+	// The Art each shows (slice 2D.11).
+	return list, kinds.Fill(ctx, db, list...)
 }
 
 // GetPlan returns the student's plan of an epoch.

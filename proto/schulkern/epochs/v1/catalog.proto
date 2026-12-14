@@ -101,6 +101,56 @@ service CatalogService {
   // The person picker of OfferingEdit (slice 2B.4, UJ-14.S13): the students enrolled today whose name
   // contains the text (case does not matter), by name, at most 20; an empty text lists none.
   rpc SearchStudents(SearchStudentsRequest) returns (SearchStudentsResponse);
+
+  // The kinds (*Arten*) of the time grids (slice 2D.11; REQ-CUST-ACAD-039; UJ-17.S70, E45): every signed-in role reads
+  // them, the school admin alone saves and removes them. An Art changes only how an offering is shown, never a
+  // rule. A change is audited (field offering_type), reaches open clients live (OfferingTypesChanged) and tells nobody.
+  //
+  // The stored Arten of one grid, by position; an empty grid_id lists those of every grid. uses counts the
+  // offerings that name an Art, for the school admin only.
+  rpc ListOfferingTypes(ListOfferingTypesRequest) returns (ListOfferingTypesResponse);
+  // Saves the given Arten of a grid: one with an id changes its label and colour (its kind stays), one without is
+  // added after the others of the grid. Arten not named stay as they are. INVALID_ARGUMENT "label" (empty or over
+  // 30 characters), "label_taken:<label>" (another Art of the grid has it), "colour" (outside 1-12), "kind", "grid",
+  // "type" (an id that is not an Art of the grid), "idempotency_key"; a changed kind of a stored one is "kind".
+  rpc SaveOfferingTypes(SaveOfferingTypesRequest) returns (SaveOfferingTypesResponse);
+  // Removes an unused Art at once (the kind then shows its built-in label again). INVALID_ARGUMENT
+  // "type_in_use:<label>:<n>" while n offerings name it; NOT_FOUND for an unknown one.
+  rpc DeleteOfferingType(DeleteOfferingTypeRequest) returns (DeleteOfferingTypeResponse);
+}
+
+message ListOfferingTypesRequest {
+  string grid_id = 1;
+}
+
+message ListOfferingTypesResponse {
+  repeated OfferingType types = 1;
+}
+
+message SaveOfferingTypesRequest {
+  string idempotency_key = 1;
+  string grid_id = 2;
+  repeated OfferingType types = 3;
+}
+
+message SaveOfferingTypesResponse {
+  // The Arten of the grid after the save.
+  repeated OfferingType types = 1;
+}
+
+message DeleteOfferingTypeRequest {
+  string idempotency_key = 1;
+  string id = 2;
+}
+
+message DeleteOfferingTypeResponse {
+  repeated OfferingType types = 1;
+}
+
+// The live event of a change of the Arten of a grid (scope school): the grid's ID only. Open clients load the
+// offerings again.
+message OfferingTypesChanged {
+  string grid_id = 1;
 }
 
 message SearchStudentsRequest {

@@ -11,7 +11,7 @@ import { SessionStore } from '../../../core/rpc/session.store';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { kindName } from '../teacher/labels';
-import { DAYS, date } from '../teacher/offering-labels';
+import { DAYS, artLabel, colourOf, date } from '../teacher/offering-labels';
 import { EnrolSheet } from './enrol-sheet';
 import { GridUnlockPanel } from './grid-unlock';
 import { warningLines, withoutReplaced } from './warnings';
@@ -77,6 +77,8 @@ interface Option {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlannerPage {
+  /** The colour an option carries: its Art's, else its subject's (slice 2D.11). */
+  protected readonly colourOf = colourOf;
   protected readonly i18n = inject(I18n);
   protected readonly api = inject(PlanApi);
   protected readonly session = inject(SessionStore);
@@ -357,7 +359,7 @@ export class PlannerPage {
         ? []
         : [this.i18n.t('plan.ws', { n: tenths(o.workloadTenths, this.decimal()) })]),
     ];
-    const kind = study ? this.i18n.t('plan.kind.studyTime') : kindName(this.i18n, o.moduleKind);
+    const kind = artLabel(o, study ? this.i18n.t('plan.kind.studyTime') : kindName(this.i18n, o.moduleKind));
     const held = cell.held.find((h) => h.offering.id === o.id);
     const on = !!held;
     const waiting = cell.waiting.find((h) => h.offering.id === o.id);
@@ -525,7 +527,11 @@ export class PlannerPage {
   /** "Selbstmodul · 2 WS": the line of a self module in its window or under *Ohne feste Zeit*. */
   protected selfMeta(m: SelfModule): string {
     const ws = this.i18n.t('plan.ws', { n: tenths(m.fields?.workloadTenths ?? 0, this.decimal()) });
-    return [this.i18n.t('plan.self.tag'), ws, ...(m.fields?.weekday ? [m.startsAt + '–' + m.endsAt] : [])].join(' · ');
+    return [
+      m.typeLabel || this.i18n.t('plan.self.tag'),
+      ws,
+      ...(m.fields?.weekday ? [m.startsAt + '–' + m.endsAt] : []),
+    ].join(' · ');
   }
 
   /** The state of a self module that does not count yet (*Vorgeschlagen*, *Überarbeitung verlangt*), else its approval. */

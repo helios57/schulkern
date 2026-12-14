@@ -185,6 +185,11 @@
             <span class="sk-pl-text">
               <span class="sk-strong sk-pl-title" lang="de" data-e2e="plan.self.title">{{ m.fields?.title }}</span>
               <span class="sk-xs sk-muted" data-e2e="plan.self.meta">{{ selfMeta(m) }}</span>
+              @if (m.typeColour) {
+                <span class="sk-subj sk-xs" [attr.data-colour]="m.typeColour" data-e2e="plan.self.art">{{
+                  m.typeLabel
+                }}</span>
+              }
               @if (x.cell.held.length + $count > 1) {
                 <span skChip tone="warn" class="sk-pl-chip" data-e2e="plan.self.doubled"
                   ><sk-icon name="alert" />{{ i18n.t('plan.doubled', { titles: othersOf(x.cell, '', m.id) }) }}</span
@@ -233,7 +238,7 @@
                     @if (o.offering.subjectName) {
                       <span
                         class="sk-subj sk-xs sk-pl-subject"
-                        [attr.data-colour]="o.offering.subjectColour || null"
+                        [attr.data-colour]="colourOf(o.offering) || null"
                         data-e2e="plan.option.subject"
                         >{{ o.offering.subjectName }}</span
                       >

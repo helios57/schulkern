@@ -10,7 +10,7 @@ import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { KINDS, kindName } from '../teacher/labels';
-import { date, epochLabel, roomText, slotText, weekDates } from '../teacher/offering-labels';
+import { artLabel, colourOf, date, epochLabel, roomText, slotText, weekDates } from '../teacher/offering-labels';
 import { ruleText } from '../teacher/rules';
 import { EnrolSheet } from './enrol-sheet';
 import {
@@ -58,6 +58,8 @@ interface WeekView {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OfferingInfoPage {
+  /** The colour the offering carries: its Art's, else its subject's (slice 2D.11). */
+  protected readonly colourOf = colourOf;
   protected readonly i18n = inject(I18n);
   protected readonly api = inject(PlanApi);
   private readonly id = toSignal(inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id') ?? '')), {
@@ -140,7 +142,7 @@ export class OfferingInfoPage {
   protected readonly kind = computed(() => {
     const o = this.offering();
     if (!o) return '';
-    return this.studyTime() ? this.i18n.t('plan.kind.studyTime') : kindName(this.i18n, o.moduleKind);
+    return artLabel(o, this.studyTime() ? this.i18n.t('plan.kind.studyTime') : kindName(this.i18n, o.moduleKind));
   });
   protected readonly kindHelp = computed(() => {
     const k = KINDS.find((x) => x.kind === this.offering()?.moduleKind);

@@ -143,6 +143,16 @@
       />
     </sk-field>
 
+    @if (typeOptions().length > 1) {
+      <sk-field [label]="i18n.t('modules.offer.art')" [help]="i18n.t('modules.offer.art.help')">
+        <select skInput (change)="setType(value($event))" data-e2e="offeringEdit.type">
+          @for (t of typeOptions(); track t.id) {
+            <option [value]="t.id" [selected]="typeShown() === t.id">{{ t.label }}</option>
+          }
+        </select>
+      </sk-field>
+    }
+
     <fieldset class="sk-oe-set">
       <legend class="sk-label">{{ i18n.t('modules.offer.when') }}</legend>
       <div class="sk-vstack sk-vstack--tight">

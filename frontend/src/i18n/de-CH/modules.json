@@ -295,5 +295,7 @@
   "offer.teacher.keep": "Unverändert",
   "offer.handOver": "Lehrperson wechseln",
   "offer.handOver.help": "Die bisherige und die neue Lehrperson werden informiert.",
-  "offer.handOver.locked": "Das Konto dieser Lehrperson ist gesperrt. Bitte eine andere Lehrperson wählen."
+  "offer.handOver.locked": "Das Konto dieser Lehrperson ist gesperrt. Bitte eine andere Lehrperson wählen.",
+  "offer.art": "Art",
+  "offer.art.help": "So heisst und sieht das Angebot in diesem Raster aus. Eine Art ändert keine Regel."
 }

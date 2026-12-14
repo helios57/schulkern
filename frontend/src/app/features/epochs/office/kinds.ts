@@ -1,0 +1,128 @@
+import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
+import { OfferingType } from '../../../../gen/schulkern/epochs/v1/offerings';
+
+/**
+ * The kinds (*Arten*) of a time grid as the school admin edits them (slice 2D.11; REQ-CUST-ACAD-039; UJ-17.S70, E45): the
+ * stored ones by position, then one row with the built-in label for each kind that has none. A row that is unchanged
+ * and has no ID is not sent: the built-in labels are never stored.
+ */
+export interface KindRow {
+  /** A key of the page; stable while the row is edited. */
+  key: number;
+  /** The stored Art's ID; empty for a built-in row and a new one. */
+  id: string;
+  kind: ModuleKind;
+  label: string;
+  /** 1–12, 0 for none. */
+  colour: number;
+  /** The offerings that name it. */
+  uses: number;
+  /** A row the admin added and has not saved yet (its kind is chosen before and fixed once saved). */
+  added: boolean;
+}
+
+export const MAX_LABEL = 30;
+
+/** The five kinds in the order of the module form. */
+export const KIND_ORDER: readonly ModuleKind[] = [
+  ModuleKind.MODULE_KIND_GUIDED,
+  ModuleKind.MODULE_KIND_GUIDED_TASKS,
+  ModuleKind.MODULE_KIND_TASKS,
+  ModuleKind.MODULE_KIND_SELF,
+  ModuleKind.MODULE_KIND_STUDY_TIME,
+];
+
+let counter = 0;
+const nextKey = () => ++counter;
+
+/** The rows of a grid: its stored Arten, then the built-in label of each kind without one. */
+export function rowsOf(types: readonly OfferingType[], builtin: (kind: ModuleKind) => string): KindRow[] {
+  const stored: KindRow[] = types.map((t) => ({
+    key: nextKey(),
+    id: t.id,
+    kind: t.kind,
+    label: t.label,
+    colour: t.colour,
+    uses: t.uses,
+    added: false,
+  }));
+  const has = new Set(types.map((t) => t.kind));
+  const left = KIND_ORDER.filter((k) => !has.has(k)).map((kind) => ({
+    key: nextKey(),
+    id: '',
+    kind,
+    label: builtin(kind),
+    colour: 0,
+    uses: 0,
+    added: false,
+  }));
+  return [...stored, ...left];
+}
+
+/** A new row of a kind after the last row of that kind, so the list stays grouped. */
+export function withAdded(rows: readonly KindRow[], kind: ModuleKind): KindRow[] {
+  const fresh: KindRow = { key: nextKey(), id: '', kind, label: '', colour: 0, uses: 0, added: true };
+  let at = -1;
+  rows.forEach((r, i) => {
+    if (r.kind === kind) at = i;
+  });
+  const out = [...rows];
+  out.splice(at + 1, 0, fresh);
+  return out;
+}
+
+/**
+ * What a save sends: a stored row whose label or colour changed, a built-in row that got another label or a colour, and a
+ * new row. Everything else stays as it is on the server.
+ */
+export function toSave(
+  rows: readonly KindRow[],
+  saved: readonly OfferingType[],
+  builtin: (kind: ModuleKind) => string,
+): Pick<OfferingType, 'id' | 'label' | 'kind' | 'colour'>[] {
+  const out: Pick<OfferingType, 'id' | 'label' | 'kind' | 'colour'>[] = [];
+  for (const r of rows) {
+    const was = saved.find((t) => t.id === r.id && r.id !== '');
+    const edited = was
+      ? was.label !== r.label.trim() || was.colour !== r.colour
+      : r.added || r.label.trim() !== builtin(r.kind) || r.colour !== 0;
+    if (edited) out.push({ id: r.id, label: r.label.trim(), kind: r.kind, colour: r.colour });
+  }
+  return out;
+}
+
+/** True when the draft differs from the saved list. */
+export function isDirty(
+  rows: readonly KindRow[],
+  saved: readonly OfferingType[],
+  builtin: (kind: ModuleKind) => string,
+): boolean {
+  return toSave(rows, saved, builtin).length > 0;
+}
+
+/** A refusal of the server, read from its message. */
+export type KindRefusal =
+  | { kind: 'taken'; label: string }
+  | { kind: 'label' }
+  | { kind: 'colour' }
+  | { kind: 'inUse'; label: string; n: number }
+  | { kind: 'other' };
+
+/** Reads "label_taken:<label>", "label", "colour", "type_in_use:<label>:<n>". */
+export function kindRefusal(message: string): KindRefusal {
+  const [what, ...rest] = message.split(':');
+  switch (what) {
+    case 'label_taken':
+      return { kind: 'taken', label: rest.join(':') };
+    case 'label':
+      return { kind: 'label' };
+    case 'colour':
+      return { kind: 'colour' };
+    case 'type_in_use': {
+      const n = Number(rest[rest.length - 1]);
+      return { kind: 'inUse', label: rest.slice(0, -1).join(':'), n: Number.isFinite(n) ? n : 0 };
+    }
+    default:
+      return { kind: 'other' };
+  }
+}

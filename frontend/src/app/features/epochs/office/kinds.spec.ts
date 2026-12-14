@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
+import { OfferingType } from '../../../../gen/schulkern/epochs/v1/offerings';
+import { isDirty, kindRefusal, rowsOf, toSave, withAdded } from './kinds';
+
+const builtin = (k: ModuleKind) => `built-in ${k}`;
+const stored = (id: string, label: string, kind: ModuleKind, colour = 0, uses = 0) =>
+  ({ id, gridId: 'g', label, kind, colour, uses }) as OfferingType;
+const guided = ModuleKind.MODULE_KIND_GUIDED;
+
+// UJ-17.S70, REQ-CUST-ACAD-039: the rows of a grid and what a save sends.
+describe('the kinds of a grid', () => {
+  it('lists the stored ones, then the built-in label of every kind that has none', () => {
+    const rows = rowsOf([stored('a', 'Input', guided, 8)], builtin);
+    expect(rows.map((r) => r.label)).toEqual([
+      'Input',
+      `built-in ${ModuleKind.MODULE_KIND_GUIDED_TASKS}`,
+      `built-in ${ModuleKind.MODULE_KIND_TASKS}`,
+      `built-in ${ModuleKind.MODULE_KIND_SELF}`,
+      `built-in ${ModuleKind.MODULE_KIND_STUDY_TIME}`,
+    ]);
+    expect(rowsOf([], builtin)).toHaveLength(5);
+  });
+
+  it('sends nothing for rows that are left as they are, and never stores a built-in label', () => {
+    const saved = [stored('a', 'Input', guided, 8)];
+    const rows = rowsOf(saved, builtin);
+    expect(toSave(rows, saved, builtin)).toEqual([]);
+    expect(isDirty(rows, saved, builtin)).toBe(false);
+  });
+
+  it('sends a renamed built-in row, a recoloured stored one and a new one, with the kind', () => {
+    const saved = [stored('a', 'Input', guided, 8)];
+    let rows = rowsOf(saved, builtin);
+    rows = rows.map((r) =>
+      r.kind === ModuleKind.MODULE_KIND_STUDY_TIME
+        ? { ...r, label: ' Blockzeit ', colour: 5 }
+        : r.id === 'a'
+          ? { ...r, colour: 2 }
+          : r,
+    );
+    rows = withAdded(rows, guided).map((r) => (r.added ? { ...r, label: 'Werkstatt' } : r));
+    expect(toSave(rows, saved, builtin)).toEqual([
+      { id: 'a', label: 'Input', kind: guided, colour: 2 },
+      { id: '', label: 'Werkstatt', kind: guided, colour: 0 },
+      { id: '', label: 'Blockzeit', kind: ModuleKind.MODULE_KIND_STUDY_TIME, colour: 5 },
+    ]);
+    expect(isDirty(rows, saved, builtin)).toBe(true);
+  });
+
+  it('puts a new row after the last row of its kind, so the list stays grouped', () => {
+    const rows = withAdded(rowsOf([stored('a', 'Input', guided), stored('b', 'Werkstatt', guided)], builtin), guided);
+    expect(rows.map((r) => r.id)).toEqual(['a', 'b', '', '', '', '', '']);
+    expect(rows[2]!.added).toBe(true);
+    expect(rows[2]!.kind).toBe(guided);
+  });
+
+  it('reads the refusals of the server', () => {
+    expect(kindRefusal('label_taken:Input')).toEqual({ kind: 'taken', label: 'Input' });
+    expect(kindRefusal('label')).toEqual({ kind: 'label' });
+    expect(kindRefusal('colour')).toEqual({ kind: 'colour' });
+    expect(kindRefusal('type_in_use:Werkstatt:1')).toEqual({ kind: 'inUse', label: 'Werkstatt', n: 1 });
+    expect(kindRefusal('type_in_use:A:B:3')).toEqual({ kind: 'inUse', label: 'A:B', n: 3 });
+    expect(kindRefusal('anything else')).toEqual({ kind: 'other' });
+  });
+});

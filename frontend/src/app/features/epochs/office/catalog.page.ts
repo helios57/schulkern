@@ -207,6 +207,6 @@ export class CatalogPage {
 
   protected kindText(o: Offering): string {
     const k = KINDS.find((x) => x.kind === o.moduleKind);
-    return k ? this.i18n.t(k.name) : '';
+    return o.typeLabel || (k ? this.i18n.t(k.name) : '');
   }
 }

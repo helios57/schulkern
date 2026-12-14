@@ -38,6 +38,9 @@ const (
 	CatalogService_ListEpochOfferings_FullMethodName = "/schulkern.epochs.v1.CatalogService/ListEpochOfferings"
 	CatalogService_CopyEpochOfferings_FullMethodName = "/schulkern.epochs.v1.CatalogService/CopyEpochOfferings"
 	CatalogService_SearchStudents_FullMethodName     = "/schulkern.epochs.v1.CatalogService/SearchStudents"
+	CatalogService_ListOfferingTypes_FullMethodName  = "/schulkern.epochs.v1.CatalogService/ListOfferingTypes"
+	CatalogService_SaveOfferingTypes_FullMethodName  = "/schulkern.epochs.v1.CatalogService/SaveOfferingTypes"
+	CatalogService_DeleteOfferingType_FullMethodName = "/schulkern.epochs.v1.CatalogService/DeleteOfferingType"
 )
 
 // CatalogServiceClient is the client API for CatalogService service.
@@ -131,6 +134,21 @@ type CatalogServiceClient interface {
 	// The person picker of OfferingEdit (slice 2B.4, UJ-14.S13): the students enrolled today whose name
 	// contains the text (case does not matter), by name, at most 20; an empty text lists none.
 	SearchStudents(ctx context.Context, in *SearchStudentsRequest, opts ...grpc.CallOption) (*SearchStudentsResponse, error)
+	// The kinds (*Arten*) of the time grids (slice 2D.11; REQ-CUST-ACAD-039; UJ-17.S70, E45): every signed-in role reads
+	// them, the school admin alone saves and removes them. An Art changes only how an offering is shown, never a
+	// rule. A change is audited (field offering_type), reaches open clients live (OfferingTypesChanged) and tells nobody.
+	//
+	// The stored Arten of one grid, by position; an empty grid_id lists those of every grid. uses counts the
+	// offerings that name an Art, for the school admin only.
+	ListOfferingTypes(ctx context.Context, in *ListOfferingTypesRequest, opts ...grpc.CallOption) (*ListOfferingTypesResponse, error)
+	// Saves the given Arten of a grid: one with an id changes its label and colour (its kind stays), one without is
+	// added after the others of the grid. Arten not named stay as they are. INVALID_ARGUMENT "label" (empty or over
+	// 30 characters), "label_taken:<label>" (another Art of the grid has it), "colour" (outside 1-12), "kind", "grid",
+	// "type" (an id that is not an Art of the grid), "idempotency_key"; a changed kind of a stored one is "kind".
+	SaveOfferingTypes(ctx context.Context, in *SaveOfferingTypesRequest, opts ...grpc.CallOption) (*SaveOfferingTypesResponse, error)
+	// Removes an unused Art at once (the kind then shows its built-in label again). INVALID_ARGUMENT
+	// "type_in_use:<label>:<n>" while n offerings name it; NOT_FOUND for an unknown one.
+	DeleteOfferingType(ctx context.Context, in *DeleteOfferingTypeRequest, opts ...grpc.CallOption) (*DeleteOfferingTypeResponse, error)
 }
 
 type catalogServiceClient struct {
@@ -281,6 +299,36 @@ func (c *catalogServiceClient) SearchStudents(ctx context.Context, in *SearchStu
 	return out, nil
 }
 
+func (c *catalogServiceClient) ListOfferingTypes(ctx context.Context, in *ListOfferingTypesRequest, opts ...grpc.CallOption) (*ListOfferingTypesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListOfferingTypesResponse)
+	err := c.cc.Invoke(ctx, CatalogService_ListOfferingTypes_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *catalogServiceClient) SaveOfferingTypes(ctx context.Context, in *SaveOfferingTypesRequest, opts ...grpc.CallOption) (*SaveOfferingTypesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SaveOfferingTypesResponse)
+	err := c.cc.Invoke(ctx, CatalogService_SaveOfferingTypes_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *catalogServiceClient) DeleteOfferingType(ctx context.Context, in *DeleteOfferingTypeRequest, opts ...grpc.CallOption) (*DeleteOfferingTypeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteOfferingTypeResponse)
+	err := c.cc.Invoke(ctx, CatalogService_DeleteOfferingType_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CatalogServiceServer is the server API for CatalogService service.
 // All implementations must embed UnimplementedCatalogServiceServer
 // for forward compatibility.
@@ -372,6 +420,21 @@ type CatalogServiceServer interface {
 	// The person picker of OfferingEdit (slice 2B.4, UJ-14.S13): the students enrolled today whose name
 	// contains the text (case does not matter), by name, at most 20; an empty text lists none.
 	SearchStudents(context.Context, *SearchStudentsRequest) (*SearchStudentsResponse, error)
+	// The kinds (*Arten*) of the time grids (slice 2D.11; REQ-CUST-ACAD-039; UJ-17.S70, E45): every signed-in role reads
+	// them, the school admin alone saves and removes them. An Art changes only how an offering is shown, never a
+	// rule. A change is audited (field offering_type), reaches open clients live (OfferingTypesChanged) and tells nobody.
+	//
+	// The stored Arten of one grid, by position; an empty grid_id lists those of every grid. uses counts the
+	// offerings that name an Art, for the school admin only.
+	ListOfferingTypes(context.Context, *ListOfferingTypesRequest) (*ListOfferingTypesResponse, error)
+	// Saves the given Arten of a grid: one with an id changes its label and colour (its kind stays), one without is
+	// added after the others of the grid. Arten not named stay as they are. INVALID_ARGUMENT "label" (empty or over
+	// 30 characters), "label_taken:<label>" (another Art of the grid has it), "colour" (outside 1-12), "kind", "grid",
+	// "type" (an id that is not an Art of the grid), "idempotency_key"; a changed kind of a stored one is "kind".
+	SaveOfferingTypes(context.Context, *SaveOfferingTypesRequest) (*SaveOfferingTypesResponse, error)
+	// Removes an unused Art at once (the kind then shows its built-in label again). INVALID_ARGUMENT
+	// "type_in_use:<label>:<n>" while n offerings name it; NOT_FOUND for an unknown one.
+	DeleteOfferingType(context.Context, *DeleteOfferingTypeRequest) (*DeleteOfferingTypeResponse, error)
 	mustEmbedUnimplementedCatalogServiceServer()
 }
 
@@ -423,6 +486,15 @@ func (UnimplementedCatalogServiceServer) CopyEpochOfferings(context.Context, *Co
 }
 func (UnimplementedCatalogServiceServer) SearchStudents(context.Context, *SearchStudentsRequest) (*SearchStudentsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SearchStudents not implemented")
+}
+func (UnimplementedCatalogServiceServer) ListOfferingTypes(context.Context, *ListOfferingTypesRequest) (*ListOfferingTypesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListOfferingTypes not implemented")
+}
+func (UnimplementedCatalogServiceServer) SaveOfferingTypes(context.Context, *SaveOfferingTypesRequest) (*SaveOfferingTypesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveOfferingTypes not implemented")
+}
+func (UnimplementedCatalogServiceServer) DeleteOfferingType(context.Context, *DeleteOfferingTypeRequest) (*DeleteOfferingTypeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteOfferingType not implemented")
 }
 func (UnimplementedCatalogServiceServer) mustEmbedUnimplementedCatalogServiceServer() {}
 func (UnimplementedCatalogServiceServer) testEmbeddedByValue()                        {}
@@ -697,6 +769,60 @@ func _CatalogService_SearchStudents_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CatalogService_ListOfferingTypes_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListOfferingTypesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).ListOfferingTypes(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_ListOfferingTypes_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).ListOfferingTypes(ctx, req.(*ListOfferingTypesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CatalogService_SaveOfferingTypes_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveOfferingTypesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).SaveOfferingTypes(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_SaveOfferingTypes_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).SaveOfferingTypes(ctx, req.(*SaveOfferingTypesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CatalogService_DeleteOfferingType_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteOfferingTypeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).DeleteOfferingType(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_DeleteOfferingType_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).DeleteOfferingType(ctx, req.(*DeleteOfferingTypeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CatalogService_ServiceDesc is the grpc.ServiceDesc for CatalogService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -759,6 +885,18 @@ var CatalogService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SearchStudents",
 			Handler:    _CatalogService_SearchStudents_Handler,
+		},
+		{
+			MethodName: "ListOfferingTypes",
+			Handler:    _CatalogService_ListOfferingTypes_Handler,
+		},
+		{
+			MethodName: "SaveOfferingTypes",
+			Handler:    _CatalogService_SaveOfferingTypes_Handler,
+		},
+		{
+			MethodName: "DeleteOfferingType",
+			Handler:    _CatalogService_DeleteOfferingType_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

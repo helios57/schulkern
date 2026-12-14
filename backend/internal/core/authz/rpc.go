@@ -124,6 +124,11 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.CatalogService/CopyEpochOfferings": ActionSettings,
 	// The person picker of a personal offering (slice 2B.4): the people who write offerings.
 	"/schulkern.epochs.v1.CatalogService/SearchStudents": ActionModulesRead,
+	// The kinds (*Arten*) of the time grids (slice 2D.11): every signed-in role reads them (data every screen needs),
+	// the school admin alone saves and removes them (the row of the school settings).
+	"/schulkern.epochs.v1.CatalogService/ListOfferingTypes":  ActionSettingsRead,
+	"/schulkern.epochs.v1.CatalogService/SaveOfferingTypes":  ActionSettings,
+	"/schulkern.epochs.v1.CatalogService/DeleteOfferingType": ActionSettings,
 	// The week planner (slice 2B.1): the row "Epoch plan: build and submit"; the service decides whose plan. The
 	// grid of any student is read by every teacher as well (slice 2D.9, the service decides).
 	"/schulkern.epochs.v1.PlanService/GetWeekGrid":     ActionPlanBuild,

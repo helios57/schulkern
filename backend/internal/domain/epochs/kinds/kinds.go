@@ -1,0 +1,154 @@
+// Package kinds holds the kinds (*Arten*) of the time grids (slice 2D.11; REQ-CUST-ACAD-039, -007, -036; UJ-17.S70, E45,
+// UJ-14.S27, UJ-15.S39; ADR-27, DATA-MODEL §4, offering_types). A grid keeps a list of Arten: a label of the school's own
+// choosing, one of the five module kinds (fixed once saved) and an optional colour of the palette. An Art only changes
+// how an offering is shown, never a rule. No label of a school is built in: a kind without a stored Art shows its
+// built-in label without a colour. An offering names its Art in type_id; without one it shows the first Art of its kind
+// in its grid (by position), so a change of that list reaches it live without a notice.
+package kinds
+
+import (
+	"context"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+)
+
+// EventType is the type of the live event of a change of the Arten of a grid (scope school).
+const EventType = "schulkern.epochs.v1.OfferingTypesChanged"
+
+// AuditField is the field of the audit row of one Art (action SETTINGS_CHANGED, subject the school, related the grid):
+// {"label":…,"kind":…,"colour":n} before and after; an empty before is an added Art, an empty after a removed one.
+const AuditField = "offering_type"
+
+// MaxLabel is the longest label of an Art.
+const MaxLabel = 30
+
+// MaxColour is the size of the palette (REQ-CUST-ACAD-036).
+const MaxColour = 12
+
+// Querier is what the reads need from the database: a pool or a transaction.
+type Querier interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
+// List reads the stored Arten of a grid by position (an empty gridID lists those of every grid, by grid). uses counts the
+// offerings that name each one.
+func List(ctx context.Context, db Querier, gridID string) ([]*epochsv1.OfferingType, error) {
+	rows, err := db.Query(ctx, `
+		SELECT t.type_id::text, t.grid_id::text, t.label, t.kind, coalesce(t.colour, 0),
+		       (SELECT count(*) FROM module_offerings o WHERE o.type_id = t.type_id)::integer
+		FROM offering_types t WHERE $1 = '' OR t.grid_id::text = $1
+		ORDER BY t.grid_id, t.position, t.type_id`, gridID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.OfferingType, error) {
+		var t epochsv1.OfferingType
+		var kind string
+		if err := r.Scan(&t.Id, &t.GridId, &t.Label, &kind, &t.Colour, &t.Uses); err != nil {
+			return nil, err
+		}
+		t.Kind = modules.KindOf(kind)
+		return &t, nil
+	})
+}
+
+// Fill sets what each offering shows for its Art (type_id, type_label, type_colour): the chosen Art, else the first Art
+// of its module's kind in its grid, else nothing (the built-in label of the kind stands). Its fields' type_id is the
+// chosen one only. One read for all the offerings.
+func Fill(ctx context.Context, db Querier, offerings ...*epochsv1.Offering) error {
+	ids := make([]string, 0, len(offerings))
+	byID := make(map[string][]*epochsv1.Offering, len(offerings))
+	for _, o := range offerings {
+		if o == nil || !isUUID(o.GetId()) {
+			continue // a self module "self:…" is no offering
+		}
+		if _, ok := byID[o.Id]; !ok {
+			ids = append(ids, o.Id)
+		}
+		byID[o.Id] = append(byID[o.Id], o)
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	rows, err := db.Query(ctx, `
+		SELECT o.offering_id::text, coalesce(o.type_id::text, ''), coalesce(t.type_id::text, ''), coalesce(t.label, ''), coalesce(t.colour, 0)
+		FROM module_offerings o
+		JOIN modules m ON m.module_id = o.module_id
+		LEFT JOIN LATERAL (
+		    SELECT t.type_id, t.label, t.colour FROM offering_types t
+		    WHERE t.grid_id = o.grid_id AND t.kind = m.kind
+		    ORDER BY coalesce(t.type_id = o.type_id, false) DESC, t.position, t.type_id LIMIT 1) t ON true
+		WHERE o.offering_id = ANY($1::uuid[])`, ids)
+	if err != nil {
+		return err
+	}
+	got, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (s shown, err error) {
+		err = r.Scan(&s.offering, &s.chosen, &s.id, &s.label, &s.colour)
+		return s, err
+	})
+	if err != nil {
+		return err
+	}
+	for _, s := range got {
+		for _, o := range byID[s.offering] {
+			o.TypeId, o.TypeLabel, o.TypeColour = s.id, s.label, s.colour
+			if o.Fields != nil {
+				o.Fields.TypeId = s.chosen
+			}
+		}
+	}
+	return nil
+}
+
+// shown is what one offering shows for its Art.
+type shown struct {
+	offering, chosen, id, label string
+	colour                      int32
+}
+
+// Check refuses an Art that is not one of the grid for the module's kind (INVALID_ARGUMENT "type"). An empty typeID
+// is none.
+func Check(ctx context.Context, db interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, typeID, gridID, moduleID string) error {
+	if typeID == "" {
+		return nil
+	}
+	if !isUUID(typeID) {
+		return status.Error(codes.InvalidArgument, "type")
+	}
+	var ok bool
+	err := db.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM offering_types t JOIN modules m ON m.kind = t.kind
+		               WHERE t.type_id = $1::uuid AND t.grid_id = $2::uuid AND m.module_id = $3::uuid)`, typeID, gridID, moduleID).Scan(&ok)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return status.Error(codes.InvalidArgument, "type")
+	}
+	return nil
+}
+
+func isUUID(s string) bool {
+	if len(s) != 36 {
+		return false
+	}
+	for i, c := range s {
+		switch {
+		case i == 8 || i == 13 || i == 18 || i == 23:
+			if c != '-' {
+				return false
+			}
+		case !strings.ContainsRune("0123456789abcdefABCDEF", c):
+			return false
+		}
+	}
+	return true
+}

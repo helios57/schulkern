@@ -786,5 +786,8 @@
   "trail.change.gridUnlocked": "Raster freigeschaltet: {grid}",
   "trail.change.gridUnlockRemoved": "Freischaltung aufgehoben: {grid}",
   "audit.gridUnlocked": "Angebote von «{grid}» für {name} freigeschaltet",
-  "audit.gridUnlockRemoved": "Freischaltung von «{grid}» für {name} aufgehoben"
+  "audit.gridUnlockRemoved": "Freischaltung von «{grid}» für {name} aufgehoben",
+  "audit.offeringType.added": "Art «{name}» hinzugefügt ({colour})",
+  "audit.offeringType.removed": "Art «{name}» entfernt",
+  "audit.offeringType.changed": "Art «{before}» → «{after}» ({colour})"
 }

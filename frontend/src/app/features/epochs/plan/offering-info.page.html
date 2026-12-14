@@ -22,9 +22,12 @@
         >
       </div>
       <div class="sk-br-chips">
-        <span class="sk-subj sk-xs" [attr.data-colour]="offering()?.subjectColour || null" data-e2e="info.subject">{{
-          offering()?.subjectName || i18n.t('modules.noSubject')
-        }}</span>
+        <span
+          class="sk-subj sk-xs"
+          [attr.data-colour]="(offering() ? colourOf(offering()!) : 0) || null"
+          data-e2e="info.subject"
+          >{{ offering()?.subjectName || i18n.t('modules.noSubject') }}</span
+        >
         <span class="sk-chip" data-e2e="info.kind">{{ kind() }}</span>
         <span class="sk-chip sk-chip--primary sk-num" data-e2e="info.ws">{{ ws() }}</span>
         @if (ownTime()) {

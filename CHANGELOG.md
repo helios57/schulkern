@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-15: slice 2D.11, kinds per grid and their colours
+
+The school admin keeps the *Arten* of each time grid (label, kind fixed once saved, colour 1-12 or none) under *Zeitfenster*; the label of an offering's *Art* replaces its kind's built-in label and its colour the subject's on the planner, the search list (filter *Art*), the offering page, *Meine Woche*, *Meine Module*, the teacher's week and the coach's plan. An offering without a chosen *Art* shows the first *Art* of its kind and follows the list live. Built-in labels are never stored, so the built-in label of the study-time kind stays *Lernzeit* ([REQ-CUST-ACAD-039](docs/requirements/customer/01-core-academics-and-schedules.md)). Steps `UJ-17.S70`, `UJ-17.E45`, `UJ-14.S27` and `UJ-15.S39` (migration 0128, `ListOfferingTypes` added to `SaveOfferingTypes` and `DeleteOfferingType`).
+
 ## 2026-12-15: slice 2D.13, the offerings of another level for one student
 
 The coach, the secretary and the school admin unlock one more time grid for one student for the school year of her plan and take that back ([REQ-CUST-ACAD-042](docs/requirements/customer/01-core-academics-and-schedules.md)). The removal notice reads «Die Einschreibungen bleiben.» (the journey no longer says «Seine», which would guess the child's gender). Staff whose enrolment of a student is refused with `NOT_FOUND` because she does not see the offering's grid read that the grid is to be unlocked first.

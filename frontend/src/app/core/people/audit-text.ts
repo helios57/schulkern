@@ -178,6 +178,16 @@ function coloured(value: string): { name: string; colour: number } {
   }
 }
 
+/** An Art of a time grid as the audit trail stores it: {"label":"Input","kind":"GUIDED","colour":8} (slice 2D.11). */
+function typed(value: string): { label: string; kind: string; colour: number } | null {
+  try {
+    const parsed = JSON.parse(value) as { label?: unknown; kind?: unknown; colour?: unknown };
+    return { label: String(parsed.label ?? ''), kind: String(parsed.kind ?? ''), colour: Number(parsed.colour ?? 0) };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The texts of an audit entry in the reader's language: the dashboard's one-line summary (what) and
  * the columns of the full trail (board AuditTrail). The trail stores IDs, field names and values;
@@ -338,6 +348,23 @@ export class AuditText {
         name: is.name || was.name,
         before: shown(was.colour),
         after: shown(is.colour),
+      });
+    }
+    // Slice 2D.11: the kinds (*Arten*) of a time grid.
+    if (entry.field === 'offering_type') {
+      const was = typed(entry.before);
+      const is = typed(entry.after);
+      const colour = (c: number) => this.i18n.t(PALETTE_NAMES[c] ?? PALETTE_NAMES[0]!);
+      if (!was && is)
+        return this.i18n.t('people.audit.offeringType.added', {
+          name: is.label,
+          colour: colour(is.colour),
+        });
+      if (was && !is) return this.i18n.t('people.audit.offeringType.removed', { name: was.label });
+      return this.i18n.t('people.audit.offeringType.changed', {
+        before: was?.label ?? '',
+        after: is?.label ?? '',
+        colour: colour(is?.colour ?? 0),
       });
     }
     // Slice 1D.17: the school's classes.

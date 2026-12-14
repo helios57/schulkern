@@ -295,5 +295,7 @@
   "offer.teacher.keep": "Unchanged",
   "offer.handOver": "Change teacher",
   "offer.handOver.help": "The former and the new teacher are told.",
-  "offer.handOver.locked": "This teacher’s account is locked. Please choose another teacher."
+  "offer.handOver.locked": "This teacher’s account is locked. Please choose another teacher.",
+  "offer.art": "Kind",
+  "offer.art.help": "This is how the offering is named and looks in this grid. A kind changes no rule."
 }

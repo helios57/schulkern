@@ -99,6 +99,12 @@ export interface SelfModule {
   decidedOn: LocalDate | undefined;
   decidedAt: string;
   decisionComment: string;
+  /**
+   * The first Art of the kind SELF in the student's time grid (slice 2D.11; REQ-CUST-ACAD-039): its label and, when
+   * set, its colour 1-12; empty and 0 when the grid has none (the built-in label *Selbstmodul* stands).
+   */
+  typeLabel: string;
+  typeColour: number;
 }
 
 export interface GetSelfModuleRequest {
@@ -359,6 +365,8 @@ function createBaseSelfModule(): SelfModule {
     decidedOn: undefined,
     decidedAt: "",
     decisionComment: "",
+    typeLabel: "",
+    typeColour: 0,
   };
 }
 
@@ -402,6 +410,12 @@ export const SelfModule: MessageFns<SelfModule> = {
     }
     if (message.decisionComment !== "") {
       writer.uint32(106).string(message.decisionComment);
+    }
+    if (message.typeLabel !== "") {
+      writer.uint32(114).string(message.typeLabel);
+    }
+    if (message.typeColour !== 0) {
+      writer.uint32(120).int32(message.typeColour);
     }
     return writer;
   },
@@ -523,6 +537,22 @@ export const SelfModule: MessageFns<SelfModule> = {
             message.decisionComment = reader.string();
             continue;
           }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.typeLabel = reader.string();
+            continue;
+          }
+          case 15: {
+            if (tag !== 120) {
+              break;
+            }
+
+            message.typeColour = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -590,6 +620,16 @@ export const SelfModule: MessageFns<SelfModule> = {
         : isSet(object.decision_comment)
         ? globalThis.String(object.decision_comment)
         : "",
+      typeLabel: isSet(object.typeLabel)
+        ? globalThis.String(object.typeLabel)
+        : isSet(object.type_label)
+        ? globalThis.String(object.type_label)
+        : "",
+      typeColour: isSet(object.typeColour)
+        ? globalThis.Number(object.typeColour)
+        : isSet(object.type_colour)
+        ? globalThis.Number(object.type_colour)
+        : 0,
     };
   },
 
@@ -634,6 +674,12 @@ export const SelfModule: MessageFns<SelfModule> = {
     if (message.decisionComment !== "") {
       obj.decisionComment = message.decisionComment;
     }
+    if (message.typeLabel !== "") {
+      obj.typeLabel = message.typeLabel;
+    }
+    if (message.typeColour !== 0) {
+      obj.typeColour = Math.round(message.typeColour);
+    }
     return obj;
   },
 
@@ -661,6 +707,8 @@ export const SelfModule: MessageFns<SelfModule> = {
       : undefined;
     message.decidedAt = object.decidedAt ?? "";
     message.decisionComment = object.decisionComment ?? "";
+    message.typeLabel = object.typeLabel ?? "";
+    message.typeColour = object.typeColour ?? 0;
     return message;
   },
 };
