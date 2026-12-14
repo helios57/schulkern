@@ -24,7 +24,7 @@ const hauptgebaeude = seed.grids.grids[1]!.name;
 const GUIDED = ModuleKind.MODULE_KIND_GUIDED;
 const TASKS = ModuleKind.MODULE_KIND_GUIDED_TASKS;
 const STUDY = ModuleKind.MODULE_KIND_STUDY_TIME;
-const BUILT_IN = ['Treffpunkt', 'Treffpunkt mit Aufträgen', 'Selbstauftrag', 'Selbstmodul', 'Lernzeit'];
+const BUILT_IN = ['Treffpunkt', 'Treffpunkt mit Aufträgen', 'Selbstauftrag', 'Selbstmodul', 'Lernzeit/Blockzeit'];
 
 const row = (page: Page, kind: ModuleKind) => page.locator(`[data-e2e="kinds.row"][data-kind="${kind}"]`);
 const swatch = (page: Page, kind: ModuleKind, n: number) =>
@@ -112,14 +112,21 @@ test.describe('UJ-17 kinds of a time grid', () => {
     await shot('UJ-17.S70', 'TimeWindows');
     await page.getByTestId('kinds.save').click();
     await expect(page.getByTestId('kinds.note')).toHaveText('Die Arten sind gespeichert.');
-    await expectLabels(page, ['Input', 'Werkstatt', 'Input mit Auftrag', 'Selbstauftrag', 'Selbstmodul', 'Lernzeit']);
+    await expectLabels(page, [
+      'Input',
+      'Werkstatt',
+      'Input mit Auftrag',
+      'Selbstauftrag',
+      'Selbstmodul',
+      'Lernzeit/Blockzeit',
+    ]);
     await expect(page.getByTestId('kinds.row.kind')).toHaveText([
       'Treffpunkt',
       'Treffpunkt',
       'Treffpunkt mit Aufträgen',
       'Selbstauftrag',
       'Selbstmodul',
-      'Lernzeit',
+      'Lernzeit/Blockzeit',
     ]);
     await expect(
       row(page, GUIDED).first().locator('[data-e2e="kinds.row.colour"][aria-pressed="true"]'),
@@ -193,14 +200,28 @@ test.describe('UJ-17 kinds of a time grid', () => {
 
     await page.goto('/settings/time-windows');
     await page.getByTestId('tw.grid.select').selectOption({ label: seed.grids.defaultName });
-    await expectLabels(page, ['Input', 'Werkstatt', 'Input mit Auftrag', 'Selbstauftrag', 'Selbstmodul', 'Lernzeit']);
+    await expectLabels(page, [
+      'Input',
+      'Werkstatt',
+      'Input mit Auftrag',
+      'Selbstauftrag',
+      'Selbstmodul',
+      'Lernzeit/Blockzeit',
+    ]);
 
     // Entfernen on Werkstatt, which Holzwerkstatt III names: refused with the number.
     await row(page, GUIDED).nth(1).getByTestId('kinds.row.remove').click();
     await expect(page.getByTestId('kinds.row.error')).toHaveText(
       'Die Art «Werkstatt» wird von 1 Angebot genutzt. Sie kann darum nicht entfernt werden.',
     );
-    await expectLabels(page, ['Input', 'Werkstatt', 'Input mit Auftrag', 'Selbstauftrag', 'Selbstmodul', 'Lernzeit']);
+    await expectLabels(page, [
+      'Input',
+      'Werkstatt',
+      'Input mit Auftrag',
+      'Selbstauftrag',
+      'Selbstmodul',
+      'Lernzeit/Blockzeit',
+    ]);
     await shot('UJ-17.E45', 'TimeWindows');
 
     // A second Art named Input in the same grid: refused next to the field, nothing is saved.
@@ -214,7 +235,14 @@ test.describe('UJ-17 kinds of a time grid', () => {
     await shot('UJ-17.E45', 'TimeWindows');
     await page.reload();
     await page.getByTestId('tw.grid.select').selectOption({ label: seed.grids.defaultName });
-    await expectLabels(page, ['Input', 'Werkstatt', 'Input mit Auftrag', 'Selbstauftrag', 'Selbstmodul', 'Lernzeit']);
+    await expectLabels(page, [
+      'Input',
+      'Werkstatt',
+      'Input mit Auftrag',
+      'Selbstauftrag',
+      'Selbstmodul',
+      'Lernzeit/Blockzeit',
+    ]);
 
     // The secretary and the teacher call SaveOfferingTypes through the raw RPC: PERMISSION_DENIED, the list stays.
     const def = await withRpc(page, server, (rpc) => gridId(rpc, seed.grids.defaultName));
@@ -274,7 +302,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
       'Treffpunkt mit Aufträgen',
       'Selbstauftrag',
       'Selbstmodul',
-      'Lernzeit',
+      'Lernzeit/Blockzeit',
     ]);
     await expect(row(page, TASKS).getByTestId('kinds.row.remove')).toHaveCount(0);
     await shot('UJ-17.E45', 'TimeWindows');

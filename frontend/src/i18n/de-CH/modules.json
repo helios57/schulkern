@@ -44,7 +44,7 @@
   "kind.tasks.help": "Aufträge ohne feste Zeit; die Lernenden teilen sich die Arbeit selbst ein.",
   "kind.self": "Selbstmodul",
   "kind.self.help": "Selbst gestaltetes Vorhaben, mit dem Coach vereinbart.",
-  "kind.studyTime": "Lernzeit",
+  "kind.studyTime": "Lernzeit/Blockzeit",
   "kind.studyTime.help": "Betreute Lernzeit im Zeitfenster; zählt keine Wochenstunden.",
   "form.newTitle": "Neues Modul",
   "form.editTitle": "Modul bearbeiten",
