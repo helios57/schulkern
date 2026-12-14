@@ -821,7 +821,7 @@ func TestGetPerson_teacherReadsStudentOnly(t *testing.T) {
 	}
 	n := got.GetPerson()
 	if n.GetFirstName() != "Nora" || n.GetClassName() != "OS 7/8" || n.GetClassTeacherName() != "Petra Lang" ||
-		n.GetCoachName() != "Lukas Meier" || n.GetBirthDate().GetYear() != 2012 || n.GetEmail() != "" {
+		n.GetCoachName() != "Lukas Meier" || n.GetBirthDate().GetYear() != 2012 || n.GetEmail() != "nora.keller@example.ch" {
 		t.Fatalf("Nora: %v", n)
 	}
 	if len(n.GetGuardians()) != 1 || n.GetGuardians()[0].GetName() != "Mirjam Keller" || n.GetGuardians()[0].GetEmail() == "" ||
