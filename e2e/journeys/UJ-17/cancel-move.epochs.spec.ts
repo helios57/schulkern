@@ -343,119 +343,175 @@ test.describe('UJ-17 cancel and move', () => {
     // Everybody names Töpfern (Tue W4, Ruth Ammann, no maximum) as the alternative; the draw puts the three who
     // wait for Robotik-Labor into it.
     let toepfern = '';
-    const { world, asked } = await askedForRobotik(page, newPage, server, mail, async (admin, w) => {
-      toepfern = await offer(admin, await moduleId(admin, 'Töpfern'), 'Ruth Ammann', {
-        epochId: w.epoch,
-        weekday: 2,
-        firstWindow: 4,
-        lastWindow: 4,
-      });
-      return toepfern;
+    const { world, asked } = await test.step('Prepare the offering and eleven enrolments', () =>
+      askedForRobotik(page, newPage, server, mail, async (admin, w) => {
+        toepfern = await offer(admin, await moduleId(admin, 'Töpfern'), 'Ruth Ammann', {
+          epochId: w.epoch,
+          weekday: 2,
+          firstWindow: 4,
+          lastWindow: 4,
+        });
+        return toepfern;
+      }));
+    await test.step('Run the draw', () => windowCloses(server));
+    const { robotik, first, second, third, drawn } = await test.step('Check the draw and initial plans', async () => {
+      const robotik = world.offerings['robotik']!;
+      await page.goto(`/modules/offerings/${robotik}`);
+      await expect(page.getByTestId('offeringDetail.confirmed')).toHaveText('8 / 8');
+      const names = (await page.getByTestId('offeringDetail.waitlist.name').allInnerTexts()).map((n) => n.trim());
+      expect(names).toHaveLength(3);
+      const [first, second, third] = names.map((n) => asked.find((a) => a.student.name === n)!);
+      const drawn = [first!, second!, third!];
+      const drawnNames = new Set(drawn.map((a) => a.student.name));
+      await Promise.all(
+        asked
+          .filter((a) => !drawnNames.has(a.student.name))
+          .map(({ page: studentPage }) => studentPage.context().close()),
+      );
+      await Promise.all(
+        drawn.map(async (a) => {
+          await a.page.goto('/plan');
+          await expect(planOption(a.page, 2, 4, 'Töpfern')).toHaveAttribute('aria-checked', 'true');
+        }),
+      );
+      return { robotik, first, second, third, drawn };
     });
-    await windowCloses(server);
-    const robotik = world.offerings['robotik']!;
-    await page.goto(`/modules/offerings/${robotik}`);
-    await expect(page.getByTestId('offeringDetail.confirmed')).toHaveText('8 / 8');
-    const names = (await page.getByTestId('offeringDetail.waitlist.name').allInnerTexts()).map((n) => n.trim());
-    expect(names).toHaveLength(3);
-    const [first, second, third] = names.map((n) => asked.find((a) => a.student.name === n)!);
-    for (const a of [first!, second!, third!]) {
-      await a.page.goto('/plan');
-      await expect(planOption(a.page, 2, 4, 'Töpfern')).toHaveAttribute('aria-checked', 'true');
-    }
 
     // Those told besides the student: her first guardian with an account, her coach, Simon Hunziker (Robotik-Labor)
     // and Ruth Ammann (Töpfern, the alternative left, as in UJ-17.S41), each with a page signed in before the change.
-    const family = new Map<string, Page>();
-    const coaches = new Map<string, Page>();
-    for (const a of [first!, second!]) {
-      const guardian = await newPage();
-      await signInByLink(guardian, server, mail, guardianOf(a.student.name).email);
-      family.set(a.student.name, guardian);
-      if (!coaches.has(a.student.coach)) {
-        const coach = await newPage();
-        if (a.student.coach === 'Lukas Meier') await useSession(coach, 'lukas');
-        else await signIn(coach, server, mail, staff(a.student.coach).email);
-        coaches.set(a.student.coach, coach);
-      }
-    }
-    const [simon, ruth] = await Promise.all([newPage(), newPage()]);
-    await Promise.all([
-      signIn(simon, server, mail, simonEmail()),
-      signIn(ruth, server, mail, staff('Ruth Ammann').email),
-      useSession(page, 'karin'),
+    const recipientPages = new Map<string, Page>([
+      [first!.student.email, first!.page],
+      [second!.student.email, second!.page],
     ]);
-    await server.quiesce();
+    const simon = simonEmail();
+    const ruth = staff('Ruth Ammann').email;
+    // One page per person, even when a coach also teaches: each person signs in once.
+    const signIns = new Map<string, (recipient: Page) => Promise<void>>();
+    const signInOnce = (email: string, perform: (recipient: Page) => Promise<void>) => {
+      if (!recipientPages.has(email) && !signIns.has(email)) signIns.set(email, perform);
+    };
+    for (const a of [first!, second!]) {
+      const guardianEmail = guardianOf(a.student.name).email;
+      signInOnce(guardianEmail, (recipient) => signInByLink(recipient, server, mail, guardianEmail));
+      const coach = a.student.coach;
+      const email = coachEmail(coach);
+      signInOnce(email, (recipient) =>
+        coach === 'Lukas Meier' ? useSession(recipient, 'lukas') : signIn(recipient, server, mail, email),
+      );
+    }
+    signInOnce(simon, (recipient) => signIn(recipient, server, mail, simon));
+    signInOnce(ruth, (recipient) => signIn(recipient, server, mail, ruth));
+    const signedIn = await test.step('Sign in notice recipients', () =>
+      Promise.all(
+        [...signIns].map(async ([email, perform]) => {
+          const recipient = await newPage();
+          await perform(recipient);
+          return [email, recipient] as const;
+        }),
+      ));
+    for (const [email, recipient] of signedIn) recipientPages.set(email, recipient);
     // Whoever is told of a promotion also has its neutral email: the student, her guardian, her coach and the two teachers.
     const expected = new Map<string, number>();
     for (const a of [first!, second!]) {
-      for (const email of new Set([...familyEmails(a.student), simonEmail(), staff('Ruth Ammann').email])) {
+      for (const email of new Set([...familyEmails(a.student), simon, ruth])) {
         expected.set(email, (expected.get(email) ?? 0) + 1);
       }
     }
     const topic = 'Ergebnis der Ziehung';
-    const before = new Map<string, number>();
-    for (const email of expected.keys()) before.set(email, (await mails(mail, email, topic)).length);
-
-    // The school admin raises the maximum; no reason is asked.
-    await page.goto(`/modules/offerings/${robotik}`);
-    await page.getByTestId('offeringDetail.edit').click();
-    await page.getByTestId('offeringEdit.reopen').click();
-    await page.getByTestId('offeringEdit.max').fill('10');
-    await expect(page.getByTestId('offeringEdit.capacity')).toHaveCount(0);
-    await page.getByTestId('offeringEdit.saveChange').click();
-    await expect(page.getByTestId('offeringEdit.status')).toHaveText('Gespeichert.');
-    await shot('UJ-17.E43', 'OfferingEdit');
-
-    // The first two in lottery order are confirmed; the third is first on the waitlist now.
-    await page.goto(`/modules/offerings/${robotik}`);
-    await expect(page.getByTestId('offeringDetail.confirmed')).toHaveText('10 / 10');
-    await expect(page.getByTestId('offeringDetail.waitlist.name')).toHaveText([third!.student.name]);
-    await expect(
-      page.getByTestId('offeringDetail.participant.name').filter({ hasText: first!.student.name }),
-    ).toHaveCount(1);
-    await expect(
-      page.getByTestId('offeringDetail.participant.name').filter({ hasText: second!.student.name }),
-    ).toHaveCount(1);
-    await shot('UJ-17.E43', 'OfferingDetail');
-
-    // They left Töpfern, the alternative the draw gave them; the third is still in it, as she waits in Robotik-Labor.
-    for (const a of [first!, second!]) {
-      await a.page.goto('/plan');
-      await expect(planOption(a.page, 2, 4, 'Robotik-Labor').getByTestId('plan.option.chip')).toHaveText('Bestätigt');
-      await expect(planOption(a.page, 2, 4, 'Töpfern')).toHaveAttribute('aria-checked', 'false');
-    }
-    await third!.page.goto('/plan');
-    await expect(planOption(third!.page, 2, 4, 'Töpfern')).toHaveAttribute('aria-checked', 'true');
-    await expect(planOption(third!.page, 2, 4, 'Robotik-Labor').getByTestId('plan.option.chip')).toHaveText(
-      'Warteliste',
+    const before = new Map(
+      await Promise.all(
+        [...expected.keys()].map(async (email) => [email, (await mails(mail, email, topic)).length] as const),
+      ),
     );
 
-    // Each promoted student, her family, her coach and the teachers have the notice of a promotion, once each.
-    const moved = (who: string) => `${who} ist von der Warteliste in «Robotik-Labor» nachgerückt.`;
-    for (const a of [first!, second!]) {
-      expect(await notices(a.page, 'nachgerückt'), a.student.name).toEqual([
-        'Du bist von der Warteliste in «Robotik-Labor» nachgerückt.',
+    // The school admin raises the maximum; no reason is asked.
+    await test.step('Raise the maximum and check OfferingEdit', async () => {
+      await page.goto(`/modules/offerings/${robotik}`);
+      await page.getByTestId('offeringDetail.edit').click();
+      await page.getByTestId('offeringEdit.reopen').click();
+      await page.getByTestId('offeringEdit.max').fill('10');
+      await expect(page.getByTestId('offeringEdit.capacity')).toHaveCount(0);
+      await page.getByTestId('offeringEdit.saveChange').click();
+      await expect(page.getByTestId('offeringEdit.status')).toHaveText('Gespeichert.');
+      await shot('UJ-17.E43', 'OfferingEdit');
+    });
+
+    // The first two in lottery order are confirmed; the third is first on the waitlist now.
+    await test.step('Verify capacity and check OfferingDetail', async () => {
+      await page.goto(`/modules/offerings/${robotik}`);
+      await expect(page.getByTestId('offeringDetail.confirmed')).toHaveText('10 / 10');
+      await expect(page.getByTestId('offeringDetail.waitlist.name')).toHaveText([third!.student.name]);
+      await expect(
+        page.getByTestId('offeringDetail.participant.name').filter({ hasText: first!.student.name }),
+      ).toHaveCount(1);
+      await expect(
+        page.getByTestId('offeringDetail.participant.name').filter({ hasText: second!.student.name }),
+      ).toHaveCount(1);
+      await shot('UJ-17.E43', 'OfferingDetail');
+    });
+
+    await test.step('Verify plans, notices and mail', async () => {
+      // They left Töpfern, the alternative the draw gave them; the third is still in it, as she waits in Robotik-Labor.
+      await Promise.all([
+        ...[first!, second!].map(async (a) => {
+          await a.page.goto('/plan');
+          await expect(planOption(a.page, 2, 4, 'Robotik-Labor').getByTestId('plan.option.chip')).toHaveText(
+            'Bestätigt',
+          );
+          await expect(planOption(a.page, 2, 4, 'Töpfern')).toHaveAttribute('aria-checked', 'false');
+        }),
+        (async () => {
+          await third!.page.goto('/plan');
+          await expect(planOption(third!.page, 2, 4, 'Töpfern')).toHaveAttribute('aria-checked', 'true');
+          await expect(planOption(third!.page, 2, 4, 'Robotik-Labor').getByTestId('plan.option.chip')).toHaveText(
+            'Warteliste',
+          );
+        })(),
       ]);
-      expect(await notices(family.get(a.student.name)!, 'nachgerückt'), a.student.name).toEqual([
-        moved(a.student.firstName),
+
+      // Each promoted student, her family, her coach and the teachers have the notice of a promotion, once each.
+      const moved = (who: string) => `${who} ist von der Warteliste in «Robotik-Labor» nachgerückt.`;
+      const expectedNotices = new Map<string, string[]>();
+      for (const a of [first!, second!]) {
+        const perPerson = new Map<string, string>([
+          [a.student.email, 'Du bist von der Warteliste in «Robotik-Labor» nachgerückt.'],
+          [guardianOf(a.student.name).email, moved(a.student.firstName)],
+          [coachEmail(a.student.coach), moved(a.student.name)],
+          [simon, moved(a.student.name)],
+          [ruth, moved(a.student.name)],
+        ]);
+        for (const [email, text] of perPerson) {
+          expectedNotices.set(email, [...(expectedNotices.get(email) ?? []), text]);
+        }
+      }
+      await Promise.all(
+        [...expectedNotices].map(async ([email, expected]) => {
+          const recipient = recipientPages.get(email);
+          expect(recipient, email).toBeDefined();
+          expect((await notices(recipient!, 'nachgerückt')).sort(), email).toEqual(expected.sort());
+        }),
+      );
+      // The third student and Karin, who raised it, are told nothing.
+      await Promise.all([
+        (async () => {
+          await third!.page.goto('/notifications');
+          await expect(
+            third!.page.getByTestId('notifications.entry.what').filter({ hasText: 'nachgerückt' }),
+          ).toHaveCount(0);
+        })(),
+        (async () => {
+          await page.goto('/notifications');
+          await expect(page.getByTestId('notifications.entry.what').filter({ hasText: 'nachgerückt' })).toHaveCount(0);
+        })(),
       ]);
-    }
-    for (const [coach, coachPage] of coaches) {
-      const mine = [first!, second!].filter((a) => a.student.coach === coach).map((a) => moved(a.student.name));
-      expect((await notices(coachPage, 'nachgerückt')).sort(), coach).toEqual(mine.sort());
-    }
-    const both = [first!, second!].map((a) => moved(a.student.name)).sort();
-    expect((await notices(simon, 'nachgerückt')).sort()).toEqual(both);
-    expect((await notices(ruth, 'nachgerückt')).sort()).toEqual(both);
-    // The third student and Karin, who raised it, are told nothing.
-    await third!.page.goto('/notifications');
-    await expect(third!.page.getByTestId('notifications.entry.what').filter({ hasText: 'nachgerückt' })).toHaveCount(0);
-    await page.goto('/notifications');
-    await expect(page.getByTestId('notifications.entry.what').filter({ hasText: 'nachgerückt' })).toHaveCount(0);
-    await server.quiesce();
-    for (const [email, n] of expected) {
-      expect(await mails(mail, email, topic), email).toHaveLength(before.get(email)! + n);
-    }
+      const pagesToClose = new Set<Page>([...drawn.map((a) => a.page), ...recipientPages.values()]);
+      await Promise.all([...pagesToClose].map((recipient) => recipient.context().close()));
+      await server.quiesce();
+      await Promise.all(
+        [...expected].map(async ([email, n]) => {
+          expect(await mails(mail, email, topic), email).toHaveLength(before.get(email)! + n);
+        }),
+      );
+    });
   });
 });

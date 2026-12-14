@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { Server } from './harness';
-import { signIn, useSession } from './login';
+import { signInByLinks, useSession } from './login';
 import type { Mail } from './mail';
 import { askFor } from './places';
 import { JOURNEY_DAY, searchWorld, type PlannerWorld } from './planner';
@@ -53,13 +53,16 @@ export async function askedForRobotik(
     admin.close();
   }
   const all = loginStudents();
-  const asked: DrawnWorld['asked'] = [];
-  for (const student of all.slice(0, 11)) {
-    const studentPage = await newPage();
-    await signIn(studentPage, server, mail, student.email);
-    await askFor(studentPage, server, world.offerings['robotik']!, alternative || '');
-    asked.push({ student, page: studentPage });
-  }
+  // Promise.all keeps roster order; the draw order depends on the seed and student IDs, not request arrival.
+  const asked = await Promise.all(all.slice(0, 11).map(async (student) => ({ student, page: await newPage() })));
+  await signInByLinks(
+    asked.map(({ student, page: studentPage }) => ({ page: studentPage, email: student.email })),
+    server,
+    mail,
+  );
+  await Promise.all(
+    asked.map(({ page: studentPage }) => askFor(studentPage, server, world.offerings['robotik']!, alternative || '')),
+  );
   return { world, asked, others: all.slice(11) };
 }
 

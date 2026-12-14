@@ -20,15 +20,38 @@ export function linkIn(message: Message): string {
  * Staff are not signed in this way: they need their second factor (signIn).
  */
 export async function signInByLink(page: Page, server: Server, mail: Mail, email: string): Promise<void> {
-  const before = (await mail.to(email)).length;
-  const asked = await page.request.post('/auth/magic-link', { data: { email } });
-  expect(asked.ok(), `the link for ${email} is sent`).toBe(true);
+  await signInByLinks([{ page, email }], server, mail);
+}
+
+/** Signs in many students or guardians through real magic links, quiescing once after all links are sent. */
+export async function signInByLinks(
+  targets: readonly { page: Page; email: string }[],
+  server: Server,
+  mail: Mail,
+): Promise<void> {
+  const previousRecipients = await mail.recipients();
+  const before = new Map(
+    targets.map(
+      ({ email }) =>
+        [email, previousRecipients.filter((recipient) => recipient === mail.address(email)).length] as const,
+    ),
+  );
+  const asked = await Promise.all(
+    targets.map(({ page, email }) => page.request.post('/auth/magic-link', { data: { email } })),
+  );
+  asked.forEach((response, i) => expect(response.ok(), `the link for ${targets[i]!.email} is sent`).toBe(true));
   await server.quiesce();
-  const mails = await mail.to(email);
-  expect(mails, 'one new sign-in link').toHaveLength(before + 1);
-  const token = new URL(linkIn(mails[0]!)).hash.slice(1);
-  const confirmed = await page.request.post('/auth/magic-link/confirm', { data: { token } });
-  expect(confirmed.ok(), `the link of ${email} signs in`).toBe(true);
+  const tokens = await Promise.all(
+    targets.map(async ({ email }) => {
+      const messages = await mail.to(email);
+      expect(messages, 'one new sign-in link').toHaveLength(before.get(email)! + 1);
+      return new URL(linkIn(messages[0]!)).hash.slice(1);
+    }),
+  );
+  const confirmed = await Promise.all(
+    targets.map(({ page }, i) => page.request.post('/auth/magic-link/confirm', { data: { token: tokens[i]! } })),
+  );
+  confirmed.forEach((response, i) => expect(response.ok(), `the link of ${targets[i]!.email} signs in`).toBe(true));
 }
 
 /** A staff member's second factor as this test set it up: the secret and the step of the last code used. */
