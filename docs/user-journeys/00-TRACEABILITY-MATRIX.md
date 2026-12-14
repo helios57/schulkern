@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)` or is one of the raw-RPC denials named here (`UJ-17.E31`, `UJ-19.E5`, `E9` and `E10`), otherwise a Go integration test on the real binary or a CI check (all of UJ-12, every other raw-RPC denial, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The journeys of later features (UJ-03…UJ-10, UJ-18, UJ-19) get their boards and `(screens: …)` before their phase starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**241 requirements (205 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 762 steps · 15 personas**
+**241 requirements (205 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 763 steps · 15 personas**
 
 ## Journeys
 
@@ -78,7 +78,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-044` | MUST | Unlock another level for a class or several students in one step | `UP-04`, `UP-12`, `UP-01`, `UP-02` | `UJ-16.S34`, `UJ-17.S80`, `UJ-16.E28` |
 | `REQ-CUST-ACAD-045` | MUST | Enrol in every epoch of the school year | `UP-09`, `UP-12`, `UP-03`, `UP-04` | `UJ-17.S82`, `UJ-15.S40`, `UJ-15.E29`, `UJ-17.E63` |
 | `REQ-CUST-ACAD-046` | MUST | Offering series over several epochs | `UP-03`, `UP-04` | `UJ-14.S28`, `UJ-14.E26`, `UJ-15.S41` |
-| `REQ-CUST-ACAD-047` | MUST | Whole-year series | `UP-03`, `UP-01`, `UP-04` | `UJ-14.S29`, `UJ-14.E27`, `UJ-15.S42`, `UJ-15.E30`, `UJ-16.S38`, `UJ-16.E31`, `UJ-14.S30`, `UJ-14.E28`, `UJ-15.S43`, `UJ-16.S39` |
+| `REQ-CUST-ACAD-047` | MUST | Whole-year series | `UP-03`, `UP-01`, `UP-04` | `UJ-14.S29`, `UJ-14.E27`, `UJ-14.E29`, `UJ-15.S42`, `UJ-15.E30`, `UJ-16.S38`, `UJ-16.E31`, `UJ-14.S30`, `UJ-14.E28`, `UJ-15.S43`, `UJ-16.S39` |
 | `REQ-CUST-ACAD-048` | MUST | Workload targets per level and per student | `UP-09`, `UP-04`, `UP-01`, `UP-02`, `UP-03` | `UJ-17.S83`, `UJ-17.E64`, `UJ-16.S40`, `UJ-16.S41`, `UJ-16.E32`, `UJ-16.E33` |
 | `REQ-CUST-OPS-001` | MUST | One-tap absence | `UP-01`, `UP-04` | `UJ-03.S1`, `UJ-03.E2`, `UJ-03.E8`, `UJ-03.E15` |
 | `REQ-CUST-OPS-002` | MUST | Cascade | `UP-01`, `UP-04`..`UP-07` | `UJ-03.S1`, `UJ-03.E2`, `UJ-03.E4`, `UJ-03.E6` |
