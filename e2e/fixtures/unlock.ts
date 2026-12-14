@@ -128,6 +128,31 @@ export async function unlockCode(
   }
 }
 
+/** Like `unlockCode`, with the reason: `<code>:<message>` of a refusal, undefined when the call succeeded. */
+export async function unlockRefusal(
+  rpc: RawRpc,
+  student: string,
+  epochId: string,
+  gridId: string,
+): Promise<string | undefined> {
+  const plans = PlanServiceDefinition;
+  try {
+    await firstValueFrom(
+      rpc.transport.request(plans, plans.methods.setGridUnlock, {
+        idempotencyKey: crypto.randomUUID(),
+        studentId: student,
+        epochId,
+        gridId,
+        unlock: true,
+      }),
+    );
+    return undefined;
+  } catch (error) {
+    const failure = error as { code?: number; message?: string };
+    return `${failure.code}:${failure.message}`;
+  }
+}
+
 /** The texts of a person's notification list; an empty list is an empty answer (`noticeTexts` expects a first entry). */
 export async function noticeList(page: Page): Promise<string[]> {
   await page.goto('/notifications');
