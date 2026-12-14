@@ -103,6 +103,8 @@ type class struct {
 	fromImport                 bool
 	// teacherKept: the school set the class teacher by hand (a CLASS override of class_teacher), which the sync keeps.
 	teacherKept bool
+	// archived: the class is archived (only a row of students.csv brings it back); restored: this run restores it.
+	archived, restored bool
 	// reported, teacherReported: this run listed the class's kept corrections already.
 	reported, teacherReported bool
 }
@@ -156,7 +158,7 @@ func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock boo
 	if s.yearID != "" {
 		rows, err := db.Query(ctx, `
 			SELECT coalesce(o.source_value, c.name), c.name, c.class_id::text, coalesce(c.class_teacher_user_id::text, ''),
-			       coalesce(t.first_name || ' ' || t.last_name, ''), c.from_import, k.entity_id IS NOT NULL
+			       coalesce(t.first_name || ' ' || t.last_name, ''), c.from_import, k.entity_id IS NOT NULL, c.archived_at IS NOT NULL
 			FROM classes c
 			LEFT JOIN field_overrides o ON o.entity = 'CLASS' AND o.entity_id = c.class_id AND o.field = 'name'
 			LEFT JOIN field_overrides k ON k.entity = 'CLASS' AND k.entity_id = c.class_id AND k.field = 'class_teacher'
@@ -167,7 +169,7 @@ func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock boo
 		}
 		var importName string
 		var c class
-		if _, err := pgx.ForEachRow(rows, []any{&importName, &c.name, &c.id, &c.teacherID, &c.teacherName, &c.fromImport, &c.teacherKept}, func() error {
+		if _, err := pgx.ForEachRow(rows, []any{&importName, &c.name, &c.id, &c.teacherID, &c.teacherName, &c.fromImport, &c.teacherKept, &c.archived}, func() error {
 			copied := c
 			s.classes[importName] = &copied
 			if importName != c.name {
@@ -659,6 +661,16 @@ func (r *rosterRun) change(name, externalID, field, before, after string, result
 // is created by the commit (the day-1 import brings the classes).
 func (r *rosterRun) classID(name string) (string, error) {
 	if c := r.snap.classes[name]; c != nil {
+		// A row of students.csv brings an archived class back (UJ-17.E51); the sync tells nobody, its report is the record.
+		if c.archived {
+			c.archived, c.restored = false, true
+			r.change(c.name, "", "class_restored", "", c.name, corev1.RosterResult_ROSTER_RESULT_NOTE, "")
+			if r.write {
+				if _, err := r.tx.Exec(r.ctx, `UPDATE classes SET archived_at = NULL WHERE class_id = $1::uuid`, c.id); err != nil {
+					return "", fmt.Errorf("adapters: restoring a class: %w", err)
+				}
+			}
+		}
 		// A class the school created by hand is the import's from now on, so a later rename survives the sync.
 		if !c.fromImport && r.write {
 			if _, err := r.tx.Exec(r.ctx, `UPDATE classes SET from_import = true WHERE class_id = $1::uuid`, c.id); err != nil {
@@ -1118,7 +1130,17 @@ func (r *rosterRun) staffRows(t table) error {
 				}
 			}
 		}
-		if className != "" {
+		if c := r.snap.classes[className]; className != "" && c != nil && (c.archived || c.restored) {
+			// Only students.csv restores a class, and the restoring run takes no class teacher from the staff file.
+			if !c.teacherReported {
+				c.teacherReported = true
+				field := "class_archived"
+				if c.restored {
+					field = "class_restored_teacher"
+				}
+				r.change(c.name, "", field, "", c.name, corev1.RosterResult_ROSTER_RESULT_NOTE, "")
+			}
+		} else if className != "" {
 			classID, err := r.classID(className)
 			if err != nil {
 				return err

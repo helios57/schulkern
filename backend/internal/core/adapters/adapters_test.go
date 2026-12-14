@@ -1079,3 +1079,65 @@ func TestRoster_newClassUnderALocalNameIsAnIssue(t *testing.T) {
 		t.Fatal("the row was taken or a class was created")
 	}
 }
+
+// UJ-17.E51 (Go): an archived class stays archived while only staff.csv names it; a row of students.csv restores it,
+// the restoring run takes no class teacher from staff.csv, a later run applies it again, and the sync tells nobody.
+func TestRoster_archivedClassComesBackOnlyThroughStudents(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	students, staff := seed.RosterFiles()
+	s.saveClass(people.ClassSave{Name: "Werkgruppe"})
+	if _, err := s.pool.Exec(context.Background(), `UPDATE classes SET archived_at = $1 WHERE name = 'Werkgruppe'`, s.clock.Now()); err != nil {
+		t.Fatal(err)
+	}
+	staffWith := []byte(strings.Replace(string(staff), "P-102;Ruth;Ammann;ruth.ammann@example.ch;teacher;", "P-102;Ruth;Ammann;ruth.ammann@example.ch;teacher;Werkgruppe", 1))
+	if string(staffWith) == string(staff) {
+		t.Fatal("the staff file has no row of Ruth Ammann without a class")
+	}
+	notices := s.num(`SELECT count(*) FROM notifications`)
+	audits := s.num(`SELECT count(*) FROM admin_audit_log`)
+
+	// Only staff.csv names the class: it stays archived, without a class teacher.
+	dry := s.dryRun(ctx, students, staffWith)
+	if c := change(dry, "Werkgruppe", "class_archived"); c == nil || change(dry, "Werkgruppe", "class_restored") != nil {
+		t.Fatalf("the notice of an archived class: %v", dry.GetChanges())
+	}
+	s.apply(ctx, dry.GetId())
+	if s.num(`SELECT count(*) FROM classes WHERE name = 'Werkgruppe' AND archived_at IS NOT NULL AND class_teacher_user_id IS NULL`) != 1 {
+		t.Fatal("the class was restored or got a class teacher")
+	}
+
+	// students.csv puts Tim Aebi into it: restored, no class teacher, listed beside Tim's class change.
+	moved := []byte(strings.Replace(string(students), "S-1036;Tim;Aebi;2013-09-22;9;OS 7/8;", "S-1036;Tim;Aebi;2013-09-22;9;Werkgruppe;", 1))
+	dry = s.dryRun(ctx, moved, staffWith)
+	if c := change(dry, "Tim Aebi", "class"); c == nil || c.GetBefore() != "OS 7/8" || c.GetAfter() != "Werkgruppe" {
+		t.Fatalf("Tim's class change: %v", c)
+	}
+	if change(dry, "Werkgruppe", "class_restored") == nil || change(dry, "Werkgruppe", "class_restored_teacher") == nil {
+		t.Fatalf("the restore and its notice: %v", dry.GetChanges())
+	}
+	if s.num(`SELECT count(*) FROM classes WHERE name = 'Werkgruppe' AND archived_at IS NOT NULL`) != 1 {
+		t.Fatal("a dry run restored the class")
+	}
+	done := s.apply(ctx, dry.GetId())
+	if change(done, "Werkgruppe", "class_restored") == nil {
+		t.Fatal("the stored report does not name the restore")
+	}
+	if s.num(`SELECT count(*) FROM classes WHERE name = 'Werkgruppe' AND archived_at IS NULL AND class_teacher_user_id IS NULL`) != 1 {
+		t.Fatal("the class is archived or has a class teacher")
+	}
+	if s.num(`SELECT count(*) FROM notifications`) != notices || s.num(`SELECT count(*) FROM admin_audit_log`) != audits {
+		t.Fatal("the sync told somebody or wrote an audit row")
+	}
+
+	// A later run applies staff.csv as usual.
+	again := s.dryRun(ctx, moved, staffWith)
+	if change(again, "Werkgruppe", "class_restored") != nil || change(again, "Werkgruppe", "class_archived") != nil {
+		t.Fatalf("a second run lists a restore: %v", again.GetChanges())
+	}
+	s.apply(ctx, again.GetId())
+	if s.num(`SELECT count(*) FROM classes c JOIN users u ON u.user_id = c.class_teacher_user_id
+		WHERE c.name = 'Werkgruppe' AND u.last_name = 'Ammann'`) != 1 {
+		t.Fatal("the later run did not apply staff.csv")
+	}
+}
