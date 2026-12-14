@@ -81,17 +81,23 @@ func TestSaveLevels_gradeWithoutLevelIsAWarning(t *testing.T) {
 	s := newSite(t, "")
 	ctx := s.as(seed.Karin.Persona)
 	before := s.get().GetLevels()
-	out, err := s.save(ctx, levelsReq([]*corev1.Level{
+	lastRequest := s.fresh(levelsReq([]*corev1.Level{
 		{Id: before[0].GetId(), Name: "Spielgruppe", GradeFrom: 0, GradeTo: 0},
 		{Id: before[2].GetId(), Name: "Primarschule", GradeFrom: 3, GradeTo: 8},
 		{Id: before[3].GetId(), Name: "Orientierungsschule", GradeFrom: 9, GradeTo: 12},
 	}))
+	out, err := s.svc.SaveSchoolSettings(ctx, lastRequest)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := s.count(`SELECT count(*) FROM student_enrollments WHERE active_period @> $1::date AND grade IN (1, 2)`, fixtureDay.Format("2006-01-02"))
 	if want == 0 {
 		t.Fatal("the seed has no student in the Kindergarten")
+	}
+	// The same key again is a replay: it answers the warning again, and writes nothing more.
+	again, err := s.svc.SaveSchoolSettings(ctx, lastRequest)
+	if err != nil || len(again.GetWithoutLevel()) != len(out.GetWithoutLevel()) || len(out.GetWithoutLevel()) == 0 {
+		t.Fatalf("replay: %v, %v", again.GetWithoutLevel(), err)
 	}
 	var total int32
 	for _, g := range out.GetWithoutLevel() {

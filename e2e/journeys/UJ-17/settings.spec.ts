@@ -193,7 +193,7 @@ test.describe('UJ-17 the school settings', () => {
       'Google-Konto',
     ]);
     await expect(methods.getByTestId('settings.signin.method.state')).toHaveText(['Aktiv', 'Aus', 'Aus']);
-    await expect(card.getByTestId('settings.signin.grade.value')).toHaveText('7. Klasse (Oberstufe)');
+    await expect(card.getByTestId('settings.signin.grade.value')).toHaveText('9 · OS 7');
 
     await card.getByTestId('settings.signin.edit').click();
     // Link per E-Mail is always on: shown as active, with no switch.
@@ -205,12 +205,12 @@ test.describe('UJ-17 the school settings', () => {
     await expect(card.getByTestId('settings.signin.microsoft')).toBeChecked();
     await expect(card.getByTestId('settings.signin.google')).toBeChecked();
     await expect(card.getByTestId('settings.signin.grade')).toHaveValue('9');
-    await card.getByTestId('settings.signin.grade').selectOption({ label: '6. Klasse' });
+    await card.getByTestId('settings.signin.grade').selectOption({ label: '8 · 6. Klasse' });
     await shot('UJ-17.S22', 'SettingsSchool');
     await card.getByTestId('settings.signin.save').click();
     await expect(card.getByTestId('settings.signin.saved')).toHaveText('Gespeichert um 08:00');
     await expect(methods.getByTestId('settings.signin.method.state')).toHaveText(['Aktiv', 'Aktiv', 'Aktiv']);
-    await expect(card.getByTestId('settings.signin.grade.value')).toHaveText('6. Klasse');
+    await expect(card.getByTestId('settings.signin.grade.value')).toHaveText('8 · 6. Klasse');
     await shot('UJ-17.S22', 'SettingsSchool');
 
     // The 6th-graders are now a group to invite; younger pupils stay without a login.

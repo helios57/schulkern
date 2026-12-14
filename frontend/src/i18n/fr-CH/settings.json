@@ -40,8 +40,6 @@
   "signin.on": "Actif",
   "signin.off": "Désactivé",
   "signin.grade": "Compte personnel dès la",
-  "signin.grade.n": "{n}e année",
-  "signin.grade.os": "{n}e année (cycle d’orientation)",
   "signin.grade.help": "Dès cette année, nous invitons les élèves avec un compte personnel. Pour les plus jeunes, les parents planifient.",
   "signin.help": "Les plus jeunes n’ont pas de compte: leurs parents planifient pour eux, le coach ou le secrétariat les inscrit. Le personnel se connecte toujours avec un deuxième facteur.",
   "error.name": "Le nom manque.",

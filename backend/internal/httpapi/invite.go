@@ -41,6 +41,8 @@ type invitationView struct {
 type invitedChild struct {
 	Name  string `json:"name"`
 	Grade int    `json:"grade"`
+	// GradeLabel is the school's own label of the grade, "" for the built-in one.
+	GradeLabel string `json:"grade_label"`
 }
 
 // viewOf is the answer for an invitation. providers are the providers whose routes exist (oauth.go):
@@ -56,7 +58,7 @@ func viewOf(inv auth.Invitation, providers map[string]bool) invitationView {
 		v.InviterRoles = []string{}
 	}
 	for _, c := range inv.Children {
-		v.Children = append(v.Children, invitedChild{Name: c.Name, Grade: c.Grade})
+		v.Children = append(v.Children, invitedChild{Name: c.Name, Grade: c.Grade, GradeLabel: c.Label})
 	}
 	student := inv.Roles.Has(authz.RoleStudentOS)
 	if student && inv.Microsoft && providers[oidc.Microsoft] {

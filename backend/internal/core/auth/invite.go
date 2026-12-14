@@ -248,6 +248,8 @@ type Invitation struct {
 type InvitedChild struct {
 	Name  string
 	Grade int // -1 without a current enrolment
+	// Label is the school's own label of the grade (slice 1D.16), "" for the built-in one.
+	Label string
 }
 
 // zurichDay is the school's date of an instant, as a date parameter.
@@ -283,11 +285,12 @@ func (s *Service) PeekInvitation(ctx context.Context, token string) (Invitation,
 	inv.Roles, inv.InviterRoles = authz.Role(roles), authz.Role(inviterRoles)
 	today := zurichDay(now)
 	rows, err := s.pool.Query(ctx, `
-		SELECT s.first_name || ' ' || s.last_name, coalesce(e.grade, -1)
+		SELECT s.first_name || ' ' || s.last_name, coalesce(e.grade, -1), coalesce(gl.label, '')
 		FROM guardians g
 		JOIN student_guardians sg ON sg.guardian_id = g.guardian_id AND sg.valid_period @> $2::date
 		JOIN students s ON s.student_id = sg.student_id
 		LEFT JOIN student_enrollments e ON e.student_id = s.student_id AND e.active_period @> $2::date
+		LEFT JOIN grade_labels gl ON gl.grade = e.grade
 		WHERE g.user_id = $1::uuid
 		ORDER BY s.first_name, s.last_name`, userID, today)
 	if err != nil {
@@ -295,7 +298,7 @@ func (s *Service) PeekInvitation(ctx context.Context, token string) (Invitation,
 	}
 	inv.Children, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (InvitedChild, error) {
 		var c InvitedChild
-		err := r.Scan(&c.Name, &c.Grade)
+		err := r.Scan(&c.Name, &c.Grade, &c.Label)
 		return c, err
 	})
 	if err != nil {

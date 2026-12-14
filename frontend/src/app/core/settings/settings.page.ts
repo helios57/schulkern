@@ -9,7 +9,7 @@ import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { zurichTime } from '../format/zurich-time';
 import { I18n, I18nKey } from '../i18n/i18n';
-import { checked, value } from '../people/labels';
+import { checked, gradePick, value } from '../people/labels';
 import { CalendarDraft, CalendarErrors, checkCalendar, draftOf, holidayDates, yearDates, yearLabel } from './calendar';
 import {
   MAX_LIST_NAME,
@@ -33,7 +33,7 @@ type Section = 'school' | 'calendar' | 'signIn' | 'rooms' | 'subjects' | 'sites'
 /** The grades the login can start from (HarmoS): 5. to 9. Klasse; 9 is OS 7, the default. */
 export const LOGIN_GRADES: readonly number[] = [7, 8, 9, 10, 11];
 
-/** The first grade of the Oberstufe (OS 7). */
+/** The default login grade (OS 7). */
 const OS_START = 9;
 
 /** The longest name and short name the server takes (REQ-CUST-GOV-024). */
@@ -266,10 +266,9 @@ export class SettingsPage {
       : undefined;
   }
 
+  /** "9 · OS 7": the stored number with the school's label of the grade. */
   protected gradeLabel(grade: number): string {
-    return grade === OS_START
-      ? this.i18n.t('settings.signin.grade.os', { n: grade - 2 })
-      : this.i18n.t('settings.signin.grade.n', { n: grade - 2 });
+    return gradePick(this.i18n, grade);
   }
 
   protected open(section: Section): void {

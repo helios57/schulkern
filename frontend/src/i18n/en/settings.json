@@ -40,8 +40,6 @@
   "signin.on": "On",
   "signin.off": "Off",
   "signin.grade": "Own login from",
-  "signin.grade.n": "Grade {n}",
-  "signin.grade.os": "Grade {n} (lower secondary)",
   "signin.grade.help": "From this grade on, we invite students with an own login. For younger children, the parents plan.",
   "signin.help": "Younger children have no login: their parents plan for them, the coach or the office enrols them. Staff always sign in with a second factor.",
   "error.name": "The name is missing.",

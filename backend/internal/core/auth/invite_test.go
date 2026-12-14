@@ -250,6 +250,10 @@ func TestInvitation_ofAGuardianNamesHerChildren(t *testing.T) {
 	if _, err := f.pool.Exec(ctx, `UPDATE school_settings SET sign_in_google = true, sign_in_microsoft = true`); err != nil {
 		t.Fatal(err)
 	}
+	// The school's own label of grade 10 reaches the invitation (slice 1D.16).
+	if _, err := f.pool.Exec(ctx, `INSERT INTO grade_labels (grade, label) VALUES (10, '8. Klasse')`); err != nil {
+		t.Fatal(err)
+	}
 	// Sent by nobody the system still knows.
 	if err := auth.EnqueueInvitation(ctx, f.pool, f.clock.Now(), f.userID(t, seed.Mirjam.Email), ""); err != nil {
 		t.Fatal(err)
@@ -270,6 +274,9 @@ func TestInvitation_ofAGuardianNamesHerChildren(t *testing.T) {
 	}
 	if len(inv.Children) != 2 || inv.Children[0].Name != "Leo Keller" || inv.Children[0].Grade != 5 || inv.Children[1].Grade != 10 {
 		t.Errorf("children %+v", inv.Children)
+	}
+	if inv.Children[0].Label != "" || inv.Children[1].Label != "8. Klasse" {
+		t.Errorf("own grade labels %+v", inv.Children)
 	}
 }
 
