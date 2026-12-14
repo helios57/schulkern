@@ -161,3 +161,26 @@ func TestOfferingScopes_gridAndEnrolled(t *testing.T) {
 		t.Fatalf("a cancelled enrolment: %v %v", got, err)
 	}
 }
+
+// REALTIME §2: after a change of grid the event also reaches the former grid, and a rejected enrolment keeps no circle.
+func TestOfferingScopes_formerGrid(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	now := at(2026, time.October, 6, 9, 0)
+	var offering, grid, year string
+	if err := s.pool.QueryRow(ctx, `
+		WITH o AS (INSERT INTO module_offerings (module_id, epoch_id, status, released_at, created_at, updated_at)
+		           SELECT (SELECT module_id FROM modules LIMIT 1), epoch_id, 'RELEASED', $1, $1, $1 FROM epochs WHERE number = 2 RETURNING offering_id, grid_id, epoch_id)
+		SELECT o.offering_id::text, o.grid_id::text, (SELECT academic_year_id::text FROM epochs WHERE epoch_id = o.epoch_id) FROM o`, now).
+		Scan(&offering, &grid, &year); err != nil {
+		t.Fatal(err)
+	}
+	const former = "00000000-0000-4000-8000-0000000000aa"
+	got, err := catalog.OfferingScopes(ctx, s.pool, now, offering, false, "", former, grid)
+	if err != nil || !slices.Contains(got, "grid:"+grid+":"+year) || !slices.Contains(got, "grid:"+former+":"+year) {
+		t.Fatalf("the new and the former grid: %v %v", got, err)
+	}
+	if got, err := catalog.OfferingScopes(ctx, s.pool, now, offering, false, ""); err != nil || slices.Contains(got, "grid:"+former+":"+year) {
+		t.Fatalf("without a former grid: %v %v", got, err)
+	}
+}

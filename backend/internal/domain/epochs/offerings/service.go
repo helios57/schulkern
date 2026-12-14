@@ -514,10 +514,11 @@ func (s *Service) once(ctx context.Context, p session.Principal, key, method str
 // changed writes the live event of an offering: a draft to its teachers and the office, a released
 // or cancelled one to everyone. A personal offering reaches only its teachers, the office and, once
 // released, the circle of its student: she, her guardians and her coach (UJ-14.E11).
-func changed(ctx context.Context, tx pgx.Tx, now time.Time, o *epochsv1.Offering) error {
+// formerGrids are the grids it was on before a change of grid: their families hear of the change too.
+func changed(ctx context.Context, tx pgx.Tx, now time.Time, o *epochsv1.Offering, formerGrids ...string) error {
 	// A message of three strings always marshals.
 	payload, _ := proto.Marshal(&epochsv1.OfferingChanged{OfferingId: o.Id, ModuleId: o.ModuleId, EpochId: o.Fields.EpochId})
-	scopes, err := catalog.OfferingScopes(ctx, tx, now, o.Id, o.Status == epochsv1.OfferingStatus_OFFERING_STATUS_DRAFT, o.PersonalStudentId)
+	scopes, err := catalog.OfferingScopes(ctx, tx, now, o.Id, o.Status == epochsv1.OfferingStatus_OFFERING_STATUS_DRAFT, o.PersonalStudentId, formerGrids...)
 	if err != nil {
 		return err
 	}
@@ -823,7 +824,7 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 			return err
 		}
 		out.Offering = after.offering
-		return changed(ctx, tx, now, after.offering)
+		return changed(ctx, tx, now, after.offering, before.Fields.GridId)
 	})
 	if err != nil && !errors.Is(err, errHeld) {
 		return nil, s.done("changing an offering", err)

@@ -313,7 +313,7 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 	}
 	// Where a participant can be moved (slice 2D.3): the school admin moves, and only a released offering has participants to move.
 	if out.CanAct && o.Status == epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED {
-		out.MoveTargets, err = moveTargets(ctx, db, offeringID)
+		out.MoveTargets, err = moveTargets(ctx, db, catalog.Day(now), offeringID, "")
 	}
 	return out, err
 }
