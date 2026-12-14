@@ -7,6 +7,7 @@ import { withRpc } from '../../fixtures/catalog';
 import { setUpGrids } from '../../fixtures/grids';
 import { GREEN, ORANGE, setSubjectColours, setUpArten } from '../../fixtures/kinds';
 import { useSession } from '../../fixtures/login';
+import { noticeCount } from '../../fixtures/weekplans';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 import { createModule, moduleId, moveWindow, offer } from '../../fixtures/warnings';
@@ -63,6 +64,7 @@ test.describe('UJ-14 the Art of an offering', () => {
     });
     await server.quiesce();
     const before = await mail.recipients();
+    const noticesBefore = await noticeCount(page, server);
 
     // Meine Module: Holzwerkstatt III already reads Input in blue (the first Art of its kind).
     await page.getByTestId('shell.nav.modules').click();
@@ -112,6 +114,7 @@ test.describe('UJ-14 the Art of an offering', () => {
     // Nobody was told: no mail, no notice for Lukas.
     await server.quiesce();
     expect(await mail.recipients()).toEqual(before);
+    expect(await noticeCount(page, server)).toBe(noticesBefore);
 
     // The offering names the Art; the stored one is the chosen, not the first of its kind.
     const rpc = await rawRpc(page.request, server.url);

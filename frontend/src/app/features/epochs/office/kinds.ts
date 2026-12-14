@@ -81,12 +81,19 @@ export function toSave(
   builtin: (kind: ModuleKind) => string,
 ): Pick<OfferingType, 'id' | 'label' | 'kind' | 'colour'>[] {
   const out: Pick<OfferingType, 'id' | 'label' | 'kind' | 'colour'>[] = [];
+  // The kinds that have a stored Art, or that this save gives one: a new row of any other kind brings the built-in
+  // label of its kind along, so the offerings that show the kind keep their label.
+  const stored = new Set(saved.map((t) => t.kind));
   for (const r of rows) {
     const was = saved.find((t) => t.id === r.id && r.id !== '');
     const edited = was
       ? was.label !== r.label.trim() || was.colour !== r.colour
       : r.added || r.label.trim() !== builtin(r.kind) || r.colour !== 0;
-    if (edited) out.push({ id: r.id, label: r.label.trim(), kind: r.kind, colour: r.colour });
+    if (edited) {
+      if (r.added && !stored.has(r.kind)) out.push({ id: '', label: builtin(r.kind), kind: r.kind, colour: 0 });
+      stored.add(r.kind);
+      out.push({ id: r.id, label: r.label.trim(), kind: r.kind, colour: r.colour });
+    }
   }
   return out;
 }

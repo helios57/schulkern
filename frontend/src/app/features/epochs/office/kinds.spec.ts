@@ -48,6 +48,19 @@ describe('the kinds of a grid', () => {
     expect(isDirty(rows, saved, builtin)).toBe(true);
   });
 
+  it('keeps the built-in label of a kind when a row is added to it without renaming that kind', () => {
+    const rows = withAdded(rowsOf([], builtin), guided).map((r) =>
+      r.added ? { ...r, label: 'Werkstatt', colour: 5 } : r,
+    );
+    expect(toSave(rows, [], builtin)).toEqual([
+      { id: '', label: `built-in ${guided}`, kind: guided, colour: 0 },
+      { id: '', label: 'Werkstatt', kind: guided, colour: 5 },
+    ]);
+    // A renamed built-in row is the first Art of its kind already: nothing is added before it.
+    const renamed = rows.map((r) => (!r.added && r.kind === guided ? { ...r, label: 'Input' } : r));
+    expect(toSave(renamed, [], builtin).map((t) => t.label)).toEqual(['Input', 'Werkstatt']);
+  });
+
   it('puts a new row after the last row of its kind, so the list stays grouped', () => {
     const rows = withAdded(rowsOf([stored('a', 'Input', guided), stored('b', 'Werkstatt', guided)], builtin), guided);
     expect(rows.map((r) => r.id)).toEqual(['a', 'b', '', '', '', '', '']);

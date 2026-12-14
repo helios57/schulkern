@@ -516,3 +516,29 @@ func TestKinds_removalAndWriteRace(t *testing.T) {
 		}
 	}
 }
+
+// DATA-MODEL §4: a change of grid clears the Art of the old grid instead of refusing the save.
+func TestKinds_aChangedGridClearsTheChoice(t *testing.T) {
+	s := newSite(t)
+	admin := s.as(s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin)))
+	svc := kinds.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	def := s.id(`SELECT time_grid_id::text FROM time_grids WHERE is_default`)
+	other := s.id(`INSERT INTO time_grids (name, level_id) VALUES ('Mittelstufe', (SELECT level_id::text FROM school_levels ORDER BY grade_from LIMIT 1)::uuid) RETURNING time_grid_id::text`)
+	saved, err := svc.SaveOfferingTypes(admin, &epochsv1.SaveOfferingTypesRequest{IdempotencyKey: key(), GridId: def,
+		Types: []*epochsv1.OfferingType{{Label: "Input", Kind: epochsv1.ModuleKind_MODULE_KIND_GUIDED}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	module := s.id(`SELECT module_id::text FROM modules WHERE title = 'Holzwerkstatt III'`)
+	fields := &epochsv1.OfferingFields{EpochId: s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`), NoFixedTime: true, TypeId: saved.Types[0].Id}
+	made, err := s.off.CreateOffering(admin, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), ModuleId: module,
+		TeacherId: s.id(`SELECT owner_user_id::text FROM modules WHERE module_id = $1::uuid`, module), Fields: fields})
+	if err != nil || made.Offering.Fields.TypeId == "" {
+		t.Fatal(made, err)
+	}
+	fields.GridId = other
+	moved, err := s.off.UpdateOffering(admin, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: made.Offering.Id, Fields: fields})
+	if err != nil || moved.Offering.Fields.GridId != other || moved.Offering.Fields.TypeId != "" {
+		t.Fatalf("the grid changed: %v %v", moved, err)
+	}
+}
