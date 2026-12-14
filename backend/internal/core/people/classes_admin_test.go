@@ -327,4 +327,47 @@ func TestSaveClass_siteChangeFactsTheFamilies(t *testing.T) {
 	if !slices.Contains(facts, mirjam) || (simon != "" && slices.Contains(facts, simon)) {
 		t.Fatalf("Mirjam is named, the unchanged class teacher is not: %v", facts)
 	}
+	if len(facts) != want {
+		t.Fatalf("%d facts, want exactly the %d accounts of the class: %v", len(facts), want, facts)
+	}
+	var in int
+	if err := s.pool.QueryRow(context.Background(), `
+		SELECT count(*) FROM unnest($1::uuid[]) f WHERE f IN (
+		  SELECT s.user_id FROM student_enrollments e JOIN students s ON s.student_id = e.student_id WHERE e.class_id = $2::uuid
+		  UNION SELECT g.user_id FROM student_enrollments e JOIN student_guardians sg ON sg.student_id = e.student_id
+		  JOIN guardians g ON g.guardian_id = sg.guardian_id WHERE e.class_id = $2::uuid)`, facts, os89).Scan(&in); err != nil || in != len(facts) {
+		t.Fatalf("%d of %d facts belong to the class: %v", in, len(facts), err)
+	}
+}
+
+// UJ-17.S73 (Go): one SaveClass changes site and class teacher; the coaches are only the old and the new teacher, and
+// no family is told about another child's coach.
+func TestSaveClass_siteAndTeacherTogether(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	os89 := s.id(`SELECT e.class_id::text FROM student_enrollments e JOIN students s ON s.student_id = e.student_id WHERE s.external_id = 'S-1042'`)
+	name := s.id(`SELECT name FROM classes WHERE class_id = $1::uuid`, os89)
+	simon := s.id(`SELECT coalesce(class_teacher_user_id::text, '') FROM classes WHERE class_id = $1::uuid`, os89)
+	petra := s.user("Petra", "Lang")
+	if petra == simon {
+		petra = s.user("Lukas", "Meier")
+	}
+	s.id(`INSERT INTO sites (name) VALUES ('Hauptgebaeude') RETURNING site_id::text`)
+	pavilion := s.id(`INSERT INTO sites (name) VALUES ('Pavillon') RETURNING site_id::text`)
+	var facts []string
+	s.svc.OnFactsChanged(func(ids []string) { facts = append(facts, ids...) })
+	s.mustSaveClass(ctx, 1, &corev1.SaveClassRequest{ClassId: os89, Name: name, ClassTeacherId: petra, SiteId: pavilion})
+	if !slices.Contains(facts, petra) {
+		t.Fatalf("the new class teacher is named: %v", facts)
+	}
+	// A notice about a student goes to the student, the family of that student and the two teachers, nobody else.
+	stray := s.count(`
+		SELECT count(*) FROM notifications n WHERE n.kind = 'core.coach_changed' AND n.subject_kind = 'STUDENT'
+		AND n.user_id <> ALL ($2::uuid[]) AND n.user_id NOT IN (
+		  SELECT s.user_id FROM students s WHERE s.student_id = n.subject_id
+		  UNION SELECT g.user_id FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id WHERE sg.student_id = n.subject_id)
+		AND n.subject_id IN (SELECT student_id FROM student_enrollments WHERE class_id = $1::uuid)`, os89, []string{simon, petra})
+	if stray != 0 {
+		t.Fatalf("%d coach notices went to people outside the child's circle", stray)
+	}
 }
