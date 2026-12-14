@@ -1054,3 +1054,28 @@ func TestRoster_keepsTheRenamedClassAndItsTeacher(t *testing.T) {
 		t.Fatal("a class by hand is the import's before any file names it")
 	}
 }
+
+// UJ-17.S73 (Go): the files bring a new class under the name the school gave another class: that row is a sync issue,
+// the commit is not lost and the other rows go through.
+func TestRoster_newClassUnderALocalNameIsAnIssue(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	students, staff := seed.RosterFiles()
+	os89 := s.str(`SELECT class_id::text FROM classes WHERE name = 'OS 8/9'`)
+	simon := s.str(`SELECT user_id::text FROM users WHERE first_name = 'Simon' AND last_name = 'Hunziker'`)
+	s.saveClass(people.ClassSave{ID: os89, Name: "Oberstufe 2", TeacherID: simon})
+	lines := strings.Split(strings.TrimRight(string(students), "\n"), "\n")
+	lines = append(lines, "S-3001;Lou;Sommer;2016-01-01;5;Oberstufe 2;;;;;;;")
+	dry := s.dryRun(ctx, []byte(strings.Join(lines, "\n")+"\n"), staff)
+	found := false
+	for _, i := range dry.GetIssues() {
+		found = found || (i.GetCode() == "class_name_taken" && i.GetExternalId() == "S-3001")
+	}
+	if !found {
+		t.Fatalf("issues: %v", dry.GetIssues())
+	}
+	s.apply(ctx, dry.GetId())
+	if s.num(`SELECT count(*) FROM classes WHERE name = 'Oberstufe 2'`) != 1 || s.num(`SELECT count(*) FROM students WHERE external_id = 'S-3001'`) != 0 {
+		t.Fatal("the row was taken or a class was created")
+	}
+}

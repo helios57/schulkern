@@ -105,22 +105,15 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 			return ClassSaved{}, invalid("site_id")
 		}
 	}
-	teacherName := ""
-	if in.TeacherID != "" {
-		if !isUUID(in.TeacherID) {
-			return ClassSaved{}, invalid("class_teacher")
-		}
-		err := db.QueryRow(ctx, `
-			SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid AND roles & $2 <> 0 AND status <> 'LOCKED'`,
-			in.TeacherID, int32(authz.RoleTeacher)).Scan(&teacherName)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ClassSaved{}, invalid("class_teacher")
-		}
-		if err != nil {
-			return ClassSaved{}, fmt.Errorf("people: reading the class teacher: %w", err)
-		}
+	if in.TeacherID != "" && !isUUID(in.TeacherID) {
+		return ClassSaved{}, invalid("class_teacher")
 	}
+	teacherName := ""
 	if in.ID == "" {
+		var err error
+		if teacherName, err = classTeacherName(ctx, db, in.TeacherID); err != nil {
+			return ClassSaved{}, err
+		}
 		return createClass(ctx, db, now, today, actor, in, name, teacherName, batch)
 	}
 
@@ -140,6 +133,12 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 	}
 	if was.archived {
 		return ClassSaved{}, ErrClassArchived
+	}
+	// The class teacher is checked only when she changes: a class whose teacher was locked meanwhile can still be renamed or moved.
+	if in.TeacherID == was.teacher {
+		teacherName = was.teacherName
+	} else if teacherName, err = classTeacherName(ctx, db, in.TeacherID); err != nil {
+		return ClassSaved{}, err
 	}
 	ov, err := overrides(ctx, db, "CLASS", in.ID)
 	if err != nil {
@@ -312,12 +311,12 @@ func checkClassName(ctx context.Context, db Querier, yearID, classID, name strin
 
 type coachee struct{ id, name, userID string }
 
-// coacheesOfClass returns the students of the class today without an own coach: the class teacher is theirs.
+// coacheesOfClass returns the students of the class (now or from a later day on) without an own coach: the class teacher is theirs.
 func coacheesOfClass(ctx context.Context, db Querier, classID string, today time.Time) ([]coachee, error) {
 	rows, err := db.Query(ctx, `
 		SELECT s.student_id::text, s.first_name || ' ' || s.last_name, coalesce(s.user_id::text, '')
 		FROM student_enrollments e JOIN students s ON s.student_id = e.student_id
-		WHERE e.class_id = $1::uuid AND e.active_period @> $2::date AND e.coach_user_id IS NULL
+		WHERE e.class_id = $1::uuid AND e.active_period && daterange($2::date, NULL) AND e.coach_user_id IS NULL
 		ORDER BY s.last_name COLLATE "und-x-icu", s.first_name COLLATE "und-x-icu", s.student_id`, classID, today.Format(time.DateOnly))
 	if err != nil {
 		return nil, fmt.Errorf("people: reading the class: %w", err)
@@ -441,4 +440,22 @@ func teacherJSON(class, teacher string) string {
 		Teacher string `json:"teacher"`
 	}{class, teacher})
 	return string(b)
+}
+
+// classTeacherName returns the name of an account that may be class teacher: a teacher who is not locked ("" for none).
+func classTeacherName(ctx context.Context, db Querier, id string) (string, error) {
+	if id == "" {
+		return "", nil
+	}
+	var name string
+	err := db.QueryRow(ctx, `
+		SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid AND roles & $2 <> 0 AND status <> 'LOCKED'`,
+		id, int32(authz.RoleTeacher)).Scan(&name)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", invalid("class_teacher")
+	}
+	if err != nil {
+		return "", fmt.Errorf("people: reading the class teacher: %w", err)
+	}
+	return name, nil
 }

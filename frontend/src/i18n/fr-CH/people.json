@@ -758,5 +758,7 @@
   "audit.classRestored": "Classe « {name} » restaurée",
   "audit.classTeacher": "Titulaire de la classe « {name} » : {before} → {after}",
   "person.noCoach": "pas de coach",
-  "person.classNoTeacher": "{class} · pas de titulaire"
+  "person.classNoTeacher": "{class} · pas de titulaire",
+  "import.problem.class_name_taken": "Nom de classe déjà utilisé",
+  "import.todo.class_name_taken": "L'école a renommé une classe ainsi : changer le nom dans l'administration scolaire ou renommer la classe ici."
 }
