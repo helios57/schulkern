@@ -2,6 +2,7 @@ import type { APIRequestContext } from '@playwright/test';
 import { expect, test } from '../../fixtures';
 import type { Server } from '../../fixtures/harness';
 import { useSession } from '../../fixtures/login';
+import { GRADE_PICKS } from '../../fixtures/roster';
 import { seed } from '../../fixtures/seed';
 
 // UJ-13 on the test instance and the demo instance (slice K10): a tester's feedback with an image,
@@ -217,7 +218,9 @@ test.describe('UJ-13 public demo with its mail domain', () => {
     await expect(page).toHaveURL('/people/new');
     await page.getByTestId('people.new.firstName').fill(milan.firstName);
     await page.getByTestId('people.new.lastName').fill(milan.lastName);
-    await page.getByTestId('people.new.grade').selectOption({ label: `OS ${milan.grade! - 2}` });
+    // The picker lists all 13 grades with their number, also Kindergarten twice (UJ-17.S71).
+    await expect(page.getByTestId('people.new.grade').locator('option')).toHaveText(['Bitte wählen', ...GRADE_PICKS]);
+    await page.getByTestId('people.new.grade').selectOption({ label: `${milan.grade!} · OS ${milan.grade! - 2}` });
     await page.getByTestId('people.new.class').selectOption({ label: milan.class! });
     await page.getByTestId('people.new.gFirst').fill(jana.firstName);
     await page.getByTestId('people.new.gLast').fill(jana.lastName);

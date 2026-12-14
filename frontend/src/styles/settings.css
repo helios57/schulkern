@@ -385,3 +385,47 @@
   flex-direction: column;
   gap: 4px;
 }
+
+/* The school's levels and the own grade labels (slice 1D.16, UJ-17.S71, S74). */
+.sk-lv-entry > .sk-lv-error {
+  flex: 1 0 100%;
+}
+
+.sk-lv-list,
+.sk-lv-grades {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sk-lv-list > li {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.sk-lv-grades > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.sk-lv-grade {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sk-lv-own {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.sk-lv-own > .sk-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}

@@ -813,6 +813,9 @@
         <p class="sk-help sk-m0">{{ i18n.t('settings.sites.help') }}</p>
       </section>
 
+      <!-- Stufen und Klassenstufen-Bezeichnungen (slice 1D.16) -->
+      <sk-levels-card />
+
       <!-- Wochenstunden (slice 2A.1): only with the epochs feature -->
       @if (showBands()) {
         <section class="sk-card sk-st-card" aria-labelledby="st-t-bands" data-e2e="settings.bands">

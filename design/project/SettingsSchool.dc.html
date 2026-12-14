@@ -320,6 +320,27 @@ a{color:inherit}
           <p class="sk-help" style="margin: 0">Diese Namen stehen beim Anbieten eines Moduls zur Auswahl. Ein Raum, der in Angeboten vorkommt, lässt sich umbenennen, aber nicht löschen.</p>
         </section>
 
+        <section class="sk-card" aria-labelledby="ss-t-levels" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center">
+            <h2 class="sk-h3" id="ss-t-levels" style="flex: 1">Stufen</h2>
+            <button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Stufen und Klassenstufen bearbeiten">Bearbeiten</button>
+          </div>
+          <ul class="sk-sm" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+            <li><span class="sk-strong">Spielgruppe</span> <span class="sk-muted sk-num">0 · Spielgruppe</span></li>
+            <li><span class="sk-strong">Kindergarten</span> <span class="sk-muted sk-num">1 · Kindergarten bis 2 · Kindergarten</span></li>
+            <li><span class="sk-strong">Primarschule</span> <span class="sk-muted sk-num">3 · 1. Klasse bis 8 · 6. Klasse</span></li>
+            <li><span class="sk-strong">Orientierungsschule</span> <span class="sk-muted sk-num">9 · OS 7 bis 12 · 10. Schuljahr</span></li>
+          </ul>
+          <h3 class="sk-h3" style="margin: 0">Klassenstufen</h3>
+          <p class="sk-help" style="margin: 0">Jede Klassenstufe hat eine eingebaute Bezeichnung. Die Schule kann ihr eine eigene geben. Gespeichert wird erst mit «Speichern».</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <button type="button" class="sk-btn">HarmoS-Bezeichnungen</button>
+            <span class="sk-notice-line" role="status">4 Schülerinnen und Schüler der Klassenstufe 2 · Kindergarten gehören zu keiner Stufe.</span>
+          </div>
+          <div class="sk-field"><label class="sk-label" for="ss-g9">Eigene Bezeichnung</label><span class="sk-xs sk-muted sk-num">9 · OS 7</span>
+            <div style="display: flex; gap: 8px"><input class="sk-input" id="ss-g9" value="7. Klasse" style="flex: 1"><button type="button" class="sk-btn sk-btn--ghost">Standard</button></div></div>
+        </section>
+
         <section class="sk-card" aria-labelledby="ss-t-subjects" style="display: flex; flex-direction: column; gap: 12px">
           <div style="display: flex; align-items: center; gap: 8px; min-height: 44px">
             <h2 class="sk-h3" id="ss-t-subjects" style="flex: 1">Fächer</h2>

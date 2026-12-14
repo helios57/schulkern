@@ -68,8 +68,8 @@ test.describe('UJ-14 rules of a module', () => {
       );
 
       await page.getByTestId('moduleEdit.rules.add').click();
-      await page.getByTestId('moduleEdit.rules.from').selectOption({ label: 'OS 8' });
-      await page.getByTestId('moduleEdit.rules.to').selectOption({ label: 'OS 9' });
+      await page.getByTestId('moduleEdit.rules.from').selectOption({ label: '10 · OS 8' });
+      await page.getByTestId('moduleEdit.rules.to').selectOption({ label: '11 · OS 9' });
       await expect(page.getByTestId('moduleEdit.rules.preview')).toHaveText('«Ab OS 8»');
       await shot('UJ-14.S3', 'ModuleEdit');
       await page.getByTestId('moduleEdit.rules.confirm').click();
@@ -89,7 +89,7 @@ test.describe('UJ-14 rules of a module', () => {
       await card.getByTestId('modules.card.edit').click();
       await expect(page.getByTestId('moduleEdit.rule.text')).toHaveText(['Ab OS 8']);
       await page.getByTestId('moduleEdit.rules.add').click();
-      await page.getByTestId('moduleEdit.rules.from').selectOption({ label: 'OS 7' });
+      await page.getByTestId('moduleEdit.rules.from').selectOption({ label: '9 · OS 7' });
       await page.getByTestId('moduleEdit.rules.confirm').click();
       await expect(page.getByTestId('moduleEdit.rule.text')).toHaveText(['Ab OS 7']);
       await page.getByTestId('moduleEdit.save').click();

@@ -60,13 +60,14 @@ a{color:inherit}
       <h2 class="sk-h2" id="cl-classes">Klassen</h2>
       <table class="sk-table sk-table--cards">
         <thead>
-          <tr><th scope="col">Klasse</th><th scope="col">Stufen</th><th scope="col">Klassenlehrperson</th><th scope="col">Schülerinnen und Schüler</th></tr>
+          <tr><th scope="col">Klasse</th><th scope="col">Klassenstufen</th><th scope="col">Stufen</th><th scope="col">Klassenlehrperson</th><th scope="col">Schülerinnen und Schüler</th></tr>
         </thead>
         <tbody>
           <sc-for list="{{classes}}" as="k" hint-placeholder-count="5">
             <tr>
               <td>{{k.name}}</td>
-              <td data-label="Stufen">{{k.grades}}</td>
+              <td data-label="Klassenstufen">{{k.grades}}</td>
+              <td data-label="Stufen">{{k.levels}}</td>
               <td data-label="Klassenlehrperson">{{k.teacher}}</td>
               <td data-label="Schülerinnen und Schüler" class="sk-num">{{k.count}}</td>
             </tr>
@@ -255,7 +256,7 @@ class Component extends DCLogic {
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1440px',
       // From two sites on (UJ-17.S62) the page offers the filter Standort (UJ-17.S17).
       twoSites: !!this.props.twoSites,
-      classes: classDefs.map((c) => ({ name: c[0], grades: c[1], teacher: c[2], count: students.filter((p) => p.cls === c[0]).length })),
+      classes: classDefs.map((c) => ({ name: c[0], grades: c[1], levels: c[1].includes('Kindergarten') ? 'Kindergarten, Primarschule' : c[1].includes('OS') ? 'Orientierungsschule' : 'Primarschule', teacher: c[2], count: students.filter((p) => p.cls === c[0]).length })),
       coaches: coachDefs.map((c) => {
         const n = students.filter((p) => p.coach === c[0]).length;
         return {

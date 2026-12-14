@@ -14,6 +14,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 )
 
 // Classes and coaches (slice 1A.8; UJ-17.S17, S18, E8; REQ-CUST-GOV-025, REQ-CUST-COMM-005): every
@@ -40,6 +41,8 @@ type ClassSummary struct {
 	Grades           []int32
 	Students         int
 	SiteID           string
+	// Levels are the levels of the students' grades in grade order, each once; "" is no level (slice 1D.16).
+	Levels []string
 }
 
 // CoachSummary is a teacher of the class list with her coachees.
@@ -86,7 +89,7 @@ func ReadCoaching(ctx context.Context, db Querier, today time.Time, siteID strin
 	rows, err := db.Query(ctx, `
 		SELECT c.class_id::text, c.name, coalesce(t.first_name || ' ' || t.last_name, ''),
 		       coalesce(array_agg(DISTINCT e.grade::int ORDER BY e.grade::int) FILTER (WHERE e.grade IS NOT NULL), '{}'),
-		       count(e.student_id)::int, coalesce(`+siteOfClass+`::text, '')
+		       count(e.student_id)::int, coalesce(`+siteOfClass+`::text, ''), '{}'::text[]
 		FROM classes c JOIN academic_years y USING (academic_year_id)
 		LEFT JOIN users t ON t.user_id = c.class_teacher_user_id
 		LEFT JOIN student_enrollments e ON e.class_id = c.class_id AND e.active_period @> $1::date
@@ -98,6 +101,13 @@ func ReadCoaching(ctx context.Context, db Querier, today time.Time, siteID strin
 	}
 	if out.Classes, err = pgx.CollectRows(rows, pgx.RowToStructByPos[ClassSummary]); err != nil {
 		return out, fmt.Errorf("people: listing the classes: %w", err)
+	}
+	levels, err := settings.ReadLevels(ctx, db)
+	if err != nil {
+		return out, fmt.Errorf("people: listing the classes: %w", err)
+	}
+	for i := range out.Classes {
+		out.Classes[i].Levels = settings.LevelNames(levels, out.Classes[i].Grades)
 	}
 	rows, err = db.Query(ctx, `
 		WITH coached AS (

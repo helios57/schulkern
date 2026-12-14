@@ -41,6 +41,7 @@ const mirjam: WhoAmIResponse = {
   env: 'development',
   build: 'dev',
   appearanceVersion: 0n,
+  gradeLabels: [],
 };
 
 describe('SessionStore', () => {

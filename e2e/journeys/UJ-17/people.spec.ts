@@ -30,6 +30,8 @@ const zurichDay = (at: Date) =>
 /** The grade as the school reads it. */
 const gradeLabel = (grade: number) =>
   grade <= 2 ? 'Kindergarten' : grade <= 8 ? `${grade - 2}. Klasse` : `OS ${grade - 2}`;
+/** The grade as a picker shows it: number and label. */
+const gradePick = (grade: number) => `${grade} · ${gradeLabel(grade)}`;
 
 const counts = (students: number, guardians: number, staff: number) =>
   `${students} Schülerinnen und Schüler · ${guardians} Eltern · ${staff} Mitarbeitende`;
@@ -91,7 +93,7 @@ test.describe('UJ-17 the office: people and dashboard', () => {
     await expect(andrea.getByTestId('people.new.gEmail')).toHaveCount(0);
     await andrea.getByTestId('people.new.firstName').fill(milan.firstName);
     await andrea.getByTestId('people.new.lastName').fill(milan.lastName);
-    await andrea.getByTestId('people.new.grade').selectOption({ label: gradeLabel(milan.grade!) });
+    await andrea.getByTestId('people.new.grade').selectOption({ label: gradePick(milan.grade!) });
     await andrea.getByTestId('people.new.class').selectOption({ label: milan.class! });
     await andrea.getByTestId('people.new.save').click();
     await expect(andrea.getByTestId('people.person.name')).toHaveText(milan.name);
@@ -292,7 +294,7 @@ test.describe('UJ-17 the office: people and dashboard', () => {
 
     await page.getByTestId('people.new.firstName').fill(milan.firstName);
     await page.getByTestId('people.new.lastName').fill(milan.lastName);
-    await page.getByTestId('people.new.grade').selectOption({ label: gradeLabel(milan.grade!) });
+    await page.getByTestId('people.new.grade').selectOption({ label: gradePick(milan.grade!) });
     await page.getByTestId('people.new.class').selectOption({ label: milan.class! });
     const classTeacher = roster.classes.find((c) => c.name === milan.class)!.classTeacher;
     await expect(page.getByTestId('people.new.coach').locator('option:checked')).toHaveText(

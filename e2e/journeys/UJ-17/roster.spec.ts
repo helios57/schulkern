@@ -9,6 +9,7 @@ import {
   countsLine,
   dryRun,
   gradeLabel,
+  gradePick,
   openImport,
   openPerson,
   rosterFiles,
@@ -130,7 +131,7 @@ test.describe('UJ-17 the office: roster sync', () => {
     // The error: problem, file, row, column and what to do.
     const issue = page.getByTestId('people.import.issue');
     await expect(issue).toHaveCount(1);
-    await expect(issue.getByTestId('people.import.issue.problem')).toHaveText('Stufe fehlt');
+    await expect(issue.getByTestId('people.import.issue.problem')).toHaveText('Klassenstufe fehlt');
     await expect(issue.getByTestId('people.import.issue.file')).toHaveText('students.csv');
     await expect(issue.getByTestId('people.import.issue.line')).toHaveText(String(sync.errorLine));
     await expect(issue.getByTestId('people.import.issue.column')).toHaveText(sync.errorColumn);
@@ -242,7 +243,7 @@ test.describe('UJ-17 the office: roster sync', () => {
     await expect(page).toHaveURL('/overview');
     await expect(page.getByTestId('people.dashboard.import.title')).toHaveText('Import: 1 Zeile nicht übernommen');
     await expect(page.getByTestId('people.dashboard.import.hint')).toHaveText(
-      `Abgleich vom ${zurich(server.start, false)} · students.csv, Zeile ${sync.errorLine}: Stufe fehlt`,
+      `Abgleich vom ${zurich(server.start, false)} · students.csv, Zeile ${sync.errorLine}: Klassenstufe fehlt`,
     );
     await expect(page.getByTestId('people.dashboard.import')).toHaveAttribute('href', '/people/import');
     await shot('UJ-17.S13', 'Dashboard');
@@ -321,7 +322,7 @@ test.describe('UJ-17 the office: roster sync', () => {
     await page.getByTestId('people.list.add').click();
     await page.getByTestId('people.new.firstName').fill(milan.firstName);
     await page.getByTestId('people.new.lastName').fill(milan.lastName);
-    await page.getByTestId('people.new.grade').selectOption({ label: gradeLabel(milan.grade!) });
+    await page.getByTestId('people.new.grade').selectOption({ label: gradePick(milan.grade!) });
     await page.getByTestId('people.new.class').selectOption({ label: milan.class! });
     await page.getByTestId('people.new.save').click();
     await expect(page.getByTestId('people.person.name')).toHaveText(milan.name);
@@ -360,7 +361,7 @@ test.describe('UJ-17 the office: roster sync', () => {
     await expect(page.getByTestId('people.import.changes')).toHaveCount(0);
     const issue = page.getByTestId('people.import.issue');
     await expect(issue).toHaveCount(1);
-    await expect(issue.getByTestId('people.import.issue.problem')).toHaveText('Stufe fehlt');
+    await expect(issue.getByTestId('people.import.issue.problem')).toHaveText('Klassenstufe fehlt');
     await expect(issue.getByTestId('people.import.issue.file')).toHaveText('students.csv');
     await expect(issue.getByTestId('people.import.issue.line')).toHaveText(String(sync.errorLine));
     await expect(issue.getByTestId('people.import.issue.column')).toHaveText(sync.errorColumn);

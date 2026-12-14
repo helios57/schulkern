@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { I18n } from '../i18n/i18n';
+import { peopleDictionary } from '../people/people.i18n';
 import { SettingsApi } from './settings.api';
 import { settingsDictionary } from './settings.i18n';
 
@@ -12,7 +13,11 @@ export const settingsRoutes: Routes = [
   {
     path: '',
     providers: [SettingsApi],
-    resolve: { texts: () => inject(I18n).register('settings', settingsDictionary) },
+    // The grade labels of the people dictionary name the grades in the levels card (slice 1D.16).
+    resolve: {
+      texts: () => inject(I18n).register('settings', settingsDictionary),
+      people: () => inject(I18n).register('people', peopleDictionary),
+    },
     children: [
       { path: '', loadComponent: () => import('./settings.page').then((m) => m.SettingsPage) },
       { path: 'time-windows', loadComponent: () => import('./time-windows.page').then((m) => m.TimeWindowsPage) },

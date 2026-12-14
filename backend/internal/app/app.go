@@ -231,7 +231,14 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	accounts := account.NewService(a.pool, a.clock, a.log).WithNotifications(notify.NewReader(notices)).
 		WithSessions(sessions) // the session list and signing out (slice 1C.3)
 	accountv1.RegisterAccountServiceServer(a.rpc, accounts)
-	corev1.RegisterSessionServiceServer(a.rpc, session.New(sessions, a.clock, a.features.Enabled).Installation(string(cfg.Env), build).WithPreferences(accounts.Preferences))
+	corev1.RegisterSessionServiceServer(a.rpc, session.New(sessions, a.clock, a.features.Enabled).Installation(string(cfg.Env), build).WithPreferences(accounts.Preferences).WithGradeLabels(func(ctx context.Context) ([]*corev1.GradeLabel, error) {
+		labels, err := settings.ReadGradeLabels(ctx, a.pool)
+		out := make([]*corev1.GradeLabel, 0, len(labels))
+		for _, l := range labels {
+			out = append(out, &corev1.GradeLabel{Grade: int32(l.Grade), Label: l.Label})
+		}
+		return out, err
+	}))
 	// Signing out closes the session's sockets with 1008; its tickets go with the session row.
 	sessions.OnSessionEnd(func(id string) { httpapi.CloseSession(a.rpc, id) })
 

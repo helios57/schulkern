@@ -78,7 +78,7 @@ test.describe('UJ-13 core alone: the roster from the existing system', () => {
         new RegExp(`^Neu ${valid.length} · .* · Fehlt in der Datei 0 · Fehler 1$`),
       );
       const issue = page.getByTestId('people.import.issue');
-      await expect(issue.getByTestId('people.import.issue.problem')).toHaveText('Stufe fehlt');
+      await expect(issue.getByTestId('people.import.issue.problem')).toHaveText('Klassenstufe fehlt');
       await expect(issue.getByTestId('people.import.issue.line')).toHaveText(String(sync.errorLine));
       await expect(issue.getByTestId('people.import.issue.column')).toHaveText(sync.errorColumn);
       await shot('UJ-13.S1', 'RosterImport');

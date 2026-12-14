@@ -108,8 +108,13 @@ func fold(s string) string { return strings.ToLower(strings.Join(strings.Fields(
 // defaultSite is the site a class or room without one belongs to: the first one created.
 const defaultSite = `(SELECT site_id FROM sites ORDER BY site_id LIMIT 1)`
 
+// Reader is what the reads of a list need: queries of several rows.
+type Reader interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
 // collect reads the rows of a query into T by position.
-func collect[T any](ctx context.Context, db Querier, what, sql string) ([]T, error) {
+func collect[T any](ctx context.Context, db Reader, what, sql string) ([]T, error) {
 	rows, err := db.Query(ctx, sql)
 	if err == nil {
 		var out []T

@@ -3088,9 +3088,12 @@ type ClassSummary struct {
 	Name             string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	ClassTeacherName string                 `protobuf:"bytes,3,opt,name=class_teacher_name,json=classTeacherName,proto3" json:"class_teacher_name,omitempty"`
 	// The grades of its students, ascending, each once.
-	Grades        []int32 `protobuf:"varint,4,rep,packed,name=grades,proto3" json:"grades,omitempty"`
-	Students      int32   `protobuf:"varint,5,opt,name=students,proto3" json:"students,omitempty"`
-	SiteId        string  `protobuf:"bytes,6,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
+	Grades   []int32 `protobuf:"varint,4,rep,packed,name=grades,proto3" json:"grades,omitempty"`
+	Students int32   `protobuf:"varint,5,opt,name=students,proto3" json:"students,omitempty"`
+	SiteId   string  `protobuf:"bytes,6,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
+	// The levels of its students' grades in the order of the grades, each once; the empty name is
+	// *Ohne Stufe* (slice 1D.16).
+	Levels        []string `protobuf:"bytes,7,rep,name=levels,proto3" json:"levels,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3165,6 +3168,13 @@ func (x *ClassSummary) GetSiteId() string {
 		return x.SiteId
 	}
 	return ""
+}
+
+func (x *ClassSummary) GetLevels() []string {
+	if x != nil {
+		return x.Levels
+	}
+	return nil
 }
 
 type CoachSummary struct {
@@ -5770,14 +5780,15 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\bcoachees\x18\x03 \x03(\v2\x1a.schulkern.core.v1.CoacheeR\bcoachees\x126\n" +
 	"\x06recent\x18\x04 \x03(\v2\x1e.schulkern.core.v1.CoachChangeR\x06recent\x120\n" +
 	"\x05sites\x18\x05 \x03(\v2\x1a.schulkern.core.v1.SiteRefR\x05sites\x12\x1a\n" +
-	"\bstudents\x18\x06 \x01(\x05R\bstudents\"\xad\x01\n" +
+	"\bstudents\x18\x06 \x01(\x05R\bstudents\"\xc5\x01\n" +
 	"\fClassSummary\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12,\n" +
 	"\x12class_teacher_name\x18\x03 \x01(\tR\x10classTeacherName\x12\x16\n" +
 	"\x06grades\x18\x04 \x03(\x05R\x06grades\x12\x1a\n" +
 	"\bstudents\x18\x05 \x01(\x05R\bstudents\x12\x17\n" +
-	"\asite_id\x18\x06 \x01(\tR\x06siteId\"\x81\x01\n" +
+	"\asite_id\x18\x06 \x01(\tR\x06siteId\x12\x16\n" +
+	"\x06levels\x18\a \x03(\tR\x06levels\"\x81\x01\n" +
 	"\fCoachSummary\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12(\n" +

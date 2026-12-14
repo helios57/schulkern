@@ -4,6 +4,7 @@ import { Role } from '../../../gen/schulkern/core/v1/session';
 import type { ChipTone } from '../../ui/chip';
 import type { IconName } from '../../ui/icon';
 import type { I18n, I18nKey } from '../i18n/i18n';
+import { ownGradeLabels } from '../school';
 
 /** A text with its parameters, for i18n.t(). */
 export interface Text {
@@ -12,11 +13,19 @@ export interface Text {
 }
 
 /**
- * The grade as the school reads it: the playgroup (0), Kindergarten (HarmoS 1–2), "3. Klasse" (3–8),
- * "OS 8" (9–11) and the voluntary 10th school year (12); -1 is a student without a current enrolment.
+ * The grade as the school reads it: its own label when the school set one (REQ-CUST-GOV-028), else the
+ * built-in one: the playgroup (0), Kindergarten (HarmoS 1–2), "1. Klasse" (3–8), "OS 7" (9–11) and the
+ * voluntary 10th school year (12); -1 is a student without a current enrolment.
  */
 export function gradeText(grade: number): Text {
-  if (grade < 0) return { key: 'people.grade.none' };
+  if (grade < 0) return { key: 'people.grade.noGrade' };
+  const own = ownGradeLabels().get(grade);
+  if (own !== undefined) return { key: 'people.grade.own', params: { label: own } };
+  return builtinGradeText(grade);
+}
+
+/** The built-in label of a grade in the reader's language, whatever label the school set. */
+export function builtinGradeText(grade: number): Text {
   if (grade === 0) return { key: 'people.grade.playgroup' };
   if (grade <= 2) return { key: 'people.grade.kg' };
   if (grade <= 8) return { key: 'people.grade.primary', params: { n: grade - 2 } };
@@ -24,8 +33,8 @@ export function gradeText(grade: number): Text {
   return { key: 'people.grade.tenth' };
 }
 
-/** The grades of the forms: the playgroup, HarmoS 2–11 (Kindergarten once, as grade 2), the 10th year. */
-export const GRADES: readonly number[] = [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+/** The grades 0–12 of every picker and of the settings (HarmoS; 12 is the voluntary 10th year). */
+export const GRADES: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 /** How a status is shown: never colour alone, always icon and word. */
 export interface StatusLook {
@@ -165,10 +174,27 @@ export function checked(event: Event): boolean {
 }
 
 /**
- * The one place that turns a stored HarmoS grade into the words the screens use ("5. Klasse", "OS 8");
- * a school setting for another way of naming the grades changes only this function and gradeText.
+ * The one place that turns a stored HarmoS grade into the words the screens use ("5. Klasse", "OS 8", the
+ * school's own label): the label only, as lists and the person page show it.
  */
-export function gradeLabel(i18n: I18n, grade: number): string {
+export function gradeLabel(i18n: Pick<I18n, 't'>, grade: number): string {
   const t = gradeText(grade);
   return i18n.t(t.key, t.params);
+}
+
+/** "9 · OS 7": the number with the label, as every picker and the settings show a grade. */
+export function gradePick(i18n: Pick<I18n, 't'>, grade: number): string {
+  return `${grade} · ${gradeLabel(i18n, grade)}`;
+}
+
+/**
+ * The labels of the grades a list shows, each once and in the order given; the number is added only to a
+ * label that two shown grades share ("1 · Kindergarten", "2 · Kindergarten"; REQ-CUST-GOV-028).
+ */
+export function gradeNames(i18n: Pick<I18n, 't'>, grades: readonly number[]): string[] {
+  const shown = [...new Set(grades)];
+  const labels = shown.map((g) => gradeLabel(i18n, g));
+  return shown.map((g, i) =>
+    labels.indexOf(labels[i]!) !== labels.lastIndexOf(labels[i]!) ? `${g} · ${labels[i]}` : labels[i]!,
+  );
 }

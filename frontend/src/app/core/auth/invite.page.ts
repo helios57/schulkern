@@ -236,7 +236,7 @@ export class InvitePage {
   }
 
   private grade(grade: number): string {
-    if (grade < 0) return this.i18n.t('auth.invite.grade.none');
+    if (grade < 0) return this.i18n.t('auth.invite.grade.noGrade');
     if (grade === 0) return this.i18n.t('auth.invite.grade.playgroup');
     if (grade <= 2) return this.i18n.t('auth.invite.grade.kg');
     if (grade <= 8) return this.i18n.t('auth.invite.grade.primary', { n: grade - 2 });

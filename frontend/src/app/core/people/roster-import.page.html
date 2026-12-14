@@ -146,6 +146,45 @@
       }
     </div>
 
+    <section class="sk-card sk-vstack sk-ri-levels" aria-labelledby="ri-levels" data-e2e="people.import.levels">
+      <div class="sk-cluster">
+        <h3 class="sk-h3 sk-m0 sk-grow" id="ri-levels">{{ i18n.t('people.import.levels.title') }}</h3>
+        @if (admin()) {
+          <a
+            skButton
+            variant="ghost"
+            class="sk-btn--flush"
+            routerLink="/settings"
+            fragment="levels"
+            data-e2e="people.import.levels.edit"
+            >{{ i18n.t('people.import.levels.edit') }}</a
+          >
+        }
+      </div>
+      <p class="sk-sm sk-muted sk-m0" data-e2e="people.import.levels.grade">
+        {{ i18n.t('people.import.levels.grade') }}
+      </p>
+      <div class="sk-over">{{ i18n.t('people.import.levels.list') }}</div>
+      <ul class="sk-ri-level-list sk-sm" data-e2e="people.import.level.list">
+        @for (l of levels(); track l.id) {
+          <li data-e2e="people.import.level">
+            <span class="sk-strong" data-e2e="people.import.level.name">{{ l.name }}</span>
+            <span class="sk-muted sk-num" data-e2e="people.import.level.grades">{{ levelRange(l) }}</span>
+          </li>
+        }
+      </ul>
+      <details class="sk-ri-grades">
+        <summary class="sk-sm" data-e2e="people.import.grades.toggle">
+          {{ i18n.t('people.import.levels.grades') }}
+        </summary>
+        <ul class="sk-ri-level-list sk-sm sk-num" data-e2e="people.import.grades">
+          @for (g of gradeNumbers; track g) {
+            <li data-e2e="people.import.grade">{{ gradePick(g) }}</li>
+          }
+        </ul>
+      </details>
+    </section>
+
     <div class="sk-cluster sk-ri-run">
       <div
         class="sk-sm sk-grow sk-min0"

@@ -48,6 +48,7 @@ type Service struct {
 	env      string
 	build    string
 	prefs    Preferences
+	labels   GradeLabels
 }
 
 // Preferences reads a session's personal appearance, locale and their version (internal/core/account).
@@ -57,6 +58,15 @@ type Preferences func(ctx context.Context, userID, sessionID string) (*corev1.Ap
 // WhoAmI reports the defaults and the account's locale.
 func (s *Service) WithPreferences(p Preferences) *Service {
 	s.prefs = p
+	return s
+}
+
+// GradeLabels reads the school's own grade labels (slice 1D.16).
+type GradeLabels func(ctx context.Context) ([]*corev1.GradeLabel, error)
+
+// WithGradeLabels sets where WhoAmI reads the school's own grade labels from.
+func (s *Service) WithGradeLabels(g GradeLabels) *Service {
+	s.labels = g
 	return s
 }
 
@@ -96,7 +106,14 @@ func (s *Service) WhoAmI(ctx context.Context, _ *corev1.WhoAmIRequest) (*corev1.
 			return nil, status.Error(codes.Internal, "internal")
 		}
 	}
+	var labels []*corev1.GradeLabel
+	if s.labels != nil {
+		if labels, err = s.labels(ctx); err != nil {
+			return nil, status.Error(codes.Internal, "internal")
+		}
+	}
 	return &corev1.WhoAmIResponse{
+		GradeLabels:       labels,
 		UserId:            id.UserID,
 		FirstName:         id.FirstName,
 		LastName:          id.LastName,

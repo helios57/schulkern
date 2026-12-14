@@ -147,4 +147,15 @@ func TestWhoAmI_reportsThePreferences(t *testing.T) {
 	if _, err := failing.WhoAmI(ctx, &corev1.WhoAmIRequest{}); status.Code(err) != codes.Internal {
 		t.Fatalf("a failing read: %v", err)
 	}
+	// The own grade labels of the school (slice 1D.16) come from where WithGradeLabels says.
+	labelled := session.New(svc, clk, nil).WithGradeLabels(func(context.Context) ([]*corev1.GradeLabel, error) {
+		return []*corev1.GradeLabel{{Grade: 9, Label: "7. Klasse"}}, nil
+	})
+	if got, err := labelled.WhoAmI(ctx, &corev1.WhoAmIRequest{}); err != nil || len(got.GradeLabels) != 1 || got.GradeLabels[0].Label != "7. Klasse" {
+		t.Fatalf("grade labels: %v, %v", got, err)
+	}
+	broken := session.New(svc, clk, nil).WithGradeLabels(func(context.Context) ([]*corev1.GradeLabel, error) { return nil, context.Canceled })
+	if _, err := broken.WhoAmI(ctx, &corev1.WhoAmIRequest{}); status.Code(err) != codes.Internal {
+		t.Fatalf("failing grade labels: %v", err)
+	}
 }

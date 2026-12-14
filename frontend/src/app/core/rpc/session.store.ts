@@ -8,7 +8,7 @@ import { SchoolSettingsChanged } from '../../../gen/schulkern/core/v1/settings';
 import { Role, SessionServiceDefinition, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
 import { Appearance } from '../appearance/appearance';
 import { fromWire } from '../appearance/wire';
-import { School } from '../school';
+import { School, setOwnGradeLabels } from '../school';
 import { EventStream } from './events';
 import { socketUrl } from './rpc';
 
@@ -72,8 +72,10 @@ export class SessionStore {
     });
     // The school was renamed: the header of every open client follows live (UJ-17.S19).
     const school = stream?.of(SETTINGS_CHANGED).subscribe((event) => {
-      const names = SchoolSettingsChanged.decode(event.payload).settings?.school;
-      if (names) this.school.apply(names);
+      const settings = SchoolSettingsChanged.decode(event.payload).settings;
+      if (settings?.school) this.school.apply(settings.school);
+      // The own grade labels follow live (UJ-17.S74).
+      if (settings) setOwnGradeLabels(settings.gradeLabels);
     });
     const snapshots = stream?.snapshots.subscribe(() => {
       void this.reload();
@@ -99,6 +101,7 @@ export class SessionStore {
         this.transport.request(SessionServiceDefinition, SessionServiceDefinition.methods.whoAmI, {}),
       );
       await this.appearance.adopt(fromWire(me.appearance, me.locale), me.appearanceVersion);
+      setOwnGradeLabels(me.gradeLabels);
       this.me.set(me);
     } catch (error) {
       console.warn('WhoAmI did not answer', error);
@@ -145,6 +148,7 @@ export class SessionStore {
     // authority at the start, whoever was signed in on this device before.
     this.appearance.release();
     await this.appearance.adopt(fromWire(me.appearance, me.locale), me.appearanceVersion);
+    setOwnGradeLabels(me.gradeLabels);
     this.me.set(me);
     return true;
   }
