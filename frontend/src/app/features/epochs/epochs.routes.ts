@@ -10,6 +10,7 @@ import { DecideApi } from './decide/decide.api';
 import { EpochsApi } from './epochs.api';
 import { epochsDictionary } from './epochs.i18n';
 import { EnrolmentsApi } from './office/enrolments.api';
+import { KindsApi } from './office/kinds.api';
 import { planDictionary } from './plan/plan.i18n';
 import { ModulesApi } from './teacher/modules.api';
 import { TeacherApi } from './teacher/teacher.api';
@@ -37,7 +38,7 @@ const officeToCatalog: CanActivateFn = (route) =>
 export const epochsRoutes: Routes = [
   {
     path: '',
-    providers: [EpochsApi, ModulesApi, EnrolmentsApi, TeacherApi, DecideApi],
+    providers: [EpochsApi, ModulesApi, EnrolmentsApi, TeacherApi, DecideApi, KindsApi],
     resolve: {
       texts: () => inject(I18n).register('epochs', epochsDictionary),
       modules: () => inject(I18n).register('modules', modulesDictionary),

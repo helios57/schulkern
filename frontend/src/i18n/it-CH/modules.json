@@ -295,5 +295,7 @@
   "offer.teacher.keep": "Invariato",
   "offer.handOver": "Cambiare docente",
   "offer.handOver.help": "Il docente precedente e quello nuovo vengono informati.",
-  "offer.handOver.locked": "L’account di questo o questa docente è bloccato. Scegliere un’altra persona."
+  "offer.handOver.locked": "L’account di questo o questa docente è bloccato. Scegliere un’altra persona.",
+  "offer.art": "Tipo",
+  "offer.art.help": "Così si chiama e appare l'offerta in questa griglia. Un tipo non cambia nessuna regola."
 }

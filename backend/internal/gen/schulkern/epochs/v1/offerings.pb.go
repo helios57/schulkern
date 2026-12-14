@@ -124,7 +124,12 @@ type OfferingFields struct {
 	// The time grid whose windows it takes or whose real times it shares (slice 2D.10; REQ-CUST-ACAD-038):
 	// empty on a save is the default grid; always set on a read. A copy keeps it; an unknown grid is
 	// INVALID_ARGUMENT "grid".
-	GridId        string `protobuf:"bytes,17,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
+	GridId string `protobuf:"bytes,17,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
+	// The Art of the offering (slice 2D.11; REQ-CUST-ACAD-039): an offering_type of its grid with its module's
+	// kind; empty for none, which shows the first Art of its kind in the grid (else the built-in label). Only a
+	// read of the offering's own fields fills it with the chosen Art, never with the one shown by default. An
+	// Art of another grid or kind is INVALID_ARGUMENT "type".
+	TypeId        string `protobuf:"bytes,18,opt,name=type_id,json=typeId,proto3" json:"type_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -278,6 +283,13 @@ func (x *OfferingFields) GetGridId() string {
 	return ""
 }
 
+func (x *OfferingFields) GetTypeId() string {
+	if x != nil {
+		return x.TypeId
+	}
+	return ""
+}
+
 // An offering as its teachers, the office and (when released) everyone see it.
 type Offering struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
@@ -329,7 +341,14 @@ type Offering struct {
 	// A draw run decided the places (a lottery happened); false when everyone fitted. Office and teachers only.
 	Lottery bool `protobuf:"varint,26,opt,name=lottery,proto3" json:"lottery,omitempty"`
 	// The name of its time grid (slice 2D.10).
-	GridName      string `protobuf:"bytes,27,opt,name=grid_name,json=gridName,proto3" json:"grid_name,omitempty"`
+	GridName string `protobuf:"bytes,27,opt,name=grid_name,json=gridName,proto3" json:"grid_name,omitempty"`
+	// The Art it shows (slice 2D.11; REQ-CUST-ACAD-039): the chosen one, else the first Art of its kind in its grid;
+	// all empty/0 when the grid has none of that kind (the built-in label of module_kind stands). type_label
+	// replaces the kind's built-in label wherever the kind shows; type_colour 1-12, when set, replaces the
+	// subject's colour; 0 for none.
+	TypeId        string `protobuf:"bytes,28,opt,name=type_id,json=typeId,proto3" json:"type_id,omitempty"`
+	TypeLabel     string `protobuf:"bytes,29,opt,name=type_label,json=typeLabel,proto3" json:"type_label,omitempty"`
+	TypeColour    int32  `protobuf:"varint,30,opt,name=type_colour,json=typeColour,proto3" json:"type_colour,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -553,6 +572,119 @@ func (x *Offering) GetGridName() string {
 	return ""
 }
 
+func (x *Offering) GetTypeId() string {
+	if x != nil {
+		return x.TypeId
+	}
+	return ""
+}
+
+func (x *Offering) GetTypeLabel() string {
+	if x != nil {
+		return x.TypeLabel
+	}
+	return ""
+}
+
+func (x *Offering) GetTypeColour() int32 {
+	if x != nil {
+		return x.TypeColour
+	}
+	return 0
+}
+
+// An Art of a time grid: the school's own label for one kind of offering, with an optional colour (slice 2D.11;
+// REQ-CUST-ACAD-039; DATA-MODEL §4, offering_types). The built-in labels are not stored: a kind without a row
+// shows its built-in label without a colour.
+type OfferingType struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Empty for a new one when saving.
+	Id     string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	GridId string `protobuf:"bytes,2,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
+	// At most 30 characters, unique in its grid (compared without regard to case).
+	Label string `protobuf:"bytes,3,opt,name=label,proto3" json:"label,omitempty"`
+	// Fixed once saved.
+	Kind ModuleKind `protobuf:"varint,4,opt,name=kind,proto3,enum=schulkern.epochs.v1.ModuleKind" json:"kind,omitempty"`
+	// 1-12 of the palette, 0 for none.
+	Colour int32 `protobuf:"varint,5,opt,name=colour,proto3" json:"colour,omitempty"`
+	// The offerings that name it (read-only; the school admin's list only).
+	Uses          int32 `protobuf:"varint,6,opt,name=uses,proto3" json:"uses,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OfferingType) Reset() {
+	*x = OfferingType{}
+	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OfferingType) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OfferingType) ProtoMessage() {}
+
+func (x *OfferingType) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OfferingType.ProtoReflect.Descriptor instead.
+func (*OfferingType) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_offerings_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *OfferingType) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *OfferingType) GetGridId() string {
+	if x != nil {
+		return x.GridId
+	}
+	return ""
+}
+
+func (x *OfferingType) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *OfferingType) GetKind() ModuleKind {
+	if x != nil {
+		return x.Kind
+	}
+	return ModuleKind_MODULE_KIND_UNSPECIFIED
+}
+
+func (x *OfferingType) GetColour() int32 {
+	if x != nil {
+		return x.Colour
+	}
+	return 0
+}
+
+func (x *OfferingType) GetUses() int32 {
+	if x != nil {
+		return x.Uses
+	}
+	return 0
+}
+
 // A teacher one can name as the second teacher of an offering.
 type TeacherOption struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
@@ -565,7 +697,7 @@ type TeacherOption struct {
 
 func (x *TeacherOption) Reset() {
 	*x = TeacherOption{}
-	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[2]
+	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -577,7 +709,7 @@ func (x *TeacherOption) String() string {
 func (*TeacherOption) ProtoMessage() {}
 
 func (x *TeacherOption) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[2]
+	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -590,7 +722,7 @@ func (x *TeacherOption) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TeacherOption.ProtoReflect.Descriptor instead.
 func (*TeacherOption) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_offerings_proto_rawDescGZIP(), []int{2}
+	return file_schulkern_epochs_v1_offerings_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *TeacherOption) GetUserId() string {
@@ -622,7 +754,7 @@ type BusyOffering struct {
 
 func (x *BusyOffering) Reset() {
 	*x = BusyOffering{}
-	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[3]
+	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -634,7 +766,7 @@ func (x *BusyOffering) String() string {
 func (*BusyOffering) ProtoMessage() {}
 
 func (x *BusyOffering) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[3]
+	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -647,7 +779,7 @@ func (x *BusyOffering) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BusyOffering.ProtoReflect.Descriptor instead.
 func (*BusyOffering) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_offerings_proto_rawDescGZIP(), []int{3}
+	return file_schulkern_epochs_v1_offerings_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *BusyOffering) GetModuleTitle() string {
@@ -691,7 +823,7 @@ type OfferingChanged struct {
 
 func (x *OfferingChanged) Reset() {
 	*x = OfferingChanged{}
-	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[4]
+	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -703,7 +835,7 @@ func (x *OfferingChanged) String() string {
 func (*OfferingChanged) ProtoMessage() {}
 
 func (x *OfferingChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[4]
+	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -716,7 +848,7 @@ func (x *OfferingChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OfferingChanged.ProtoReflect.Descriptor instead.
 func (*OfferingChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_offerings_proto_rawDescGZIP(), []int{4}
+	return file_schulkern_epochs_v1_offerings_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *OfferingChanged) GetOfferingId() string {
@@ -758,7 +890,7 @@ type WeekTexts struct {
 
 func (x *WeekTexts) Reset() {
 	*x = WeekTexts{}
-	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[5]
+	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -770,7 +902,7 @@ func (x *WeekTexts) String() string {
 func (*WeekTexts) ProtoMessage() {}
 
 func (x *WeekTexts) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[5]
+	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -783,7 +915,7 @@ func (x *WeekTexts) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WeekTexts.ProtoReflect.Descriptor instead.
 func (*WeekTexts) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_offerings_proto_rawDescGZIP(), []int{5}
+	return file_schulkern_epochs_v1_offerings_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *WeekTexts) GetTopic() string {
@@ -841,7 +973,7 @@ type ProgrammeWeek struct {
 
 func (x *ProgrammeWeek) Reset() {
 	*x = ProgrammeWeek{}
-	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[6]
+	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -853,7 +985,7 @@ func (x *ProgrammeWeek) String() string {
 func (*ProgrammeWeek) ProtoMessage() {}
 
 func (x *ProgrammeWeek) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[6]
+	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -866,7 +998,7 @@ func (x *ProgrammeWeek) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProgrammeWeek.ProtoReflect.Descriptor instead.
 func (*ProgrammeWeek) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_offerings_proto_rawDescGZIP(), []int{6}
+	return file_schulkern_epochs_v1_offerings_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ProgrammeWeek) GetWeekStart() string {
@@ -923,7 +1055,7 @@ type DroppedWeek struct {
 
 func (x *DroppedWeek) Reset() {
 	*x = DroppedWeek{}
-	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[7]
+	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -935,7 +1067,7 @@ func (x *DroppedWeek) String() string {
 func (*DroppedWeek) ProtoMessage() {}
 
 func (x *DroppedWeek) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[7]
+	mi := &file_schulkern_epochs_v1_offerings_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -948,7 +1080,7 @@ func (x *DroppedWeek) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DroppedWeek.ProtoReflect.Descriptor instead.
 func (*DroppedWeek) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_offerings_proto_rawDescGZIP(), []int{7}
+	return file_schulkern_epochs_v1_offerings_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *DroppedWeek) GetPosition() int32 {
@@ -969,7 +1101,7 @@ var File_schulkern_epochs_v1_offerings_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\n" +
-	"#schulkern/epochs/v1/offerings.proto\x12\x13schulkern.epochs.v1\x1a!schulkern/epochs/v1/modules.proto\"\xd1\x04\n" +
+	"#schulkern/epochs/v1/offerings.proto\x12\x13schulkern.epochs.v1\x1a!schulkern/epochs/v1/modules.proto\"\xea\x04\n" +
 	"\x0eOfferingFields\x12\x19\n" +
 	"\bepoch_id\x18\x01 \x01(\tR\aepochId\x12\"\n" +
 	"\rno_fixed_time\x18\x02 \x01(\bR\vnoFixedTime\x12\x18\n" +
@@ -990,7 +1122,8 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\town_start\x18\x0e \x01(\tR\bownStart\x12\x17\n" +
 	"\aown_end\x18\x0f \x01(\tR\x06ownEnd\x125\n" +
 	"\x17personal_for_student_id\x18\x10 \x01(\tR\x14personalForStudentId\x12\x17\n" +
-	"\agrid_id\x18\x11 \x01(\tR\x06gridId\"\xcc\a\n" +
+	"\agrid_id\x18\x11 \x01(\tR\x06gridId\x12\x17\n" +
+	"\atype_id\x18\x12 \x01(\tR\x06typeId\"\xa5\b\n" +
 	"\bOffering\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tmodule_id\x18\x02 \x01(\tR\bmoduleId\x12!\n" +
@@ -1027,7 +1160,19 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"rule_count\x18\x18 \x01(\x05R\truleCount\x12\x14\n" +
 	"\x05drawn\x18\x19 \x01(\bR\x05drawn\x12\x18\n" +
 	"\alottery\x18\x1a \x01(\bR\alottery\x12\x1b\n" +
-	"\tgrid_name\x18\x1b \x01(\tR\bgridName\"<\n" +
+	"\tgrid_name\x18\x1b \x01(\tR\bgridName\x12\x17\n" +
+	"\atype_id\x18\x1c \x01(\tR\x06typeId\x12\x1d\n" +
+	"\n" +
+	"type_label\x18\x1d \x01(\tR\ttypeLabel\x12\x1f\n" +
+	"\vtype_colour\x18\x1e \x01(\x05R\n" +
+	"typeColour\"\xae\x01\n" +
+	"\fOfferingType\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
+	"\agrid_id\x18\x02 \x01(\tR\x06gridId\x12\x14\n" +
+	"\x05label\x18\x03 \x01(\tR\x05label\x123\n" +
+	"\x04kind\x18\x04 \x01(\x0e2\x1f.schulkern.epochs.v1.ModuleKindR\x04kind\x12\x16\n" +
+	"\x06colour\x18\x05 \x01(\x05R\x06colour\x12\x12\n" +
+	"\x04uses\x18\x06 \x01(\x05R\x04uses\"<\n" +
 	"\rTeacherOption\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"\x81\x01\n" +
@@ -1078,29 +1223,31 @@ func file_schulkern_epochs_v1_offerings_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_epochs_v1_offerings_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_schulkern_epochs_v1_offerings_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_schulkern_epochs_v1_offerings_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_schulkern_epochs_v1_offerings_proto_goTypes = []any{
 	(OfferingStatus)(0),     // 0: schulkern.epochs.v1.OfferingStatus
 	(*OfferingFields)(nil),  // 1: schulkern.epochs.v1.OfferingFields
 	(*Offering)(nil),        // 2: schulkern.epochs.v1.Offering
-	(*TeacherOption)(nil),   // 3: schulkern.epochs.v1.TeacherOption
-	(*BusyOffering)(nil),    // 4: schulkern.epochs.v1.BusyOffering
-	(*OfferingChanged)(nil), // 5: schulkern.epochs.v1.OfferingChanged
-	(*WeekTexts)(nil),       // 6: schulkern.epochs.v1.WeekTexts
-	(*ProgrammeWeek)(nil),   // 7: schulkern.epochs.v1.ProgrammeWeek
-	(*DroppedWeek)(nil),     // 8: schulkern.epochs.v1.DroppedWeek
-	(ModuleKind)(0),         // 9: schulkern.epochs.v1.ModuleKind
+	(*OfferingType)(nil),    // 3: schulkern.epochs.v1.OfferingType
+	(*TeacherOption)(nil),   // 4: schulkern.epochs.v1.TeacherOption
+	(*BusyOffering)(nil),    // 5: schulkern.epochs.v1.BusyOffering
+	(*OfferingChanged)(nil), // 6: schulkern.epochs.v1.OfferingChanged
+	(*WeekTexts)(nil),       // 7: schulkern.epochs.v1.WeekTexts
+	(*ProgrammeWeek)(nil),   // 8: schulkern.epochs.v1.ProgrammeWeek
+	(*DroppedWeek)(nil),     // 9: schulkern.epochs.v1.DroppedWeek
+	(ModuleKind)(0),         // 10: schulkern.epochs.v1.ModuleKind
 }
 var file_schulkern_epochs_v1_offerings_proto_depIdxs = []int32{
-	1, // 0: schulkern.epochs.v1.Offering.fields:type_name -> schulkern.epochs.v1.OfferingFields
-	0, // 1: schulkern.epochs.v1.Offering.status:type_name -> schulkern.epochs.v1.OfferingStatus
-	9, // 2: schulkern.epochs.v1.Offering.module_kind:type_name -> schulkern.epochs.v1.ModuleKind
-	6, // 3: schulkern.epochs.v1.ProgrammeWeek.texts:type_name -> schulkern.epochs.v1.WeekTexts
-	4, // [4:4] is the sub-list for method output_type
-	4, // [4:4] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	1,  // 0: schulkern.epochs.v1.Offering.fields:type_name -> schulkern.epochs.v1.OfferingFields
+	0,  // 1: schulkern.epochs.v1.Offering.status:type_name -> schulkern.epochs.v1.OfferingStatus
+	10, // 2: schulkern.epochs.v1.Offering.module_kind:type_name -> schulkern.epochs.v1.ModuleKind
+	10, // 3: schulkern.epochs.v1.OfferingType.kind:type_name -> schulkern.epochs.v1.ModuleKind
+	7,  // 4: schulkern.epochs.v1.ProgrammeWeek.texts:type_name -> schulkern.epochs.v1.WeekTexts
+	5,  // [5:5] is the sub-list for method output_type
+	5,  // [5:5] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_offerings_proto_init() }
@@ -1115,7 +1262,7 @@ func file_schulkern_epochs_v1_offerings_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_epochs_v1_offerings_proto_rawDesc), len(file_schulkern_epochs_v1_offerings_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   8,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

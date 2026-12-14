@@ -415,6 +415,9 @@ message SearchOfferingsResponse {
   // The names of the subjects of the released offerings, for the Fach filter.
   repeated string subjects = 4;
   Plan plan = 5;
+  // The Arten of the student's time grid, for the filter *Art* (slice 2D.11; REQ-CUST-ACAD-039): stored ones only,
+  // by position; the built-in labels of the kinds without one are the client's.
+  repeated OfferingType types = 6;
 }
 
 message GetOfferingInfoRequest {

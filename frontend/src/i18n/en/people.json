@@ -786,5 +786,8 @@
   "trail.change.gridUnlocked": "Grid unlocked: {grid}",
   "trail.change.gridUnlockRemoved": "Unlock removed: {grid}",
   "audit.gridUnlocked": "Offerings of «{grid}» unlocked for {name}",
-  "audit.gridUnlockRemoved": "Unlock of «{grid}» removed for {name}"
+  "audit.gridUnlockRemoved": "Unlock of «{grid}» removed for {name}",
+  "audit.offeringType.added": "Kind \"{name}\" added ({colour})",
+  "audit.offeringType.removed": "Kind \"{name}\" removed",
+  "audit.offeringType.changed": "Kind \"{before}\" → \"{after}\" ({colour})"
 }

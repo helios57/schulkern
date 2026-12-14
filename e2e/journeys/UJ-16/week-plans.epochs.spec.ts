@@ -2,10 +2,12 @@ import type { Page } from '@playwright/test';
 import { GrpcStatus } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { CoachServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/coach';
+import { ModuleServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
 import { EnrolmentStatus, PlanServiceDefinition, PlanState } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { expect, test } from '../../fixtures';
 import { NORA } from '../../fixtures/coach';
-import { addGridOf, setUpLevels, setUpSites } from '../../fixtures/grids';
+import { addGridOf, gridId, setUpLevels, setUpSites } from '../../fixtures/grids';
+import { GREEN, saveArten } from '../../fixtures/kinds';
 import { signIn, simonEmail } from '../../fixtures/login';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
@@ -64,6 +66,19 @@ test.describe('UJ-16 the week plans of every epoch and of every student', () => 
     const w = await yaraWorld(server, mail, newPage);
     const lukasNotices = await noticeCount(w.lukas, server);
     const yaraNotices = await noticeCount(w.yara, server);
+    // The school gave the kind of *Kochen* the Art *Werkstatt* in green on the Standardraster (UJ-17.S70; slice 2D.11).
+    const admin0 = await rawRpc(w.office.request, server.url);
+    try {
+      const modules = ModuleServiceDefinition;
+      const kochen = (
+        await firstValueFrom(admin0.transport.request(modules, modules.methods.listAllModules, { archived: false }))
+      ).modules.find((m) => m.title === 'Kochen')!;
+      await saveArten(admin0, await gridId(admin0, seed.grids.defaultName), [
+        { label: 'Werkstatt', kind: kochen.kind, colour: GREEN },
+      ]);
+    } finally {
+      admin0.close();
+    }
     await w.lukas.goto('/coachees');
     const choice = w.lukas.getByTestId('coach.epoch');
     await expect(choice.locator('option')).toHaveText([
@@ -87,6 +102,9 @@ test.describe('UJ-16 the week plans of every epoch and of every student', () => 
     await expect(w.lukas.getByTestId('coach.detail.state')).toHaveText('Bestätigt');
     await expect(w.lukas.getByTestId('coach.detail.by')).toHaveText('Bestätigt von Petra Lang');
     await expect(coachCell(w.lukas, 1, 2).getByTestId('coach.cell.title')).toHaveText('Kochen');
+    // Its Art and the colour of the Art are drawn in the plan (UJ-15.S39, slice 2D.11).
+    await expect(coachCell(w.lukas, 1, 2).getByTestId('coach.cell.art')).toHaveText('Werkstatt');
+    await expect(coachCell(w.lukas, 1, 2).getByTestId('coach.cell.slot')).toHaveAttribute('data-colour', String(GREEN));
     await expect(coachCell(w.lukas, 2, 2).getByTestId('coach.cell.title')).toHaveText('Geografie: Alpen · G1');
     await expect(w.lukas.getByTestId('coach.send')).toHaveText(`Zurückgeben an ${YARA.firstName}`);
     await expect(w.lukas.getByTestId('coach.bands')).toBeVisible();

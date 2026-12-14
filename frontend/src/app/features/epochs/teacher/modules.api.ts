@@ -19,6 +19,8 @@ import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
 
 /** The type of the live event of an offering (scope: its teachers and the office, or school once released). */
 export const OFFERING_EVENT = 'schulkern.epochs.v1.OfferingChanged';
+/** The type of the live event of a change of the Arten of a grid (scope school; slice 2D.11). */
+const TYPES_EVENT = 'schulkern.epochs.v1.OfferingTypesChanged';
 /** The type of the live event of a plan that was submitted or returned to a draft (scope: the office; slice 2B.7). */
 export const PLAN_EVENT = 'schulkern.epochs.v1.PlanChanged';
 
@@ -42,11 +44,13 @@ export class ModulesApi {
     const events = inject(EventStream, { optional: true });
     const live = events?.of(OFFERING_EVENT).subscribe(() => this.changes.update((n) => n + 1));
     const plans = events?.of(PLAN_EVENT).subscribe(() => this.changes.update((n) => n + 1));
+    const types = events?.of(TYPES_EVENT).subscribe(() => this.changes.update((n) => n + 1));
     const settings = events?.of(SETTINGS_CHANGED).subscribe(() => this.changes.update((n) => n + 1));
     const snapshots = events?.snapshots.subscribe(() => this.changes.update((n) => n + 1));
     inject(DestroyRef).onDestroy(() => {
       live?.unsubscribe();
       plans?.unsubscribe();
+      types?.unsubscribe();
       settings?.unsubscribe();
       snapshots?.unsubscribe();
     });

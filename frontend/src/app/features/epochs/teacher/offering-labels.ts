@@ -125,3 +125,16 @@ export function effectText(i18n: I18n, effect: OfferingEffect | undefined, o: Of
   });
   return `${told} ${clash}`;
 }
+
+/**
+ * What an offering shows where its kind shows (slice 2D.11; REQ-CUST-ACAD-039): the label of its *Art*, else the
+ * kind's built-in one (`fallback`, which each screen words as it did before).
+ */
+export function artLabel(o: Pick<Offering, 'typeLabel'>, fallback: string): string {
+  return o.typeLabel || fallback;
+}
+
+/** The colour 1–12 of the palette an offering carries: its *Art*'s, else its subject's; 0 for none. */
+export function colourOf(o: Pick<Offering, 'typeColour' | 'subjectColour'>): number {
+  return o.typeColour || o.subjectColour || 0;
+}

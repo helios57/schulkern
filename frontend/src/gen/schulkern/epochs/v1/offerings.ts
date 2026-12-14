@@ -118,6 +118,13 @@ export interface OfferingFields {
    * INVALID_ARGUMENT "grid".
    */
   gridId: string;
+  /**
+   * The Art of the offering (slice 2D.11; REQ-CUST-ACAD-039): an offering_type of its grid with its module's
+   * kind; empty for none, which shows the first Art of its kind in the grid (else the built-in label). Only a
+   * read of the offering's own fields fills it with the chosen Art, never with the one shown by default. An
+   * Art of another grid or kind is INVALID_ARGUMENT "type".
+   */
+  typeId: string;
 }
 
 /** An offering as its teachers, the office and (when released) everyone see it. */
@@ -183,6 +190,34 @@ export interface Offering {
   lottery: boolean;
   /** The name of its time grid (slice 2D.10). */
   gridName: string;
+  /**
+   * The Art it shows (slice 2D.11; REQ-CUST-ACAD-039): the chosen one, else the first Art of its kind in its grid;
+   * all empty/0 when the grid has none of that kind (the built-in label of module_kind stands). type_label
+   * replaces the kind's built-in label wherever the kind shows; type_colour 1-12, when set, replaces the
+   * subject's colour; 0 for none.
+   */
+  typeId: string;
+  typeLabel: string;
+  typeColour: number;
+}
+
+/**
+ * An Art of a time grid: the school's own label for one kind of offering, with an optional colour (slice 2D.11;
+ * REQ-CUST-ACAD-039; DATA-MODEL §4, offering_types). The built-in labels are not stored: a kind without a row
+ * shows its built-in label without a colour.
+ */
+export interface OfferingType {
+  /** Empty for a new one when saving. */
+  id: string;
+  gridId: string;
+  /** At most 30 characters, unique in its grid (compared without regard to case). */
+  label: string;
+  /** Fixed once saved. */
+  kind: ModuleKind;
+  /** 1-12 of the palette, 0 for none. */
+  colour: number;
+  /** The offerings that name it (read-only; the school admin's list only). */
+  uses: number;
 }
 
 /** A teacher one can name as the second teacher of an offering. */
@@ -270,6 +305,7 @@ function createBaseOfferingFields(): OfferingFields {
     ownEnd: "",
     personalForStudentId: "",
     gridId: "",
+    typeId: "",
   };
 }
 
@@ -325,6 +361,9 @@ export const OfferingFields: MessageFns<OfferingFields> = {
     }
     if (message.gridId !== "") {
       writer.uint32(138).string(message.gridId);
+    }
+    if (message.typeId !== "") {
+      writer.uint32(146).string(message.typeId);
     }
     return writer;
   },
@@ -478,6 +517,14 @@ export const OfferingFields: MessageFns<OfferingFields> = {
             message.gridId = reader.string();
             continue;
           }
+          case 18: {
+            if (tag !== 146) {
+              break;
+            }
+
+            message.typeId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -569,6 +616,11 @@ export const OfferingFields: MessageFns<OfferingFields> = {
         : isSet(object.grid_id)
         ? globalThis.String(object.grid_id)
         : "",
+      typeId: isSet(object.typeId)
+        ? globalThis.String(object.typeId)
+        : isSet(object.type_id)
+        ? globalThis.String(object.type_id)
+        : "",
     };
   },
 
@@ -625,6 +677,9 @@ export const OfferingFields: MessageFns<OfferingFields> = {
     if (message.gridId !== "") {
       obj.gridId = message.gridId;
     }
+    if (message.typeId !== "") {
+      obj.typeId = message.typeId;
+    }
     return obj;
   },
 
@@ -650,6 +705,7 @@ export const OfferingFields: MessageFns<OfferingFields> = {
     message.ownEnd = object.ownEnd ?? "";
     message.personalForStudentId = object.personalForStudentId ?? "";
     message.gridId = object.gridId ?? "";
+    message.typeId = object.typeId ?? "";
     return message;
   },
 };
@@ -683,6 +739,9 @@ function createBaseOffering(): Offering {
     drawn: false,
     lottery: false,
     gridName: "",
+    typeId: "",
+    typeLabel: "",
+    typeColour: 0,
   };
 }
 
@@ -771,6 +830,15 @@ export const Offering: MessageFns<Offering> = {
     }
     if (message.gridName !== "") {
       writer.uint32(218).string(message.gridName);
+    }
+    if (message.typeId !== "") {
+      writer.uint32(226).string(message.typeId);
+    }
+    if (message.typeLabel !== "") {
+      writer.uint32(234).string(message.typeLabel);
+    }
+    if (message.typeColour !== 0) {
+      writer.uint32(240).int32(message.typeColour);
     }
     return writer;
   },
@@ -1004,6 +1072,30 @@ export const Offering: MessageFns<Offering> = {
             message.gridName = reader.string();
             continue;
           }
+          case 28: {
+            if (tag !== 226) {
+              break;
+            }
+
+            message.typeId = reader.string();
+            continue;
+          }
+          case 29: {
+            if (tag !== 234) {
+              break;
+            }
+
+            message.typeLabel = reader.string();
+            continue;
+          }
+          case 30: {
+            if (tag !== 240) {
+              break;
+            }
+
+            message.typeColour = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1113,6 +1205,21 @@ export const Offering: MessageFns<Offering> = {
         : isSet(object.grid_name)
         ? globalThis.String(object.grid_name)
         : "",
+      typeId: isSet(object.typeId)
+        ? globalThis.String(object.typeId)
+        : isSet(object.type_id)
+        ? globalThis.String(object.type_id)
+        : "",
+      typeLabel: isSet(object.typeLabel)
+        ? globalThis.String(object.typeLabel)
+        : isSet(object.type_label)
+        ? globalThis.String(object.type_label)
+        : "",
+      typeColour: isSet(object.typeColour)
+        ? globalThis.Number(object.typeColour)
+        : isSet(object.type_colour)
+        ? globalThis.Number(object.type_colour)
+        : 0,
     };
   },
 
@@ -1199,6 +1306,15 @@ export const Offering: MessageFns<Offering> = {
     if (message.gridName !== "") {
       obj.gridName = message.gridName;
     }
+    if (message.typeId !== "") {
+      obj.typeId = message.typeId;
+    }
+    if (message.typeLabel !== "") {
+      obj.typeLabel = message.typeLabel;
+    }
+    if (message.typeColour !== 0) {
+      obj.typeColour = Math.round(message.typeColour);
+    }
     return obj;
   },
 
@@ -1238,6 +1354,162 @@ export const Offering: MessageFns<Offering> = {
     message.drawn = object.drawn ?? false;
     message.lottery = object.lottery ?? false;
     message.gridName = object.gridName ?? "";
+    message.typeId = object.typeId ?? "";
+    message.typeLabel = object.typeLabel ?? "";
+    message.typeColour = object.typeColour ?? 0;
+    return message;
+  },
+};
+
+function createBaseOfferingType(): OfferingType {
+  return { id: "", gridId: "", label: "", kind: 0, colour: 0, uses: 0 };
+}
+
+export const OfferingType: MessageFns<OfferingType> = {
+  encode(message: OfferingType, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.gridId !== "") {
+      writer.uint32(18).string(message.gridId);
+    }
+    if (message.label !== "") {
+      writer.uint32(26).string(message.label);
+    }
+    if (message.kind !== 0) {
+      writer.uint32(32).int32(message.kind);
+    }
+    if (message.colour !== 0) {
+      writer.uint32(40).int32(message.colour);
+    }
+    if (message.uses !== 0) {
+      writer.uint32(48).int32(message.uses);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): OfferingType {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseOfferingType();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.gridId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.label = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.kind = reader.int32() as any;
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.colour = reader.int32();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.uses = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): OfferingType {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      gridId: isSet(object.gridId)
+        ? globalThis.String(object.gridId)
+        : isSet(object.grid_id)
+        ? globalThis.String(object.grid_id)
+        : "",
+      label: isSet(object.label) ? globalThis.String(object.label) : "",
+      kind: isSet(object.kind) ? moduleKindFromJSON(object.kind) : 0,
+      colour: isSet(object.colour) ? globalThis.Number(object.colour) : 0,
+      uses: isSet(object.uses) ? globalThis.Number(object.uses) : 0,
+    };
+  },
+
+  toJSON(message: OfferingType): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.gridId !== "") {
+      obj.gridId = message.gridId;
+    }
+    if (message.label !== "") {
+      obj.label = message.label;
+    }
+    if (message.kind !== 0) {
+      obj.kind = moduleKindToJSON(message.kind);
+    }
+    if (message.colour !== 0) {
+      obj.colour = Math.round(message.colour);
+    }
+    if (message.uses !== 0) {
+      obj.uses = Math.round(message.uses);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<OfferingType>): OfferingType {
+    return OfferingType.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<OfferingType>): OfferingType {
+    const message = createBaseOfferingType();
+    message.id = object.id ?? "";
+    message.gridId = object.gridId ?? "";
+    message.label = object.label ?? "";
+    message.kind = object.kind ?? 0;
+    message.colour = object.colour ?? 0;
+    message.uses = object.uses ?? 0;
     return message;
   },
 };

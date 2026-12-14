@@ -295,5 +295,7 @@
   "offer.teacher.keep": "Inchangé",
   "offer.handOver": "Changer d’enseignant",
   "offer.handOver.help": "L’ancien et le nouvel enseignant sont informés.",
-  "offer.handOver.locked": "Le compte de cet·te enseignant·e est bloqué. Merci de choisir une autre personne."
+  "offer.handOver.locked": "Le compte de cet·te enseignant·e est bloqué. Merci de choisir une autre personne.",
+  "offer.art": "Type",
+  "offer.art.help": "Voici le nom et l'aspect de l'offre dans cette grille. Un type ne change aucune règle."
 }

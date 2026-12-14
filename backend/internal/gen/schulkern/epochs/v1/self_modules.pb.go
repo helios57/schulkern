@@ -187,8 +187,12 @@ type SelfModule struct {
 	DecidedOn       *v1.LocalDate `protobuf:"bytes,11,opt,name=decided_on,json=decidedOn,proto3" json:"decided_on,omitempty"`
 	DecidedAt       string        `protobuf:"bytes,12,opt,name=decided_at,json=decidedAt,proto3" json:"decided_at,omitempty"`
 	DecisionComment string        `protobuf:"bytes,13,opt,name=decision_comment,json=decisionComment,proto3" json:"decision_comment,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// The first Art of the kind SELF in the student's time grid (slice 2D.11; REQ-CUST-ACAD-039): its label and, when
+	// set, its colour 1-12; empty and 0 when the grid has none (the built-in label *Selbstmodul* stands).
+	TypeLabel     string `protobuf:"bytes,14,opt,name=type_label,json=typeLabel,proto3" json:"type_label,omitempty"`
+	TypeColour    int32  `protobuf:"varint,15,opt,name=type_colour,json=typeColour,proto3" json:"type_colour,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SelfModule) Reset() {
@@ -310,6 +314,20 @@ func (x *SelfModule) GetDecisionComment() string {
 		return x.DecisionComment
 	}
 	return ""
+}
+
+func (x *SelfModule) GetTypeLabel() string {
+	if x != nil {
+		return x.TypeLabel
+	}
+	return ""
+}
+
+func (x *SelfModule) GetTypeColour() int32 {
+	if x != nil {
+		return x.TypeColour
+	}
+	return 0
 }
 
 type GetSelfModuleRequest struct {
@@ -985,7 +1003,7 @@ const file_schulkern_epochs_v1_self_modules_proto_rawDesc = "" +
 	"\vcommitments\x18\x03 \x01(\tR\vcommitments\x12'\n" +
 	"\x0fworkload_tenths\x18\x04 \x01(\x05R\x0eworkloadTenths\x12\x18\n" +
 	"\aweekday\x18\x05 \x01(\x05R\aweekday\x12\x16\n" +
-	"\x06window\x18\x06 \x01(\x05R\x06window\"\x9e\x04\n" +
+	"\x06window\x18\x06 \x01(\x05R\x06window\"\xde\x04\n" +
 	"\n" +
 	"SelfModule\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
@@ -1004,7 +1022,11 @@ const file_schulkern_epochs_v1_self_modules_proto_rawDesc = "" +
 	"decided_on\x18\v \x01(\v2\x1e.schulkern.common.v1.LocalDateR\tdecidedOn\x12\x1d\n" +
 	"\n" +
 	"decided_at\x18\f \x01(\tR\tdecidedAt\x12)\n" +
-	"\x10decision_comment\x18\r \x01(\tR\x0fdecisionComment\"&\n" +
+	"\x10decision_comment\x18\r \x01(\tR\x0fdecisionComment\x12\x1d\n" +
+	"\n" +
+	"type_label\x18\x0e \x01(\tR\ttypeLabel\x12\x1f\n" +
+	"\vtype_colour\x18\x0f \x01(\x05R\n" +
+	"typeColour\"&\n" +
 	"\x14GetSelfModuleRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"\xa4\x04\n" +
 	"\x15GetSelfModuleResponse\x12@\n" +

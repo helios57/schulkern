@@ -41,6 +41,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/kinds"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
@@ -239,7 +240,7 @@ func list(ctx context.Context, db querier, p session.Principal, where string, ar
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(cr pgx.CollectableRow) (row, error) {
+	listed, err := pgx.CollectRows(rows, func(cr pgx.CollectableRow) (row, error) {
 		o := &epochsv1.Offering{Fields: &epochsv1.OfferingFields{}}
 		f := o.Fields
 		var r row
@@ -260,6 +261,15 @@ func list(ctx context.Context, db querier, p session.Principal, where string, ar
 		r.offering = o
 		return r, nil
 	})
+	if err != nil {
+		return nil, err
+	}
+	// What each offering shows for its Art, in one read (slice 2D.11).
+	shown := make([]*epochsv1.Offering, len(listed))
+	for i, r := range listed {
+		shown[i] = r.offering
+	}
+	return listed, kinds.Fill(ctx, db, shown...)
 }
 
 // one reads an offering as the caller sees it: NOT_FOUND for none and for a draft she may not see.
@@ -380,6 +390,8 @@ type fields struct {
 	personal string
 	// grid is the time grid (the default grid's ID when the request names none).
 	grid string
+	// typ is the chosen Art of the offering ("" none; slice 2D.11).
+	typ string
 }
 
 // check checks the fields of the form against the school's epochs, time windows, rooms and teachers,
@@ -387,7 +399,7 @@ type fields struct {
 func check(ctx context.Context, tx pgx.Tx, moduleID string, in *epochsv1.OfferingFields) (fields, error) {
 	f := fields{epoch: in.GetEpochId(), room: in.GetRoomId(), max: int(in.GetMaxParticipants()), min: int(in.GetMinParticipants()),
 		group: strings.TrimSpace(in.GetGroupLabel()), topic: strings.TrimSpace(in.GetTopic()), pass: int(in.GetPassPercent()),
-		second: in.GetSecondTeacherId(), personal: in.GetPersonalForStudentId(), grid: in.GetGridId()}
+		second: in.GetSecondTeacherId(), personal: in.GetPersonalForStudentId(), grid: in.GetGridId(), typ: in.GetTypeId()}
 	tenths := int(in.GetWorkloadTenths())
 	if !in.GetNoFixedTime() {
 		f.weekday, f.first, f.last = int(in.GetWeekday()), int(in.GetFirstWindow()), int(in.GetLastWindow())
@@ -447,6 +459,10 @@ func check(ctx context.Context, tx pgx.Tx, moduleID string, in *epochsv1.Offerin
 		return f, status.Error(codes.InvalidArgument, "grid")
 	}
 	if err != nil {
+		return f, err
+	}
+	// The Art is one of this grid for the module's kind (slice 2D.11).
+	if err := kinds.Check(ctx, tx, f.typ, f.grid, moduleID); err != nil {
 		return f, err
 	}
 	var epoch, room, windows, teacher, student bool
@@ -609,13 +625,13 @@ func (s *Service) CreateOffering(ctx context.Context, req *epochsv1.CreateOfferi
 			WITH o AS (
 			    INSERT INTO module_offerings (module_id, epoch_id, weekday, first_window, last_window, room_id, workload_ws,
 			                                  max_participants, min_participants, created_at, updated_at, group_label, topic, pass_percent, starts_at, ends_at,
-			                                  personal_for_student_id, grid_id)
-			    VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::uuid, $7::numeric, $8, $11, $9, $9, $12, $13, $14, $15::time, $16::time, $17::uuid, $18::uuid)
+			                                  personal_for_student_id, grid_id, type_id)
+			    VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::uuid, $7::numeric, $8, $11, $9, $9, $12, $13, $14, $15::time, $16::time, $17::uuid, $18::uuid, $19::uuid)
 			    RETURNING offering_id)
 			INSERT INTO module_offering_teachers (offering_id, user_id) SELECT offering_id, $10::uuid FROM o
 			RETURNING offering_id::text`,
 			req.GetModuleId(), f.epoch, orNull(f.weekday), orNull(f.first), orNull(f.last), orNull(f.room), f.workload,
-			orNull(f.max), now, teacher, orNull(f.min), orNull(f.group), orNull(f.topic), orNull(f.pass), orNull(f.ownStart), orNull(f.ownEnd), orNull(f.personal), f.grid).Scan(&id); err != nil {
+			orNull(f.max), now, teacher, orNull(f.min), orNull(f.group), orNull(f.topic), orNull(f.pass), orNull(f.ownStart), orNull(f.ownEnd), orNull(f.personal), f.grid, orNull(f.typ)).Scan(&id); err != nil {
 			return err
 		}
 		if err := s.setSecond(ctx, tx, p, now, id, "", f.second, false); err != nil {
@@ -757,10 +773,10 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 			UPDATE module_offerings SET epoch_id = $2::uuid, weekday = $3, first_window = $4, last_window = $5,
 			       room_id = $6::uuid, max_participants = $7, min_participants = $9, updated_at = $8, row_version = row_version + 1,
 			       group_label = $10, topic = $11, pass_percent = $12, workload_ws = $13::numeric,
-			       starts_at = $14::time, ends_at = $15::time, personal_for_student_id = $16::uuid, grid_id = $17::uuid
+			       starts_at = $14::time, ends_at = $15::time, personal_for_student_id = $16::uuid, grid_id = $17::uuid, type_id = $18::uuid
 			WHERE offering_id = $1::uuid`,
 			before.Id, f.epoch, orNull(f.weekday), orNull(f.first), orNull(f.last), orNull(f.room), orNull(f.max), now, orNull(f.min),
-			orNull(f.group), orNull(f.topic), orNull(f.pass), f.workload, orNull(f.ownStart), orNull(f.ownEnd), orNull(f.personal), f.grid); err != nil {
+			orNull(f.group), orNull(f.topic), orNull(f.pass), f.workload, orNull(f.ownStart), orNull(f.ownEnd), orNull(f.personal), f.grid, orNull(f.typ)); err != nil {
 			return err
 		}
 		if lead != "" {
@@ -1199,10 +1215,10 @@ func copyInto(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time
 	err := tx.QueryRow(ctx, `
 		INSERT INTO module_offerings (module_id, epoch_id, weekday, first_window, last_window, room_id, workload_ws,
 		                              max_participants, min_participants, group_label, pass_percent, created_at, updated_at, starts_at, ends_at,
-		                              personal_for_student_id, grid_id)
+		                              personal_for_student_id, grid_id, type_id)
 		SELECT o.module_id, e.epoch_id, o.weekday, o.first_window, o.last_window, o.room_id, o.workload_ws,
 		       o.max_participants, o.min_participants, o.group_label, o.pass_percent, $3, $3, o.starts_at, o.ends_at,
-		       o.personal_for_student_id, o.grid_id
+		       o.personal_for_student_id, o.grid_id, o.type_id
 		FROM module_offerings o, epochs e
 		WHERE o.offering_id = $1::uuid AND e.epoch_id = $2::uuid
 		RETURNING offering_id::text`, offeringID, epochID, now).Scan(&id)

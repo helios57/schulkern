@@ -76,6 +76,10 @@ message SelfModule {
   schulkern.common.v1.LocalDate decided_on = 11;
   string decided_at = 12;
   string decision_comment = 13;
+  // The first Art of the kind SELF in the student's time grid (slice 2D.11; REQ-CUST-ACAD-039): its label and, when
+  // set, its colour 1-12; empty and 0 when the grid has none (the built-in label *Selbstmodul* stands).
+  string type_label = 14;
+  int32 type_colour = 15;
 }
 
 message GetSelfModuleRequest {

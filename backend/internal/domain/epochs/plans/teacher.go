@@ -12,6 +12,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/kinds"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -63,7 +64,7 @@ func teacherOfferings(ctx context.Context, db catalog.DB, epochID, teacher, offe
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.Offering, error) {
+	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.Offering, error) {
 		o := &epochsv1.Offering{Fields: &epochsv1.OfferingFields{}, Status: epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED}
 		f := o.Fields
 		var kind string
@@ -76,6 +77,11 @@ func teacherOfferings(ctx context.Context, db catalog.DB, epochID, teacher, offe
 		f.EpochId, f.WorkloadTenths, f.NoFixedTime = epochID, o.WorkloadTenths, f.Weekday == 0
 		return o, nil
 	})
+	if err != nil {
+		return nil, err
+	}
+	// The Art each shows (slice 2D.11).
+	return list, kinds.Fill(ctx, db, list...)
 }
 
 // GetTeacherWeek reads the caller's week.

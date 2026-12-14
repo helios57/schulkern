@@ -22,6 +22,8 @@ import { CHILDREN_EVENT } from '../../../core/shell/my-children';
 
 /** The live event of an offering (released offerings reach everyone, scope school). */
 const OFFERING_EVENT = 'schulkern.epochs.v1.OfferingChanged';
+/** The live event of a change of the Arten of a grid (scope school; slice 2D.11). */
+const TYPES_EVENT = 'schulkern.epochs.v1.OfferingTypesChanged';
 /** The live event of a plan the coach confirmed, returned or gave a new band (scope: the student's circle; slice 2C.1). */
 const PLAN_EVENT = 'schulkern.epochs.v1.PlanChanged';
 
@@ -57,6 +59,7 @@ export class PlanApi {
     const bump = () => this.changes.update((n) => n + 1);
     const live = events?.of(OFFERING_EVENT).subscribe(bump);
     const plans = events?.of(PLAN_EVENT).subscribe(bump);
+    const types = events?.of(TYPES_EVENT).subscribe(bump);
     const settings = events?.of(SETTINGS_CHANGED).subscribe(bump);
     const snapshots = events?.snapshots.subscribe(bump);
     // A guardian's rights or links changed (UJ-17.S54): the children are read again and the pages load again.
@@ -68,6 +71,7 @@ export class PlanApi {
       kids?.unsubscribe();
       live?.unsubscribe();
       plans?.unsubscribe();
+      types?.unsubscribe();
       settings?.unsubscribe();
       snapshots?.unsubscribe();
     });

@@ -9,7 +9,7 @@ import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { LocalDate, StudentLevel } from "../../common/v1/types";
 import { Epoch } from "./catalog";
 import { ModuleKind, moduleKindFromJSON, moduleKindToJSON, ModuleRule } from "./modules";
-import { Offering, ProgrammeWeek } from "./offerings";
+import { Offering, OfferingType, ProgrammeWeek } from "./offerings";
 import { SelfModule } from "./self_modules";
 
 export const protobufPackage = "schulkern.epochs.v1";
@@ -502,7 +502,14 @@ export interface SearchOfferingsResponse {
   total: number;
   /** The names of the subjects of the released offerings, for the Fach filter. */
   subjects: string[];
-  plan: Plan | undefined;
+  plan:
+    | Plan
+    | undefined;
+  /**
+   * The Arten of the student's time grid, for the filter *Art* (slice 2D.11; REQ-CUST-ACAD-039): stored ones only,
+   * by position; the built-in labels of the kinds without one are the client's.
+   */
+  types: OfferingType[];
 }
 
 export interface GetOfferingInfoRequest {
@@ -4168,7 +4175,7 @@ export const SearchHit: MessageFns<SearchHit> = {
 };
 
 function createBaseSearchOfferingsResponse(): SearchOfferingsResponse {
-  return { epoch: undefined, hits: [], total: 0, subjects: [], plan: undefined };
+  return { epoch: undefined, hits: [], total: 0, subjects: [], plan: undefined, types: [] };
 }
 
 export const SearchOfferingsResponse: MessageFns<SearchOfferingsResponse> = {
@@ -4187,6 +4194,9 @@ export const SearchOfferingsResponse: MessageFns<SearchOfferingsResponse> = {
     }
     if (message.plan !== undefined) {
       Plan.encode(message.plan, writer.uint32(42).fork()).join();
+    }
+    for (const v of message.types) {
+      OfferingType.encode(v!, writer.uint32(50).fork()).join();
     }
     return writer;
   },
@@ -4244,6 +4254,14 @@ export const SearchOfferingsResponse: MessageFns<SearchOfferingsResponse> = {
             message.plan = Plan.decode(reader, reader.uint32());
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.types.push(OfferingType.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4263,6 +4281,7 @@ export const SearchOfferingsResponse: MessageFns<SearchOfferingsResponse> = {
       total: isSet(object.total) ? globalThis.Number(object.total) : 0,
       subjects: globalThis.Array.isArray(object?.subjects) ? object.subjects.map((e: any) => globalThis.String(e)) : [],
       plan: isSet(object.plan) ? Plan.fromJSON(object.plan) : undefined,
+      types: globalThis.Array.isArray(object?.types) ? object.types.map((e: any) => OfferingType.fromJSON(e)) : [],
     };
   },
 
@@ -4283,6 +4302,9 @@ export const SearchOfferingsResponse: MessageFns<SearchOfferingsResponse> = {
     if (message.plan !== undefined) {
       obj.plan = Plan.toJSON(message.plan);
     }
+    if (message.types?.length) {
+      obj.types = message.types.map((e) => OfferingType.toJSON(e));
+    }
     return obj;
   },
 
@@ -4296,6 +4318,7 @@ export const SearchOfferingsResponse: MessageFns<SearchOfferingsResponse> = {
     message.total = object.total ?? 0;
     message.subjects = object.subjects?.map((e) => e) || [];
     message.plan = (object.plan !== undefined && object.plan !== null) ? Plan.fromPartial(object.plan) : undefined;
+    message.types = object.types?.map((e) => OfferingType.fromPartial(e)) || [];
     return message;
   },
 };

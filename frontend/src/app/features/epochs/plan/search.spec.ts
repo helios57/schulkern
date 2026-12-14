@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { EnrolmentStatus, Plan } from '../../../../gen/schulkern/epochs/v1/plans';
-import { DEFAULT_FILTERS, enrolmentOf, filterParams, isFiltered, parseFilters, setParams, toRequest } from './search';
+import { Offering, OfferingType } from '../../../../gen/schulkern/epochs/v1/offerings';
+import {
+  DEFAULT_FILTERS,
+  artMatches,
+  enrolmentOf,
+  filterParams,
+  isFiltered,
+  parseFilters,
+  setParams,
+  toRequest,
+} from './search';
 
 const from = (q: Record<string, string>) => parseFilters((k) => q[k] ?? null);
 
@@ -16,6 +26,7 @@ describe('search filters', () => {
       subject: 'Werken',
       day: '2' as const,
       kind: ModuleKind.MODULE_KIND_GUIDED_TASKS,
+      type: 'art-1',
       free: false,
       places: true,
       epoch: 'e3',
@@ -25,6 +36,7 @@ describe('search filters', () => {
       subject: 'Werken',
       day: '2',
       kind: '2',
+      type: 'art-1',
       free: '0',
       places: '1',
       epoch: 'e3',
@@ -61,5 +73,34 @@ describe('search filters', () => {
     expect(enrolmentOf(plan, 'x')?.id).toBe('a');
     expect(enrolmentOf(plan, 'y')).toBeUndefined();
     expect(enrolmentOf(undefined, 'x')).toBeUndefined();
+  });
+});
+
+// UJ-15.S39, REQ-CUST-ACAD-039: the filter *Art* of a student's grid and the offerings of a grid unlocked for her.
+describe('the filter Art', () => {
+  const guided = ModuleKind.MODULE_KIND_GUIDED;
+  const art = (id: string, label: string, kind = guided) =>
+    ({ id, label, kind, gridId: 'g', colour: 0, uses: 0 }) as OfferingType;
+  const input = art('t1', 'Input');
+  const werkstatt = art('t2', 'Werkstatt');
+  const options = [input, werkstatt, art('t3', 'Input mit Auftrag', ModuleKind.MODULE_KIND_GUIDED_TASKS)];
+  const offering = (typeId: string, typeLabel: string, moduleKind = guided) =>
+    ({ typeId, typeLabel, moduleKind }) as Offering;
+
+  it('matches an offering of her grid by its own Art only', () => {
+    expect(artMatches(offering('t2', 'Werkstatt'), werkstatt, options)).toBe(true);
+    expect(artMatches(offering('t2', 'Werkstatt'), input, options)).toBe(false);
+  });
+
+  it('matches an offering of an unlocked grid by the same kind and label', () => {
+    expect(artMatches(offering('x1', 'input'), input, options)).toBe(true);
+    expect(artMatches(offering('x1', 'input'), werkstatt, options)).toBe(false);
+  });
+
+  it('matches an offering of an unlocked grid with another label by the same kind, and one of another kind never', () => {
+    expect(artMatches(offering('x2', 'Fotografie'), input, options)).toBe(true);
+    expect(artMatches(offering('x2', 'Fotografie'), werkstatt, options)).toBe(true);
+    expect(artMatches(offering('', ''), werkstatt, options)).toBe(true);
+    expect(artMatches(offering('x3', 'Fotografie', ModuleKind.MODULE_KIND_TASKS), werkstatt, options)).toBe(false);
   });
 });

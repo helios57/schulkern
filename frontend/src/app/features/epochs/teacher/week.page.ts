@@ -12,7 +12,7 @@ import { DecisionCard } from '../decide/decision-card';
 import { DecisionList } from '../decide/decisions';
 import { WEEKDAYS, isOwnTime, offeringTitle, tenths } from '../plan/plan';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
-import { date, slotText } from './offering-labels';
+import { colourOf, date, slotText } from './offering-labels';
 import { TeacherApi } from './teacher.api';
 import { peopleText, weekCells } from './week';
 
@@ -32,6 +32,8 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TeacherWeekPage {
+  /** The colour an offering carries: its Art's, else its subject's (slice 2D.11). */
+  protected readonly colourOf = colourOf;
   protected readonly i18n = inject(I18n);
   private readonly api = inject(TeacherApi);
   private readonly session = inject(SessionStore);

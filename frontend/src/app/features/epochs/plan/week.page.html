@@ -128,11 +128,14 @@
               <div
                 class="sk-slot sk-pl-slot"
                 [class.sk-slot--pending]="!!c.state && c.state !== 'trial'"
-                [attr.data-colour]="o.subjectColour || null"
+                [attr.data-colour]="colourOf(o) || null"
                 data-e2e="week.cell.slot"
               >
                 <span class="sk-xs sk-num" data-e2e="week.cell.code">{{ o.moduleCode }}</span>
                 <span class="sk-strong" lang="de" data-e2e="week.cell.title">{{ title0(o) }}</span>
+                @if (o.typeLabel) {
+                  <span class="sk-xs sk-strong" data-e2e="week.cell.art">{{ o.typeLabel }}</span>
+                }
                 <span class="sk-xs sk-pl-light" data-e2e="week.cell.meta">{{ meta(o) }}</span>
                 @if (c.state) {
                   <span class="sk-xs sk-strong" data-e2e="week.cell.state">{{ stateText(c.state) }}</span>
@@ -144,7 +147,11 @@
               </div>
             }
             @for (s of c.cell.selfs; track s.id) {
-              <div class="sk-slot sk-pl-slot sk-pl-self" data-e2e="week.cell.self">
+              <div
+                class="sk-slot sk-pl-slot sk-pl-self"
+                [attr.data-colour]="s.typeColour || null"
+                data-e2e="week.cell.self"
+              >
                 <span class="sk-xs sk-num">{{ i18n.t('plan.self.tag') }}</span>
                 <span class="sk-strong" lang="de" data-e2e="week.cell.self.title">{{ s.fields?.title }}</span>
                 <span class="sk-xs sk-pl-light" data-e2e="week.cell.self.meta">{{ selfMeta(s) }}</span>

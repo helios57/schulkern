@@ -13,7 +13,7 @@ import { KINDS, kindName, meta, subjectName } from './labels';
 import { ModulesApi } from './modules.api';
 import { TeacherApi } from './teacher.api';
 import { ruleCount, rulesLine } from './rules';
-import { droppedWeeks, nextEpoch, roomText, seatsText, slotText, summaryText } from './offering-labels';
+import { colourOf, droppedWeeks, nextEpoch, roomText, seatsText, slotText, summaryText } from './offering-labels';
 
 type View = 'mine' | 'all';
 
@@ -38,6 +38,8 @@ const NO_SUBJECT = '-';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ModulesPage {
+  /** The colour an offering carries: its Art's (slice 2D.11). */
+  protected readonly colourOf = colourOf;
   protected readonly i18n = inject(I18n);
   private readonly api = inject(ModulesApi);
   private readonly teacher = inject(TeacherApi);

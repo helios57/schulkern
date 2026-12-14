@@ -128,3 +128,99 @@
 .sk-slot[data-colour='12'] {
   background: var(--sk-subject-12);
 }
+
+/* The kinds (*Arten*) of a time grid (slice 2D.11, board TimeWindows): a card per kind with the label, the kind and the
+   palette as a grid of 44 px targets (mobile first); the colour is named next to the swatches. */
+.sk-kinds-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.sk-kinds-row {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-r);
+  background: var(--sk-surface);
+}
+
+.sk-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 6px;
+}
+
+.sk-swatch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 2px solid var(--sk-border);
+  border-radius: var(--sk-r);
+  background: var(--sk-sunken);
+  color: var(--sk-text);
+  cursor: pointer;
+}
+
+.sk-swatch[aria-pressed='true'] {
+  border-color: var(--sk-text);
+}
+
+.sk-kinds-add {
+  display: grid;
+  gap: 8px;
+}
+
+.sk-swatch[data-colour='1'] {
+  background: var(--sk-subject-1);
+}
+
+.sk-swatch[data-colour='2'] {
+  background: var(--sk-subject-2);
+}
+
+.sk-swatch[data-colour='3'] {
+  background: var(--sk-subject-3);
+}
+
+.sk-swatch[data-colour='4'] {
+  background: var(--sk-subject-4);
+}
+
+.sk-swatch[data-colour='5'] {
+  background: var(--sk-subject-5);
+}
+
+.sk-swatch[data-colour='6'] {
+  background: var(--sk-subject-6);
+}
+
+.sk-swatch[data-colour='7'] {
+  background: var(--sk-subject-7);
+}
+
+.sk-swatch[data-colour='8'] {
+  background: var(--sk-subject-8);
+}
+
+.sk-swatch[data-colour='9'] {
+  background: var(--sk-subject-9);
+}
+
+.sk-swatch[data-colour='10'] {
+  background: var(--sk-subject-10);
+}
+
+.sk-swatch[data-colour='11'] {
+  background: var(--sk-subject-11);
+}
+
+.sk-swatch[data-colour='12'] {
+  background: var(--sk-subject-12);
+}

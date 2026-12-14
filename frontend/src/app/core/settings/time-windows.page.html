@@ -96,6 +96,9 @@
       </form>
     }
   </section>
+  @if (kindsPanel(); as panel) {
+    <ng-container [ngComponentOutlet]="panel" [ngComponentOutletInputs]="{ gridId: gridId() }" />
+  }
   <div class="sk-cols">
     <div class="sk-tw-col">
       <div class="sk-seg sk-tw-days" role="group" [attr.aria-label]="i18n.t('settings.tw.weekday')">

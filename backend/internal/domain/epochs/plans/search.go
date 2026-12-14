@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/kinds"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -33,6 +34,17 @@ func (s *Service) SearchOfferings(ctx context.Context, req *epochsv1.SearchOffer
 		return nil, s.done("reading the plan", err)
 	}
 	out.Total = int32(len(all))
+	// The Arten of the student's grid for the filter *Art* (slice 2D.11); the usage counts are the school admin's.
+	gridID, _, err := studentGrid(ctx, s.pool, student, e, now)
+	if err != nil {
+		return nil, s.done("reading the grid", err)
+	}
+	if out.Types, err = kinds.List(ctx, s.pool, gridID); err != nil {
+		return nil, s.done("listing the kinds", err)
+	}
+	for _, t := range out.Types {
+		t.Uses = 0
+	}
 	byID := map[string]*epochsv1.Offering{}
 	for _, o := range all {
 		byID[o.Id] = o

@@ -9,6 +9,7 @@ import {
   Offering,
   OfferingFields,
   OfferingStatus,
+  OfferingType,
   ProgrammeWeek,
   TeacherOption,
 } from '../../../../gen/schulkern/epochs/v1/offerings';
@@ -22,6 +23,7 @@ import { Chip } from '../../../ui/chip';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { CancelPanel } from '../office/cancel-panel';
+import { KindsApi } from '../office/kinds.api';
 import { WORKLOADS, hours, meta } from './labels';
 import { ModulesApi } from './modules.api';
 import {
@@ -100,6 +102,7 @@ export class OfferingEditPage {
   private readonly activated = inject(ActivatedRoute);
   private readonly route = this.activated.snapshot;
 
+  private readonly kinds = inject(KindsApi);
   protected readonly moduleId: string = this.route.paramMap.get('id') ?? '';
   /** /modules/offer: the school admin picks the module and its teacher (slice 2A.7). */
   protected readonly pickModule = this.moduleId === '';
@@ -126,6 +129,18 @@ export class OfferingEditPage {
   protected readonly windows = computed(() =>
     this.manyGrids() ? this.allWindows().filter((w) => w.gridId === this.gridId()) : this.allWindows(),
   );
+  /** The kinds (*Arten*) of every grid (slice 2D.11): the field *Art* offers those of the form's grid for the module's kind. */
+  private readonly types = signal<readonly OfferingType[]>([]);
+  /** The Art the offering names; empty for none (it then shows the first of its kind). */
+  protected readonly typeId = signal('');
+  protected readonly typeOptions = computed(() =>
+    this.types().filter((t) => t.gridId === this.gridId() && t.kind === this.module()?.kind),
+  );
+  /** The Art the field shows: the chosen one, else the first of the kind (what the offering shows without a choice). */
+  protected readonly typeShown = computed(() => {
+    const options = this.typeOptions();
+    return options.find((t) => t.id === this.typeId())?.id ?? options[0]?.id ?? '';
+  });
   /** The offering as saved; null while new. */
   protected readonly offering = signal<Offering | null>(null);
   protected readonly failed = signal(false);
@@ -484,6 +499,7 @@ export class OfferingEditPage {
       this.rooms.set(settings?.rooms ?? []);
       this.allWindows.set(settings?.timeWindows ?? []);
       this.grids.set(settings?.timeGrids ?? []);
+      this.types.set(await this.kinds.list('').catch(() => []));
       this.gridId.set((this.grids().find((g) => g.isDefault) ?? this.grids()[0])?.id ?? '');
       if (offering) {
         this.take(offering);
@@ -558,6 +574,7 @@ export class OfferingEditPage {
     const f = o.fields!;
     this.epochId.set(f.epochId);
     if (f.gridId && this.grids().some((g) => g.id === f.gridId)) this.gridId.set(f.gridId);
+    this.typeId.set(f.typeId);
     this.noFixedTime.set(f.noFixedTime);
     this.weekday.set(f.weekday);
     this.ownTime.set(f.ownStart !== '');
@@ -659,6 +676,7 @@ export class OfferingEditPage {
   /** *Zeitraster*: another grid has other windows, so the chosen ones start over like after a change of day. */
   protected setGrid(id: string): void {
     this.gridId.set(id);
+    this.typeId.set('');
     this.position.set(0);
     this.length.set(1);
     this.changed();
@@ -690,7 +708,15 @@ export class OfferingEditPage {
       workloadTenths: this.studyTime() ? 0 : this.workload(),
       secondTeacherId: this.second(),
       personalForStudentId: this.personal(),
+      // Only an Art that was chosen on purpose is saved: the first of the kind needs no row.
+      typeId: this.typeOptions().some((t) => t.id === this.typeId()) ? this.typeId() : '',
     };
+  }
+
+  /** *Art*: the first of the kind stands for no choice, so a later change of that list reaches the offering. */
+  protected setType(id: string): void {
+    this.typeId.set(id === this.typeOptions()[0]?.id && !this.typeId() ? '' : id);
+    this.changed();
   }
 
   /** Saves the form (creates the draft or changes the offering); false when it was not saved. */
