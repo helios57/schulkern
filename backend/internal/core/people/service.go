@@ -212,6 +212,13 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 		return nil, s.internal("a person")
 	}
 	out := personProto(p)
+	if p.Kind == KindStudent {
+		lv, err := ReadStudentLevel(ctx, s.pool, s.today(), p.ID)
+		if err != nil {
+			return nil, s.internal("the student's level")
+		}
+		out.Level = LevelProto(lv)
+	}
 	if !authz.Allow(subject(pr), authz.ActionPeople) {
 		if p.Kind != KindStudent {
 			return nil, status.Error(codes.PermissionDenied, "a teacher reads students' pages only")
@@ -259,7 +266,7 @@ func teacherView(p *corev1.Person, st Statistics) *corev1.Person {
 	out := &corev1.Person{
 		Id: p.Id, Kind: p.Kind, FirstName: p.FirstName, LastName: p.LastName, BirthDate: p.BirthDate, Grade: p.Grade,
 		ClassName: p.ClassName, ClassTeacherName: p.ClassTeacherName, CoachName: p.CoachName,
-		CoachIsClassTeacher: p.CoachIsClassTeacher, Email: p.Email, Locale: p.Locale, Statistics: statisticsProto(st),
+		CoachIsClassTeacher: p.CoachIsClassTeacher, Email: p.Email, Locale: p.Locale, Statistics: statisticsProto(st), Level: p.Level,
 	}
 	for _, g := range p.Guardians {
 		out.Guardians = append(out.Guardians, &corev1.GuardianLink{Name: g.Name, Email: g.Email, Address: g.Address, Phones: g.Phones})
@@ -564,6 +571,8 @@ func (s *Service) commandError(err error, what string) error {
 		return status.Error(codes.FailedPrecondition, "class_archived")
 	case errors.Is(err, ErrSameCoach):
 		return status.Error(codes.FailedPrecondition, "same_coach")
+	case errors.Is(err, ErrSameLevel):
+		return status.Error(codes.FailedPrecondition, "same_level")
 	case errors.Is(err, ErrNoFieldKeys):
 		return status.Error(codes.FailedPrecondition, "no_field_keys")
 	case errors.Is(err, auth.ErrStepUpRequired):

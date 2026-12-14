@@ -83,6 +83,10 @@ const (
 	// were then).
 	CoachChanged Action = "COACH_CHANGED"
 
+	// StudentLevelSet: a student's level set by hand for the school year or reset (slice 2D.15; field "level", before
+	// and after the level names as they were then).
+	StudentLevelSet Action = "STUDENT_LEVEL_SET"
+
 	// The actions of slice 1A.7.
 
 	// EmailCorrected: an address the mail server refused, corrected (field "email", before and after

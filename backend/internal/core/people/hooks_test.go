@@ -14,12 +14,14 @@ import (
 // the follow-up of a coach move come from a PlanFacts a feature registers; without one nothing shows.
 
 type facts struct {
-	card   *corev1.EnrolmentStanding
-	plan   *corev1.PlanStanding
-	err    error
-	moved  []string
-	coach  []string
-	called int
+	card     *corev1.EnrolmentStanding
+	plan     *corev1.PlanStanding
+	err      error
+	moved    []string
+	coach    []string
+	called   int
+	levelFor string
+	circle   []string
 }
 
 func (f *facts) Enrolment(context.Context, people.Querier, time.Time) (*corev1.EnrolmentStanding, error) {
@@ -33,6 +35,11 @@ func (f *facts) Plan(context.Context, people.Querier, time.Time, string) (*corev
 func (f *facts) CoachChanged(_ context.Context, _ people.Querier, _ time.Time, students, coaches []string) error {
 	f.called++
 	f.moved, f.coach = students, coaches
+	return f.err
+}
+
+func (f *facts) LevelChanged(_ context.Context, _ people.Querier, _ time.Time, student string, circle []string) error {
+	f.levelFor, f.circle = student, circle
 	return f.err
 }
 

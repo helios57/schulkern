@@ -13,3 +13,17 @@ message LocalDate {
   // 1–31.
   int32 day = 3;
 }
+
+// A student's level and how she has it (slice 2D.15; REQ-CUST-GOV-028): the level that holds her grade, or the level
+// her coach or the school admin set by hand for the school year. A student without a level (her grade is in none)
+// has an empty level_id.
+message StudentLevel {
+  string level_id = 1;
+  string name = 2;
+  // Set by hand: valid until the end of the school year year_name.
+  bool by_hand = 3;
+  string year_name = 4;
+  // The level her grade gives (the target of the reset), empty when no level holds it.
+  string grade_level_id = 5;
+  string grade_level_name = 6;
+}

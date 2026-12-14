@@ -1,0 +1,45 @@
+package notify
+
+import (
+	"testing"
+
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/i18n"
+)
+
+// The notice of a student's level by hand (UJ-17.S76, E54): set until the end of the school year, or reset, for the
+// family by the child's first name, for the student herself in the second person, for the staff by the full name.
+func TestRenderLevel(t *testing.T) {
+	timo := &Student{ID: "11111111-1111-4111-8111-111111111111", FirstName: "Timo", LastName: "Brun"}
+	family, own, staff := *timo, *timo, *timo
+	family.Sight = authz.StudentSight{Guardian: true}
+	own.Sight = authz.StudentSight{Own: true}
+	set := Params{Before: "Unterstufe", After: "Mittelstufe", Subject: "2026/27"}
+	reset := Params{Before: "Mittelstufe", After: "Unterstufe"}
+	for _, c := range []struct {
+		l      i18n.Locale
+		s      *Student
+		params Params
+		want   string
+	}{
+		{i18n.DeCH, &family, set, "Timo ist jetzt in der Mittelstufe (bis Ende Schuljahr 2026/27)."},
+		{i18n.DeCH, &family, reset, "Timo ist wieder in der Unterstufe."},
+		{i18n.DeCH, &own, set, "Du bist jetzt in der Mittelstufe (bis Ende Schuljahr 2026/27)."},
+		{i18n.DeCH, &own, reset, "Du bist wieder in der Unterstufe."},
+		{i18n.DeCH, &staff, set, "Timo ist jetzt in der Mittelstufe (bis Ende Schuljahr 2026/27)."},
+		{i18n.FrCH, &family, reset, "Timo est de nouveau au niveau Unterstufe."},
+		{i18n.ItCH, &family, set, "Timo è ora nel livello Mittelstufe (fino alla fine dell'anno scolastico 2026/27)."},
+		{i18n.En, &family, reset, "Timo is back in the Unterstufe."},
+	} {
+		got := renderLevel(c.l, View{Params: c.params, Student: c.s, Reader: authz.Subject{UserID: "x", Roles: authz.RoleGuardian}})
+		if got.What != c.want || got.Topic == "" {
+			t.Errorf("%s: %+v, want %q", c.l, got, c.want)
+		}
+	}
+	if got := renderLevel(i18n.DeCH, View{Params: set}); got.What != "" || got.Topic == "" {
+		t.Errorf("a notice without a student: %+v", got)
+	}
+	if topics[KindStudentLevel] != i18n.NoticeTopicLevel {
+		t.Fatal("the email topic")
+	}
+}

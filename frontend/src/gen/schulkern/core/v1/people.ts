@@ -7,7 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../google/protobuf/timestamp";
-import { LocalDate } from "../../common/v1/types";
+import { LocalDate, StudentLevel } from "../../common/v1/types";
 import { Role, roleFromJSON, roleToJSON } from "./session";
 
 export const protobufPackage = "schulkern.core.v1";
@@ -275,6 +275,17 @@ export function invitationGroupToJSON(object: InvitationGroup): string {
     default:
       return "UNRECOGNIZED";
   }
+}
+
+export interface SetStudentLevelRequest {
+  idempotencyKey: string;
+  studentId: string;
+  /** A level of the school; empty resets to the level of her grade. */
+  levelId: string;
+}
+
+export interface SetStudentLevelResponse {
+  level: StudentLevel | undefined;
 }
 
 /**
@@ -613,6 +624,8 @@ export interface Person {
   /** Guardians: the household's address (absent without one) and the phone numbers. */
   address: Address | undefined;
   phones: Phone[];
+  /** Students: her level and how she has it (slice 2D.15), unset while she is not enrolled. */
+  level: StudentLevel | undefined;
 }
 
 /** A local correction of an imported field: the value here, the source's value and why. */
@@ -1073,6 +1086,188 @@ export interface CorrectEmailRequest {
 
 export interface CorrectEmailResponse {
 }
+
+function createBaseSetStudentLevelRequest(): SetStudentLevelRequest {
+  return { idempotencyKey: "", studentId: "", levelId: "" };
+}
+
+export const SetStudentLevelRequest: MessageFns<SetStudentLevelRequest> = {
+  encode(message: SetStudentLevelRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    if (message.levelId !== "") {
+      writer.uint32(26).string(message.levelId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetStudentLevelRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetStudentLevelRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.levelId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetStudentLevelRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      levelId: isSet(object.levelId)
+        ? globalThis.String(object.levelId)
+        : isSet(object.level_id)
+        ? globalThis.String(object.level_id)
+        : "",
+    };
+  },
+
+  toJSON(message: SetStudentLevelRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.levelId !== "") {
+      obj.levelId = message.levelId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetStudentLevelRequest>): SetStudentLevelRequest {
+    return SetStudentLevelRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetStudentLevelRequest>): SetStudentLevelRequest {
+    const message = createBaseSetStudentLevelRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.studentId = object.studentId ?? "";
+    message.levelId = object.levelId ?? "";
+    return message;
+  },
+};
+
+function createBaseSetStudentLevelResponse(): SetStudentLevelResponse {
+  return { level: undefined };
+}
+
+export const SetStudentLevelResponse: MessageFns<SetStudentLevelResponse> = {
+  encode(message: SetStudentLevelResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.level !== undefined) {
+      StudentLevel.encode(message.level, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetStudentLevelResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetStudentLevelResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.level = StudentLevel.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetStudentLevelResponse {
+    return { level: isSet(object.level) ? StudentLevel.fromJSON(object.level) : undefined };
+  },
+
+  toJSON(message: SetStudentLevelResponse): unknown {
+    const obj: any = {};
+    if (message.level !== undefined) {
+      obj.level = StudentLevel.toJSON(message.level);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetStudentLevelResponse>): SetStudentLevelResponse {
+    return SetStudentLevelResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetStudentLevelResponse>): SetStudentLevelResponse {
+    const message = createBaseSetStudentLevelResponse();
+    message.level = (object.level !== undefined && object.level !== null)
+      ? StudentLevel.fromPartial(object.level)
+      : undefined;
+    return message;
+  },
+};
 
 function createBaseStudentStatistics(): StudentStatistics {
   return { sex: "", nationality: "", firstLanguage: "", curriculumStatus: "", ahvNumber: "" };
@@ -4424,6 +4619,7 @@ function createBasePerson(): Person {
     statistics: undefined,
     address: undefined,
     phones: [],
+    level: undefined,
   };
 }
 
@@ -4522,6 +4718,9 @@ export const Person: MessageFns<Person> = {
     }
     for (const v of message.phones) {
       Phone.encode(v!, writer.uint32(242).fork()).join();
+    }
+    if (message.level !== undefined) {
+      StudentLevel.encode(message.level, writer.uint32(250).fork()).join();
     }
     return writer;
   },
@@ -4789,6 +4988,14 @@ export const Person: MessageFns<Person> = {
             message.phones.push(Phone.decode(reader, reader.uint32()));
             continue;
           }
+          case 31: {
+            if (tag !== 250) {
+              break;
+            }
+
+            message.level = StudentLevel.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4903,6 +5110,7 @@ export const Person: MessageFns<Person> = {
       phones: globalThis.Array.isArray(object?.phones)
         ? object.phones.map((e: any) => Phone.fromJSON(e))
         : [],
+      level: isSet(object.level) ? StudentLevel.fromJSON(object.level) : undefined,
     };
   },
 
@@ -4998,6 +5206,9 @@ export const Person: MessageFns<Person> = {
     if (message.phones?.length) {
       obj.phones = message.phones.map((e) => Phone.toJSON(e));
     }
+    if (message.level !== undefined) {
+      obj.level = StudentLevel.toJSON(message.level);
+    }
     return obj;
   },
 
@@ -5044,6 +5255,9 @@ export const Person: MessageFns<Person> = {
       ? Address.fromPartial(object.address)
       : undefined;
     message.phones = object.phones?.map((e) => Phone.fromPartial(e)) || [];
+    message.level = (object.level !== undefined && object.level !== null)
+      ? StudentLevel.fromPartial(object.level)
+      : undefined;
     return message;
   },
 };
@@ -11664,6 +11878,22 @@ export const MasterDataServiceDefinition = {
       requestType: ExportClassListRequest as typeof ExportClassListRequest,
       requestStream: false,
       responseType: ExportClassListResponse as typeof ExportClassListResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Sets a student's level by hand for the current school year, or, with an empty level_id, resets it to the level
+     * of her grade (slice 2D.15, REQ-CUST-GOV-028, UJ-17.S76, E54). Her coach (with `epochs` on) and the school admin;
+     * everyone else, a teacher who is not her coach and the coach with `epochs` off get PERMISSION_DENIED. NOT_FOUND
+     * for a student not enrolled today, INVALID_ARGUMENT "level_id" for an unknown level, FAILED_PRECONDITION
+     * "same_level" when nothing would change. One audit row; the family is told, and the coach when someone else
+     * acted; her grid, and with it her live scopes, follow.
+     */
+    setStudentLevel: {
+      name: "SetStudentLevel",
+      requestType: SetStudentLevelRequest as typeof SetStudentLevelRequest,
+      requestStream: false,
+      responseType: SetStudentLevelResponse as typeof SetStudentLevelResponse,
       responseStream: false,
       options: {},
     },

@@ -102,6 +102,11 @@ a{color:inherit}
             <div style="flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
               <h2 class="sk-h2">{{dName}}</h2>
               <div class="sk-sm sk-muted">{{dSub}}</div>
+              <div class="sk-sm">Stufe Mittelstufe · von Hand, bis Ende Schuljahr 2026/27</div>
+              <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                <button class="sk-btn" type="button" style="min-height: 44px">Stufe ändern</button>
+                <button class="sk-btn sk-btn--ghost" type="button" style="min-height: 44px">Auf Klassenstufe zurücksetzen</button>
+              </div>
               <sc-if value="{{readOnly}}" hint-placeholder-val="{{ false }}"><a class="sk-btn sk-btn--ghost sk-btn--flush" href="PersonDetail.dc.html" style="align-self: flex-start; min-height: 44px">Personenseite</a></sc-if>
               <div style="display: flex; flex-wrap: wrap; gap: 6px">
                 <sc-if value="{{dIsOk}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bestätigt</span></sc-if>

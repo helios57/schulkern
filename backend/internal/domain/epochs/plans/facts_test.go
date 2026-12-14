@@ -246,3 +246,43 @@ func TestFacts_failures(t *testing.T) {
 		t.Fatal("a failing event")
 	}
 }
+
+// UJ-17.S76: a level set by hand reaches the plan views of the student and her family (a plan event for her circle,
+// the office and every teacher), and the coach's view of the plan names the level and how it is held.
+func TestFacts_levelChanged(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	coach := plans.NewCoachService(s.svc)
+	nora := s.id(`SELECT student_id::text FROM students WHERE user_id IS NOT NULL AND last_name = 'Keller'`)
+	noraUser := s.id(`SELECT user_id::text FROM students WHERE student_id = $1::uuid`, nora)
+	lukas := s.id(`SELECT user_id::text FROM users WHERE first_name = 'Lukas' AND last_name = 'Meier'`)
+	events := func(scope string) int {
+		return s.count(`SELECT count(*)::integer FROM domain_events WHERE type = $1 AND entity_id = $2 AND $3 = ANY(scopes)`, plans.PlanEventType, nora, scope)
+	}
+	if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		return plans.Facts{}.LevelChanged(ctx, tx, s.clock.Now(), nora, []string{noraUser})
+	}); err != nil || events("user:"+noraUser) != 1 || events("office") != 1 || events("teachers") != 1 {
+		t.Fatalf("the plan views reload: %v", err)
+	}
+	if err := (plans.Facts{}).LevelChanged(ctx, noExec{}, s.clock.Now(), nora, nil); err == nil {
+		t.Fatal("outside a transaction")
+	}
+	view := func() *epochsv1.GetCoacheePlanResponse {
+		t.Helper()
+		got, err := coach.GetCoacheePlan(s.as(lukas), &epochsv1.GetCoacheePlanRequest{StudentId: nora})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	if lv := view().Level; lv.GetName() == "" || lv.GetByHand() || lv.GetGradeLevelId() != lv.GetLevelId() {
+		t.Fatalf("by grade: %v", lv)
+	}
+	s.exec(`INSERT INTO student_levels (student_id, academic_year_id, level_id, set_at)
+		SELECT $1::uuid, c.academic_year_id, (SELECT level_id FROM school_levels WHERE name = 'Kindergarten'), now()
+		FROM student_enrollments se JOIN classes c USING (class_id) WHERE se.student_id = $1::uuid AND se.active_period @> $2::date`,
+		nora, s.clock.Now().Format(time.DateOnly))
+	if lv := view().Level; lv.GetName() != "Kindergarten" || !lv.GetByHand() || lv.GetYearName() == "" || lv.GetGradeLevelId() == lv.GetLevelId() {
+		t.Fatalf("by hand: %v", lv)
+	}
+}

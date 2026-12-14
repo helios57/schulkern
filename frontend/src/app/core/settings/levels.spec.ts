@@ -105,11 +105,13 @@ describe('the own grade labels', () => {
 
 describe('levelInUse', () => {
   it('reads the level name and the number of grids', () => {
-    expect(levelInUse('level_in_use:Mittelstufe:2')).toEqual({ name: 'Mittelstufe', grids: 2 });
-    expect(levelInUse('level_in_use:Stufe: A:1')).toEqual({ name: 'Stufe: A', grids: 1 });
+    expect(levelInUse('level_in_use:Mittelstufe:2:0')).toEqual({ name: 'Mittelstufe', grids: 2, students: 0 });
+    expect(levelInUse('level_in_use:Stufe: A:1:3')).toEqual({ name: 'Stufe: A', grids: 1, students: 3 });
+    expect(levelInUse('level_in_use:Oberstufe:0:1')).toEqual({ name: 'Oberstufe', grids: 0, students: 1 });
   });
   it('ignores other refusals', () => {
     expect(levelInUse('level_overlap:1:0:4')).toBeNull();
     expect(levelInUse('level_in_use:Mittelstufe')).toBeNull();
+    expect(levelInUse('level_in_use:Mittelstufe:0:0')).toBeNull();
   });
 });

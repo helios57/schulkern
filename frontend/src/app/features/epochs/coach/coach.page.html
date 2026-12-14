@@ -224,6 +224,16 @@
             }
           </div>
 
+          @if (d.level) {
+            <sk-student-level
+              [studentId]="selected()"
+              [level]="d.level"
+              [canAct]="!readOnly()"
+              (saved)="levelSaved()"
+              data-e2e="coach.detail.level"
+            />
+          }
+
           @if (d.hasPlan) {
             <div [class]="inBand() ? 'sk-notice-line' : 'sk-banner'" role="status" data-e2e="coach.hint">
               <sk-icon [name]="inBand() ? 'check' : 'alert'" />

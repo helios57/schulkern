@@ -148,7 +148,7 @@ func TestGrids_writeRefuseAndResolve(t *testing.T) {
 	}); err != nil && !invalidAs(err, "site_in_use:Pavillon") && !invalidAs(err, "site_in_use:Hauptgebäude") {
 		t.Errorf("site in use: %v", err)
 	}
-	if err := run(func(tx pgx.Tx) error { _, err := settings.SaveLevels(ctx, tx, nil); return err }); !invalidAs(err, "level_in_use:Mittelstufe:1") {
+	if err := run(func(tx pgx.Tx) error { _, err := settings.SaveLevels(ctx, tx, nil); return err }); !invalidAs(err, "level_in_use:Mittelstufe:1:0") {
 		t.Errorf("level in use: %v", err)
 	}
 

@@ -38,6 +38,7 @@ import {
 import { StepUpCancelled } from '../auth/step-up';
 import { PeopleApi } from './people.api';
 import { CURRICULA, SEXES, addressLine, countryName, formatPhone, languageName, phoneKey } from './contact';
+import { StudentLevelPanel } from './student-level';
 
 /** What the person page says about each staff role it lists (board PersonDetail, *Rollen*). */
 const ROLE_HINTS: Partial<Record<Role, I18nKey>> = {
@@ -55,7 +56,7 @@ const ROLE_HINTS: Partial<Record<Role, I18nKey>> = {
  */
 @Component({
   selector: 'sk-person-page',
-  imports: [RouterLink, Button, Chip, Icon, EffectLine],
+  imports: [RouterLink, Button, Chip, Icon, EffectLine, StudentLevelPanel],
   templateUrl: './person.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -123,6 +124,11 @@ export class PersonPage {
   protected readonly student = computed(() => this.person()?.kind === PersonKind.PERSON_KIND_STUDENT);
   protected readonly guardian = computed(() => this.person()?.kind === PersonKind.PERSON_KIND_GUARDIAN);
   protected readonly staff = computed(() => this.person()?.kind === PersonKind.PERSON_KIND_STAFF);
+  /** A level changed or reset: the page loads again at once (the live event follows). */
+  protected levelSaved(): void {
+    this.api.changes.update((n) => n + 1);
+  }
+
   /** A teacher's page leads to her coachees (Coachees ansehen, slice 1A.8). */
   protected readonly teacher = computed(() => this.staff() && (this.person()?.roles ?? []).includes(Role.ROLE_TEACHER));
 

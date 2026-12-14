@@ -27,6 +27,20 @@
 }
 
 @if (person(); as p) {
+  @if (!guardian() && p.level) {
+    <section class="sk-card sk-vstack" aria-labelledby="pe-level" data-e2e="people.edit.level">
+      <h2 class="sk-h3 sk-m0" id="pe-level">{{ i18n.t('people.level.label') }}</h2>
+      <sk-student-level
+        [studentId]="p.id"
+        [level]="p.level"
+        [canAct]="admin()"
+        [startOpen]="levelOpen"
+        (saved)="levelDone()"
+        (cancelled)="levelDone()"
+        data-e2e="people.edit.levelPanel"
+      />
+    </section>
+  }
   <form
     class="sk-vstack"
     [attr.aria-label]="i18n.t('people.edit.title', { name: name() })"

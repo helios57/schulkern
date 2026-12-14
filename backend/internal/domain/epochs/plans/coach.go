@@ -17,6 +17,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -210,6 +211,12 @@ func planView(ctx context.Context, db catalog.DB, now time.Time, student string,
 		return nil, err
 	}
 	out.ReadOnly = !ok || year.ID != e.YearID
+	// Her level of today and how she has it (slice 2D.15); nil while she is not enrolled.
+	level, err := people.ReadStudentLevel(ctx, db, catalog.Day(now), student)
+	if err != nil {
+		return nil, err
+	}
+	out.Level = people.LevelProto(level)
 	if err = drawStudentGrid(ctx, db, now, out.Grid, student, e); err != nil {
 		return nil, err
 	}

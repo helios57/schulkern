@@ -106,8 +106,12 @@ func ReadCoaching(ctx context.Context, db Querier, today time.Time, siteID strin
 	if err != nil {
 		return out, fmt.Errorf("people: listing the classes: %w", err)
 	}
+	hand, err := settings.HandOfClasses(ctx, db, today)
+	if err != nil {
+		return out, fmt.Errorf("people: listing the classes: %w", err)
+	}
 	for i := range out.Classes {
-		out.Classes[i].Levels = settings.LevelNames(levels, out.Classes[i].Grades)
+		out.Classes[i].Levels = classLevels(levels, hand, out.Classes[i].ID, out.Classes[i].Grades)
 	}
 	rows, err = db.Query(ctx, `
 		WITH coached AS (
@@ -328,4 +332,13 @@ func all[T any](xs []T, ok func(T) bool) bool {
 		}
 	}
 	return true
+}
+
+// classLevels are the levels of a class: those of its students' grades, and those some of them hold by hand
+// (slice 2D.15), so a class whose child moved to another level shows both.
+func classLevels(levels []settings.Level, hand map[string]settings.ClassHand, classID string, grades []int32) []string {
+	if h, ok := hand[classID]; ok {
+		return settings.LevelNamesWith(levels, h.Grades, h.Levels)
+	}
+	return settings.LevelNames(levels, grades)
 }

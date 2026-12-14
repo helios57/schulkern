@@ -71,6 +71,7 @@ a{color:inherit}
             <dt>Klassenstufe</dt><dd>OS 8</dd>
             <dt>Klasse</dt><dd>OS 7/8 · Klassenlehrperson Petra Lang</dd>
             <dt>Coach</dt><dd>Lukas Meier</dd>
+            <dt>Schulstufe</dt><dd>Mittelstufe · nach Klassenstufe</dd>
             <dt>E-Mail</dt><dd><a style="display: flex; align-items: center; min-height: 44px; font-weight: 650; overflow-wrap: anywhere" href="mailto:nora.keller@example.ch">nora.keller@example.ch</a></dd>
           </dl>
         </section>
@@ -115,6 +116,8 @@ a{color:inherit}
               <dd>OS 7/8 · Klassenlehrperson Petra Lang</dd>
               <dt>Coach</dt>
               <dd>Lukas Meier</dd>
+              <dt>Schulstufe</dt>
+              <dd>Mittelstufe · von Hand, bis Ende Schuljahr 2026/27</dd>
               <sc-if value="{{ withEpochs }}" hint-placeholder-val="{{ true }}">
               <dt>Ziel pro Epoche</dt>
               <dd>22–24 Wochenstunden</dd>
@@ -130,6 +133,11 @@ a{color:inherit}
               <dt>Quelle</dt>
               <dd>Import aus der Schulverwaltung (students.csv) · letzter Abgleich 14.09.2026</dd>
             </dl>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px" aria-label="Stufe von Hand (nur Schuladministration)">
+              <a class="sk-btn" href="PersonEdit.dc.html" style="min-height: 44px">Stufe ändern</a>
+              <button class="sk-btn sk-btn--ghost" type="button" style="min-height: 44px">Auf Klassenstufe zurücksetzen</button>
+            </div>
+
           </section>
 
           <section class="sk-card" aria-labelledby="pd-over" style="display: flex; flex-direction: column; gap: 10px">

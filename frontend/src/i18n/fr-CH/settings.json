@@ -125,6 +125,8 @@
   "tw.grid.error.inUse": "La grille «{name}» est utilisée par {n} offres. Elle ne peut donc pas être supprimée.",
   "levels.error.inUseOne": "Le niveau «{name}» est utilisé par 1 grille horaire. Il ne peut donc pas être supprimé.",
   "levels.error.inUse": "Le niveau «{name}» est utilisé par {n} grilles horaires. Il ne peut donc pas être supprimé.",
+  "levels.error.inUseStudentOne": "Le niveau «{name}» est fixé à la main pour 1 élève. Il ne peut donc pas être supprimé.",
+  "levels.error.inUseStudents": "Le niveau «{name}» est fixé à la main pour {n} élèves. Il ne peut donc pas être supprimé.",
   "tw.nothing": "Aucune modification non enregistrée.",
   "tw.saved": "Enregistré à {time}.",
   "day.short.1": "lu",

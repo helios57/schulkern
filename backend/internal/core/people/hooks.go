@@ -19,6 +19,9 @@ type PlanFacts interface {
 	// CoachChanged runs in the transaction of a coach move: the plans of the moved students follow their new
 	// coach, so the lists of the old and the new coach reload (cross-feature effect, AGENTS.md §5).
 	CoachChanged(ctx context.Context, tx Querier, now time.Time, students, coaches []string) error
+	// LevelChanged runs in the transaction of a level set by hand or reset (slice 2D.15): the student's plan views, and
+	// those of her family (the accounts in circle), draw her new grid.
+	LevelChanged(ctx context.Context, tx Querier, now time.Time, studentID string, circle []string) error
 }
 
 // Hooks are the PlanFacts of the enabled features, registered once at start (feature.Registrar) and
@@ -54,6 +57,22 @@ func (h *Hooks) plan(ctx context.Context, db Querier, now time.Time, studentID s
 		}
 	}
 	return nil, nil
+}
+
+// Plans reports whether a feature that plans a student's epoch is on (the coach has her coachees' plans only then).
+func (h *Hooks) Plans() bool { return h != nil && len(h.plans) > 0 }
+
+// levelChanged lets every registered feature follow a level set by hand.
+func (h *Hooks) levelChanged(ctx context.Context, tx Querier, now time.Time, studentID string, circle []string) error {
+	if h == nil {
+		return nil
+	}
+	for _, x := range h.plans {
+		if err := x.LevelChanged(ctx, tx, now, studentID, circle); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // coachChanged lets every registered feature follow a coach move.

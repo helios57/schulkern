@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
-import { LocalDate } from "../../common/v1/types";
+import { LocalDate, StudentLevel } from "../../common/v1/types";
 import { Epoch } from "./catalog";
 import { GetWeekGridResponse, Plan, PlanState, planStateFromJSON, planStateToJSON } from "./plans";
 
@@ -112,6 +112,11 @@ export interface GetCoacheePlanResponse {
    * who is not the coach (TeacherService.GetStudentWeekPlan, REQ-CUST-ACAD-041).
    */
   readOnly: boolean;
+  /**
+   * The student's level and how she has it (slice 2D.15; REQ-CUST-GOV-028): the coach and the school admin change it
+   * here unless read_only. Unset while the student is not enrolled.
+   */
+  level: StudentLevel | undefined;
 }
 
 export interface ConfirmPlanRequest {
@@ -999,6 +1004,7 @@ function createBaseGetCoacheePlanResponse(): GetCoacheePlanResponse {
     firstName: "",
     coachName: "",
     readOnly: false,
+    level: undefined,
   };
 }
 
@@ -1039,6 +1045,9 @@ export const GetCoacheePlanResponse: MessageFns<GetCoacheePlanResponse> = {
     }
     if (message.readOnly !== false) {
       writer.uint32(96).bool(message.readOnly);
+    }
+    if (message.level !== undefined) {
+      StudentLevel.encode(message.level, writer.uint32(106).fork()).join();
     }
     return writer;
   },
@@ -1152,6 +1161,14 @@ export const GetCoacheePlanResponse: MessageFns<GetCoacheePlanResponse> = {
             message.readOnly = reader.bool();
             continue;
           }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.level = StudentLevel.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1208,6 +1225,7 @@ export const GetCoacheePlanResponse: MessageFns<GetCoacheePlanResponse> = {
         : isSet(object.read_only)
         ? globalThis.Boolean(object.read_only)
         : false,
+      level: isSet(object.level) ? StudentLevel.fromJSON(object.level) : undefined,
     };
   },
 
@@ -1249,6 +1267,9 @@ export const GetCoacheePlanResponse: MessageFns<GetCoacheePlanResponse> = {
     if (message.readOnly !== false) {
       obj.readOnly = message.readOnly;
     }
+    if (message.level !== undefined) {
+      obj.level = StudentLevel.toJSON(message.level);
+    }
     return obj;
   },
 
@@ -1271,6 +1292,9 @@ export const GetCoacheePlanResponse: MessageFns<GetCoacheePlanResponse> = {
     message.firstName = object.firstName ?? "";
     message.coachName = object.coachName ?? "";
     message.readOnly = object.readOnly ?? false;
+    message.level = (object.level !== undefined && object.level !== null)
+      ? StudentLevel.fromPartial(object.level)
+      : undefined;
     return message;
   },
 };

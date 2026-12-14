@@ -258,6 +258,16 @@
           <dt>{{ i18n.t('people.field.source') }}</dt>
           <dd data-e2e="people.person.sourceText">{{ source(p) }}</dd>
         </dl>
+        @if (student() && p.level) {
+          <sk-student-level
+            [studentId]="p.id"
+            [level]="p.level"
+            [canAct]="admin()"
+            [changeLink]="['/people', p.id, 'edit']"
+            (saved)="levelSaved()"
+            data-e2e="people.person.level"
+          />
+        }
       </section>
 
       @if (student() && p.corrections.length > 0) {

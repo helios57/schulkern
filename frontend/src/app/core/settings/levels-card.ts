@@ -240,6 +240,12 @@ export class LevelsCard {
     if (!(error instanceof GrpcError) || error.code !== GrpcStatus.INVALID_ARGUMENT) return fallback;
     const inUse = levelInUse(error.message);
     if (inUse) {
+      if (inUse.grids === 0) {
+        return {
+          key: inUse.students === 1 ? 'settings.levels.error.inUseStudentOne' : 'settings.levels.error.inUseStudents',
+          params: { name: inUse.name, n: inUse.students },
+        };
+      }
       return {
         key: inUse.grids === 1 ? 'settings.levels.error.inUseOne' : 'settings.levels.error.inUse',
         params: { name: inUse.name, n: inUse.grids },

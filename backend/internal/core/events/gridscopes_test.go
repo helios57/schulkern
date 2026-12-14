@@ -95,3 +95,55 @@ func TestScopesOf_gridOnlyForGuardiansWithRights(t *testing.T) {
 		t.Fatal("an info-only guardian without custody and academic view has none")
 	}
 }
+
+// UJ-17.S76, REQ-CUST-GOV-028, REALTIME §2: a level set by hand gives the stream of the student and of her guardians the
+// grid scope of that level; its reset brings the grid of her grade back.
+func TestScopesOf_followTheLevelByHand(t *testing.T) {
+	ctx := context.Background()
+	pool := testfx.NewPool(t)
+	svc := events.NewService(pool, events.NewHub()).WithClock(clocktest.NewFakeClock(testfx.FixtureStart()))
+	var nora, mirjam session.Principal
+	for p, email := range map[*session.Principal]string{&nora: seed.Nora.Email, &mirjam: seed.Mirjam.Email} {
+		if err := pool.QueryRow(ctx, `SELECT user_id::text, roles FROM users WHERE lower(email::text) = lower($1)`, email).Scan(&p.UserID, &p.Roles); err != nil {
+			t.Fatal(err)
+		}
+		p.SessionID = "s"
+	}
+	gridScopes := func(p session.Principal) []string {
+		var out []string
+		for _, s := range svc.ScopesOf(ctx, p) {
+			if strings.HasPrefix(s, "grid:") {
+				out = append(out, s)
+			}
+		}
+		return out
+	}
+	var def, year, grid, level string
+	if err := pool.QueryRow(ctx, `
+		WITH l AS (SELECT level_id FROM school_levels WHERE name = 'Kindergarten'),
+		     g AS (INSERT INTO time_grids (name, level_id) SELECT 'Kindergarten', level_id FROM l RETURNING time_grid_id)
+		SELECT default_time_grid_id()::text, (SELECT academic_year_id::text FROM academic_years ORDER BY lower(period) LIMIT 1),
+		       (SELECT time_grid_id::text FROM g), (SELECT level_id::text FROM l)`).Scan(&def, &year, &grid, &level); err != nil {
+		t.Fatal(err)
+	}
+	if got := gridScopes(nora); !slices.Equal(got, []string{events.GridScope(def, year)}) {
+		t.Fatalf("before: %v", got)
+	}
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO student_levels (student_id, academic_year_id, level_id, set_at)
+		SELECT st.student_id, $2::uuid, $3::uuid, now() FROM students st WHERE st.user_id = $1::uuid`, nora.UserID, year, level); err != nil {
+		t.Fatal(err)
+	}
+	for who, p := range map[string]session.Principal{"student": nora, "guardian": mirjam} {
+		// A guardian of several children holds the grids of all of them: the new one is among them.
+		if got := gridScopes(p); !slices.Contains(got, events.GridScope(grid, year)) || (who == "student" && slices.Contains(got, events.GridScope(def, year))) {
+			t.Fatalf("%s after the level by hand: %v", who, got)
+		}
+	}
+	if _, err := pool.Exec(ctx, `DELETE FROM student_levels`); err != nil {
+		t.Fatal(err)
+	}
+	if got := gridScopes(nora); !slices.Equal(got, []string{events.GridScope(def, year)}) {
+		t.Fatalf("after the reset: %v", got)
+	}
+}

@@ -22,6 +22,22 @@ export interface LocalDate {
   day: number;
 }
 
+/**
+ * A student's level and how she has it (slice 2D.15; REQ-CUST-GOV-028): the level that holds her grade, or the level
+ * her coach or the school admin set by hand for the school year. A student without a level (her grade is in none)
+ * has an empty level_id.
+ */
+export interface StudentLevel {
+  levelId: string;
+  name: string;
+  /** Set by hand: valid until the end of the school year year_name. */
+  byHand: boolean;
+  yearName: string;
+  /** The level her grade gives (the target of the reset), empty when no level holds it. */
+  gradeLevelId: string;
+  gradeLevelName: string;
+}
+
 function createBaseLocalDate(): LocalDate {
   return { year: 0, month: 0, day: 0 };
 }
@@ -119,6 +135,175 @@ export const LocalDate: MessageFns<LocalDate> = {
     message.year = object.year ?? 0;
     message.month = object.month ?? 0;
     message.day = object.day ?? 0;
+    return message;
+  },
+};
+
+function createBaseStudentLevel(): StudentLevel {
+  return { levelId: "", name: "", byHand: false, yearName: "", gradeLevelId: "", gradeLevelName: "" };
+}
+
+export const StudentLevel: MessageFns<StudentLevel> = {
+  encode(message: StudentLevel, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.levelId !== "") {
+      writer.uint32(10).string(message.levelId);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.byHand !== false) {
+      writer.uint32(24).bool(message.byHand);
+    }
+    if (message.yearName !== "") {
+      writer.uint32(34).string(message.yearName);
+    }
+    if (message.gradeLevelId !== "") {
+      writer.uint32(42).string(message.gradeLevelId);
+    }
+    if (message.gradeLevelName !== "") {
+      writer.uint32(50).string(message.gradeLevelName);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): StudentLevel {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseStudentLevel();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.levelId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.byHand = reader.bool();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.yearName = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.gradeLevelId = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.gradeLevelName = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): StudentLevel {
+    return {
+      levelId: isSet(object.levelId)
+        ? globalThis.String(object.levelId)
+        : isSet(object.level_id)
+        ? globalThis.String(object.level_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      byHand: isSet(object.byHand)
+        ? globalThis.Boolean(object.byHand)
+        : isSet(object.by_hand)
+        ? globalThis.Boolean(object.by_hand)
+        : false,
+      yearName: isSet(object.yearName)
+        ? globalThis.String(object.yearName)
+        : isSet(object.year_name)
+        ? globalThis.String(object.year_name)
+        : "",
+      gradeLevelId: isSet(object.gradeLevelId)
+        ? globalThis.String(object.gradeLevelId)
+        : isSet(object.grade_level_id)
+        ? globalThis.String(object.grade_level_id)
+        : "",
+      gradeLevelName: isSet(object.gradeLevelName)
+        ? globalThis.String(object.gradeLevelName)
+        : isSet(object.grade_level_name)
+        ? globalThis.String(object.grade_level_name)
+        : "",
+    };
+  },
+
+  toJSON(message: StudentLevel): unknown {
+    const obj: any = {};
+    if (message.levelId !== "") {
+      obj.levelId = message.levelId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.byHand !== false) {
+      obj.byHand = message.byHand;
+    }
+    if (message.yearName !== "") {
+      obj.yearName = message.yearName;
+    }
+    if (message.gradeLevelId !== "") {
+      obj.gradeLevelId = message.gradeLevelId;
+    }
+    if (message.gradeLevelName !== "") {
+      obj.gradeLevelName = message.gradeLevelName;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<StudentLevel>): StudentLevel {
+    return StudentLevel.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<StudentLevel>): StudentLevel {
+    const message = createBaseStudentLevel();
+    message.levelId = object.levelId ?? "";
+    message.name = object.name ?? "";
+    message.byHand = object.byHand ?? false;
+    message.yearName = object.yearName ?? "";
+    message.gradeLevelId = object.gradeLevelId ?? "";
+    message.gradeLevelName = object.gradeLevelName ?? "";
     return message;
   },
 };

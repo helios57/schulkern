@@ -314,3 +314,80 @@ func LevelNames(levels []Level, grades []int32) []string {
 	}
 	return out
 }
+
+// ClassHand is what a class holds of levels set by hand (slice 2D.15; REQ-CUST-GOV-028): the grades of its current
+// students without a level of their own and the levels the others hold by hand for the school year of the class.
+type ClassHand struct {
+	Grades []int32
+	Levels []string
+}
+
+// HandOfClasses returns, for every class that has a current student with a level set by hand, what the class holds;
+// a class without one is not in the map and its levels follow its grades alone. day is a day of the school year.
+func HandOfClasses(ctx context.Context, db Reader, day time.Time) (map[string]ClassHand, error) {
+	rows, err := db.Query(ctx, `
+		SELECT c.class_id::text,
+		       coalesce(array_agg(DISTINCT e.grade::int ORDER BY e.grade::int) FILTER (WHERE sl.level_id IS NULL), '{}'),
+		       array_agg(DISTINCT sl.level_id::text) FILTER (WHERE sl.level_id IS NOT NULL)
+		FROM classes c
+		JOIN student_enrollments e ON e.class_id = c.class_id AND e.active_period @> $1::date
+		LEFT JOIN student_levels sl ON sl.student_id = e.student_id AND sl.academic_year_id = c.academic_year_id
+		GROUP BY c.class_id HAVING bool_or(sl.level_id IS NOT NULL)`, day.Format(time.DateOnly))
+	if err != nil {
+		return nil, fmt.Errorf("settings: reading the levels set by hand: %w", err)
+	}
+	out := map[string]ClassHand{}
+	var id string
+	var h ClassHand
+	if _, err := pgx.ForEachRow(rows, []any{&id, &h.Grades, &h.Levels}, func() error {
+		out[id] = h
+		h = ClassHand{}
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("settings: reading the levels set by hand: %w", err)
+	}
+	return out, nil
+}
+
+// LevelNamesWith is LevelNames for a class that also holds levels set by hand: the levels of the grades and the
+// hand levels, each once, in the order of their grades (a grade without a level counts at its own grade).
+func LevelNamesWith(levels []Level, grades []int32, hand []string) []string {
+	type entry struct {
+		name string
+		at   int
+	}
+	var list []entry
+	seen := map[string]bool{}
+	add := func(name string, at int) {
+		if !seen[name] {
+			seen[name] = true
+			list = append(list, entry{name, at})
+		}
+	}
+	for _, g := range grades {
+		if l, ok := LevelOf(levels, int(g)); ok {
+			add(l.Name, l.From)
+		} else {
+			add("", int(g))
+		}
+	}
+	for _, id := range hand {
+		for _, l := range levels {
+			if l.ID == id {
+				add(l.Name, l.From)
+			}
+		}
+	}
+	sort.SliceStable(list, func(i, j int) bool { return list[i].at < list[j].at })
+	out := make([]string, len(list))
+	for i, e := range list {
+		out[i] = e.name
+	}
+	return out
+}
+
+// LevelIDOf is the ID of the level of a grade, "" for a grade no level holds.
+func LevelIDOf(levels []Level, grade int) string {
+	l, _ := LevelOf(levels, grade)
+	return l.ID
+}

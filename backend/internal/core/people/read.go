@@ -547,8 +547,12 @@ func Classes(ctx context.Context, db Querier, today time.Time) (active, archived
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("people: listing classes: %w", err)
 	}
+	hand, err := settings.HandOfClasses(ctx, db, today)
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("people: listing classes: %w", err)
+	}
 	for _, c := range all {
-		c.Levels = settings.LevelNames(levels, c.Grades)
+		c.Levels = classLevels(levels, hand, c.ID, c.Grades)
 		if c.archived {
 			archived = append(archived, c.Class)
 		} else {
