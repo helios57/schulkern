@@ -140,6 +140,7 @@ test.describe('UJ-17 a teacher reads a student’s person page', () => {
     await expect(page.getByTestId('people.read.class')).toContainText('OS 7/8');
     await expect(page.getByTestId('people.read.class')).toContainText('Petra Lang');
     await expect(page.getByTestId('people.read.coach')).toHaveText('Lukas Meier');
+    await expect(page.getByTestId('people.read.email')).toHaveText(seed.people.nora.email);
 
     // Eltern: address, both numbers as phone links, email as a link; 44 px targets.
     const parent = page.getByTestId('people.read.guardian');
@@ -197,6 +198,7 @@ test.describe('UJ-17 a teacher reads a student’s person page', () => {
     try {
       const nora = (await call(rpc, 'getPerson', { id: w.noraId })).person!;
       expect(nora.firstName).toBe(NORA.firstName);
+      expect(nora.email).toBe(seed.people.nora.email);
       expect(nora.statistics?.sex).toBe('F');
       expect(nora.statistics?.ahvNumber).toBe('');
       expect(nora.externalId).toBe('');

@@ -66,7 +66,7 @@ var matrix = map[string]map[string]bool{
 	// and school admin, – everyone else.
 	"/schulkern.core.v1.MasterDataService/GetDashboard":  office,
 	"/schulkern.core.v1.MasterDataService/ListPeople":    office,
-	"/schulkern.core.v1.MasterDataService/GetPerson":     moduleReaders, // a teacher reads a student only (slice 2D.16)
+	"/schulkern.core.v1.MasterDataService/GetPerson":     personReaders, // a teacher reads a student only (slice 2D.16)
 	"/schulkern.core.v1.MasterDataService/ListClasses":   office,
 	"/schulkern.core.v1.MasterDataService/GetCoaching":   office,
 	"/schulkern.core.v1.MasterDataService/MoveCoachees":  office,
@@ -241,6 +241,13 @@ var moduleReaders = map[string]bool{
 var moduleWriters = map[string]bool{
 	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
+}
+
+// personReaders is who reads a student's person page (slice 2D.16): every teacher and the office; the service answers a
+// teacher for students only.
+var personReaders = map[string]bool{
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // planReaders is the row "Plan of any student, read-only, in any epoch": UP-04 (teacher) and UP-09 (school admin).

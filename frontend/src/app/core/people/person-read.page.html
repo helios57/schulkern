@@ -35,6 +35,14 @@
         </dd>
         <dt>{{ i18n.t('people.field.coach') }}</dt>
         <dd data-e2e="people.read.coach">{{ coach() }}</dd>
+        <dt>{{ i18n.t('people.field.email') }}</dt>
+        <dd class="sk-wrap-anywhere" data-e2e="people.read.email">
+          @if (p.email) {
+            <a class="sk-pd-contact" [href]="`mailto:${p.email}`">{{ p.email }}</a>
+          } @else {
+            {{ i18n.t('people.none') }}
+          }
+        </dd>
       </dl>
     </section>
 
