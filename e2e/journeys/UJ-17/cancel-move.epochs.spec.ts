@@ -1,10 +1,12 @@
 import type { Page } from '@playwright/test';
+import { firstValueFrom } from 'rxjs';
+import { AccountServiceDefinition } from '../../../frontend/src/gen/schulkern/account/v1/account';
 import { expect, test } from '../../fixtures';
 import { BEN, STEFAN, student } from '../../fixtures/behalf';
 import { withRpc, writeOfferings } from '../../fixtures/catalog';
 import { NORA } from '../../fixtures/coach';
 import { ELIN } from '../../fixtures/decide';
-import { askedForRobotik, windowCloses } from '../../fixtures/enrol-admin';
+import { askedForRobotik, loginStudents, windowCloses } from '../../fixtures/enrol-admin';
 import { signIn, signInByLink, simonEmail, useSession } from '../../fixtures/login';
 import type { Mail } from '../../fixtures/mail';
 import { JOURNEY_DAY, noraAccepts } from '../../fixtures/planner';
@@ -26,6 +28,24 @@ async function notices(page: Page, word: string): Promise<string[]> {
   await expect(page.getByTestId('notifications.entry').first()).toBeVisible();
   return (await page.getByTestId('notifications.entry.what').allTextContents()).filter((t) => t.includes(word));
 }
+
+/**
+ * The same texts read through the RPC the notification list calls (ListNotifications, newest first, rendered on the
+ * server in the page's locale): for a step that checks many people's notices and names no Notifications screen.
+ */
+const noticesByRpc = (page: Page, server: Parameters<typeof withRpc>[1], word: string) =>
+  withRpc(page, server, async (rpc) =>
+    (
+      await firstValueFrom(
+        rpc.transport.request(AccountServiceDefinition, AccountServiceDefinition.methods.listNotifications, {
+          limit: 200,
+          locale: 'de-CH',
+        }),
+      )
+    ).notifications
+      .map((n) => n.what)
+      .filter((t) => t.includes(word)),
+  );
 
 /** The neutral emails of a person whose text names the topic. */
 const mails = async (mail: Mail, email: string, topic: string) =>
@@ -343,15 +363,36 @@ test.describe('UJ-17 cancel and move', () => {
     // Everybody names Töpfern (Tue W4, Ruth Ammann, no maximum) as the alternative; the draw puts the three who
     // wait for Robotik-Labor into it.
     let toepfern = '';
-    const { world, asked } = await askedForRobotik(page, newPage, server, mail, async (admin, w) => {
-      toepfern = await offer(admin, await moduleId(admin, 'Töpfern'), 'Ruth Ammann', {
-        epochId: w.epoch,
-        weekday: 2,
-        firstWindow: 4,
-        lastWindow: 4,
-      });
-      return toepfern;
-    });
+    await server.clock.set(JOURNEY_DAY);
+    await server.quiesce();
+    // Those told besides the student: her first guardian with an account, her coach, Simon Hunziker (Robotik-Labor)
+    // and Ruth Ammann (Töpfern, the alternative left, as in UJ-17.S41), each signed in before the change. The staff
+    // who need their second factor (the two teachers and every coach of the eleven but Lukas Meier, who has his
+    // stored session) sign in while the students ask, one page each, also when a coach is one of the teachers; the
+    // students sign in with the link alone, all at once: the step tests none of their sign-in screens.
+    const staffNames = new Set(['Simon Hunziker', 'Ruth Ammann']);
+    for (const s of loginStudents().slice(0, 11)) if (s.coach !== 'Lukas Meier') staffNames.add(s.coach);
+    const staffPages = new Map<string, Page>();
+    for (const name of staffNames) staffPages.set(name, await newPage());
+    const [{ world, asked }] = await Promise.all([
+      askedForRobotik(
+        page,
+        newPage,
+        server,
+        mail,
+        async (admin, w) => {
+          toepfern = await offer(admin, await moduleId(admin, 'Töpfern'), 'Ruth Ammann', {
+            epochId: w.epoch,
+            weekday: 2,
+            firstWindow: 4,
+            lastWindow: 4,
+          });
+          return toepfern;
+        },
+        { byLink: true },
+      ),
+      ...[...staffPages].map(([name, staffPage]) => signIn(staffPage, server, mail, staff(name).email)),
+    ]);
     await windowCloses(server);
     const robotik = world.offerings['robotik']!;
     await page.goto(`/modules/offerings/${robotik}`);
@@ -359,31 +400,34 @@ test.describe('UJ-17 cancel and move', () => {
     const names = (await page.getByTestId('offeringDetail.waitlist.name').allInnerTexts()).map((n) => n.trim());
     expect(names).toHaveLength(3);
     const [first, second, third] = names.map((n) => asked.find((a) => a.student.name === n)!);
-    for (const a of [first!, second!, third!]) {
-      await a.page.goto('/plan');
-      await expect(planOption(a.page, 2, 4, 'Töpfern')).toHaveAttribute('aria-checked', 'true');
-    }
 
-    // Those told besides the student: her first guardian with an account, her coach, Simon Hunziker (Robotik-Labor)
-    // and Ruth Ammann (Töpfern, the alternative left, as in UJ-17.S41), each with a page signed in before the change.
+    // Three days have passed since the staff signed in: their sessions are renewed with the refresh cookie, as the
+    // app does when it next asks for a ticket.
+    const signIns: Promise<void>[] = [...staffPages].map(async ([name, staffPage]) => {
+      expect((await staffPage.request.post('/auth/refresh')).status(), `${name}: the session is renewed`).toBe(200);
+    });
     const family = new Map<string, Page>();
-    const coaches = new Map<string, Page>();
     for (const a of [first!, second!]) {
       const guardian = await newPage();
-      await signInByLink(guardian, server, mail, guardianOf(a.student.name).email);
+      signIns.push(signInByLink(guardian, server, mail, guardianOf(a.student.name).email));
       family.set(a.student.name, guardian);
-      if (!coaches.has(a.student.coach)) {
-        const coach = await newPage();
-        if (a.student.coach === 'Lukas Meier') await useSession(coach, 'lukas');
-        else await signIn(coach, server, mail, staff(a.student.coach).email);
-        coaches.set(a.student.coach, coach);
-      }
     }
-    const [simon, ruth] = await Promise.all([newPage(), newPage()]);
+    if ([first!, second!].some((a) => a.student.coach === 'Lukas Meier')) {
+      const lukas = await newPage();
+      signIns.push(useSession(lukas, 'lukas'));
+      staffPages.set('Lukas Meier', lukas);
+    }
+    const coaches = new Map([first!, second!].map((a) => [a.student.coach, staffPages.get(a.student.coach)!]));
+    const simon = staffPages.get('Simon Hunziker')!;
+    const ruth = staffPages.get('Ruth Ammann')!;
     await Promise.all([
-      signIn(simon, server, mail, simonEmail()),
-      signIn(ruth, server, mail, staff('Ruth Ammann').email),
+      ...signIns,
       useSession(page, 'karin'),
+      // The draw put the three into Töpfern, the alternative they named.
+      ...[first!, second!, third!].map(async (a) => {
+        await a.page.goto('/plan');
+        await expect(planOption(a.page, 2, 4, 'Töpfern')).toHaveAttribute('aria-checked', 'true');
+      }),
     ]);
     await server.quiesce();
     // Whoever is told of a promotion also has its neutral email: the student, her guardian, her coach and the two teachers.
@@ -394,8 +438,11 @@ test.describe('UJ-17 cancel and move', () => {
       }
     }
     const topic = 'Ergebnis der Ziehung';
-    const before = new Map<string, number>();
-    for (const email of expected.keys()) before.set(email, (await mails(mail, email, topic)).length);
+    const before = new Map(
+      await Promise.all(
+        [...expected.keys()].map(async (email) => [email, (await mails(mail, email, topic)).length] as const),
+      ),
+    );
 
     // The school admin raises the maximum; no reason is asked.
     await page.goto(`/modules/offerings/${robotik}`);
@@ -420,42 +467,53 @@ test.describe('UJ-17 cancel and move', () => {
     await shot('UJ-17.E43', 'OfferingDetail');
 
     // They left Töpfern, the alternative the draw gave them; the third is still in it, as she waits in Robotik-Labor.
-    for (const a of [first!, second!]) {
-      await a.page.goto('/plan');
-      await expect(planOption(a.page, 2, 4, 'Robotik-Labor').getByTestId('plan.option.chip')).toHaveText('Bestätigt');
-      await expect(planOption(a.page, 2, 4, 'Töpfern')).toHaveAttribute('aria-checked', 'false');
-    }
-    await third!.page.goto('/plan');
-    await expect(planOption(third!.page, 2, 4, 'Töpfern')).toHaveAttribute('aria-checked', 'true');
-    await expect(planOption(third!.page, 2, 4, 'Robotik-Labor').getByTestId('plan.option.chip')).toHaveText(
-      'Warteliste',
-    );
+    await Promise.all([
+      ...[first!, second!].map(async (a) => {
+        await a.page.goto('/plan');
+        await expect(planOption(a.page, 2, 4, 'Robotik-Labor').getByTestId('plan.option.chip')).toHaveText('Bestätigt');
+        await expect(planOption(a.page, 2, 4, 'Töpfern')).toHaveAttribute('aria-checked', 'false');
+      }),
+      (async () => {
+        await third!.page.goto('/plan');
+        await expect(planOption(third!.page, 2, 4, 'Töpfern')).toHaveAttribute('aria-checked', 'true');
+        await expect(planOption(third!.page, 2, 4, 'Robotik-Labor').getByTestId('plan.option.chip')).toHaveText(
+          'Warteliste',
+        );
+      })(),
+    ]);
 
-    // Each promoted student, her family, her coach and the teachers have the notice of a promotion, once each.
-    const moved = (who: string) => `${who} ist von der Warteliste in «Robotik-Labor» nachgerückt.`;
-    for (const a of [first!, second!]) {
-      expect(await notices(a.page, 'nachgerückt'), a.student.name).toEqual([
-        'Du bist von der Warteliste in «Robotik-Labor» nachgerückt.',
-      ]);
-      expect(await notices(family.get(a.student.name)!, 'nachgerückt'), a.student.name).toEqual([
-        moved(a.student.firstName),
-      ]);
-    }
-    for (const [coach, coachPage] of coaches) {
-      const mine = [first!, second!].filter((a) => a.student.coach === coach).map((a) => moved(a.student.name));
-      expect((await notices(coachPage, 'nachgerückt')).sort(), coach).toEqual(mine.sort());
-    }
-    const both = [first!, second!].map((a) => moved(a.student.name)).sort();
-    expect((await notices(simon, 'nachgerückt')).sort()).toEqual(both);
-    expect((await notices(ruth, 'nachgerückt')).sort()).toEqual(both);
-    // The third student and Karin, who raised it, are told nothing.
-    await third!.page.goto('/notifications');
-    await expect(third!.page.getByTestId('notifications.entry.what').filter({ hasText: 'nachgerückt' })).toHaveCount(0);
-    await page.goto('/notifications');
-    await expect(page.getByTestId('notifications.entry.what').filter({ hasText: 'nachgerückt' })).toHaveCount(0);
+    // Each promoted student, her family, her coach and the teachers have the notice of a promotion, once each; the
+    // third student and Karin, who raised it, are told nothing. The step names no Notifications screen, so the
+    // lists are read through their RPC, all at once, after the outbox is drained.
     await server.quiesce();
-    for (const [email, n] of expected) {
-      expect(await mails(mail, email, topic), email).toHaveLength(before.get(email)! + n);
-    }
+    const moved = (who: string) => `${who} ist von der Warteliste in «Robotik-Labor» nachgerückt.`;
+    const both = [first!, second!].map((a) => moved(a.student.name)).sort();
+    const told: [string, Page, string[]][] = [
+      ...[first!, second!].flatMap((a): [string, Page, string[]][] => [
+        [a.student.name, a.page, ['Du bist von der Warteliste in «Robotik-Labor» nachgerückt.']],
+        [`${a.student.name}: guardian`, family.get(a.student.name)!, [moved(a.student.firstName)]],
+      ]),
+      // A coach who is also one of the two teachers is judged as the teacher (both notices) below.
+      ...[...coaches]
+        .filter(([coach]) => coach !== 'Simon Hunziker' && coach !== 'Ruth Ammann')
+        .map(([coach, coachPage]): [string, Page, string[]] => [
+          coach,
+          coachPage,
+          [first!, second!]
+            .filter((a) => a.student.coach === coach)
+            .map((a) => moved(a.student.name))
+            .sort(),
+        ]),
+      ['Simon Hunziker', simon, both],
+      ['Ruth Ammann', ruth, both],
+      [third!.student.name, third!.page, []],
+      [seed.people.karin.name, page, []],
+    ];
+    const read = await Promise.all(told.map(([, p]) => noticesByRpc(p, server, 'nachgerückt')));
+    for (const [i, [who, , texts]] of told.entries()) expect(read[i]!.sort(), who).toEqual(texts);
+    const counts = await Promise.all(
+      [...expected.keys()].map(async (email) => (await mails(mail, email, topic)).length),
+    );
+    for (const [i, [email, n]] of [...expected].entries()) expect(counts[i], email).toBe(before.get(email)! + n);
   });
 });

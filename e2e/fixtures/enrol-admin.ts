@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { Server } from './harness';
-import { signIn, useSession } from './login';
+import { signIn, signInByLink, useSession } from './login';
 import type { Mail } from './mail';
 import { askFor } from './places';
 import { JOURNEY_DAY, searchWorld, type PlannerWorld } from './planner';
@@ -29,7 +29,9 @@ export function loginStudents(): RosterStudent[] {
 
 /**
  * The school admin's page (`page`) is signed in; the clock is the journey's day; nothing is drawn yet. `rules` may
- * return the offering every student names as her alternative to Robotik-Labor ('' or nothing for none).
+ * return the offering every student names as her alternative to Robotik-Labor ('' or nothing for none). With
+ * `byLink` the eleven sign in with the link alone and at the same time, without drawing the login pages
+ * (signInByLink): for a journey that does not test what a student sees right after signing in.
  */
 export async function askedForRobotik(
   page: Page,
@@ -37,6 +39,7 @@ export async function askedForRobotik(
   server: Server,
   mail: Mail,
   rules: (admin: Awaited<ReturnType<typeof rawRpc>>, world: PlannerWorld) => Promise<string | void> = async () => {},
+  { byLink = false }: { byLink?: boolean } = {},
 ): Promise<DrawnWorld> {
   await server.clock.set(JOURNEY_DAY);
   await server.quiesce();
@@ -53,6 +56,17 @@ export async function askedForRobotik(
     admin.close();
   }
   const all = loginStudents();
+  if (byLink) {
+    const asked = await Promise.all(
+      all.slice(0, 11).map(async (student) => {
+        const studentPage = await newPage();
+        await signInByLink(studentPage, server, mail, student.email);
+        await askFor(studentPage, server, world.offerings['robotik']!, alternative || '');
+        return { student, page: studentPage };
+      }),
+    );
+    return { world, asked, others: all.slice(11) };
+  }
   const asked: DrawnWorld['asked'] = [];
   for (const student of all.slice(0, 11)) {
     const studentPage = await newPage();
