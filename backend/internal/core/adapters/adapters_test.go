@@ -938,3 +938,34 @@ func TestRoster_applyRefusesAnAliasThatAppearedWhileItLocked(t *testing.T) {
 		t.Fatalf("the same run again: %v", err)
 	}
 }
+
+// UJ-17.S74 (Go), ADR-24: a changed label never changes a roster run. After a sync the school gives
+// grades own labels: the next dry run shows no change, and a real change of a grade is reported with
+// the numbers, never with a label.
+func TestRoster_ownGradeLabelsChangeNothingAndTheReportKeepsNumbers(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	students, staff := seed.RosterFiles()
+	s.apply(ctx, s.dryRun(ctx, students, staff).GetId())
+	if _, err := s.pool.Exec(context.Background(),
+		`INSERT INTO grade_labels (grade, label) VALUES (2, 'Basisjahr'), (3, '1H'), (9, '7. Klasse'), (10, '8. Klasse')`); err != nil {
+		t.Fatal(err)
+	}
+	again := s.dryRun(ctx, students, staff)
+	if len(again.GetChanges()) != 0 || again.GetChangedCount() != 0 || len(again.GetIssues()) != 1 {
+		t.Fatalf("after a label change: %d changes, %d changed, issues %v", len(again.GetChanges()), again.GetChangedCount(), again.GetIssues())
+	}
+	// S-1001 moves from grade 2 to 3: the report names the numbers.
+	lines := strings.Split(string(students), "\n")
+	for i, l := range lines {
+		if strings.HasPrefix(l, "S-1001;") {
+			f := strings.Split(l, ";")
+			f[4] = "3"
+			lines[i] = strings.Join(f, ";")
+		}
+	}
+	moved := s.dryRun(ctx, []byte(strings.Join(lines, "\n")), staff)
+	if c := change(moved, "Ben Aeschlimann", "grade"); c == nil || c.GetBefore() != "2" || c.GetAfter() != "3" {
+		t.Fatalf("the grade change keeps numbers: %v", c)
+	}
+}

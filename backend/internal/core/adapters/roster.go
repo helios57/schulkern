@@ -17,7 +17,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
-	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
@@ -80,9 +79,7 @@ var studentFields = []string{"first_name", "last_name", "birth_date", "email"}
 // locked there when the run commits): the students and staff from the roster by external ID, their
 // classes, the corrections, the current guardian links and the accounts the files' addresses have.
 type snapshot struct {
-	today time.Time
-	// labels are the school's own grade labels by grade (slice 1D.16).
-	labels   map[int]string
+	today    time.Time
 	yearID   string
 	yearFrom time.Time
 	yearTo   time.Time
@@ -127,22 +124,15 @@ type account struct {
 }
 
 func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock bool) (*snapshot, error) {
-	s := &snapshot{today: today, labels: map[int]string{}, classes: map[string]*class{}, students: map[string]*student{}, staff: map[string]*staffMember{},
+	s := &snapshot{today: today, classes: map[string]*class{}, students: map[string]*student{}, staff: map[string]*staffMember{},
 		accounts: map[string]*account{}, aliases: map[string]string{}}
 	day := today.Format(time.DateOnly)
-	own, err := settings.ReadGradeLabels(ctx, db)
-	if err != nil {
-		return nil, fmt.Errorf("adapters: reading the grade labels: %w", err)
-	}
-	for _, l := range own {
-		s.labels[l.Grade] = l.Label
-	}
 	forUpdate := ""
 	if lock {
 		forUpdate = " FOR NO KEY UPDATE OF s"
 	}
 	// The school year of today, else the next one (a day-1 import in the summer holidays).
-	err = db.QueryRow(ctx, `
+	err := db.QueryRow(ctx, `
 		SELECT academic_year_id::text, lower(period), upper(period) FROM academic_years
 		WHERE upper(period) > $1::date ORDER BY lower(period) LIMIT 1`, day).Scan(&s.yearID, &s.yearFrom, &s.yearTo)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
@@ -667,7 +657,7 @@ func (r *rosterRun) enrolmentFrom() time.Time {
 func (r *rosterRun) newStudent(in studentIn) error {
 	name := in.values["first_name"] + " " + in.values["last_name"]
 	r.report.NewCount++
-	r.change(name, in.externalID, "person", "", r.gradeName(in.grade)+" · "+in.className, corev1.RosterResult_ROSTER_RESULT_NEW, "")
+	r.change(name, in.externalID, "person", "", strconv.Itoa(in.grade)+" · "+in.className, corev1.RosterResult_ROSTER_RESULT_NEW, "")
 	if in.grade >= people.LoginGrade {
 		r.report.NotInvited = append(r.report.NotInvited, &corev1.RosterNewPerson{Name: name})
 	}
@@ -740,7 +730,7 @@ func (r *rosterRun) knownStudent(in studentIn, st *student) error {
 	if in.grade != st.grade || in.className != st.className {
 		changed = true
 		if in.grade != st.grade {
-			r.change(name, in.externalID, "grade", r.gradeName(st.grade), r.gradeName(in.grade), corev1.RosterResult_ROSTER_RESULT_APPLY, "")
+			r.change(name, in.externalID, "grade", gradeText(st.grade), strconv.Itoa(in.grade), corev1.RosterResult_ROSTER_RESULT_APPLY, "")
 		}
 		if in.className != st.className {
 			r.change(name, in.externalID, "class", st.className, in.className, corev1.RosterResult_ROSTER_RESULT_APPLY, "")
@@ -787,17 +777,13 @@ func (r *rosterRun) knownStudent(in studentIn, st *student) error {
 	return nil
 }
 
-// gradeName is a grade as the report names it: the number with the school's own label, else the built-in
-// label of de-CH, the language of the roster ("10 · 8. Klasse", REQ-CUST-GOV-028); "" for no grade.
-func (r *rosterRun) gradeName(grade int) string {
+// gradeText is a grade as the report stores it: the number, never a label (ADR-24; the pages add the
+// school's label when they show it).
+func gradeText(grade int) string {
 	if grade < 0 {
 		return ""
 	}
-	label, ok := r.snap.labels[grade]
-	if !ok {
-		label = settings.BuiltinName(grade)
-	}
-	return strconv.Itoa(grade) + " · " + label
+	return strconv.Itoa(grade)
 }
 
 // guardians links the guardians of a row the student does not have yet: an address the school

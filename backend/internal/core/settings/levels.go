@@ -210,6 +210,7 @@ func SaveLevels(ctx context.Context, tx Querier, levels []Level) ([]Change, erro
 		known[l.ID] = true
 	}
 	keep := []string{}
+	keptSet := map[string]bool{}
 	for i, l := range levels {
 		if l.ID == "" {
 			continue
@@ -217,6 +218,10 @@ func SaveLevels(ctx context.Context, tx Querier, levels []Level) ([]Change, erro
 		if !known[l.ID] {
 			return nil, invalid("level_unknown:" + strconv.Itoa(i))
 		}
+		if keptSet[l.ID] {
+			return nil, invalid("level_unknown:" + strconv.Itoa(i)) // the same level twice
+		}
+		keptSet[l.ID] = true
 		keep = append(keep, l.ID)
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM school_levels WHERE level_id::text <> ALL($1::text[])`, keep); err != nil {

@@ -56,7 +56,7 @@ export class LevelsCard {
   /** The grades no level holds after the last save, with their current students. */
   protected readonly without = signal<readonly GradeCount[]>([]);
   /** A refusal of the server the form could not foresee (a stored list changed meanwhile). */
-  private readonly server = signal<{ levelKey?: number; grade?: number; key: I18nKey } | null>(null);
+  private readonly server = signal<Refusal | null>(null);
   private key = '';
   private openedVersion = 0n;
 
@@ -109,11 +109,13 @@ export class LevelsCard {
             : 'settings.levels.error.duplicate',
       );
     const server = this.server();
-    return server?.levelKey === l.key && !server.grade ? this.i18n.t(server.key) : undefined;
+    return server?.levelKey === l.key && server.at === 'name' ? this.i18n.t(server.key, server.params) : undefined;
   }
 
   protected rangeError(l: LevelDraft): string | undefined {
     const range = this.levelIssues()[l.key]?.range;
+    const server = this.server();
+    if (server?.levelKey === l.key && server.at === 'range') return this.i18n.t(server.key, server.params);
     if (!this.tried() || !range) return undefined;
     if (range.kind === 'invalid') return this.i18n.t('settings.levels.error.range');
     return this.i18n.t('settings.levels.error.overlap', {
@@ -130,7 +132,7 @@ export class LevelsCard {
       return this.i18n.t('settings.levels.error.labelTaken', { grade: this.draftPick(issue.other) });
     }
     const server = this.server();
-    return server?.grade === grade ? this.i18n.t(server.key) : undefined;
+    return server?.grade === grade ? this.i18n.t(server.key, server.params) : undefined;
   }
 
   protected own(grade: number): string | null {
@@ -228,16 +230,54 @@ export class LevelsCard {
     }
   }
 
-  /** What the server refused, by entry: the form checks the same rules, so this is the rare case. */
-  private refusal(error: unknown): { levelKey?: number; grade?: number; key: I18nKey } {
-    const fallback: { levelKey?: number; grade?: number; key: I18nKey } = { key: 'settings.error.save' };
+  /**
+   * What the server refused, by entry: the form checks the same rules, so this is the rare case (a list
+   * that changed meanwhile). Each reason has its own text, at the entry it names.
+   */
+  private refusal(error: unknown): Refusal {
+    const fallback: Refusal = { key: 'settings.error.save' };
     if (!(error instanceof GrpcError) || error.code !== GrpcStatus.INVALID_ARGUMENT) return fallback;
-    const [what, a] = error.message.split(':');
+    const [what, a, b, c] = error.message.split(':');
     const sorted = [...this.levels()].sort((x, y) => x.from - y.from);
     const row = a !== undefined ? sorted[Number(a)] : undefined;
-    if (what?.startsWith('level_') && row) return { levelKey: row.key, key: 'settings.levels.error.range' };
-    if (what?.startsWith('grade_label') && a !== undefined)
-      return { grade: Number(a), key: 'settings.levels.error.labelEmpty' };
-    return fallback;
+    const other = b !== undefined ? sorted[Number(b)] : undefined;
+    switch (what) {
+      case 'level_name':
+        return row ? { levelKey: row.key, at: 'name', key: 'settings.levels.error.name' } : fallback;
+      case 'level_duplicate':
+        return row ? { levelKey: row.key, at: 'name', key: 'settings.levels.error.duplicate' } : fallback;
+      case 'level_range':
+        return row ? { levelKey: row.key, at: 'range', key: 'settings.levels.error.range' } : fallback;
+      case 'level_overlap':
+        return row && other
+          ? {
+              levelKey: row.key,
+              at: 'range',
+              key: 'settings.levels.error.overlap',
+              params: { name: other.name.trim(), grade: gradePick(this.i18n, Number(c)) },
+            }
+          : fallback;
+      case 'grade_label_empty':
+        return { grade: Number(a), key: 'settings.levels.error.labelEmpty' };
+      case 'grade_label_long':
+        return { grade: Number(a), key: 'settings.levels.error.labelLong' };
+      case 'grade_label_taken':
+        return {
+          grade: Number(a),
+          key: 'settings.levels.error.labelTaken',
+          params: { grade: this.draftPick(Number(b)) },
+        };
+      default:
+        return fallback;
+    }
   }
+}
+
+/** A refusal of the server as the card shows it: at an entry, with the text's parameters. */
+interface Refusal {
+  levelKey?: number;
+  at?: 'name' | 'range';
+  grade?: number;
+  key: I18nKey;
+  params?: Readonly<Record<string, string | number>>;
 }

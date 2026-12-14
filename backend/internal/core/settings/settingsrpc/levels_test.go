@@ -115,14 +115,16 @@ func TestSaveLevels_gradeWithoutLevelIsAWarning(t *testing.T) {
 func TestSaveLevels_refusals(t *testing.T) {
 	s := newSite(t, "")
 	ctx := s.as(seed.Karin.Persona)
+	first := s.get().GetLevels()[0].GetId()
 	for want, list := range map[string][]*corev1.Level{
 		"level_overlap:1:0:4": {lv("Unterstufe", 3, 4), lv("Mittelstufe", 4, 8)},
 		"level_name:0":        {lv("", 3, 4)},
 		"level_duplicate:1":   {lv("Stufe", 3, 4), lv("stufe", 5, 8)},
 		"level_unknown:0":     {{Id: "00000000-0000-4000-8000-00000000abcd", Name: "X", GradeFrom: 0, GradeTo: 1}},
+		"level_unknown:1":     {{Id: first, Name: "A", GradeFrom: 0, GradeTo: 0}, {Id: first, Name: "B", GradeFrom: 1, GradeTo: 1}}, // one level twice
 	} {
 		_, err := s.save(ctx, levelsReq(list))
-		if want == "level_unknown:0" {
+		if want == "level_unknown:0" || want == "level_unknown:1" {
 			if code(err) != codes.InvalidArgument {
 				t.Fatalf("%s: %v", want, err)
 			}

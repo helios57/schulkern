@@ -180,7 +180,7 @@ func TestRun_everyFailedStatementStopsIt(t *testing.T) {
 	if check != "10:2:Norha:1:0" {
 		t.Fatalf("after the commit: %s", check)
 	}
-	if c := findChange(run, "Ben Aeschlimann", "grade"); c == nil || c.GetBefore() != "" || c.GetAfter() != "2 · Kindergarten" {
+	if c := findChange(run, "Ben Aeschlimann", "grade"); c == nil || c.GetBefore() != "" || c.GetAfter() != "2" {
 		t.Errorf("the student without an enrolment: %v", c)
 	}
 }
