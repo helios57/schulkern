@@ -732,5 +732,8 @@
   "trail.offering.day.4": "Thu",
   "trail.offering.day.5": "Fri",
   "trail.action.ENROLMENT_MOVED": "Moved",
-  "trail.change.enrolmentMoved": "Moved from “{before}” to “{after}”"
+  "trail.change.enrolmentMoved": "Moved from “{before}” to “{after}”",
+  "read.back": "Back",
+  "read.readonly": "Read only",
+  "read.master": "Master data"
 }

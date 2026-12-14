@@ -732,5 +732,8 @@
   "trail.offering.day.4": "gi",
   "trail.offering.day.5": "ve",
   "trail.action.ENROLMENT_MOVED": "Spostamento",
-  "trail.change.enrolmentMoved": "Spostato/a da «{before}» a «{after}»"
+  "trail.change.enrolmentMoved": "Spostato/a da «{before}» a «{after}»",
+  "read.back": "Indietro",
+  "read.readonly": "Sola lettura",
+  "read.master": "Dati anagrafici"
 }

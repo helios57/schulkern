@@ -1,0 +1,89 @@
+<header class="sk-pagehead">
+  <div class="sk-vstack sk-vstack--tight">
+    <button skButton variant="ghost" class="sk-btn--flush sk-self-start" (click)="back()" data-e2e="people.read.back">
+      <sk-icon name="back" />{{ i18n.t('people.read.back') }}
+    </button>
+    @if (person(); as p) {
+      <h1 class="sk-h1 sk-m0" data-e2e="people.read.name">{{ p.firstName }} {{ p.lastName }}</h1>
+      <div class="sk-cluster">
+        <span skChip data-e2e="people.read.kind">{{ i18n.t('people.kind.student') }}</span>
+        <span skChip data-e2e="people.read.readonly"><sk-icon name="lock" />{{ i18n.t('people.read.readonly') }}</span>
+      </div>
+    }
+  </div>
+</header>
+
+@if (missing()) {
+  <div class="sk-empty" data-e2e="people.read.missing">
+    <sk-icon name="search" />
+    <div>{{ i18n.t('people.person.missing') }}</div>
+  </div>
+}
+
+@if (person(); as p) {
+  <div class="sk-pd-read">
+    <section class="sk-card sk-vstack" aria-labelledby="pr-master" data-e2e="people.read.master">
+      <h2 class="sk-h3 sk-m0" id="pr-master">{{ i18n.t('people.read.master') }}</h2>
+      <dl class="sk-kv">
+        <dt>{{ i18n.t('people.field.birthDate') }}</dt>
+        <dd class="sk-num" data-e2e="people.read.birthDate">{{ birth() }}</dd>
+        <dt>{{ i18n.t('people.field.grade') }}</dt>
+        <dd data-e2e="people.read.grade">{{ grade() }}</dd>
+        <dt>{{ i18n.t('people.field.class') }}</dt>
+        <dd data-e2e="people.read.class">
+          {{ i18n.t('people.person.classWithTeacher', { class: p.className, teacher: p.classTeacherName }) }}
+        </dd>
+        <dt>{{ i18n.t('people.field.coach') }}</dt>
+        <dd data-e2e="people.read.coach">{{ coach() }}</dd>
+        <dt>{{ i18n.t('people.field.email') }}</dt>
+        <dd class="sk-wrap-anywhere" data-e2e="people.read.email">
+          @if (p.email) {
+            <a class="sk-pd-contact" [href]="`mailto:${p.email}`">{{ p.email }}</a>
+          } @else {
+            {{ i18n.t('people.none') }}
+          }
+        </dd>
+      </dl>
+    </section>
+
+    <section class="sk-card sk-vstack" aria-labelledby="pr-guardians" data-e2e="people.read.guardians">
+      <h2 class="sk-h3 sk-m0" id="pr-guardians">{{ i18n.t('people.person.guardians') }}</h2>
+      @if (p.guardians.length === 0) {
+        <p class="sk-sm sk-muted sk-m0">{{ i18n.t('people.person.noGuardians') }}</p>
+      }
+      <ul class="sk-pd-list">
+        @for (g of p.guardians; track $index) {
+          <li class="sk-pd-box" data-e2e="people.read.guardian">
+            <span class="sk-strong sk-block" data-e2e="people.read.guardian.name">{{ g.name }}</span>
+            @if (addressText(g.address); as line) {
+              <div class="sk-sm" data-e2e="people.read.guardian.address">{{ line }}</div>
+            }
+            @for (ph of g.phones; track ph.kind) {
+              <a class="sk-pd-contact sk-num" [href]="`tel:${ph.number}`" data-e2e="people.read.guardian.phone"
+                ><span class="sk-muted">{{ phoneKind(ph) }}</span> {{ phoneNumber(ph) }}</a
+              >
+            }
+            @if (g.email) {
+              <a
+                class="sk-pd-contact sk-wrap-anywhere"
+                [href]="`mailto:${g.email}`"
+                data-e2e="people.read.guardian.email"
+                >{{ g.email }}</a
+              >
+            }
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="sk-card sk-vstack" aria-labelledby="pr-stats" data-e2e="people.read.stats">
+      <h2 class="sk-h3 sk-m0" id="pr-stats">{{ i18n.t('people.stats.title') }}</h2>
+      <dl class="sk-kv">
+        @for (row of stats(); track row.e2e) {
+          <dt>{{ i18n.t(row.key) }}</dt>
+          <dd [attr.data-e2e]="`people.read.stats.${row.e2e}`">{{ row.value }}</dd>
+        }
+      </dl>
+    </section>
+  </div>
+}

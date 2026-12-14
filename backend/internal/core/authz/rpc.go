@@ -13,7 +13,7 @@ var rpcRules = map[string]Action{
 	// the service (ActionStaffAndLinks), and the dashboard's audit entries by ActionAuditRead.
 	"/schulkern.core.v1.MasterDataService/GetDashboard": ActionPeople,
 	"/schulkern.core.v1.MasterDataService/ListPeople":   ActionPeople,
-	"/schulkern.core.v1.MasterDataService/GetPerson":    ActionPeople,
+	"/schulkern.core.v1.MasterDataService/GetPerson":    ActionPersonRead,
 	"/schulkern.core.v1.MasterDataService/ListClasses":  ActionPeople,
 	// Klassen und Coaches (slice 1A.8): "coach assignment" belongs to the office.
 	"/schulkern.core.v1.MasterDataService/GetCoaching":   ActionPeople,

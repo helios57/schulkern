@@ -2026,7 +2026,9 @@ func (x *GetPersonRequest) GetId() string {
 type GetPersonResponse struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Person *Person                `protobuf:"bytes,1,opt,name=person,proto3" json:"person,omitempty"`
-	// A student's plan of the epoch for the office (GetPerson is office-only; feature epochs); unset otherwise.
+	// A student's plan of the epoch for the office (feature epochs); unset otherwise and for a teacher, who reads the
+	// person page without the plan (slice 2D.16: the answer leaves out the AHV number, the external ID, the corrections,
+	// the account and the guardians' rights).
 	Plan          *PlanStanding `protobuf:"bytes,2,opt,name=plan,proto3" json:"plan,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

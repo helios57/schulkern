@@ -367,5 +367,6 @@
   "week.find.failed": "Die Suche hat nicht geantwortet. Bitte nochmals versuchen.",
   "week.find.hit": "{name} · {class}",
   "tm.weekplan": "Wochenplan",
-  "tm.weekplan.label": "Wochenplan von {name}"
+  "tm.weekplan.label": "Wochenplan von {name}",
+  "coach.person": "Personenseite"
 }

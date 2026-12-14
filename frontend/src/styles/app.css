@@ -1204,3 +1204,20 @@ sk-icon {
     white-space: normal;
   }
 }
+
+/* A student's page for a teacher (slice 2D.16): cards in one column; phone numbers and email as 44 px links. */
+.sk-pd-read {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sk-pd-contact {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--sk-primary-text);
+  font-weight: 650;
+}

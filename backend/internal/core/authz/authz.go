@@ -260,6 +260,12 @@ const ActionStudentPlansRead Action = "epochs.plans.read"
 // rest are denied.
 const ActionSchoolDataRead Action = "epochs.school.read"
 
+// ActionPersonRead is reading a student's person page (MasterDataService.GetPerson, slice 2D.16): the PROFILES §3 row
+// "A student's person page, read-only", R every teacher (the service answers her for students only, without the AHV
+// number, the external ID, the local corrections, the account and the guardians' rights), ✓ the office. Students,
+// guardians and the rest are denied.
+const ActionPersonRead Action = "people.person.read"
+
 // ActionEnrolmentsRead is the office's enrolment overview and an offering's participants and waitlist
 // (EnrolmentAdminService, slice 2B.6): the PROFILES §3 row "Enrolment overview; reminder", R secretary,
 // ✓ school admin.
@@ -299,7 +305,7 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
 	case ActionCoachPlans, ActionDecideEnrolment, ActionStudentPlansRead:
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
-	case ActionSchoolDataRead:
+	case ActionSchoolDataRead, ActionPersonRead:
 		return s.Roles&(RoleTeacher|Office) != 0
 	case ActionOfferingsRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0

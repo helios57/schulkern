@@ -780,3 +780,77 @@ func TestService_databaseDown(t *testing.T) {
 		}
 	}
 }
+
+// UJ-17.S78, UJ-17.E55, UJ-17.E56: a teacher who is neither Nora's class teacher nor her coach reads her page without
+// the AHV number, the external ID, the corrections, the account and the guardians' rights; a guardian's and a staff
+// member's page stay closed to her, and she changes nothing.
+func TestGetPerson_teacherReadsStudentOnly(t *testing.T) {
+	s := newSite(t)
+	office := s.as("UP-09")
+	noraID := s.id(`SELECT student_id::text FROM students WHERE external_id = 'S-1042'`)
+	s.withKeys()
+	mirjam, _ := s.guardian("mirjam@example.ch")
+	if _, err := s.svc.UpdateGuardianContact(office, mirjamContact(1, mirjam)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.svc.UpdateStudent(office, noraStatistics(2, noraID, exampleAHV)); err != nil {
+		t.Fatal(err)
+	}
+	// The office's page holds what the teacher must not get, so an empty answer is not an empty record.
+	full, err := s.svc.GetPerson(office, &corev1.GetPersonRequest{Id: noraID})
+	if err != nil || full.GetPerson().GetStatistics().GetAhvNumber() == "" || full.GetPerson().GetExternalId() == "" || full.GetPerson().GetAccount() == nil ||
+		full.GetPerson().GetGuardians()[0].GetFlags() == nil {
+		t.Fatalf("office page: %v, %v", full, err)
+	}
+
+	// Simon Hunziker teaches Nora neither as her class teacher nor as her coach.
+	var simonID string
+	if err := s.pool.QueryRow(context.Background(), `SELECT user_id::text FROM users WHERE email = 'simon.hunziker@example.ch'`).Scan(&simonID); err != nil {
+		t.Fatal(err)
+	}
+	ctx := session.WithPrincipal(context.Background(), session.Principal{UserID: simonID, SessionID: openSession(t, s.pool, s.clock.Now(), simonID), Roles: authz.RoleTeacher})
+	got, err := s.svc.GetPerson(ctx, &corev1.GetPersonRequest{Id: noraID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := got.GetPerson()
+	if n.GetFirstName() != "Norah" || n.GetClassName() != "OS 7/8" || n.GetClassTeacherName() != "Petra Lang" ||
+		n.GetCoachName() != "Lukas Meier" || n.GetBirthDate().GetYear() != 2012 {
+		t.Fatalf("Nora: %v", n)
+	}
+	if len(n.GetGuardians()) != 1 || n.GetGuardians()[0].GetName() != "Mirjam Keller" || n.GetGuardians()[0].GetEmail() == "" ||
+		n.GetGuardians()[0].GetAddress().GetPostalCode() == "" || len(n.GetGuardians()[0].GetPhones()) != 2 {
+		t.Fatalf("guardians: %v", n.GetGuardians())
+	}
+	if st := n.GetStatistics(); st.GetSex() == "" || st.GetNationality() == "" || st.GetFirstLanguage() == "" || st.GetCurriculumStatus() == "" {
+		t.Fatalf("statistics: %v", st)
+	}
+	// Every sensitive field is absent, not only empty in the page.
+	g := n.GetGuardians()[0]
+	if n.GetStatistics().GetAhvNumber() != "" || n.GetExternalId() != "" || n.GetLastSyncedAt() != nil || n.GetImported() ||
+		n.GetCreatedByName() != "" || n.GetCreatedAt() != nil || n.GetAccount() != nil || n.GetSignInEmail() != "" ||
+		n.GetMissingSince() != nil || n.GetCoachUserId() != "" || len(n.GetCorrections()) != 0 ||
+		g.GetFlags() != nil || g.GetGuardianId() != "" || g.GetStatus() != corev1.PersonStatus_PERSON_STATUS_UNSPECIFIED || got.GetPlan() != nil {
+		t.Fatalf("a field a teacher must not read: %v", got)
+	}
+
+	mirjamID := s.id(`SELECT g.guardian_id::text FROM guardians g JOIN users u USING (user_id) WHERE u.email = 'mirjam@example.ch'`)
+	lukasID := s.id(`SELECT user_id::text FROM users WHERE email = 'lukas.meier@example.ch'`)
+	for _, id := range []string{mirjamID, lukasID} {
+		if _, err := s.svc.GetPerson(ctx, &corev1.GetPersonRequest{Id: id}); code(err) != codes.PermissionDenied {
+			t.Errorf("%s: %v", id, err)
+		}
+	}
+	// The writes of the office stay refused to her (the interceptor's rule, ActionPeople).
+	for _, a := range []authz.Action{authz.ActionPeople, authz.ActionStaffAndLinks} {
+		p, _ := session.PrincipalFrom(ctx)
+		if authz.Allow(authz.Subject{UserID: p.UserID, Roles: p.Roles}, a) {
+			t.Errorf("a teacher is allowed %s", a)
+		}
+	}
+	// Reading wrote no audit row.
+	var audits int
+	if err := s.pool.QueryRow(context.Background(), `SELECT count(*) FROM admin_audit_log WHERE actor_user_id = $1::uuid`, simonID).Scan(&audits); err != nil || audits != 0 {
+		t.Fatalf("audit rows of a read: %d, %v", audits, err)
+	}
+}

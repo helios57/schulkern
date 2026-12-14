@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
-import { auditOnly, officeOnly } from '../people/office';
+import { auditOnly, officeOnly, teacherOnly } from '../people/office';
 import { adminOnly } from '../settings/admin';
 import { NotificationStore } from '../notifications/notifications.store';
 import { EventStream } from '../rpc/events';
@@ -50,6 +50,12 @@ export const shellRoutes: Routes = [
         path: 'people',
         canMatch: [officeOnly],
         loadChildren: () => import('../people/people.routes').then((m) => m.peopleRoutes),
+      },
+      // A student's page for a teacher, read-only (slice 2D.16, board PersonDetail): only for the teacher's view.
+      {
+        path: 'student',
+        canMatch: [teacherOnly],
+        loadChildren: () => import('../people/people.routes').then((m) => m.studentReadRoutes),
       },
       // The school settings (slice 1B.1): only for the school admin's view.
       {
