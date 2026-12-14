@@ -18,6 +18,16 @@ export const officeOnly: CanMatchFn = async () => {
   return officeView(session.view());
 };
 
+/**
+ * A match guard for what the office and every teacher read, the teacher without actions (slice 2D.12; ADR-27, *Every
+ * teacher reads every student's school data*): the chosen view is the office's or a teacher's.
+ */
+export const officeOrTeacher: CanMatchFn = async () => {
+  const session = inject(SessionStore);
+  if (session.me() === null) await session.start();
+  return officeView(session.view()) || session.view() === Role.ROLE_TEACHER;
+};
+
 /** The view that reads the audit trail (slice 1B.3): the school admin's or the DPO's (PROFILES §3). */
 export function auditView(role: Role): boolean {
   return role === Role.ROLE_SCHOOL_ADMIN || role === Role.ROLE_DPO_AUDITOR;

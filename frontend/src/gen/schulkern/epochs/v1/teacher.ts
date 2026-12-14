@@ -97,6 +97,11 @@ export interface GetTeacherOfferingResponse {
   offering: Offering | undefined;
   participants: OfferingParticipant[];
   pending: PendingEnrolment[];
+  /**
+   * True for an offering of a colleague: every teacher reads it (slice 2D.12), only its teachers and the school
+   * admin decide. The server refuses every decision of the others as well; this only hides the buttons.
+   */
+  readOnly: boolean;
 }
 
 function createBaseFindStudentsRequest(): FindStudentsRequest {
@@ -1050,7 +1055,7 @@ export const OfferingParticipant: MessageFns<OfferingParticipant> = {
 };
 
 function createBaseGetTeacherOfferingResponse(): GetTeacherOfferingResponse {
-  return { epoch: undefined, offering: undefined, participants: [], pending: [] };
+  return { epoch: undefined, offering: undefined, participants: [], pending: [], readOnly: false };
 }
 
 export const GetTeacherOfferingResponse: MessageFns<GetTeacherOfferingResponse> = {
@@ -1066,6 +1071,9 @@ export const GetTeacherOfferingResponse: MessageFns<GetTeacherOfferingResponse> 
     }
     for (const v of message.pending) {
       PendingEnrolment.encode(v!, writer.uint32(34).fork()).join();
+    }
+    if (message.readOnly !== false) {
+      writer.uint32(40).bool(message.readOnly);
     }
     return writer;
   },
@@ -1115,6 +1123,14 @@ export const GetTeacherOfferingResponse: MessageFns<GetTeacherOfferingResponse> 
             message.pending.push(PendingEnrolment.decode(reader, reader.uint32()));
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.readOnly = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1137,6 +1153,11 @@ export const GetTeacherOfferingResponse: MessageFns<GetTeacherOfferingResponse> 
       pending: globalThis.Array.isArray(object?.pending)
         ? object.pending.map((e: any) => PendingEnrolment.fromJSON(e))
         : [],
+      readOnly: isSet(object.readOnly)
+        ? globalThis.Boolean(object.readOnly)
+        : isSet(object.read_only)
+        ? globalThis.Boolean(object.read_only)
+        : false,
     };
   },
 
@@ -1154,6 +1175,9 @@ export const GetTeacherOfferingResponse: MessageFns<GetTeacherOfferingResponse> 
     if (message.pending?.length) {
       obj.pending = message.pending.map((e) => PendingEnrolment.toJSON(e));
     }
+    if (message.readOnly !== false) {
+      obj.readOnly = message.readOnly;
+    }
     return obj;
   },
 
@@ -1168,6 +1192,7 @@ export const GetTeacherOfferingResponse: MessageFns<GetTeacherOfferingResponse> 
       : undefined;
     message.participants = object.participants?.map((e) => OfferingParticipant.fromPartial(e)) || [];
     message.pending = object.pending?.map((e) => PendingEnrolment.fromPartial(e)) || [];
+    message.readOnly = object.readOnly ?? false;
     return message;
   },
 };

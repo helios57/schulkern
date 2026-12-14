@@ -94,8 +94,11 @@ type GetEnrolmentOverviewResponse struct {
 	// an account, and the coaches whose coachees submitted plans (0 and 0: the reminder is refused as `nobody`).
 	RemindableStudents int32 `protobuf:"varint,10,opt,name=remindable_students,json=remindableStudents,proto3" json:"remindable_students,omitempty"`
 	RemindableCoaches  int32 `protobuf:"varint,11,opt,name=remindable_coaches,json=remindableCoaches,proto3" json:"remindable_coaches,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// True unless the caller is the school admin: the reminder and the cancel are hers. Every teacher and the
+	// secretary read only (slice 2D.12); the server refuses their writes as well.
+	ReadOnly      bool `protobuf:"varint,12,opt,name=read_only,json=readOnly,proto3" json:"read_only,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetEnrolmentOverviewResponse) Reset() {
@@ -203,6 +206,13 @@ func (x *GetEnrolmentOverviewResponse) GetRemindableCoaches() int32 {
 		return x.RemindableCoaches
 	}
 	return 0
+}
+
+func (x *GetEnrolmentOverviewResponse) GetReadOnly() bool {
+	if x != nil {
+		return x.ReadOnly
+	}
+	return false
 }
 
 // A reminder of the plans that are missing: when it went out and how many it reached.
@@ -1375,7 +1385,7 @@ const file_schulkern_epochs_v1_enrolments_proto_rawDesc = "" +
 	"\n" +
 	"$schulkern/epochs/v1/enrolments.proto\x12\x13schulkern.epochs.v1\x1a\x1fschulkern/common/v1/types.proto\x1a!schulkern/epochs/v1/catalog.proto\x1a#schulkern/epochs/v1/offerings.proto\x1a\x1fschulkern/epochs/v1/plans.proto\"8\n" +
 	"\x1bGetEnrolmentOverviewRequest\x12\x19\n" +
-	"\bepoch_id\x18\x01 \x01(\tR\aepochId\"\xb0\x04\n" +
+	"\bepoch_id\x18\x01 \x01(\tR\aepochId\"\xcd\x04\n" +
 	"\x1cGetEnrolmentOverviewResponse\x120\n" +
 	"\x05epoch\x18\x01 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x12#\n" +
 	"\rstudent_count\x18\x02 \x01(\x05R\fstudentCount\x12;\n" +
@@ -1391,7 +1401,8 @@ const file_schulkern_epochs_v1_enrolments_proto_rawDesc = "" +
 	"plansDraft\x12/\n" +
 	"\x13remindable_students\x18\n" +
 	" \x01(\x05R\x12remindableStudents\x12-\n" +
-	"\x12remindable_coaches\x18\v \x01(\x05R\x11remindableCoaches\"\xb8\x01\n" +
+	"\x12remindable_coaches\x18\v \x01(\x05R\x11remindableCoaches\x12\x1b\n" +
+	"\tread_only\x18\f \x01(\bR\breadOnly\"\xb8\x01\n" +
 	"\fPlanReminder\x127\n" +
 	"\asent_on\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x06sentOn\x12\x17\n" +
 	"\asent_at\x18\x02 \x01(\tR\x06sentAt\x12 \n" +

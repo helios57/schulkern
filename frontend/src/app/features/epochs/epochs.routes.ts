@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router, Routes } from '@angular/router';
 import { I18n } from '../../core/i18n/i18n';
-import { officeOnly, officeView } from '../../core/people/office';
+import { officeOnly, officeOrTeacher, officeView } from '../../core/people/office';
 import { peopleDictionary } from '../../core/people/people.i18n';
 import { adminOnly } from '../../core/settings/admin';
 import { teacherOnly } from '../../core/people/office';
@@ -63,7 +63,7 @@ export const epochsRoutes: Routes = [
       },
       {
         path: 'enrolments',
-        canMatch: [officeOnly],
+        canMatch: [officeOrTeacher],
         loadComponent: () => import('./office/enrolments.page').then((m) => m.EnrolmentsPage),
       },
       {

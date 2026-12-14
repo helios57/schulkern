@@ -10,6 +10,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
@@ -19,7 +20,7 @@ import (
 // TeacherService (slice 2C.2; REQ-CUST-ACAD-008; UJ-16.S1, S8; boards TeacherWeek, TeacherModule): the
 // teacher's week (her offerings of an epoch by time window with room and participants, her coachees, the
 // plans waiting for her confirmation and the enrolments waiting for her decision) and one offering with its
-// participants. A teacher reads only her own offerings; the school admin reads every offering. Every teacher and
+// participants. Every teacher reads every offering, but only her own are open to decisions (slice 2D.12). Every teacher and
 // the school admin find any student enrolled today and read her week plan of any epoch as her coach sees it,
 // without actions (slice 2D.9; REQ-CUST-ACAD-041; UJ-16.S31, E22; boards TeacherWeek, TeacherModule, CoachPlans).
 type TeacherService struct {
@@ -123,7 +124,7 @@ func (t *TeacherService) GetTeacherWeek(ctx context.Context, req *epochsv1.GetTe
 	if err != nil {
 		return nil, s.done("finding the epochs", err)
 	}
-	if out.Pending, err = pendingItems(ctx, s.pool, p, now, open, "", "", "", true); err != nil {
+	if out.Pending, err = pendingItems(ctx, s.pool, p, now, open, "", "", "", true, false); err != nil {
 		return nil, s.done("listing the pending enrolments", err)
 	}
 	if out.SelfModules, err = pendingSelfModules(ctx, s.pool, p, now, open); err != nil {
@@ -132,7 +133,10 @@ func (t *TeacherService) GetTeacherWeek(ctx context.Context, req *epochsv1.GetTe
 	return out, nil
 }
 
-// GetTeacherOffering reads one offering with its participants and the decisions waiting.
+// GetTeacherOffering reads one offering with its participants and the decisions waiting. Every teacher reads every
+// offering (slice 2D.12; ADR-27, *Every teacher reads every student's school data*), a personal one included; only
+// its teachers and the school admin act, and the others get `read_only` (every decision stays refused by
+// DecideEnrolment). Reading tells nobody and writes no audit row.
 func (t *TeacherService) GetTeacherOffering(ctx context.Context, req *epochsv1.GetTeacherOfferingRequest) (*epochsv1.GetTeacherOfferingResponse, error) {
 	s := t.s
 	p, err := principal(ctx)
@@ -142,7 +146,10 @@ func (t *TeacherService) GetTeacherOffering(ctx context.Context, req *epochsv1.G
 	if !isUUID(req.GetOfferingId()) {
 		return nil, status.Error(codes.InvalidArgument, "offering_id")
 	}
-	if err := teachesOffering(ctx, s.pool, p, req.GetOfferingId()); err != nil {
+	readOnly := false
+	if err := teachesOffering(ctx, s.pool, p, req.GetOfferingId()); status.Code(err) == codes.PermissionDenied && p.Roles.Has(authz.RoleTeacher) {
+		readOnly = true
+	} else if err != nil {
 		return nil, s.done("checking the offering", err)
 	}
 	now := s.clock.Now()
@@ -157,7 +164,7 @@ func (t *TeacherService) GetTeacherOffering(ctx context.Context, req *epochsv1.G
 	if err != nil {
 		return nil, s.done("finding the epoch", err)
 	}
-	out := &epochsv1.GetTeacherOfferingResponse{Epoch: catalog.EpochProto(e, now)}
+	out := &epochsv1.GetTeacherOfferingResponse{Epoch: catalog.EpochProto(e, now), ReadOnly: readOnly}
 	list, err := teacherOfferings(ctx, s.pool, e.ID, "", req.GetOfferingId())
 	if err != nil || len(list) != 1 {
 		if err == nil {
@@ -188,7 +195,7 @@ func (t *TeacherService) GetTeacherOffering(ctx context.Context, req *epochsv1.G
 	}); err != nil {
 		return nil, s.done("listing the participants", err)
 	}
-	if out.Pending, err = pendingItems(ctx, s.pool, p, now, []catalog.Epoch{e}, req.GetOfferingId(), "", "", true); err != nil {
+	if out.Pending, err = pendingItems(ctx, s.pool, p, now, []catalog.Epoch{e}, req.GetOfferingId(), "", "", true, readOnly); err != nil {
 		return nil, s.done("listing the pending enrolments", err)
 	}
 	return out, nil

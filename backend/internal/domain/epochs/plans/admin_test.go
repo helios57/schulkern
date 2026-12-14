@@ -69,6 +69,17 @@ func TestAdminEnrolments(t *testing.T) {
 	if _, err := admin.GetEnrolmentOverview(s.as(people[0]), &epochsv1.GetEnrolmentOverviewRequest{}); code(err) != codes.PermissionDenied {
 		t.Fatal("a student")
 	}
+	// Every teacher reads the overview, read-only; the school admin acts (slice 2D.12; UJ-16.S32).
+	if tov, err := admin.GetEnrolmentOverview(s.staff(authz.RoleTeacher), &epochsv1.GetEnrolmentOverviewRequest{EpochId: s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)}); err != nil ||
+		!tov.ReadOnly || len(tov.Offerings) != 1 || tov.Offerings[0].Enrolled != 2 || tov.StudentCount != ov.StudentCount {
+		t.Fatalf("a teacher reads the overview: %v %v", tov, err)
+	}
+	if !ov.ReadOnly {
+		t.Fatal("the secretary reads only")
+	}
+	if aov, _ := admin.GetEnrolmentOverview(adminCtx, &epochsv1.GetEnrolmentOverviewRequest{}); aov.ReadOnly {
+		t.Fatal("the school admin acts")
+	}
 	if _, err := admin.GetEnrolmentOverview(context.Background(), &epochsv1.GetEnrolmentOverviewRequest{}); code(err) != codes.Unauthenticated {
 		t.Fatal("no session")
 	}

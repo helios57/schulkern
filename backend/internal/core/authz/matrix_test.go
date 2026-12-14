@@ -189,7 +189,7 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.PlanService/ListPendingEnrolments": moduleWriters,
 	"/schulkern.epochs.v1.PlanService/DecideEnrolment":       moduleWriters,
 	"/schulkern.epochs.v1.TeacherService/GetTeacherWeek":     moduleWriters,
-	"/schulkern.epochs.v1.TeacherService/GetTeacherOffering": moduleWriters,
+	"/schulkern.epochs.v1.TeacherService/GetTeacherOffering": planReaders,
 	// The week plan of any student, read-only (slice 2D.9; row "Plan of any student, read-only, in any epoch"):
 	// every teacher (UP-04) and the school admin (UP-09); students, guardians, the secretary and the rest denied.
 	"/schulkern.epochs.v1.TeacherService/FindStudents":       planReaders,
@@ -201,7 +201,7 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.SelfModuleService/ResubmitSelfModule": planBuilders,
 	"/schulkern.epochs.v1.SelfModuleService/DecideSelfModule":   moduleWriters,
 	// The office's enrolments (slice 2B.6): R secretary and ✓ school admin read; the school admin alone changes.
-	"/schulkern.epochs.v1.EnrolmentAdminService/GetEnrolmentOverview":  office,
+	"/schulkern.epochs.v1.EnrolmentAdminService/GetEnrolmentOverview":  moduleReaders,
 	"/schulkern.epochs.v1.EnrolmentAdminService/GetOfferingEnrolments": office,
 	"/schulkern.epochs.v1.EnrolmentAdminService/AddToWaitlist":         schoolAdmin,
 	"/schulkern.epochs.v1.EnrolmentAdminService/EnrolOverMaximum":      schoolAdmin,

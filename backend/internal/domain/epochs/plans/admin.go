@@ -79,14 +79,15 @@ func (a *AdminService) GetEnrolmentOverview(ctx context.Context, req *epochsv1.G
 	if err != nil {
 		return nil, err
 	}
-	if err := forOffice(p); err != nil {
-		return nil, err
+	// Every teacher reads the overview too (slice 2D.12; ADR-27); the reminder and the cancel stay the school admin's.
+	if p.Roles&(authz.Office|authz.RoleTeacher) == 0 {
+		return nil, status.Error(codes.PermissionDenied, "office")
 	}
 	if id := req.GetEpochId(); id != "" && !isUUID(id) {
 		return nil, status.Error(codes.InvalidArgument, "epoch_id")
 	}
 	now := a.s.clock.Now()
-	out := &epochsv1.GetEnrolmentOverviewResponse{}
+	out := &epochsv1.GetEnrolmentOverviewResponse{ReadOnly: !p.Roles.Has(authz.RoleSchoolAdmin)}
 	err = pgx.BeginFunc(ctx, a.s.pool, func(tx pgx.Tx) error {
 		year, ok, err := catalog.YearOf(ctx, tx, catalog.Day(now))
 		if err != nil || !ok {

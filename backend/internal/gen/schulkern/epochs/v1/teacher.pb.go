@@ -583,11 +583,14 @@ func (x *OfferingParticipant) GetTrial() bool {
 }
 
 type GetTeacherOfferingResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Epoch         *Epoch                 `protobuf:"bytes,1,opt,name=epoch,proto3" json:"epoch,omitempty"`
-	Offering      *Offering              `protobuf:"bytes,2,opt,name=offering,proto3" json:"offering,omitempty"`
-	Participants  []*OfferingParticipant `protobuf:"bytes,3,rep,name=participants,proto3" json:"participants,omitempty"`
-	Pending       []*PendingEnrolment    `protobuf:"bytes,4,rep,name=pending,proto3" json:"pending,omitempty"`
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	Epoch        *Epoch                 `protobuf:"bytes,1,opt,name=epoch,proto3" json:"epoch,omitempty"`
+	Offering     *Offering              `protobuf:"bytes,2,opt,name=offering,proto3" json:"offering,omitempty"`
+	Participants []*OfferingParticipant `protobuf:"bytes,3,rep,name=participants,proto3" json:"participants,omitempty"`
+	Pending      []*PendingEnrolment    `protobuf:"bytes,4,rep,name=pending,proto3" json:"pending,omitempty"`
+	// True for an offering of a colleague: every teacher reads it (slice 2D.12), only its teachers and the school
+	// admin decide. The server refuses every decision of the others as well; this only hides the buttons.
+	ReadOnly      bool `protobuf:"varint,5,opt,name=read_only,json=readOnly,proto3" json:"read_only,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -650,6 +653,13 @@ func (x *GetTeacherOfferingResponse) GetPending() []*PendingEnrolment {
 	return nil
 }
 
+func (x *GetTeacherOfferingResponse) GetReadOnly() bool {
+	if x != nil {
+		return x.ReadOnly
+	}
+	return false
+}
+
 var File_schulkern_epochs_v1_teacher_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_teacher_proto_rawDesc = "" +
@@ -693,12 +703,13 @@ const file_schulkern_epochs_v1_teacher_proto_rawDesc = "" +
 	"\n" +
 	"coach_name\x18\x04 \x01(\tR\tcoachName\x12<\n" +
 	"\x06status\x18\x05 \x01(\x0e2$.schulkern.epochs.v1.EnrolmentStatusR\x06status\x12\x14\n" +
-	"\x05trial\x18\x06 \x01(\bR\x05trial\"\x98\x02\n" +
+	"\x05trial\x18\x06 \x01(\bR\x05trial\"\xb5\x02\n" +
 	"\x1aGetTeacherOfferingResponse\x120\n" +
 	"\x05epoch\x18\x01 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x129\n" +
 	"\boffering\x18\x02 \x01(\v2\x1d.schulkern.epochs.v1.OfferingR\boffering\x12L\n" +
 	"\fparticipants\x18\x03 \x03(\v2(.schulkern.epochs.v1.OfferingParticipantR\fparticipants\x12?\n" +
-	"\apending\x18\x04 \x03(\v2%.schulkern.epochs.v1.PendingEnrolmentR\apending2\xce\x03\n" +
+	"\apending\x18\x04 \x03(\v2%.schulkern.epochs.v1.PendingEnrolmentR\apending\x12\x1b\n" +
+	"\tread_only\x18\x05 \x01(\bR\breadOnly2\xce\x03\n" +
 	"\x0eTeacherService\x12i\n" +
 	"\x0eGetTeacherWeek\x12*.schulkern.epochs.v1.GetTeacherWeekRequest\x1a+.schulkern.epochs.v1.GetTeacherWeekResponse\x12u\n" +
 	"\x12GetTeacherOffering\x12..schulkern.epochs.v1.GetTeacherOfferingRequest\x1a/.schulkern.epochs.v1.GetTeacherOfferingResponse\x12c\n" +

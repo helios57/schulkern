@@ -141,7 +141,7 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.PlanService/ListPendingEnrolments": ActionDecideEnrolment,
 	"/schulkern.epochs.v1.PlanService/DecideEnrolment":       ActionDecideEnrolment,
 	"/schulkern.epochs.v1.TeacherService/GetTeacherWeek":     ActionDecideEnrolment,
-	"/schulkern.epochs.v1.TeacherService/GetTeacherOffering": ActionDecideEnrolment,
+	"/schulkern.epochs.v1.TeacherService/GetTeacherOffering": ActionStudentPlansRead,
 	// The week plan of any student, read-only (slice 2D.9): every teacher and the school admin.
 	"/schulkern.epochs.v1.TeacherService/FindStudents":       ActionStudentPlansRead,
 	"/schulkern.epochs.v1.TeacherService/GetStudentWeekPlan": ActionStudentPlansRead,
@@ -152,8 +152,9 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.SelfModuleService/ResubmitSelfModule": ActionPlanBuild,
 	"/schulkern.epochs.v1.SelfModuleService/DecideSelfModule":   ActionDecideEnrolment,
 	// The office's enrolments (slice 2B.6): the overview R secretary and ✓ school admin; adding to a waitlist
-	// and enrolling over the maximum the school admin alone (PROFILES §3).
-	"/schulkern.epochs.v1.EnrolmentAdminService/GetEnrolmentOverview":  ActionEnrolmentsRead,
+	// and enrolling over the maximum the school admin alone (PROFILES §3). Every teacher reads the overview, and any
+	// offering through TeacherService.GetTeacherOffering (slice 2D.12); GetOfferingEnrolments stays the office's.
+	"/schulkern.epochs.v1.EnrolmentAdminService/GetEnrolmentOverview":  ActionSchoolDataRead,
 	"/schulkern.epochs.v1.EnrolmentAdminService/GetOfferingEnrolments": ActionEnrolmentsRead,
 	"/schulkern.epochs.v1.EnrolmentAdminService/AddToWaitlist":         ActionEnrolmentsWrite,
 	"/schulkern.epochs.v1.EnrolmentAdminService/EnrolOverMaximum":      ActionEnrolmentsWrite,

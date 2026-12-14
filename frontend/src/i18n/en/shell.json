@@ -105,5 +105,7 @@
   "palette.10": "Purple",
   "palette.11": "Pink",
   "palette.12": "Brown",
+  "nav.enrolments": "Enrolments",
+  "nav.enrolments.short": "Enrol.",
   "nav.coachees": "Coachees"
 }
