@@ -100,7 +100,7 @@
 2. **Expected:** *Italiano* is no longer offered in *Darstellung*, on the login page or in the invitation. New accounts and the login page start in French. The default language is always active and cannot be unticked.
 
 ### `UJ-17.S22` — Sign-In Methods and the Login Grade
-1. **Action:** `UP-09` edits *Anmeldung*: *Microsoft-Konto der Schule* on, *Google-Konto* on, *Eigenes Login ab* from *7. Klasse (Oberstufe)* to *6. Klasse* (screens: `SettingsSchool`, `People`, `Invitations`).
+1. **Action:** `UP-09` edits *Anmeldung*: *Microsoft-Konto der Schule* on, *Google-Konto* on, *Eigenes Login ab* from *9 · OS 7* to *8 · 6. Klasse* (screens: `SettingsSchool`, `People`, `Invitations`).
 2. **Expected:** The 6th-graders change from *Ohne Login* to *Noch nicht eingeladen* and appear as a group to invite; younger pupils stay *Ohne Login*. *Link per E-Mail* is shown as always active. Switching a provider off is `UJ-01.E11`.
 
 ### `UJ-17.S23` — Workload Bands
@@ -128,7 +128,7 @@
 2. **Expected:** The class reads *Oberstufe 2* with *Im Import: OS 8/9*; one audit row; nobody is notified, and the class list, the filters and the person pages show *Oberstufe 2* live. The dry run has the counts of `UJ-17.S12`: Nora's class change reads *OS 7/8 → Oberstufe 2* (*Wird übernommen*), and *Ausnahme bleibt* also lists *Klasse «OS 8/9» heisst hier «Oberstufe 2»*; no class is created. After the commit Nora's person page shows *Oberstufe 2*, and *Klassen und Coaches* still counts 5 classes. Renamed back to *OS 8/9*, the class has no *Im Import* line any more (the local correction is gone); one audit row.
 
 ### `UJ-17.S74` — The School's Own Grade Labels
-1. **Action:** On `2026-10-06` `UP-09` opens *Stufen* in the settings and gives the grades *9 · OS 7*, *10 · OS 8* and *11 · OS 9* the own labels *7. Klasse*, *8. Klasse* and *9. Klasse* and saves; secretary `UP-12` has first switched *Darstellung* to *Français* and has *Klassen und Coaches* open in a second browser. Then `UP-09` opens Nora Keller's person page and *Bearbeiten*, and the import's step 1 (screens: `Appearance`, `SettingsSchool`, `Classes`, `PersonDetail`, `PersonEdit`, `RosterImport`).
+1. **Action:** On `2026-10-06` `UP-09` opens *Stufen* in the settings and gives the grades *9 · OS 7*, *10 · OS 8* and *11 · OS 9* the own labels *7. Klasse*, *8. Klasse* and *9. Klasse* and saves; secretary `UP-12` has first switched *Darstellung* to *Français* and has *Klassen und Coaches* open in a second browser. Then `UP-09` opens Nora Keller's person page, then the new-person form (*Person hinzufügen*), and the import's step 1 (screens: `Appearance`, `SettingsSchool`, `Classes`, `PersonDetail`, `PersonEdit`, `RosterImport`).
 2. **Expected:** The section lists the 13 grades with number, built-in label and the field for an own label; after saving the three show *9 · 7. Klasse*, *10 · 8. Klasse* and *11 · 9. Klasse* with *Standard*; one audit row; nobody is notified. Live in the secretary's French *Klassen und Coaches*: *OS 7/8* shows the grades *7. Klasse, 8. Klasse* and *OS 8/9* *8. Klasse, 9. Klasse*, while *Basisstufe* keeps the French built-in labels. Nora's page shows the grade *8. Klasse* (the label only, as in lists); the picker *Klassenstufe* of the new-person form lists *10 · 8. Klasse* and *12 · 10. Schuljahr* unchanged. The import's step 1 lists *9 · 7. Klasse*, *10 · 8. Klasse* and *11 · 9. Klasse* next to the column `grade`, which still takes the numbers 0 to 12.
 
 ### `UJ-17.S77` — HarmoS Labels for the Grades
