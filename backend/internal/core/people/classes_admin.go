@@ -207,6 +207,10 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 		if err := entry("class_site", siteJSON(name, from), siteJSON(name, to)); err != nil {
 			return ClassSaved{}, err
 		}
+		// The grid follows the site: the students and their guardians (as in events.ScopesOf) get fresh scopes.
+		if out.Facts, err = classFamilies(ctx, db, in.ID, today); err != nil {
+			return ClassSaved{}, err
+		}
 	}
 	if teacherChanged {
 		if _, err := db.Exec(ctx, `UPDATE classes SET class_teacher_user_id = NULLIF($2, '')::uuid WHERE class_id = $1::uuid`, in.ID, in.TeacherID); err != nil {
@@ -233,7 +237,7 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 		if err := tellClassTeacher(ctx, db, batch, name, was.teacher, was.teacherName, in.TeacherID, teacherName); err != nil {
 			return ClassSaved{}, err
 		}
-		out.Facts = nonEmpty(was.teacher, in.TeacherID)
+		out.Facts = nonEmpty(append(out.Facts, was.teacher, in.TeacherID)...)
 		out.Coaches = out.Facts
 		if err := tellCoachChange(ctx, db, now, today, actor, batch, orphans, was.teacherName, teacherName, &out); err != nil {
 			return ClassSaved{}, err
@@ -331,6 +335,28 @@ func coacheesOfClass(ctx context.Context, db Querier, classID string, today time
 		return nil, fmt.Errorf("people: reading the class: %w", err)
 	}
 	return out, nil
+}
+
+// classFamilies: the accounts of the class's current students and of their guardians with custody or academic view
+// (not info-only, valid today), the same ones events.ScopesOf gives a grid scope.
+func classFamilies(ctx context.Context, db Querier, classID string, today time.Time) ([]string, error) {
+	rows, err := db.Query(ctx, `
+		WITH kids AS (SELECT DISTINCT e.student_id FROM student_enrollments e
+		              WHERE e.class_id = $1::uuid AND (upper_inf(e.active_period) OR upper(e.active_period) > $2::date))
+		SELECT DISTINCT u::text FROM (
+		    SELECT s.user_id AS u FROM kids k JOIN students s ON s.student_id = k.student_id
+		    UNION ALL
+		    SELECT g.user_id FROM kids k JOIN student_guardians sg ON sg.student_id = k.student_id JOIN guardians g ON g.guardian_id = sg.guardian_id
+		    WHERE sg.valid_period @> $2::date AND (sg.custody OR sg.academic_view) AND NOT sg.info_only) x
+		WHERE u IS NOT NULL ORDER BY 1`, classID, today.Format(time.DateOnly))
+	if err != nil {
+		return nil, fmt.Errorf("people: reading the class families: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("people: reading the class families: %w", err)
+	}
+	return ids, nil
 }
 
 // tellClassTeacher writes the notice of a set, changed or cleared class teacher to the old and the new one.

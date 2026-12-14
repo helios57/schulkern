@@ -292,3 +292,39 @@ func TestSaveClass_lockedTeacherStays(t *testing.T) {
 	}
 	s.mustSaveClass(ctx, 3, &corev1.SaveClassRequest{ClassId: os89, Name: "Oberstufe 2", ClassTeacherId: petra})
 }
+
+// UJ-17.S73 (Go): a class that moves to another site changes the time grid of its students; their accounts and their
+// guardians' (custody or academic view, not info-only) get new facts, an unchanged site tells no family.
+func TestSaveClass_siteChangeFactsTheFamilies(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	// Mirjam is a guardian of Nora, so Nora's class has a family with an account.
+	os89 := s.id(`SELECT e.class_id::text FROM student_enrollments e JOIN students s ON s.student_id = e.student_id WHERE s.external_id = 'S-1042'`)
+	name := s.id(`SELECT name FROM classes WHERE class_id = $1::uuid`, os89)
+	simon := s.id(`SELECT coalesce(class_teacher_user_id::text, '') FROM classes WHERE class_id = $1::uuid`, os89)
+	mirjam := s.guardianUser()
+	s.id(`INSERT INTO sites (name) VALUES ('Hauptgebaeude') RETURNING site_id::text`) // the first site, where classes sit unless set
+	pavilion := s.id(`INSERT INTO sites (name) VALUES ('Pavillon') RETURNING site_id::text`)
+	var facts []string
+	s.svc.OnFactsChanged(func(ids []string) { facts = append(facts, ids...) })
+	// The same site again (the first site of the school): no family.
+	s.mustSaveClass(ctx, 1, &corev1.SaveClassRequest{ClassId: os89, Name: name, ClassTeacherId: simon})
+	if len(facts) != 0 {
+		t.Fatalf("an unchanged site named %v", facts)
+	}
+	s.mustSaveClass(ctx, 2, &corev1.SaveClassRequest{ClassId: os89, Name: name, ClassTeacherId: simon, SiteId: pavilion})
+	want := s.count(`
+		SELECT count(DISTINCT u) FROM (
+		  SELECT s.user_id AS u FROM student_enrollments e JOIN students s ON s.student_id = e.student_id
+		  WHERE e.class_id = $1::uuid AND (upper_inf(e.active_period) OR upper(e.active_period) > '2027-01-11'::date)
+		  UNION SELECT g.user_id FROM student_enrollments e JOIN student_guardians sg ON sg.student_id = e.student_id
+		  JOIN guardians g ON g.guardian_id = sg.guardian_id
+		  WHERE e.class_id = $1::uuid AND (upper_inf(e.active_period) OR upper(e.active_period) > '2027-01-11'::date) AND sg.valid_period @> '2027-01-11'::date
+		  AND (sg.custody OR sg.academic_view) AND NOT sg.info_only) x WHERE u IS NOT NULL`, os89)
+	if want == 0 || len(facts) == 0 || len(slices.Compact(slices.Sorted(slices.Values(facts)))) != len(facts) {
+		t.Fatalf("facts %v, want %d accounts", facts, want)
+	}
+	if !slices.Contains(facts, mirjam) || (simon != "" && slices.Contains(facts, simon)) {
+		t.Fatalf("Mirjam is named, the unchanged class teacher is not: %v", facts)
+	}
+}
