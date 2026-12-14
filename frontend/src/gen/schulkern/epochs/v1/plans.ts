@@ -559,6 +559,11 @@ export interface PendingEnrolment {
   /** The day of the decision and the decider's role for this enrolment: "admin", "coach" or "teacher"; empty while undecided. */
   decidedOn: LocalDate | undefined;
   decidedByRole: string;
+  /**
+   * The caller decides this enrolment: the student's coach, a teacher of the offering or the school admin (slice
+   * 2D.12). False for a teacher who only reads it; the server refuses her decision as well.
+   */
+  canDecide: boolean;
 }
 
 export interface ListPendingEnrolmentsRequest {
@@ -4384,6 +4389,7 @@ function createBasePendingEnrolment(): PendingEnrolment {
     enteredByName: "",
     decidedOn: undefined,
     decidedByRole: "",
+    canDecide: false,
   };
 }
 
@@ -4457,6 +4463,9 @@ export const PendingEnrolment: MessageFns<PendingEnrolment> = {
     }
     if (message.decidedByRole !== "") {
       writer.uint32(186).string(message.decidedByRole);
+    }
+    if (message.canDecide !== false) {
+      writer.uint32(192).bool(message.canDecide);
     }
     return writer;
   },
@@ -4658,6 +4667,14 @@ export const PendingEnrolment: MessageFns<PendingEnrolment> = {
             message.decidedByRole = reader.string();
             continue;
           }
+          case 24: {
+            if (tag !== 192) {
+              break;
+            }
+
+            message.canDecide = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4771,6 +4788,11 @@ export const PendingEnrolment: MessageFns<PendingEnrolment> = {
         : isSet(object.decided_by_role)
         ? globalThis.String(object.decided_by_role)
         : "",
+      canDecide: isSet(object.canDecide)
+        ? globalThis.Boolean(object.canDecide)
+        : isSet(object.can_decide)
+        ? globalThis.Boolean(object.can_decide)
+        : false,
     };
   },
 
@@ -4845,6 +4867,9 @@ export const PendingEnrolment: MessageFns<PendingEnrolment> = {
     if (message.decidedByRole !== "") {
       obj.decidedByRole = message.decidedByRole;
     }
+    if (message.canDecide !== false) {
+      obj.canDecide = message.canDecide;
+    }
     return obj;
   },
 
@@ -4880,6 +4905,7 @@ export const PendingEnrolment: MessageFns<PendingEnrolment> = {
       ? LocalDate.fromPartial(object.decidedOn)
       : undefined;
     message.decidedByRole = object.decidedByRole ?? "";
+    message.canDecide = object.canDecide ?? false;
     return message;
   },
 };

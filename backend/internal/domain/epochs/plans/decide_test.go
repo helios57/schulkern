@@ -93,8 +93,16 @@ func TestDecideEnrolment_acceptAndReject(t *testing.T) {
 	if err != nil || !colleague.ReadOnly || len(colleague.Pending) != 1 || colleague.Pending[0].StudentNote != "Bitte" {
 		t.Fatalf("a colleague reads: %v %v", colleague, err)
 	}
+	// Who may decide is per item: the coach of the student decides although she does not teach the offering.
+	if viaCoach, err := plans.NewTeacherService(w.svc).GetTeacherOffering(w.as(w.coach), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.offering}); err != nil ||
+		!viaCoach.ReadOnly || len(viaCoach.Pending) != 1 || !viaCoach.Pending[0].CanDecide {
+		t.Fatalf("the coach decides her coachee's enrolment: %v %v", viaCoach, err)
+	}
+	if colleague.Pending[0].CanDecide {
+		t.Fatal("a colleague only reads")
+	}
 	for _, who := range []string{w.teacher, w.admin} {
-		if own, err := plans.NewTeacherService(w.svc).GetTeacherOffering(w.as(who), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.offering}); err != nil || own.ReadOnly || len(own.Pending) != 1 {
+		if own, err := plans.NewTeacherService(w.svc).GetTeacherOffering(w.as(who), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.offering}); err != nil || own.ReadOnly || len(own.Pending) != 1 || !own.Pending[0].CanDecide {
 			t.Fatalf("the owner reads: %v %v", own, err)
 		}
 	}
@@ -228,6 +236,16 @@ func TestDecideEnrolment_personalOfferingIsDeniedOutsideTheCircle(t *testing.T) 
 	w.exec(`UPDATE module_offerings SET personal_for_student_id = $1::uuid WHERE offering_id = $2::uuid`, other, w.offering)
 	if _, err := w.decide(w.outsider, id, true, ""); code(err) != codes.PermissionDenied {
 		t.Fatalf("outside the circle: %v", err)
+	}
+	// ...but she reads the personal offering with its participants, read-only (slice 2D.12, question 11).
+	pend, err := plans.NewTeacherService(w.svc).GetTeacherOffering(w.as(w.outsider), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.offering})
+	if err != nil || !pend.ReadOnly || len(pend.Pending) != 1 {
+		t.Fatalf("a teacher outside the circle reads its waiting decision: %v %v", pend, err)
+	}
+	w.exec(`UPDATE enrolments SET status = 'CONFIRMED' WHERE enrolment_id = $1::uuid`, id)
+	read, err := plans.NewTeacherService(w.svc).GetTeacherOffering(w.as(w.outsider), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.offering})
+	if err != nil || !read.ReadOnly || read.Offering.Id != w.offering || len(read.Participants) != 1 || read.Participants[0].StudentId != w.student {
+		t.Fatalf("a teacher outside the circle reads the personal offering: %v %v", read, err)
 	}
 }
 

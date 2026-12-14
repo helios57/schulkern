@@ -317,6 +317,16 @@ func TestAdminFailuresAndTexts(t *testing.T) {
 	if code(add(fresh)) != codes.NotFound {
 		t.Fatal("a personal offering of another student")
 	}
+	// Every teacher still reads it in the overview, with the counts the office sees (slice 2D.12, question 11).
+	epoch2 := &epochsv1.GetEnrolmentOverviewRequest{EpochId: s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)}
+	officeView, err := admin.GetEnrolmentOverview(adminCtx, epoch2)
+	if err != nil || len(officeView.Offerings) != 1 || officeView.Offerings[0].PersonalStudentId == "" {
+		t.Fatalf("the office reads the personal offering: %v %v", officeView, err)
+	}
+	if tv, err := admin.GetEnrolmentOverview(s.staff(authz.RoleTeacher), epoch2); err != nil || len(tv.Offerings) != 1 || tv.Offerings[0].Id != offering ||
+		tv.Offerings[0].Requested != officeView.Offerings[0].Requested || tv.Offerings[0].Enrolled != officeView.Offerings[0].Enrolled {
+		t.Fatalf("a teacher reads the personal offering with the same counts: %v %v", tv, err)
+	}
 	if page, err := admin.GetOfferingEnrolments(adminCtx, &epochsv1.GetOfferingEnrolmentsRequest{OfferingId: offering}); err != nil || len(page.Candidates) > 1 {
 		t.Fatalf("a personal offering lists only its student: %v %v", page, err)
 	}

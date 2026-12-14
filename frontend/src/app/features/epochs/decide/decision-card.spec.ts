@@ -9,7 +9,7 @@ import { DecideApi } from './decide.api';
 import { DecisionCard } from './decision-card';
 
 describe('the decision card (slice 2D.12)', () => {
-  async function render(readOnly: boolean) {
+  async function render(canDecide: boolean) {
     TestBed.configureTestingModule({ providers: [provideNgGoRpc(), SessionStore, DecideApi] });
     const i18n = TestBed.inject(I18n);
     await i18n.use('de-CH');
@@ -26,16 +26,16 @@ describe('the decision card (slice 2D.12)', () => {
         offeringTitle: 'Holzwerkstatt II',
         studentNote: 'Bitte',
         status: EnrolmentStatus.ENROLMENT_STATUS_PENDING,
+        canDecide,
       }),
     );
-    fixture.componentRef.setInput('readOnly', readOnly);
     await fixture.whenStable();
     const el: HTMLElement = fixture.nativeElement;
     return (id: string) => el.querySelector(`[data-e2e="${id}"]`);
   }
 
   it('shows the waiting enrolment with the note, and offers no action to a reader', async () => {
-    const at = await render(true);
+    const at = await render(false);
     expect(at('decide.student')!.textContent).toContain('Elin Bucher');
     expect(at('decide.note')!.textContent).toContain('Bitte');
     expect(at('decide.accept')).toBeNull();
@@ -44,7 +44,7 @@ describe('the decision card (slice 2D.12)', () => {
   });
 
   it('offers accept and reject to the one who decides', async () => {
-    const at = await render(false);
+    const at = await render(true);
     expect(at('decide.accept')).not.toBeNull();
     expect(at('decide.reject')).not.toBeNull();
   });
