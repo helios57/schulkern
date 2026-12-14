@@ -2837,7 +2837,7 @@ export const EnrolmentAdminServiceDefinition = {
      * student, her guardians, her coach and the teachers of both offerings are told once each (portal and
      * neutral email); one audit row (ENROLMENT_MOVED: before, after, reason). INVALID_ARGUMENT "reason" without
      * a reason (at most 500 characters) and "message" over 200 characters; NOT_FOUND "enrolment" when she holds
-     * no confirmed enrolment in the offering; FAILED_PRECONDITION "target" for a target that is none of
+     * no confirmed enrolment in the offering; NOT_FOUND "target" for a target that is none of
      * GetOfferingEnrolmentsResponse.move_targets and "target_full" for one without a free place; ALREADY_EXISTS
      * when she holds an enrolment in the target.
      */

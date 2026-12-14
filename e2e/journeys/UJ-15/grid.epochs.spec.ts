@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { GrpcStatus } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { FamilyServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/family';
+import { CatalogServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/catalog';
 import { PlanServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { ModuleKind } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
 import { expect, test } from '../../fixtures';
@@ -21,6 +22,7 @@ import { createModule, moduleId, moveWindow, offer } from '../../fixtures/warnin
 // UJ-14.S26 through the domain services; the day is 2026-12-01, when the Epoch 3 window is open.
 
 const plans = PlanServiceDefinition;
+const catalog = CatalogServiceDefinition;
 const pavillon = seed.grids.grids[0]!;
 const DAY = '2026-12-01T09:00:00+01:00';
 
@@ -183,6 +185,20 @@ test.describe('UJ-15 the planner draws the time grid of the student', () => {
               alternativeOfferingId: '',
               trial: false,
             }),
+          ),
+        ),
+      ).toBe(GrpcStatus.NOT_FOUND);
+      expect(
+        await code(
+          firstValueFrom(
+            noraRpc.transport.request(catalog, catalog.methods.getOffering, { offeringId: ids['Werken']! }),
+          ),
+        ),
+      ).toBe(GrpcStatus.NOT_FOUND);
+      expect(
+        await code(
+          firstValueFrom(
+            noraRpc.transport.request(catalog, catalog.methods.getWeekProgramme, { offeringId: ids['Werken']! }),
           ),
         ),
       ).toBe(GrpcStatus.NOT_FOUND);

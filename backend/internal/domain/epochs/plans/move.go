@@ -123,7 +123,7 @@ func (a *AdminService) MoveEnrolment(ctx context.Context, req *epochsv1.MoveEnro
 			}
 		}
 		if to == nil {
-			return status.Error(codes.FailedPrecondition, "target")
+			return status.Error(codes.NotFound, "target")
 		}
 		if to.MaxParticipants > 0 && to.Enrolled >= to.MaxParticipants {
 			return status.Error(codes.FailedPrecondition, "target_full")

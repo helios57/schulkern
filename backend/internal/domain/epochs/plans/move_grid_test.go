@@ -57,7 +57,7 @@ func TestGrids_moveAndAlternativeStayOnTheStudentsGrid(t *testing.T) {
 		t.Errorf("targets of another grid: %d", n)
 	}
 	_, err = admin.MoveEnrolment(adminCtx, &epochsv1.MoveEnrolmentRequest{IdempotencyKey: key(), OfferingId: g1, StudentId: s.studentOf(user), TargetOfferingId: g2, Reason: "Wunsch"})
-	if code(err) != codes.FailedPrecondition {
+	if code(err) != codes.NotFound {
 		t.Errorf("a move to another grid: %v", err)
 	}
 	_, err = s.svc.SetAlternative(s.as(user), &epochsv1.SetAlternativeRequest{IdempotencyKey: key(), EnrolmentId: asked.Enrolment.Id, AlternativeOfferingId: a1})

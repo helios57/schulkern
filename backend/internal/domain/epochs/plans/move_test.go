@@ -332,7 +332,7 @@ func TestMoveEnrolment(t *testing.T) {
 		{g1, g1, "r", "", codes.InvalidArgument},
 		{g1, "x", "r", "", codes.InvalidArgument},
 		{"x", g2, "r", "", codes.InvalidArgument},
-		{g1, other, "r", "", codes.FailedPrecondition},
+		{g1, other, "r", "", codes.NotFound},
 	} {
 		if _, err := move(adminCtx, moved, c.from, c.to, c.reason, c.message); code(err) != c.want {
 			t.Errorf("%+v: %v", c, err)

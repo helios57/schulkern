@@ -7,6 +7,7 @@ import (
 
 	"google.golang.org/grpc/codes"
 
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -73,5 +74,82 @@ func TestOfferings_onAGrid(t *testing.T) {
 	other, err := offerings.Effects{}.Impact(ctx, s.pool, []settings.WindowChange{windowChange}, s.clk.Now())
 	if err != nil || other[0].Offerings != 0 {
 		t.Errorf("the default grid's window 1 has no offering: %v %v", other, err)
+	}
+}
+
+// UJ-15.E28, REQ-CUST-ACAD-042: a student and a guardian read a released offering of a grid they may not see
+// as NOT_FOUND (offering and week programme); her own enrolment, a guardian of hers with custody or academic
+// view, and the teachers keep the sight; an info-only guardian has none.
+func TestOfferings_otherGridIsNotFound(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	admin := s.as(s.only(authz.RoleSchoolAdmin, 0))
+	finn := s.id(`SELECT s.student_id::text FROM students s JOIN student_guardians sg ON sg.student_id = s.student_id AND upper_inf(sg.valid_period)
+		WHERE s.user_id IS NOT NULL ORDER BY s.student_id LIMIT 1`)
+	finnUser := s.id(`SELECT user_id::text FROM students WHERE student_id = $1::uuid`, finn)
+	guardian := s.id(`SELECT g.user_id::text FROM guardians g JOIN student_guardians sg ON sg.guardian_id = g.guardian_id
+		WHERE sg.student_id = $1::uuid AND upper_inf(sg.valid_period) LIMIT 1`, finn)
+	module := s.id(`SELECT module_id::text FROM modules WHERE title = 'Holzwerkstatt III'`)
+	teacher := s.id(`SELECT owner_user_id::text FROM modules WHERE module_id = $1::uuid`, module)
+	epoch := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
+	// A grid of a level her grade is not in: the default grid is hers.
+	grid := s.id(`INSERT INTO time_grids (name, level_id) VALUES ('Oberstufe', (SELECT l.level_id FROM school_levels l
+		WHERE NOT EXISTS (SELECT 1 FROM student_enrollments se WHERE se.student_id = $1::uuid AND se.grade BETWEEN l.grade_from AND l.grade_to)
+		ORDER BY l.grade_from LIMIT 1)) RETURNING time_grid_id::text`, finn)
+	if _, err := s.pool.Exec(ctx, `INSERT INTO time_windows (grid_id, weekday, position, starts_at, ends_at, kind) VALUES ($1::uuid, 4, 1, '08:15', '09:45', 'MODULE')`, grid); err != nil {
+		t.Fatal(err)
+	}
+	made, err := s.svc.CreateOffering(admin, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), ModuleId: module, TeacherId: teacher,
+		Fields: &epochsv1.OfferingFields{EpochId: epoch, NoFixedTime: true, GridId: grid}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := made.Offering.Id
+	if _, err := s.svc.ReleaseOffering(admin, &epochsv1.ReleaseOfferingRequest{IdempotencyKey: key(), OfferingId: id}); err != nil {
+		t.Fatal(err)
+	}
+	reads := func(user string) (offering, programme codes.Code) {
+		_, e1 := s.svc.GetOffering(s.as(user), &epochsv1.GetOfferingRequest{OfferingId: id})
+		_, e2 := s.svc.GetWeekProgramme(s.as(user), &epochsv1.GetWeekProgrammeRequest{OfferingId: id})
+		return code(e1), code(e2)
+	}
+	for who, user := range map[string]string{"student": finnUser, "guardian": guardian} {
+		if o, p := reads(user); o != codes.NotFound || p != codes.NotFound {
+			t.Errorf("another grid for the %s: %v %v", who, o, p)
+		}
+	}
+	for who, user := range map[string]string{"teacher": teacher, "admin": s.only(authz.RoleSchoolAdmin, 0)} {
+		if o, p := reads(user); o != codes.OK || p != codes.OK {
+			t.Errorf("another grid for the %s: %v %v", who, o, p)
+		}
+	}
+	// Her own enrolment keeps it visible, for her and her guardian.
+	s.mustEnrol(finn, id)
+	for who, user := range map[string]string{"student": finnUser, "guardian": guardian} {
+		if o, p := reads(user); o != codes.OK || p != codes.OK {
+			t.Errorf("an enrolment keeps it for the %s: %v %v", who, o, p)
+		}
+	}
+	// An info-only guardian has no sight.
+	if _, err := s.pool.Exec(ctx, `UPDATE student_guardians SET custody = false, academic_view = false, info_only = true WHERE student_id = $1::uuid`, finn); err != nil {
+		t.Fatal(err)
+	}
+	if o, p := reads(guardian); o != codes.NotFound || p != codes.NotFound {
+		t.Errorf("an info-only guardian: %v %v", o, p)
+	}
+}
+
+// mustEnrol puts a confirmed enrolment of the student in the offering straight into the data.
+func (s *site) mustEnrol(student, offering string) {
+	s.t.Helper()
+	if _, err := s.pool.Exec(context.Background(), `
+		INSERT INTO epoch_plans (student_id, epoch_id, state, target_min_ws, target_max_ws, created_at, updated_at) SELECT $1::uuid, epoch_id, 'DRAFT', 16, 18, $3, $3 FROM module_offerings WHERE offering_id = $2::uuid
+		ON CONFLICT DO NOTHING`, student, offering, s.clk.Now()); err != nil {
+		s.t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(context.Background(), `
+		INSERT INTO enrolments (plan_id, offering_id, status, created_at, updated_at) SELECT pl.plan_id, $2::uuid, 'CONFIRMED', $3, $3 FROM epoch_plans pl
+		JOIN module_offerings o ON o.epoch_id = pl.epoch_id WHERE pl.student_id = $1::uuid AND o.offering_id = $2::uuid`, student, offering, s.clk.Now()); err != nil {
+		s.t.Fatal(err)
 	}
 }
