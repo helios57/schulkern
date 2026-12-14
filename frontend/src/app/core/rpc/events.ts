@@ -37,7 +37,7 @@ export class EventStream {
       .resilientStream(
         EventServiceDefinition,
         EventServiceDefinition.methods.subscribe,
-        () => ({ lastSeenPubSeq: this.cursor.lastSeen }),
+        () => ({ lastSeenPubSeq: this.cursor.resumeFrom() }),
         // A stream the server reset for falling behind resumes like one cut by a reconnect.
         { retryOn: [GrpcStatus.UNAVAILABLE, GrpcStatus.RESOURCE_EXHAUSTED] },
       )
@@ -67,9 +67,20 @@ export class EventStream {
  */
 export class EventCursor {
   lastSeen = 0n;
+  private connected = false;
+
+  /**
+   * The position a (re)connect sends. 0 means "a fresh client, nothing to replay" to the server, so a
+   * client that has been connected to an empty log (head 0) must not send it: an event published
+   * while the stream was down would be lost. It sends -1, which the server answers with a reload.
+   */
+  resumeFrom(): bigint {
+    return this.connected && this.lastSeen === 0n ? -1n : this.lastSeen;
+  }
 
   /** The events of a batch that are new, in order; null when the stores must reload instead. */
   take(batch: SubscribeResponse): Event[] | null {
+    this.connected = true;
     if (batch.snapshotRequired) {
       this.lastSeen = batch.head;
       return null;
