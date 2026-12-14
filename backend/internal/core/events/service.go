@@ -46,14 +46,14 @@ func NewService(pool *pgxpool.Pool, hub *Hub) *Service {
 // Scopes are the scopes a principal's stream receives, decided by the server: the person's own
 // data, its session's own data, what goes to the whole school, and for the office (secretary and
 // school admin) the changes to the people of the school (slice 1A.1), and for a teacher the plans of
-// every student (scope teachers, slice 2D.9: every teacher reads them, ADR-27). Relationship scopes arrive
+// every student (scope teachers, slice 2D.9: every teacher and the school admin read them, ADR-27). Relationship scopes arrive
 // with their slices.
 func Scopes(p session.Principal) []string {
 	scopes := []string{UserScope(p.UserID), SessionScope(p.SessionID), ScopeSchool}
 	if p.Roles&authz.Office != 0 {
 		scopes = append(scopes, ScopeOffice)
 	}
-	if p.Roles.Has(authz.RoleTeacher) {
+	if p.Roles.Has(authz.RoleTeacher) || p.Roles.Has(authz.RoleSchoolAdmin) {
 		scopes = append(scopes, ScopeTeachers)
 	}
 	return scopes
