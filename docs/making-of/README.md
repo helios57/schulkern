@@ -11,6 +11,15 @@ Schulkern is built entirely by Claude Code ([ADR-25](../DECISIONS.md)). The owne
 - **Gates.** `ci/gates.sh` runs the same checks locally and in CI: formatting, lint, Go tests with the race detector and coverage, the journey suite in real browsers, dependency, time and colour checks, a secret scan, a self-test that plants violations each gate must catch, and more ([AGENTS.md §10](../../AGENTS.md)).
 - **Docker only.** Nothing is installed on the developer machine or the CI runner besides Docker and a POSIX shell; Go, Node, buf, Playwright, PostgreSQL and Mailpit run as pinned images.
 
+## Working with the partner school
+
+The head of the partner school (*Schulleitung*) takes part in the open: her wishes, bug reports and answers are GitHub issues, and she builds slices herself with her own Claude Code agent and opens pull requests, which the owner reviews and merges (AGENTS.md §9). Agents write every issue, comment and pull-request text anonymised, with the personas only. Her prompts run in her own sessions and are not part of PROMPTS.md; the conversation lives on GitHub:
+
+- [wishes](https://github.com/helios57/schulkern/issues?q=is%3Aissue+label%3Awunsch), [questions to the school](https://github.com/helios57/schulkern/issues?q=is%3Aissue+label%3Aschule) and [all decided questions](https://github.com/helios57/schulkern/issues?q=is%3Aissue+label%3Afrage+is%3Aclosed), each with the answer as a comment;
+- the [merged pull requests](https://github.com/helios57/schulkern/pulls?q=is%3Apr+is%3Amerged), with the reviews;
+- the [board](https://github.com/users/helios57/projects/2), which shows who builds which slice;
+- the [CHANGELOG](../../CHANGELOG.md), which records each of her decisions with its date.
+
 ## Regenerating PROMPTS.md
 
 PROMPTS.md is generated, never edited by hand, and regenerated in every session (before its last commit), so the record stays complete:
