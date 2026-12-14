@@ -374,25 +374,25 @@ test.describe('UJ-17 cancel and move', () => {
     for (const s of loginStudents().slice(0, 11)) if (s.coach !== 'Lukas Meier') staffNames.add(s.coach);
     const staffPages = new Map<string, Page>();
     for (const name of staffNames) staffPages.set(name, await newPage());
-    const [{ world, asked }] = await Promise.all([
-      askedForRobotik(
-        page,
-        newPage,
-        server,
-        mail,
-        async (admin, w) => {
-          toepfern = await offer(admin, await moduleId(admin, 'Töpfern'), 'Ruth Ammann', {
-            epochId: w.epoch,
-            weekday: 2,
-            firstWindow: 4,
-            lastWindow: 4,
-          });
-          return toepfern;
-        },
-        { byLink: true },
-      ),
-      ...[...staffPages].map(([name, staffPage]) => signIn(staffPage, server, mail, staff(name).email)),
-    ]);
+    // Signed in before any offering exists: an offering queues a neutral email to its teacher, which must not land
+    // between the count of a person's mails and the sign-in link.
+    await Promise.all([...staffPages].map(([name, staffPage]) => signIn(staffPage, server, mail, staff(name).email)));
+    const { world, asked } = await askedForRobotik(
+      page,
+      newPage,
+      server,
+      mail,
+      async (admin, w) => {
+        toepfern = await offer(admin, await moduleId(admin, 'Töpfern'), 'Ruth Ammann', {
+          epochId: w.epoch,
+          weekday: 2,
+          firstWindow: 4,
+          lastWindow: 4,
+        });
+        return toepfern;
+      },
+      { byLink: true },
+    );
     await windowCloses(server);
     const robotik = world.offerings['robotik']!;
     await page.goto(`/modules/offerings/${robotik}`);
@@ -403,25 +403,22 @@ test.describe('UJ-17 cancel and move', () => {
 
     // Three days have passed since the staff signed in: their sessions are renewed with the refresh cookie, as the
     // app does when it next asks for a ticket.
-    const signIns: Promise<void>[] = [...staffPages].map(async ([name, staffPage]) => {
-      expect((await staffPage.request.post('/auth/refresh')).status(), `${name}: the session is renewed`).toBe(200);
-    });
     const family = new Map<string, Page>();
-    for (const a of [first!, second!]) {
-      const guardian = await newPage();
-      signIns.push(signInByLink(guardian, server, mail, guardianOf(a.student.name).email));
-      family.set(a.student.name, guardian);
-    }
-    if ([first!, second!].some((a) => a.student.coach === 'Lukas Meier')) {
-      const lukas = await newPage();
-      signIns.push(useSession(lukas, 'lukas'));
-      staffPages.set('Lukas Meier', lukas);
-    }
+    for (const a of [first!, second!]) family.set(a.student.name, await newPage());
+    const lukasPage = [first!, second!].some((a) => a.student.coach === 'Lukas Meier') ? await newPage() : undefined;
+    if (lukasPage) staffPages.set('Lukas Meier', lukasPage);
+    const refreshed = [...staffPages].filter(([name]) => name !== 'Lukas Meier');
     const coaches = new Map([first!, second!].map((a) => [a.student.coach, staffPages.get(a.student.coach)!]));
     const simon = staffPages.get('Simon Hunziker')!;
     const ruth = staffPages.get('Ruth Ammann')!;
     await Promise.all([
-      ...signIns,
+      ...refreshed.map(async ([name, staffPage]) => {
+        expect((await staffPage.request.post('/auth/refresh')).status(), `${name}: the session is renewed`).toBe(200);
+      }),
+      ...[first!, second!].map((a) =>
+        signInByLink(family.get(a.student.name)!, server, mail, guardianOf(a.student.name).email),
+      ),
+      ...(lukasPage ? [useSession(lukasPage, 'lukas')] : []),
       useSession(page, 'karin'),
       // The draw put the three into Töpfern, the alternative they named.
       ...[first!, second!, third!].map(async (a) => {
