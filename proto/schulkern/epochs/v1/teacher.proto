@@ -102,7 +102,8 @@ message GetTeacherOfferingResponse {
   Offering offering = 2;
   repeated OfferingParticipant participants = 3;
   repeated PendingEnrolment pending = 4;
-  // True for an offering of a colleague: every teacher reads it (slice 2D.12), only its teachers and the school
-  // admin decide. The server refuses every decision of the others as well; this only hides the buttons.
+  // True for an offering the caller does not teach and is no school admin of: every teacher reads it (slice 2D.12).
+  // Who may decide a waiting item is its can_decide (its teachers, the student's coach, the school admin); the
+  // server refuses every other decision as well.
   bool read_only = 5;
 }

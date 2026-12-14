@@ -157,13 +157,14 @@ test.describe('UJ-16 the coach enrols on behalf', () => {
     // Petra Lang, the offering's teacher, sees him on her list live (her week shows one participant without a
     // reload) and has a notice (the neutral email).
     await expect(petraRow.getByTestId('week.row.people')).toHaveText('1');
-    const teacher = await rawRpc(office.request, server.url);
+    const teacher = await rawRpc(petra.request, server.url);
     try {
       const listed = await firstValueFrom(
         teacher.transport.request(TeacherServiceDefinition, TeacherServiceDefinition.methods.getTeacherOffering, {
           offeringId: plan.enrolments[0]!.offeringId,
         }),
       );
+      expect(listed.readOnly).toBe(false);
       expect(listed.participants.map((p) => p.name)).toEqual([LUCA.name]);
     } finally {
       teacher.close();

@@ -108,7 +108,9 @@ func pendingEpochs(ctx context.Context, db catalog.DB, now time.Time, id string)
 
 // pendingSQL reads enrolments of an epoch with what a decider needs. $1 the epochs, $2 the offering ("" for
 // every), $3 the student ("" for every), $4 the enrolment ("" for every), $5 whether pending ones only,
-// $6 the caller is the school admin, $7 the caller's user, $8 today, $9 the school admin's role bit, $10 the caller is the school admin (a decider of every enrolment).
+// $6 the rows are not narrowed to the caller's (the school admin, or a read of every enrolment of an offering, slice
+// 2D.12), $7 the caller's user, $8 today, $9 the school admin's role bit, $10 the caller is the school admin (she
+// decides every enrolment: the can_decide of the item).
 const pendingSQL = `
 	SELECT en.enrolment_id::text, st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''),
 	       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = coalesce(se.coach_user_id, c.class_teacher_user_id)), ''),
