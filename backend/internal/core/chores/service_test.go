@@ -105,8 +105,14 @@ func TestChores(t *testing.T) {
 		}
 		return out.Classes
 	}
-	if got := list(lukas); len(got) != 1 || got[0].Name != "3./4. Klasse" || !got[0].Editable {
+	if got := list(lukas); len(got) != 5 {
 		t.Fatalf("Lukas's classes: %v", got)
+	} else {
+		for _, c := range got {
+			if c.Editable != (c.Name == "3./4. Klasse") {
+				t.Errorf("Lukas edits %s: %v", c.Name, c.Editable)
+			}
+		}
 	}
 	if got := list(andrea); len(got) != 5 || got[0].Editable {
 		t.Fatalf("Andrea's classes: %v", got)
@@ -298,7 +304,11 @@ func TestChores(t *testing.T) {
 	if v, err := view(andrea); err != nil || v.Editable || len(v.Students) != 9 {
 		t.Fatalf("Andrea's view: %v %v", v, err)
 	}
-	for _, ctx := range []context.Context{daniel, mirjam, elena} {
+	// ADR-27: every teacher reads every class, read-only; a stranger of the family does not.
+	if v, err := view(daniel); err != nil || v.Editable || len(v.Students) != 9 {
+		t.Fatalf("Daniel reads the other class: %v %v", v, err)
+	}
+	for _, ctx := range []context.Context{mirjam, elena} {
 		if _, err := view(ctx); code(err) != codes.PermissionDenied {
 			t.Errorf("a stranger's view: %v", err)
 		}
@@ -351,7 +361,8 @@ func TestChores(t *testing.T) {
 		{lukas, day(2026, 9, 21), day(2026, 11, 2), codes.InvalidArgument},
 		{lukas, day(2026, 9, 21), day(2026, 9, 14), codes.InvalidArgument},
 		{lukas, day(2026, 9, 21), day(2026, 9, 23), codes.InvalidArgument},
-		{daniel, day(2026, 9, 21), day(2026, 9, 21), codes.PermissionDenied},
+		{mirjam, day(2026, 9, 21), day(2026, 9, 21), codes.PermissionDenied},
+		{daniel, day(2026, 9, 21), day(2026, 9, 21), codes.OK},
 	} {
 		if _, err := export(c.ctx, c.first, c.last); code(err) != c.want {
 			t.Errorf("ExportChoreGrid %v–%v: %v, want %s", c.first, c.last, err, c.want)
@@ -442,8 +453,14 @@ func TestChores_ownAndNoClass(t *testing.T) {
 		t.Fatalf("Nora's own: %v %v", out, err)
 	}
 	ammann := s.as(seed.TeacherNamed("Ammann").Person())
-	if got, err := s.svc.ListChoreClasses(ammann, &corev1.ListChoreClassesRequest{}); err != nil || len(got.Classes) != 0 {
+	if got, err := s.svc.ListChoreClasses(ammann, &corev1.ListChoreClassesRequest{}); err != nil || len(got.Classes) != 5 {
 		t.Fatalf("Ruth Ammann's classes: %v %v", got, err)
+	} else {
+		for _, c := range got.Classes {
+			if c.Editable {
+				t.Errorf("Ruth Ammann edits %s", c.Name)
+			}
+		}
 	}
 	// A mistaken mask (a guardian who holds no teacher role) lists no class.
 	g := session.WithPrincipal(context.Background(), session.Principal{UserID: uuid.New().String(), SessionID: "s", Roles: authz.RoleGuardian})

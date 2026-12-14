@@ -1,7 +1,7 @@
 // Package chores serves schulkern.core.v1.ChoreService, the chore lists of a class (*Ämtli*; slice
 // 1D.1; REQ-CUST-OPS-019; UJ-19.S1, S2, S3, S20, E1). The class teacher (the school admin for every
 // class) keeps the chores of the school year, assigns students of the class for whole school weeks
-// and checks them week by week; the secretary reads every class; a student and her guardians with
+// and checks them week by week; the secretary and every teacher read every class; a student and her guardians with
 // custody or academic view read her own chores. An assignment tells the family and, when the school
 // admin made it, the class teacher (PROFILES §3, *Changes and who is informed*); a check is live
 // only. Weeks are their Mondays; "today" is the injected clock in Zurich.
@@ -121,7 +121,7 @@ type Querier interface {
 }
 
 // access reads a class of the current school year and decides: the school admin and the class
-// teacher change its chores, the secretary reads them (PROFILES §3); NOT_FOUND for no such class,
+// teacher change its chores, the secretary and every teacher read them (PROFILES §3, ADR-27); NOT_FOUND for no such class,
 // PERMISSION_DENIED for anyone else.
 func (s *Service) access(ctx context.Context, db Querier, p session.Principal, classID string, write bool) (class, error) {
 	if !isUUID(classID) {
@@ -140,7 +140,7 @@ func (s *Service) access(ctx context.Context, db Querier, p session.Principal, c
 		return class{}, err
 	}
 	c.edit = p.Roles.Has(authz.RoleSchoolAdmin) || (p.Roles.Has(authz.RoleTeacher) && c.teacher == p.UserID)
-	c.read = c.edit || p.Roles.Has(authz.RoleSecretary)
+	c.read = c.edit || p.Roles&(authz.RoleTeacher|authz.RoleSecretary) != 0
 	if !c.read || (write && !c.edit) {
 		return class{}, status.Error(codes.PermissionDenied, "class")
 	}
@@ -153,12 +153,12 @@ func (s *Service) ListChoreClasses(ctx context.Context, _ *corev1.ListChoreClass
 	if err != nil {
 		return nil, err
 	}
-	office := p.Roles&authz.Office != 0
+	all := p.Roles&(authz.Office|authz.RoleTeacher) != 0
 	rows, err := s.pool.Query(ctx, `
 		SELECT c.class_id::text, c.name, coalesce(c.class_teacher_user_id = $1::uuid, false)
 		FROM classes c JOIN academic_years y USING (academic_year_id)
 		WHERE y.period @> $2::date AND ($3 OR c.class_teacher_user_id = $1::uuid)
-		ORDER BY c.name`, p.UserID, s.today().Format(time.DateOnly), office)
+		ORDER BY c.name`, p.UserID, s.today().Format(time.DateOnly), all)
 	if err != nil {
 		return nil, s.done("listing classes", err)
 	}

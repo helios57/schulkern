@@ -127,7 +127,7 @@ var matrix = map[string]map[string]bool{
 	// epochs of the year": ✓ school admin, – everyone else (the secretary too).
 	"/schulkern.epochs.v1.CatalogService/ListEpochs": schoolAdmin,
 	"/schulkern.epochs.v1.CatalogService/SaveEpoch":  schoolAdmin,
-	// Chore lists (slice 1D.1): R own children, R own, ◐ own class, R secretary, ✓ school admin; the
+	// Chore lists (slice 1D.1, 1D.15): R own children, R own, R every class (every teacher, ADR-27), R secretary, ✓ school admin; the
 	// changes: ◐ own class (the class teacher; the service refuses another class, UJ-19.E1) and ✓
 	// school admin.
 	"/schulkern.core.v1.ChoreService/ListChoreClasses": choreReaders,

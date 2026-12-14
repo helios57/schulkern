@@ -107,10 +107,17 @@ func keepChores(t *testing.T, lukas *testfx.RPC) chores {
 	t.Helper()
 	var classes corev1.ListChoreClassesResponse
 	unary(t, lukas, choreService+"ListChoreClasses", &corev1.ListChoreClassesRequest{}, &classes)
-	if len(classes.Classes) != 1 || classes.Classes[0].Name != seed.Classes[1].Name || !classes.Classes[0].Editable {
+	// Every teacher reads every class (ADR-27, slice 1D.15); only his own is editable.
+	var own []*corev1.ChoreClass
+	for _, cl := range classes.Classes {
+		if cl.Editable {
+			own = append(own, cl)
+		}
+	}
+	if len(classes.Classes) != len(seed.Classes) || len(own) != 1 || own[0].Name != seed.Classes[1].Name {
 		t.Fatalf("Lukas's classes: %v", &classes)
 	}
-	c := chores{class: classes.Classes[0].ClassId}
+	c := chores{class: own[0].ClassId}
 	add := func(name, note string) string {
 		var out corev1.AddChoreResponse
 		unary(t, lukas, choreService+"AddChore", &corev1.AddChoreRequest{IdempotencyKey: uuid.New().String(), ClassId: c.class, Name: name, Note: note}, &out)
