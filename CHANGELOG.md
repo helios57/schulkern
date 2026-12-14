@@ -2,6 +2,16 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-14: planning audit
+
+An external audit of the plan found gaps between PLAN, the journeys, the board and the issues; the verified findings are applied.
+
+- **Slices have at most six steps:** `UJ-14.E4` (a teacher's cancellation with enrolments becomes a request to the school admin) moves from slice 2D.4 ([#11](https://github.com/helios57/schulkern/issues/11)) to 2D.5 ([#12](https://github.com/helios57/schulkern/issues/12)); `UJ-17.E51` (an archived class in the roster sync) leaves 1D.17 ([#8](https://github.com/helios57/schulkern/issues/8)) for the new slice 1D.18 ([#43](https://github.com/helios57/schulkern/issues/43), after #8 on the board). Phases 0–2 now hold 118 slices.
+- **PLAN:** 2D.5 also needs 2D.10 and 2D.13; the matrix notes of 2F.3, 2F.4 and 2F.6 give every teacher read access (ADR-27); the *Phases* table lists `UJ-19.E36` (Phase 1) and `UJ-17.S68` (Phase 2) and equals the step table; the exit of 1A counts against 134 steps; the risk rows state the current facts (the full suite runs on every push with zero retries).
+- **Journeys and boards:** `UJ-19.S21` lists every class of the current school year; `UJ-17.E54` runs on the phone; `UJ-17.E56` names the guardian's start board `MyWeek` instead of `PersonDetail`; the *Features* line of UJ-17 lists `E38` and `E39` in Phase 2.
+- **`REQ-CUST-ACAD-039`:** how an offering of an unlocked grid matches the filter *Art*, when an *Art* counts as used, and that an offering without its own *Art* shows the first *Art* of its kind.
+- **Issues:** [#24](https://github.com/helios57/schulkern/issues/24) and [#25](https://github.com/helios57/schulkern/issues/25) use `2026-12-08` (window of Epoch 3 open), like the journeys.
+
 ## 2026-12-13: workload targets per level and per student
 
 The head of the partner school decided on the wish [#37](https://github.com/helios57/schulkern/issues/37) ([ADR-27](docs/DECISIONS.md)): the school admin sets the workload bands of each level (default 16–18 / 22–24 / 28 WS), a plan copies the latest plan's target when it is an individual target for the student's current level or one of that level's bands, else starts with the lowest band of her level, and the coach chooses another band of that level or enters an individual target; the minimum follows the level or the individual from (`REQ-CUST-ACAD-048`, slice 2D.25). Steps `UJ-17.S83`, `E64`, `UJ-16.S40`, `S41`, `E32`, `E33`; `UJ-17.S23` and `UJ-16.S4` now speak of the bands of a level.

@@ -77,7 +77,7 @@
 
 ### `UJ-19.S21` — Every Teacher Reads the Chore Lists
 1. **Action:** The class teacher Daniel Ryser keeps the chore *Tafel putzen* for *5./6. Klasse*, assigned to Simon Eggenberger for weeks 39 and 40, with week 39 checked *nicht erledigt*. Ruth Ammann (no own class) signs in and, through the raw RPC client, calls `ListChoreClasses`, `GetClassChores` and `ExportChoreGrid` for *5./6. Klasse*, then `AddChore` (*Pflanzen giessen*) for that class (new boards: ChoreList).
-2. **Expected:** `ListChoreClasses` lists every class with chores, *5./6. Klasse* among them, with `editable = false`; `GetClassChores` returns *Tafel putzen*, Simon Eggenberger's assignment for weeks 39 and 40 and the check of week 39, with `not_done = 1` for Simon, and `editable = false`; `ExportChoreGrid` returns the class's A4 PDF. `AddChore` answers `PERMISSION_DENIED`: adding, assigning and checking stay with the class teacher Daniel Ryser and the school admin ([ADR-27](../DECISIONS.md), *Every teacher reads every student's school data*). The class keeps its one chore, and nobody is notified.
+2. **Expected:** `ListChoreClasses` lists every class of the current school year, *5./6. Klasse* among them, with `editable = false`; `GetClassChores` returns *Tafel putzen*, Simon Eggenberger's assignment for weeks 39 and 40 and the check of week 39, with `not_done = 1` for Simon, and `editable = false`; `ExportChoreGrid` returns the class's A4 PDF. `AddChore` answers `PERMISSION_DENIED`: adding, assigning and checking stay with the class teacher Daniel Ryser and the school admin ([ADR-27](../DECISIONS.md), *Every teacher reads every student's school data*). The class keeps its one chore, and nobody is notified.
 
 ## Scenarios: Surveys (core + `epochs`)
 
