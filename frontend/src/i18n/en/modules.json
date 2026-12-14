@@ -44,7 +44,7 @@
   "kind.tasks.help": "Assignments without a fixed time; students plan the work themselves.",
   "kind.self": "Self module",
   "kind.self.help": "A project the student designs, agreed with the coach.",
-  "kind.studyTime": "Study time",
+  "kind.studyTime": "Study time/block time",
   "kind.studyTime.help": "Supervised study time in the time window; counts no weekly hours.",
   "form.newTitle": "New module",
   "form.editTitle": "Edit module",

@@ -8,6 +8,7 @@ package kinds
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -36,14 +37,14 @@ type Querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
-// List reads the stored Arten of a grid by position (an empty gridID lists those of every grid, by grid). uses counts the
-// offerings that name each one.
-func List(ctx context.Context, db Querier, gridID string) ([]*epochsv1.OfferingType, error) {
+// List reads the stored Arten of a grid by position (an empty gridID lists those of every grid, by grid). With withUses each
+// one counts the offerings that name it (the school admin's list), else uses is 0.
+func List(ctx context.Context, db Querier, gridID string, withUses bool) ([]*epochsv1.OfferingType, error) {
 	rows, err := db.Query(ctx, `
 		SELECT t.type_id::text, t.grid_id::text, t.label, t.kind, coalesce(t.colour, 0),
-		       (SELECT count(*) FROM module_offerings o WHERE o.type_id = t.type_id)::integer
+		       CASE WHEN $2 THEN (SELECT count(*) FROM module_offerings o WHERE o.type_id = t.type_id)::integer ELSE 0 END
 		FROM offering_types t WHERE $1 = '' OR t.grid_id::text = $1
-		ORDER BY t.grid_id, t.position, t.type_id`, gridID)
+		ORDER BY t.grid_id, t.position, t.type_id`, gridID, withUses)
 	if err != nil {
 		return nil, err
 	}
@@ -77,7 +78,7 @@ func Fill(ctx context.Context, db Querier, offerings ...*epochsv1.Offering) erro
 		return nil
 	}
 	rows, err := db.Query(ctx, `
-		SELECT o.offering_id::text, coalesce(o.type_id::text, ''), coalesce(t.type_id::text, ''), coalesce(t.label, ''), coalesce(t.colour, 0)
+		SELECT o.offering_id::text, CASE WHEN t.type_id = o.type_id THEN t.type_id::text ELSE '' END, coalesce(t.type_id::text, ''), coalesce(t.label, ''), coalesce(t.colour, 0)
 		FROM module_offerings o
 		JOIN modules m ON m.module_id = o.module_id
 		LEFT JOIN LATERAL (
@@ -123,17 +124,16 @@ func Check(ctx context.Context, db interface {
 	if !isUUID(typeID) {
 		return status.Error(codes.InvalidArgument, "type")
 	}
-	var ok bool
+	// The row is locked (FOR KEY SHARE), so a removal that runs at the same time waits for this write and then finds
+	// the Art in use.
+	var one int
 	err := db.QueryRow(ctx, `
-		SELECT EXISTS (SELECT 1 FROM offering_types t JOIN modules m ON m.kind = t.kind
-		               WHERE t.type_id = $1::uuid AND t.grid_id = $2::uuid AND m.module_id = $3::uuid)`, typeID, gridID, moduleID).Scan(&ok)
-	if err != nil {
-		return err
-	}
-	if !ok {
+		SELECT 1 FROM offering_types t JOIN modules m ON m.kind = t.kind
+		WHERE t.type_id = $1::uuid AND t.grid_id = $2::uuid AND m.module_id = $3::uuid FOR KEY SHARE OF t`, typeID, gridID, moduleID).Scan(&one)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return status.Error(codes.InvalidArgument, "type")
 	}
-	return nil
+	return err
 }
 
 func isUUID(s string) bool {

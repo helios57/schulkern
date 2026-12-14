@@ -44,7 +44,7 @@
   "kind.tasks.help": "Tâches sans horaire fixe ; les élèves organisent leur travail.",
   "kind.self": "Module personnel",
   "kind.self.help": "Projet conçu par l’élève, convenu avec le coach.",
-  "kind.studyTime": "Temps d’étude",
+  "kind.studyTime": "Temps d’étude/de bloc",
   "kind.studyTime.help": "Temps d’étude encadré dans la plage horaire ; ne compte pas d’heures hebdomadaires.",
   "form.newTitle": "Nouveau module",
   "form.editTitle": "Modifier le module",

@@ -170,6 +170,11 @@ func (s *Service) done(what string, err error) error {
 	if st, ok := status.FromError(err); ok {
 		return st.Err()
 	}
+	// An Art removed while this write named it (slice 2D.11).
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) && pg.Code == "23503" && pg.ConstraintName == "module_offerings_type_fkey" {
+		return status.Error(codes.InvalidArgument, "type")
+	}
 	s.log.Error("offerings: "+what+" failed", "class", "database")
 	return status.Error(codes.Internal, "internal")
 }

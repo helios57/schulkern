@@ -39,11 +39,8 @@ func (s *Service) SearchOfferings(ctx context.Context, req *epochsv1.SearchOffer
 	if err != nil {
 		return nil, s.done("reading the grid", err)
 	}
-	if out.Types, err = kinds.List(ctx, s.pool, gridID); err != nil {
+	if out.Types, err = kinds.List(ctx, s.pool, gridID, false); err != nil {
 		return nil, s.done("listing the kinds", err)
-	}
-	for _, t := range out.Types {
-		t.Uses = 0
 	}
 	byID := map[string]*epochsv1.Offering{}
 	for _, o := range all {

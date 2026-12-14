@@ -44,7 +44,7 @@
   "kind.tasks.help": "Compiti senza orario fisso; gli allievi organizzano il lavoro da sé.",
   "kind.self": "Modulo personale",
   "kind.self.help": "Progetto ideato dall'allievo, concordato con il coach.",
-  "kind.studyTime": "Tempo di studio",
+  "kind.studyTime": "Tempo di studio/blocco",
   "kind.studyTime.help": "Tempo di studio assistito nella fascia oraria; non conta ore settimanali.",
   "form.newTitle": "Nuovo modulo",
   "form.editTitle": "Modifica modulo",

@@ -2,10 +2,12 @@ package kinds_test
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log/slog"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 	"uuid"
@@ -20,6 +22,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/kinds"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -405,7 +408,7 @@ func TestKinds_theEdges(t *testing.T) {
 	if _, err := svc.DeleteOfferingType(admin, &epochsv1.DeleteOfferingTypeRequest{IdempotencyKey: key(), Id: made.Types[0].Id}); status.Code(err) != codes.Internal {
 		t.Errorf("delete: %v", err)
 	}
-	if _, err := kinds.List(ctx, s.pool, ""); err == nil {
+	if _, err := kinds.List(ctx, s.pool, "", false); err == nil {
 		t.Error("List on a closed pool")
 	}
 	if err := kinds.Fill(ctx, s.pool, &epochsv1.Offering{Id: def}); err == nil {
@@ -413,5 +416,103 @@ func TestKinds_theEdges(t *testing.T) {
 	}
 	if err := kinds.Check(ctx, s.pool, made.Types[0].Id, def, module); err == nil {
 		t.Error("Check on a closed pool")
+	}
+}
+
+// REQ-CUST-ACAD-039: an Art belongs to a kind. A module whose kind changes leaves its offerings without a chosen Art, so
+// the Art they named is unused and can be removed; a stale choice of another kind is never reported as chosen.
+func TestKinds_aChangedKindClearsTheChoice(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	admin := s.as(s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin)))
+	svc := kinds.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	mods := modules.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	def := s.id(`SELECT time_grid_id::text FROM time_grids WHERE is_default`)
+	saved, err := svc.SaveOfferingTypes(admin, &epochsv1.SaveOfferingTypesRequest{IdempotencyKey: key(), GridId: def,
+		Types: []*epochsv1.OfferingType{{Label: "Werkstatt", Kind: epochsv1.ModuleKind_MODULE_KIND_GUIDED, Colour: 5}, {Label: "Input", Kind: epochsv1.ModuleKind_MODULE_KIND_GUIDED}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	module := s.id(`SELECT module_id::text FROM modules WHERE title = 'Holzwerkstatt III'`)
+	epoch := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
+	made, err := s.off.CreateOffering(admin, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), ModuleId: module,
+		TeacherId: s.id(`SELECT owner_user_id::text FROM modules WHERE module_id = $1::uuid`, module),
+		Fields:    &epochsv1.OfferingFields{EpochId: epoch, Weekday: 3, FirstWindow: 1, LastWindow: 1, TypeId: saved.Types[1].Id}})
+	if err != nil || made.Offering.Fields.TypeId == "" {
+		t.Fatal(made, err)
+	}
+	got, err := mods.GetModule(admin, &epochsv1.GetModuleRequest{ModuleId: module})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := &epochsv1.ModuleFields{Title: got.Module.Title, SubjectId: got.Module.SubjectId, Kind: epochsv1.ModuleKind_MODULE_KIND_TASKS,
+		WorkloadTenths: got.Module.WorkloadTenths, Description: got.Module.Description}
+	if _, err := mods.UpdateModule(admin, &epochsv1.UpdateModuleRequest{IdempotencyKey: key(), ModuleId: module, Fields: f}); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.id(`SELECT count(*)::text FROM module_offerings WHERE module_id = $1::uuid AND type_id IS NOT NULL`, module); n != "0" {
+		t.Errorf("offerings still naming an Art: %s", n)
+	}
+	list, _ := svc.ListOfferingTypes(admin, &epochsv1.ListOfferingTypesRequest{GridId: def})
+	if list.Types[1].Uses != 0 {
+		t.Errorf("uses: %v", list.Types)
+	}
+	if _, err := svc.DeleteOfferingType(admin, &epochsv1.DeleteOfferingTypeRequest{IdempotencyKey: key(), Id: saved.Types[1].Id}); err != nil {
+		t.Errorf("the old Art is deletable: %v", err)
+	}
+	// A stale choice (written around the service) is not reported as chosen.
+	if _, err := s.pool.Exec(ctx, `ALTER TABLE module_offerings DROP CONSTRAINT module_offerings_type_fkey`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(ctx, `UPDATE module_offerings SET type_id = $2::uuid WHERE offering_id = $1::uuid`, made.Offering.Id, saved.Types[0].Id); err != nil {
+		t.Fatal(err)
+	}
+	o := &epochsv1.Offering{Id: made.Offering.Id, Fields: &epochsv1.OfferingFields{}}
+	if err := kinds.Fill(ctx, s.pool, o); err != nil || o.Fields.TypeId != "" || o.TypeLabel != "" {
+		t.Errorf("a stale Art: %v %v", o, err)
+	}
+}
+
+// An Art removed while an offering is written with it: one of the two wins, none ends as INTERNAL, and no offering
+// is left naming a removed Art.
+func TestKinds_removalAndWriteRace(t *testing.T) {
+	s := newSite(t)
+	admin := s.as(s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin)))
+	svc := kinds.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	def := s.id(`SELECT time_grid_id::text FROM time_grids WHERE is_default`)
+	module := s.id(`SELECT module_id::text FROM modules WHERE title = 'Holzwerkstatt III'`)
+	teacher := s.id(`SELECT owner_user_id::text FROM modules WHERE module_id = $1::uuid`, module)
+	epoch := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
+	for i := range 12 {
+		saved, err := svc.SaveOfferingTypes(admin, &epochsv1.SaveOfferingTypesRequest{IdempotencyKey: key(), GridId: def,
+			Types: []*epochsv1.OfferingType{{Label: fmt.Sprintf("Art %d", i), Kind: epochsv1.ModuleKind_MODULE_KIND_GUIDED}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		id := saved.Types[len(saved.Types)-1].Id
+		var wg sync.WaitGroup
+		var createErr, deleteErr error
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			_, createErr = s.off.CreateOffering(admin, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), ModuleId: module, TeacherId: teacher,
+				Fields: &epochsv1.OfferingFields{EpochId: epoch, NoFixedTime: true, TypeId: id}})
+		}()
+		go func() {
+			defer wg.Done()
+			_, deleteErr = svc.DeleteOfferingType(admin, &epochsv1.DeleteOfferingTypeRequest{IdempotencyKey: key(), Id: id})
+		}()
+		wg.Wait()
+		for _, err := range []error{createErr, deleteErr} {
+			if err != nil && status.Code(err) != codes.InvalidArgument {
+				t.Fatalf("round %d: %v", i, err)
+			}
+		}
+		if createErr == nil && deleteErr == nil {
+			t.Fatalf("round %d: both won", i)
+		}
+		if n := s.id(`SELECT count(*)::text FROM module_offerings WHERE type_id = $1::uuid`, id); (n != "0") != (deleteErr != nil) {
+			t.Fatalf("round %d: %s offerings name the Art, delete error %v", i, n, deleteErr)
+		}
 	}
 }

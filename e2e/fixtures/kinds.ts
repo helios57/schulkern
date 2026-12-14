@@ -9,7 +9,7 @@ import { seed } from './seed';
 /**
  * The kinds (*Arten*) of UJ-17.S70, written through the school admin's own raw client as the setup of a step: in the
  * Standardraster *Input* (Treffpunkt, Blau), *Werkstatt* (Treffpunkt, Grün) and *Input mit Auftrag* (Treffpunkt mit
- * Aufträgen, Orange); in *Mittelstufe Pavillon* *Blockzeit* (Lernzeit, Grün). The numbers are those of the palette.
+ * Aufträgen, Orange); in *Mittelstufe Pavillon* *Blockzeit* (Lernzeit/Blockzeit, Grün). The numbers are those of the palette.
  */
 const catalog = CatalogServiceDefinition;
 

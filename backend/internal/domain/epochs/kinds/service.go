@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -59,14 +60,9 @@ func (s *Service) ListOfferingTypes(ctx context.Context, req *epochsv1.ListOffer
 	if g := req.GetGridId(); g != "" && !isUUID(g) {
 		return nil, status.Error(codes.InvalidArgument, "grid")
 	}
-	list, err := List(ctx, s.pool, req.GetGridId())
+	list, err := List(ctx, s.pool, req.GetGridId(), p.Roles.Has(authz.RoleSchoolAdmin))
 	if err != nil {
 		return nil, s.internal("listing the kinds", err)
-	}
-	if !p.Roles.Has(authz.RoleSchoolAdmin) {
-		for _, t := range list {
-			t.Uses = 0
-		}
 	}
 	return &epochsv1.ListOfferingTypesResponse{Types: list}, nil
 }
@@ -186,7 +182,7 @@ func (s *Service) SaveOfferingTypes(ctx context.Context, req *epochsv1.SaveOffer
 		if err != nil {
 			return err
 		}
-		before, err := List(ctx, tx, grid)
+		before, err := List(ctx, tx, grid, false)
 		if err != nil {
 			return err
 		}
@@ -259,7 +255,7 @@ func (s *Service) SaveOfferingTypes(ctx context.Context, req *epochsv1.SaveOffer
 		if _, err := tx.Exec(ctx, `SET CONSTRAINTS offering_types_label_key IMMEDIATE`); err != nil {
 			return err
 		}
-		if out.Types, err = List(ctx, tx, grid); err != nil {
+		if out.Types, err = List(ctx, tx, grid, true); err != nil {
 			return err
 		}
 		return told(ctx, tx, p, now, grid, changes)
@@ -293,7 +289,11 @@ func (s *Service) DeleteOfferingType(ctx context.Context, req *epochsv1.DeleteOf
 		if _, err := tx.Exec(ctx, `SELECT 1 FROM time_grids WHERE time_grid_id = $1::uuid FOR UPDATE`, grid); err != nil {
 			return err
 		}
-		list, err := List(ctx, tx, grid)
+		// The Art itself next: a write that names it holds it (FOR KEY SHARE) until it commits, so the count is final.
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM offering_types WHERE type_id = $1::uuid FOR UPDATE`, req.GetId()); err != nil {
+			return err
+		}
+		list, err := List(ctx, tx, grid, true)
 		if err != nil {
 			return err
 		}
@@ -312,11 +312,16 @@ func (s *Service) DeleteOfferingType(ctx context.Context, req *epochsv1.DeleteOf
 		if _, err := tx.Exec(ctx, `DELETE FROM offering_types WHERE type_id = $1::uuid`, req.GetId()); err != nil {
 			return err
 		}
-		if out.Types, err = List(ctx, tx, grid); err != nil {
+		if out.Types, err = List(ctx, tx, grid, true); err != nil {
 			return err
 		}
 		return told(ctx, tx, p, now, grid, []audit.Entry{{Before: audited(was)}})
 	})
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) && pg.Code == "23503" {
+		// An offering named it between the count and the removal.
+		return nil, status.Error(codes.InvalidArgument, "type_in_use:"+req.GetId()+":1")
+	}
 	if err != nil {
 		return nil, s.internal("removing a kind", err)
 	}

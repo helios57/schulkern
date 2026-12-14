@@ -422,6 +422,13 @@ func (s *Service) UpdateModule(ctx context.Context, req *epochsv1.UpdateModuleRe
 			f.CompletionCriteria, f.LearningGoals, f.AdditionalInfo); err != nil {
 			return err
 		}
+		// An Art belongs to a kind: a changed kind leaves the offerings without a chosen Art (slice 2D.11).
+		if _, err := tx.Exec(ctx, `
+			UPDATE module_offerings SET type_id = NULL
+			WHERE module_id = $1::uuid AND type_id IN (SELECT type_id FROM offering_types WHERE kind <> $2)`,
+			req.GetModuleId(), Kinds[f.Kind]); err != nil {
+			return err
+		}
 		if err := touchOfferings(ctx, tx, now, req.GetModuleId()); err != nil {
 			return err
 		}
