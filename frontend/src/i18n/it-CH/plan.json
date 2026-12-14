@@ -286,5 +286,16 @@
   "self.review.readonly": "Vedi la proposta. Può decidere il coach {coach}.",
   "self.review.view": "Vedere il modulo personale",
   "self.decide": "Decidere la proposta",
-  "self.review.decided.comment": "«{comment}»"
+  "self.review.decided.comment": "«{comment}»",
+  "unlock.line": "Sbloccato: {grid} · anno scolastico {year}",
+  "unlock.remove": "Revoca",
+  "unlock.change": "Sblocca un altro livello",
+  "unlock.choose": "Scegli una griglia",
+  "unlock.hint": "L'allievo e i genitori vedono allora anche le offerte di questa griglia, fino alla fine dell'anno scolastico {year}. Le iscrizioni restano, anche se lo sblocco viene revocato.",
+  "unlock.save": "Sblocca",
+  "unlock.cancel": "Annulla",
+  "unlock.failed": "Lo sblocco non ha potuto essere salvato.",
+  "unlock.same": "Vale già così.",
+  "unlock.notUnlockable": "Questa griglia non può essere sbloccata per l'allievo: è la sua, la griglia standard o appartiene a un'altra sede.",
+  "unlock.yearOver": "Si sblocca solo nell'anno scolastico in corso."
 }

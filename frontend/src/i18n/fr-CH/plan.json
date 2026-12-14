@@ -286,5 +286,16 @@
   "self.review.readonly": "Tu vois la proposition. Le coach {coach} peut décider.",
   "self.review.view": "Voir le module personnel",
   "self.decide": "Décider de la proposition",
-  "self.review.decided.comment": "« {comment} »"
+  "self.review.decided.comment": "« {comment} »",
+  "unlock.line": "Débloqué : {grid} · année scolaire {year}",
+  "unlock.remove": "Annuler",
+  "unlock.change": "Débloquer un autre niveau",
+  "unlock.choose": "Choisir une grille",
+  "unlock.hint": "L'élève et ses parents voient alors aussi les offres de cette grille, jusqu'à la fin de l'année scolaire {year}. Les inscriptions restent, même si le déblocage est annulé.",
+  "unlock.save": "Débloquer",
+  "unlock.cancel": "Annuler",
+  "unlock.failed": "Le déblocage n'a pas pu être enregistré.",
+  "unlock.same": "C'est déjà le cas.",
+  "unlock.notUnlockable": "Cette grille ne peut pas être débloquée pour l'élève : c'est la sienne, la grille standard ou celle d'un autre site.",
+  "unlock.yearOver": "On ne débloque que dans l'année scolaire en cours."
 }

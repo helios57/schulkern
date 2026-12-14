@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { SessionStore } from '../../../core/rpc/session.store';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { GrpcError, GrpcStatus } from 'nggorpc';
 import { GetOfferingEnrolmentsResponse, MoveTarget } from '../../../../gen/schulkern/epochs/v1/enrolments';
 import { EnrolmentStatus, PendingEnrolment } from '../../../../gen/schulkern/epochs/v1/plans';
 import { DecideApi } from '../decide/decide.api';
@@ -106,6 +107,8 @@ export class OfferingDetailPage {
   protected readonly reasonMissing = signal(false);
   protected readonly note = signal('');
   protected readonly actionFailed = signal(false);
+  /** The refusal was NOT_FOUND: the student does not see the offering's grid; the way forward is *Andere Stufe freischalten* (ADR-23). */
+  protected readonly actionNotVisible = signal(false);
   protected readonly busy = signal(false);
   protected readonly picked = computed(() => this.roster()?.candidates.find((c) => c.studentId === this.who()));
   protected readonly drawnText = computed(() => {
@@ -191,6 +194,7 @@ export class OfferingDetailPage {
     this.who.set(id);
     this.note.set('');
     this.actionFailed.set(false);
+    this.actionNotVisible.set(false);
   }
 
   /** Enrols the picked student over the maximum; a reason is required, nothing is saved without one. */
@@ -278,6 +282,7 @@ export class OfferingDetailPage {
     } catch (error) {
       console.warn('the enrolment did not save', error);
       this.note.set('');
+      this.actionNotVisible.set(error instanceof GrpcError && error.code === GrpcStatus.NOT_FOUND);
       this.actionFailed.set(true);
     } finally {
       this.busy.set(false);

@@ -4,6 +4,8 @@
 package epochs
 
 import (
+	"context"
+
 	"google.golang.org/grpc"
 
 	"github.com/helios57/schulkern/backend/internal/core/feature"
@@ -39,6 +41,11 @@ func Feature() feature.Feature {
 			offeringsSvc.Places = planner
 			r.Service(&epochsv1.CatalogService_ServiceDesc, catalogServer{catalog.NewService(r.Pool, r.Clock, r.Log), offeringsSvc})
 			r.Service(&epochsv1.ModuleService_ServiceDesc, modules.NewService(r.Pool, r.Clock, r.Log))
+			// A change of what a student sees tells her live streams, and the grids unlocked for her are their scopes (slice 2D.13).
+			if r.Events != nil {
+				planner.OnFactsChanged(func(ctx context.Context, ids []string) { r.Events.FactsChanged(ctx, ids) })
+				r.Events.AddGridSource(plans.UnlockedGrids)
+			}
 			r.Service(&epochsv1.PlanService_ServiceDesc, planner)
 			r.Service(&epochsv1.EnrolmentAdminService_ServiceDesc, plans.NewAdminService(planner))
 			r.Service(&epochsv1.CoachService_ServiceDesc, plans.NewCoachService(planner))
@@ -74,6 +81,9 @@ func Feature() feature.Feature {
 					r.Notices.Register(kind, renderer)
 				}
 				for kind, renderer := range plans.SelfRenderers() {
+					r.Notices.Register(kind, renderer)
+				}
+				for kind, renderer := range plans.GridUnlockRenderers() {
 					r.Notices.Register(kind, renderer)
 				}
 				for kind, renderer := range plans.ReminderRenderers() {

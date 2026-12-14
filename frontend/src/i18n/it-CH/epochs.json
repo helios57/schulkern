@@ -170,6 +170,7 @@
   "od.done.over": "{name} è iscritto oltre il massimo.",
   "od.done.waitlist": "{name} è in fondo alla lista d'attesa.",
   "od.failed.action": "Non è andata a buon fine. Ricaricare e riprovare.",
+  "od.failed.notVisible": "L'allievo non vede questa offerta: appartiene a una griglia non sbloccata per lui. Prima «Sblocca un altro livello» nel suo piano.",
   "enrol.tiles": "Stato dei piani",
   "enrol.tile.confirmed": "Piani confermati",
   "enrol.tile.submitted": "Inviati",

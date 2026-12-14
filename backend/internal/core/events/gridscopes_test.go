@@ -2,9 +2,12 @@ package events_test
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/events"
@@ -145,5 +148,40 @@ func TestScopesOf_followTheLevelByHand(t *testing.T) {
 	}
 	if got := gridScopes(nora); !slices.Equal(got, []string{events.GridScope(def, year)}) {
 		t.Fatalf("after the reset: %v", got)
+	}
+}
+
+// REALTIME §2 (slice 2D.13): a feature adds the grids it unlocks through a grid source; a duplicate of a scope the stream
+// has already counts once, and a source that fails leaves the others' grids in place.
+func TestScopesOf_gridSourcesOfFeatures(t *testing.T) {
+	ctx := context.Background()
+	pool := testfx.NewPool(t)
+	svc := events.NewService(pool, events.NewHub()).WithClock(clocktest.NewFakeClock(testfx.FixtureStart()))
+	var nora session.Principal
+	if err := pool.QueryRow(ctx, `SELECT user_id::text, roles FROM users WHERE lower(email::text) = lower($1)`, seed.Nora.Email).Scan(&nora.UserID, &nora.Roles); err != nil {
+		t.Fatal(err)
+	}
+	nora.SessionID = "s"
+	var def, year string
+	if err := pool.QueryRow(ctx, `SELECT default_time_grid_id()::text, (SELECT academic_year_id::text FROM academic_years ORDER BY lower(period) LIMIT 1)`).Scan(&def, &year); err != nil {
+		t.Fatal(err)
+	}
+	svc.AddGridSource(func(context.Context, *pgxpool.Pool, string, string) ([]events.GridYear, error) {
+		return nil, errors.New("the feature cannot tell")
+	})
+	svc.AddGridSource(func(_ context.Context, _ *pgxpool.Pool, user, today string) ([]events.GridYear, error) {
+		if user != nora.UserID || today == "" {
+			t.Errorf("the source is asked for the user and the day: %q %q", user, today)
+		}
+		return []events.GridYear{{GridID: "unlocked", YearID: year}, {GridID: def, YearID: year}}, nil
+	})
+	var got []string
+	for _, s := range svc.ScopesOf(ctx, nora) {
+		if strings.HasPrefix(s, "grid:") {
+			got = append(got, s)
+		}
+	}
+	if want := []string{events.GridScope(def, year), events.GridScope("unlocked", year)}; !slices.Equal(got, want) {
+		t.Fatalf("%v, want %v", got, want)
 	}
 }

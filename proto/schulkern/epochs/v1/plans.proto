@@ -86,6 +86,14 @@ service PlanService {
   // enrolment that is no longer waiting. The student, her guardians and, when someone else decided, the
   // coach are told in the same transaction.
   rpc DecideEnrolment(DecideEnrolmentRequest) returns (DecideEnrolmentResponse);
+  // Shows the offerings of another time grid to one student for the school year of the epoch (REQ-CUST-ACAD-042; slice
+  // 2D.13), or takes that back (unlock false): her enrolments stay. Only the student's coach, the secretary and the school
+  // admin; anyone else PERMISSION_DENIED. FAILED_PRECONDITION "grid_not_unlockable" for the default grid, a grid of
+  // another site than her class's and her own grid; "year_over" for an epoch of another school year than the current one;
+  // "unlock_same" when the grid is unlocked already (or not unlocked, for the removal). NOT_FOUND for an unknown grid.
+  // The student and her guardians are told, and the coach when someone else acted; one audit row; their live streams
+  // follow the new grids (AuthzFactsChanged).
+  rpc SetGridUnlock(SetGridUnlockRequest) returns (SetGridUnlockResponse);
 }
 
 // A time window of the school's week.
@@ -235,6 +243,43 @@ message GetPlanResponse {
   bool decides = 6;
   // The student's level today and how she has it (slice 2D.15; REQ-CUST-GOV-028); unset while she is not enrolled.
   schulkern.common.v1.StudentLevel level = 7;
+  // The grids unlocked for her in the school year of the epoch and, for staff who may unlock, the grids to choose from
+  // (slice 2D.13; REQ-CUST-ACAD-042); can_unlock only for staff who act for the student.
+  GridUnlocks grid_unlocks = 8;
+}
+
+// A time grid to switch to or to unlock for a student.
+message GridOption {
+  string id = 1;
+  string name = 2;
+}
+
+// The grids whose offerings one student sees besides her own grid, in the school year of an epoch (slice 2D.13).
+message GridUnlocks {
+  // The grids unlocked for her that count today (their site is her class's site), by name.
+  repeated GridOption unlocked = 1;
+  // The grids the caller may unlock for her now: another grid of her site or a grid of all sites with a level, not
+  // her own, not the default grid and not yet unlocked. Empty unless can_unlock.
+  repeated GridOption unlockable = 2;
+  // The name of the school year of the epoch ("2026/27"): the unlocks end with it.
+  string year_name = 3;
+  // The caller may unlock and take back (the student's coach, the secretary, the school admin) and the epoch is in the
+  // current school year.
+  bool can_unlock = 4;
+}
+
+message SetGridUnlockRequest {
+  string idempotency_key = 1;
+  string student_id = 2;
+  // The epoch of the plan the staff member works in: its school year is the year of the unlock. Empty: the epoch being planned.
+  string epoch_id = 3;
+  string grid_id = 4;
+  // True shows the grid's offerings; false takes the unlock back.
+  bool unlock = 5;
+}
+
+message SetGridUnlockResponse {
+  GridUnlocks grid_unlocks = 1;
 }
 
 // The live event of a plan that changed (scopes: the student's circle, the office and every teacher, scope

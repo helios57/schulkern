@@ -170,6 +170,7 @@
   "od.done.over": "{name} est inscrit au-delà du maximum.",
   "od.done.waitlist": "{name} est à la fin de la liste d'attente.",
   "od.failed.action": "Cela n'a pas fonctionné. Recharger et réessayer.",
+  "od.failed.notVisible": "L'élève ne voit pas cette offre : elle appartient à une grille non débloquée pour lui. D'abord « Débloquer un autre niveau » dans son plan.",
   "enrol.tiles": "État des plans",
   "enrol.tile.confirmed": "Plans confirmés",
   "enrol.tile.submitted": "Soumis",

@@ -15,6 +15,7 @@ import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { StudentLevelPanel } from '../../../core/people/student-level';
+import { GridUnlockPanel } from '../plan/grid-unlock';
 import { DAYS, date } from '../teacher/offering-labels';
 import { kindName } from '../teacher/labels';
 import { SchoolGrids } from '../plan/school-grids';
@@ -53,7 +54,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
  */
 @Component({
   selector: 'sk-coach-page',
-  imports: [Chip, DecisionCard, Icon, RouterLink, StudentLevelPanel],
+  imports: [Chip, DecisionCard, GridUnlockPanel, Icon, RouterLink, StudentLevelPanel],
   templateUrl: './coach.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -117,7 +118,7 @@ export class CoachPage {
     const name = this.detail()?.grid?.gridName ?? '';
     return name && this.schoolGrids.many() ? this.i18n.t('plan.grid.caption', { name }) : '';
   });
-  /** A level changed or reset: the coachee's plan loads again (the live event of the plan follows). */
+  /** A level changed or reset, or a grid unlocked or taken back: the coachee's plan loads again (the live event of the plan follows). */
   protected async levelSaved(): Promise<void> {
     try {
       await this.loadDetail();

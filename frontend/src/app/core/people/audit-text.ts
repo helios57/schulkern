@@ -70,6 +70,8 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   ROLES_CHANGED: 'people.trail.action.ROLES_CHANGED',
   COACH_CHANGED: 'people.trail.action.COACH_CHANGED',
   STUDENT_LEVEL_SET: 'people.trail.action.STUDENT_LEVEL_SET',
+  STUDENT_GRID_UNLOCKED: 'people.trail.action.STUDENT_GRID_UNLOCKED',
+  STUDENT_GRID_UNLOCK_REMOVED: 'people.trail.action.STUDENT_GRID_UNLOCK_REMOVED',
   SETTINGS_CHANGED: 'people.trail.action.SETTINGS_CHANGED',
   STATISTICS_CHANGED: 'people.trail.action.STATISTICS_CHANGED',
   CONTACT_CHANGED: 'people.trail.action.CONTACT_CHANGED',
@@ -125,7 +127,7 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
   {
     id: 'coaches',
     key: 'people.trail.group.coaches',
-    actions: ['COACH_CHANGED', 'STUDENT_LEVEL_SET'],
+    actions: ['COACH_CHANGED', 'STUDENT_LEVEL_SET', 'STUDENT_GRID_UNLOCKED', 'STUDENT_GRID_UNLOCK_REMOVED'],
     overrides: false,
   },
   { id: 'settings', key: 'people.trail.group.settings', actions: ['SETTINGS_CHANGED'], overrides: false },
@@ -437,6 +439,10 @@ export class AuditText {
         return this.i18n.t('people.trail.change.coach', { before: entry.before, after: entry.after });
       case 'STUDENT_LEVEL_SET':
         return this.i18n.t('people.trail.change.level', { before: entry.before, after: entry.after });
+      case 'STUDENT_GRID_UNLOCKED':
+        return this.i18n.t('people.trail.change.gridUnlocked', { grid: entry.after });
+      case 'STUDENT_GRID_UNLOCK_REMOVED':
+        return this.i18n.t('people.trail.change.gridUnlockRemoved', { grid: entry.before });
       case 'PERSON_CREATED':
         return entry.after
           ? this.i18n.t('people.trail.change.createdWithRoles', { roles: this.roleNames(entry.after) })

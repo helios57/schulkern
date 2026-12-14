@@ -179,6 +179,11 @@ func (c *CoachService) GetCoacheePlan(ctx context.Context, req *epochsv1.GetCoac
 	if err != nil {
 		return nil, c.s.done("reading the plan", err)
 	}
+	if !out.ReadOnly {
+		if out.GridUnlocks, err = gridUnlocksOf(ctx, c.s.pool, now, req.GetStudentId(), e, true); err != nil {
+			return nil, c.s.done("reading the grid unlocks", err)
+		}
+	}
 	return out, nil
 }
 
@@ -217,6 +222,10 @@ func planView(ctx context.Context, db catalog.DB, now time.Time, student string,
 		return nil, err
 	}
 	out.Level = people.LevelProto(level)
+	// The grids unlocked for her in the school year of the epoch (slice 2D.13); the choice is added for the coach and the school admin.
+	if out.GridUnlocks, err = gridUnlocksOf(ctx, db, now, student, e, false); err != nil {
+		return nil, err
+	}
 	if err = drawStudentGrid(ctx, db, now, out.Grid, student, e); err != nil {
 		return nil, err
 	}

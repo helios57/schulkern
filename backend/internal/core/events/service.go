@@ -3,6 +3,7 @@ package events
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -38,7 +39,21 @@ type Service struct {
 	clock clock.Clock
 	// Heartbeat is the pause between two empty batches; Heartbeat by default.
 	Heartbeat time.Duration
+	// sources add the grids a feature shows to a family besides her own (AddGridSource); set at start, read only after.
+	sources []GridSource
 }
+
+// GridYear is a time grid in a school year: the scope grid:<grid>:<year> of a stream.
+type GridYear struct{ GridID, YearID string }
+
+// GridSource lists the further grids that the students of a user see, besides the grid of their class and level: the
+// grids a feature unlocks for a student (slice 2D.13; REALTIME-AND-TRANSPORT §2). today is the Europe/Zurich day
+// (YYYY-MM-DD); the user is a student or a guardian, and a guardian counts only through links with custody or academic
+// view that are not information only. A source that cannot tell returns an error, and the stream then misses those grids.
+type GridSource func(ctx context.Context, pool *pgxpool.Pool, userID, today string) ([]GridYear, error)
+
+// AddGridSource registers a feature's grids; it is called at start, before the first stream.
+func (s *Service) AddGridSource(f GridSource) { s.sources = append(s.sources, f) }
 
 // WithClock sets the clock whose day picks the time grids of the families' streams (slice 2D.10).
 func (s *Service) WithClock(c clock.Clock) *Service {
@@ -98,6 +113,17 @@ func (s *Service) ScopesOf(ctx context.Context, p session.Principal) []string {
 	}
 	for _, x := range pairs {
 		scopes = append(scopes, GridScope(x.grid, x.year))
+	}
+	for _, source := range s.sources {
+		more, err := source(ctx, s.pool, p.UserID, today)
+		if err != nil {
+			continue
+		}
+		for _, g := range more {
+			if scope := GridScope(g.GridID, g.YearID); !slices.Contains(scopes, scope) {
+				scopes = append(scopes, scope)
+			}
+		}
 	}
 	return scopes
 }

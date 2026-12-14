@@ -170,6 +170,7 @@
   "od.done.over": "{name} is enrolled over the maximum.",
   "od.done.waitlist": "{name} is at the end of the waitlist.",
   "od.failed.action": "That did not work. Reload and try again.",
+  "od.failed.notVisible": "The student does not see this offering: it belongs to a grid that is not unlocked for her. First use «Unlock another level» in her plan.",
   "enrol.tiles": "State of the plans",
   "enrol.tile.confirmed": "Plans confirmed",
   "enrol.tile.submitted": "Submitted",

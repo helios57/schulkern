@@ -280,6 +280,11 @@ const ActionEnrolmentsWrite Action = "epochs.enrolments.write"
 // the feature epochs on, the service decides both), ✓ school admin. The secretary and everyone else are denied.
 const ActionStudentLevel Action = "people.student_level"
 
+// ActionGridUnlock is showing the offerings of another time grid to one student and taking that back (PlanService.SetGridUnlock,
+// slice 2D.13): the PROFILES §3 row "Offerings of another level for one student", ◐ own coachees for a teacher (the service
+// decides), ✓ secretary and school admin. Students, guardians and the rest are denied.
+const ActionGridUnlock Action = "epochs.grid.unlock"
+
 // Office is the roles of the office: they work with the people of the school.
 const Office = RoleSecretary | RoleSchoolAdmin
 
@@ -310,6 +315,8 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
 	case ActionCoachPlans, ActionDecideEnrolment, ActionStudentPlansRead, ActionStudentLevel:
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
+	case ActionGridUnlock:
+		return s.Roles&(RoleTeacher|Office) != 0
 	case ActionSchoolDataRead, ActionPersonRead:
 		return s.Roles&(RoleTeacher|Office) != 0
 	case ActionOfferingsRead:

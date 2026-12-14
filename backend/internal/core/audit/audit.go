@@ -87,6 +87,12 @@ const (
 	// and after the level names as they were then).
 	StudentLevelSet Action = "STUDENT_LEVEL_SET"
 
+	// StudentGridUnlocked and StudentGridUnlockRemoved: the offerings of another time grid were shown to one student for a
+	// school year, or that was taken back (slice 2D.13; subject the student, related the grid, field "grid", after or
+	// before the grid's name and the school year, "Oberstufe Pavillon · 2026/27").
+	StudentGridUnlocked      Action = "STUDENT_GRID_UNLOCKED"
+	StudentGridUnlockRemoved Action = "STUDENT_GRID_UNLOCK_REMOVED"
+
 	// The actions of slice 1A.7.
 
 	// EmailCorrected: an address the mail server refused, corrected (field "email", before and after

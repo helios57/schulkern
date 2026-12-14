@@ -780,5 +780,11 @@
   "level.same": "Diese Stufe gilt schon.",
   "audit.level": "Stufe von {name}: {before} → {after}",
   "trail.action.STUDENT_LEVEL_SET": "Stufe",
-  "trail.change.level": "Stufe: {before} → {after}"
+  "trail.change.level": "Stufe: {before} → {after}",
+  "trail.action.STUDENT_GRID_UNLOCKED": "Raster freigeschaltet",
+  "trail.action.STUDENT_GRID_UNLOCK_REMOVED": "Raster aufgehoben",
+  "trail.change.gridUnlocked": "Raster freigeschaltet: {grid}",
+  "trail.change.gridUnlockRemoved": "Freischaltung aufgehoben: {grid}",
+  "audit.gridUnlocked": "Angebote von «{grid}» für {name} freigeschaltet",
+  "audit.gridUnlockRemoved": "Freischaltung von «{grid}» für {name} aufgehoben"
 }

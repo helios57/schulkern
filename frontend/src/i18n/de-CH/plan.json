@@ -286,5 +286,16 @@
   "self.review.readonly": "Du siehst den Vorschlag. Entscheiden kann der Coach {coach}.",
   "self.review.view": "Selbstmodul ansehen",
   "self.decide": "Vorschlag entscheiden",
-  "self.review.decided.comment": "«{comment}»"
+  "self.review.decided.comment": "«{comment}»",
+  "unlock.line": "Freigeschaltet: {grid} · Schuljahr {year}",
+  "unlock.remove": "Aufheben",
+  "unlock.change": "Andere Stufe freischalten",
+  "unlock.choose": "Raster wählen",
+  "unlock.hint": "Das Kind und seine Eltern sehen dann auch die Angebote dieses Rasters, bis Ende Schuljahr {year}. Die Einschreibungen bleiben, auch wenn die Freischaltung aufgehoben wird.",
+  "unlock.save": "Freischalten",
+  "unlock.cancel": "Abbrechen",
+  "unlock.failed": "Die Freischaltung konnte nicht gespeichert werden.",
+  "unlock.same": "Das gilt schon so.",
+  "unlock.notUnlockable": "Dieses Raster kann für das Kind nicht freigeschaltet werden: Es ist ihr eigenes, das Standardraster oder gehört zu einem anderen Standort.",
+  "unlock.yearOver": "Freigeschaltet wird nur im laufenden Schuljahr."
 }

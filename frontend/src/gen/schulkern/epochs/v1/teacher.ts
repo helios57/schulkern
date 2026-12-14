@@ -9,7 +9,14 @@ import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Epoch, StudentOption } from "./catalog";
 import { GetCoacheePlanResponse } from "./coach";
 import { Offering } from "./offerings";
-import { EnrolmentStatus, enrolmentStatusFromJSON, enrolmentStatusToJSON, GridWindow, PendingEnrolment } from "./plans";
+import {
+  EnrolmentStatus,
+  enrolmentStatusFromJSON,
+  enrolmentStatusToJSON,
+  GridOption,
+  GridWindow,
+  PendingEnrolment,
+} from "./plans";
 import { PendingSelfModule } from "./self_modules";
 
 export const protobufPackage = "schulkern.epochs.v1";
@@ -55,12 +62,6 @@ export interface GetTeacherWeekRequest {
   epochId: string;
   /** The grid to draw (slice 2D.10); empty: the grid most of her offerings use (a tie: the default grid). */
   gridId: string;
-}
-
-/** A time grid to switch to. */
-export interface GridOption {
-  id: string;
-  name: string;
 }
 
 /** A plan waiting for the coach's confirmation. */
@@ -574,91 +575,6 @@ export const GetTeacherWeekRequest: MessageFns<GetTeacherWeekRequest> = {
     const message = createBaseGetTeacherWeekRequest();
     message.epochId = object.epochId ?? "";
     message.gridId = object.gridId ?? "";
-    return message;
-  },
-};
-
-function createBaseGridOption(): GridOption {
-  return { id: "", name: "" };
-}
-
-export const GridOption: MessageFns<GridOption> = {
-  encode(message: GridOption, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.id !== "") {
-      writer.uint32(10).string(message.id);
-    }
-    if (message.name !== "") {
-      writer.uint32(18).string(message.name);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): GridOption {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseGridOption();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.id = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.name = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): GridOption {
-    return {
-      id: isSet(object.id) ? globalThis.String(object.id) : "",
-      name: isSet(object.name) ? globalThis.String(object.name) : "",
-    };
-  },
-
-  toJSON(message: GridOption): unknown {
-    const obj: any = {};
-    if (message.id !== "") {
-      obj.id = message.id;
-    }
-    if (message.name !== "") {
-      obj.name = message.name;
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<GridOption>): GridOption {
-    return GridOption.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<GridOption>): GridOption {
-    const message = createBaseGridOption();
-    message.id = object.id ?? "";
-    message.name = object.name ?? "";
     return message;
   },
 };

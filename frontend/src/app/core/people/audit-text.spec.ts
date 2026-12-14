@@ -103,6 +103,12 @@ describe('the texts of the audit trail', () => {
     expect(text.change(entry({ action: 'STUDENT_LEVEL_SET', before: 'Unterstufe', after: 'Mittelstufe' }))).toBe(
       'people.trail.change.level{"before":"Unterstufe","after":"Mittelstufe"}',
     );
+    expect(text.change(entry({ action: 'STUDENT_GRID_UNLOCKED', after: 'Oberstufe Pavillon · 2026/27' }))).toBe(
+      'people.trail.change.gridUnlocked{"grid":"Oberstufe Pavillon · 2026/27"}',
+    );
+    expect(text.change(entry({ action: 'STUDENT_GRID_UNLOCK_REMOVED', before: 'Oberstufe Pavillon · 2026/27' }))).toBe(
+      'people.trail.change.gridUnlockRemoved{"grid":"Oberstufe Pavillon · 2026/27"}',
+    );
     expect(text.change(entry({ action: 'ROLES_CHANGED', before: 'TEACHER', after: 'TEACHER,SECRETARY' }))).toBe(
       'people.trail.change.roles{"before":"shell.role.TEACHER","after":"shell.role.TEACHER, shell.role.SECRETARY"}',
     );

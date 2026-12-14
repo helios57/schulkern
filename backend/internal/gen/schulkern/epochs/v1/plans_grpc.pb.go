@@ -49,6 +49,7 @@ const (
 	PlanService_SubmitPlan_FullMethodName            = "/schulkern.epochs.v1.PlanService/SubmitPlan"
 	PlanService_ListPendingEnrolments_FullMethodName = "/schulkern.epochs.v1.PlanService/ListPendingEnrolments"
 	PlanService_DecideEnrolment_FullMethodName       = "/schulkern.epochs.v1.PlanService/DecideEnrolment"
+	PlanService_SetGridUnlock_FullMethodName         = "/schulkern.epochs.v1.PlanService/SetGridUnlock"
 )
 
 // PlanServiceClient is the client API for PlanService service.
@@ -113,6 +114,14 @@ type PlanServiceClient interface {
 	// enrolment that is no longer waiting. The student, her guardians and, when someone else decided, the
 	// coach are told in the same transaction.
 	DecideEnrolment(ctx context.Context, in *DecideEnrolmentRequest, opts ...grpc.CallOption) (*DecideEnrolmentResponse, error)
+	// Shows the offerings of another time grid to one student for the school year of the epoch (REQ-CUST-ACAD-042; slice
+	// 2D.13), or takes that back (unlock false): her enrolments stay. Only the student's coach, the secretary and the school
+	// admin; anyone else PERMISSION_DENIED. FAILED_PRECONDITION "grid_not_unlockable" for the default grid, a grid of
+	// another site than her class's and her own grid; "year_over" for an epoch of another school year than the current one;
+	// "unlock_same" when the grid is unlocked already (or not unlocked, for the removal). NOT_FOUND for an unknown grid.
+	// The student and her guardians are told, and the coach when someone else acted; one audit row; their live streams
+	// follow the new grids (AuthzFactsChanged).
+	SetGridUnlock(ctx context.Context, in *SetGridUnlockRequest, opts ...grpc.CallOption) (*SetGridUnlockResponse, error)
 }
 
 type planServiceClient struct {
@@ -233,6 +242,16 @@ func (c *planServiceClient) DecideEnrolment(ctx context.Context, in *DecideEnrol
 	return out, nil
 }
 
+func (c *planServiceClient) SetGridUnlock(ctx context.Context, in *SetGridUnlockRequest, opts ...grpc.CallOption) (*SetGridUnlockResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetGridUnlockResponse)
+	err := c.cc.Invoke(ctx, PlanService_SetGridUnlock_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PlanServiceServer is the server API for PlanService service.
 // All implementations must embed UnimplementedPlanServiceServer
 // for forward compatibility.
@@ -295,6 +314,14 @@ type PlanServiceServer interface {
 	// enrolment that is no longer waiting. The student, her guardians and, when someone else decided, the
 	// coach are told in the same transaction.
 	DecideEnrolment(context.Context, *DecideEnrolmentRequest) (*DecideEnrolmentResponse, error)
+	// Shows the offerings of another time grid to one student for the school year of the epoch (REQ-CUST-ACAD-042; slice
+	// 2D.13), or takes that back (unlock false): her enrolments stay. Only the student's coach, the secretary and the school
+	// admin; anyone else PERMISSION_DENIED. FAILED_PRECONDITION "grid_not_unlockable" for the default grid, a grid of
+	// another site than her class's and her own grid; "year_over" for an epoch of another school year than the current one;
+	// "unlock_same" when the grid is unlocked already (or not unlocked, for the removal). NOT_FOUND for an unknown grid.
+	// The student and her guardians are told, and the coach when someone else acted; one audit row; their live streams
+	// follow the new grids (AuthzFactsChanged).
+	SetGridUnlock(context.Context, *SetGridUnlockRequest) (*SetGridUnlockResponse, error)
 	mustEmbedUnimplementedPlanServiceServer()
 }
 
@@ -337,6 +364,9 @@ func (UnimplementedPlanServiceServer) ListPendingEnrolments(context.Context, *Li
 }
 func (UnimplementedPlanServiceServer) DecideEnrolment(context.Context, *DecideEnrolmentRequest) (*DecideEnrolmentResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DecideEnrolment not implemented")
+}
+func (UnimplementedPlanServiceServer) SetGridUnlock(context.Context, *SetGridUnlockRequest) (*SetGridUnlockResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetGridUnlock not implemented")
 }
 func (UnimplementedPlanServiceServer) mustEmbedUnimplementedPlanServiceServer() {}
 func (UnimplementedPlanServiceServer) testEmbeddedByValue()                     {}
@@ -557,6 +587,24 @@ func _PlanService_DecideEnrolment_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PlanService_SetGridUnlock_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetGridUnlockRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PlanServiceServer).SetGridUnlock(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PlanService_SetGridUnlock_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PlanServiceServer).SetGridUnlock(ctx, req.(*SetGridUnlockRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // PlanService_ServiceDesc is the grpc.ServiceDesc for PlanService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -607,6 +655,10 @@ var PlanService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DecideEnrolment",
 			Handler:    _PlanService_DecideEnrolment_Handler,
+		},
+		{
+			MethodName: "SetGridUnlock",
+			Handler:    _PlanService_SetGridUnlock_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

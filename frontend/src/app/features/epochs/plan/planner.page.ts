@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
-import { Enrolment, EnrolmentStatus, PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
+import { Enrolment, EnrolmentStatus, GridUnlocks, PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
 import { SelfModule, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
@@ -13,6 +13,7 @@ import { Icon } from '../../../ui/icon';
 import { kindName } from '../teacher/labels';
 import { DAYS, date } from '../teacher/offering-labels';
 import { EnrolSheet } from './enrol-sheet';
+import { GridUnlockPanel } from './grid-unlock';
 import { warningLines, withoutReplaced } from './warnings';
 import {
   Cell,
@@ -70,7 +71,7 @@ interface Option {
  */
 @Component({
   selector: 'sk-planner-page',
-  imports: [Chip, EnrolSheet, Icon, RouterLink, UndoToast],
+  imports: [Chip, EnrolSheet, GridUnlockPanel, Icon, RouterLink, UndoToast],
   templateUrl: './planner.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -103,6 +104,8 @@ export class PlannerPage {
   protected readonly behalfName = signal('');
   /** Staff who decide accept their own entry with a warning in the same step. */
   protected readonly decides = signal(false);
+  /** The grids unlocked for the student and, for staff who act for her, the choice (slice 2D.13). */
+  protected readonly gridUnlocks = signal<GridUnlocks | undefined>(undefined);
   protected readonly behalfFirst = computed(() => this.behalfName().split(' ')[0] ?? '');
   protected readonly behalfParams = computed(() => (this.api.behalf() ? { student: this.api.behalf() } : null));
   protected readonly searchParams = computed(() => ({
@@ -273,6 +276,7 @@ export class PlannerPage {
       this.coach.set(answer.coachName);
       this.behalfName.set(answer.onBehalf ? answer.studentName : '');
       this.decides.set(answer.decides);
+      this.gridUnlocks.set(answer.gridUnlocks);
       if (answer.plan) this.model.set(new PlanModel(grid, answer.plan));
       this.notStudent.set(false);
       this.failed.set(false);
@@ -280,6 +284,11 @@ export class PlannerPage {
       if (e instanceof GrpcError && e.code === GrpcStatus.PERMISSION_DENIED) this.notStudent.set(true);
       else this.failed.set(true);
     }
+  }
+
+  /** A grid was unlocked or taken back: the planner loads again, and with it the offerings of that grid. */
+  protected async gridUnlocksSaved(): Promise<void> {
+    await this.load();
   }
 
   /** The child switcher: another child's plan. */
