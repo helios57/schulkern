@@ -470,7 +470,7 @@ func changed(ctx context.Context, tx pgx.Tx, now time.Time, id string) error {
 
 type schoolYear struct{ from, to time.Time }
 
-// classOfThisYear returns the school year of a class of the current year; ErrInvalid for any other.
+// classOfThisYear returns the school year of an active class of the current year; ErrClassArchived for an archived one, ErrInvalid for any other.
 func (s *Service) classOfThisYear(ctx context.Context, tx pgx.Tx, classID string) (schoolYear, error) {
 	if !isUUID(classID) {
 		return schoolYear{}, invalid("class_id")
@@ -479,8 +479,14 @@ func (s *Service) classOfThisYear(ctx context.Context, tx pgx.Tx, classID string
 	err := tx.QueryRow(ctx, `
 		SELECT lower(y.period), upper(y.period)
 		FROM classes c JOIN academic_years y USING (academic_year_id)
-		WHERE c.class_id = $1::uuid AND y.period @> $2::date`, classID, s.today().Format(time.DateOnly)).Scan(&y.from, &y.to)
+		WHERE c.class_id = $1::uuid AND y.period @> $2::date AND c.archived_at IS NULL
+		FOR SHARE OF c`, classID, s.today().Format(time.DateOnly)).Scan(&y.from, &y.to)
 	if errors.Is(err, pgx.ErrNoRows) {
+		// An archived class takes no student; ArchiveClass locks the row, so the two never race (slice 1D.17).
+		var archived bool
+		if e := tx.QueryRow(ctx, `SELECT archived_at IS NOT NULL FROM classes WHERE class_id = $1::uuid`, classID).Scan(&archived); e == nil && archived {
+			return schoolYear{}, ErrClassArchived
+		}
 		return schoolYear{}, invalid("class_id")
 	}
 	return y, err

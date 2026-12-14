@@ -251,6 +251,11 @@ func TestArchiveAndRestoreClass(t *testing.T) {
 	if _, err := s.svc.ArchiveClass(ctx, &corev1.ArchiveClassRequest{IdempotencyKey: key(6), ClassId: made.GetId()}); code(err) != codes.InvalidArgument {
 		t.Fatalf("archived twice: %v", err)
 	}
+	// An archived class takes no student.
+	if _, err := s.svc.CreateStudent(ctx, &corev1.CreateStudentRequest{IdempotencyKey: key(11), FirstName: "Mila", LastName: "Gerster", Locale: "de-CH",
+		Grade: 1, ClassId: made.GetId()}); code(err) != codes.FailedPrecondition || !strings.HasSuffix(err.Error(), "class_archived") {
+		t.Fatalf("a student into an archived class: %v", err)
+	}
 	if _, err := s.svc.RestoreClass(ctx, &corev1.RestoreClassRequest{IdempotencyKey: key(7), ClassId: made.GetId()}); err != nil {
 		t.Fatal(err)
 	}
