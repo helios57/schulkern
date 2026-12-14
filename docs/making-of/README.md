@@ -13,7 +13,7 @@ Schulkern is built entirely by Claude Code ([ADR-25](../DECISIONS.md)). The owne
 
 ## Working with the partner school
 
-The head of the partner school (*Schulleitung*) takes part in the open: her wishes, bug reports and answers are GitHub issues, and she builds slices herself with her own Claude Code agent and opens pull requests, which the owner reviews and merges (AGENTS.md §9). Agents write every issue, comment and pull-request text anonymised, with the personas only. Her prompts run in her own sessions and are not part of PROMPTS.md; the conversation lives on GitHub:
+The head of the partner school (*Schulleitung*) takes part in the open: her wishes, bug reports and answers are GitHub issues, and she builds slices herself with her own coding agent and opens pull requests, which the owner reviews and merges (AGENTS.md §9). Agents write every issue, comment and pull-request text anonymised, with the personas only. Her prompts run in her own sessions and are not part of PROMPTS.md; the conversation lives on GitHub:
 
 - [wishes](https://github.com/helios57/schulkern/issues?q=is%3Aissue+label%3Awunsch), [questions to the school](https://github.com/helios57/schulkern/issues?q=is%3Aissue+label%3Aschule) and [all decided questions](https://github.com/helios57/schulkern/issues?q=is%3Aissue+label%3Afrage+is%3Aclosed), each with the answer as a comment;
 - the [merged pull requests](https://github.com/helios57/schulkern/pulls?q=is%3Apr+is%3Amerged), with the reviews;
