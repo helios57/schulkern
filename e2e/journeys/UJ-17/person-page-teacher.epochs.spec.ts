@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { MasterDataServiceDefinition, PersonKind, PhoneKind } from '../../../frontend/src/gen/schulkern/core/v1/people';
 import { expect, test } from '../../fixtures';
 import { NORA } from '../../fixtures/coach';
-import { signIn, simonEmail, useSession } from '../../fixtures/login';
+import { signIn, signInByLink, simonEmail, useSession } from '../../fixtures/login';
 import { type RawRpc, rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 import { guardianAccepts } from '../../fixtures/week';
@@ -44,6 +44,9 @@ async function idOf(rpc: RawRpc, kind: PersonKind, name: string): Promise<string
 interface World {
   admin: Page;
   simon: Page;
+  /** Nora's guardian and her coach, signed in: whose notices must stay as they are. */
+  mirjam: Page;
+  lukas: Page;
   noraId: string;
   mirjamId: string;
   petraId: string;
@@ -93,8 +96,13 @@ async function world(
     rpc.close();
   }
   const simon = await newPage();
-  await signIn(simon, server, mail, simonEmail());
-  return { admin, simon, ...ids };
+  const [mirjamPage, lukas] = await Promise.all([newPage(), newPage()]);
+  await Promise.all([
+    signIn(simon, server, mail, simonEmail()),
+    signInByLink(mirjamPage, server, mail, mirjam.email),
+    useSession(lukas, 'lukas'),
+  ]);
+  return { admin, simon, mirjam: mirjamPage, lukas, ...ids };
 }
 
 test.describe('UJ-17 a teacher reads a student’s person page', () => {
@@ -107,7 +115,12 @@ test.describe('UJ-17 a teacher reads a student’s person page', () => {
     const w = await world(server, mail, newPage);
     await server.quiesce();
     const audit = await newestAudit(w.admin);
-    const notices = { simon: await noticeCount(w.simon, server) };
+    const counts = async () => ({
+      simon: await noticeCount(w.simon, server),
+      mirjam: await noticeCount(w.mirjam, server),
+      lukas: await noticeCount(w.lukas, server),
+    });
+    const notices = await counts();
 
     // Wochenplan ansehen → Nora → Personenseite next to her name.
     await w.simon.goto('/');
@@ -167,7 +180,7 @@ test.describe('UJ-17 a teacher reads a student’s person page', () => {
     // Reading tells nobody and writes no audit row.
     await server.quiesce();
     expect(await newestAudit(w.admin)).toBe(audit);
-    expect(await noticeCount(w.simon, server)).toBe(notices.simon);
+    expect(await counts()).toEqual(notices);
   });
 
   test('Simon’s raw GetPerson holds no AHV number, external ID, corrections, account or rights; his changes are refused @UJ-17.E55', async ({
@@ -179,6 +192,7 @@ test.describe('UJ-17 a teacher reads a student’s person page', () => {
     const w = await world(server, mail, newPage);
     await server.quiesce();
     const audit = await newestAudit(w.admin);
+    const notices = [await noticeCount(w.mirjam, server), await noticeCount(w.lukas, server)];
     const rpc = await rawRpc(w.simon.request, server.url);
     try {
       const nora = (await call(rpc, 'getPerson', { id: w.noraId })).person!;
@@ -217,6 +231,7 @@ test.describe('UJ-17 a teacher reads a student’s person page', () => {
     await shot('UJ-17.E55', 'PersonDetail', w.simon);
     await server.quiesce();
     expect(await newestAudit(w.admin)).toBe(audit);
+    expect([await noticeCount(w.mirjam, server), await noticeCount(w.lukas, server)]).toEqual(notices);
   });
 
   test('a teacher reads no guardian’s and no colleague’s page; another family’s guardian is sent to his start page @UJ-17.E56', async ({

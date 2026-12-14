@@ -42,6 +42,7 @@ a{color:inherit}
         <h1 class="sk-h1">{{name}}</h1>
         <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px">
           <span class="sk-chip">{{kind}}</span>
+          <sc-if value="{{isRead}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Nur lesen</span></sc-if>
           <sc-if value="{{isActive}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Aktiv</span></sc-if>
           <sc-if value="{{isInvited}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>Eingeladen</span></sc-if>
           <sc-if value="{{isImport}}" hint-placeholder-val="{{ true }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13l-3-3M20 15H7l3 3"/></svg>Import</span></sc-if>
@@ -53,12 +54,45 @@ a{color:inherit}
         <sc-if value="{{isStudent}}" hint-placeholder-val="{{ true }}"><a class="sk-btn" href="Classes.dc.html">Coach wechseln</a></sc-if>
         <sc-if value="{{isTeacher}}" hint-placeholder-val="{{ false }}"><a class="sk-btn" href="Classes.dc.html">Coachees ansehen</a></sc-if>
         <sc-if value="{{isInvited}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn" onClick="{{reinvite}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg>Erneut einladen</button></sc-if>
-        <a class="sk-btn sk-btn--primary" href="PersonEdit.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</a>
+        <sc-if value="{{canEdit}}" hint-placeholder-val="{{ true }}">        <a class="sk-btn sk-btn--primary" href="PersonEdit.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</a></sc-if>
       </div>
     </header>
 
     <sc-if value="{{reinvited}}" hint-placeholder-val="{{ false }}">
       <div><span class="sk-toast" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Einladung erneut gesendet. Der neue Link gilt 7 Tage.</span></div>
+    </sc-if>
+
+    <sc-if value="{{isRead}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 14px; min-width: 0">
+        <section class="sk-card" aria-labelledby="pr-master" style="display: flex; flex-direction: column; gap: 8px">
+          <h2 class="sk-h3" id="pr-master">Stammdaten</h2>
+          <dl class="sk-kv">
+            <dt>Geburtsdatum</dt><dd class="sk-num">14.03.2012</dd>
+            <dt>Klassenstufe</dt><dd>OS 8</dd>
+            <dt>Klasse</dt><dd>OS 7/8 · Klassenlehrperson Petra Lang</dd>
+            <dt>Coach</dt><dd>Lukas Meier</dd>
+          </dl>
+        </section>
+        <section class="sk-card" aria-labelledby="pr-guardians" style="display: flex; flex-direction: column; gap: 8px">
+          <h2 class="sk-h3" id="pr-guardians">Eltern</h2>
+          <div class="sk-card" style="display: flex; flex-direction: column; gap: 2px; padding: 10px">
+            <span class="sk-strong">Mirjam Keller</span>
+            <span class="sk-sm">Seefeldstrasse 42, 8008 Zürich</span>
+            <a class="sk-num" style="display: flex; align-items: center; min-height: 44px; font-weight: 650" href="tel:+41790001122"><span class="sk-muted">Mobil</span>&nbsp;+41 79 000 11 22</a>
+            <a class="sk-num" style="display: flex; align-items: center; min-height: 44px; font-weight: 650" href="tel:+41440003344"><span class="sk-muted">Geschäft</span>&nbsp;+41 44 000 33 44</a>
+            <a style="display: flex; align-items: center; min-height: 44px; font-weight: 650; overflow-wrap: anywhere" href="mailto:mirjam@example.ch">mirjam@example.ch</a>
+          </div>
+        </section>
+        <section class="sk-card" aria-labelledby="pr-stats" style="display: flex; flex-direction: column; gap: 8px">
+          <h2 class="sk-h3" id="pr-stats">Angaben für die Statistik</h2>
+          <dl class="sk-kv">
+            <dt>Geschlecht</dt><dd>weiblich</dd>
+            <dt>Nationalität</dt><dd>Schweiz</dd>
+            <dt>Erstsprache</dt><dd>Deutsch</dd>
+            <dt>Lehrplan</dt><dd>Regulärer Lehrplan</dd>
+          </dl>
+        </section>
+      </div>
     </sc-if>
 
     <sc-if value="{{isStudent}}" hint-placeholder-val="{{ true }}">
@@ -245,14 +279,14 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"module":{"editor":"enum","default":"mit Modulen","options":["mit Modulen","ohne Module"],"section":"Board state"},"beispiel":{"editor":"enum","default":"Schülerin","options":["Schülerin","Lehrperson","Sekretariat"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1180}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"module":{"editor":"enum","default":"mit Modulen","options":["mit Modulen","ohne Module"],"section":"Board state"},"beispiel":{"editor":"enum","default":"Schülerin","options":["Schülerin","Lehrperson","Sekretariat","Lehrperson liest Schülerin"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1180}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.state = { who: 'student', reinvited: false };
   }
   renderVals() {
-    const bKey = { 'Schülerin': 'student', 'Lehrperson': 'teacher', 'Sekretariat': 'office' }[this.props.beispiel ?? 'Schülerin'];
+    const bKey = { 'Schülerin': 'student', 'Lehrperson': 'teacher', 'Sekretariat': 'office', 'Lehrperson liest Schülerin': 'read' }[this.props.beispiel ?? 'Schülerin'];
     if (this._b !== bKey) { this._b = bKey; Object.assign(this.state, { who: bKey, reinvited: false }); }
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
@@ -261,6 +295,7 @@ class Component extends DCLogic {
     const role = (label, sub, on) => ({ label: label, sub: sub, on: on, off: !on });
     const people = {
       student: { name: 'Nora Keller', kind: 'Schülerin', status: 'active', source: 'import' },
+      read: { name: 'Nora Keller', kind: 'Schülerin', status: 'none', source: 'none' },
       teacher: {
         name: 'Lukas Meier', kind: 'Mitarbeiter', status: 'active', source: 'import',
         roles: [
@@ -297,8 +332,8 @@ class Component extends DCLogic {
       }
     };
     const p = people[st.who];
-    const isStaff = st.who !== 'student';
-    const labels = { student: 'Schülerin', teacher: 'Lehrperson', office: 'Sekretariat' };
+    const isStaff = st.who === 'teacher' || st.who === 'office';
+    const labels = { student: 'Schülerin', teacher: 'Lehrperson', office: 'Sekretariat', read: 'Lehrperson liest' };
     return {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
@@ -306,7 +341,7 @@ class Component extends DCLogic {
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1180px',
       variants: Object.keys(labels).map((k) => ({ label: labels[k], on: st.who === k, pick: () => this.setState({ who: k, reinvited: false }) })),
       name: p.name, kind: p.kind, withEpochs: (this.props.module ?? 'mit Modulen') === 'mit Modulen',
-      isStudent: !isStaff, isStaff: isStaff, isTeacher: st.who === 'teacher',
+      isStudent: st.who === 'student', isRead: st.who === 'read', canEdit: st.who !== 'read', isStaff: isStaff, isTeacher: st.who === 'teacher',
       isActive: p.status === 'active', isInvited: p.status === 'invited',
       isImport: p.source === 'import', isManual: p.source === 'manual',
       roles: p.roles || [], staffKv: p.staffKv || [], accountKv: p.accountKv || [],
