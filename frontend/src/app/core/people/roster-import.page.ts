@@ -53,6 +53,7 @@ const RESULTS: Readonly<Record<number, { key: I18nKey; tone: ChipTone; icon: Ico
   [RosterResult.ROSTER_RESULT_KEEP_OVERRIDE]: { key: 'people.import.result.keep', tone: 'warn', icon: 'alert' },
   [RosterResult.ROSTER_RESULT_NEW]: { key: 'people.import.result.new', tone: 'accent', icon: 'plus' },
   [RosterResult.ROSTER_RESULT_BACK]: { key: 'people.import.result.back', tone: 'ok', icon: 'check' },
+  [RosterResult.ROSTER_RESULT_NOTE]: { key: 'people.import.result.note', tone: 'neutral', icon: 'info' },
 };
 
 /**
@@ -298,6 +299,11 @@ export class RosterImportPage {
   /** The local corrections the run kept (the report lists them, UJ-13.E1). */
   protected kept(r: SyncRun): RosterChange[] {
     return r.changes.filter((c) => c.result === RosterResult.ROSTER_RESULT_KEEP_OVERRIDE);
+  }
+
+  /** The notes about archived and restored classes of a run (UJ-17.E51), in the order of the report. */
+  protected classNotes(r: SyncRun): RosterChange[] {
+    return r.changes.filter((c) => c.result === RosterResult.ROSTER_RESULT_NOTE);
   }
 
   protected missingLine(m: SyncRun['missing'][number]): string {

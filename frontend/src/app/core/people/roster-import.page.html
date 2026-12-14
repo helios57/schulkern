@@ -376,6 +376,18 @@
                           local: shown(c, c.before, false),
                         })
                       }}</span>
+                    } @else if (c.field === 'class_archived') {
+                      <span data-e2e="people.import.change.classText">{{
+                        i18n.t('people.import.classArchived', { name: c.personName })
+                      }}</span>
+                    } @else if (c.field === 'class_restored') {
+                      <span data-e2e="people.import.change.classText">{{
+                        i18n.t('people.import.classRestored', { name: c.personName })
+                      }}</span>
+                    } @else if (c.field === 'class_restored_teacher') {
+                      <span data-e2e="people.import.change.classText">{{
+                        i18n.t('people.import.classRestoredTeacher', { name: c.personName })
+                      }}</span>
                     } @else {
                       {{ fieldLabel(c.field) }}
                     }
@@ -511,6 +523,24 @@
                 </ul>
               }
             </dd>
+            @if (classNotes(r).length > 0) {
+              <dt>{{ i18n.t('people.import.summary.classes') }}</dt>
+              <dd>
+                <ul class="sk-ri-kept" data-e2e="people.import.summary.classNotes">
+                  @for (c of classNotes(r); track $index) {
+                    <li data-e2e="people.import.summary.classNote">
+                      @if (c.field === 'class_archived') {
+                        {{ i18n.t('people.import.classArchived', { name: c.personName }) }}
+                      } @else if (c.field === 'class_restored') {
+                        {{ i18n.t('people.import.classRestored', { name: c.personName }) }}
+                      } @else {
+                        {{ i18n.t('people.import.classRestoredTeacher', { name: c.personName }) }}
+                      }
+                    </li>
+                  }
+                </ul>
+              </dd>
+            }
             <dt>{{ i18n.t('people.import.summary.missing') }}</dt>
             <dd class="sk-num" data-e2e="people.import.summary.missing">
               {{ texts(r).missingPeople }}

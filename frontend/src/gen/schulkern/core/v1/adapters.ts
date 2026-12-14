@@ -69,6 +69,8 @@ export enum RosterResult {
   ROSTER_RESULT_NEW = 3,
   /** ROSTER_RESULT_BACK - A person who was missing from the files is in them again: the mark goes. */
   ROSTER_RESULT_BACK = 4,
+  /** ROSTER_RESULT_NOTE - A note about a class of the run (archived, restored): nothing of a person changes. */
+  ROSTER_RESULT_NOTE = 5,
   UNRECOGNIZED = -1,
 }
 
@@ -89,6 +91,9 @@ export function rosterResultFromJSON(object: any): RosterResult {
     case 4:
     case "ROSTER_RESULT_BACK":
       return RosterResult.ROSTER_RESULT_BACK;
+    case 5:
+    case "ROSTER_RESULT_NOTE":
+      return RosterResult.ROSTER_RESULT_NOTE;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -108,6 +113,8 @@ export function rosterResultToJSON(object: RosterResult): string {
       return "ROSTER_RESULT_NEW";
     case RosterResult.ROSTER_RESULT_BACK:
       return "ROSTER_RESULT_BACK";
+    case RosterResult.ROSTER_RESULT_NOTE:
+      return "ROSTER_RESULT_NOTE";
     case RosterResult.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

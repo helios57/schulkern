@@ -89,6 +89,8 @@ const (
 	RosterResult_ROSTER_RESULT_NEW RosterResult = 3
 	// A person who was missing from the files is in them again: the mark goes.
 	RosterResult_ROSTER_RESULT_BACK RosterResult = 4
+	// A note about a class of the run (archived, restored): nothing of a person changes.
+	RosterResult_ROSTER_RESULT_NOTE RosterResult = 5
 )
 
 // Enum value maps for RosterResult.
@@ -99,6 +101,7 @@ var (
 		2: "ROSTER_RESULT_KEEP_OVERRIDE",
 		3: "ROSTER_RESULT_NEW",
 		4: "ROSTER_RESULT_BACK",
+		5: "ROSTER_RESULT_NOTE",
 	}
 	RosterResult_value = map[string]int32{
 		"ROSTER_RESULT_UNSPECIFIED":   0,
@@ -106,6 +109,7 @@ var (
 		"ROSTER_RESULT_KEEP_OVERRIDE": 2,
 		"ROSTER_RESULT_NEW":           3,
 		"ROSTER_RESULT_BACK":          4,
+		"ROSTER_RESULT_NOTE":          5,
 	}
 )
 
@@ -1030,13 +1034,14 @@ const file_schulkern_core_v1_adapters_proto_rawDesc = "" +
 	"\rSyncRunStatus\x12\x1f\n" +
 	"\x1bSYNC_RUN_STATUS_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17SYNC_RUN_STATUS_DRY_RUN\x10\x01\x12\x1b\n" +
-	"\x17SYNC_RUN_STATUS_APPLIED\x10\x02*\x96\x01\n" +
+	"\x17SYNC_RUN_STATUS_APPLIED\x10\x02*\xae\x01\n" +
 	"\fRosterResult\x12\x1d\n" +
 	"\x19ROSTER_RESULT_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13ROSTER_RESULT_APPLY\x10\x01\x12\x1f\n" +
 	"\x1bROSTER_RESULT_KEEP_OVERRIDE\x10\x02\x12\x15\n" +
 	"\x11ROSTER_RESULT_NEW\x10\x03\x12\x16\n" +
-	"\x12ROSTER_RESULT_BACK\x10\x042\xaa\x02\n" +
+	"\x12ROSTER_RESULT_BACK\x10\x04\x12\x16\n" +
+	"\x12ROSTER_RESULT_NOTE\x10\x052\xaa\x02\n" +
 	"\x0eAdapterService\x12_\n" +
 	"\fDryRunRoster\x12&.schulkern.core.v1.DryRunRosterRequest\x1a'.schulkern.core.v1.DryRunRosterResponse\x12\\\n" +
 	"\vApplyRoster\x12%.schulkern.core.v1.ApplyRosterRequest\x1a&.schulkern.core.v1.ApplyRosterResponse\x12Y\n" +

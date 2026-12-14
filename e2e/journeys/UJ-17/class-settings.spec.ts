@@ -7,7 +7,16 @@ import { expect, test } from '../../fixtures';
 import type { Server } from '../../fixtures/harness';
 import { signIn, useSession } from '../../fixtures/login';
 import type { Mail } from '../../fixtures/mail';
-import { change, commitShown, dryRun, gradePick, openImport, openPerson } from '../../fixtures/roster';
+import {
+  change,
+  choose,
+  commitShown,
+  dryRun,
+  gradePick,
+  openImport,
+  openPerson,
+  rosterFiles,
+} from '../../fixtures/roster';
 import { type RawRpc, rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 
@@ -640,5 +649,107 @@ test.describe('UJ-17 the school keeps its classes in the settings', () => {
     expect(sees).toContain('Klassenlehrperson von «Basisstufe B»: Ruth Ammann → keine');
     expect(sees).toContain(`Coach von ${MILA.first} ${MILA.last}: ${RUTH.name} → niemand`);
     await onlyTold(server, mail, [RUTH.email]);
+  });
+
+  test('an archived class stays archived for staff.csv alone; students.csv restores it @UJ-17.E51', async ({
+    page,
+    newPage,
+    server,
+    mail,
+    shot,
+  }) => {
+    const tim = roster.students.find((s) => s.name === 'Tim Aebi')!;
+    const CLASS_COLUMN = 5;
+    /** The students file with the class of one student changed. */
+    const studentsWith = (externalId: string, className: string) =>
+      rosterFiles.students
+        .toString()
+        .split('\n')
+        .map((line) => {
+          const cells = line.split(';');
+          if (cells[0] !== externalId) return line;
+          cells[CLASS_COLUMN] = className;
+          return cells.join(';');
+        })
+        .join('\n');
+    /** The staff file with a class for one teacher (her column is empty in the roster). */
+    const staffWith = rosterFiles.staff
+      .toString()
+      .split('\n')
+      .map((line) => (line.split(';')[3] === RUTH.email ? `${line.replace(/;$/, '')};Werkgruppe` : line))
+      .join('\n');
+    expect(staffWith).not.toBe(rosterFiles.staff.toString());
+    const classText = (page: Page) => page.getByTestId('people.import.change.classText');
+
+    // After UJ-17.E47 the school admin has archived Werkgruppe.
+    await useSession(page, 'karin');
+    await openSettings(page);
+    await fillClass(page, { name: 'Werkgruppe' });
+    await form(page).getByTestId('settings.class.save').click();
+    await classItem(page, 'Werkgruppe').getByTestId('settings.classes.item.archive').click();
+    const archived = page.getByTestId('settings.classes.archived');
+    await expect(archived.getByTestId('settings.classes.archived.title')).toHaveText('Archiviert (1)');
+    const andrea = await newPage();
+    await useSession(andrea, 'andrea');
+    await andrea.goto('/people');
+    await openClasses(andrea);
+    await expect(andrea.getByTestId('people.classes.counts')).toContainText(`${roster.classes.length} Klassen`);
+
+    // Only staff.csv names it: the dry run says so, the commit leaves it archived and without a class teacher.
+    await openImport(page);
+    await choose(page, 'students.csv');
+    await choose(page, 'staff.csv', staffWith);
+    await page.getByTestId('people.import.run').click();
+    await expect(page.getByTestId('people.import.check')).toBeVisible();
+    await expect(classText(page)).toHaveText(
+      'Klasse «Werkgruppe» ist archiviert: nur staff.csv nennt sie, sie bleibt archiviert.',
+    );
+    await shot('UJ-17.E51', 'RosterImport');
+    await commitShown(page);
+    await expect(page.getByTestId('people.import.summary.classNote')).toHaveText([
+      'Klasse «Werkgruppe» ist archiviert: nur staff.csv nennt sie, sie bleibt archiviert.',
+    ]);
+    await openSettings(page);
+    await expect(archived.getByTestId('settings.classes.archived.title')).toHaveText('Archiviert (1)');
+    await archived.getByTestId('settings.classes.archived.title').click();
+    await expect(archived.getByTestId('settings.classes.archived.item.name')).toHaveText(['Werkgruppe']);
+    await expect(archived.getByTestId('settings.classes.archived.item')).not.toContainText(RUTH.name);
+    await shot('UJ-17.E51', 'SettingsSchool');
+
+    // students.csv puts Tim Aebi into it: the dry run lists his class change, the restore and the notice.
+    await openImport(page);
+    await choose(page, 'students.csv', studentsWith(tim.externalId, 'Werkgruppe'));
+    await choose(page, 'staff.csv', staffWith);
+    await page.getByTestId('people.import.run').click();
+    await expect(page.getByTestId('people.import.check')).toBeVisible();
+    const moved = change(page, tim.name, 'Klasse');
+    await expect(moved.getByTestId('people.import.change.before')).toHaveText(tim.class);
+    await expect(moved.getByTestId('people.import.change.after')).toHaveText('Werkgruppe');
+    await expect(moved.getByTestId('people.import.change.result')).toHaveText('Wird übernommen');
+    await expect(classText(page)).toHaveText([
+      'Klasse «Werkgruppe» wird wiederhergestellt',
+      'Klasse «Werkgruppe» wird wiederhergestellt: die Klassenlehrperson aus staff.csv wird nicht übernommen.',
+    ]);
+    await shot('UJ-17.E51', 'RosterImport');
+    await commitShown(page);
+    await expect(page.getByTestId('people.import.summary.classNote')).toHaveText([
+      'Klasse «Werkgruppe» wird wiederhergestellt',
+      'Klasse «Werkgruppe» wird wiederhergestellt: die Klassenlehrperson aus staff.csv wird nicht übernommen.',
+    ]);
+
+    // Active again with the one student and without a class teacher; Klassen und Coaches counts it.
+    await openSettings(page);
+    await expect(page.getByTestId('settings.classes.archived')).toHaveCount(0);
+    await expect(classItem(page, 'Werkgruppe').getByTestId('settings.classes.item.meta')).toHaveText(
+      `keine Klassenlehrperson · 1 · ${level(tim.grade)}`,
+    );
+    await shot('UJ-17.E51', 'SettingsSchool');
+    await expect(andrea.getByTestId('people.classes.counts')).toContainText(`${roster.classes.length + 1} Klassen`);
+    await shot('UJ-17.E51', 'Classes', andrea);
+
+    // A sync tells nobody and writes no audit row: only the two changes of the school admin stand.
+    expect(await classAudit(page)).toEqual(['Klasse «Werkgruppe» archiviert', 'Klasse «Werkgruppe» angelegt']);
+    await server.quiesce();
+    await onlyTold(server, mail, []);
   });
 });
