@@ -87,6 +87,15 @@ async function classAudit(page: Page): Promise<string[]> {
   );
 }
 
+/** The class teacher rows of the audit trail (/audit), newest first: one per change, apart from the coach changes. */
+async function teacherAudit(page: Page): Promise<string[]> {
+  await page.goto('/audit');
+  await expect(page.getByTestId('audit.row').first()).toBeVisible();
+  return (await page.getByTestId('audit.change').allTextContents())
+    .map((t) => t.trim())
+    .filter((t) => t.startsWith('Klassenlehrperson von'));
+}
+
 /** The two sites of UJ-17.S62, with Basisstufe at Pavillon, through the school admin's own raw client. */
 async function twoSites(page: Page, server: Server): Promise<void> {
   await raw(page, server, async (rpc) => {
@@ -427,7 +436,7 @@ test.describe('UJ-17 the school keeps its classes in the settings', () => {
       'Klasse «Basisstufe B» angelegt',
     ]);
     await server.quiesce();
-    expect((await mail.recipients()).every((r) => r.startsWith('ruth.ammann+'))).toBe(true);
+    await onlyTold(server, mail, [RUTH.email]);
   });
 
   test('another class teacher: both are told, the coach follows for nine students, the sync keeps her @UJ-17.E48', async ({
@@ -465,6 +474,7 @@ test.describe('UJ-17 the school keeps its classes in the settings', () => {
     await expect(count(PETRA.name)).toHaveText(coachCount(coachees(PETRA.name) + 9));
     await expect(count(LUKAS.name)).toHaveText(coachCount(coachees(LUKAS.name)));
     await shot('UJ-17.E48', 'Classes', andrea);
+    expect(await teacherAudit(page)).toEqual(['Klassenlehrperson von «Oberstufe 2»: Simon Hunziker → Petra Lang']);
 
     // Both read the notice and the coach change of the nine; the families got the neutral email.
     const notice = 'Klassenlehrperson von «Oberstufe 2»: Simon Hunziker → Petra Lang';
@@ -621,7 +631,7 @@ test.describe('UJ-17 the school keeps its classes in the settings', () => {
     await openPerson(page, `${MILA.first} ${MILA.last}`);
     await expect(page.getByTestId('people.person.coach')).toHaveText('kein Coach');
     await shot('UJ-17.E53', 'PersonDetail');
-    expect(await classAudit(page)).toContain('Klassenlehrperson von «Basisstufe B»: Ruth Ammann → keine');
+    expect(await teacherAudit(page)).toEqual(['Klassenlehrperson von «Basisstufe B»: Ruth Ammann → keine']);
 
     // Ruth Ammann reads both notices; Mila has no guardians and no login, so nobody else is told.
     const ruth = await newPage();
