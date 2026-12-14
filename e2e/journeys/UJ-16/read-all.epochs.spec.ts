@@ -36,6 +36,11 @@ test.describe('UJ-16 every teacher reads every offering and the overview', () =>
       );
     const before = await counts();
     const audit = await newestAudit(w.office);
+    // What the office's roster holds is the truth the teacher's page must show.
+    const office = await rawRpc(w.office.request, server.url);
+    const truth = await roster(office, holz).finally(() => office.close());
+    const places = truth.offering!.fields!.maxParticipants;
+    expect(truth.participants.length).toBeGreaterThan(1);
 
     // Alle Module der Schule: the module of a colleague is listed without an edit action.
     await petra.goto('/modules');
@@ -57,6 +62,9 @@ test.describe('UJ-16 every teacher reads every offering and the overview', () =>
       .getByTestId('enrolments.offering')
       .filter({ has: petra.getByTestId('enrolments.offering.title').getByText('Holzwerkstatt II', { exact: true }) });
     await expect(limited).toHaveCount(1);
+    await expect(limited.getByTestId('enrolments.offering.count')).toHaveText(
+      `${truth.participants.length} / ${places}`,
+    );
     await shot('UJ-16.S32', 'Enrolments', petra);
 
     // Holzwerkstatt II: the participants as Lukas sees them, with Wochenplan per row and no action.
@@ -69,6 +77,8 @@ test.describe('UJ-16 every teacher reads every offering and the overview', () =>
     await expect.poll(async () => (await names(petra)).length).toBeGreaterThan(0);
     expect(await names(petra)).toEqual(await names(w.lukas));
     expect(await names(petra)).toContain(SOFIA.name);
+    await expect(petra.getByTestId('tm.participant')).toHaveCount(truth.participants.length);
+    await expect(petra.getByTestId('tm.places')).toContainText(`${truth.participants.length}`);
     const rows = petra.getByTestId('tm.participant');
     await expect(petra.getByTestId('tm.participant.weekplan')).toHaveCount(await rows.count());
     const box = await petra.getByTestId('tm.participant.weekplan').first().boundingBox();

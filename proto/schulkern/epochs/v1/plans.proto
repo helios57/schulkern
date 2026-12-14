@@ -453,6 +453,9 @@ message PendingEnrolment {
   // The day of the decision and the decider's role for this enrolment: "admin", "coach" or "teacher"; empty while undecided.
   schulkern.common.v1.LocalDate decided_on = 22;
   string decided_by_role = 23;
+  // The caller decides this enrolment: the student's coach, a teacher of the offering or the school admin (slice
+  // 2D.12). False for a teacher who only reads it; the server refuses her decision as well.
+  bool can_decide = 24;
 }
 
 message ListPendingEnrolmentsRequest {
