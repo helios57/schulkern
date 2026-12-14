@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
-import { LocalDate } from "../../common/v1/types";
+import { LocalDate, StudentLevel } from "../../common/v1/types";
 import { Epoch } from "./catalog";
 import { ModuleKind, moduleKindFromJSON, moduleKindToJSON, ModuleRule } from "./modules";
 import { Offering, ProgrammeWeek } from "./offerings";
@@ -305,6 +305,8 @@ export interface GetPlanResponse {
    * admin): her own entry is not saved as PENDING.
    */
   decides: boolean;
+  /** The student's level today and how she has it (slice 2D.15; REQ-CUST-GOV-028); unset while she is not enrolled. */
+  level: StudentLevel | undefined;
 }
 
 /**
@@ -1837,7 +1839,15 @@ export const GetPlanRequest: MessageFns<GetPlanRequest> = {
 };
 
 function createBaseGetPlanResponse(): GetPlanResponse {
-  return { plan: undefined, canAct: false, coachName: "", onBehalf: false, studentName: "", decides: false };
+  return {
+    plan: undefined,
+    canAct: false,
+    coachName: "",
+    onBehalf: false,
+    studentName: "",
+    decides: false,
+    level: undefined,
+  };
 }
 
 export const GetPlanResponse: MessageFns<GetPlanResponse> = {
@@ -1859,6 +1869,9 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
     }
     if (message.decides !== false) {
       writer.uint32(48).bool(message.decides);
+    }
+    if (message.level !== undefined) {
+      StudentLevel.encode(message.level, writer.uint32(58).fork()).join();
     }
     return writer;
   },
@@ -1924,6 +1937,14 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
             message.decides = reader.bool();
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.level = StudentLevel.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1960,6 +1981,7 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
         ? globalThis.String(object.student_name)
         : "",
       decides: isSet(object.decides) ? globalThis.Boolean(object.decides) : false,
+      level: isSet(object.level) ? StudentLevel.fromJSON(object.level) : undefined,
     };
   },
 
@@ -1983,6 +2005,9 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
     if (message.decides !== false) {
       obj.decides = message.decides;
     }
+    if (message.level !== undefined) {
+      obj.level = StudentLevel.toJSON(message.level);
+    }
     return obj;
   },
 
@@ -1997,6 +2022,9 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
     message.onBehalf = object.onBehalf ?? false;
     message.studentName = object.studentName ?? "";
     message.decides = object.decides ?? false;
+    message.level = (object.level !== undefined && object.level !== null)
+      ? StudentLevel.fromPartial(object.level)
+      : undefined;
     return message;
   },
 };

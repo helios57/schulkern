@@ -122,6 +122,16 @@ func IsCoachOf(ctx context.Context, db Querier, today time.Time, studentID, user
 	return err == nil && f.coachID != "" && f.coachID == userID, err
 }
 
+// LockCoachOf is IsCoachOf inside the writing transaction: it locks the student's enrollment, so a coach change cannot
+// slip in between the check and the write.
+func LockCoachOf(ctx context.Context, db Querier, today time.Time, studentID, userID string) (bool, error) {
+	f, err := readLevelFacts(ctx, db, today, studentID, true)
+	if errors.Is(err, ErrNotFound) {
+		return false, nil
+	}
+	return err == nil && f.coachID != "" && f.coachID == userID, err
+}
+
 // SetStudentLevel sets the student's level by hand for the school year of today, or resets it when levelID is empty or
 // the level of her grade. ErrNotFound for a student not enrolled today, ErrInvalid "level_id" for an unknown level,
 // ErrSameLevel when nothing would change. One audit row; the family is told, and the coach when someone else did it

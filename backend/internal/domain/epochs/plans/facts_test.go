@@ -282,6 +282,9 @@ func TestFacts_levelChanged(t *testing.T) {
 		SELECT $1::uuid, c.academic_year_id, (SELECT level_id FROM school_levels WHERE name = 'Kindergarten'), now()
 		FROM student_enrollments se JOIN classes c USING (class_id) WHERE se.student_id = $1::uuid AND se.active_period @> $2::date`,
 		nora, s.clock.Now().Format(time.DateOnly))
+	if got, err := s.svc.GetPlan(s.as(lukas), &epochsv1.GetPlanRequest{StudentId: nora}); err != nil || got.GetLevel().GetName() != "Kindergarten" || !got.GetLevel().GetByHand() {
+		t.Fatalf("GetPlan level: %v %v", got.GetLevel(), err)
+	}
 	if lv := view().Level; lv.GetName() != "Kindergarten" || !lv.GetByHand() || lv.GetYearName() == "" || lv.GetGradeLevelId() == lv.GetLevelId() {
 		t.Fatalf("by hand: %v", lv)
 	}

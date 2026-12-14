@@ -25,10 +25,10 @@ func init() {
 var levelCatalogs = map[Locale]map[Key]string{
 	DeCH: {
 		NoticeTopicLevel:    "Stufe",
-		NoticeLevel:         "{student} ist jetzt in der {level} (bis Ende Schuljahr {year}).",
-		NoticeLevelOwn:      "Du bist jetzt in der {level} (bis Ende Schuljahr {year}).",
-		NoticeLevelReset:    "{student} ist wieder in der {level}.",
-		NoticeLevelResetOwn: "Du bist wieder in der {level}.",
+		NoticeLevel:         "{student} hat jetzt die Stufe {level} (bis Ende Schuljahr {year}).",
+		NoticeLevelOwn:      "Du hast jetzt die Stufe {level} (bis Ende Schuljahr {year}).",
+		NoticeLevelReset:    "{student} hat wieder die Stufe {level}.",
+		NoticeLevelResetOwn: "Du hast wieder die Stufe {level}.",
 	},
 	FrCH: {
 		NoticeTopicLevel:    "Niveau",
@@ -46,9 +46,9 @@ var levelCatalogs = map[Locale]map[Key]string{
 	},
 	En: {
 		NoticeTopicLevel:    "Level",
-		NoticeLevel:         "{student} is now in the {level} (until the end of school year {year}).",
-		NoticeLevelOwn:      "You are now in the {level} (until the end of school year {year}).",
-		NoticeLevelReset:    "{student} is back in the {level}.",
-		NoticeLevelResetOwn: "You are back in the {level}.",
+		NoticeLevel:         "{student} is now at level {level} (until the end of school year {year}).",
+		NoticeLevelOwn:      "You are now at level {level} (until the end of school year {year}).",
+		NoticeLevelReset:    "{student} is back at level {level}.",
+		NoticeLevelResetOwn: "You are back at level {level}.",
 	},
 }

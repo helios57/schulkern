@@ -199,7 +199,7 @@ test.describe('UJ-17 a child moves to the next level during the year', () => {
     await shot('UJ-17.S76', 'Planner', claire);
 
     // Claire and his coach read the notice, by Karin Tobler; the school admin who did it is not told; one audit row.
-    const text = `Timo ist jetzt in der Mittelstufe (bis Ende Schuljahr ${YEAR}).`;
+    const text = `Timo hat jetzt die Stufe Mittelstufe (bis Ende Schuljahr ${YEAR}).`;
     expect(await notices(claire)).toContain(text);
     await expect(claire.getByTestId('notifications.entry.by').first()).toContainText('Karin Tobler');
     const lukas = await newPage();
@@ -291,7 +291,7 @@ test.describe('UJ-17 a child moves to the next level during the year', () => {
 
     // His planner draws the Standardraster again; Claire is told, the coach who reset it is not.
     await expect(claire.getByTestId('planner.grid')).toHaveText('Zeitraster: Standardraster');
-    expect(await notices(claire)).toContain('Timo ist wieder in der Unterstufe.');
+    expect(await notices(claire)).toContain('Timo hat wieder die Stufe Unterstufe.');
     expect(await notices(lukas)).toEqual(lukasBefore);
     expect(await levelAudit(page, server)).toEqual(['Unterstufe → Mittelstufe', 'Mittelstufe → Unterstufe']);
   });
