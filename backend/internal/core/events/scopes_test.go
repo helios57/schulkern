@@ -12,7 +12,7 @@ import (
 
 // The office scope (the people of the school, slice 1A.1) reaches the secretary UP-12 and the school
 // admin UP-09 only: never a teacher, a guardian, a student or the DPO. The teachers scope (every plan,
-// slice 2D.9) reaches the teacher UP-04 and nobody without the role teacher. Everyone has their own, their
+// slice 2D.9) reaches the teacher UP-04 and the school admin UP-09 (who reads every plan, `epochs.plans.read`) and nobody without one of these roles. Everyone has their own, their
 // session's and the school's scope.
 func TestScopes_officeOnlyForTheOffice(t *testing.T) {
 	for _, c := range []struct {
@@ -20,7 +20,7 @@ func TestScopes_officeOnlyForTheOffice(t *testing.T) {
 		office   bool
 		teachers bool
 	}{
-		{seed.Karin, true, false}, {seed.Andrea, true, false},
+		{seed.Karin, true, true}, {seed.Andrea, true, false},
 		{seed.Lukas, false, true}, {seed.Mirjam, false, false}, {seed.Nora, false, false}, {seed.Marc, false, false},
 		{seed.Elena, false, false}, {seed.Beat, false, false}, {seed.Claudia, false, false}, {seed.Thomas, false, false},
 	} {

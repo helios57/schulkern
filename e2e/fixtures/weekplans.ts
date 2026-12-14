@@ -11,7 +11,7 @@ import { enrolWithNote } from './decide';
 import type { Server } from './harness';
 import { signIn, signInByLink, simonEmail } from './login';
 import type { Mail } from './mail';
-import { JOURNEY_DAY, enrolAll } from './planner';
+import { enrolAll } from './planner';
 import { type RawRpc, rawRpc } from './rpc';
 import { seed } from './seed';
 import { decideSelf, proposeSelf } from './self';
@@ -41,6 +41,8 @@ const EPOCH1_WINDOW = '2026-07-24T10:00:00+02:00';
 const EPOCH1_RUNS = '2026-08-20T10:00:00+02:00';
 /** Just after the Epoch 2 window closed (2026-10-09 18:00): the draw has run. */
 const AFTER_DRAW = '2026-10-09T18:01:00+02:00';
+/** The day UJ-16.S31 reads on: the Monday after the Epoch 2 draw (the clock never goes back). */
+const DRAWN_DAY = '2026-10-12T08:00:00+02:00';
 
 /** The ID of an epoch by number. */
 export async function epochId(rpc: RawRpc, number: number): Promise<string> {
@@ -179,7 +181,7 @@ export interface SofiaWorld extends CoachWorld {
 /**
  * Sofia Berisha (coach Simon Hunziker) picks *Holzwerkstatt II* (Tue W4–W5, at most 12) and *Geschichte:
  * Entdeckungen* (Mon W2) and submits. With `drawn` the Epoch 2 draw runs just after the window closed and the
- * clock goes back to the journey's day, so her place in *Holzwerkstatt II* is confirmed.
+ * clock moves on to the Monday after, so her place in *Holzwerkstatt II* is confirmed.
  */
 export async function sofiaWorld(
   server: Server,
@@ -197,7 +199,7 @@ export async function sofiaWorld(
     await withAdmin(w, server, (admin) => moveWindow(admin, 2, '2026-09-28', '2026-10-09'));
     await server.clock.set(AFTER_DRAW);
     await server.quiesce();
-    await server.clock.set(JOURNEY_DAY);
+    await server.clock.set(DRAWN_DAY);
     await server.quiesce();
     // The sessions of the pages renew themselves on the new time (the raw calls use their cookies).
     await Promise.all([w.office.goto('/'), w.lukas.goto('/'), sofia.goto('/'), simon.goto('/')]);

@@ -162,21 +162,17 @@ test.describe('UJ-16 the week plans of every epoch and of every student', () => 
     await expect(coachCell(w.lukas, 3, 3).getByTestId('coach.cell.fixed')).toHaveText('Coaching');
     await shot('UJ-16.S31', 'CoachPlans', w.lukas);
 
-    // Simon Hunziker confirms; the state changes live in Lukas' view.
-    const simon = await rawRpc(w.simon.request, server.url);
-    try {
-      await firstValueFrom(
-        simon.transport.request(coach, coach.methods.confirmPlan, {
-          idempotencyKey: crypto.randomUUID(),
-          studentId: w.sofiaId,
-          epochId: '',
-          overrideReason: 'Im Coaching besprochen',
-          note: '',
-        }),
-      );
-    } finally {
-      simon.close();
-    }
+    // Reading Sofia's plan wrote no audit row either: the trail is as before Simon acts.
+    expect(audit).not.toBe('');
+    expect(await newestAudit(w.office)).toBe(audit);
+
+    // Simon Hunziker confirms in the interface (his own page); the state changes live in Lukas' view.
+    await w.simon.goto(`/coachees?student=${w.sofiaId}`);
+    await expect(w.simon.getByTestId('coach.detail.name')).toHaveText(SOFIA.name);
+    await expect(w.simon.getByTestId('coach.confirm')).toHaveText('Trotzdem bestätigen');
+    await w.simon.getByTestId('coach.reason').fill('Im Coaching besprochen');
+    await w.simon.getByTestId('coach.confirm').click();
+    await expect(w.simon.getByTestId('coach.detail.state')).toHaveText('Bestätigt');
     await expect(w.lukas.getByTestId('coach.detail.state')).toHaveText('Bestätigt');
     await expect(w.lukas.getByTestId('coach.detail.by')).toHaveText('Bestätigt von Simon Hunziker');
     const afterConfirm = await newestAudit(w.office);
@@ -212,9 +208,7 @@ test.describe('UJ-16 the week plans of every epoch and of every student', () => 
     await server.quiesce();
     expect(await noticeCount(w.lukas, server)).toBe(notices.lukas);
     expect(await noticeCount(w.sofia, server)).toBe(sofiaAfterConfirm);
-    expect(afterConfirm).not.toBe('');
     expect(await newestAudit(w.office)).toBe(afterConfirm);
-    expect(audit).not.toBe('');
   });
 
   test('Petra, Yara’s former coach, reads the Epoch 1 plan without actions; her commands and Simon’s are refused @UJ-16.E21', async ({
@@ -344,6 +338,10 @@ test.describe('UJ-16 the week plans of every epoch and of every student', () => 
       const read = await readPlan(lukas, w.sofiaId);
       expect(read.plan!.view!.grid!.offerings.map((o) => o.id)).toContain(personal);
       expect(read.plan!.view!.plan!.enrolments.map((e) => e.offeringId)).toContain(personal);
+      // Her pending Kochen carries the warning CLASH (with Geschichte), as the rule saved it.
+      const pending = read.plan!.view!.plan!.enrolments.find((e) => e.offeringId === w.world.offerings['kochen']);
+      expect(pending!.status).toBe(EnrolmentStatus.ENROLMENT_STATUS_PENDING);
+      expect(pending!.warnings).toContain('CLASH');
       // Its weekly hours count in her total (and so against her band): the total is the sum of her confirmed and
       // requested choices, the personal offering included.
       const view = read.plan!.view!;
