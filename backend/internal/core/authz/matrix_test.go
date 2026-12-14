@@ -66,7 +66,7 @@ var matrix = map[string]map[string]bool{
 	// and school admin, – everyone else.
 	"/schulkern.core.v1.MasterDataService/GetDashboard":  office,
 	"/schulkern.core.v1.MasterDataService/ListPeople":    office,
-	"/schulkern.core.v1.MasterDataService/GetPerson":     office,
+	"/schulkern.core.v1.MasterDataService/GetPerson":     moduleReaders, // a teacher reads a student only (slice 2D.16)
 	"/schulkern.core.v1.MasterDataService/ListClasses":   office,
 	"/schulkern.core.v1.MasterDataService/GetCoaching":   office,
 	"/schulkern.core.v1.MasterDataService/MoveCoachees":  office,

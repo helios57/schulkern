@@ -193,8 +193,16 @@ func (s *Service) ListPeople(ctx context.Context, req *corev1.ListPeopleRequest)
 	return out, nil
 }
 
-// GetPerson returns a person's page.
+// GetPerson returns a person's page. The office reads every person's. Every teacher reads a student's, read-only
+// (slice 2D.16; ADR-27, *Every teacher reads every student's school data*): the answer for her leaves out the AHV
+// number, the external ID, the local corrections, the account and invitation and the guardians' rights, and the
+// plan standing, so the server never sends what the page does not show. A teacher asking for a guardian's or a
+// staff member's page is refused. Reading tells nobody and writes no audit row.
 func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (*corev1.GetPersonResponse, error) {
+	pr, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
 	p, err := Get(ctx, s.pool, s.today(), req.GetId())
 	if errors.Is(err, ErrNotFound) {
 		return nil, status.Error(codes.NotFound, "no such person")
@@ -203,6 +211,14 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 		return nil, s.internal("a person")
 	}
 	out := personProto(p)
+	if !authz.Allow(subject(pr), authz.ActionPeople) {
+		if p.Kind != KindStudent {
+			return nil, status.Error(codes.PermissionDenied, "a teacher reads students' pages only")
+		}
+		stats := p.Statistics
+		stats.AHV = ""
+		return &corev1.GetPersonResponse{Person: teacherView(out, stats)}, nil
+	}
 	if err := s.invitationProto(ctx, p.ID, out.Account); err != nil {
 		return nil, s.internal("the invitation")
 	}
@@ -233,6 +249,21 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 		}
 	}
 	return resp, nil
+}
+
+// teacherView is what a teacher reads of a student's page: the master data, the class and coach by name, the
+// contact address and the guardians' names, address, phone numbers and email, and the statistics without the AHV
+// number. Everything else is left out on the server.
+func teacherView(p *corev1.Person, st Statistics) *corev1.Person {
+	out := &corev1.Person{
+		Id: p.Id, Kind: p.Kind, FirstName: p.FirstName, LastName: p.LastName, BirthDate: p.BirthDate, Grade: p.Grade,
+		ClassName: p.ClassName, ClassTeacherName: p.ClassTeacherName, CoachName: p.CoachName,
+		CoachIsClassTeacher: p.CoachIsClassTeacher, Email: p.Email, Locale: p.Locale, Statistics: statisticsProto(st),
+	}
+	for _, g := range p.Guardians {
+		out.Guardians = append(out.Guardians, &corev1.GuardianLink{Name: g.Name, Email: g.Email, Address: g.Address, Phones: g.Phones})
+	}
+	return out
 }
 
 // ListClasses returns the classes of the current year and the teachers.

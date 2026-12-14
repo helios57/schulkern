@@ -1,0 +1,112 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { Location } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
+import { map } from 'rxjs';
+import { Address, Person, Phone, StudentStatistics } from '../../../gen/schulkern/core/v1/people';
+import { Button } from '../../ui/button';
+import { Chip } from '../../ui/chip';
+import { Icon } from '../../ui/icon';
+import { I18n, I18nKey } from '../i18n/i18n';
+import { CURRICULA, SEXES, addressLine, countryName, formatPhone, languageName, phoneKey } from './contact';
+import { gradeText, numericDate } from './labels';
+import { PeopleApi } from './people.api';
+
+/**
+ * A student's page for a teacher, read-only (board PersonDetail, slice 2D.16, UJ-17.S78; PersonDetailPhone): the master
+ * data, the class and coach, the parents with address, phone numbers and email, and the data for the statistics, in
+ * cards in one column (phone first). No action, no link to a parent's page, and nothing the server leaves out of her
+ * answer (AHV number, external ID, corrections, account, rights).
+ */
+@Component({
+  selector: 'sk-person-read-page',
+  imports: [Button, Chip, Icon],
+  templateUrl: './person-read.page.html',
+  host: { class: 'sk-page' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class PersonReadPage {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(PeopleApi);
+  private readonly location = inject(Location);
+  private readonly id = toSignal(inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id') ?? '')), {
+    initialValue: '',
+  });
+
+  protected readonly person = signal<Person | null>(null);
+  protected readonly missing = signal(false);
+
+  protected readonly grade = computed(() => {
+    const g = gradeText(this.person()?.grade ?? 0);
+    return this.i18n.t(g.key, g.params);
+  });
+  protected readonly birth = computed(() => numericDate(this.person()?.birthDate) || this.i18n.t('people.unknown'));
+  protected readonly coach = computed(() => {
+    const p = this.person();
+    if (!p) return '';
+    return p.coachIsClassTeacher
+      ? this.i18n.t('people.person.coachIsClassTeacher', { name: p.coachName })
+      : p.coachName;
+  });
+  protected readonly stats = computed(() => this.statRows(this.person()?.statistics));
+
+  constructor() {
+    let latest = 0;
+    effect(() => {
+      const id = this.id();
+      const call = ++latest;
+      untracked(() =>
+        this.api.person(id).then(
+          (person) => {
+            if (call !== latest) return;
+            this.person.set(person ?? null);
+            this.missing.set(!person);
+          },
+          (error: unknown) => {
+            console.warn('the person did not load', error);
+            if (call === latest) this.missing.set(true);
+          },
+        ),
+      );
+    });
+  }
+
+  protected back(): void {
+    this.location.back();
+  }
+
+  /** *Angaben für die Statistik*: four values, never the AHV number. */
+  private statRows(st: StudentStatistics | undefined): { key: I18nKey; value: string; e2e: string }[] {
+    const locale = this.i18n.locale();
+    const none = this.i18n.t('people.unknown');
+    const sex = SEXES.find((x) => x.code === st?.sex);
+    const curriculum = CURRICULA.find((x) => x.code === st?.curriculumStatus);
+    return [
+      { key: 'people.stats.sex', value: sex ? this.i18n.t(sex.key) : none, e2e: 'sex' },
+      {
+        key: 'people.stats.nationality',
+        value: countryName(st?.nationality ?? '', locale) || none,
+        e2e: 'nationality',
+      },
+      {
+        key: 'people.stats.firstLanguage',
+        value: languageName(st?.firstLanguage ?? '', locale) || none,
+        e2e: 'firstLanguage',
+      },
+      { key: 'people.stats.curriculum', value: curriculum ? this.i18n.t(curriculum.key) : none, e2e: 'curriculum' },
+    ];
+  }
+
+  protected addressText(a: Address | undefined): string {
+    return addressLine(a, (code) => countryName(code, this.i18n.locale()));
+  }
+
+  /** "Mobil", "Geschäft". */
+  protected phoneKind(p: Phone): string {
+    return this.i18n.t(phoneKey(p.kind));
+  }
+
+  protected phoneNumber(p: Phone): string {
+    return formatPhone(p.number);
+  }
+}

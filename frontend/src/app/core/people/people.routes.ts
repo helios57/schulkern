@@ -45,6 +45,16 @@ export const peopleRoutes: Routes = [
   },
 ];
 
+/** A student's page for a teacher, read-only (board PersonDetail, slice 2D.16): /student/:id, the teacher's view. */
+export const studentReadRoutes: Routes = [
+  {
+    path: ':id',
+    providers: [PeopleApi],
+    resolve: texts,
+    loadComponent: () => import('./person-read.page').then((m) => m.PersonReadPage),
+  },
+];
+
 /** The audit trail (board AuditTrail, slice 1B.3): the school admin's and the DPO's view (auditOnly). */
 export const auditRoutes: Routes = [
   {

@@ -544,7 +544,11 @@ export interface GetPersonResponse {
   person:
     | Person
     | undefined;
-  /** A student's plan of the epoch for the office (GetPerson is office-only; feature epochs); unset otherwise. */
+  /**
+   * A student's plan of the epoch for the office (feature epochs); unset otherwise and for a teacher, who reads the
+   * person page without the plan (slice 2D.16: the answer leaves out the AHV number, the external ID, the corrections,
+   * the account and the guardians' rights).
+   */
   plan: PlanStanding | undefined;
 }
 
