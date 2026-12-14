@@ -255,7 +255,7 @@
 
 ### `UJ-17.S60` — Export a Class List
 1. **Action:** Secretary `UP-12` filters the students tab by the class *OS 7/8* and clicks *Liste exportieren* (screens: `People`).
-2. **Expected:** `klassenliste-os-7-8.csv` (UTF-8, separator `;`) holds one row per student of the filter, sorted by last name: name, birth date, grade, class, coach, and for each guardian the name, rights, address, phone numbers and email; an info-only guardian is marked *Nur Information*. It holds no AHV number and no statistics data. One audit row with the filter and the number of rows. Teachers and guardians have no people list and no export (`UJ-17.E7`).
+2. **Expected:** `klassenliste-os-7-8.csv` (UTF-8, separator `;`) holds one row per student of the filter, sorted by last name: name, birth date, *Klassenstufe* (grade), class, coach, and for each guardian the name, rights, address, phone numbers and email; an info-only guardian is marked *Nur Information*. It holds no AHV number and no statistics data. One audit row with the filter and the number of rows. Teachers and guardians have no people list and no export (`UJ-17.E7`).
 
 ### `UJ-17.S61` — Print Any Screen
 1. **Action:** On `2027-01-11` (`clock.Clock`) secretary `UP-12` opens *Personen*, filters class *OS 7/8* and prints the page from the browser; the test renders it with print media on A4 portrait (screens: `People`).
