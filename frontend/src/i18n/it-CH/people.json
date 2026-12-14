@@ -760,5 +760,5 @@
   "person.noCoach": "nessun coach",
   "person.classNoTeacher": "{class} · nessun docente di classe",
   "import.problem.class_name_taken": "Nome della classe già assegnato",
-  "import.todo.class_name_taken": "La scuola ha rinominato una classe così: cambiare il nome nell'amministrazione scolastica o rinominare qui la classe."
+  "import.todo.class_name_taken": "Cambiare il nome della classe nell'amministrazione scolastica con un altro nome, oppure rinominare qui la classe con il suo nome di importazione."
 }

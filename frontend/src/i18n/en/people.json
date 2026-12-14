@@ -760,5 +760,5 @@
   "person.noCoach": "no coach",
   "person.classNoTeacher": "{class} · no class teacher",
   "import.problem.class_name_taken": "Class name already taken",
-  "import.todo.class_name_taken": "The school renamed a class to this: change the name in the school administration or rename the class here."
+  "import.todo.class_name_taken": "Change the class name in the school's administration system to another name, or rename the class here back to its import name."
 }
