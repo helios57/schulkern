@@ -37,7 +37,14 @@
   }
 
   <section class="sk-cl-section" aria-labelledby="cl-classes">
-    <h2 class="sk-h2 sk-m0" id="cl-classes">{{ i18n.t('people.classes.classes') }}</h2>
+    <div class="sk-cluster">
+      <h2 class="sk-h2 sk-m0 sk-grow" id="cl-classes">{{ i18n.t('people.classes.classes') }}</h2>
+      @if (admin()) {
+        <a skButton variant="ghost" routerLink="/settings" fragment="classes" data-e2e="people.classes.edit">{{
+          i18n.t('people.classes.edit')
+        }}</a>
+      }
+    </div>
     <table class="sk-table sk-table--cards" data-e2e="people.classes.table">
       <thead>
         <tr>

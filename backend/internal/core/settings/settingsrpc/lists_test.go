@@ -291,7 +291,7 @@ func TestSaveSites_classesRoomsAndTheFilter(t *testing.T) {
 			t.Fatalf("Pavillon lists %s of %s", r.LastName, r.ClassName)
 		}
 	}
-	classes, _, err := people.Classes(context.Background(), s.pool, fixtureDay)
+	classes, _, _, err := people.Classes(context.Background(), s.pool, fixtureDay)
 	if err != nil {
 		t.Fatal(err)
 	}

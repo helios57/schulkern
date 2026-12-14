@@ -203,12 +203,20 @@
             <dd data-e2e="people.person.grade">{{ grade(p) }}</dd>
             <dt>{{ i18n.t('people.field.class') }}</dt>
             <dd data-e2e="people.person.class">
-              {{ i18n.t('people.person.classWithTeacher', { class: p.className, teacher: p.classTeacherName }) }}
+              {{
+                p.classTeacherName
+                  ? i18n.t('people.person.classWithTeacher', { class: p.className, teacher: p.classTeacherName })
+                  : i18n.t('people.person.classNoTeacher', { class: p.className })
+              }}
             </dd>
             <dt>{{ i18n.t('people.field.coach') }}</dt>
             <dd data-e2e="people.person.coach">
               {{
-                p.coachIsClassTeacher ? i18n.t('people.person.coachIsClassTeacher', { name: p.coachName }) : p.coachName
+                p.coachName === ''
+                  ? i18n.t('people.person.noCoach')
+                  : p.coachIsClassTeacher
+                    ? i18n.t('people.person.coachIsClassTeacher', { name: p.coachName })
+                    : p.coachName
               }}
             </dd>
             @if (plan(); as plan) {

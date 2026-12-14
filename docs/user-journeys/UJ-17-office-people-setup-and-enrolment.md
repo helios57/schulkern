@@ -9,7 +9,7 @@
   3. Second roster export of the administration system: `students.csv` (55 rows) and `staff.csv` (6 rows). Against the database: Nora Keller's class is *OS 8/9* and her first name *Norah* (locally corrected to *Nora*), Tim Aebi has a new birth date, Finn Gerber has a new second guardian (Petra Gerber), row 38 lacks the grade, and Levin Kaufmann (`S-1019`) is no longer in the file.
   4. For the `epochs` steps: epochs, time windows and offerings as in `UJ-02`; Epoch 2 has 68 offerings, 6 of them with a maximum; plans at the start: 2 submitted (Nora Keller, Jonas Flury), none confirmed, 53 without a plan; a step that needs another split names it in its action.
   5. For the steps dated before `2026-09-15` (the year planning and the series): the accounts of the staff, of the students with a login and of the guardians already exist and are active; the setup creates them so.
-- **Phone (390 px):** S1–S5, S12, S14, S17, S19, S24, S25, S28, S31, S32, S34, S42, S45, S48, S69, S71, S72, S74, S75, S76, S78, S79, S80, S81, S82, S83 and E54 also run in the phone project (every office board; tables become cards).
+- **Phone (390 px):** S1–S5, S12, S14, S17, S19, S24, S25, S28, S31, S32, S34, S42, S45, S48, S69, S71, S72, S73, S74, S75, S76, S78, S79, S80, S81, S82, S83 and E54 also run in the phone project (every office board; tables become cards).
 
 "Live" means within 2 s without reload (AGENTS.md §6). A step without `(screens: …)` is a Go integration test on the real binary, except `E31`, a raw-RPC denial, which is a Playwright test; a clause marked *(Go)* is asserted by a Go test with the same step tag ([matrix](00-TRACEABILITY-MATRIX.md)).
 

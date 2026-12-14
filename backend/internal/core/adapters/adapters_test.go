@@ -21,6 +21,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/crypto"
@@ -967,5 +968,89 @@ func TestRoster_ownGradeLabelsChangeNothingAndTheReportKeepsNumbers(t *testing.T
 	moved := s.dryRun(ctx, []byte(strings.Join(lines, "\n")), staff)
 	if c := change(moved, "Ben Aeschlimann", "grade"); c == nil || c.GetBefore() != "2" || c.GetAfter() != "3" {
 		t.Fatalf("the grade change keeps numbers: %v", c)
+	}
+}
+
+// saveClass is the school admin's SaveClass of the settings (slice 1D.17), through the service's own function.
+func (s *site) saveClass(in people.ClassSave) {
+	s.t.Helper()
+	karin := s.str(`SELECT user_id::text FROM users WHERE email = $1`, seed.Karin.Email)
+	now := s.clock.Now()
+	err := pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error {
+		_, err := people.SaveClass(context.Background(), tx, now, time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC),
+			people.Actor{UserID: karin, Roles: seed.Karin.Roles}, in, notify.NewBatch(karin, now))
+		return err
+	})
+	if err != nil {
+		s.t.Fatal(err)
+	}
+}
+
+// UJ-17.S73, E48 (Go): the sync finds a renamed class by the name of its files, creates no class, keeps the name and
+// the class teacher the school set, lists both as kept corrections and tells nobody.
+func TestRoster_keepsTheRenamedClassAndItsTeacher(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	students, staff := seed.RosterFiles()
+	os89 := s.str(`SELECT class_id::text FROM classes WHERE name = 'OS 8/9'`)
+	simon := s.str(`SELECT user_id::text FROM users WHERE first_name = 'Simon' AND last_name = 'Hunziker'`)
+	s.saveClass(people.ClassSave{ID: os89, Name: "Oberstufe 2", TeacherID: simon})
+	classes := s.num(`SELECT count(*) FROM classes`)
+	notices := s.num(`SELECT count(*) FROM notifications`)
+
+	dry := s.dryRun(ctx, students, staff)
+	var moved, kept *corev1.RosterChange
+	for _, c := range dry.GetChanges() {
+		switch {
+		case c.GetField() == "class" && c.GetAfter() == "Oberstufe 2":
+			moved = c
+		case c.GetField() == "class_name":
+			kept = c
+		}
+	}
+	if moved == nil || moved.GetBefore() != "OS 7/8" || moved.GetResult() != corev1.RosterResult_ROSTER_RESULT_APPLY {
+		t.Fatalf("Nora's class change: %v", moved)
+	}
+	if kept == nil || kept.GetBefore() != "Oberstufe 2" || kept.GetAfter() != "OS 8/9" || kept.GetResult() != corev1.RosterResult_ROSTER_RESULT_KEEP_OVERRIDE {
+		t.Fatalf("the kept class name: %v", kept)
+	}
+	if dry.GetOverridesKept() != 1 {
+		t.Fatalf("kept %d", dry.GetOverridesKept())
+	}
+	s.apply(ctx, dry.GetId())
+	if s.num(`SELECT count(*) FROM classes`) != classes || s.str(`SELECT name FROM classes WHERE class_id = $1::uuid`, os89) != "Oberstufe 2" {
+		t.Fatal("the commit created a class or reset the name")
+	}
+	if got := s.str(`SELECT string_agg(c.name, ',') FROM students s JOIN student_enrollments e USING (student_id) JOIN classes c USING (class_id)
+		WHERE s.external_id = 'S-1042' AND e.active_period @> DATE '2027-01-11'`); got != "Oberstufe 2" {
+		t.Fatalf("Nora is in %s", got)
+	}
+	// A second run changes nothing in the classes and keeps the same exception.
+	again := s.dryRun(ctx, students, staff)
+	if change(again, "Oberstufe 2", "class_name") == nil {
+		t.Fatal("the kept name is not listed again")
+	}
+
+	// The class teacher the school set stands: the file still names Simon Hunziker.
+	petra := s.str(`SELECT user_id::text FROM users WHERE first_name = 'Petra' AND last_name = 'Lang'`)
+	s.saveClass(people.ClassSave{ID: os89, Name: "Oberstufe 2", TeacherID: petra})
+	notices = s.num(`SELECT count(*) FROM notifications`)
+	dry = s.dryRun(ctx, students, staff)
+	teacher := change(dry, "Oberstufe 2", "class_teacher")
+	if teacher == nil || teacher.GetBefore() != "Petra Lang" || teacher.GetAfter() != "Simon Hunziker" ||
+		teacher.GetResult() != corev1.RosterResult_ROSTER_RESULT_KEEP_OVERRIDE {
+		t.Fatalf("the kept class teacher: %v", teacher)
+	}
+	s.apply(ctx, dry.GetId())
+	if s.str(`SELECT class_teacher_user_id::text FROM classes WHERE class_id = $1::uuid`, os89) != petra {
+		t.Fatal("the commit changed the class teacher")
+	}
+	if s.num(`SELECT count(*) FROM notifications`) != notices {
+		t.Fatal("the sync told somebody")
+	}
+	// A class the school created by hand is the import's once the files name it.
+	s.saveClass(people.ClassSave{Name: "Werkgruppe"})
+	if s.num(`SELECT count(*) FROM classes WHERE name = 'Werkgruppe' AND NOT from_import`) != 1 {
+		t.Fatal("a class by hand is the import's before any file names it")
 	}
 }

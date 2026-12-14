@@ -320,6 +320,44 @@ a{color:inherit}
           <p class="sk-help" style="margin: 0">Diese Namen stehen beim Anbieten eines Moduls zur Auswahl. Ein Raum, der in Angeboten vorkommt, lässt sich umbenennen, aber nicht löschen.</p>
         </section>
 
+        <section class="sk-card" aria-labelledby="ss-t-classes" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 8px">
+            <h2 class="sk-h3" id="ss-t-classes" style="flex: 1; margin: 0">Klassen</h2>
+            <button type="button" class="sk-btn sk-btn--ghost">Klasse hinzufügen</button>
+          </div>
+          <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+            <li class="sk-card" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px">
+              <span style="flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere">
+                <span class="sk-strong">OS 7/8</span>
+                <span class="sk-sm sk-muted">Hauptgebäude · Petra Lang · 14 · Orientierungsschule</span>
+              </span>
+              <button type="button" class="sk-btn sk-btn--ghost" aria-label="OS 7/8 bearbeiten">Bearbeiten</button>
+              <button type="button" class="sk-btn sk-btn--ghost" aria-label="OS 7/8 archivieren">Archivieren</button>
+            </li>
+            <li class="sk-card" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px">
+              <span style="flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere">
+                <span class="sk-strong">Oberstufe 2</span>
+                <span class="sk-sm sk-muted">Hauptgebäude · Petra Lang · 12 · Orientierungsschule</span>
+                <span class="sk-xs sk-muted">Im Import: OS 8/9</span>
+              </span>
+              <button type="button" class="sk-btn sk-btn--ghost" aria-label="Oberstufe 2 bearbeiten">Bearbeiten</button>
+              <button type="button" class="sk-btn sk-btn--ghost" aria-label="Oberstufe 2 archivieren">Archivieren</button>
+            </li>
+          </ul>
+          <form class="sk-form" style="padding: 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r)">
+            <div class="sk-field"><label class="sk-label" for="ss-cl-name">Name</label><input class="sk-input" id="ss-cl-name" value="Basisstufe B"><span class="sk-error" role="alert">Diese Klasse gibt es schon.</span></div>
+            <div class="sk-field"><label class="sk-label" for="ss-cl-site">Standort</label><select class="sk-input" id="ss-cl-site"><option>Pavillon</option></select></div>
+            <div class="sk-field"><label class="sk-label" for="ss-cl-teacher">Klassenlehrperson</label><select class="sk-input" id="ss-cl-teacher"><option>Ruth Ammann</option></select></div>
+            <div class="sk-sheet" role="alertdialog" style="display: flex; flex-direction: column; gap: 12px">
+              <p style="margin: 0">1 Schülerin oder Schüler hat dann keinen Coach: Mila Gerster.</p>
+              <div style="display: flex; flex-direction: column; gap: 8px"><button type="button" class="sk-btn sk-btn--primary">Trotzdem speichern</button><button type="button" class="sk-btn">Abbrechen</button></div>
+            </div>
+          </form>
+          <details><summary class="sk-sm sk-strong" style="min-height: 44px; display: flex; align-items: center">Archiviert (1)</summary>
+            <div class="sk-card" style="display: flex; align-items: center; gap: 8px; padding: 10px 12px"><span class="sk-strong" style="flex: 1">Werkgruppe</span><button type="button" class="sk-btn sk-btn--ghost">Wiederherstellen</button></div></details>
+          <p class="sk-help" style="margin: 0">Hier führt die Schule ihre Klassen selbst. Der Import erkennt eine Klasse an dem Namen, den seine Dateien verwenden.</p>
+        </section>
+
         <section class="sk-card" aria-labelledby="ss-t-levels" style="display: flex; flex-direction: column; gap: 12px">
           <div style="display: flex; align-items: center">
             <h2 class="sk-h3" id="ss-t-levels" style="flex: 1">Stufen</h2>

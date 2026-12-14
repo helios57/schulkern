@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 )
 
 // Querier is what the reads need: a pool or a transaction.
@@ -245,7 +246,7 @@ const staffColumns = `u.roles,
 	(SELECT count(*) FROM student_enrollments e JOIN classes c ON c.class_id = e.class_id
 	 WHERE e.active_period @> $1::date AND coalesce(e.coach_user_id, c.class_teacher_user_id) = u.user_id),
 	coalesce((SELECT array_agg(c.name ORDER BY c.name) FROM classes c JOIN academic_years y USING (academic_year_id)
-	          WHERE c.class_teacher_user_id = u.user_id AND y.period @> $1::date), '{}'),
+	          WHERE c.class_teacher_user_id = u.user_id AND c.archived_at IS NULL AND y.period @> $1::date), '{}'),
 	EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL)`
 
 func listStaff(ctx context.Context, db Querier, today time.Time, f Filter) ([]Row, int, error) {
@@ -484,6 +485,13 @@ type Class struct {
 	ClassTeacherName string
 	// SiteID is the class's site; "" while the school has no site (slice 1B.2).
 	SiteID string
+	// ImportName is the name the roster files call the class by while a local rename made it differ ("" otherwise).
+	ImportName string
+	// Students are its students today, Grades their grades (ascending, each once) and Levels the levels of
+	// those grades (slice 1D.17).
+	Students int
+	Grades   []int32
+	Levels   []string
 }
 
 // firstSite is the site a class without one belongs to: the first one created (settings, slice 1B.2).
@@ -505,35 +513,60 @@ func Sites(ctx context.Context, db Querier) ([]Ref, error) {
 // Ref names a person.
 type Ref struct{ ID, Name string }
 
-// Classes returns the classes of the school year of today, by name, and the teachers (the possible
-// coaches), by last name.
-func Classes(ctx context.Context, db Querier, today time.Time) ([]Class, []Ref, error) {
+// Classes returns the active classes of the school year of today, by name, then the archived ones, and the
+// teachers (the possible coaches), by last name.
+func Classes(ctx context.Context, db Querier, today time.Time) (active, archived []Class, teachers []Ref, err error) {
 	rows, err := db.Query(ctx, `
 		SELECT c.class_id::text, c.name, coalesce(t.user_id::text, ''), coalesce(t.first_name || ' ' || t.last_name, ''),
-		       coalesce(coalesce(c.site_id, `+firstSite+`)::text, '')
+		       coalesce(coalesce(c.site_id, `+firstSite+`)::text, ''), coalesce(o.source_value, ''),
+		       (SELECT count(*)::int FROM student_enrollments e WHERE e.class_id = c.class_id AND e.active_period @> $1::date),
+		       coalesce((SELECT array_agg(DISTINCT e.grade::int ORDER BY e.grade::int) FROM student_enrollments e
+		                 WHERE e.class_id = c.class_id AND e.active_period @> $1::date), '{}'),
+		       '{}'::text[], c.archived_at IS NOT NULL
 		FROM classes c JOIN academic_years y USING (academic_year_id)
 		LEFT JOIN users t ON t.user_id = c.class_teacher_user_id
+		LEFT JOIN field_overrides o ON o.entity = 'CLASS' AND o.entity_id = c.class_id AND o.field = 'name'
 		WHERE y.period @> $1::date
 		ORDER BY c.name COLLATE "und-x-icu", c.class_id`, today.Format(time.DateOnly))
 	if err != nil {
-		return nil, nil, fmt.Errorf("people: listing classes: %w", err)
+		return nil, nil, nil, fmt.Errorf("people: listing classes: %w", err)
 	}
-	classes, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Class])
+	type listed struct {
+		Class
+		archived bool
+	}
+	all, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (listed, error) {
+		var c listed
+		err := r.Scan(&c.ID, &c.Name, &c.ClassTeacherID, &c.ClassTeacherName, &c.SiteID, &c.ImportName, &c.Students, &c.Grades, &c.Levels, &c.archived)
+		return c, err
+	})
 	if err != nil {
-		return nil, nil, fmt.Errorf("people: listing classes: %w", err)
+		return nil, nil, nil, fmt.Errorf("people: listing classes: %w", err)
+	}
+	levels, err := settings.ReadLevels(ctx, db)
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("people: listing classes: %w", err)
+	}
+	for _, c := range all {
+		c.Levels = settings.LevelNames(levels, c.Grades)
+		if c.archived {
+			archived = append(archived, c.Class)
+		} else {
+			active = append(active, c.Class)
+		}
 	}
 	rows, err = db.Query(ctx, `
 		SELECT user_id::text, first_name || ' ' || last_name FROM users
 		WHERE roles & $1 <> 0 AND status <> 'LOCKED'
 		ORDER BY last_name COLLATE "und-x-icu", first_name COLLATE "und-x-icu", user_id`, int32(authz.RoleTeacher))
 	if err != nil {
-		return nil, nil, fmt.Errorf("people: listing teachers: %w", err)
+		return nil, nil, nil, fmt.Errorf("people: listing teachers: %w", err)
 	}
-	teachers, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Ref])
+	teachers, err = pgx.CollectRows(rows, pgx.RowToStructByPos[Ref])
 	if err != nil {
-		return nil, nil, fmt.Errorf("people: listing teachers: %w", err)
+		return nil, nil, nil, fmt.Errorf("people: listing teachers: %w", err)
 	}
-	return classes, teachers, nil
+	return active, archived, teachers, nil
 }
 
 // Attention is what the dashboard counts (UJ-17.S1).

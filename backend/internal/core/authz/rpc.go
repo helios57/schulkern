@@ -18,6 +18,9 @@ var rpcRules = map[string]Action{
 	// Klassen und Coaches (slice 1A.8): "coach assignment" belongs to the office.
 	"/schulkern.core.v1.MasterDataService/GetCoaching":   ActionPeople,
 	"/schulkern.core.v1.MasterDataService/MoveCoachees":  ActionPeople,
+	"/schulkern.core.v1.MasterDataService/SaveClass":     ActionSettings,
+	"/schulkern.core.v1.MasterDataService/ArchiveClass":  ActionSettings,
+	"/schulkern.core.v1.MasterDataService/RestoreClass":  ActionSettings,
 	"/schulkern.core.v1.MasterDataService/CreateStudent": ActionPeople,
 	"/schulkern.core.v1.MasterDataService/CreateStaff":   ActionStaffAndLinks,
 	// Corrections, guardian links and rights, account locks (slice 1A.2).

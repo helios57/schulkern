@@ -1,0 +1,273 @@
+package people_test
+
+import (
+	"context"
+	"slices"
+	"strings"
+	"testing"
+
+	"google.golang.org/grpc/codes"
+
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+)
+
+// The school's classes as a setting (slice 1D.17; UJ-17.S72, S73, E47, E48, E49, E53).
+
+func (s *site) saveClass(ctx context.Context, n int, req *corev1.SaveClassRequest) (*corev1.SaveClassResponse, error) {
+	req.IdempotencyKey = key(n)
+	return s.svc.SaveClass(ctx, req)
+}
+
+func (s *site) mustSaveClass(ctx context.Context, n int, req *corev1.SaveClassRequest) *corev1.SchoolClass {
+	s.t.Helper()
+	got, err := s.saveClass(ctx, n, req)
+	if err != nil {
+		s.t.Fatalf("SaveClass %v: %v", req, err)
+	}
+	return got.GetClass()
+}
+
+func (s *site) auditRows(field string) int {
+	return s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'SETTINGS_CHANGED' AND field = $1`, field)
+}
+
+// UJ-17.S72 (Go): a class is created with a site and a class teacher; one audit row; the class teacher is told,
+// nobody else; the class is in the lists.
+func TestSaveClass_create(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	ruth := s.user("Ruth", "Ammann")
+	var facts []string
+	s.svc.OnFactsChanged(func(ids []string) { facts = append(facts, ids...) })
+	made := s.mustSaveClass(ctx, 1, &corev1.SaveClassRequest{Name: " Basisstufe B ", ClassTeacherId: ruth})
+	if made.GetName() != "Basisstufe B" || made.GetClassTeacherName() != "Ruth Ammann" || made.GetStudents() != 0 {
+		t.Fatalf("%v", made)
+	}
+	if s.auditRows("class") != 1 || s.count(`SELECT count(*) FROM classes WHERE name = 'Basisstufe B' AND NOT from_import`) != 1 {
+		t.Fatal("one audit row, a class that is not the import's")
+	}
+	if got := s.notices(notify.KindClassTeacherChanged); !slices.Equal(got, []string{"Ruth Ammann: " + notify.KindClassTeacherChanged}) {
+		t.Fatalf("notices: %v", got)
+	}
+	if !slices.Equal(facts, []string{ruth}) {
+		t.Fatalf("facts: %v", facts)
+	}
+	list, err := s.svc.ListClasses(ctx, &corev1.ListClassesRequest{})
+	if err != nil || len(list.GetClasses()) != 6 || len(list.GetArchived()) != 0 {
+		t.Fatalf("%v %v", list, err)
+	}
+	// The same request again answers the first answer.
+	if _, err := s.saveClass(ctx, 1, &corev1.SaveClassRequest{Name: "Basisstufe B", ClassTeacherId: ruth}); err != nil || s.auditRows("class") != 1 {
+		t.Fatalf("replay: %v", err)
+	}
+}
+
+// UJ-17.E49 (Go): a name another class has, the name the import uses for a renamed class and an empty one are refused.
+func TestSaveClass_names(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	os89 := s.class("OS 8/9")
+	simon := s.user("Simon", "Hunziker")
+	s.mustSaveClass(ctx, 1, &corev1.SaveClassRequest{ClassId: os89, Name: "Oberstufe 2", ClassTeacherId: simon})
+	for i, c := range []struct{ name, msg string }{
+		{"Basisstufe", "class_name_taken"}, {"OS 8/9", "class_name_taken:Oberstufe 2"}, {"  ", "class_name_empty"},
+		{strings.Repeat("x", 41), "class_name_long"},
+	} {
+		_, err := s.saveClass(ctx, 10+i, &corev1.SaveClassRequest{Name: c.name})
+		if code(err) != codes.InvalidArgument || !strings.HasSuffix(err.Error(), "desc = "+c.msg) {
+			t.Errorf("%q: %v", c.name, err)
+		}
+	}
+	// A rename to the name of another class is refused as well, and nothing was saved.
+	if _, err := s.saveClass(ctx, 20, &corev1.SaveClassRequest{ClassId: s.class("OS 7/8"), Name: "Basisstufe", ClassTeacherId: s.user("Petra", "Lang")}); code(err) != codes.InvalidArgument {
+		t.Errorf("rename: %v", err)
+	}
+	if s.count(`SELECT count(*) FROM classes`) != 5 || s.auditRows("class") != 1 {
+		t.Fatal("something was saved")
+	}
+	for _, bad := range []*corev1.SaveClassRequest{
+		{Name: "X", SiteId: "nope"}, {Name: "X", SiteId: "0190a3c4-0000-7000-8000-000000000001"},
+		{Name: "X", ClassTeacherId: s.guardianUser()}, {Name: "X", ClassId: "nope"}, {Name: "X", ClassId: "0190a3c4-0000-7000-8000-000000000001"},
+	} {
+		if _, err := s.saveClass(ctx, 30, bad); code(err) != codes.InvalidArgument {
+			t.Errorf("%v: %v", bad, err)
+		}
+	}
+	if _, err := s.svc.SaveClass(ctx, &corev1.SaveClassRequest{Name: "X"}); code(err) != codes.InvalidArgument {
+		t.Errorf("no idempotency key: %v", err)
+	}
+}
+
+func (s *site) guardianUser() string {
+	return s.id(`SELECT user_id::text FROM users WHERE email = 'mirjam@example.ch'`)
+}
+
+// UJ-17.S73 (Go): an imported class is renamed as a local correction that remembers the import's name; setting the
+// import's name back removes it. A class created by hand has no correction.
+func TestSaveClass_renameKeepsTheImportName(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	os89 := s.class("OS 8/9")
+	simon := s.user("Simon", "Hunziker")
+	got := s.mustSaveClass(ctx, 1, &corev1.SaveClassRequest{ClassId: os89, Name: "Oberstufe 2", ClassTeacherId: simon})
+	if got.GetImportName() != "OS 8/9" || got.GetStudents() == 0 {
+		t.Fatalf("%v", got)
+	}
+	if s.id(`SELECT source_value || '|' || reason FROM field_overrides WHERE entity = 'CLASS' AND entity_id = $1::uuid AND field = 'name'`, os89) !=
+		"OS 8/9|Klasse umbenannt" {
+		t.Fatal("the correction")
+	}
+	if s.count(`SELECT count(*) FROM notifications`) != 0 || s.auditRows("class") != 1 {
+		t.Fatal("a rename tells nobody and is audited once")
+	}
+	// A second rename keeps the first import name.
+	s.mustSaveClass(ctx, 2, &corev1.SaveClassRequest{ClassId: os89, Name: "Oberstufe zwei", ClassTeacherId: simon})
+	if s.id(`SELECT source_value FROM field_overrides WHERE entity = 'CLASS' AND entity_id = $1::uuid`, os89) != "OS 8/9" {
+		t.Fatal("the import name changed")
+	}
+	back := s.mustSaveClass(ctx, 3, &corev1.SaveClassRequest{ClassId: os89, Name: "OS 8/9", ClassTeacherId: simon})
+	if back.GetImportName() != "" || s.count(`SELECT count(*) FROM field_overrides WHERE entity = 'CLASS'`) != 0 || s.auditRows("class") != 3 {
+		t.Fatalf("%v", back)
+	}
+	// By hand: no correction.
+	mine := s.mustSaveClass(ctx, 4, &corev1.SaveClassRequest{Name: "Werkgruppe"})
+	s.mustSaveClass(ctx, 5, &corev1.SaveClassRequest{ClassId: mine.GetId(), Name: "Werkstatt"})
+	if s.count(`SELECT count(*) FROM field_overrides WHERE entity = 'CLASS'`) != 0 {
+		t.Fatal("a class created by hand has no correction")
+	}
+}
+
+// UJ-17.E48 (Go): another class teacher writes no coach, tells the old and the new one and, as a coach change, the
+// students without an own assignment (and their guardians); the facts of both change.
+func TestSaveClass_classTeacherChange(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	os89 := s.class("OS 8/9")
+	petra, simon := s.user("Petra", "Lang"), s.user("Simon", "Hunziker")
+	own := s.count(`SELECT count(*) FROM student_enrollments WHERE coach_user_id IS NOT NULL`)
+	follow := s.count(`SELECT count(*) FROM student_enrollments WHERE class_id = $1::uuid AND coach_user_id IS NULL`, os89)
+	if follow == 0 {
+		t.Fatal("the seed has no student that follows the class teacher")
+	}
+	var facts []string
+	s.svc.OnFactsChanged(func(ids []string) { facts = append(facts, ids...) })
+	s.mustSaveClass(ctx, 1, &corev1.SaveClassRequest{ClassId: os89, Name: "OS 8/9", ClassTeacherId: petra})
+	if s.count(`SELECT count(*) FROM student_enrollments WHERE coach_user_id IS NOT NULL`) != own {
+		t.Fatal("a change of the class teacher wrote coach data")
+	}
+	if s.id(`SELECT class_teacher_user_id::text FROM classes WHERE class_id = $1::uuid`, os89) != petra {
+		t.Fatal("not saved")
+	}
+	teachers := s.notices(notify.KindClassTeacherChanged)
+	if !slices.Equal(teachers, []string{"Petra Lang: core.class_teacher_changed", "Simon Hunziker: core.class_teacher_changed"}) {
+		t.Fatalf("%v", teachers)
+	}
+	if s.auditRows("class_teacher") != 1 || s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'COACH_CHANGED'`) != follow {
+		t.Fatal("one audit row for the class, one per student for the coach")
+	}
+	coach := s.notices(notify.KindCoachChanged)
+	for _, who := range []string{"Petra Lang", "Simon Hunziker"} {
+		if n := strings.Count(strings.Join(coach, "\n"), who+":"); n != follow {
+			t.Errorf("%s got %d coach changes, want %d", who, n, follow)
+		}
+	}
+	if len(facts) != 2 || !slices.Contains(facts, petra) || !slices.Contains(facts, simon) {
+		t.Fatalf("facts %v", facts)
+	}
+	// The correction remembers the roster's teacher; giving it back removes it.
+	if s.id(`SELECT source_value FROM field_overrides WHERE entity = 'CLASS' AND entity_id = $1::uuid AND field = 'class_teacher'`, os89) != simon {
+		t.Fatal("the correction")
+	}
+	s.mustSaveClass(ctx, 2, &corev1.SaveClassRequest{ClassId: os89, Name: "OS 8/9", ClassTeacherId: simon})
+	if s.count(`SELECT count(*) FROM field_overrides WHERE entity = 'CLASS'`) != 0 {
+		t.Fatal("the correction stays")
+	}
+	// The same teacher again changes and tells nothing.
+	before := s.count(`SELECT count(*) FROM notifications`)
+	s.mustSaveClass(ctx, 3, &corev1.SaveClassRequest{ClassId: os89, Name: "OS 8/9", ClassTeacherId: simon})
+	if s.count(`SELECT count(*) FROM notifications`) != before {
+		t.Fatal("told again")
+	}
+}
+
+// UJ-17.E53 (Go): clearing the class teacher names the students that would have no coach; the confirmation saves it
+// and the former class teacher reads the notice and the coach changes.
+func TestSaveClass_noCoach(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	os89 := s.class("OS 8/9")
+	simon := s.user("Simon", "Hunziker")
+	follow := s.count(`SELECT count(*) FROM student_enrollments WHERE class_id = $1::uuid AND coach_user_id IS NULL`, os89)
+	_, err := s.saveClass(ctx, 1, &corev1.SaveClassRequest{ClassId: os89, Name: "OS 8/9"})
+	if code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "no_coach:") ||
+		strings.Count(err.Error(), "|") != follow-1 {
+		t.Fatalf("%v (%d students follow)", err, follow)
+	}
+	if s.id(`SELECT class_teacher_user_id::text FROM classes WHERE class_id = $1::uuid`, os89) != simon || s.auditRows("class_teacher") != 0 {
+		t.Fatal("saved without the confirmation")
+	}
+	s.mustSaveClass(ctx, 2, &corev1.SaveClassRequest{ClassId: os89, Name: "OS 8/9", ConfirmNoCoach: true})
+	if s.count(`SELECT count(*) FROM classes WHERE class_id = $1::uuid AND class_teacher_user_id IS NULL`, os89) != 1 ||
+		s.auditRows("class_teacher") != 1 {
+		t.Fatal("not cleared")
+	}
+	if got := s.notices(notify.KindClassTeacherChanged); !slices.Equal(got, []string{"Simon Hunziker: core.class_teacher_changed"}) {
+		t.Fatalf("%v", got)
+	}
+	// An empty class needs no confirmation.
+	made := s.mustSaveClass(ctx, 3, &corev1.SaveClassRequest{Name: "Werkgruppe", ClassTeacherId: simon})
+	s.mustSaveClass(ctx, 4, &corev1.SaveClassRequest{ClassId: made.GetId(), Name: "Werkgruppe"})
+}
+
+// UJ-17.E47 (Go): a class with students is not archived; an empty one is, leaves the lists and comes back.
+func TestArchiveAndRestoreClass(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	os78 := s.class("OS 7/8")
+	n := s.count(`SELECT count(*) FROM student_enrollments WHERE class_id = $1::uuid`, os78)
+	_, err := s.svc.ArchiveClass(ctx, &corev1.ArchiveClassRequest{IdempotencyKey: key(1), ClassId: os78})
+	if code(err) != codes.FailedPrecondition || !strings.HasSuffix(err.Error(), "class_in_use:14") || n != 14 {
+		t.Fatalf("%v (%d students)", err, n)
+	}
+	made := s.mustSaveClass(ctx, 2, &corev1.SaveClassRequest{Name: "Werkgruppe"})
+	if _, err := s.svc.ArchiveClass(ctx, &corev1.ArchiveClassRequest{IdempotencyKey: key(3), ClassId: made.GetId()}); err != nil {
+		t.Fatal(err)
+	}
+	list, _ := s.svc.ListClasses(ctx, &corev1.ListClassesRequest{})
+	if len(list.GetClasses()) != 5 || len(list.GetArchived()) != 1 || list.GetArchived()[0].GetName() != "Werkgruppe" {
+		t.Fatalf("%v", list)
+	}
+	if c, _ := s.svc.GetCoaching(ctx, &corev1.GetCoachingRequest{}); len(c.GetClasses()) != 5 {
+		t.Fatal("Klassen und Coaches lists the archived class")
+	}
+	// An archived class is not changed, and its name still counts.
+	if _, err := s.saveClass(ctx, 4, &corev1.SaveClassRequest{ClassId: made.GetId(), Name: "Werkgruppe 2"}); code(err) != codes.FailedPrecondition {
+		t.Fatalf("%v", err)
+	}
+	if _, err := s.saveClass(ctx, 5, &corev1.SaveClassRequest{Name: "Werkgruppe"}); code(err) != codes.InvalidArgument {
+		t.Fatalf("%v", err)
+	}
+	if _, err := s.svc.ArchiveClass(ctx, &corev1.ArchiveClassRequest{IdempotencyKey: key(6), ClassId: made.GetId()}); code(err) != codes.InvalidArgument {
+		t.Fatalf("archived twice: %v", err)
+	}
+	if _, err := s.svc.RestoreClass(ctx, &corev1.RestoreClassRequest{IdempotencyKey: key(7), ClassId: made.GetId()}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.svc.RestoreClass(ctx, &corev1.RestoreClassRequest{IdempotencyKey: key(8), ClassId: made.GetId()}); code(err) != codes.InvalidArgument {
+		t.Fatalf("restored twice: %v", err)
+	}
+	list, _ = s.svc.ListClasses(ctx, &corev1.ListClassesRequest{})
+	if len(list.GetClasses()) != 6 || len(list.GetArchived()) != 0 {
+		t.Fatalf("%v", list)
+	}
+	if s.auditRows("class_archived") != 1 || s.auditRows("class_restored") != 1 || s.count(`SELECT count(*) FROM notifications`) != 0 {
+		t.Fatal("one audit row per change, nobody told")
+	}
+	if _, err := s.svc.ArchiveClass(ctx, &corev1.ArchiveClassRequest{IdempotencyKey: key(9), ClassId: "x"}); code(err) != codes.InvalidArgument {
+		t.Fatalf("%v", err)
+	}
+	if _, err := s.svc.RestoreClass(ctx, &corev1.RestoreClassRequest{IdempotencyKey: key(10), ClassId: "x"}); code(err) != codes.InvalidArgument {
+		t.Fatalf("%v", err)
+	}
+}

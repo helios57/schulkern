@@ -8,6 +8,8 @@ import { EffectLine } from '../../ui/effect-line';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { gradeNames, gradeText, value, zurichDateTime } from './labels';
+import { Role } from '../../../gen/schulkern/core/v1/session';
+import { SessionStore } from '../rpc/session.store';
 import { PeopleApi } from './people.api';
 
 /** The longest message a change carries (MoveCoachees, 200 characters). */
@@ -36,6 +38,9 @@ interface Outcome {
 export class ClassesPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(PeopleApi);
+  private readonly session = inject(SessionStore);
+  /** Only the school admin edits the classes (slice 1D.17). */
+  protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
   protected readonly value = value;
   protected readonly maxMessage = MAX_MESSAGE;
 

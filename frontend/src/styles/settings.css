@@ -429,3 +429,74 @@
   flex: 1 1 auto;
   min-width: 0;
 }
+
+/* The school's classes in the settings (slice 1D.17, UJ-17.S72, S73, E47-E49, E53): one card per class. */
+.sk-cl-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sk-cl-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-r);
+  background: var(--sk-surface);
+}
+
+.sk-cl-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 200px;
+  overflow-wrap: anywhere;
+}
+
+.sk-cl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sk-cl-form {
+  padding: 12px;
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-r);
+}
+
+.sk-cl-archived > summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.sk-cl-archived > .sk-cl-list {
+  margin-top: 8px;
+}
+
+.sk-cl-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* The two buttons of the confirmation sit one below the other. */
+.sk-cl-sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sk-cl-sheet {
+  min-width: 0;
+}

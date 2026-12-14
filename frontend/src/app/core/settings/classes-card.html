@@ -1,0 +1,182 @@
+<section class="sk-card sk-st-card" aria-labelledby="st-t-classes" data-e2e="settings.classes">
+  <div class="sk-st-head">
+    <h2 class="sk-h3" id="st-t-classes">{{ i18n.t('settings.classes.title') }}</h2>
+    @if (draft() === null) {
+      <button skButton variant="ghost" class="sk-st-edit" (click)="add()" data-e2e="settings.classes.add">
+        <sk-icon name="plus" />{{ i18n.t('settings.classes.add') }}
+      </button>
+    }
+  </div>
+  @if (failed()) {
+    <p class="sk-error sk-m0" role="alert" data-e2e="settings.classes.failed">{{ i18n.t('people.loadFailed') }}</p>
+  }
+
+  @if (draft(); as d) {
+    @if (d.id === '') {
+      <form
+        class="sk-form sk-cl-form"
+        novalidate
+        (submit)="$event.preventDefault(); save()"
+        data-e2e="settings.class.form"
+      >
+        <h3 class="sk-h3 sk-m0">{{ i18n.t('settings.classes.new') }}</h3>
+        <ng-container *ngTemplateOutlet="fields" />
+      </form>
+    }
+  }
+
+  <ul class="sk-cl-list" [attr.aria-label]="i18n.t('settings.classes.title')">
+    @for (c of classes(); track c.id) {
+      <li class="sk-cl-item" data-e2e="settings.classes.item">
+        @if (draft(); as d) {
+          @if (d.id === c.id) {
+            <form
+              class="sk-form sk-cl-form"
+              novalidate
+              (submit)="$event.preventDefault(); save()"
+              data-e2e="settings.class.form"
+            >
+              <h3 class="sk-h3 sk-m0">{{ c.name }}</h3>
+              <ng-container *ngTemplateOutlet="fields" />
+            </form>
+          }
+        }
+        @if (draft()?.id !== c.id) {
+          <div class="sk-cl-card">
+            <div class="sk-cl-text">
+              <span class="sk-strong" data-e2e="settings.classes.item.name">{{ c.name }}</span>
+              <span class="sk-sm sk-muted" data-e2e="settings.classes.item.meta">{{ meta(c) }}</span>
+              @if (c.importName) {
+                <span class="sk-xs sk-muted" data-e2e="settings.classes.item.import">{{
+                  i18n.t('settings.classes.importName', { name: c.importName })
+                }}</span>
+              }
+            </div>
+            <div class="sk-cl-actions">
+              <button
+                skButton
+                variant="ghost"
+                [attr.aria-label]="i18n.t('settings.classes.editOf', { name: c.name })"
+                (click)="edit(c)"
+                data-e2e="settings.classes.item.edit"
+              >
+                {{ i18n.t('settings.edit') }}
+              </button>
+              <button
+                skButton
+                variant="ghost"
+                [attr.aria-label]="i18n.t('settings.classes.archiveOf', { name: c.name })"
+                (click)="archive(c)"
+                data-e2e="settings.classes.item.archive"
+              >
+                {{ i18n.t('settings.classes.archive') }}
+              </button>
+            </div>
+          </div>
+          @if (archiveRefusal(); as r) {
+            @if (r.id === c.id) {
+              <p class="sk-error sk-m0" role="alert" data-e2e="settings.classes.item.error">{{ r.text }}</p>
+            }
+          }
+        }
+      </li>
+    }
+  </ul>
+
+  @if (archived().length > 0) {
+    <details class="sk-cl-archived" data-e2e="settings.classes.archived">
+      <summary class="sk-sm sk-strong" data-e2e="settings.classes.archived.title">
+        {{ i18n.t('settings.classes.archived', { n: archived().length }) }}
+      </summary>
+      <ul class="sk-cl-list">
+        @for (c of archived(); track c.id) {
+          <li class="sk-cl-card" data-e2e="settings.classes.archived.item">
+            <div class="sk-cl-text">
+              <span class="sk-strong" data-e2e="settings.classes.archived.item.name">{{ c.name }}</span>
+              @if (c.importName) {
+                <span class="sk-xs sk-muted">{{ i18n.t('settings.classes.importName', { name: c.importName }) }}</span>
+              }
+            </div>
+            <button
+              skButton
+              variant="ghost"
+              [attr.aria-label]="i18n.t('settings.classes.restoreOf', { name: c.name })"
+              (click)="restore(c)"
+              data-e2e="settings.classes.archived.item.restore"
+            >
+              {{ i18n.t('settings.classes.restore') }}
+            </button>
+          </li>
+        }
+      </ul>
+    </details>
+  }
+  <p class="sk-help sk-m0">{{ i18n.t('settings.classes.help') }}</p>
+</section>
+
+<ng-template #fields>
+  @if (draft(); as d) {
+    <sk-field [label]="i18n.t('settings.classes.name')" [error]="nameError()">
+      <input
+        skInput
+        type="text"
+        autocomplete="off"
+        [attr.maxlength]="maxName"
+        [value]="d.name"
+        (input)="set({ name: value($event) })"
+        data-e2e="settings.class.name"
+      />
+    </sk-field>
+    @if (sites().length > 0) {
+      <sk-field [label]="i18n.t('settings.classes.site')">
+        <select skInput (change)="set({ siteId: value($event) })" data-e2e="settings.class.site">
+          @for (s of sites(); track s.id) {
+            <option [value]="s.id" [selected]="d.siteId === s.id">{{ s.name }}</option>
+          }
+        </select>
+      </sk-field>
+    }
+    <sk-field [label]="i18n.t('settings.classes.teacher')">
+      <select skInput (change)="set({ teacherId: value($event) })" data-e2e="settings.class.teacher">
+        <option value="" [selected]="d.teacherId === ''">{{ i18n.t('settings.classes.teacher.none') }}</option>
+        @for (t of teachers(); track t.id) {
+          <option [value]="t.id" [selected]="d.teacherId === t.id">{{ t.name }}</option>
+        }
+      </select>
+    </sk-field>
+    @if (formError(); as e) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="settings.class.failed">{{ e }}</p>
+    }
+    @if (noCoach() !== null) {
+      <div
+        class="sk-sheet sk-cl-sheet"
+        role="alertdialog"
+        aria-labelledby="st-cl-nocoach"
+        data-e2e="settings.class.noCoach"
+      >
+        <p class="sk-m0" id="st-cl-nocoach" data-e2e="settings.class.noCoach.text">{{ noCoachText() }}</p>
+        <div class="sk-cl-sheet-actions">
+          <button
+            skButton
+            variant="primary"
+            (click)="save(true)"
+            [disabled]="saving()"
+            data-e2e="settings.class.noCoach.confirm"
+          >
+            {{ i18n.t('settings.classes.noCoach.confirm') }}
+          </button>
+          <button skButton (click)="cancel()" data-e2e="settings.class.noCoach.cancel">
+            {{ i18n.t('settings.cancel') }}
+          </button>
+        </div>
+      </div>
+    } @else {
+      <div class="sk-actions">
+        <button skButton (click)="cancel()" data-e2e="settings.class.cancel">{{ i18n.t('settings.cancel') }}</button>
+        <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="settings.class.save">
+          {{ i18n.t('settings.save') }}
+        </button>
+      </div>
+    }
+  }
+</ng-template>

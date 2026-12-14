@@ -157,7 +157,7 @@ func (s *Service) ListChoreClasses(ctx context.Context, _ *corev1.ListChoreClass
 	rows, err := s.pool.Query(ctx, `
 		SELECT c.class_id::text, c.name, coalesce(c.class_teacher_user_id = $1::uuid, false)
 		FROM classes c JOIN academic_years y USING (academic_year_id)
-		WHERE y.period @> $2::date AND ($3 OR c.class_teacher_user_id = $1::uuid)
+		WHERE y.period @> $2::date AND c.archived_at IS NULL AND ($3 OR c.class_teacher_user_id = $1::uuid)
 		ORDER BY c.name`, p.UserID, s.today().Format(time.DateOnly), all)
 	if err != nil {
 		return nil, s.done("listing classes", err)

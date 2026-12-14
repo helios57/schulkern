@@ -364,7 +364,21 @@
                     </span>
                   </td>
                   <td [attr.data-label]="i18n.t('people.import.col.field')" data-e2e="people.import.change.field">
-                    {{ fieldLabel(c.field) }}
+                    @if (c.field === 'class_name') {
+                      <span data-e2e="people.import.change.classText">{{
+                        i18n.t('people.import.classNameKept', { source: c.after, name: c.before })
+                      }}</span>
+                    } @else if (c.field === 'class_teacher') {
+                      <span data-e2e="people.import.change.classText">{{
+                        i18n.t('people.import.classTeacherKept', {
+                          name: c.personName,
+                          source: shown(c, c.after, false),
+                          local: shown(c, c.before, false),
+                        })
+                      }}</span>
+                    } @else {
+                      {{ fieldLabel(c.field) }}
+                    }
                   </td>
                   <td
                     class="sk-wrap-anywhere"

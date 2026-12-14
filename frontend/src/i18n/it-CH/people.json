@@ -496,7 +496,7 @@
   "classes.noLevel": "Senza livello",
   "classes.col.teacher": "Docente di classe",
   "classes.col.students": "Allieve e allievi",
-  "classes.fromImport": "Classi, assegnazione e docenti di classe provengono dall’importazione (amministrazione scolastica).",
+  "classes.fromImport": "Classi, assegnazione e docenti di classe provengono dall’importazione (amministrazione scolastica) o dalle impostazioni dell’amministrazione della scuola.",
   "classes.gradesAnd": "{first} e {last}",
   "classes.gradesTo": "da {first} a {last}",
   "classes.assign": "Assegnare i coach",
@@ -746,5 +746,17 @@
   "trail.change.enrolmentMoved": "Spostato/a da «{before}» a «{after}»",
   "read.back": "Indietro",
   "read.readonly": "Sola lettura",
-  "read.master": "Dati anagrafici"
+  "read.master": "Dati anagrafici",
+  "classes.edit": "Modifica le classi",
+  "import.field.class_name": "Nome della classe",
+  "import.field.class_teacher": "Docente di classe",
+  "import.classNameKept": "La classe «{source}» qui si chiama «{name}»",
+  "import.classTeacherKept": "Docente della classe «{name}»: {source} nell’importazione, {local} qui",
+  "audit.class.added": "Classe «{name}» creata",
+  "audit.class.renamed": "La classe «{before}» ora si chiama «{after}»",
+  "audit.classArchived": "Classe «{name}» archiviata",
+  "audit.classRestored": "Classe «{name}» ripristinata",
+  "audit.classTeacher": "Docente della classe «{name}»: {before} → {after}",
+  "person.noCoach": "nessun coach",
+  "person.classNoTeacher": "{class} · nessun docente di classe"
 }

@@ -37,6 +37,21 @@ service MasterDataService {
   // valid teacher, "message" over 200 characters; FAILED_PRECONDITION "same_coach" when every student
   // has that coach already (nothing changes).
   rpc MoveCoachees(MoveCoacheesRequest) returns (MoveCoacheesResponse);
+  // Creates or changes a class of the school year in the settings (slice 1D.17, UJ-17.S72, S73, E48, E49,
+  // E53): name, site and class teacher; one audit row per changed field. A rename of an imported class
+  // is a local correction that the sync keeps (field_overrides CLASS). INVALID_ARGUMENT "class_name_empty",
+  // "class_name_long", "class_name_taken" (a class of the year has the name) or "class_name_taken:<class>"
+  // (the import calls that class by it), "site_id", "class_teacher", "class_id"; FAILED_PRECONDITION
+  // "class_archived", and "no_coach:<names joined by |>" while the clearing of the class teacher would leave
+  // students without a coach and confirm_no_coach is not set (no reason, no override request). A new or
+  // another class teacher is told; a change of the class teacher is a coach change for the students
+  // without an own assignment, told as in MoveCoachees. Only the school admin.
+  rpc SaveClass(SaveClassRequest) returns (SaveClassResponse);
+  // Archives a class without students (FAILED_PRECONDITION "class_in_use:<n>" otherwise): it leaves the
+  // lists and the forms. Only the school admin.
+  rpc ArchiveClass(ArchiveClassRequest) returns (ArchiveClassResponse);
+  // Brings an archived class back (INVALID_ARGUMENT "class_id" for an active one). Only the school admin.
+  rpc RestoreClass(RestoreClassRequest) returns (RestoreClassResponse);
   // Adds a student by hand, with guardians: a guardian whose email is known is linked, never
   // duplicated. No invitation is sent. INVALID_ARGUMENT for a missing name, grade or class or a bad
   // email; ALREADY_EXISTS when a guardian's email is the address of a student's own sign-in account
@@ -495,6 +510,8 @@ message ListClassesResponse {
   repeated StaffRef teachers = 2;
   // The school's sites, by name (slice 1B.2): the lists offer the filter Standort from two on.
   repeated SiteRef sites = 3;
+  // The archived classes of the school year, by name (slice 1D.17); `classes` holds the active ones.
+  repeated SchoolClass archived = 4;
 }
 
 message SchoolClass {
@@ -504,6 +521,11 @@ message SchoolClass {
   string class_teacher_name = 4;
   // Its site; empty while the school has no site (a class without one is at the first site).
   string site_id = 5;
+  // The name the import calls the class by while a local rename made it differ; empty otherwise (slice 1D.17).
+  string import_name = 6;
+  // Its students today and the levels of their grades in grade order, each once (slice 1D.17).
+  int32 students = 7;
+  repeated string levels = 8;
 }
 
 message SiteRef {
@@ -590,6 +612,37 @@ message MoveCoacheesResponse {
   // How many students got the new coach (one that had her already is left as it is).
   int32 moved = 1;
 }
+
+message SaveClassRequest {
+  string idempotency_key = 1;
+  // The class; empty creates a new one.
+  string class_id = 2;
+  string name = 3;
+  // Empty: the first site (a school without a site has none).
+  string site_id = 4;
+  // Empty: no class teacher.
+  string class_teacher_id = 5;
+  // The students that would have no coach have been shown and the school admin accepted it.
+  bool confirm_no_coach = 6;
+}
+
+message SaveClassResponse {
+  SchoolClass class = 1;
+}
+
+message ArchiveClassRequest {
+  string idempotency_key = 1;
+  string class_id = 2;
+}
+
+message ArchiveClassResponse {}
+
+message RestoreClassRequest {
+  string idempotency_key = 1;
+  string class_id = 2;
+}
+
+message RestoreClassResponse {}
 
 message CreateStudentRequest {
   // A UUID the client makes once per form: a repeated request returns the first answer.

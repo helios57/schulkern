@@ -93,8 +93,16 @@ type snapshot struct {
 	aliases map[string]string
 }
 
+// class is a class of the school year, found by the name the files use (its import name). name is what the
+// school calls it here; they differ while a local rename stands (a field_overrides row of entity CLASS).
 type class struct {
-	id, teacherID string
+	id, teacherID, teacherName string
+	name                       string
+	fromImport                 bool
+	// teacherKept: the school set the class teacher by hand (a CLASS override of class_teacher), which the sync keeps.
+	teacherKept bool
+	// reported, teacherReported: this run listed the class's kept corrections already.
+	reported, teacherReported bool
 }
 
 type student struct {
@@ -139,15 +147,22 @@ func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock boo
 		return nil, fmt.Errorf("adapters: reading the school year: %w", err)
 	}
 	if s.yearID != "" {
-		rows, err := db.Query(ctx, `SELECT name, class_id::text, coalesce(class_teacher_user_id::text, '') FROM classes WHERE academic_year_id = $1::uuid`, s.yearID)
+		rows, err := db.Query(ctx, `
+			SELECT coalesce(o.source_value, c.name), c.name, c.class_id::text, coalesce(c.class_teacher_user_id::text, ''),
+			       coalesce(t.first_name || ' ' || t.last_name, ''), c.from_import, k.entity_id IS NOT NULL
+			FROM classes c
+			LEFT JOIN field_overrides o ON o.entity = 'CLASS' AND o.entity_id = c.class_id AND o.field = 'name'
+			LEFT JOIN field_overrides k ON k.entity = 'CLASS' AND k.entity_id = c.class_id AND k.field = 'class_teacher'
+			LEFT JOIN users t ON t.user_id = c.class_teacher_user_id
+			WHERE c.academic_year_id = $1::uuid`, s.yearID)
 		if err != nil {
 			return nil, fmt.Errorf("adapters: reading classes: %w", err)
 		}
-		var name string
+		var importName string
 		var c class
-		if _, err := pgx.ForEachRow(rows, []any{&name, &c.id, &c.teacherID}, func() error {
+		if _, err := pgx.ForEachRow(rows, []any{&importName, &c.name, &c.id, &c.teacherID, &c.teacherName, &c.fromImport, &c.teacherKept}, func() error {
 			copied := c
-			s.classes[name] = &copied
+			s.classes[importName] = &copied
 			return nil
 		}); err != nil {
 			return nil, fmt.Errorf("adapters: reading classes: %w", err)
@@ -157,10 +172,11 @@ func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock boo
 	// (people.UpdateStudent, people.WriteFromSource), then their corrections.
 	rows, err := db.Query(ctx, `
 		SELECT s.student_id::text, s.external_id, s.first_name, s.last_name, coalesce(s.birth_date::text, ''), coalesce(s.email::text, ''),
-		       coalesce(e.grade, -1), coalesce(c.name, ''), s.missing_since IS NOT NULL
+		       coalesce(e.grade, -1), coalesce(o.source_value, c.name, ''), s.missing_since IS NOT NULL
 		FROM students s
 		LEFT JOIN student_enrollments e ON e.student_id = s.student_id AND e.active_period @> $2::date
 		LEFT JOIN classes c ON c.class_id = e.class_id
+		LEFT JOIN field_overrides o ON o.entity = 'CLASS' AND o.entity_id = c.class_id AND o.field = 'name'
 		WHERE s.external_source = $1
 		ORDER BY s.student_id`+forUpdate, people.SourceRoster, day)
 	if err != nil {
@@ -631,9 +647,22 @@ func (r *rosterRun) change(name, externalID, field, before, after string, result
 // is created by the commit (the day-1 import brings the classes).
 func (r *rosterRun) classID(name string) (string, error) {
 	if c := r.snap.classes[name]; c != nil {
+		// A class the school created by hand is the import's from now on, so a later rename survives the sync.
+		if !c.fromImport && r.write {
+			if _, err := r.tx.Exec(r.ctx, `UPDATE classes SET from_import = true WHERE class_id = $1::uuid`, c.id); err != nil {
+				return "", fmt.Errorf("adapters: marking a class: %w", err)
+			}
+		}
+		c.fromImport = true
+		if c.name != name && !c.reported {
+			// The school renamed the class: the files still call it by the old name, and the sync keeps the new one.
+			c.reported = true
+			r.report.OverridesKept++
+			r.change(c.name, "", "class_name", c.name, name, corev1.RosterResult_ROSTER_RESULT_KEEP_OVERRIDE, "")
+		}
 		return c.id, nil
 	}
-	c := &class{}
+	c := &class{name: name, fromImport: true}
 	if r.write {
 		id, err := people.AddClass(r.ctx, r.tx, r.snap.yearID, name, "")
 		if err != nil {
@@ -643,6 +672,14 @@ func (r *rosterRun) classID(name string) (string, error) {
 	}
 	r.snap.classes[name] = c
 	return c.id, nil
+}
+
+// shownClass is the name the school calls the class by: the report lists the names as they read here.
+func (r *rosterRun) shownClass(importName string) string {
+	if c := r.snap.classes[importName]; c != nil && c.name != "" {
+		return c.name
+	}
+	return importName
 }
 
 // enrolmentFrom is the first day of a new student's enrolment: today, or the first day of the
@@ -657,7 +694,7 @@ func (r *rosterRun) enrolmentFrom() time.Time {
 func (r *rosterRun) newStudent(in studentIn) error {
 	name := in.values["first_name"] + " " + in.values["last_name"]
 	r.report.NewCount++
-	r.change(name, in.externalID, "person", "", strconv.Itoa(in.grade)+" · "+in.className, corev1.RosterResult_ROSTER_RESULT_NEW, "")
+	r.change(name, in.externalID, "person", "", strconv.Itoa(in.grade)+" · "+r.shownClass(in.className), corev1.RosterResult_ROSTER_RESULT_NEW, "")
 	if in.grade >= people.LoginGrade {
 		r.report.NotInvited = append(r.report.NotInvited, &corev1.RosterNewPerson{Name: name})
 	}
@@ -733,7 +770,7 @@ func (r *rosterRun) knownStudent(in studentIn, st *student) error {
 			r.change(name, in.externalID, "grade", gradeText(st.grade), strconv.Itoa(in.grade), corev1.RosterResult_ROSTER_RESULT_APPLY, "")
 		}
 		if in.className != st.className {
-			r.change(name, in.externalID, "class", st.className, in.className, corev1.RosterResult_ROSTER_RESULT_APPLY, "")
+			r.change(name, in.externalID, "class", r.shownClass(st.className), r.shownClass(in.className), corev1.RosterResult_ROSTER_RESULT_APPLY, "")
 		}
 		classID, err := r.classID(in.className)
 		if err != nil {
@@ -1067,13 +1104,35 @@ func (r *rosterRun) staffRows(t table) error {
 				return err
 			}
 			c := r.snap.classes[className]
-			if known == nil || c.teacherID != id {
+			switch {
+			case c.teacherKept && id != "" && c.teacherID == id:
+				// The source names the teacher the school set: the correction is not needed any more.
+				c.teacherKept = false
+				if r.write {
+					if _, err := r.tx.Exec(r.ctx, `DELETE FROM field_overrides WHERE entity = 'CLASS' AND entity_id = $1::uuid AND field = 'class_teacher'`, classID); err != nil {
+						return fmt.Errorf("adapters: removing a class correction: %w", err)
+					}
+				}
+			case c.teacherKept:
+				// The class teacher the school set stands; the correction learns what the source says now.
+				if !c.teacherReported {
+					c.teacherReported = true
+					r.report.OverridesKept++
+					r.change(r.shownClass(className), "", "class_teacher", c.teacherName, name, corev1.RosterResult_ROSTER_RESULT_KEEP_OVERRIDE, "")
+					if r.write && id != "" {
+						if _, err := r.tx.Exec(r.ctx, `UPDATE field_overrides SET source_value = $2 WHERE entity = 'CLASS' AND entity_id = $1::uuid AND field = 'class_teacher'`, classID, id); err != nil {
+							return fmt.Errorf("adapters: keeping a class correction: %w", err)
+						}
+					}
+				}
+			case known == nil || c.teacherID != id:
 				if known != nil {
 					changed = true
-					r.change(name, ext, "class", "", className, corev1.RosterResult_ROSTER_RESULT_APPLY, "")
+					r.change(name, ext, "class", "", r.shownClass(className), corev1.RosterResult_ROSTER_RESULT_APPLY, "")
 				}
 				r.factUsers = append(r.factUsers, c.teacherID, id)
 				c.teacherID = id
+				c.teacherName = name
 				if r.write {
 					if err := people.SetClassTeacher(r.ctx, r.tx, classID, id); err != nil {
 						return err

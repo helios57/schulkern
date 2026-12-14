@@ -3,6 +3,7 @@ package people
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"strings"
 	"time"
@@ -266,9 +267,14 @@ func teacherView(p *corev1.Person, st Statistics) *corev1.Person {
 	return out
 }
 
+func schoolClass(c Class) *corev1.SchoolClass {
+	return &corev1.SchoolClass{Id: c.ID, Name: c.Name, ClassTeacherId: c.ClassTeacherID, ClassTeacherName: c.ClassTeacherName, SiteId: c.SiteID,
+		ImportName: c.ImportName, Students: int32(c.Students), Levels: c.Levels}
+}
+
 // ListClasses returns the classes of the current year and the teachers.
 func (s *Service) ListClasses(ctx context.Context, _ *corev1.ListClassesRequest) (*corev1.ListClassesResponse, error) {
-	classes, teachers, err := Classes(ctx, s.pool, s.today())
+	classes, archived, teachers, err := Classes(ctx, s.pool, s.today())
 	if err != nil {
 		return nil, s.internal("the classes")
 	}
@@ -278,7 +284,10 @@ func (s *Service) ListClasses(ctx context.Context, _ *corev1.ListClassesRequest)
 	}
 	out := &corev1.ListClassesResponse{}
 	for _, c := range classes {
-		out.Classes = append(out.Classes, &corev1.SchoolClass{Id: c.ID, Name: c.Name, ClassTeacherId: c.ClassTeacherID, ClassTeacherName: c.ClassTeacherName, SiteId: c.SiteID})
+		out.Classes = append(out.Classes, schoolClass(c))
+	}
+	for _, c := range archived {
+		out.Archived = append(out.Archived, schoolClass(c))
 	}
 	for _, x := range sites {
 		out.Sites = append(out.Sites, &corev1.SiteRef{Id: x.ID, Name: x.Name})
@@ -520,7 +529,13 @@ func (s *Service) command(ctx context.Context, p session.Principal, key, method 
 // commandError maps a command's error to its status: the field of an invalid argument as the
 // message (the form shows it next to the field), never SQL.
 func (s *Service) commandError(err error, what string) error {
+	var inUse *ClassInUseError
+	var noCoach *NoCoachError
 	switch {
+	case errors.As(err, &inUse):
+		return status.Error(codes.FailedPrecondition, fmt.Sprintf("class_in_use:%d", inUse.Students))
+	case errors.As(err, &noCoach):
+		return status.Error(codes.FailedPrecondition, "no_coach:"+strings.Join(noCoach.Names, "|"))
 	case errors.Is(err, ErrInvalid):
 		return status.Error(codes.InvalidArgument, strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": "))
 	case errors.Is(err, ErrEmailTaken):
@@ -539,6 +554,8 @@ func (s *Service) commandError(err error, what string) error {
 		return status.Error(codes.FailedPrecondition, "last_admin")
 	case errors.Is(err, errLinked):
 		return status.Error(codes.AlreadyExists, "linked")
+	case errors.Is(err, ErrClassArchived):
+		return status.Error(codes.FailedPrecondition, "class_archived")
 	case errors.Is(err, ErrSameCoach):
 		return status.Error(codes.FailedPrecondition, "same_coach")
 	case errors.Is(err, ErrNoFieldKeys):
