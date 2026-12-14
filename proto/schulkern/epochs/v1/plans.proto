@@ -233,6 +233,8 @@ message GetPlanResponse {
   // The caller may accept an enrolment with a warning in the same step (the student's coach, the school
   // admin): her own entry is not saved as PENDING.
   bool decides = 6;
+  // The student's level today and how she has it (slice 2D.15; REQ-CUST-GOV-028); unset while she is not enrolled.
+  schulkern.common.v1.StudentLevel level = 7;
 }
 
 // The live event of a plan that changed (scopes: the student's circle, the office and every teacher, scope

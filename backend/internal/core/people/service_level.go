@@ -2,6 +2,7 @@ package people
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -13,6 +14,8 @@ import (
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
+
+var errNotCoachee = errors.New("people: not her coachee")
 
 // LevelProto is a student's level for the wire; nil for none.
 func LevelProto(l *StudentLevel) *commonv1.StudentLevel {
@@ -39,17 +42,19 @@ func (s *Service) SetStudentLevel(ctx context.Context, req *corev1.SetStudentLev
 		if !s.hooks.Plans() {
 			return nil, status.Error(codes.PermissionDenied, "only the school admin")
 		}
-		own, err := IsCoachOf(ctx, s.pool, s.today(), req.GetStudentId(), p.UserID)
-		if err != nil {
-			return nil, s.internal("the coach of a student")
-		}
-		if !own {
-			return nil, status.Error(codes.PermissionDenied, "not her coachee")
-		}
 	}
 	var set LevelSet
 	out := &corev1.SetStudentLevelResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "SetStudentLevel", out, func(tx pgx.Tx, now time.Time) error {
+		if !p.Roles.Has(authz.RoleSchoolAdmin) {
+			own, err := LockCoachOf(ctx, tx, s.today(), req.GetStudentId(), p.UserID)
+			if err != nil {
+				return err
+			}
+			if !own {
+				return errNotCoachee
+			}
+		}
 		batch := notify.NewBatch(p.UserID, now)
 		r, err := SetStudentLevel(ctx, tx, now, s.today(), actorOf(p), req.GetStudentId(), req.GetLevelId(), batch)
 		if err != nil {
@@ -68,6 +73,9 @@ func (s *Service) SetStudentLevel(ctx context.Context, req *corev1.SetStudentLev
 		out.Level = LevelProto(&r.Level)
 		return nil
 	})
+	if errors.Is(err, errNotCoachee) {
+		return nil, status.Error(codes.PermissionDenied, "not her coachee")
+	}
 	if err != nil {
 		return nil, s.commandError(err, "setting a student's level")
 	}

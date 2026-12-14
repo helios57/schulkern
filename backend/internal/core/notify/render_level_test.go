@@ -22,14 +22,14 @@ func TestRenderLevel(t *testing.T) {
 		params Params
 		want   string
 	}{
-		{i18n.DeCH, &family, set, "Timo ist jetzt in der Mittelstufe (bis Ende Schuljahr 2026/27)."},
-		{i18n.DeCH, &family, reset, "Timo ist wieder in der Unterstufe."},
-		{i18n.DeCH, &own, set, "Du bist jetzt in der Mittelstufe (bis Ende Schuljahr 2026/27)."},
-		{i18n.DeCH, &own, reset, "Du bist wieder in der Unterstufe."},
-		{i18n.DeCH, &staff, set, "Timo ist jetzt in der Mittelstufe (bis Ende Schuljahr 2026/27)."},
+		{i18n.DeCH, &family, set, "Timo hat jetzt die Stufe Mittelstufe (bis Ende Schuljahr 2026/27)."},
+		{i18n.DeCH, &family, reset, "Timo hat wieder die Stufe Unterstufe."},
+		{i18n.DeCH, &own, set, "Du hast jetzt die Stufe Mittelstufe (bis Ende Schuljahr 2026/27)."},
+		{i18n.DeCH, &own, reset, "Du hast wieder die Stufe Unterstufe."},
+		{i18n.DeCH, &staff, set, "Timo hat jetzt die Stufe Mittelstufe (bis Ende Schuljahr 2026/27)."},
 		{i18n.FrCH, &family, reset, "Timo est de nouveau au niveau Unterstufe."},
 		{i18n.ItCH, &family, set, "Timo è ora nel livello Mittelstufe (fino alla fine dell'anno scolastico 2026/27)."},
-		{i18n.En, &family, reset, "Timo is back in the Unterstufe."},
+		{i18n.En, &family, reset, "Timo is back at level Unterstufe."},
 	} {
 		got := renderLevel(c.l, View{Params: c.params, Student: c.s, Reader: authz.Subject{UserID: "x", Roles: authz.RoleGuardian}})
 		if got.What != c.want || got.Topic == "" {

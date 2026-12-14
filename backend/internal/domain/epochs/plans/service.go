@@ -401,6 +401,11 @@ func (s *Service) GetPlan(ctx context.Context, req *epochsv1.GetPlanRequest) (*e
 		return nil, s.done("reading the coach", err)
 	}
 	out := &epochsv1.GetPlanResponse{Plan: plan, CanAct: canAct, CoachName: coach, OnBehalf: staff}
+	level, err := people.ReadStudentLevel(ctx, s.pool, catalog.Day(now), student)
+	if err != nil {
+		return nil, s.done("reading the level", err)
+	}
+	out.Level = people.LevelProto(level)
 	if staff {
 		if err := s.pool.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM students WHERE student_id = $1::uuid`, student).
 			Scan(&out.StudentName); err != nil {

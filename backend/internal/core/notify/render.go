@@ -70,8 +70,8 @@ func NewRegistry() *Registry {
 	return r
 }
 
-// renderLevel: "Timo ist jetzt in der Mittelstufe (bis Ende Schuljahr 2026/27)." or, after a reset, "Timo ist wieder in
-// der Unterstufe.". The student reads "Du bist", everyone else the child's first name.
+// renderLevel: "Timo hat jetzt die Stufe Mittelstufe (bis Ende Schuljahr 2026/27)." or, after a reset, "Timo hat wieder die Stufe
+// Unterstufe.". The student reads "Du hast", everyone else the child's first name.
 func renderLevel(l i18n.Locale, v View) Text {
 	t := Text{Topic: i18n.T(l, i18n.NoticeTopicLevel, nil), Link: v.studentLink()}
 	if v.Student == nil {

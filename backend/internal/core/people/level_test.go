@@ -3,6 +3,7 @@ package people_test
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 
 	"google.golang.org/grpc/codes"
@@ -193,6 +194,11 @@ func TestSetStudentLevel_noticeTexts(t *testing.T) {
 	s := newSite(t)
 	tim := s.student("Tim", "Aebi")
 	ctx := s.as("UP-09")
+	ursula, _ := s.guardian(s.id(`SELECT email::text FROM users WHERE first_name = 'Ursula' AND last_name = 'Aebi'`))
+	if _, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(10), StudentId: tim, GuardianId: ursula,
+		Flags: &corev1.GuardianFlags{InfoOnly: true}}); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := s.setLevel(ctx, 1, tim, s.levelID("Kindergarten")); err != nil {
 		t.Fatal(err)
 	}
@@ -221,7 +227,12 @@ func TestSetStudentLevel_noticeTexts(t *testing.T) {
 			reset++
 		}
 	}
-	if withYear != 4 || reset != 4 {
+	if withYear != 3 || reset != 3 {
 		t.Fatalf("%d notices of the change, %d of the reset", withYear, reset)
+	}
+	for _, n := range s.notices(notify.KindStudentLevel) {
+		if strings.HasPrefix(n, "Ursula Aebi") {
+			t.Fatalf("the info-only guardian was told: %s", n)
+		}
 	}
 }
