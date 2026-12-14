@@ -47,7 +47,7 @@ export function isOwnTime(o: Offering): boolean {
 }
 
 /** Real times overlap when each starts before the other ends; touching ends do not (DATA-MODEL §4). */
-function overlaps(o: Offering, w: GridWindow): boolean {
+export function overlaps(o: Offering, w: GridWindow): boolean {
   return o.startsAt < w.endsAt && w.startsAt < o.endsAt;
 }
 

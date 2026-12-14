@@ -181,6 +181,7 @@
   "sheet.behalf.waits": "Die Einschreibung wird für {first} gespeichert und wartet auf den Entscheid der Lehrperson oder des Coachs. Dein Kommentar ist freiwillig.",
   "decidedBy": "Angenommen von {name}{note}",
   "week.title": "Meine Woche",
+  "grid.caption": "Zeitraster: {name}",
   "week.title.child": "Woche von {first}",
   "week.live": "Live",
   "week.confirmed": "Bestätigt von {coach}",

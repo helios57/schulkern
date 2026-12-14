@@ -53,6 +53,14 @@ export interface GetStudentWeekPlanResponse {
 
 export interface GetTeacherWeekRequest {
   epochId: string;
+  /** The grid to draw (slice 2D.10); empty: the grid most of her offerings use (a tie: the default grid). */
+  gridId: string;
+}
+
+/** A time grid to switch to. */
+export interface GridOption {
+  id: string;
+  name: string;
 }
 
 /** A plan waiting for the coach's confirmation. */
@@ -76,6 +84,9 @@ export interface GetTeacherWeekResponse {
   pending: PendingEnrolment[];
   /** The self-module proposals of her coachees waiting for her decision (slice 2D.1; UJ-02.S3); the school admin: all. */
   selfModules: PendingSelfModule[];
+  /** The grid drawn and, from two grids on, the grids to switch to (slice 2D.10). */
+  gridId: string;
+  grids: GridOption[];
 }
 
 export interface GetTeacherOfferingRequest {
@@ -475,13 +486,16 @@ export const GetStudentWeekPlanResponse: MessageFns<GetStudentWeekPlanResponse> 
 };
 
 function createBaseGetTeacherWeekRequest(): GetTeacherWeekRequest {
-  return { epochId: "" };
+  return { epochId: "", gridId: "" };
 }
 
 export const GetTeacherWeekRequest: MessageFns<GetTeacherWeekRequest> = {
   encode(message: GetTeacherWeekRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.epochId !== "") {
       writer.uint32(10).string(message.epochId);
+    }
+    if (message.gridId !== "") {
+      writer.uint32(18).string(message.gridId);
     }
     return writer;
   },
@@ -507,6 +521,14 @@ export const GetTeacherWeekRequest: MessageFns<GetTeacherWeekRequest> = {
             message.epochId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.gridId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -526,6 +548,11 @@ export const GetTeacherWeekRequest: MessageFns<GetTeacherWeekRequest> = {
         : isSet(object.epoch_id)
         ? globalThis.String(object.epoch_id)
         : "",
+      gridId: isSet(object.gridId)
+        ? globalThis.String(object.gridId)
+        : isSet(object.grid_id)
+        ? globalThis.String(object.grid_id)
+        : "",
     };
   },
 
@@ -533,6 +560,9 @@ export const GetTeacherWeekRequest: MessageFns<GetTeacherWeekRequest> = {
     const obj: any = {};
     if (message.epochId !== "") {
       obj.epochId = message.epochId;
+    }
+    if (message.gridId !== "") {
+      obj.gridId = message.gridId;
     }
     return obj;
   },
@@ -543,6 +573,92 @@ export const GetTeacherWeekRequest: MessageFns<GetTeacherWeekRequest> = {
   fromPartial(object: DeepPartial<GetTeacherWeekRequest>): GetTeacherWeekRequest {
     const message = createBaseGetTeacherWeekRequest();
     message.epochId = object.epochId ?? "";
+    message.gridId = object.gridId ?? "";
+    return message;
+  },
+};
+
+function createBaseGridOption(): GridOption {
+  return { id: "", name: "" };
+}
+
+export const GridOption: MessageFns<GridOption> = {
+  encode(message: GridOption, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GridOption {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGridOption();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GridOption {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+    };
+  },
+
+  toJSON(message: GridOption): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GridOption>): GridOption {
+    return GridOption.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GridOption>): GridOption {
+    const message = createBaseGridOption();
+    message.id = object.id ?? "";
+    message.name = object.name ?? "";
     return message;
   },
 };
@@ -645,6 +761,8 @@ function createBaseGetTeacherWeekResponse(): GetTeacherWeekResponse {
     plansToConfirm: [],
     pending: [],
     selfModules: [],
+    gridId: "",
+    grids: [],
   };
 }
 
@@ -670,6 +788,12 @@ export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
     }
     for (const v of message.selfModules) {
       PendingSelfModule.encode(v!, writer.uint32(58).fork()).join();
+    }
+    if (message.gridId !== "") {
+      writer.uint32(66).string(message.gridId);
+    }
+    for (const v of message.grids) {
+      GridOption.encode(v!, writer.uint32(74).fork()).join();
     }
     return writer;
   },
@@ -743,6 +867,22 @@ export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
             message.selfModules.push(PendingSelfModule.decode(reader, reader.uint32()));
             continue;
           }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.gridId = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.grids.push(GridOption.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -776,6 +916,14 @@ export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
         : globalThis.Array.isArray(object?.self_modules)
         ? object.self_modules.map((e: any) => PendingSelfModule.fromJSON(e))
         : [],
+      gridId: isSet(object.gridId)
+        ? globalThis.String(object.gridId)
+        : isSet(object.grid_id)
+        ? globalThis.String(object.grid_id)
+        : "",
+      grids: globalThis.Array.isArray(object?.grids)
+        ? object.grids.map((e: any) => GridOption.fromJSON(e))
+        : [],
     };
   },
 
@@ -802,6 +950,12 @@ export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
     if (message.selfModules?.length) {
       obj.selfModules = message.selfModules.map((e) => PendingSelfModule.toJSON(e));
     }
+    if (message.gridId !== "") {
+      obj.gridId = message.gridId;
+    }
+    if (message.grids?.length) {
+      obj.grids = message.grids.map((e) => GridOption.toJSON(e));
+    }
     return obj;
   },
 
@@ -817,6 +971,8 @@ export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
     message.plansToConfirm = object.plansToConfirm?.map((e) => PlanToConfirm.fromPartial(e)) || [];
     message.pending = object.pending?.map((e) => PendingEnrolment.fromPartial(e)) || [];
     message.selfModules = object.selfModules?.map((e) => PendingSelfModule.fromPartial(e)) || [];
+    message.gridId = object.gridId ?? "";
+    message.grids = object.grids?.map((e) => GridOption.fromPartial(e)) || [];
     return message;
   },
 };

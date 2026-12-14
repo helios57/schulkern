@@ -121,8 +121,12 @@ type OfferingFields struct {
 	// (NOT_FOUND for everyone else), and cannot change once released (FAILED_PRECONDITION
 	// "personal_fixed"). INVALID_ARGUMENT "personal_for_student_id" for an unknown student.
 	PersonalForStudentId string `protobuf:"bytes,16,opt,name=personal_for_student_id,json=personalForStudentId,proto3" json:"personal_for_student_id,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	// The time grid whose windows it takes or whose real times it shares (slice 2D.10; REQ-CUST-ACAD-038):
+	// empty on a save is the default grid; always set on a read. A copy keeps it; an unknown grid is
+	// INVALID_ARGUMENT "grid".
+	GridId        string `protobuf:"bytes,17,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *OfferingFields) Reset() {
@@ -267,6 +271,13 @@ func (x *OfferingFields) GetPersonalForStudentId() string {
 	return ""
 }
 
+func (x *OfferingFields) GetGridId() string {
+	if x != nil {
+		return x.GridId
+	}
+	return ""
+}
+
 // An offering as its teachers, the office and (when released) everyone see it.
 type Offering struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
@@ -316,7 +327,9 @@ type Offering struct {
 	// then taken directly. The time of a draw is `drawn_on` and `drawn_at` of the roster, set by a draw run only.
 	Drawn bool `protobuf:"varint,25,opt,name=drawn,proto3" json:"drawn,omitempty"`
 	// A draw run decided the places (a lottery happened); false when everyone fitted. Office and teachers only.
-	Lottery       bool `protobuf:"varint,26,opt,name=lottery,proto3" json:"lottery,omitempty"`
+	Lottery bool `protobuf:"varint,26,opt,name=lottery,proto3" json:"lottery,omitempty"`
+	// The name of its time grid (slice 2D.10).
+	GridName      string `protobuf:"bytes,27,opt,name=grid_name,json=gridName,proto3" json:"grid_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -531,6 +544,13 @@ func (x *Offering) GetLottery() bool {
 		return x.Lottery
 	}
 	return false
+}
+
+func (x *Offering) GetGridName() string {
+	if x != nil {
+		return x.GridName
+	}
+	return ""
 }
 
 // A teacher one can name as the second teacher of an offering.
@@ -949,7 +969,7 @@ var File_schulkern_epochs_v1_offerings_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\n" +
-	"#schulkern/epochs/v1/offerings.proto\x12\x13schulkern.epochs.v1\x1a!schulkern/epochs/v1/modules.proto\"\xb8\x04\n" +
+	"#schulkern/epochs/v1/offerings.proto\x12\x13schulkern.epochs.v1\x1a!schulkern/epochs/v1/modules.proto\"\xd1\x04\n" +
 	"\x0eOfferingFields\x12\x19\n" +
 	"\bepoch_id\x18\x01 \x01(\tR\aepochId\x12\"\n" +
 	"\rno_fixed_time\x18\x02 \x01(\bR\vnoFixedTime\x12\x18\n" +
@@ -969,7 +989,8 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\x11second_teacher_id\x18\r \x01(\tR\x0fsecondTeacherId\x12\x1b\n" +
 	"\town_start\x18\x0e \x01(\tR\bownStart\x12\x17\n" +
 	"\aown_end\x18\x0f \x01(\tR\x06ownEnd\x125\n" +
-	"\x17personal_for_student_id\x18\x10 \x01(\tR\x14personalForStudentId\"\xaf\a\n" +
+	"\x17personal_for_student_id\x18\x10 \x01(\tR\x14personalForStudentId\x12\x17\n" +
+	"\agrid_id\x18\x11 \x01(\tR\x06gridId\"\xcc\a\n" +
 	"\bOffering\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tmodule_id\x18\x02 \x01(\tR\bmoduleId\x12!\n" +
@@ -1005,7 +1026,8 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\n" +
 	"rule_count\x18\x18 \x01(\x05R\truleCount\x12\x14\n" +
 	"\x05drawn\x18\x19 \x01(\bR\x05drawn\x12\x18\n" +
-	"\alottery\x18\x1a \x01(\bR\alottery\"<\n" +
+	"\alottery\x18\x1a \x01(\bR\alottery\x12\x1b\n" +
+	"\tgrid_name\x18\x1b \x01(\tR\bgridName\"<\n" +
 	"\rTeacherOption\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"\x81\x01\n" +

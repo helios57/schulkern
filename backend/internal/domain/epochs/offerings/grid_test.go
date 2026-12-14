@@ -1,0 +1,77 @@
+package offerings_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"google.golang.org/grpc/codes"
+
+	"github.com/helios57/schulkern/backend/internal/core/settings"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+)
+
+// UJ-17.E44, UJ-14.S26, REQ-CUST-ACAD-038: an offering names its grid and takes its windows; the grid an offering
+// names cannot be removed, counted by the feature and, with the feature off, by the data that stays; a copy
+// keeps the grid; a change of a window of the grid reaches only the offerings on that grid.
+func TestOfferings_onAGrid(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	lukas := s.as(s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Holzwerkstatt I'`))
+	epoch3 := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 3`)
+	epoch4 := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 4`)
+	holz3 := s.id(`SELECT module_id::text FROM modules WHERE title = 'Holzwerkstatt III'`)
+	grid := s.id(`INSERT INTO time_grids (name, level_id) VALUES ('Mittelstufe', (SELECT level_id::text FROM school_levels ORDER BY grade_from LIMIT 1)::uuid) RETURNING time_grid_id::text`)
+	if _, err := s.pool.Exec(ctx, `INSERT INTO time_windows (grid_id, weekday, position, starts_at, ends_at, kind) VALUES ($1::uuid, 4, 1, '08:15', '09:45', 'MODULE')`, grid); err != nil {
+		t.Fatal(err)
+	}
+	// The windows of the grid decide: Thursday's first window exists on it, the fifth does not.
+	made, err := s.svc.CreateOffering(lukas, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), ModuleId: holz3,
+		Fields: &epochsv1.OfferingFields{EpochId: epoch3, Weekday: 4, FirstWindow: 1, LastWindow: 1, GridId: grid}})
+	if err != nil || made.Offering.GridName != "Mittelstufe" || made.Offering.StartsAt != "08:15" || made.Offering.EndsAt != "09:45" || made.Offering.Fields.GridId != grid {
+		t.Fatalf("an offering on a grid: %v %v", made, err)
+	}
+	if _, err := s.svc.CreateOffering(lukas, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), ModuleId: holz3,
+		Fields: &epochsv1.OfferingFields{EpochId: epoch3, Weekday: 4, FirstWindow: 5, LastWindow: 5, GridId: grid}}); code(err) != codes.InvalidArgument {
+		t.Errorf("a window the grid lacks: %v", err)
+	}
+	// An older client names no grid: the default grid.
+	def, err := s.svc.CreateOffering(lukas, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), ModuleId: holz3,
+		Fields: &epochsv1.OfferingFields{EpochId: epoch3, Weekday: 4, FirstWindow: 5, LastWindow: 5}})
+	if err != nil || def.Offering.GridName != "Standardraster" {
+		t.Fatalf("an offering without a grid: %v %v", def, err)
+	}
+	// A copy keeps the grid, in the next epoch.
+	copied, err := s.svc.CopyOffering(lukas, &epochsv1.CopyOfferingRequest{IdempotencyKey: key(), OfferingId: made.Offering.Id, EpochId: epoch4})
+	if err != nil || copied.Offering.Fields.GridId != grid {
+		t.Fatalf("the copy: %v %v", copied, err)
+	}
+
+	// The feature counts the offerings of the grid; with it off the data still keeps the grid.
+	uses, err := offerings.Usage{}.ListUses(ctx, s.pool, s.clk.Now())
+	if err != nil || uses.Grids[grid] != 2 {
+		t.Fatalf("uses: %v %v", uses, err)
+	}
+	var inUse *settings.GridInUseError
+	_, err = settings.DeleteGrid(ctx, s.pool, grid, uses)
+	if !errors.As(err, &inUse) || inUse.Count != 2 {
+		t.Errorf("counted by the feature: %v", err)
+	}
+	_, err = settings.DeleteGrid(ctx, s.pool, grid, settings.Uses{})
+	if !errors.As(err, &inUse) || inUse.Count != 2 {
+		t.Errorf("counted from the data with the feature off: %v", err)
+	}
+
+	// A window of the grid in use changes its time: only the offerings on that grid are concerned.
+	windowChange := settings.WindowChange{GridID: grid, Weekday: 4, Position: 1, OldStart: "08:15", OldEnd: "09:45", Start: "08:30", End: "10:00"}
+	impact, err := offerings.Effects{}.Impact(ctx, s.pool, []settings.WindowChange{windowChange}, s.clk.Now())
+	if err != nil || impact[0].Offerings != 2 {
+		t.Errorf("the offerings of the grid's window: %v %v", impact, err)
+	}
+	windowChange.GridID = ""
+	other, err := offerings.Effects{}.Impact(ctx, s.pool, []settings.WindowChange{windowChange}, s.clk.Now())
+	if err != nil || other[0].Offerings != 0 {
+		t.Errorf("the default grid's window 1 has no offering: %v %v", other, err)
+	}
+}

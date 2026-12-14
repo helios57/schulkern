@@ -500,3 +500,17 @@
 .sk-cl-sheet {
   min-width: 0;
 }
+
+/* The time grids (slice 2D.10): the switcher, the scope line and the add form; one column on a phone. */
+.sk-tw-grids .sk-tw-adds {
+  margin-top: 0;
+}
+
+.sk-tw-grids .sk-tw-adds .sk-btn {
+  flex: 1 1 200px;
+  min-height: 44px;
+}
+
+.sk-tw-gridform {
+  max-width: none;
+}

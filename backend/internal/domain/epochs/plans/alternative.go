@@ -3,6 +3,7 @@ package plans
 import (
 	"context"
 	"errors"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"slices"
 	"time"
 
@@ -24,24 +25,25 @@ type querier interface {
 }
 
 // alternativesFor lists the alternatives of a limited offering for the student.
-func alternativesFor(ctx context.Context, db querier, studentID, offeringID string) ([]*epochsv1.Alternative, error) {
+func alternativesFor(ctx context.Context, db querier, today time.Time, studentID, offeringID string) ([]*epochsv1.Alternative, error) {
 	rows, err := db.Query(ctx, `
 		SELECT a.offering_id::text, m.title || coalesce(' · ' || a.group_label, ''), coalesce((a.workload_ws * 10)::integer, 0),
 		       coalesce(a.max_participants, 0)
 		FROM module_offerings o
-		LEFT JOIN time_windows ofw ON ofw.weekday = o.weekday AND ofw.position = o.first_window
-		LEFT JOIN time_windows olw ON olw.weekday = o.weekday AND olw.position = o.last_window
+		LEFT JOIN time_windows ofw ON ofw.weekday = o.weekday AND ofw.grid_id = o.grid_id AND ofw.position = o.first_window
+		LEFT JOIN time_windows olw ON olw.weekday = o.weekday AND olw.grid_id = o.grid_id AND olw.position = o.last_window
 		JOIN module_offerings a ON a.epoch_id = o.epoch_id AND a.offering_id <> o.offering_id AND a.status = 'RELEASED' AND a.weekday = o.weekday
-		LEFT JOIN time_windows afw ON afw.weekday = a.weekday AND afw.position = a.first_window
-		LEFT JOIN time_windows alw ON alw.weekday = a.weekday AND alw.position = a.last_window
+		LEFT JOIN time_windows afw ON afw.weekday = a.weekday AND afw.grid_id = a.grid_id AND afw.position = a.first_window
+		LEFT JOIN time_windows alw ON alw.weekday = a.weekday AND alw.grid_id = a.grid_id AND alw.position = a.last_window
 		JOIN modules m ON m.module_id = a.module_id
 		WHERE o.offering_id = $1::uuid AND o.status = 'RELEASED' AND o.max_participants > 0
 		  AND coalesce(o.starts_at, ofw.starts_at) < coalesce(a.ends_at, alw.ends_at)
 		  AND coalesce(a.starts_at, afw.starts_at) < coalesce(o.ends_at, olw.ends_at)
 		  AND (a.personal_for_student_id IS NULL OR a.personal_for_student_id = $2::uuid)
+		  AND student_sees_offering($2::uuid, a.offering_id, $3::date)
 		  AND NOT EXISTS (SELECT 1 FROM enrolments x JOIN epoch_plans pl ON pl.plan_id = x.plan_id
 		                  WHERE pl.student_id = $2::uuid AND x.offering_id = a.offering_id AND x.status <> 'CANCELLED')
-		ORDER BY m.title, a.group_label, a.offering_id`, offeringID, studentID)
+		ORDER BY m.title, a.group_label, a.offering_id`, offeringID, studentID, today.Format(time.DateOnly))
 	if err != nil {
 		return nil, err
 	}
@@ -52,11 +54,11 @@ func alternativesFor(ctx context.Context, db querier, studentID, offeringID stri
 }
 
 // checkAlternative is INVALID_ARGUMENT unless the offering is one of the alternatives of the other.
-func checkAlternative(ctx context.Context, db querier, studentID, offeringID, alternative string) error {
+func checkAlternative(ctx context.Context, db querier, today time.Time, studentID, offeringID, alternative string) error {
 	if !isUUID(alternative) {
 		return status.Error(codes.InvalidArgument, "alternative_offering_id")
 	}
-	list, err := alternativesFor(ctx, db, studentID, offeringID)
+	list, err := alternativesFor(ctx, db, today, studentID, offeringID)
 	if err != nil {
 		return err
 	}
@@ -149,7 +151,7 @@ func (s *Service) SetAlternative(ctx context.Context, req *epochsv1.SetAlternati
 			return status.Error(codes.FailedPrecondition, "window_closed")
 		}
 		if a := req.GetAlternativeOfferingId(); a != "" {
-			if err := checkAlternative(ctx, tx, student, offeringID, a); err != nil {
+			if err := checkAlternative(ctx, tx, catalog.Day(now), student, offeringID, a); err != nil {
 				return err
 			}
 		}

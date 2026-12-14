@@ -181,6 +181,7 @@
   "sheet.behalf.waits": "L'inscription est enregistrée pour {first} et attend la décision de l'enseignant ou du coach. Ton commentaire est facultatif.",
   "decidedBy": "Accepté par {name}{note}",
   "week.title": "Ma semaine",
+  "grid.caption": "Grille horaire : {name}",
   "week.title.child": "Semaine de {first}",
   "week.live": "En direct",
   "week.confirmed": "Confirmé par {coach}",

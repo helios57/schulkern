@@ -258,7 +258,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
-	eventService := events.NewService(a.pool, a.hub)
+	eventService := events.NewService(a.pool, a.hub).WithClock(a.clock)
 	eventsv1.RegisterEventServiceServer(a.rpc, eventService)
 	// The people (slices 1A.1–1A.3): a lock or a role change ends the person's sessions and closes
 	// their sockets with 1008; a change of roles or of a guardian's link or rights revises the
@@ -278,7 +278,22 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	corev1.RegisterFamilyServiceServer(a.rpc, peopleService.Family())
 	// The school settings (slice 1B.1); the enabled features count what uses the lists (slice 2A.8).
 	usages := &settings.Usages{}
-	corev1.RegisterSettingsServiceServer(a.rpc, settingsrpc.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).WithUsages(usages))
+	// A change of the time grids, the levels or the sites moves students to another grid: the streams of the
+	// students and their guardians follow (AuthzFactsChanged, slice 2D.10).
+	corev1.RegisterSettingsServiceServer(a.rpc, settingsrpc.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).WithUsages(usages).OnGridsChanged(func(ctx context.Context) {
+		rows, err := a.pool.Query(ctx, `
+			SELECT user_id::text FROM students WHERE user_id IS NOT NULL UNION SELECT user_id::text FROM guardians WHERE user_id IS NOT NULL`)
+		if err != nil {
+			a.log.Error("grids: listing the families failed", "class", "database")
+			return
+		}
+		ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
+			a.log.Error("grids: listing the families failed", "class", "database")
+			return
+		}
+		eventService.FactsChanged(ctx, ids)
+	}))
 	// The audit trail (slice 1B.3): the school admin and the DPO read it; nothing changes an entry.
 	corev1.RegisterGovernanceServiceServer(a.rpc, auditrpc.NewService(a.pool, a.log))
 	// The chore lists (slice 1D.1): an assignment's notices mail through the job runner.

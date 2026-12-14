@@ -147,7 +147,7 @@ func TestLists_inUseAreKept(t *testing.T) {
 			}
 		}),
 	} {
-		if err := in(t, pool, func(tx pgx.Tx) error { _, _, err := settings.SaveWindows(ctx, tx, list, uses); return err }); !invalidAs(err, "time_window_in_use:1.4") {
+		if err := in(t, pool, func(tx pgx.Tx) error { _, _, err := settings.SaveWindows(ctx, tx, "", list, uses); return err }); !invalidAs(err, "time_window_in_use:1.4") {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
@@ -156,7 +156,7 @@ func TestLists_inUseAreKept(t *testing.T) {
 			w.Start = "13:45"
 		}
 	})
-	if err := in(t, pool, func(tx pgx.Tx) error { _, _, err := settings.SaveWindows(ctx, tx, later, uses); return err }); err != nil {
+	if err := in(t, pool, func(tx pgx.Tx) error { _, _, err := settings.SaveWindows(ctx, tx, "", later, uses); return err }); err != nil {
 		t.Errorf("a later start and the unused fifth window removed: %v", err)
 	}
 }

@@ -40,7 +40,7 @@ type Effects struct{}
 const open = `o.status <> 'CANCELLED' AND upper(e.active_period) > $1::date`
 
 // takes adds the window of a weekday ($2) and a position ($3) to open.
-const takes = open + ` AND o.weekday = $2 AND $3 BETWEEN o.first_window AND o.last_window`
+const takes = open + ` AND o.weekday = $2 AND $3 BETWEEN o.first_window AND o.last_window AND o.grid_id = coalesce(nullif($4, '')::uuid, default_time_grid_id())`
 
 // Impact counts the offerings and the students enrolled in them (a pending, requested, confirmed or
 // waitlisted enrolment) for each change.
@@ -53,7 +53,7 @@ func (Effects) Impact(ctx context.Context, db settings.Querier, changes []settin
 			       count(DISTINCT en.enrolment_id) FILTER (WHERE en.status IN ('PENDING', 'REQUESTED', 'CONFIRMED', 'WAITLISTED'))::integer
 			FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id
 			LEFT JOIN enrolments en ON en.offering_id = o.offering_id
-			WHERE `+takes, catalog.Day(now), c.Weekday, c.Position)
+			WHERE `+takes, catalog.Day(now), c.Weekday, c.Position, c.GridID)
 		if err != nil {
 			return nil, fmt.Errorf("offerings: counting what takes a window: %w", err)
 		}
@@ -64,8 +64,8 @@ func (Effects) Impact(ctx context.Context, db settings.Querier, changes []settin
 		var selfs int
 		if err := db.QueryRow(ctx, `
 			SELECT count(*)::integer FROM self_modules sm JOIN epochs e ON e.epoch_id = sm.epoch_id
-			WHERE upper(e.active_period) > $1::date AND sm.weekday = $2 AND sm.window_position = $3`,
-			catalog.Day(now), c.Weekday, c.Position).Scan(&selfs); err != nil {
+			WHERE upper(e.active_period) > $1::date AND sm.weekday = $2 AND sm.window_position = $3 AND sm.grid_id = coalesce(nullif($4, '')::uuid, default_time_grid_id())`,
+			catalog.Day(now), c.Weekday, c.Position, c.GridID).Scan(&selfs); err != nil {
 			return nil, fmt.Errorf("offerings: counting the self modules of a window: %w", err)
 		}
 		out[i].Enrolments += selfs
@@ -103,7 +103,7 @@ func (Effects) Changed(ctx context.Context, tx settings.Querier, changes []setti
 			SELECT DISTINCT pl.student_id::text FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id
 			JOIN enrolments en ON en.offering_id = o.offering_id AND en.status IN ('PENDING', 'REQUESTED', 'CONFIRMED', 'WAITLISTED')
 			JOIN epoch_plans pl ON pl.plan_id = en.plan_id
-			WHERE `+takes, today, c.Weekday, c.Position)
+			WHERE `+takes, today, c.Weekday, c.Position, c.GridID)
 		if err != nil {
 			return err
 		}
@@ -114,7 +114,7 @@ func (Effects) Changed(ctx context.Context, tx settings.Querier, changes []setti
 		// The students whose self module holds the window, in every state: her circle and coach are told too.
 		rows, err = tx.Query(ctx, `
 			SELECT DISTINCT sm.student_id::text FROM self_modules sm JOIN epochs e ON e.epoch_id = sm.epoch_id
-			WHERE upper(e.active_period) > $1::date AND sm.weekday = $2 AND sm.window_position = $3`, today, c.Weekday, c.Position)
+			WHERE upper(e.active_period) > $1::date AND sm.weekday = $2 AND sm.window_position = $3 AND sm.grid_id = coalesce(nullif($4, '')::uuid, default_time_grid_id())`, today, c.Weekday, c.Position, c.GridID)
 		if err != nil {
 			return err
 		}
@@ -136,7 +136,7 @@ func (Effects) Changed(ctx context.Context, tx settings.Querier, changes []setti
 		rows, err = tx.Query(ctx, `
 			SELECT DISTINCT t.user_id::text FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id
 			JOIN module_offering_teachers t ON t.offering_id = o.offering_id
-			WHERE `+takes, today, c.Weekday, c.Position)
+			WHERE `+takes, today, c.Weekday, c.Position, c.GridID)
 		if err != nil {
 			return err
 		}

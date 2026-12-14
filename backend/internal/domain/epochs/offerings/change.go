@@ -112,20 +112,20 @@ func clashingPlans(ctx context.Context, db querier, offeringID string) (map[stri
 		WITH me AS (
 		    SELECT o.weekday, coalesce(o.starts_at, fw.starts_at) AS s, coalesce(o.ends_at, lw.ends_at) AS e
 		    FROM module_offerings o
-		    LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.position = o.first_window
-		    LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.position = o.last_window
+		    LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.grid_id = o.grid_id AND fw.position = o.first_window
+		    LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.grid_id = o.grid_id AND lw.position = o.last_window
 		    WHERE o.offering_id = $1::uuid)
 		SELECT DISTINCT pl.plan_id::text
 		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id CROSS JOIN me
 		WHERE en.offering_id = $1::uuid AND en.status IN ('PENDING', 'REQUESTED', 'CONFIRMED') AND me.weekday IS NOT NULL
 		  AND (EXISTS (
 		        SELECT 1 FROM enrolments e2 JOIN module_offerings o2 ON o2.offering_id = e2.offering_id
-		        LEFT JOIN time_windows fw2 ON fw2.weekday = o2.weekday AND fw2.position = o2.first_window
-		        LEFT JOIN time_windows lw2 ON lw2.weekday = o2.weekday AND lw2.position = o2.last_window
+		        LEFT JOIN time_windows fw2 ON fw2.weekday = o2.weekday AND fw2.grid_id = o2.grid_id AND fw2.position = o2.first_window
+		        LEFT JOIN time_windows lw2 ON lw2.weekday = o2.weekday AND lw2.grid_id = o2.grid_id AND lw2.position = o2.last_window
 		        WHERE e2.plan_id = en.plan_id AND e2.offering_id <> $1::uuid AND e2.status IN ('PENDING', 'REQUESTED', 'CONFIRMED')
 		          AND o2.weekday = me.weekday AND coalesce(o2.starts_at, fw2.starts_at) < me.e AND me.s < coalesce(o2.ends_at, lw2.ends_at))
 		       OR EXISTS (
-		        SELECT 1 FROM self_modules sm JOIN time_windows w ON w.weekday = sm.weekday AND w.position = sm.window_position
+		        SELECT 1 FROM self_modules sm JOIN time_windows w ON w.weekday = sm.weekday AND w.grid_id = sm.grid_id AND w.position = sm.window_position
 		        WHERE sm.student_id = pl.student_id AND sm.epoch_id = pl.epoch_id AND sm.state = 'APPROVED'
 		          AND sm.weekday = me.weekday AND w.starts_at < me.e AND me.s < w.ends_at))`, offeringID)
 	if err != nil {

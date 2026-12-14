@@ -1,4 +1,4 @@
-import { TimeWindow, TimeWindowKind } from '../../../gen/schulkern/core/v1/settings';
+import { SchoolSettings, TimeGrid, TimeWindow, TimeWindowKind } from '../../../gen/schulkern/core/v1/settings';
 import type { I18nKey } from '../i18n/i18n';
 
 /** The short and long names of the weekdays 1–5. */
@@ -171,7 +171,7 @@ export function signature(grid: GridDraft): string {
 }
 
 /** The grid as the server takes it. */
-export function windowsOf(grid: GridDraft): TimeWindow[] {
+export function windowsOf(grid: GridDraft, gridId = ''): TimeWindow[] {
   return WEEKDAYS.flatMap((day) =>
     (grid[day] ?? []).map((w) => ({
       id: w.id,
@@ -185,6 +185,7 @@ export function windowsOf(grid: GridDraft): TimeWindow[] {
       uses: 0,
       openUses: 0,
       enrolments: 0,
+      gridId,
     })),
   );
 }
@@ -255,4 +256,47 @@ export function changedWindows(base: GridDraft, draft: GridDraft): ChangedWindow
     });
   }
   return out;
+}
+
+/** The id of the default grid ('' while the settings hold no grids, as before slice 2D.10). */
+export function defaultGridId(grids: readonly TimeGrid[]): string {
+  return (grids.find((g) => g.isDefault) ?? grids[0])?.id ?? '';
+}
+
+/** The windows of one grid; a settings answer without grids has one implicit grid with all windows. */
+export function windowsOfGrid(settings: SchoolSettings, gridId: string): readonly TimeWindow[] {
+  return settings.timeGrids.length === 0
+    ? settings.timeWindows
+    : settings.timeWindows.filter((w) => w.gridId === gridId);
+}
+
+/** What the server refused when saving or removing a grid (the gRPC status message). */
+export type GridRefusal =
+  | { kind: 'overlap'; name: string }
+  | { kind: 'duplicate'; name: string }
+  | { kind: 'scope' }
+  | { kind: 'name' }
+  | { kind: 'unknown' }
+  | { kind: 'default' }
+  | { kind: 'inUse'; n: number };
+
+/** Reads "grid_overlap:<name>", "grid_duplicate:<name>", "grid_scope", "grid_name", "grid_unknown", "grid_default", "grid_in_use:<n>". */
+export function gridRefusal(message: string): GridRefusal | null {
+  const [what, ...rest] = message.split(':');
+  const tail = rest.join(':');
+  switch (what) {
+    case 'grid_overlap':
+      return { kind: 'overlap', name: tail };
+    case 'grid_duplicate':
+      return { kind: 'duplicate', name: tail };
+    case 'grid_in_use':
+      return { kind: 'inUse', n: Number(tail) || 0 };
+    case 'grid_scope':
+    case 'grid_name':
+    case 'grid_unknown':
+    case 'grid_default':
+      return { kind: what.slice('grid_'.length) as 'scope' | 'name' | 'unknown' | 'default' };
+    default:
+      return null;
+  }
 }

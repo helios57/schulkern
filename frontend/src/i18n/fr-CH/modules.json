@@ -196,6 +196,7 @@
   "offer.kind": "Type d'horaire",
   "offer.kind.windows": "Plages horaires",
   "offer.kind.own": "Horaire propre",
+  "offer.timeGrid": "Grille horaire",
   "offer.own.day": "Jour",
   "offer.own.from": "Début",
   "offer.own.to": "Fin",

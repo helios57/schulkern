@@ -4,12 +4,13 @@ import { StudentOption } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { GetTeacherWeekResponse } from '../../../../gen/schulkern/epochs/v1/teacher';
 import { longDate } from '../../../core/format/local-date';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { value } from '../../../core/people/labels';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { DecisionCard } from '../decide/decision-card';
 import { DecisionList } from '../decide/decisions';
-import { WEEKDAYS, offeringTitle, tenths } from '../plan/plan';
+import { WEEKDAYS, isOwnTime, offeringTitle, tenths } from '../plan/plan';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { date, slotText } from './offering-labels';
 import { TeacherApi } from './teacher.api';
@@ -35,6 +36,7 @@ export class TeacherWeekPage {
   private readonly api = inject(TeacherApi);
   private readonly session = inject(SessionStore);
 
+  protected readonly value = value;
   protected readonly days = WEEKDAYS;
   protected readonly week = signal<GetTeacherWeekResponse | undefined>(undefined);
   protected readonly failed = signal(false);
@@ -44,6 +46,8 @@ export class TeacherWeekPage {
   protected readonly hits = signal<StudentOption[]>([]);
   /** The search did not answer; shown instead of «nobody found». */
   protected readonly findFailed = signal(false);
+  /** The grid the teacher switched to; empty until she does (the server draws the one most of her offerings use). */
+  protected readonly chosenGrid = signal('');
   private asked = 0;
   private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
 
@@ -132,7 +136,7 @@ export class TeacherWeekPage {
 
   private async load(): Promise<void> {
     try {
-      const week = await this.api.week(this.week()?.epoch?.id ?? '');
+      const week = await this.api.week(this.week()?.epoch?.id ?? '', this.chosenGrid());
       this.week.set(week);
       this.decisions.merge(week.pending);
       this.failed.set(false);
@@ -146,6 +150,12 @@ export class TeacherWeekPage {
     return weekCells(this.week()?.windows ?? [], this.offerings(), day);
   }
 
+  /** *Zeitraster*: draws another grid of the school. */
+  protected async pickGrid(id: string): Promise<void> {
+    this.chosenGrid.set(id);
+    await this.load();
+  }
+
   protected dayName(day: number): string {
     return this.i18n.t(LONG_DAYS[day - 1]);
   }
@@ -155,7 +165,13 @@ export class TeacherWeekPage {
   }
 
   protected meta(o: Offering): string {
-    return [o.roomName, this.i18n.t('epochs.week.people.n', { n: o.enrolled })].filter(Boolean).join(' · ');
+    return [
+      isOwnTime(o) ? `${o.startsAt}–${o.endsAt}` : '',
+      o.roomName,
+      this.i18n.t('epochs.week.people.n', { n: o.enrolled }),
+    ]
+      .filter(Boolean)
+      .join(' · ');
   }
 
   /** Keeps the decided card on the page. */

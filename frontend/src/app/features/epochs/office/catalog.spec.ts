@@ -1,5 +1,6 @@
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering, OfferingFields, OfferingStatus } from '../../../../gen/schulkern/epochs/v1/offerings';
+import { TimeGrid } from '../../../../gen/schulkern/core/v1/settings';
 import type { I18n } from '../../../core/i18n/i18n';
 import {
   NO_FILTER,
@@ -8,6 +9,8 @@ import {
   filterOfferings,
   filtered,
   hintLook,
+  inGrid,
+  mostUsedGrid,
   placesText,
   stateLook,
   subjectsOf,
@@ -91,5 +94,29 @@ describe('the office catalog', () => {
     expect(hintLook(offering({ requested: 11 }, { maxParticipants: 8 }))?.key).toBe('epochs.catalog.hint.draw');
     expect(hintLook(offering({ requested: 6 }, { maxParticipants: 8 }))).toBeNull();
     expect(hintLook(offering({ status: OfferingStatus.OFFERING_STATUS_DRAFT }, { minParticipants: 6 }))).toBeNull();
+  });
+});
+
+describe('mostUsedGrid and inGrid', () => {
+  const grids = [
+    TimeGrid.fromPartial({ id: 'g0', name: 'Standard', isDefault: true }),
+    TimeGrid.fromPartial({ id: 'g1', name: 'Pavillon' }),
+  ];
+  const inG = (id: string) => offering({}, { gridId: id });
+
+  it('takes the grid most offerings use', () => {
+    expect(mostUsedGrid([inG('g1'), inG('g1'), inG('g0')], grids)).toBe('g1');
+  });
+
+  it('takes the default grid on a tie or without offerings', () => {
+    expect(mostUsedGrid([inG('g1'), inG('g0')], grids)).toBe('g0');
+    expect(mostUsedGrid([], grids)).toBe('g0');
+    expect(mostUsedGrid([], [])).toBe('');
+  });
+
+  it('filters by grid, or keeps everything without one', () => {
+    const list = [inG('g1'), inG('g0')];
+    expect(inGrid(list, 'g1')).toHaveLength(1);
+    expect(inGrid(list, '')).toHaveLength(2);
   });
 });

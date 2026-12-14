@@ -133,8 +133,8 @@ const pendingSQL = `
 	JOIN modules m ON m.module_id = o.module_id
 	LEFT JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $8::date
 	LEFT JOIN classes c ON c.class_id = se.class_id
-	LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.position = o.first_window
-	LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.position = o.last_window
+	LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.grid_id = o.grid_id AND fw.position = o.first_window
+	LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.grid_id = o.grid_id AND lw.position = o.last_window
 	WHERE o.epoch_id = ANY($1::uuid[]) AND o.status = 'RELEASED'
 	  AND ($2 = '' OR o.offering_id = $2::uuid) AND ($3 = '' OR st.student_id = $3::uuid) AND ($4 = '' OR en.enrolment_id = $4::uuid)
 	  AND ($5 AND en.status = 'PENDING' OR NOT $5)

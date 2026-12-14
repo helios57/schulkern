@@ -61,6 +61,10 @@ func UserScope(userID string) string { return "user:" + userID }
 // visitors on the same persona must not see.
 func SessionScope(sessionID string) string { return "session:" + sessionID }
 
+// GridScope reaches the students who use a time grid in a school year and their families (slice 2D.10;
+// REALTIME-AND-TRANSPORT §2): the live events of an offering of that grid.
+func GridScope(gridID, yearID string) string { return "grid:" + gridID + ":" + yearID }
+
 // ScopeSchool reaches every signed-in person.
 const ScopeSchool = "school"
 

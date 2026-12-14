@@ -164,6 +164,31 @@ export interface TimeWindow {
   enrolments: number;
   /** The offerings a change of its time concerns: not cancelled, in an epoch that is not over (slice 2C.4). */
   openUses: number;
+  /** The time grid the window belongs to (slice 2D.10); on a save, empty is the default grid. */
+  gridId: string;
+}
+
+/**
+ * A time grid (*Zeitraster*, slice 2D.10; REQ-CUST-ACAD-038): one per site and level; the default grid
+ * has neither and covers everyone no other grid covers.
+ */
+export interface TimeGrid {
+  /** Empty for a new one. */
+  id: string;
+  name: string;
+  /** Empty for all sites. */
+  siteId: string;
+  /** Empty for all levels. */
+  levelId: string;
+  isDefault: boolean;
+  /**
+   * The offerings and self modules that name it (GetSchoolSettings for the school admin only; 0 while
+   * the feature epochs is off).
+   */
+  uses: number;
+  inUse: boolean;
+  /** The classes of the current school year that use it. */
+  classes: string[];
 }
 
 /**
@@ -215,6 +240,8 @@ export interface SchoolSettings {
   /** The levels in the order of their grades and the own grade labels by grade (slice 1D.16). */
   levels: Level[];
   gradeLabels: GradeLabel[];
+  /** The time grids, the default grid first (slice 2D.10); the windows of every grid are in time_windows. */
+  timeGrids: TimeGrid[];
 }
 
 /**
@@ -341,6 +368,41 @@ export interface SaveTimeWindowsRequest {
    * grid is saved, the reason is audited (badged as an override) and the families concerned are told.
    */
   overrideReason: string;
+  /**
+   * The grid whose windows these are (slice 2D.10); empty is the default grid, so an older client saves
+   * the default grid as before.
+   */
+  gridId: string;
+}
+
+export interface SaveTimeGridRequest {
+  idempotencyKey: string;
+  expectedVersion: bigint;
+  /** Empty creates a grid. */
+  gridId: string;
+  name: string;
+  siteId: string;
+  levelId: string;
+}
+
+export interface SaveTimeGridResponse {
+  settings: SchoolSettings | undefined;
+  savedAt:
+    | Date
+    | undefined;
+  /** The saved grid. */
+  gridId: string;
+}
+
+export interface DeleteTimeGridRequest {
+  idempotencyKey: string;
+  expectedVersion: bigint;
+  gridId: string;
+}
+
+export interface DeleteTimeGridResponse {
+  settings: SchoolSettings | undefined;
+  savedAt: Date | undefined;
 }
 
 /** A window in use whose start or end changes, with what takes it (slice 2C.4; UJ-17.S27). */
@@ -1252,6 +1314,7 @@ function createBaseTimeWindow(): TimeWindow {
     uses: 0,
     enrolments: 0,
     openUses: 0,
+    gridId: "",
   };
 }
 
@@ -1289,6 +1352,9 @@ export const TimeWindow: MessageFns<TimeWindow> = {
     }
     if (message.openUses !== 0) {
       writer.uint32(88).int32(message.openUses);
+    }
+    if (message.gridId !== "") {
+      writer.uint32(98).string(message.gridId);
     }
     return writer;
   },
@@ -1394,6 +1460,14 @@ export const TimeWindow: MessageFns<TimeWindow> = {
             message.openUses = reader.int32();
             continue;
           }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.gridId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1435,6 +1509,11 @@ export const TimeWindow: MessageFns<TimeWindow> = {
         : isSet(object.open_uses)
         ? globalThis.Number(object.open_uses)
         : 0,
+      gridId: isSet(object.gridId)
+        ? globalThis.String(object.gridId)
+        : isSet(object.grid_id)
+        ? globalThis.String(object.grid_id)
+        : "",
     };
   },
 
@@ -1473,6 +1552,9 @@ export const TimeWindow: MessageFns<TimeWindow> = {
     if (message.openUses !== 0) {
       obj.openUses = Math.round(message.openUses);
     }
+    if (message.gridId !== "") {
+      obj.gridId = message.gridId;
+    }
     return obj;
   },
 
@@ -1492,6 +1574,206 @@ export const TimeWindow: MessageFns<TimeWindow> = {
     message.uses = object.uses ?? 0;
     message.enrolments = object.enrolments ?? 0;
     message.openUses = object.openUses ?? 0;
+    message.gridId = object.gridId ?? "";
+    return message;
+  },
+};
+
+function createBaseTimeGrid(): TimeGrid {
+  return { id: "", name: "", siteId: "", levelId: "", isDefault: false, uses: 0, inUse: false, classes: [] };
+}
+
+export const TimeGrid: MessageFns<TimeGrid> = {
+  encode(message: TimeGrid, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(26).string(message.siteId);
+    }
+    if (message.levelId !== "") {
+      writer.uint32(34).string(message.levelId);
+    }
+    if (message.isDefault !== false) {
+      writer.uint32(40).bool(message.isDefault);
+    }
+    if (message.uses !== 0) {
+      writer.uint32(48).int32(message.uses);
+    }
+    if (message.inUse !== false) {
+      writer.uint32(56).bool(message.inUse);
+    }
+    for (const v of message.classes) {
+      writer.uint32(66).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): TimeGrid {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseTimeGrid();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.levelId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.isDefault = reader.bool();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.uses = reader.int32();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.inUse = reader.bool();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.classes.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): TimeGrid {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+      levelId: isSet(object.levelId)
+        ? globalThis.String(object.levelId)
+        : isSet(object.level_id)
+        ? globalThis.String(object.level_id)
+        : "",
+      isDefault: isSet(object.isDefault)
+        ? globalThis.Boolean(object.isDefault)
+        : isSet(object.is_default)
+        ? globalThis.Boolean(object.is_default)
+        : false,
+      uses: isSet(object.uses) ? globalThis.Number(object.uses) : 0,
+      inUse: isSet(object.inUse)
+        ? globalThis.Boolean(object.inUse)
+        : isSet(object.in_use)
+        ? globalThis.Boolean(object.in_use)
+        : false,
+      classes: globalThis.Array.isArray(object?.classes)
+        ? object.classes.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: TimeGrid): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    if (message.levelId !== "") {
+      obj.levelId = message.levelId;
+    }
+    if (message.isDefault !== false) {
+      obj.isDefault = message.isDefault;
+    }
+    if (message.uses !== 0) {
+      obj.uses = Math.round(message.uses);
+    }
+    if (message.inUse !== false) {
+      obj.inUse = message.inUse;
+    }
+    if (message.classes?.length) {
+      obj.classes = message.classes;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<TimeGrid>): TimeGrid {
+    return TimeGrid.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<TimeGrid>): TimeGrid {
+    const message = createBaseTimeGrid();
+    message.id = object.id ?? "";
+    message.name = object.name ?? "";
+    message.siteId = object.siteId ?? "";
+    message.levelId = object.levelId ?? "";
+    message.isDefault = object.isDefault ?? false;
+    message.uses = object.uses ?? 0;
+    message.inUse = object.inUse ?? false;
+    message.classes = object.classes?.map((e) => e) || [];
     return message;
   },
 };
@@ -1893,6 +2175,7 @@ function createBaseSchoolSettings(): SchoolSettings {
     workloadBands: [],
     levels: [],
     gradeLabels: [],
+    timeGrids: [],
   };
 }
 
@@ -1933,6 +2216,9 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     }
     for (const v of message.gradeLabels) {
       GradeLabel.encode(v!, writer.uint32(90).fork()).join();
+    }
+    for (const v of message.timeGrids) {
+      TimeGrid.encode(v!, writer.uint32(98).fork()).join();
     }
     return writer;
   },
@@ -2038,6 +2324,14 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
             message.gradeLabels.push(GradeLabel.decode(reader, reader.uint32()));
             continue;
           }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.timeGrids.push(TimeGrid.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2079,6 +2373,11 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
         : globalThis.Array.isArray(object?.grade_labels)
         ? object.grade_labels.map((e: any) => GradeLabel.fromJSON(e))
         : [],
+      timeGrids: globalThis.Array.isArray(object?.timeGrids)
+        ? object.timeGrids.map((e: any) => TimeGrid.fromJSON(e))
+        : globalThis.Array.isArray(object?.time_grids)
+        ? object.time_grids.map((e: any) => TimeGrid.fromJSON(e))
+        : [],
     };
   },
 
@@ -2117,6 +2416,9 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     if (message.gradeLabels?.length) {
       obj.gradeLabels = message.gradeLabels.map((e) => GradeLabel.toJSON(e));
     }
+    if (message.timeGrids?.length) {
+      obj.timeGrids = message.timeGrids.map((e) => TimeGrid.toJSON(e));
+    }
     return obj;
   },
 
@@ -2142,6 +2444,7 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     message.workloadBands = object.workloadBands?.map((e) => WorkloadBand.fromPartial(e)) || [];
     message.levels = object.levels?.map((e) => Level.fromPartial(e)) || [];
     message.gradeLabels = object.gradeLabels?.map((e) => GradeLabel.fromPartial(e)) || [];
+    message.timeGrids = object.timeGrids?.map((e) => TimeGrid.fromPartial(e)) || [];
     return message;
   },
 };
@@ -3376,7 +3679,7 @@ export const SetSubjectColourResponse: MessageFns<SetSubjectColourResponse> = {
 };
 
 function createBaseSaveTimeWindowsRequest(): SaveTimeWindowsRequest {
-  return { idempotencyKey: "", expectedVersion: 0n, timeWindows: [], overrideReason: "" };
+  return { idempotencyKey: "", expectedVersion: 0n, timeWindows: [], overrideReason: "", gridId: "" };
 }
 
 export const SaveTimeWindowsRequest: MessageFns<SaveTimeWindowsRequest> = {
@@ -3395,6 +3698,9 @@ export const SaveTimeWindowsRequest: MessageFns<SaveTimeWindowsRequest> = {
     }
     if (message.overrideReason !== "") {
       writer.uint32(34).string(message.overrideReason);
+    }
+    if (message.gridId !== "") {
+      writer.uint32(42).string(message.gridId);
     }
     return writer;
   },
@@ -3444,6 +3750,14 @@ export const SaveTimeWindowsRequest: MessageFns<SaveTimeWindowsRequest> = {
             message.overrideReason = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.gridId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3478,6 +3792,11 @@ export const SaveTimeWindowsRequest: MessageFns<SaveTimeWindowsRequest> = {
         : isSet(object.override_reason)
         ? globalThis.String(object.override_reason)
         : "",
+      gridId: isSet(object.gridId)
+        ? globalThis.String(object.gridId)
+        : isSet(object.grid_id)
+        ? globalThis.String(object.grid_id)
+        : "",
     };
   },
 
@@ -3495,6 +3814,9 @@ export const SaveTimeWindowsRequest: MessageFns<SaveTimeWindowsRequest> = {
     if (message.overrideReason !== "") {
       obj.overrideReason = message.overrideReason;
     }
+    if (message.gridId !== "") {
+      obj.gridId = message.gridId;
+    }
     return obj;
   },
 
@@ -3509,6 +3831,501 @@ export const SaveTimeWindowsRequest: MessageFns<SaveTimeWindowsRequest> = {
       : 0n;
     message.timeWindows = object.timeWindows?.map((e) => TimeWindow.fromPartial(e)) || [];
     message.overrideReason = object.overrideReason ?? "";
+    message.gridId = object.gridId ?? "";
+    return message;
+  },
+};
+
+function createBaseSaveTimeGridRequest(): SaveTimeGridRequest {
+  return { idempotencyKey: "", expectedVersion: 0n, gridId: "", name: "", siteId: "", levelId: "" };
+}
+
+export const SaveTimeGridRequest: MessageFns<SaveTimeGridRequest> = {
+  encode(message: SaveTimeGridRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.expectedVersion !== 0n) {
+      if (BigInt.asIntN(64, message.expectedVersion) !== message.expectedVersion) {
+        throw new globalThis.Error("value provided for field message.expectedVersion of type int64 too large");
+      }
+      writer.uint32(16).int64(message.expectedVersion);
+    }
+    if (message.gridId !== "") {
+      writer.uint32(26).string(message.gridId);
+    }
+    if (message.name !== "") {
+      writer.uint32(34).string(message.name);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(42).string(message.siteId);
+    }
+    if (message.levelId !== "") {
+      writer.uint32(50).string(message.levelId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveTimeGridRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveTimeGridRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.expectedVersion = reader.int64() as bigint;
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.gridId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.levelId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveTimeGridRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      expectedVersion: isSet(object.expectedVersion)
+        ? BigInt(object.expectedVersion)
+        : isSet(object.expected_version)
+        ? BigInt(object.expected_version)
+        : 0n,
+      gridId: isSet(object.gridId)
+        ? globalThis.String(object.gridId)
+        : isSet(object.grid_id)
+        ? globalThis.String(object.grid_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+      levelId: isSet(object.levelId)
+        ? globalThis.String(object.levelId)
+        : isSet(object.level_id)
+        ? globalThis.String(object.level_id)
+        : "",
+    };
+  },
+
+  toJSON(message: SaveTimeGridRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.expectedVersion !== 0n) {
+      obj.expectedVersion = message.expectedVersion.toString();
+    }
+    if (message.gridId !== "") {
+      obj.gridId = message.gridId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    if (message.levelId !== "") {
+      obj.levelId = message.levelId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveTimeGridRequest>): SaveTimeGridRequest {
+    return SaveTimeGridRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveTimeGridRequest>): SaveTimeGridRequest {
+    const message = createBaseSaveTimeGridRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.expectedVersion = (object.expectedVersion !== undefined && object.expectedVersion !== null)
+      ? BigInt(object.expectedVersion)
+      : 0n;
+    message.gridId = object.gridId ?? "";
+    message.name = object.name ?? "";
+    message.siteId = object.siteId ?? "";
+    message.levelId = object.levelId ?? "";
+    return message;
+  },
+};
+
+function createBaseSaveTimeGridResponse(): SaveTimeGridResponse {
+  return { settings: undefined, savedAt: undefined, gridId: "" };
+}
+
+export const SaveTimeGridResponse: MessageFns<SaveTimeGridResponse> = {
+  encode(message: SaveTimeGridResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.settings !== undefined) {
+      SchoolSettings.encode(message.settings, writer.uint32(10).fork()).join();
+    }
+    if (message.savedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.savedAt), writer.uint32(18).fork()).join();
+    }
+    if (message.gridId !== "") {
+      writer.uint32(26).string(message.gridId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveTimeGridResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveTimeGridResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.settings = SchoolSettings.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.savedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.gridId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveTimeGridResponse {
+    return {
+      settings: isSet(object.settings) ? SchoolSettings.fromJSON(object.settings) : undefined,
+      savedAt: isSet(object.savedAt)
+        ? fromJsonTimestamp(object.savedAt)
+        : isSet(object.saved_at)
+        ? fromJsonTimestamp(object.saved_at)
+        : undefined,
+      gridId: isSet(object.gridId)
+        ? globalThis.String(object.gridId)
+        : isSet(object.grid_id)
+        ? globalThis.String(object.grid_id)
+        : "",
+    };
+  },
+
+  toJSON(message: SaveTimeGridResponse): unknown {
+    const obj: any = {};
+    if (message.settings !== undefined) {
+      obj.settings = SchoolSettings.toJSON(message.settings);
+    }
+    if (message.savedAt !== undefined) {
+      obj.savedAt = message.savedAt.toISOString();
+    }
+    if (message.gridId !== "") {
+      obj.gridId = message.gridId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveTimeGridResponse>): SaveTimeGridResponse {
+    return SaveTimeGridResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveTimeGridResponse>): SaveTimeGridResponse {
+    const message = createBaseSaveTimeGridResponse();
+    message.settings = (object.settings !== undefined && object.settings !== null)
+      ? SchoolSettings.fromPartial(object.settings)
+      : undefined;
+    message.savedAt = object.savedAt ?? undefined;
+    message.gridId = object.gridId ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteTimeGridRequest(): DeleteTimeGridRequest {
+  return { idempotencyKey: "", expectedVersion: 0n, gridId: "" };
+}
+
+export const DeleteTimeGridRequest: MessageFns<DeleteTimeGridRequest> = {
+  encode(message: DeleteTimeGridRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.expectedVersion !== 0n) {
+      if (BigInt.asIntN(64, message.expectedVersion) !== message.expectedVersion) {
+        throw new globalThis.Error("value provided for field message.expectedVersion of type int64 too large");
+      }
+      writer.uint32(16).int64(message.expectedVersion);
+    }
+    if (message.gridId !== "") {
+      writer.uint32(26).string(message.gridId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteTimeGridRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteTimeGridRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.expectedVersion = reader.int64() as bigint;
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.gridId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteTimeGridRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      expectedVersion: isSet(object.expectedVersion)
+        ? BigInt(object.expectedVersion)
+        : isSet(object.expected_version)
+        ? BigInt(object.expected_version)
+        : 0n,
+      gridId: isSet(object.gridId)
+        ? globalThis.String(object.gridId)
+        : isSet(object.grid_id)
+        ? globalThis.String(object.grid_id)
+        : "",
+    };
+  },
+
+  toJSON(message: DeleteTimeGridRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.expectedVersion !== 0n) {
+      obj.expectedVersion = message.expectedVersion.toString();
+    }
+    if (message.gridId !== "") {
+      obj.gridId = message.gridId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<DeleteTimeGridRequest>): DeleteTimeGridRequest {
+    return DeleteTimeGridRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<DeleteTimeGridRequest>): DeleteTimeGridRequest {
+    const message = createBaseDeleteTimeGridRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.expectedVersion = (object.expectedVersion !== undefined && object.expectedVersion !== null)
+      ? BigInt(object.expectedVersion)
+      : 0n;
+    message.gridId = object.gridId ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteTimeGridResponse(): DeleteTimeGridResponse {
+  return { settings: undefined, savedAt: undefined };
+}
+
+export const DeleteTimeGridResponse: MessageFns<DeleteTimeGridResponse> = {
+  encode(message: DeleteTimeGridResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.settings !== undefined) {
+      SchoolSettings.encode(message.settings, writer.uint32(10).fork()).join();
+    }
+    if (message.savedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.savedAt), writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteTimeGridResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteTimeGridResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.settings = SchoolSettings.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.savedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteTimeGridResponse {
+    return {
+      settings: isSet(object.settings) ? SchoolSettings.fromJSON(object.settings) : undefined,
+      savedAt: isSet(object.savedAt)
+        ? fromJsonTimestamp(object.savedAt)
+        : isSet(object.saved_at)
+        ? fromJsonTimestamp(object.saved_at)
+        : undefined,
+    };
+  },
+
+  toJSON(message: DeleteTimeGridResponse): unknown {
+    const obj: any = {};
+    if (message.settings !== undefined) {
+      obj.settings = SchoolSettings.toJSON(message.settings);
+    }
+    if (message.savedAt !== undefined) {
+      obj.savedAt = message.savedAt.toISOString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<DeleteTimeGridResponse>): DeleteTimeGridResponse {
+    return DeleteTimeGridResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<DeleteTimeGridResponse>): DeleteTimeGridResponse {
+    const message = createBaseDeleteTimeGridResponse();
+    message.settings = (object.settings !== undefined && object.settings !== null)
+      ? SchoolSettings.fromPartial(object.settings)
+      : undefined;
+    message.savedAt = object.savedAt ?? undefined;
     return message;
   },
 };
@@ -3976,6 +4793,34 @@ export const SettingsServiceDefinition = {
       requestType: SaveTimeWindowsRequest as typeof SaveTimeWindowsRequest,
       requestStream: false,
       responseType: SaveTimeWindowsResponse as typeof SaveTimeWindowsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Creates or changes a time grid (slice 2D.10; REQ-CUST-ACAD-038; UJ-17.S69, E44): its name and, for a
+     * grid other than the default, its site and level (at least one). One audit row, live like the other
+     * settings, nobody gets a notice (PROFILES §3); the families of the students whose grid changes get
+     * AuthzFactsChanged. INVALID_ARGUMENT "grid_name", "grid_scope", "grid_unknown", "grid_duplicate:<name>"
+     * and "grid_overlap:<name of the grid with this site and level>". ABORTED "stale" as for SaveSchoolSettings.
+     */
+    saveTimeGrid: {
+      name: "SaveTimeGrid",
+      requestType: SaveTimeGridRequest as typeof SaveTimeGridRequest,
+      requestStream: false,
+      responseType: SaveTimeGridResponse as typeof SaveTimeGridResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Removes a time grid and its windows (slice 2D.10; UJ-17.E44). INVALID_ARGUMENT "grid_default" for the
+     * default grid, which never goes; FAILED_PRECONDITION "grid_in_use:<count>" while offerings or self
+     * modules name it, also while the feature epochs is off (its data stays).
+     */
+    deleteTimeGrid: {
+      name: "DeleteTimeGrid",
+      requestType: DeleteTimeGridRequest as typeof DeleteTimeGridRequest,
+      requestStream: false,
+      responseType: DeleteTimeGridResponse as typeof DeleteTimeGridResponse,
       responseStream: false,
       options: {},
     },

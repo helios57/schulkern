@@ -59,7 +59,7 @@ One package per core area or feature. Feature packages are registered only when 
 
 **Enrolment warnings** in `epochs.v1` need no retry and no `override_requests` row: `Enrol` saves the enrolment as `PENDING` and `DecideEnrolment` settles it. The warnings and the state machines are defined only in [DATA-MODEL §4](DATA-MODEL.md). About 70 offerings per epoch: `SearchOfferings` is a plain filtered query, no search index.
 
-Errors carry a localisable key, never SQL or stack traces. Integrity stops are `INVALID_ARGUMENT` with the key `room_in_use`, `subject_in_use`, `grid_overlap`, `grid_in_use`, `level_in_use`, `type_in_use`, `label_taken` or `time_window_in_use` (a removal, renumbering or conversion into a fixed block of a window in use; its start and end stay editable and warn instead).
+Errors carry a localisable key, never SQL or stack traces. Integrity stops are `INVALID_ARGUMENT` with the key `room_in_use`, `subject_in_use`, `grid_overlap:<name>` (the name of the grid that has the site and level), `level_in_use:<level>:<grids>`, `type_in_use`, `label_taken` or `time_window_in_use` (a removal, renumbering or conversion into a fixed block of a window in use; its start and end stay editable and warn instead); a grid that offerings or self modules name is `FAILED_PRECONDITION` `grid_in_use:<count>` (also while `epochs` is off, its data stays).
 
 ## 5. RPC Groups and Their Authorization Rows
 

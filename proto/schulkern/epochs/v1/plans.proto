@@ -123,6 +123,11 @@ message GetWeekGridResponse {
   // *Meine Woche* lists the modules of today that have not started yet (slice 2D.1; UJ-15.S16). Only
   // GetWeekGrid sets it.
   string now = 6;
+  // The time grid drawn: the student's own (slice 2D.10; ADR-27). windows are its windows; an offering of
+  // another grid comes without windows but with its real times as an own time, so every view places it by
+  // the one rule (an own time sits in each window of its weekday that it overlaps).
+  string grid_id = 7;
+  string grid_name = 8;
 }
 
 enum PlanState {

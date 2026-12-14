@@ -12,6 +12,9 @@
     <h1 class="sk-h1">
       {{ behalfName() ? i18n.t('plan.title.behalf', { name: behalfName() }) : i18n.t('plan.title') }}
     </h1>
+    @if (gridCaption()) {
+      <div class="sk-sm sk-muted" data-e2e="planner.grid">{{ gridCaption() }}</div>
+    }
     @if (api.children().length > 0) {
       <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('plan.child.label')" data-e2e="plan.children">
         @for (c of api.children(); track c.studentId) {

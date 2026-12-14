@@ -125,3 +125,42 @@ func TestMigration0122_movesCapacityOverrides(t *testing.T) {
 		t.Errorf("no override: %q, %q", own, c)
 	}
 }
+
+// 0125 gives the weekly windows to the default grid and keeps the constraint names the settings code sets
+// immediate; a row written without a grid (the previous binary) lands on the default grid; one grid per site and
+// level (NULL counts as equal) and every grid but the default names a site or a level.
+func TestMigration0125_theDefaultGrid(t *testing.T) {
+	pool := testfx.NewPool(t)
+	ctx := context.Background()
+	var def, name string
+	var grids, windows, inDefault int
+	if err := pool.QueryRow(ctx, `
+		SELECT time_grid_id::text, name, (SELECT count(*) FROM time_grids), (SELECT count(*) FROM time_windows),
+		       (SELECT count(*) FROM time_windows WHERE grid_id = (SELECT time_grid_id FROM time_grids WHERE is_default))
+		FROM time_grids WHERE is_default AND site_id IS NULL AND level_id IS NULL`).Scan(&def, &name, &grids, &windows, &inDefault); err != nil {
+		t.Fatal(err)
+	}
+	if name != "Standardraster" || grids != 1 || windows == 0 || windows != inDefault {
+		t.Errorf("the default grid %q: %d grids, %d windows, %d of them in it", name, grids, windows, inDefault)
+	}
+	var constraints int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM pg_constraint WHERE conrelid = 'time_windows'::regclass AND conname IN ('time_windows_position_key', 'time_windows_no_overlap')`).Scan(&constraints); err != nil || constraints != 2 {
+		t.Errorf("constraints by name: %d %v", constraints, err)
+	}
+	var onDefault bool
+	if err := pool.QueryRow(ctx, `
+		WITH w AS (INSERT INTO time_windows (weekday, position, starts_at, ends_at, kind) VALUES (1, 9, '19:00', '20:00', 'MODULE') RETURNING grid_id)
+		SELECT grid_id = default_time_grid_id() FROM w`).Scan(&onDefault); err != nil || !onDefault {
+		t.Errorf("a window of the previous binary: %t %v", onDefault, err)
+	}
+	for what, sql := range map[string]string{
+		"a second grid for everyone": `INSERT INTO time_grids (name) VALUES ('Zweites Standardraster')`,
+		"a grid without scope":       `INSERT INTO time_grids (name, is_default) VALUES ('Nirgends', false)`,
+		"a window overlapping one":   `INSERT INTO time_windows (weekday, position, starts_at, ends_at, kind) VALUES (1, 10, '19:30', '20:30', 'MODULE')`,
+	} {
+		if _, err := pool.Exec(ctx, sql); err == nil {
+			// The overlap check is deferred to the commit; a single statement outside a transaction commits at once.
+			t.Errorf("%s was accepted", what)
+		}
+	}
+}

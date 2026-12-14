@@ -16,6 +16,7 @@ import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { DAYS, date } from '../teacher/offering-labels';
 import { kindName } from '../teacher/labels';
+import { SchoolGrids } from '../plan/school-grids';
 import { PlanModel, WEEKDAYS, offeringTitle, tenths } from '../plan/plan';
 import { DecideApi } from '../decide/decide.api';
 import { DecisionCard } from '../decide/decision-card';
@@ -108,6 +109,12 @@ export class CoachPage {
   protected readonly model = computed(() => {
     const d = this.detail();
     return d?.grid && d.plan ? new PlanModel(d.grid, d.plan) : undefined;
+  });
+  private readonly schoolGrids = inject(SchoolGrids);
+  /** *Zeitraster: Mittelstufe Pavillon* of the child's week, from two grids on. */
+  protected readonly gridCaption = computed(() => {
+    const name = this.detail()?.grid?.gridName ?? '';
+    return name && this.schoolGrids.many() ? this.i18n.t('plan.grid.caption', { name }) : '';
   });
   protected readonly firstName = computed(() => this.detail()?.firstName ?? '');
   protected readonly inState = computed(() => {

@@ -44,14 +44,15 @@ var teacherOfferingsSQL = `
 	       o.row_version,
 	       coalesce((SELECT array_agg(u.first_name || ' ' || u.last_name ORDER BY u.last_name, u.first_name)
 	                 FROM module_offering_teachers t JOIN users u ON u.user_id = t.user_id WHERE t.offering_id = o.offering_id), '{}'),
-	       ` + offerings.OverriddenSQL("o") + `
+	       ` + offerings.OverriddenSQL("o") + `, o.grid_id::text, gr.name
 	FROM module_offerings o
+	JOIN time_grids gr ON gr.time_grid_id = o.grid_id
 	JOIN modules m ON m.module_id = o.module_id
 	LEFT JOIN subjects s ON s.subject_id = m.subject_id
 	LEFT JOIN rooms r ON r.room_id = o.room_id
 	JOIN epochs e ON e.epoch_id = o.epoch_id
-	LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.position = o.first_window
-	LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.position = o.last_window
+	LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.grid_id = o.grid_id AND fw.position = o.first_window
+	LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.grid_id = o.grid_id AND lw.position = o.last_window
 	WHERE o.epoch_id = $1::uuid AND o.status = 'RELEASED'
 	  AND ($2 = '' OR EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.user_id = $2::uuid))
 	  AND ($3 = '' OR o.offering_id = $3::uuid)
@@ -68,7 +69,7 @@ func teacherOfferings(ctx context.Context, db catalog.DB, epochID, teacher, offe
 		var kind string
 		if err := r.Scan(&o.Id, &o.ModuleId, &o.ModuleTitle, &o.ModuleCode, &o.EpochNumber, &f.Weekday, &f.FirstWindow, &f.LastWindow,
 			&o.StartsAt, &o.EndsAt, &f.MaxParticipants, &o.WorkloadTenths, &f.GroupLabel, &o.SubjectName, &o.SubjectColour, &kind,
-			&o.RoomName, &o.Enrolled, &o.Requested, &o.RowVersion, &o.TeacherNames, &o.Overridden); err != nil {
+			&o.RoomName, &o.Enrolled, &o.Requested, &o.RowVersion, &o.TeacherNames, &o.Overridden, &f.GridId, &o.GridName); err != nil {
 			return nil, err
 		}
 		o.ModuleKind = modules.KindOf(kind)
@@ -90,11 +91,20 @@ func (t *TeacherService) GetTeacherWeek(ctx context.Context, req *epochsv1.GetTe
 		return nil, s.done("finding the epoch", err)
 	}
 	out := &epochsv1.GetTeacherWeekResponse{Epoch: catalog.EpochProto(e, now)}
-	if out.Windows, err = windowsOf(ctx, s.pool); err != nil {
-		return nil, s.done("listing the windows", err)
-	}
 	if out.Offerings, err = teacherOfferings(ctx, s.pool, e.ID, p.UserID, ""); err != nil {
 		return nil, s.done("listing the offerings", err)
+	}
+	// The grid drawn: the one asked for, else the one most of her offerings use (a tie: the default grid),
+	// and from two grids on the others to switch to (slice 2D.10; ADR-27).
+	if out.Grids, out.GridId, err = gridsFor(ctx, s.pool, req.GetGridId(), out.Offerings); err != nil {
+		return nil, s.done("listing the grids", err)
+	}
+	if out.Windows, err = windowsOfGrid(ctx, s.pool, out.GridId); err != nil {
+		return nil, s.done("listing the windows", err)
+	}
+	placeByGrid(out.Offerings, out.GridId)
+	if len(out.Grids) < 2 {
+		out.Grids = nil
 	}
 	rows, err := s.pool.Query(ctx, `
 		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(pl.state, '')

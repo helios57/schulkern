@@ -23,35 +23,39 @@ type Usage struct{}
 
 // ListUses counts the uses in db (the settings' transaction or pool).
 func (Usage) ListUses(ctx context.Context, db settings.Querier, now time.Time) (settings.Uses, error) {
-	out := settings.Uses{Rooms: map[string]int{}, Subjects: map[string]int{}, Windows: map[string]int{}, WindowOpen: map[string]int{}, WindowEnrolments: map[string]int{}}
+	out := settings.Uses{Rooms: map[string]int{}, Subjects: map[string]int{}, Windows: map[string]int{}, Grids: map[string]int{}, WindowOpen: map[string]int{}, WindowEnrolments: map[string]int{}}
 	rows, err := db.Query(ctx, `
 		SELECT 'room', room_id::text, count(*)::integer FROM module_offerings WHERE room_id IS NOT NULL GROUP BY room_id
 		UNION ALL
 		SELECT 'subject', subject_id::text, count(*)::integer FROM modules WHERE subject_id IS NOT NULL GROUP BY subject_id
 		UNION ALL
+		SELECT 'grid', grid_id::text, count(*)::integer FROM module_offerings GROUP BY grid_id
+		UNION ALL
+		SELECT 'selfgrid', grid_id::text, count(*)::integer FROM self_modules GROUP BY grid_id
+		UNION ALL
 		SELECT 'window', w.time_window_id::text, count(*)::integer
-		FROM time_windows w JOIN module_offerings o ON o.weekday = w.weekday AND w.position BETWEEN o.first_window AND o.last_window
+		FROM time_windows w JOIN module_offerings o ON o.weekday = w.weekday AND o.grid_id = w.grid_id AND w.position BETWEEN o.first_window AND o.last_window
 		GROUP BY w.time_window_id
 		UNION ALL
 		SELECT 'open', w.time_window_id::text, count(*)::integer
-		FROM time_windows w JOIN module_offerings o ON o.weekday = w.weekday AND w.position BETWEEN o.first_window AND o.last_window
+		FROM time_windows w JOIN module_offerings o ON o.weekday = w.weekday AND o.grid_id = w.grid_id AND w.position BETWEEN o.first_window AND o.last_window
 		JOIN epochs e ON e.epoch_id = o.epoch_id
 		WHERE `+open+`
 		GROUP BY w.time_window_id
 		UNION ALL
 		SELECT 'enrolments', w.time_window_id::text, count(DISTINCT en.enrolment_id)::integer
-		FROM time_windows w JOIN module_offerings o ON o.weekday = w.weekday AND w.position BETWEEN o.first_window AND o.last_window
+		FROM time_windows w JOIN module_offerings o ON o.weekday = w.weekday AND o.grid_id = w.grid_id AND w.position BETWEEN o.first_window AND o.last_window
 		JOIN enrolments en ON en.offering_id = o.offering_id AND en.status IN ('PENDING', 'REQUESTED', 'CONFIRMED', 'WAITLISTED')
 		JOIN epochs e ON e.epoch_id = o.epoch_id
 		WHERE `+open+`
 		GROUP BY w.time_window_id
 		UNION ALL
 		SELECT 'selfwindow', w.time_window_id::text, count(*)::integer
-		FROM time_windows w JOIN self_modules sm ON sm.weekday = w.weekday AND sm.window_position = w.position
+		FROM time_windows w JOIN self_modules sm ON sm.weekday = w.weekday AND sm.grid_id = w.grid_id AND sm.window_position = w.position
 		GROUP BY w.time_window_id
 		UNION ALL
 		SELECT 'selfopen', w.time_window_id::text, count(*)::integer
-		FROM time_windows w JOIN self_modules sm ON sm.weekday = w.weekday AND sm.window_position = w.position
+		FROM time_windows w JOIN self_modules sm ON sm.weekday = w.weekday AND sm.grid_id = w.grid_id AND sm.window_position = w.position
 		JOIN epochs e ON e.epoch_id = sm.epoch_id
 		WHERE upper(e.active_period) > $1::date
 		GROUP BY w.time_window_id`, catalog.Day(now))
@@ -66,6 +70,8 @@ func (Usage) ListUses(ctx context.Context, db settings.Querier, now time.Time) (
 			out.Rooms[id] = n
 		case "subject":
 			out.Subjects[id] = n
+		case "grid", "selfgrid":
+			out.Grids[id] += n
 		case "open":
 			out.WindowOpen[id] += n
 		case "enrolments":

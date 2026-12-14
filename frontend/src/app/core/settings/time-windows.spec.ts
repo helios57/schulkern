@@ -8,6 +8,8 @@ import {
   copied,
   dayRange,
   draftOf,
+  defaultGridId,
+  gridRefusal,
   gridSummary,
   invalidDays,
   minutesOf,
@@ -31,6 +33,7 @@ const tw = (weekday: number, position: number, startsAt: string, endsAt: string,
   uses: 0,
   openUses: 0,
   enrolments: 0,
+  gridId: '',
 });
 
 const row = (start: string, end: string, extra: Partial<WindowDraft> = {}): WindowDraft => ({
@@ -218,5 +221,31 @@ describe('changedWindows', () => {
   it('shows an unreadable time as a question mark', () => {
     const draft = { ...base, 1: base[1]!.map((w) => (w.start === '08:30' ? { ...w, end: '' } : w)) };
     expect(changedWindows(base, draft)[0]?.now).toBe('08:30–?');
+  });
+});
+
+describe('time grids', () => {
+  it('reads the refusals of the server', () => {
+    expect(gridRefusal('grid_overlap:Pavillon: Mittel')).toEqual({ kind: 'overlap', name: 'Pavillon: Mittel' });
+    expect(gridRefusal('grid_duplicate:Pavillon')).toEqual({ kind: 'duplicate', name: 'Pavillon' });
+    expect(gridRefusal('grid_scope')).toEqual({ kind: 'scope' });
+    expect(gridRefusal('grid_name')).toEqual({ kind: 'name' });
+    expect(gridRefusal('grid_in_use:3')).toEqual({ kind: 'inUse', n: 3 });
+    expect(gridRefusal('stale')).toBeNull();
+  });
+
+  it('finds the default grid, empty without grids', () => {
+    expect(defaultGridId([])).toBe('');
+    expect(
+      defaultGridId([
+        { id: 'a', isDefault: false },
+        { id: 'b', isDefault: true },
+      ] as never),
+    ).toBe('b');
+  });
+
+  it('sends the grid on each window', () => {
+    const draft = draftOf([tw(1, 1, '08:00', '09:00')]);
+    expect(windowsOf(draft, 'g1').every((w) => w.gridId === 'g1')).toBe(true);
   });
 });

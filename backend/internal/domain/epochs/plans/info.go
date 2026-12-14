@@ -36,7 +36,8 @@ func (s *Service) GetOfferingInfo(ctx context.Context, req *epochsv1.GetOffering
 		       coalesce((SELECT r.name FROM rooms r WHERE r.room_id = o.room_id), '')
 		FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
 		WHERE o.offering_id = $1::uuid AND o.status = 'RELEASED'
-		  AND (o.personal_for_student_id IS NULL OR o.personal_for_student_id = $2::uuid)`, req.GetOfferingId(), student).
+		  AND (o.personal_for_student_id IS NULL OR o.personal_for_student_id = $2::uuid)
+		  AND `+sees("$2::uuid", "$3::date")+``, req.GetOfferingId(), student, catalog.Day(s.clock.Now()).Format(time.DateOnly)).
 		Scan(&epochID, &moduleID, &out.Description, &out.CompletionCriteria, &out.LearningGoals, &out.AdditionalInfo, &room)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, status.Error(codes.NotFound, "offering")
@@ -50,7 +51,7 @@ func (s *Service) GetOfferingInfo(ctx context.Context, req *epochsv1.GetOffering
 		return nil, s.done("finding the epoch", err)
 	}
 	out.Epoch = catalog.EpochProto(e, now)
-	all, err := releasedOfferings(ctx, s.pool, epochID, student)
+	all, err := releasedOfferings(ctx, s.pool, epochID, student, catalog.Day(now))
 	if err != nil {
 		return nil, s.done("reading the offering", err)
 	}
@@ -98,7 +99,7 @@ func (s *Service) GetOfferingInfo(ctx context.Context, req *epochsv1.GetOffering
 	if out.Rules, err = rulesFor(ctx, s.pool, student, moduleID, e, catalog.Day(now)); err != nil {
 		return nil, s.done("evaluating the rules", err)
 	}
-	if out.Alternatives, err = alternativesFor(ctx, s.pool, student, req.GetOfferingId()); err != nil {
+	if out.Alternatives, err = alternativesFor(ctx, s.pool, catalog.Day(now), student, req.GetOfferingId()); err != nil {
 		return nil, s.done("listing the alternatives", err)
 	}
 	_, closes := e.Window()

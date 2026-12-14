@@ -314,7 +314,12 @@ type GetWeekGridResponse struct {
 	// The time of day on the server's clock ("HH:MM", Europe/Zurich) when the grid was read: *Als Nächstes* of
 	// *Meine Woche* lists the modules of today that have not started yet (slice 2D.1; UJ-15.S16). Only
 	// GetWeekGrid sets it.
-	Now           string `protobuf:"bytes,6,opt,name=now,proto3" json:"now,omitempty"`
+	Now string `protobuf:"bytes,6,opt,name=now,proto3" json:"now,omitempty"`
+	// The time grid drawn: the student's own (slice 2D.10; ADR-27). windows are its windows; an offering of
+	// another grid comes without windows but with its real times as an own time, so every view places it by
+	// the one rule (an own time sits in each window of its weekday that it overlaps).
+	GridId        string `protobuf:"bytes,7,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
+	GridName      string `protobuf:"bytes,8,opt,name=grid_name,json=gridName,proto3" json:"grid_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -387,6 +392,20 @@ func (x *GetWeekGridResponse) GetEpochs() []*Epoch {
 func (x *GetWeekGridResponse) GetNow() string {
 	if x != nil {
 		return x.Now
+	}
+	return ""
+}
+
+func (x *GetWeekGridResponse) GetGridId() string {
+	if x != nil {
+		return x.GridId
+	}
+	return ""
+}
+
+func (x *GetWeekGridResponse) GetGridName() string {
+	if x != nil {
+		return x.GridName
 	}
 	return ""
 }
@@ -2691,7 +2710,7 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\x12GetWeekGridRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x19\n" +
-	"\bepoch_id\x18\x02 \x01(\tR\aepochId\"\xa4\x02\n" +
+	"\bepoch_id\x18\x02 \x01(\tR\aepochId\"\xda\x02\n" +
 	"\x13GetWeekGridResponse\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x120\n" +
@@ -2699,7 +2718,9 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\awindows\x18\x03 \x03(\v2\x1f.schulkern.epochs.v1.GridWindowR\awindows\x12;\n" +
 	"\tofferings\x18\x04 \x03(\v2\x1d.schulkern.epochs.v1.OfferingR\tofferings\x122\n" +
 	"\x06epochs\x18\x05 \x03(\v2\x1a.schulkern.epochs.v1.EpochR\x06epochs\x12\x10\n" +
-	"\x03now\x18\x06 \x01(\tR\x03now\"\xe9\x03\n" +
+	"\x03now\x18\x06 \x01(\tR\x03now\x12\x17\n" +
+	"\agrid_id\x18\a \x01(\tR\x06gridId\x12\x1b\n" +
+	"\tgrid_name\x18\b \x01(\tR\bgridName\"\xe9\x03\n" +
 	"\tEnrolment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
 	"\voffering_id\x18\x02 \x01(\tR\n" +

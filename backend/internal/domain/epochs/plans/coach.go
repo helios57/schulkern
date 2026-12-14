@@ -210,10 +210,7 @@ func planView(ctx context.Context, db catalog.DB, now time.Time, student string,
 		return nil, err
 	}
 	out.ReadOnly = !ok || year.ID != e.YearID
-	if out.Grid.Windows, err = windowsOf(ctx, db); err != nil {
-		return nil, err
-	}
-	if out.Grid.Offerings, err = releasedOfferings(ctx, db, e.ID, student); err != nil {
+	if err = drawStudentGrid(ctx, db, now, out.Grid, student, e); err != nil {
 		return nil, err
 	}
 	if out.Plan, err = planOf(ctx, db, now, student, e.ID); err != nil {

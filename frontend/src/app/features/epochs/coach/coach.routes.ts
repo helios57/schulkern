@@ -9,6 +9,7 @@ import { epochsDictionary } from '../epochs.i18n';
 import { planDictionary } from '../plan/plan.i18n';
 import { modulesDictionary } from '../teacher/modules.i18n';
 import { SelfModuleApi } from '../plan/self-module.api';
+import { SchoolGrids } from '../plan/school-grids';
 import { CoachApi } from './coach.api';
 
 /**
@@ -32,7 +33,7 @@ export const coachRoutes: Routes = [
   {
     path: '',
     canMatch: [teacherOnly],
-    providers: [CoachApi, DecideApi, SelfModuleApi],
+    providers: [CoachApi, DecideApi, SelfModuleApi, SchoolGrids],
     resolve: {
       epochs: () => inject(I18n).register('epochs', epochsDictionary),
       plan: () => inject(I18n).register('plan', planDictionary),

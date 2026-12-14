@@ -200,6 +200,7 @@ var selectOfferings = `
 	       coalesce(o.personal_for_student_id::text, ''), coalesce(ps.first_name || ' ' || ps.last_name, ''),
 	       -- the family of a personal offering: the student and her guardians (a guardian link that has an end is
 	       -- over); her coach and every other teacher read it as a teacher (question 11, slice 2D.9)
+	       o.grid_id::text, gr.name,
 	       o.personal_for_student_id IS NOT NULL AND (ps.user_id = $1::uuid
 	         OR EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
 	                    WHERE sg.student_id = ps.student_id AND g.user_id = $1::uuid AND upper_inf(sg.valid_period)
@@ -209,9 +210,10 @@ var selectOfferings = `
 	JOIN modules m ON m.module_id = o.module_id
 	LEFT JOIN subjects s ON s.subject_id = m.subject_id
 	JOIN epochs e ON e.epoch_id = o.epoch_id
-	LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.position = o.first_window
-	LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.position = o.last_window
-	LEFT JOIN rooms r ON r.room_id = o.room_id`
+	LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.grid_id = o.grid_id AND fw.position = o.first_window
+	LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.grid_id = o.grid_id AND lw.position = o.last_window
+	LEFT JOIN rooms r ON r.room_id = o.room_id
+	JOIN time_grids gr ON gr.time_grid_id = o.grid_id`
 
 // row is an offering with what decides who may see and change it.
 type row struct {
@@ -246,7 +248,7 @@ func list(ctx context.Context, db querier, p session.Principal, where string, ar
 			&f.Weekday, &f.FirstWindow, &f.LastWindow, &o.StartsAt, &o.EndsAt, &f.RoomId, &o.RoomName,
 			&f.MaxParticipants, &f.MinParticipants, &r.status, &o.WorkloadTenths, &o.RowVersion, &o.TeacherNames, &r.teaches,
 			&f.GroupLabel, &f.Topic, &f.PassPercent, &o.Overridden, &f.SecondTeacherId, &o.SubjectName, &kind, &f.OwnStart, &f.OwnEnd,
-			&o.PersonalStudentId, &o.PersonalStudentName, &r.circle); err != nil {
+			&o.PersonalStudentId, &o.PersonalStudentName, &f.GridId, &o.GridName, &r.circle); err != nil {
 			return r, err
 		}
 		o.ModuleKind = modules.KindOf(kind)
@@ -347,6 +349,8 @@ type fields struct {
 	ownStart, ownEnd string
 	// personal is the student a personal offering is for ("" for everyone).
 	personal string
+	// grid is the time grid (the default grid's ID when the request names none).
+	grid string
 }
 
 // check checks the fields of the form against the school's epochs, time windows, rooms and teachers,
@@ -354,7 +358,7 @@ type fields struct {
 func check(ctx context.Context, tx pgx.Tx, moduleID string, in *epochsv1.OfferingFields) (fields, error) {
 	f := fields{epoch: in.GetEpochId(), room: in.GetRoomId(), max: int(in.GetMaxParticipants()), min: int(in.GetMinParticipants()),
 		group: strings.TrimSpace(in.GetGroupLabel()), topic: strings.TrimSpace(in.GetTopic()), pass: int(in.GetPassPercent()),
-		second: in.GetSecondTeacherId(), personal: in.GetPersonalForStudentId()}
+		second: in.GetSecondTeacherId(), personal: in.GetPersonalForStudentId(), grid: in.GetGridId()}
 	tenths := int(in.GetWorkloadTenths())
 	if !in.GetNoFixedTime() {
 		f.weekday, f.first, f.last = int(in.GetWeekday()), int(in.GetFirstWindow()), int(in.GetLastWindow())
@@ -391,6 +395,8 @@ func check(ctx context.Context, tx pgx.Tx, moduleID string, in *epochsv1.Offerin
 		return f, status.Error(codes.InvalidArgument, "second_teacher")
 	case f.personal != "" && !isUUID(f.personal):
 		return f, status.Error(codes.InvalidArgument, "personal_for_student_id")
+	case f.grid != "" && !isUUID(f.grid):
+		return f, status.Error(codes.InvalidArgument, "grid")
 	}
 	// The module's weekly hours stand for none given; STUDY_TIME has none.
 	var studyTime bool
@@ -407,14 +413,21 @@ func check(ctx context.Context, tx pgx.Tx, moduleID string, in *epochsv1.Offerin
 	}
 	// The epoch and the room exist; every window from first to last is a module window of that day
 	// (not a fixed block).
+	err = tx.QueryRow(ctx, `SELECT time_grid_id::text FROM time_grids WHERE time_grid_id::text = $1 OR ($1 = '' AND is_default)`, f.grid).Scan(&f.grid)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return f, status.Error(codes.InvalidArgument, "grid")
+	}
+	if err != nil {
+		return f, err
+	}
 	var epoch, room, windows, teacher, student bool
 	if err := tx.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM epochs WHERE epoch_id = $1::uuid),
 		       $2 = '' OR EXISTS (SELECT 1 FROM rooms WHERE room_id::text = $2),
-		       $4 = 0 OR (SELECT count(*) FROM time_windows WHERE weekday = $3 AND position BETWEEN $4 AND $5 AND kind = 'MODULE') = $5 - $4 + 1,
+		       $4 = 0 OR (SELECT count(*) FROM time_windows WHERE grid_id = $9::uuid AND weekday = $3 AND position BETWEEN $4 AND $5 AND kind = 'MODULE') = $5 - $4 + 1,
 		       $6 = '' OR EXISTS (SELECT 1 FROM users WHERE user_id::text = $6 AND roles & $7 <> 0),
 		       $8 = '' OR EXISTS (SELECT 1 FROM students WHERE student_id::text = $8)`,
-		f.epoch, f.room, f.weekday, f.first, f.last, f.second, int32(authz.RoleTeacher), f.personal).Scan(&epoch, &room, &windows, &teacher, &student); err != nil {
+		f.epoch, f.room, f.weekday, f.first, f.last, f.second, int32(authz.RoleTeacher), f.personal, f.grid).Scan(&epoch, &room, &windows, &teacher, &student); err != nil {
 		return f, err
 	}
 	switch {
@@ -566,13 +579,13 @@ func (s *Service) CreateOffering(ctx context.Context, req *epochsv1.CreateOfferi
 			WITH o AS (
 			    INSERT INTO module_offerings (module_id, epoch_id, weekday, first_window, last_window, room_id, workload_ws,
 			                                  max_participants, min_participants, created_at, updated_at, group_label, topic, pass_percent, starts_at, ends_at,
-			                                  personal_for_student_id)
-			    VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::uuid, $7::numeric, $8, $11, $9, $9, $12, $13, $14, $15::time, $16::time, $17::uuid)
+			                                  personal_for_student_id, grid_id)
+			    VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::uuid, $7::numeric, $8, $11, $9, $9, $12, $13, $14, $15::time, $16::time, $17::uuid, $18::uuid)
 			    RETURNING offering_id)
 			INSERT INTO module_offering_teachers (offering_id, user_id) SELECT offering_id, $10::uuid FROM o
 			RETURNING offering_id::text`,
 			req.GetModuleId(), f.epoch, orNull(f.weekday), orNull(f.first), orNull(f.last), orNull(f.room), f.workload,
-			orNull(f.max), now, teacher, orNull(f.min), orNull(f.group), orNull(f.topic), orNull(f.pass), orNull(f.ownStart), orNull(f.ownEnd), orNull(f.personal)).Scan(&id); err != nil {
+			orNull(f.max), now, teacher, orNull(f.min), orNull(f.group), orNull(f.topic), orNull(f.pass), orNull(f.ownStart), orNull(f.ownEnd), orNull(f.personal), f.grid).Scan(&id); err != nil {
 			return err
 		}
 		if err := s.setSecond(ctx, tx, p, now, id, "", f.second, false); err != nil {
@@ -714,10 +727,10 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 			UPDATE module_offerings SET epoch_id = $2::uuid, weekday = $3, first_window = $4, last_window = $5,
 			       room_id = $6::uuid, max_participants = $7, min_participants = $9, updated_at = $8, row_version = row_version + 1,
 			       group_label = $10, topic = $11, pass_percent = $12, workload_ws = $13::numeric,
-			       starts_at = $14::time, ends_at = $15::time, personal_for_student_id = $16::uuid
+			       starts_at = $14::time, ends_at = $15::time, personal_for_student_id = $16::uuid, grid_id = $17::uuid
 			WHERE offering_id = $1::uuid`,
 			before.Id, f.epoch, orNull(f.weekday), orNull(f.first), orNull(f.last), orNull(f.room), orNull(f.max), now, orNull(f.min),
-			orNull(f.group), orNull(f.topic), orNull(f.pass), f.workload, orNull(f.ownStart), orNull(f.ownEnd), orNull(f.personal)); err != nil {
+			orNull(f.group), orNull(f.topic), orNull(f.pass), f.workload, orNull(f.ownStart), orNull(f.ownEnd), orNull(f.personal), f.grid); err != nil {
 			return err
 		}
 		if lead != "" {
@@ -1008,7 +1021,7 @@ func overlapping(ctx context.Context, tx pgx.Tx, o *epochsv1.Offering, sameTeach
 		JOIN modules m ON m.module_id = x.module_id
 		JOIN LATERAL (
 		    SELECT coalesce(x.starts_at, w.starts_at) AS s, coalesce(x.ends_at, w.ends_at) AS e
-		    FROM (SELECT 1) one LEFT JOIN time_windows w ON x.starts_at IS NULL AND w.weekday = x.weekday
+		    FROM (SELECT 1) one LEFT JOIN time_windows w ON x.starts_at IS NULL AND w.weekday = x.weekday AND w.grid_id = x.grid_id
 		         AND w.position BETWEEN x.first_window AND x.last_window) p ON p.s < $5::time AND p.e > $4::time
 		WHERE x.offering_id <> $1::uuid AND x.epoch_id = $2::uuid AND x.status = 'RELEASED' AND x.weekday = $3
 		  AND ($6::uuid IS NULL OR x.room_id = $6::uuid)
@@ -1156,10 +1169,10 @@ func copyInto(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time
 	err := tx.QueryRow(ctx, `
 		INSERT INTO module_offerings (module_id, epoch_id, weekday, first_window, last_window, room_id, workload_ws,
 		                              max_participants, min_participants, group_label, pass_percent, created_at, updated_at, starts_at, ends_at,
-		                              personal_for_student_id)
+		                              personal_for_student_id, grid_id)
 		SELECT o.module_id, e.epoch_id, o.weekday, o.first_window, o.last_window, o.room_id, o.workload_ws,
 		       o.max_participants, o.min_participants, o.group_label, o.pass_percent, $3, $3, o.starts_at, o.ends_at,
-		       o.personal_for_student_id
+		       o.personal_for_student_id, o.grid_id
 		FROM module_offerings o, epochs e
 		WHERE o.offering_id = $1::uuid AND e.epoch_id = $2::uuid
 		RETURNING offering_id::text`, offeringID, epochID, now).Scan(&id)

@@ -34,8 +34,16 @@ type Service struct {
 	eventsv1.UnimplementedEventServiceServer
 	pool *pgxpool.Pool
 	hub  *Hub
+	// clock gives the day of the grid scopes (WithClock); without one a stream has none.
+	clock clock.Clock
 	// Heartbeat is the pause between two empty batches; Heartbeat by default.
 	Heartbeat time.Duration
+}
+
+// WithClock sets the clock whose day picks the time grids of the families' streams (slice 2D.10).
+func (s *Service) WithClock(c clock.Clock) *Service {
+	s.clock = c
+	return s
 }
 
 // NewService returns the service.
@@ -59,6 +67,42 @@ func Scopes(p session.Principal) []string {
 	return scopes
 }
 
+// ScopesOf is Scopes and, for a student and for every guardian linked to students (a link whatever its rights: the offerings of a grid are
+// no personal data, and a change of rights must not end the stream), the scope of the time grid of
+// each school year in which a student of hers has a running or coming enrolment (slice 2D.10: the live events
+// of an offering reach the families of the students that see its grid). A database that cannot tell leaves
+// them out: the stream then misses those events, and its client reloads at the next subscribe.
+func (s *Service) ScopesOf(ctx context.Context, p session.Principal) []string {
+	scopes := Scopes(p)
+	if s.clock == nil {
+		return scopes
+	}
+	today := s.clock.Now().In(clock.Zurich).Format(time.DateOnly)
+	rows, err := s.pool.Query(ctx, `
+		WITH kids AS (
+		    SELECT student_id FROM students WHERE user_id = $1::uuid
+		    UNION SELECT sg.student_id FROM guardians g JOIN student_guardians sg ON sg.guardian_id = g.guardian_id
+		          WHERE g.user_id = $1::uuid AND sg.valid_period @> $2::date)
+		SELECT DISTINCT student_grid_id(k.student_id, greatest($2::date, lower(se.active_period)))::text, c.academic_year_id::text
+		FROM kids k JOIN student_enrollments se ON se.student_id = k.student_id AND (upper_inf(se.active_period) OR upper(se.active_period) > $2::date)
+		JOIN classes c ON c.class_id = se.class_id`, p.UserID, today)
+	if err != nil {
+		return scopes
+	}
+	type pair struct{ grid, year string }
+	pairs, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (pair, error) {
+		var x pair
+		return x, r.Scan(&x.grid, &x.year)
+	})
+	if err != nil {
+		return scopes
+	}
+	for _, x := range pairs {
+		scopes = append(scopes, GridScope(x.grid, x.year))
+	}
+	return scopes
+}
+
 // FactsChanged is AuthzFactsChanged{user_ids} (REALTIME-AND-TRANSPORT §3), called after a change of
 // roles or of a guardian's link or rights committed: the streams of these accounts get the scopes
 // their sessions have now (read from the database); a stream whose session ended or lost a scope
@@ -74,7 +118,7 @@ func (s *Service) FactsChanged(ctx context.Context, userIDs []string) int {
 			// subscribes again if it still may.
 			return nil, false
 		}
-		return Scopes(session.Principal{UserID: o.UserID, SessionID: o.SessionID, Roles: authz.Role(roles)}), true
+		return s.ScopesOf(ctx, session.Principal{UserID: o.UserID, SessionID: o.SessionID, Roles: authz.Role(roles)}), true
 	})
 }
 
@@ -86,7 +130,7 @@ func (s *Service) Subscribe(req *eventsv1.SubscribeRequest, stream grpc.ServerSt
 	if !ok {
 		return status.Error(codes.Unauthenticated, "no session")
 	}
-	scopes := Scopes(p)
+	scopes := s.ScopesOf(ctx, p)
 	sub, head := s.hub.SubscribeAs(Owner{UserID: p.UserID, SessionID: p.SessionID}, scopes)
 	defer s.hub.Unsubscribe(sub)
 

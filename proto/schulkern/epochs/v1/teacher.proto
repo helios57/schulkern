@@ -60,6 +60,14 @@ message GetStudentWeekPlanResponse {
 
 message GetTeacherWeekRequest {
   string epoch_id = 1;
+  // The grid to draw (slice 2D.10); empty: the grid most of her offerings use (a tie: the default grid).
+  string grid_id = 2;
+}
+
+// A time grid to switch to.
+message GridOption {
+  string id = 1;
+  string name = 2;
 }
 
 // A plan waiting for the coach's confirmation.
@@ -81,6 +89,9 @@ message GetTeacherWeekResponse {
   repeated PendingEnrolment pending = 6;
   // The self-module proposals of her coachees waiting for her decision (slice 2D.1; UJ-02.S3); the school admin: all.
   repeated PendingSelfModule self_modules = 7;
+  // The grid drawn and, from two grids on, the grids to switch to (slice 2D.10).
+  string grid_id = 8;
+  repeated GridOption grids = 9;
 }
 
 message GetTeacherOfferingRequest {

@@ -105,7 +105,7 @@ func (s *Service) ConvertTrial(ctx context.Context, req *epochsv1.ConvertTrialRe
 		alternative := ""
 		if next == Requested || next == Waitlisted {
 			if alternative = req.GetAlternativeOfferingId(); alternative != "" {
-				if err := checkAlternative(ctx, tx, student, offeringID, alternative); err != nil {
+				if err := checkAlternative(ctx, tx, catalog.Day(now), student, offeringID, alternative); err != nil {
 					return err
 				}
 			}

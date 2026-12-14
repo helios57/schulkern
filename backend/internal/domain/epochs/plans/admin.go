@@ -334,7 +334,8 @@ func lockOffering(ctx context.Context, tx pgx.Tx, now time.Time, offeringID, stu
 		       coalesce(o.personal_for_student_id::text, ''), coalesce(o.max_participants, 0), o.row_version
 		FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
 		WHERE o.offering_id = $1::uuid AND o.status = 'RELEASED'
-		  AND (o.personal_for_student_id IS NULL OR o.personal_for_student_id = $2::uuid) FOR UPDATE OF o`, offeringID, studentID).
+		  AND (o.personal_for_student_id IS NULL OR o.personal_for_student_id = $2::uuid)
+		  AND `+sees("$2::uuid", "$3::date")+` FOR UPDATE OF o`, offeringID, studentID, catalog.Day(now).Format(time.DateOnly)).
 		Scan(&l.epoch, &l.module, &l.title, &l.personal, &l.max, &l.version)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return l, status.Error(codes.NotFound, "offering")

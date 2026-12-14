@@ -191,6 +191,13 @@ export interface GetWeekGridResponse {
    * GetWeekGrid sets it.
    */
   now: string;
+  /**
+   * The time grid drawn: the student's own (slice 2D.10; ADR-27). windows are its windows; an offering of
+   * another grid comes without windows but with its real times as an own time, so every view places it by
+   * the one rule (an own time sits in each window of its weekday that it overlaps).
+   */
+  gridId: string;
+  gridName: string;
 }
 
 /** An active enrolment of the plan (a cancelled one is not listed). */
@@ -842,7 +849,7 @@ export const GetWeekGridRequest: MessageFns<GetWeekGridRequest> = {
 };
 
 function createBaseGetWeekGridResponse(): GetWeekGridResponse {
-  return { studentId: "", epoch: undefined, windows: [], offerings: [], epochs: [], now: "" };
+  return { studentId: "", epoch: undefined, windows: [], offerings: [], epochs: [], now: "", gridId: "", gridName: "" };
 }
 
 export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
@@ -864,6 +871,12 @@ export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
     }
     if (message.now !== "") {
       writer.uint32(50).string(message.now);
+    }
+    if (message.gridId !== "") {
+      writer.uint32(58).string(message.gridId);
+    }
+    if (message.gridName !== "") {
+      writer.uint32(66).string(message.gridName);
     }
     return writer;
   },
@@ -929,6 +942,22 @@ export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
             message.now = reader.string();
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.gridId = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.gridName = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -955,6 +984,16 @@ export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
         : [],
       epochs: globalThis.Array.isArray(object?.epochs) ? object.epochs.map((e: any) => Epoch.fromJSON(e)) : [],
       now: isSet(object.now) ? globalThis.String(object.now) : "",
+      gridId: isSet(object.gridId)
+        ? globalThis.String(object.gridId)
+        : isSet(object.grid_id)
+        ? globalThis.String(object.grid_id)
+        : "",
+      gridName: isSet(object.gridName)
+        ? globalThis.String(object.gridName)
+        : isSet(object.grid_name)
+        ? globalThis.String(object.grid_name)
+        : "",
     };
   },
 
@@ -978,6 +1017,12 @@ export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
     if (message.now !== "") {
       obj.now = message.now;
     }
+    if (message.gridId !== "") {
+      obj.gridId = message.gridId;
+    }
+    if (message.gridName !== "") {
+      obj.gridName = message.gridName;
+    }
     return obj;
   },
 
@@ -992,6 +1037,8 @@ export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
     message.offerings = object.offerings?.map((e) => Offering.fromPartial(e)) || [];
     message.epochs = object.epochs?.map((e) => Epoch.fromPartial(e)) || [];
     message.now = object.now ?? "";
+    message.gridId = object.gridId ?? "";
+    message.gridName = object.gridName ?? "";
     return message;
   },
 };

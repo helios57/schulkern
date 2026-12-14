@@ -1,5 +1,6 @@
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { GridWindow } from '../../../../gen/schulkern/epochs/v1/plans';
+import { isOwnTime, overlaps } from '../plan/plan';
 
 /** A time window of one weekday with the teacher's offerings that cover it. */
 export interface WeekCell {
@@ -22,8 +23,10 @@ export function weekCells(windows: readonly GridWindow[], offerings: readonly Of
           !!o.fields &&
           !o.fields.noFixedTime &&
           o.fields.weekday === weekday &&
-          o.fields.firstWindow <= window.position &&
-          window.position <= o.fields.lastWindow,
+          // An own time (also an offering of another grid) stands in every module window its real times overlap.
+          (isOwnTime(o)
+            ? !window.fixed && overlaps(o, window)
+            : o.fields.firstWindow <= window.position && window.position <= o.fields.lastWindow),
       ),
     }))
     .filter((c) => c.window.fixed || c.offerings.length > 0);

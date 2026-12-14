@@ -25,7 +25,7 @@ func (s *Service) SearchOfferings(ctx context.Context, req *epochsv1.SearchOffer
 		return nil, s.done("finding the epoch", err)
 	}
 	out := &epochsv1.SearchOfferingsResponse{Epoch: catalog.EpochProto(e, now)}
-	all, err := releasedOfferings(ctx, s.pool, e.ID, student)
+	all, err := releasedOfferings(ctx, s.pool, e.ID, student, catalog.Day(now))
 	if err != nil {
 		return nil, s.done("listing the offerings", err)
 	}

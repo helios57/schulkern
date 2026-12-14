@@ -4,6 +4,7 @@ import { I18n } from '../../../core/i18n/i18n';
 import { peopleDictionary } from '../../../core/people/people.i18n';
 import { modulesDictionary } from '../teacher/modules.i18n';
 import { PlanApi } from './plan.api';
+import { SchoolGrids } from './school-grids';
 import { planDictionary } from './plan.i18n';
 
 /**
@@ -13,7 +14,7 @@ import { planDictionary } from './plan.i18n';
 export const weekStartRoutes: Routes = [
   {
     path: '',
-    providers: [PlanApi],
+    providers: [PlanApi, SchoolGrids],
     resolve: {
       plan: () => inject(I18n).register('plan', planDictionary),
       modules: () => inject(I18n).register('modules', modulesDictionary),

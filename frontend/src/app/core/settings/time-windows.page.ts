@@ -12,6 +12,7 @@ import { value } from '../people/labels';
 import { SettingsApi } from './settings.api';
 import {
   GridDraft,
+  GridRefusal,
   RowProblem,
   WEEKDAYS,
   WindowDraft,
@@ -20,6 +21,9 @@ import {
   appended,
   changedWindows,
   copied,
+  defaultGridId,
+  gridRefusal,
+  windowsOfGrid,
   dayRange,
   draftOf,
   invalidDays,
@@ -76,6 +80,63 @@ export class TimeWindowsPage {
   protected readonly reasonMissing = signal(false);
   private key = crypto.randomUUID();
   private openedVersion = 0n;
+
+  /** The grid being edited (its id; the default grid until another is chosen; slice 2D.10). */
+  protected readonly gridId = signal('');
+  protected readonly grids = computed(() => this.settings()?.timeGrids ?? []);
+  /** The switcher, the scope line and the reached classes show from two grids on. */
+  protected readonly multiple = computed(() => this.grids().length > 1);
+  protected readonly grid = computed(() => this.grids().find((g) => g.id === this.gridId()) ?? null);
+  protected readonly levels = computed(() => this.settings()?.levels ?? []);
+  protected readonly sites = computed(() => this.settings()?.sites ?? []);
+  protected readonly scope = computed(() => {
+    const g = this.grid();
+    if (!g) return '';
+    const site = this.sites().find((x) => x.id === g.siteId)?.name;
+    const level = this.levels().find((x) => x.id === g.levelId)?.name;
+    return this.i18n.t('settings.tw.grid.scope', {
+      site: site ?? this.i18n.t('settings.tw.grid.allSites'),
+      level: level ?? this.i18n.t('settings.tw.grid.allLevels'),
+    });
+  });
+  protected readonly reached = computed(() => {
+    const classes = this.grid()?.classes ?? [];
+    return this.i18n.t('settings.tw.grid.classes', {
+      classes: classes.length ? classes.join(', ') : this.i18n.t('settings.tw.grid.none'),
+    });
+  });
+  /** The form for a new grid. */
+  protected readonly formOpen = signal(false);
+  protected readonly gName = signal('');
+  protected readonly gSite = signal('');
+  protected readonly gLevel = signal('');
+  protected readonly gridSaving = signal(false);
+  protected readonly gridRefused = signal<GridRefusal | null>(null);
+  protected readonly removeError = signal('');
+  private gridKey = crypto.randomUUID();
+  protected readonly nameError = computed(() => {
+    const r = this.gridRefused();
+    if (r?.kind === 'duplicate') return this.i18n.t('settings.tw.grid.error.duplicate', { name: r.name });
+    return r?.kind === 'name' ? this.i18n.t('settings.tw.grid.error.name') : '';
+  });
+  protected readonly levelError = computed(() => {
+    const r = this.gridRefused();
+    if (r?.kind !== 'overlap') return '';
+    const site = this.sites().find((x) => x.id === this.gSite())?.name;
+    const level = this.gLevel() !== '';
+    const key = site
+      ? level
+        ? 'settings.tw.grid.error.overlapSiteLevel'
+        : 'settings.tw.grid.error.overlapSite'
+      : level
+        ? 'settings.tw.grid.error.overlapLevel'
+        : 'settings.tw.grid.error.overlapAll';
+    return this.i18n.t(key, { site: site ?? '', name: r.name });
+  });
+  protected readonly scopeError = computed(() => {
+    const k = this.gridRefused()?.kind;
+    return k === 'scope' || k === 'unknown' || k === 'default' ? this.i18n.t('settings.tw.grid.error.scope') : '';
+  });
 
   protected readonly dirty = computed(() => signature(this.draft()) !== signature(this.base()));
   protected readonly total = computed(() => total(this.draft()));
@@ -148,7 +209,8 @@ export class TimeWindowsPage {
   private reset(): void {
     const s = this.settings();
     if (!s) return;
-    const grid = draftOf(s.timeWindows);
+    if (!s.timeGrids.some((g) => g.id === this.gridId())) this.gridId.set(defaultGridId(s.timeGrids));
+    const grid = draftOf(windowsOfGrid(s, this.gridId()));
     this.base.set(grid);
     this.draft.set(grid);
     this.openedVersion = s.version;
@@ -163,6 +225,104 @@ export class TimeWindowsPage {
     return range
       ? this.i18n.t('settings.tw.day.summary', { n: list.length, first: range.first, last: range.last })
       : this.i18n.t('settings.tw.day.count', { n: list.length });
+  }
+
+  /** Another grid: unsaved changes of this one are dropped (the page keeps one draft). */
+  protected chooseGrid(id: string): void {
+    if (id === this.gridId()) return;
+    this.gridId.set(id);
+    this.reset();
+    this.day.set(1);
+    this.pick(1);
+    this.saveError.set('');
+    this.removeError.set('');
+    this.saveNote.set('');
+  }
+
+  protected openForm(): void {
+    this.formOpen.set(true);
+    this.gName.set('');
+    this.gSite.set('');
+    this.gLevel.set('');
+    this.gridRefused.set(null);
+    this.gridKey = crypto.randomUUID();
+  }
+
+  protected closeForm(): void {
+    this.formOpen.set(false);
+    this.gridRefused.set(null);
+  }
+
+  protected async saveGrid(): Promise<void> {
+    if (this.gridSaving()) return;
+    this.gridRefused.set(null);
+    this.removeError.set('');
+    const name = this.gName().trim();
+    if (!name) {
+      this.gridRefused.set({ kind: 'name' });
+      return;
+    }
+    this.gridSaving.set(true);
+    try {
+      const answer = await this.api.saveTimeGrid({
+        idempotencyKey: this.gridKey,
+        expectedVersion: this.settings()?.version ?? 0n,
+        gridId: '',
+        name,
+        siteId: this.gSite(),
+        levelId: this.gLevel(),
+      });
+      this.formOpen.set(false);
+      this.gridId.set(answer.gridId);
+      this.reset();
+      this.pick(1);
+      this.saveNote.set('');
+      this.saveError.set('');
+    } catch (error) {
+      console.warn('saving the time grid failed', error);
+      if (error instanceof GrpcError && error.code === GrpcStatus.ABORTED) {
+        await this.api.load().catch(() => undefined);
+        this.formOpen.set(false);
+        this.saveError.set(this.i18n.t('settings.error.stale'));
+      } else {
+        const refusal =
+          error instanceof GrpcError && error.code === GrpcStatus.INVALID_ARGUMENT ? gridRefusal(error.message) : null;
+        this.gridRefused.set(refusal ?? { kind: 'scope' });
+        if (!refusal) this.gridKey = crypto.randomUUID();
+      }
+    } finally {
+      this.gridSaving.set(false);
+    }
+  }
+
+  protected async removeGrid(): Promise<void> {
+    const g = this.grid();
+    if (!g || g.isDefault || this.saving()) return;
+    this.removeError.set('');
+    try {
+      await this.api.deleteTimeGrid(g.id);
+      this.gridId.set(defaultGridId(this.grids()));
+      this.reset();
+      this.pick(1);
+      this.saveNote.set('');
+    } catch (error) {
+      console.warn('removing the time grid failed', error);
+      const refusal =
+        error instanceof GrpcError && error.code === GrpcStatus.FAILED_PRECONDITION ? gridRefusal(error.message) : null;
+      if (refusal?.kind === 'inUse') {
+        this.removeError.set(
+          this.i18n.t(refusal.n === 1 ? 'settings.tw.grid.error.inUseOne' : 'settings.tw.grid.error.inUse', {
+            name: g.name,
+            n: refusal.n,
+          }),
+        );
+      } else if (error instanceof GrpcError && error.code === GrpcStatus.ABORTED) {
+        await this.api.load().catch(() => undefined);
+        this.removeError.set(this.i18n.t('settings.error.stale'));
+      } else {
+        this.removeError.set(this.i18n.t('settings.error.save'));
+      }
+    }
   }
 
   protected dayLong(day: number): string {
@@ -295,7 +455,8 @@ export class TimeWindowsPage {
       const answer = await this.api.saveTimeWindows({
         idempotencyKey: this.key,
         expectedVersion: this.openedVersion,
-        timeWindows: windowsOf(this.draft()),
+        timeWindows: windowsOf(this.draft(), this.gridId()),
+        gridId: this.gridId(),
         overrideReason: why,
       });
       if (answer.warnings.length > 0) {

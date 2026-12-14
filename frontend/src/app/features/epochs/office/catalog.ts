@@ -1,3 +1,4 @@
+import type { TimeGrid } from '../../../../gen/schulkern/core/v1/settings';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering, OfferingStatus } from '../../../../gen/schulkern/epochs/v1/offerings';
 import type { I18n, I18nKey } from '../../../core/i18n/i18n';
@@ -101,4 +102,25 @@ export function hintLook(o: Offering): Look | null {
   if (max > 0 && o.requested > max) return { key: 'epochs.catalog.hint.draw', tone: 'accent', icon: 'clock' };
   if (min > 0 && o.enrolled + o.requested < min) return { key: 'epochs.catalog.hint.low', tone: 'warn', icon: 'alert' };
   return null;
+}
+
+/**
+ * The grid the catalog opens on (slice 2D.10): the one most of the epoch's offerings use; on a tie, or with no
+ * offering, the default grid (the first one, else the first of the list). "" without grids.
+ */
+export function mostUsedGrid(list: readonly Offering[], grids: readonly TimeGrid[]): string {
+  const fallback = (grids.find((g) => g.isDefault) ?? grids[0])?.id ?? '';
+  const counts = new Map<string, number>();
+  for (const o of list) {
+    const id = o.fields?.gridId ?? '';
+    if (grids.some((g) => g.id === id)) counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  const top = Math.max(0, ...counts.values());
+  const best = [...counts].filter(([, n]) => n === top).map(([id]) => id);
+  return top > 0 && best.length === 1 ? best[0] : fallback;
+}
+
+/** The offerings of one grid; every offering when the school has one grid or none is chosen. */
+export function inGrid(list: readonly Offering[], gridId: string): Offering[] {
+  return gridId ? list.filter((o) => o.fields?.gridId === gridId) : [...list];
 }
