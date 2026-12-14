@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-14: class teacher after a restore by the sync
+
+The owner answered the question [#41](https://github.com/helios57/schulkern/issues/41) ([ADR-24](docs/DECISIONS.md)): when the roster sync restores an archived class, it sets no class teacher, even when `staff.csv` names one; the school admin sets it anew. Step `UJ-17.E51` asserts it (slice 1D.18, [#43](https://github.com/helios57/schulkern/issues/43)).
+
 ## 2026-12-14: planning audit
 
 An external audit of the plan found gaps between PLAN, the journeys, the board and the issues; the verified findings are applied.
