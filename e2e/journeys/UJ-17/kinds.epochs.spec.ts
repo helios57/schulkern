@@ -8,6 +8,7 @@ import { withRpc } from '../../fixtures/catalog';
 import { gridId, setUpGrids } from '../../fixtures/grids';
 import { BLUE, GREEN, ORANGE, saveArten, setUpArten } from '../../fixtures/kinds';
 import { useSession } from '../../fixtures/login';
+import { noticeCount } from '../../fixtures/weekplans';
 import { type RawRpc, rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 import { moduleId, moveWindow, offer } from '../../fixtures/warnings';
@@ -78,6 +79,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
     // UP-04 has Meine Module open in a second browser.
     const teacher = await newPage();
     await useSession(teacher, 'lukas');
+    const noticesBefore = await noticeCount(teacher, server);
     await teacher.getByTestId('shell.nav.modules').click();
     const card = (title: string) =>
       teacher
@@ -165,6 +167,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
     ]);
     await server.quiesce();
     expect(await mail.recipients()).toEqual(mailBefore);
+    expect(await noticeCount(teacher, server)).toBe(noticesBefore);
   });
 
   test('a used Art is not removable, a taken label is refused, the secretary and the teacher are denied; an unused Art goes at once @UJ-17.E45', async ({
@@ -318,5 +321,27 @@ test.describe('UJ-17 kinds of a time grid', () => {
       firstValueFrom(rpc.transport.request(catalog, catalog.methods.listOfferingTypes, { gridId: '' })),
     );
     expect(left.types.map((t) => t.label).sort()).toEqual(['Blockzeit', 'Input', 'Werkstatt']);
+
+    // An Art added to a kind without a stored Art keeps the built-in label of that kind: Hauptgebäude has none yet.
+    await page.goto('/settings/time-windows');
+    await page.getByTestId('tw.grid.select').selectOption({ label: hauptgebaeude });
+    await page.getByTestId('kinds.add.kind').selectOption({ label: 'Treffpunkt' });
+    await page.getByTestId('kinds.add').click();
+    await row(page, GUIDED).nth(1).getByTestId('kinds.row.label').fill('Werkstatt');
+    await swatch(page, GUIDED, GREEN).nth(1).click();
+    await page.getByTestId('kinds.save').click();
+    await expect(page.getByTestId('kinds.note')).toHaveText('Die Arten sind gespeichert.');
+    await expectLabels(page, ['Treffpunkt', 'Werkstatt', ...BUILT_IN.slice(1)]);
+    const haupt = await withRpc(page, server, async (rpc) =>
+      firstValueFrom(
+        rpc.transport.request(catalog, catalog.methods.listOfferingTypes, {
+          gridId: await gridId(rpc, hauptgebaeude),
+        }),
+      ),
+    );
+    expect(haupt.types.map((t) => [t.label, t.colour])).toEqual([
+      ['Treffpunkt', 0],
+      ['Werkstatt', GREEN],
+    ]);
   });
 });

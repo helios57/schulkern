@@ -731,7 +731,22 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 		if err != nil {
 			return err
 		}
-		f, err := check(ctx, tx, r.offering.ModuleId, req.GetFields())
+		in := req.GetFields()
+		// A change of grid leaves the Art of the old grid behind (DATA-MODEL §4): it is cleared, not refused.
+		if isUUID(in.GetTypeId()) {
+			var stale bool
+			if err := tx.QueryRow(ctx, `
+				WITH g AS (SELECT coalesce(nullif($2, '')::uuid, default_time_grid_id()) AS id)
+				SELECT g.id <> $3::uuid AND NOT EXISTS (SELECT 1 FROM offering_types t WHERE t.type_id = $1::uuid AND t.grid_id = g.id) FROM g`,
+				in.GetTypeId(), in.GetGridId(), r.offering.Fields.GridId).Scan(&stale); err != nil {
+				return err
+			}
+			if stale {
+				in = proto.Clone(in).(*epochsv1.OfferingFields)
+				in.TypeId = ""
+			}
+		}
+		f, err := check(ctx, tx, r.offering.ModuleId, in)
 		if err != nil {
 			return err
 		}

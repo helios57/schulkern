@@ -276,6 +276,7 @@ func (s *Service) DeleteOfferingType(ctx context.Context, req *epochsv1.DeleteOf
 		return nil, status.Error(codes.InvalidArgument, "id")
 	}
 	out := &epochsv1.DeleteOfferingTypeResponse{}
+	label := ""
 	err := s.command(ctx, p, req.GetIdempotencyKey(), "DeleteOfferingType", out, func(tx pgx.Tx, now time.Time) error {
 		// The grid first, as a save locks it.
 		var grid string
@@ -306,6 +307,7 @@ func (s *Service) DeleteOfferingType(ctx context.Context, req *epochsv1.DeleteOf
 		if was == nil {
 			return status.Error(codes.NotFound, "type")
 		}
+		label = was.Label
 		if was.Uses > 0 {
 			return status.Error(codes.InvalidArgument, fmt.Sprintf("type_in_use:%s:%d", was.Label, was.Uses))
 		}
@@ -320,7 +322,7 @@ func (s *Service) DeleteOfferingType(ctx context.Context, req *epochsv1.DeleteOf
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) && pg.Code == "23503" {
 		// An offering named it between the count and the removal.
-		return nil, status.Error(codes.InvalidArgument, "type_in_use:"+req.GetId()+":1")
+		return nil, status.Error(codes.InvalidArgument, "type_in_use:"+label+":1")
 	}
 	if err != nil {
 		return nil, s.internal("removing a kind", err)
