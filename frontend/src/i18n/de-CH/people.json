@@ -496,7 +496,7 @@
   "classes.noLevel": "Ohne Stufe",
   "classes.col.teacher": "Klassenlehrperson",
   "classes.col.students": "Schülerinnen und Schüler",
-  "classes.fromImport": "Klassen, Zuteilung und Klassenlehrpersonen kommen aus dem Import (Schulverwaltung).",
+  "classes.fromImport": "Klassen, Zuteilung und Klassenlehrpersonen kommen aus dem Import (Schulverwaltung) oder aus den Einstellungen der Schuladministration.",
   "classes.gradesAnd": "{first} und {last}",
   "classes.gradesTo": "{first} bis {last}",
   "classes.assign": "Coaches zuweisen",
@@ -746,5 +746,17 @@
   "trail.change.enrolmentMoved": "Von «{before}» nach «{after}» verschoben",
   "read.back": "Zurück",
   "read.readonly": "Nur lesen",
-  "read.master": "Stammdaten"
+  "read.master": "Stammdaten",
+  "classes.edit": "Klassen bearbeiten",
+  "import.field.class_name": "Klassenname",
+  "import.field.class_teacher": "Klassenlehrperson",
+  "import.classNameKept": "Klasse «{source}» heisst hier «{name}»",
+  "import.classTeacherKept": "Klassenlehrperson von «{name}»: {source} im Import, {local} hier",
+  "audit.class.added": "Klasse «{name}» angelegt",
+  "audit.class.renamed": "Klasse «{before}» heisst jetzt «{after}»",
+  "audit.classArchived": "Klasse «{name}» archiviert",
+  "audit.classRestored": "Klasse «{name}» wiederhergestellt",
+  "audit.classTeacher": "Klassenlehrperson von «{name}»: {before} → {after}",
+  "person.noCoach": "kein Coach",
+  "person.classNoTeacher": "{class} · keine Klassenlehrperson"
 }

@@ -126,6 +126,16 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
   { id: 'exports', key: 'people.trail.group.exports', actions: ['CLASS_LIST_EXPORTED'], overrides: false },
 ];
 
+/** A class and its class teacher, as the trail stores them (slice 1D.17). */
+function taught(value: string): { name: string; teacher: string } {
+  try {
+    const parsed = JSON.parse(value) as { name?: unknown; teacher?: unknown };
+    return { name: String(parsed.name ?? ''), teacher: String(parsed.teacher ?? '') };
+  } catch {
+    return { name: '', teacher: value };
+  }
+}
+
 function placed(value: string): { name: string; site: string } {
   try {
     const parsed = JSON.parse(value) as { name?: unknown; site?: unknown };
@@ -320,6 +330,22 @@ export class AuditText {
         name: is.name || was.name,
         before: shown(was.colour),
         after: shown(is.colour),
+      });
+    }
+    // Slice 1D.17: the school's classes.
+    if (entry.field === 'class') {
+      if (!entry.before) return this.i18n.t('people.audit.class.added', { name: entry.after });
+      return this.i18n.t('people.audit.class.renamed', { before: entry.before, after: entry.after });
+    }
+    if (entry.field === 'class_archived') return this.i18n.t('people.audit.classArchived', { name: entry.before });
+    if (entry.field === 'class_restored') return this.i18n.t('people.audit.classRestored', { name: entry.after });
+    if (entry.field === 'class_teacher') {
+      const was = taught(entry.before);
+      const is = taught(entry.after);
+      return this.i18n.t('people.audit.classTeacher', {
+        name: is.name || was.name,
+        before: was.teacher || this.i18n.t('people.none'),
+        after: is.teacher || this.i18n.t('people.none'),
       });
     }
     const moved = MOVED[entry.field];

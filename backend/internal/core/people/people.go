@@ -396,11 +396,12 @@ func AddYear(ctx context.Context, db DB, name string, from, to time.Time) (strin
 	return id, nil
 }
 
-// AddClass stores a class of a school year with its class teacher ("" for none) and returns its ID.
+// AddClass stores a class of a school year with its class teacher ("" for none) and returns its ID. The roster
+// sync and the seed that mirrors it create classes this way, so they count as the import's (classes.from_import).
 func AddClass(ctx context.Context, db DB, yearID, name, classTeacherUserID string) (string, error) {
 	var id string
 	err := db.QueryRow(ctx, `
-		INSERT INTO classes (academic_year_id, name, class_teacher_user_id) VALUES ($1::uuid, $2, NULLIF($3, '')::uuid)
+		INSERT INTO classes (academic_year_id, name, class_teacher_user_id, from_import) VALUES ($1::uuid, $2, NULLIF($3, '')::uuid, true)
 		RETURNING class_id::text`, yearID, name, classTeacherUserID).Scan(&id)
 	if err != nil {
 		return "", fmt.Errorf("people: adding a class: %w", err)

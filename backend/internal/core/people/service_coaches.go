@@ -99,3 +99,92 @@ func (s *Service) MoveCoachees(ctx context.Context, req *corev1.MoveCoacheesRequ
 	}
 	return out, nil
 }
+
+// SaveClass creates or changes a class in the settings (slice 1D.17). The old and the new class teacher
+// are told, and the students without an own coach assignment get the coach change; the open pages and
+// the live streams of the two teachers follow.
+func (s *Service) SaveClass(ctx context.Context, req *corev1.SaveClassRequest) (*corev1.SaveClassResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var saved ClassSaved
+	out := &corev1.SaveClassResponse{}
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "SaveClass", out, func(tx pgx.Tx, now time.Time) error {
+		batch := notify.NewBatch(p.UserID, now)
+		r, err := SaveClass(ctx, tx, now, s.today(), actorOf(p), ClassSave{ID: req.GetClassId(), Name: req.GetName(), SiteID: req.GetSiteId(),
+			TeacherID: req.GetClassTeacherId(), ConfirmNoCoach: req.GetConfirmNoCoach()}, batch)
+		if err != nil {
+			return err
+		}
+		if err := batch.Close(ctx, tx); err != nil {
+			return err
+		}
+		if err := changed(ctx, tx, now, r.ID); err != nil {
+			return err
+		}
+		for _, id := range r.Moved {
+			if err := s.studentChanged(ctx, tx, now, id); err != nil {
+				return err
+			}
+		}
+		if err := s.hooks.coachChanged(ctx, tx, now, r.Moved, r.Coaches); err != nil {
+			return err
+		}
+		active, _, _, err := Classes(ctx, tx, s.today())
+		if err != nil {
+			return err
+		}
+		for _, c := range active {
+			if c.ID == r.ID {
+				out.Class = schoolClass(c)
+			}
+		}
+		saved = r
+		return nil
+	})
+	if err != nil {
+		return nil, s.commandError(err, "saving a class")
+	}
+	s.facts(saved.Facts...)
+	s.wake()
+	return out, nil
+}
+
+// ArchiveClass archives a class without students; the lists and forms drop it live.
+func (s *Service) ArchiveClass(ctx context.Context, req *corev1.ArchiveClassRequest) (*corev1.ArchiveClassResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := &corev1.ArchiveClassResponse{}
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "ArchiveClass", out, func(tx pgx.Tx, now time.Time) error {
+		if err := ArchiveClass(ctx, tx, now, s.today(), actorOf(p), req.GetClassId()); err != nil {
+			return err
+		}
+		return changed(ctx, tx, now, req.GetClassId())
+	})
+	if err != nil {
+		return nil, s.commandError(err, "archiving a class")
+	}
+	return out, nil
+}
+
+// RestoreClass brings an archived class back.
+func (s *Service) RestoreClass(ctx context.Context, req *corev1.RestoreClassRequest) (*corev1.RestoreClassResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := &corev1.RestoreClassResponse{}
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "RestoreClass", out, func(tx pgx.Tx, now time.Time) error {
+		if err := RestoreClass(ctx, tx, now, actorOf(p), req.GetClassId()); err != nil {
+			return err
+		}
+		return changed(ctx, tx, now, req.GetClassId())
+	})
+	if err != nil {
+		return nil, s.commandError(err, "restoring a class")
+	}
+	return out, nil
+}

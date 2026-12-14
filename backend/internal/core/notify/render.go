@@ -65,7 +65,22 @@ func NewRegistry() *Registry {
 	r.Register(KindGuardianUnlinked, Renderer{Render: renderGuardian(i18n.NoticeGuardianUnlinked)})
 	r.Register(KindRolesChanged, Renderer{Render: renderRoles})
 	r.Register(KindChoreAssigned, Renderer{AboutStudent: true, Render: renderChore})
+	r.Register(KindClassTeacherChanged, Renderer{Render: renderClassTeacher})
 	return r
+}
+
+// renderClassTeacher: "Klassenlehrperson von «OS 8/9»: Simon Hunziker → Petra Lang", the class in the subject.
+func renderClassTeacher(l i18n.Locale, v View) Text {
+	p := v.Params
+	key := i18n.NoticeClassTeacherChanged
+	switch {
+	case p.Before == "":
+		key = i18n.NoticeClassTeacherSet
+	case p.After == "":
+		key = i18n.NoticeClassTeacherCleared
+	}
+	return Text{Topic: i18n.T(l, i18n.NoticeTopicClassTeacher, nil), Link: "/",
+		What: i18n.T(l, key, map[string]string{"class": p.Subject, "before": p.Before, "after": p.After})}
 }
 
 // renderChore: "Leo hat ein Ämtli: Tafel putzen (Wochen 39–40)". The family reads the child's first

@@ -29,6 +29,9 @@ const (
 	MasterDataService_ListClasses_FullMethodName           = "/schulkern.core.v1.MasterDataService/ListClasses"
 	MasterDataService_GetCoaching_FullMethodName           = "/schulkern.core.v1.MasterDataService/GetCoaching"
 	MasterDataService_MoveCoachees_FullMethodName          = "/schulkern.core.v1.MasterDataService/MoveCoachees"
+	MasterDataService_SaveClass_FullMethodName             = "/schulkern.core.v1.MasterDataService/SaveClass"
+	MasterDataService_ArchiveClass_FullMethodName          = "/schulkern.core.v1.MasterDataService/ArchiveClass"
+	MasterDataService_RestoreClass_FullMethodName          = "/schulkern.core.v1.MasterDataService/RestoreClass"
 	MasterDataService_CreateStudent_FullMethodName         = "/schulkern.core.v1.MasterDataService/CreateStudent"
 	MasterDataService_CreateStaff_FullMethodName           = "/schulkern.core.v1.MasterDataService/CreateStaff"
 	MasterDataService_UpdateStudent_FullMethodName         = "/schulkern.core.v1.MasterDataService/UpdateStudent"
@@ -77,6 +80,21 @@ type MasterDataServiceClient interface {
 	// valid teacher, "message" over 200 characters; FAILED_PRECONDITION "same_coach" when every student
 	// has that coach already (nothing changes).
 	MoveCoachees(ctx context.Context, in *MoveCoacheesRequest, opts ...grpc.CallOption) (*MoveCoacheesResponse, error)
+	// Creates or changes a class of the school year in the settings (slice 1D.17, UJ-17.S72, S73, E48, E49,
+	// E53): name, site and class teacher; one audit row per changed field. A rename of an imported class
+	// is a local correction that the sync keeps (field_overrides CLASS). INVALID_ARGUMENT "class_name_empty",
+	// "class_name_long", "class_name_taken" (a class of the year has the name) or "class_name_taken:<class>"
+	// (the import calls that class by it), "site_id", "class_teacher", "class_id"; FAILED_PRECONDITION
+	// "class_archived", and "no_coach:<names joined by |>" while the clearing of the class teacher would leave
+	// students without a coach and confirm_no_coach is not set (no reason, no override request). A new or
+	// another class teacher is told; a change of the class teacher is a coach change for the students
+	// without an own assignment, told as in MoveCoachees. Only the school admin.
+	SaveClass(ctx context.Context, in *SaveClassRequest, opts ...grpc.CallOption) (*SaveClassResponse, error)
+	// Archives a class without students (FAILED_PRECONDITION "class_in_use:<n>" otherwise): it leaves the
+	// lists and the forms. Only the school admin.
+	ArchiveClass(ctx context.Context, in *ArchiveClassRequest, opts ...grpc.CallOption) (*ArchiveClassResponse, error)
+	// Brings an archived class back (INVALID_ARGUMENT "class_id" for an active one). Only the school admin.
+	RestoreClass(ctx context.Context, in *RestoreClassRequest, opts ...grpc.CallOption) (*RestoreClassResponse, error)
 	// Adds a student by hand, with guardians: a guardian whose email is known is linked, never
 	// duplicated. No invitation is sent. INVALID_ARGUMENT for a missing name, grade or class or a bad
 	// email; ALREADY_EXISTS when a guardian's email is the address of a student's own sign-in account
@@ -214,6 +232,36 @@ func (c *masterDataServiceClient) MoveCoachees(ctx context.Context, in *MoveCoac
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(MoveCoacheesResponse)
 	err := c.cc.Invoke(ctx, MasterDataService_MoveCoachees_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *masterDataServiceClient) SaveClass(ctx context.Context, in *SaveClassRequest, opts ...grpc.CallOption) (*SaveClassResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SaveClassResponse)
+	err := c.cc.Invoke(ctx, MasterDataService_SaveClass_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *masterDataServiceClient) ArchiveClass(ctx context.Context, in *ArchiveClassRequest, opts ...grpc.CallOption) (*ArchiveClassResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ArchiveClassResponse)
+	err := c.cc.Invoke(ctx, MasterDataService_ArchiveClass_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *masterDataServiceClient) RestoreClass(ctx context.Context, in *RestoreClassRequest, opts ...grpc.CallOption) (*RestoreClassResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RestoreClassResponse)
+	err := c.cc.Invoke(ctx, MasterDataService_RestoreClass_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -410,6 +458,21 @@ type MasterDataServiceServer interface {
 	// valid teacher, "message" over 200 characters; FAILED_PRECONDITION "same_coach" when every student
 	// has that coach already (nothing changes).
 	MoveCoachees(context.Context, *MoveCoacheesRequest) (*MoveCoacheesResponse, error)
+	// Creates or changes a class of the school year in the settings (slice 1D.17, UJ-17.S72, S73, E48, E49,
+	// E53): name, site and class teacher; one audit row per changed field. A rename of an imported class
+	// is a local correction that the sync keeps (field_overrides CLASS). INVALID_ARGUMENT "class_name_empty",
+	// "class_name_long", "class_name_taken" (a class of the year has the name) or "class_name_taken:<class>"
+	// (the import calls that class by it), "site_id", "class_teacher", "class_id"; FAILED_PRECONDITION
+	// "class_archived", and "no_coach:<names joined by |>" while the clearing of the class teacher would leave
+	// students without a coach and confirm_no_coach is not set (no reason, no override request). A new or
+	// another class teacher is told; a change of the class teacher is a coach change for the students
+	// without an own assignment, told as in MoveCoachees. Only the school admin.
+	SaveClass(context.Context, *SaveClassRequest) (*SaveClassResponse, error)
+	// Archives a class without students (FAILED_PRECONDITION "class_in_use:<n>" otherwise): it leaves the
+	// lists and the forms. Only the school admin.
+	ArchiveClass(context.Context, *ArchiveClassRequest) (*ArchiveClassResponse, error)
+	// Brings an archived class back (INVALID_ARGUMENT "class_id" for an active one). Only the school admin.
+	RestoreClass(context.Context, *RestoreClassRequest) (*RestoreClassResponse, error)
 	// Adds a student by hand, with guardians: a guardian whose email is known is linked, never
 	// duplicated. No invitation is sent. INVALID_ARGUMENT for a missing name, grade or class or a bad
 	// email; ALREADY_EXISTS when a guardian's email is the address of a student's own sign-in account
@@ -510,6 +573,15 @@ func (UnimplementedMasterDataServiceServer) GetCoaching(context.Context, *GetCoa
 }
 func (UnimplementedMasterDataServiceServer) MoveCoachees(context.Context, *MoveCoacheesRequest) (*MoveCoacheesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method MoveCoachees not implemented")
+}
+func (UnimplementedMasterDataServiceServer) SaveClass(context.Context, *SaveClassRequest) (*SaveClassResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveClass not implemented")
+}
+func (UnimplementedMasterDataServiceServer) ArchiveClass(context.Context, *ArchiveClassRequest) (*ArchiveClassResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ArchiveClass not implemented")
+}
+func (UnimplementedMasterDataServiceServer) RestoreClass(context.Context, *RestoreClassRequest) (*RestoreClassResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RestoreClass not implemented")
 }
 func (UnimplementedMasterDataServiceServer) CreateStudent(context.Context, *CreateStudentRequest) (*CreateStudentResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateStudent not implemented")
@@ -684,6 +756,60 @@ func _MasterDataService_MoveCoachees_Handler(srv interface{}, ctx context.Contex
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(MasterDataServiceServer).MoveCoachees(ctx, req.(*MoveCoacheesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MasterDataService_SaveClass_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveClassRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MasterDataServiceServer).SaveClass(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MasterDataService_SaveClass_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MasterDataServiceServer).SaveClass(ctx, req.(*SaveClassRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MasterDataService_ArchiveClass_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ArchiveClassRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MasterDataServiceServer).ArchiveClass(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MasterDataService_ArchiveClass_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MasterDataServiceServer).ArchiveClass(ctx, req.(*ArchiveClassRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MasterDataService_RestoreClass_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RestoreClassRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MasterDataServiceServer).RestoreClass(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MasterDataService_RestoreClass_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MasterDataServiceServer).RestoreClass(ctx, req.(*RestoreClassRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1006,6 +1132,18 @@ var MasterDataService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "MoveCoachees",
 			Handler:    _MasterDataService_MoveCoachees_Handler,
+		},
+		{
+			MethodName: "SaveClass",
+			Handler:    _MasterDataService_SaveClass_Handler,
+		},
+		{
+			MethodName: "ArchiveClass",
+			Handler:    _MasterDataService_ArchiveClass_Handler,
+		},
+		{
+			MethodName: "RestoreClass",
+			Handler:    _MasterDataService_RestoreClass_Handler,
 		},
 		{
 			MethodName: "CreateStudent",

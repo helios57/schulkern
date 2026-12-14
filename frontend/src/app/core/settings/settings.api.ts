@@ -87,6 +87,33 @@ export class SettingsApi {
     return firstValueFrom(this.transport.request(people, people.methods.listClasses, {}));
   }
 
+  /** Legt eine Klasse an oder ändert sie (slice 1D.17); the class teacher is told, the students' coach changes follow. */
+  async saveClass(request: {
+    idempotencyKey: string;
+    classId: string;
+    name: string;
+    siteId: string;
+    classTeacherId: string;
+    confirmNoCoach: boolean;
+  }): Promise<void> {
+    const people = MasterDataServiceDefinition;
+    await firstValueFrom(this.transport.request(people, people.methods.saveClass, request));
+  }
+
+  async archiveClass(classId: string): Promise<void> {
+    const people = MasterDataServiceDefinition;
+    await firstValueFrom(
+      this.transport.request(people, people.methods.archiveClass, { idempotencyKey: crypto.randomUUID(), classId }),
+    );
+  }
+
+  async restoreClass(classId: string): Promise<void> {
+    const people = MasterDataServiceDefinition;
+    await firstValueFrom(
+      this.transport.request(people, people.methods.restoreClass, { idempotencyKey: crypto.randomUUID(), classId }),
+    );
+  }
+
   /** Keeps the newer of two versions: a live change older than what the page holds is dropped. */
   private take(next: SchoolSettings): void {
     const held = this.settings();

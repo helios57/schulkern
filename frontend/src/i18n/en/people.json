@@ -496,7 +496,7 @@
   "classes.noLevel": "No level",
   "classes.col.teacher": "Class teacher",
   "classes.col.students": "Students",
-  "classes.fromImport": "Classes, assignment and class teachers come from the import (school administration).",
+  "classes.fromImport": "Classes, assignment and class teachers come from the import (school administration) or from the school admin's settings.",
   "classes.gradesAnd": "{first} and {last}",
   "classes.gradesTo": "{first} to {last}",
   "classes.assign": "Assign coaches",
@@ -746,5 +746,17 @@
   "trail.change.enrolmentMoved": "Moved from “{before}” to “{after}”",
   "read.back": "Back",
   "read.readonly": "Read only",
-  "read.master": "Master data"
+  "read.master": "Master data",
+  "classes.edit": "Edit classes",
+  "import.field.class_name": "Class name",
+  "import.field.class_teacher": "Class teacher",
+  "import.classNameKept": "Class “{source}” is called “{name}” here",
+  "import.classTeacherKept": "Class teacher of “{name}”: {source} in the import, {local} here",
+  "audit.class.added": "Class “{name}” created",
+  "audit.class.renamed": "Class “{before}” is now called “{after}”",
+  "audit.classArchived": "Class “{name}” archived",
+  "audit.classRestored": "Class “{name}” restored",
+  "audit.classTeacher": "Class teacher of “{name}”: {before} → {after}",
+  "person.noCoach": "no coach",
+  "person.classNoTeacher": "{class} · no class teacher"
 }

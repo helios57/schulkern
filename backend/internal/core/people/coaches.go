@@ -93,7 +93,7 @@ func ReadCoaching(ctx context.Context, db Querier, today time.Time, siteID strin
 		FROM classes c JOIN academic_years y USING (academic_year_id)
 		LEFT JOIN users t ON t.user_id = c.class_teacher_user_id
 		LEFT JOIN student_enrollments e ON e.class_id = c.class_id AND e.active_period @> $1::date
-		WHERE y.period @> $1::date AND ($2 = '' OR `+siteOfClass+`::text = $2)
+		WHERE y.period @> $1::date AND c.archived_at IS NULL AND ($2 = '' OR `+siteOfClass+`::text = $2)
 		GROUP BY c.class_id, c.name, t.first_name, t.last_name
 		ORDER BY c.name COLLATE "und-x-icu", c.class_id`, day, siteID)
 	if err != nil {
@@ -118,7 +118,7 @@ func ReadCoaching(ctx context.Context, db Querier, today time.Time, siteID strin
 		SELECT u.user_id::text, u.first_name || ' ' || u.last_name,
 		       coalesce((SELECT array_agg(c.name ORDER BY c.name COLLATE "und-x-icu")
 		                 FROM classes c JOIN academic_years y USING (academic_year_id)
-		                 WHERE c.class_teacher_user_id = u.user_id AND y.period @> $1::date), '{}'),
+		                 WHERE c.class_teacher_user_id = u.user_id AND c.archived_at IS NULL AND y.period @> $1::date), '{}'),
 		       (SELECT count(*) FROM coached WHERE coach = u.user_id)::int
 		FROM users u
 		WHERE (u.roles & $3 <> 0 AND u.status <> 'LOCKED') OR u.user_id IN (SELECT coach FROM coached)

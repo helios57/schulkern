@@ -26,6 +26,7 @@ import { BandDraft, bandDrafts, checkBands, formatWs, minimum } from './bands';
 import { SessionStore } from '../rpc/session.store';
 import { DAY_SHORT, gridSummary } from './time-windows';
 import { PALETTE, PALETTE_NAMES } from './palette';
+import { ClassesCard } from './classes-card';
 import { LevelsCard } from './levels-card';
 
 type Section = 'school' | 'calendar' | 'signIn' | 'rooms' | 'subjects' | 'sites' | 'bands';
@@ -83,7 +84,7 @@ interface ServerError {
  */
 @Component({
   selector: 'sk-settings-page',
-  imports: [RouterLink, Button, Chip, Field, Icon, Input, LevelsCard],
+  imports: [RouterLink, Button, Chip, ClassesCard, Field, Icon, Input, LevelsCard],
   templateUrl: './settings.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -675,6 +675,8 @@ export interface ListClassesResponse {
   teachers: StaffRef[];
   /** The school's sites, by name (slice 1B.2): the lists offer the filter Standort from two on. */
   sites: SiteRef[];
+  /** The archived classes of the school year, by name (slice 1D.17); `classes` holds the active ones. */
+  archived: SchoolClass[];
 }
 
 export interface SchoolClass {
@@ -684,6 +686,11 @@ export interface SchoolClass {
   classTeacherName: string;
   /** Its site; empty while the school has no site (a class without one is at the first site). */
   siteId: string;
+  /** The name the import calls the class by while a local rename made it differ; empty otherwise (slice 1D.17). */
+  importName: string;
+  /** Its students today and the levels of their grades in grade order, each once (slice 1D.17). */
+  students: number;
+  levels: string[];
 }
 
 export interface SiteRef {
@@ -771,6 +778,39 @@ export interface MoveCoacheesRequest {
 export interface MoveCoacheesResponse {
   /** How many students got the new coach (one that had her already is left as it is). */
   moved: number;
+}
+
+export interface SaveClassRequest {
+  idempotencyKey: string;
+  /** The class; empty creates a new one. */
+  classId: string;
+  name: string;
+  /** Empty: the first site (a school without a site has none). */
+  siteId: string;
+  /** Empty: no class teacher. */
+  classTeacherId: string;
+  /** The students that would have no coach have been shown and the school admin accepted it. */
+  confirmNoCoach: boolean;
+}
+
+export interface SaveClassResponse {
+  class: SchoolClass | undefined;
+}
+
+export interface ArchiveClassRequest {
+  idempotencyKey: string;
+  classId: string;
+}
+
+export interface ArchiveClassResponse {
+}
+
+export interface RestoreClassRequest {
+  idempotencyKey: string;
+  classId: string;
+}
+
+export interface RestoreClassResponse {
 }
 
 export interface CreateStudentRequest {
@@ -5626,7 +5666,7 @@ export const ListClassesRequest: MessageFns<ListClassesRequest> = {
 };
 
 function createBaseListClassesResponse(): ListClassesResponse {
-  return { classes: [], teachers: [], sites: [] };
+  return { classes: [], teachers: [], sites: [], archived: [] };
 }
 
 export const ListClassesResponse: MessageFns<ListClassesResponse> = {
@@ -5639,6 +5679,9 @@ export const ListClassesResponse: MessageFns<ListClassesResponse> = {
     }
     for (const v of message.sites) {
       SiteRef.encode(v!, writer.uint32(26).fork()).join();
+    }
+    for (const v of message.archived) {
+      SchoolClass.encode(v!, writer.uint32(34).fork()).join();
     }
     return writer;
   },
@@ -5680,6 +5723,14 @@ export const ListClassesResponse: MessageFns<ListClassesResponse> = {
             message.sites.push(SiteRef.decode(reader, reader.uint32()));
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.archived.push(SchoolClass.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5697,6 +5748,9 @@ export const ListClassesResponse: MessageFns<ListClassesResponse> = {
       classes: globalThis.Array.isArray(object?.classes) ? object.classes.map((e: any) => SchoolClass.fromJSON(e)) : [],
       teachers: globalThis.Array.isArray(object?.teachers) ? object.teachers.map((e: any) => StaffRef.fromJSON(e)) : [],
       sites: globalThis.Array.isArray(object?.sites) ? object.sites.map((e: any) => SiteRef.fromJSON(e)) : [],
+      archived: globalThis.Array.isArray(object?.archived)
+        ? object.archived.map((e: any) => SchoolClass.fromJSON(e))
+        : [],
     };
   },
 
@@ -5711,6 +5765,9 @@ export const ListClassesResponse: MessageFns<ListClassesResponse> = {
     if (message.sites?.length) {
       obj.sites = message.sites.map((e) => SiteRef.toJSON(e));
     }
+    if (message.archived?.length) {
+      obj.archived = message.archived.map((e) => SchoolClass.toJSON(e));
+    }
     return obj;
   },
 
@@ -5722,12 +5779,22 @@ export const ListClassesResponse: MessageFns<ListClassesResponse> = {
     message.classes = object.classes?.map((e) => SchoolClass.fromPartial(e)) || [];
     message.teachers = object.teachers?.map((e) => StaffRef.fromPartial(e)) || [];
     message.sites = object.sites?.map((e) => SiteRef.fromPartial(e)) || [];
+    message.archived = object.archived?.map((e) => SchoolClass.fromPartial(e)) || [];
     return message;
   },
 };
 
 function createBaseSchoolClass(): SchoolClass {
-  return { id: "", name: "", classTeacherId: "", classTeacherName: "", siteId: "" };
+  return {
+    id: "",
+    name: "",
+    classTeacherId: "",
+    classTeacherName: "",
+    siteId: "",
+    importName: "",
+    students: 0,
+    levels: [],
+  };
 }
 
 export const SchoolClass: MessageFns<SchoolClass> = {
@@ -5746,6 +5813,15 @@ export const SchoolClass: MessageFns<SchoolClass> = {
     }
     if (message.siteId !== "") {
       writer.uint32(42).string(message.siteId);
+    }
+    if (message.importName !== "") {
+      writer.uint32(50).string(message.importName);
+    }
+    if (message.students !== 0) {
+      writer.uint32(56).int32(message.students);
+    }
+    for (const v of message.levels) {
+      writer.uint32(66).string(v!);
     }
     return writer;
   },
@@ -5803,6 +5879,30 @@ export const SchoolClass: MessageFns<SchoolClass> = {
             message.siteId = reader.string();
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.importName = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.students = reader.int32();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.levels.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5834,6 +5934,15 @@ export const SchoolClass: MessageFns<SchoolClass> = {
         : isSet(object.site_id)
         ? globalThis.String(object.site_id)
         : "",
+      importName: isSet(object.importName)
+        ? globalThis.String(object.importName)
+        : isSet(object.import_name)
+        ? globalThis.String(object.import_name)
+        : "",
+      students: isSet(object.students) ? globalThis.Number(object.students) : 0,
+      levels: globalThis.Array.isArray(object?.levels)
+        ? object.levels.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -5854,6 +5963,15 @@ export const SchoolClass: MessageFns<SchoolClass> = {
     if (message.siteId !== "") {
       obj.siteId = message.siteId;
     }
+    if (message.importName !== "") {
+      obj.importName = message.importName;
+    }
+    if (message.students !== 0) {
+      obj.students = Math.round(message.students);
+    }
+    if (message.levels?.length) {
+      obj.levels = message.levels;
+    }
     return obj;
   },
 
@@ -5867,6 +5985,9 @@ export const SchoolClass: MessageFns<SchoolClass> = {
     message.classTeacherId = object.classTeacherId ?? "";
     message.classTeacherName = object.classTeacherName ?? "";
     message.siteId = object.siteId ?? "";
+    message.importName = object.importName ?? "";
+    message.students = object.students ?? 0;
+    message.levels = object.levels?.map((e) => e) || [];
     return message;
   },
 };
@@ -7081,6 +7202,534 @@ export const MoveCoacheesResponse: MessageFns<MoveCoacheesResponse> = {
   fromPartial(object: DeepPartial<MoveCoacheesResponse>): MoveCoacheesResponse {
     const message = createBaseMoveCoacheesResponse();
     message.moved = object.moved ?? 0;
+    return message;
+  },
+};
+
+function createBaseSaveClassRequest(): SaveClassRequest {
+  return { idempotencyKey: "", classId: "", name: "", siteId: "", classTeacherId: "", confirmNoCoach: false };
+}
+
+export const SaveClassRequest: MessageFns<SaveClassRequest> = {
+  encode(message: SaveClassRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.classId !== "") {
+      writer.uint32(18).string(message.classId);
+    }
+    if (message.name !== "") {
+      writer.uint32(26).string(message.name);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(34).string(message.siteId);
+    }
+    if (message.classTeacherId !== "") {
+      writer.uint32(42).string(message.classTeacherId);
+    }
+    if (message.confirmNoCoach !== false) {
+      writer.uint32(48).bool(message.confirmNoCoach);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveClassRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveClassRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.classId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.classTeacherId = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.confirmNoCoach = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveClassRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      classId: isSet(object.classId)
+        ? globalThis.String(object.classId)
+        : isSet(object.class_id)
+        ? globalThis.String(object.class_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+      classTeacherId: isSet(object.classTeacherId)
+        ? globalThis.String(object.classTeacherId)
+        : isSet(object.class_teacher_id)
+        ? globalThis.String(object.class_teacher_id)
+        : "",
+      confirmNoCoach: isSet(object.confirmNoCoach)
+        ? globalThis.Boolean(object.confirmNoCoach)
+        : isSet(object.confirm_no_coach)
+        ? globalThis.Boolean(object.confirm_no_coach)
+        : false,
+    };
+  },
+
+  toJSON(message: SaveClassRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.classId !== "") {
+      obj.classId = message.classId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    if (message.classTeacherId !== "") {
+      obj.classTeacherId = message.classTeacherId;
+    }
+    if (message.confirmNoCoach !== false) {
+      obj.confirmNoCoach = message.confirmNoCoach;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveClassRequest>): SaveClassRequest {
+    return SaveClassRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveClassRequest>): SaveClassRequest {
+    const message = createBaseSaveClassRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.classId = object.classId ?? "";
+    message.name = object.name ?? "";
+    message.siteId = object.siteId ?? "";
+    message.classTeacherId = object.classTeacherId ?? "";
+    message.confirmNoCoach = object.confirmNoCoach ?? false;
+    return message;
+  },
+};
+
+function createBaseSaveClassResponse(): SaveClassResponse {
+  return { class: undefined };
+}
+
+export const SaveClassResponse: MessageFns<SaveClassResponse> = {
+  encode(message: SaveClassResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.class !== undefined) {
+      SchoolClass.encode(message.class, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveClassResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveClassResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.class = SchoolClass.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveClassResponse {
+    return { class: isSet(object.class) ? SchoolClass.fromJSON(object.class) : undefined };
+  },
+
+  toJSON(message: SaveClassResponse): unknown {
+    const obj: any = {};
+    if (message.class !== undefined) {
+      obj.class = SchoolClass.toJSON(message.class);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveClassResponse>): SaveClassResponse {
+    return SaveClassResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveClassResponse>): SaveClassResponse {
+    const message = createBaseSaveClassResponse();
+    message.class = (object.class !== undefined && object.class !== null)
+      ? SchoolClass.fromPartial(object.class)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseArchiveClassRequest(): ArchiveClassRequest {
+  return { idempotencyKey: "", classId: "" };
+}
+
+export const ArchiveClassRequest: MessageFns<ArchiveClassRequest> = {
+  encode(message: ArchiveClassRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.classId !== "") {
+      writer.uint32(18).string(message.classId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ArchiveClassRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseArchiveClassRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.classId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ArchiveClassRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      classId: isSet(object.classId)
+        ? globalThis.String(object.classId)
+        : isSet(object.class_id)
+        ? globalThis.String(object.class_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ArchiveClassRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.classId !== "") {
+      obj.classId = message.classId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ArchiveClassRequest>): ArchiveClassRequest {
+    return ArchiveClassRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ArchiveClassRequest>): ArchiveClassRequest {
+    const message = createBaseArchiveClassRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.classId = object.classId ?? "";
+    return message;
+  },
+};
+
+function createBaseArchiveClassResponse(): ArchiveClassResponse {
+  return {};
+}
+
+export const ArchiveClassResponse: MessageFns<ArchiveClassResponse> = {
+  encode(_: ArchiveClassResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ArchiveClassResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseArchiveClassResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): ArchiveClassResponse {
+    return {};
+  },
+
+  toJSON(_: ArchiveClassResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<ArchiveClassResponse>): ArchiveClassResponse {
+    return ArchiveClassResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<ArchiveClassResponse>): ArchiveClassResponse {
+    const message = createBaseArchiveClassResponse();
+    return message;
+  },
+};
+
+function createBaseRestoreClassRequest(): RestoreClassRequest {
+  return { idempotencyKey: "", classId: "" };
+}
+
+export const RestoreClassRequest: MessageFns<RestoreClassRequest> = {
+  encode(message: RestoreClassRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.classId !== "") {
+      writer.uint32(18).string(message.classId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RestoreClassRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRestoreClassRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.classId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RestoreClassRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      classId: isSet(object.classId)
+        ? globalThis.String(object.classId)
+        : isSet(object.class_id)
+        ? globalThis.String(object.class_id)
+        : "",
+    };
+  },
+
+  toJSON(message: RestoreClassRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.classId !== "") {
+      obj.classId = message.classId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RestoreClassRequest>): RestoreClassRequest {
+    return RestoreClassRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RestoreClassRequest>): RestoreClassRequest {
+    const message = createBaseRestoreClassRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.classId = object.classId ?? "";
+    return message;
+  },
+};
+
+function createBaseRestoreClassResponse(): RestoreClassResponse {
+  return {};
+}
+
+export const RestoreClassResponse: MessageFns<RestoreClassResponse> = {
+  encode(_: RestoreClassResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RestoreClassResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRestoreClassResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): RestoreClassResponse {
+    return {};
+  },
+
+  toJSON(_: RestoreClassResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<RestoreClassResponse>): RestoreClassResponse {
+    return RestoreClassResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<RestoreClassResponse>): RestoreClassResponse {
+    const message = createBaseRestoreClassResponse();
     return message;
   },
 };
@@ -10762,6 +11411,46 @@ export const MasterDataServiceDefinition = {
       requestType: MoveCoacheesRequest as typeof MoveCoacheesRequest,
       requestStream: false,
       responseType: MoveCoacheesResponse as typeof MoveCoacheesResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Creates or changes a class of the school year in the settings (slice 1D.17, UJ-17.S72, S73, E48, E49,
+     * E53): name, site and class teacher; one audit row per changed field. A rename of an imported class
+     * is a local correction that the sync keeps (field_overrides CLASS). INVALID_ARGUMENT "class_name_empty",
+     * "class_name_long", "class_name_taken" (a class of the year has the name) or "class_name_taken:<class>"
+     * (the import calls that class by it), "site_id", "class_teacher", "class_id"; FAILED_PRECONDITION
+     * "class_archived", and "no_coach:<names joined by |>" while the clearing of the class teacher would leave
+     * students without a coach and confirm_no_coach is not set (no reason, no override request). A new or
+     * another class teacher is told; a change of the class teacher is a coach change for the students
+     * without an own assignment, told as in MoveCoachees. Only the school admin.
+     */
+    saveClass: {
+      name: "SaveClass",
+      requestType: SaveClassRequest as typeof SaveClassRequest,
+      requestStream: false,
+      responseType: SaveClassResponse as typeof SaveClassResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Archives a class without students (FAILED_PRECONDITION "class_in_use:<n>" otherwise): it leaves the
+     * lists and the forms. Only the school admin.
+     */
+    archiveClass: {
+      name: "ArchiveClass",
+      requestType: ArchiveClassRequest as typeof ArchiveClassRequest,
+      requestStream: false,
+      responseType: ArchiveClassResponse as typeof ArchiveClassResponse,
+      responseStream: false,
+      options: {},
+    },
+    /** Brings an archived class back (INVALID_ARGUMENT "class_id" for an active one). Only the school admin. */
+    restoreClass: {
+      name: "RestoreClass",
+      requestType: RestoreClassRequest as typeof RestoreClassRequest,
+      requestStream: false,
+      responseType: RestoreClassResponse as typeof RestoreClassResponse,
       responseStream: false,
       options: {},
     },

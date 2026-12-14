@@ -43,6 +43,27 @@ describe('the texts of the audit trail', () => {
     );
   });
 
+  it('names the changes of the classes of the school (UJ-17.S72, S73, E47, E48)', () => {
+    const settings = (field: string, before: string, after: string) =>
+      text.change(entry({ action: 'SETTINGS_CHANGED', field, before, after, override: false }));
+    expect(settings('class', '', 'Basisstufe B')).toBe('people.audit.class.added{"name":"Basisstufe B"}');
+    expect(settings('class', 'OS 8/9', 'Oberstufe 2')).toBe(
+      'people.audit.class.renamed{"before":"OS 8/9","after":"Oberstufe 2"}',
+    );
+    expect(settings('class_archived', 'Werkgruppe', '')).toBe('people.audit.classArchived{"name":"Werkgruppe"}');
+    expect(settings('class_restored', '', 'Werkgruppe')).toBe('people.audit.classRestored{"name":"Werkgruppe"}');
+    expect(
+      settings(
+        'class_teacher',
+        '{"name":"Oberstufe 2","teacher":"Simon Hunziker"}',
+        '{"name":"Oberstufe 2","teacher":""}',
+      ),
+    ).toBe('people.audit.classTeacher{"name":"Oberstufe 2","before":"Simon Hunziker","after":"people.none"}');
+    expect(settings('class_teacher', 'broken', '')).toBe(
+      'people.audit.classTeacher{"name":"","before":"broken","after":"people.none"}',
+    );
+  });
+
   it('shows an override as Ausnahme with before and after', () => {
     const e = entry({});
     expect(text.action(e)).toBe('people.audit.override');

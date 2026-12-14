@@ -31,6 +31,8 @@ const CHANGE_FIELDS: Readonly<Record<string, I18nKey>> = {
   ...FIELD_KEYS,
   grade: 'people.import.field.grade',
   class: 'people.import.field.class',
+  class_name: 'people.import.field.class_name',
+  class_teacher: 'people.import.field.class_teacher',
   guardian1: 'people.import.field.guardian1',
   guardian2: 'people.import.field.guardian2',
   person: 'people.import.field.person',

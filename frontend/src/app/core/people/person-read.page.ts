@@ -44,6 +44,7 @@ export class PersonReadPage {
   protected readonly coach = computed(() => {
     const p = this.person();
     if (!p) return '';
+    if (p.coachName === '') return this.i18n.t('people.person.noCoach');
     return p.coachIsClassTeacher
       ? this.i18n.t('people.person.coachIsClassTeacher', { name: p.coachName })
       : p.coachName;

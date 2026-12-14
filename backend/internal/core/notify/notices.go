@@ -42,6 +42,10 @@ const (
 	// KindChoreAssigned: a student was assigned to a chore of her class (slice 1D.1; subject the
 	// student; after the chore's name, before its school weeks as "<first>-<last>", ISO week numbers).
 	KindChoreAssigned = "core.chore_assigned"
+	// KindClassTeacherChanged: the class teacher of a class was set, changed or cleared in the settings
+	// (slice 1D.17; the notice is about the reader's own account; before and after are the teachers' names, Params.Subject
+	// the class's name; sent to the old and the new class teacher).
+	KindClassTeacherChanged = "core.class_teacher_changed"
 )
 
 // CategoryPeople is the topic of the core's notices about people (the choice per topic, slice 2E.3).
@@ -61,15 +65,17 @@ const NotificationsPath = "/notifications"
 
 // Params are the parameters of a notice: before → after and the optional message of the person
 // who made the change. Stored in Protobuf wire format:
-// message NoticeParams { string before = 1; string after = 2; string message = 3; }.
+// message NoticeParams { string before = 1; string after = 2; string message = 3; string subject = 4; }.
+// Subject names what the notice is about where the subject record is no student (a class, slice 1D.17).
 type Params struct {
-	Before, After, Message string
+	Before, After, Message, Subject string
 }
 
 const (
 	paramBefore  protowire.Number = 1
 	paramAfter   protowire.Number = 2
 	paramMessage protowire.Number = 3
+	paramSubject protowire.Number = 4
 )
 
 // Marshal returns the parameters in wire format.
@@ -78,7 +84,7 @@ func (p Params) Marshal() []byte {
 	for _, f := range []struct {
 		n protowire.Number
 		v string
-	}{{paramBefore, p.Before}, {paramAfter, p.After}, {paramMessage, p.Message}} {
+	}{{paramBefore, p.Before}, {paramAfter, p.After}, {paramMessage, p.Message}, {paramSubject, p.Subject}} {
 		if f.v != "" {
 			b = protowire.AppendString(protowire.AppendTag(b, f.n, protowire.BytesType), f.v)
 		}
@@ -98,7 +104,7 @@ func ParseParams(b []byte) (Params, error) {
 			return p, protowire.ParseError(n)
 		}
 		b = b[n:]
-		if kind == protowire.BytesType && number >= paramBefore && number <= paramMessage {
+		if kind == protowire.BytesType && number >= paramBefore && number <= paramSubject {
 			v, n := protowire.ConsumeString(b)
 			if n < 0 {
 				return p, protowire.ParseError(n)
@@ -108,8 +114,10 @@ func ParseParams(b []byte) (Params, error) {
 				p.Before = v
 			case paramAfter:
 				p.After = v
-			default:
+			case paramMessage:
 				p.Message = v
+			default:
+				p.Subject = v
 			}
 			b = b[n:]
 			continue
@@ -260,12 +268,13 @@ func decodeMail(b []byte) (mailTo, error) {
 
 // topics are the names of the kinds in the neutral email: a topic, never who or which child.
 var topics = map[string]i18n.Key{
-	KindCoachChanged:     i18n.NoticeTopicCoach,
-	KindGuardianLinked:   i18n.NoticeTopicGuardian,
-	KindGuardianFlags:    i18n.NoticeTopicGuardian,
-	KindGuardianUnlinked: i18n.NoticeTopicGuardian,
-	KindRolesChanged:     i18n.NoticeTopicRoles,
-	KindChoreAssigned:    i18n.NoticeTopicChores,
+	KindCoachChanged:        i18n.NoticeTopicCoach,
+	KindGuardianLinked:      i18n.NoticeTopicGuardian,
+	KindGuardianFlags:       i18n.NoticeTopicGuardian,
+	KindGuardianUnlinked:    i18n.NoticeTopicGuardian,
+	KindRolesChanged:        i18n.NoticeTopicRoles,
+	KindChoreAssigned:       i18n.NoticeTopicChores,
+	KindClassTeacherChanged: i18n.NoticeTopicClassTeacher,
 }
 
 // Sender mails the neutral emails of notices (JobNoticeEmail).

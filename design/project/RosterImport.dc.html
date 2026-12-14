@@ -378,7 +378,9 @@ class Component extends DCLogic {
       s1Opacity: ready ? '1' : '.55',
       run: () => { if (ready) this.setState({ step: 2, committed: false }); },
       changes: [
-        ch('Nora Keller', 'S-1042', 'Klasse', 'OS 7/8', 'OS 8/9', 'apply'),
+        ch('Nora Keller', 'S-1042', 'Klasse', 'OS 7/8', 'Oberstufe 2', 'apply'),
+        ch('Oberstufe 2', '', 'Klasse «OS 8/9» heisst hier «Oberstufe 2»', 'Oberstufe 2 (lokal korrigiert)', 'OS 8/9', 'keep'),
+        ch('Oberstufe 2', '', 'Klassenlehrperson von «Oberstufe 2»: Simon Hunziker im Import, Petra Lang hier', 'Petra Lang (lokal korrigiert)', 'Simon Hunziker', 'keep'),
         ch('Nora Keller', 'S-1042', 'Vorname', 'Nora (lokal korrigiert)', 'Norah', 'keep', 'Schreibweise gemäss Pass'),
         ch('Tim Aebi', 'S-1003', 'Geburtsdatum', '02.05.2013', '05.02.2013', 'apply'),
         ch('Finn Gerber', 'S-1027', 'Elternteil 2', 'keiner', 'Petra Gerber, petra.gerber@example.ch', 'new')

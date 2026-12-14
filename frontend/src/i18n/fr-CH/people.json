@@ -496,7 +496,7 @@
   "classes.noLevel": "Sans niveau",
   "classes.col.teacher": "Titulaire",
   "classes.col.students": "Élèves",
-  "classes.fromImport": "Les classes, l’attribution et les titulaires viennent de l’import (administration scolaire).",
+  "classes.fromImport": "Les classes, l’attribution et les titulaires viennent de l’import (administration scolaire) ou des réglages de l’administration de l’école.",
   "classes.gradesAnd": "{first} et {last}",
   "classes.gradesTo": "{first} à {last}",
   "classes.assign": "Attribuer les coachs",
@@ -746,5 +746,17 @@
   "trail.change.enrolmentMoved": "Déplacé·e de « {before} » vers « {after} »",
   "read.back": "Retour",
   "read.readonly": "Lecture seule",
-  "read.master": "Données de base"
+  "read.master": "Données de base",
+  "classes.edit": "Modifier les classes",
+  "import.field.class_name": "Nom de la classe",
+  "import.field.class_teacher": "Titulaire de classe",
+  "import.classNameKept": "La classe « {source} » s’appelle ici « {name} »",
+  "import.classTeacherKept": "Titulaire de la classe « {name} » : {source} dans l’import, {local} ici",
+  "audit.class.added": "Classe « {name} » créée",
+  "audit.class.renamed": "La classe « {before} » s’appelle maintenant « {after} »",
+  "audit.classArchived": "Classe « {name} » archivée",
+  "audit.classRestored": "Classe « {name} » restaurée",
+  "audit.classTeacher": "Titulaire de la classe « {name} » : {before} → {after}",
+  "person.noCoach": "pas de coach",
+  "person.classNoTeacher": "{class} · pas de titulaire"
 }
