@@ -1094,6 +1094,8 @@ func TestRoster_archivedClassComesBackOnlyThroughStudents(t *testing.T) {
 	if string(staffWith) == string(staff) {
 		t.Fatal("the staff file has no row of Ruth Ammann without a class")
 	}
+	// The files of the second export are taken first, so the next runs differ only in the class.
+	s.apply(ctx, s.dryRun(ctx, students, staff).GetId())
 	notices := s.num(`SELECT count(*) FROM notifications`)
 	audits := s.num(`SELECT count(*) FROM admin_audit_log`)
 
@@ -1102,7 +1104,10 @@ func TestRoster_archivedClassComesBackOnlyThroughStudents(t *testing.T) {
 	if c := change(dry, "Werkgruppe", "class_archived"); c == nil || change(dry, "Werkgruppe", "class_restored") != nil {
 		t.Fatalf("the notice of an archived class: %v", dry.GetChanges())
 	}
-	s.apply(ctx, dry.GetId())
+	if dry.GetNewCount() != 0 || dry.GetChangedCount() != 0 || len(dry.GetChanges()) != 1 {
+		t.Fatalf("the staff.csv-only run changes people: %v", dry.GetChanges())
+	}
+	sameNumbers(t, dry, s.apply(ctx, dry.GetId()))
 	if s.num(`SELECT count(*) FROM classes WHERE name = 'Werkgruppe' AND archived_at IS NOT NULL AND class_teacher_user_id IS NULL`) != 1 {
 		t.Fatal("the class was restored or got a class teacher")
 	}
@@ -1120,6 +1125,7 @@ func TestRoster_archivedClassComesBackOnlyThroughStudents(t *testing.T) {
 		t.Fatal("a dry run restored the class")
 	}
 	done := s.apply(ctx, dry.GetId())
+	sameNumbers(t, dry, done)
 	if change(done, "Werkgruppe", "class_restored") == nil {
 		t.Fatal("the stored report does not name the restore")
 	}
@@ -1135,9 +1141,29 @@ func TestRoster_archivedClassComesBackOnlyThroughStudents(t *testing.T) {
 	if change(again, "Werkgruppe", "class_restored") != nil || change(again, "Werkgruppe", "class_archived") != nil {
 		t.Fatalf("a second run lists a restore: %v", again.GetChanges())
 	}
-	s.apply(ctx, again.GetId())
+	sameNumbers(t, again, s.apply(ctx, again.GetId()))
 	if s.num(`SELECT count(*) FROM classes c JOIN users u ON u.user_id = c.class_teacher_user_id
 		WHERE c.name = 'Werkgruppe' AND u.last_name = 'Ammann'`) != 1 {
 		t.Fatal("the later run did not apply staff.csv")
+	}
+}
+
+// sameNumbers: the dry run and its commit report the same counts and the same changes.
+func sameNumbers(t *testing.T, dry, done *corev1.SyncRun) {
+	t.Helper()
+	if dry.GetNewCount() != done.GetNewCount() || dry.GetChangedCount() != done.GetChangedCount() ||
+		dry.GetUnchangedCount() != done.GetUnchangedCount() || dry.GetOverridesKept() != done.GetOverridesKept() {
+		t.Fatalf("dry run %d/%d/%d/%d, commit %d/%d/%d/%d", dry.GetNewCount(), dry.GetChangedCount(), dry.GetUnchangedCount(), dry.GetOverridesKept(),
+			done.GetNewCount(), done.GetChangedCount(), done.GetUnchangedCount(), done.GetOverridesKept())
+	}
+	if len(dry.GetChanges()) != len(done.GetChanges()) {
+		t.Fatalf("changes: %d in the dry run, %d in the commit", len(dry.GetChanges()), len(done.GetChanges()))
+	}
+	for i, c := range dry.GetChanges() {
+		d := done.GetChanges()[i]
+		if c.GetPersonName() != d.GetPersonName() || c.GetField() != d.GetField() || c.GetBefore() != d.GetBefore() ||
+			c.GetAfter() != d.GetAfter() || c.GetResult() != d.GetResult() {
+			t.Fatalf("change %d: %v, commit %v", i, c, d)
+		}
 	}
 }
