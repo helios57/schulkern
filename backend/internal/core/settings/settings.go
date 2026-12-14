@@ -161,6 +161,8 @@ type All struct {
 	Rooms    []Room
 	Subjects []Subject
 	Windows  []TimeWindow
+	// Grids are the time grids, the default grid first (slice 2D.10).
+	Grids []Grid
 	// Bands are the workload bands (slice 2A.1), in order.
 	Bands []Band
 	// Levels and GradeLabels are the school's levels in the order of their grades and the own labels of
@@ -198,6 +200,9 @@ func Read(ctx context.Context, db Querier, today time.Time) (All, error) {
 		return All{}, err
 	}
 	if a.GradeLabels, err = ReadGradeLabels(ctx, db); err != nil {
+		return All{}, err
+	}
+	if a.Grids, err = ReadGrids(ctx, db, today, a.Levels); err != nil {
 		return All{}, err
 	}
 	id, err := yearOf(ctx, db, today, &a.Calendar)

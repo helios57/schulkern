@@ -181,8 +181,8 @@ func TestOfferings(t *testing.T) {
 	if err != nil || released.Offering.Status != epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED {
 		t.Fatalf("release: %v %v", released, err)
 	}
-	if n := s.count(`SELECT count(*) FROM domain_events WHERE type = $1 AND row_version = 3 AND scopes = ARRAY['school']`, offerings.EventType); n != 1 {
-		t.Errorf("%d school events of the release", n)
+	if n := s.count(`SELECT count(*) FROM domain_events WHERE type = $1 AND row_version = 3 AND 'office' = ANY(scopes) AND 'teachers' = ANY(scopes) AND scopes::text LIKE '%grid:%' AND NOT 'school' = ANY(scopes)`, offerings.EventType); n != 1 {
+		t.Errorf("%d grid events of the release", n)
 	}
 	for name, ctx := range map[string]context.Context{"student": student, "guardian": guardian, "Simon": simon} {
 		got, err := s.svc.GetOffering(ctx, &epochsv1.GetOfferingRequest{OfferingId: o.Id})
@@ -436,7 +436,7 @@ func TestOfferings_detailsCopyCancel(t *testing.T) {
 	}
 	c := copied.Offering
 	want := proto.Clone(thursday).(*epochsv1.OfferingFields)
-	want.EpochId, want.GroupLabel, want.Topic = epoch2, "G1", ""
+	want.EpochId, want.GroupLabel, want.Topic, want.GridId = epoch2, "G1", "", c.Fields.GridId
 	if c.Status != epochsv1.OfferingStatus_OFFERING_STATUS_DRAFT || c.Id == o.Id || !proto.Equal(c.Fields, want) || c.EpochNumber != 2 {
 		t.Fatalf("the copy: %v", c)
 	}

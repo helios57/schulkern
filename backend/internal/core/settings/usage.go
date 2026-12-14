@@ -16,6 +16,8 @@ import (
 // the offerings that take a time window. A missing ID is unused.
 type Uses struct {
 	Rooms, Subjects, Windows map[string]int
+	// Grids counts the offerings and self modules of each time grid (slice 2D.10).
+	Grids map[string]int
 	// WindowOpen counts the offerings of each time window that a change of its time concerns: not
 	// cancelled, in an epoch that is not over; WindowEnrolments the students enrolled in them (slice 2C.4).
 	// Windows is the integrity count (every offering); the banner and the notices use these two.
@@ -30,6 +32,7 @@ type Usage interface {
 // WindowChange is a time window in use whose start or end changes (slice 2C.4; UJ-17.S27): it keeps its
 // weekday and position (the offerings name it by them).
 type WindowChange struct {
+	GridID            string
 	Weekday, Position int
 	OldStart, OldEnd  string
 	Start, End        string
@@ -105,7 +108,7 @@ func WindowChanges(before, after []TimeWindow, uses Uses) []WindowChange {
 	var out []WindowChange
 	for _, w := range before {
 		if n, ok := now[w.ID]; ok && uses.WindowOpen[w.ID] > 0 && (n.Start != w.Start || n.End != w.End) {
-			out = append(out, WindowChange{Weekday: w.Weekday, Position: w.Position, OldStart: w.Start, OldEnd: w.End, Start: n.Start, End: n.End})
+			out = append(out, WindowChange{GridID: w.GridID, Weekday: w.Weekday, Position: w.Position, OldStart: w.Start, OldEnd: w.End, Start: n.Start, End: n.End})
 		}
 	}
 	return out
@@ -116,7 +119,7 @@ func (u *Usages) Add(x Usage) { u.list = append(u.list, x) }
 
 // Count sums the uses of every registered Usage.
 func (u *Usages) Count(ctx context.Context, db Querier, now time.Time) (Uses, error) {
-	out := Uses{Rooms: map[string]int{}, Subjects: map[string]int{}, Windows: map[string]int{}, WindowOpen: map[string]int{}, WindowEnrolments: map[string]int{}}
+	out := Uses{Rooms: map[string]int{}, Subjects: map[string]int{}, Windows: map[string]int{}, Grids: map[string]int{}, WindowOpen: map[string]int{}, WindowEnrolments: map[string]int{}}
 	if u == nil {
 		return out, nil
 	}
@@ -133,6 +136,9 @@ func (u *Usages) Count(ctx context.Context, db Querier, now time.Time) (Uses, er
 		}
 		for id, n := range got.Windows {
 			out.Windows[id] += n
+		}
+		for id, n := range got.Grids {
+			out.Grids[id] += n
 		}
 		for id, n := range got.WindowOpen {
 			out.WindowOpen[id] += n
@@ -157,6 +163,10 @@ func (u *Usages) Fill(ctx context.Context, db Querier, a *All, now time.Time) er
 	for i := range a.Subjects {
 		a.Subjects[i].Uses = uses.Subjects[a.Subjects[i].ID]
 		a.Subjects[i].InUse = a.Subjects[i].Uses > 0
+	}
+	for i := range a.Grids {
+		a.Grids[i].Uses = uses.Grids[a.Grids[i].ID]
+		a.Grids[i].InUse = a.Grids[i].Uses > 0
 	}
 	for i := range a.Windows {
 		a.Windows[i].Uses = uses.Windows[a.Windows[i].ID]

@@ -224,6 +224,9 @@ func SaveLevels(ctx context.Context, tx Querier, levels []Level) ([]Change, erro
 		keptSet[l.ID] = true
 		keep = append(keep, l.ID)
 	}
+	if err := levelInUse(ctx, tx, before, keptSet); err != nil {
+		return nil, err
+	}
 	if _, err := tx.Exec(ctx, `DELETE FROM school_levels WHERE level_id::text <> ALL($1::text[])`, keep); err != nil {
 		return nil, fmt.Errorf("settings: removing levels: %w", err)
 	}

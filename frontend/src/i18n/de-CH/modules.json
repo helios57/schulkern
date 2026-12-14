@@ -196,6 +196,7 @@
   "offer.kind": "Zeitart",
   "offer.kind.windows": "Zeitfenster",
   "offer.kind.own": "Eigene Zeit",
+  "offer.timeGrid": "Zeitraster",
   "offer.own.day": "Wochentag",
   "offer.own.from": "Beginn",
   "offer.own.to": "Ende",

@@ -1,7 +1,7 @@
 import type { I18n } from '../../../core/i18n/i18n';
 import { OfferingEffect } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
-import { droppedWeeks, effectText, weekDates } from './offering-labels';
+import { droppedWeeks, effectText, summaryText, weekDates } from './offering-labels';
 
 const i18n = {
   t: (key: string, params?: Readonly<Record<string, string | number>>) =>
@@ -58,5 +58,24 @@ describe('the line before a change of a released offering is saved', () => {
     expect(effectText(i18n, effect({ enrolments: 11, notifies: false }), offering)).toBe(
       'modules.offer.effect.quiet.many{"n":11,"slot":"modules.day.2 13:30–15:45","room":"Werkraum"}',
     );
+  });
+});
+
+describe('the time line of an offering', () => {
+  const o = Offering.fromPartial({
+    startsAt: '08:15',
+    endsAt: '09:45',
+    gridName: 'Pavillon',
+    fields: { weekday: 4, groupLabel: 'G1' },
+  });
+
+  it('names the grid after the time from two grids on only', () => {
+    expect(summaryText(i18n, o)).toBe('G1 · modules.day.4 08:15–09:45');
+    expect(summaryText(i18n, o, true)).toBe('G1 · modules.day.4 08:15–09:45 · Pavillon');
+  });
+
+  it('names no grid for an offering without a fixed time', () => {
+    const none = Offering.fromPartial({ gridName: 'Pavillon', fields: { noFixedTime: true } });
+    expect(summaryText(i18n, none, true)).toBe('modules.offer.noFixedTime');
   });
 });

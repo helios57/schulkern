@@ -196,6 +196,7 @@
   "offer.kind": "Tipo di orario",
   "offer.kind.windows": "Fasce orarie",
   "offer.kind.own": "Orario proprio",
+  "offer.timeGrid": "Griglia oraria",
   "offer.own.day": "Giorno",
   "offer.own.from": "Inizio",
   "offer.own.to": "Fine",

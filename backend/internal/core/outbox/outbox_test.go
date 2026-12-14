@@ -44,3 +44,10 @@ func TestAppend(t *testing.T) {
 		t.Fatalf("stored scopes %v, empty payload %v", scopes, empty)
 	}
 }
+
+// The scope of a time grid in a school year (slice 2D.10; REALTIME §2) names both.
+func TestGridScope(t *testing.T) {
+	if got := outbox.GridScope("g", "y"); got != "grid:g:y" {
+		t.Fatalf("the grid scope: %q", got)
+	}
+}

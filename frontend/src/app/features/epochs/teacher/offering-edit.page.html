@@ -146,6 +146,15 @@
     <fieldset class="sk-oe-set">
       <legend class="sk-label">{{ i18n.t('modules.offer.when') }}</legend>
       <div class="sk-vstack sk-vstack--tight">
+        @if (manyGrids() && !noFixedTime()) {
+          <sk-field [label]="i18n.t('modules.offer.timeGrid')">
+            <select skInput (change)="setGrid(value($event))" data-e2e="offeringEdit.timeGrid">
+              @for (g of grids(); track g.id) {
+                <option [value]="g.id" [selected]="g.id === gridId()">{{ g.name }}</option>
+              }
+            </select>
+          </sk-field>
+        }
         @if (!noFixedTime()) {
           <div class="sk-seg sk-oe-seg" role="group" [attr.aria-label]="i18n.t('modules.offer.kind')">
             <button

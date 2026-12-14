@@ -228,7 +228,7 @@ func TestWindows_cleanAndSave(t *testing.T) {
 	}
 	var before, after []settings.TimeWindow
 	if err := in(t, pool, func(tx pgx.Tx) (err error) {
-		before, after, err = settings.SaveWindows(ctx, tx, []settings.TimeWindow{mod(1, "08:00", "09:00")}, settings.Uses{})
+		before, after, err = settings.SaveWindows(ctx, tx, "", []settings.TimeWindow{mod(1, "08:00", "09:00")}, settings.Uses{})
 		return err
 	}); err != nil {
 		t.Fatal(err)
@@ -316,12 +316,18 @@ func TestLists_databaseErrors(t *testing.T) {
 			_, err := settings.SaveSites(ctx, tx, sites, []settings.Assignment{{ID: basis, SiteID: sites[1].ID}}, nil)
 			return err
 		}},
-		{"time_windows", "DELETE", func(tx pgx.Tx) error { _, _, err := settings.SaveWindows(ctx, tx, nil, settings.Uses{}); return err }},
-		{"time_windows", "INSERT", func(tx pgx.Tx) error {
-			_, _, err := settings.SaveWindows(ctx, tx, append(saved.Windows, mod), settings.Uses{})
+		{"time_windows", "DELETE", func(tx pgx.Tx) error {
+			_, _, err := settings.SaveWindows(ctx, tx, "", nil, settings.Uses{})
 			return err
 		}},
-		{"time_windows", "UPDATE", func(tx pgx.Tx) error { _, _, err := settings.SaveWindows(ctx, tx, moved, settings.Uses{}); return err }},
+		{"time_windows", "INSERT", func(tx pgx.Tx) error {
+			_, _, err := settings.SaveWindows(ctx, tx, "", append(saved.Windows, mod), settings.Uses{})
+			return err
+		}},
+		{"time_windows", "UPDATE", func(tx pgx.Tx) error {
+			_, _, err := settings.SaveWindows(ctx, tx, "", moved, settings.Uses{})
+			return err
+		}},
 	} {
 		undo := plant(t, pool, c.table, c.op)
 		err := in(t, pool, c.run)
@@ -358,7 +364,7 @@ func TestWindows_nestedWindowOverlaps(t *testing.T) {
 	}
 	pool := testfx.NewPool(t)
 	if err := in(t, pool, func(tx pgx.Tx) error {
-		_, _, err := settings.SaveWindows(context.Background(), tx, nested, settings.Uses{})
+		_, _, err := settings.SaveWindows(context.Background(), tx, "", nested, settings.Uses{})
 		return err
 	}); !invalidAs(err, "time_windows:2") {
 		t.Fatalf("saved nested: %v", err)

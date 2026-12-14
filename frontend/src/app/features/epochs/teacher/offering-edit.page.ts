@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
-import { Room, TimeWindow, TimeWindowKind } from '../../../../gen/schulkern/core/v1/settings';
+import { Room, TimeGrid, TimeWindow, TimeWindowKind } from '../../../../gen/schulkern/core/v1/settings';
 import { Epoch, EpochState, OfferingEffect } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Module, ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import {
@@ -116,7 +116,16 @@ export class OfferingEditPage {
   protected readonly epochs = signal<readonly Epoch[]>([]);
   protected readonly own = signal<readonly Offering[]>([]);
   protected readonly rooms = signal<readonly Room[]>([]);
-  protected readonly windows = signal<readonly TimeWindow[]>([]);
+  /** Every time window of the school; `windows` are those of the chosen grid. */
+  private readonly allWindows = signal<readonly TimeWindow[]>([]);
+  /** The school's time grids; the select shows from two on (slice 2D.10). */
+  protected readonly grids = signal<readonly TimeGrid[]>([]);
+  protected readonly manyGrids = computed(() => this.grids().length > 1);
+  /** The grid of the form: the offering's own, else the default grid; empty with one grid. */
+  protected readonly gridId = signal('');
+  protected readonly windows = computed(() =>
+    this.manyGrids() ? this.allWindows().filter((w) => w.gridId === this.gridId()) : this.allWindows(),
+  );
   /** The offering as saved; null while new. */
   protected readonly offering = signal<Offering | null>(null);
   protected readonly failed = signal(false);
@@ -473,7 +482,9 @@ export class OfferingEditPage {
       this.teachers.set(mine.teachers);
       if (this.pickModule && !offering && all[0]) this.chooseModule(all[0].id);
       this.rooms.set(settings?.rooms ?? []);
-      this.windows.set(settings?.timeWindows ?? []);
+      this.allWindows.set(settings?.timeWindows ?? []);
+      this.grids.set(settings?.timeGrids ?? []);
+      this.gridId.set((this.grids().find((g) => g.isDefault) ?? this.grids()[0])?.id ?? '');
       if (offering) {
         this.take(offering);
         await this.loadWeeks(offering.id);
@@ -546,6 +557,7 @@ export class OfferingEditPage {
   private values(o: Offering): void {
     const f = o.fields!;
     this.epochId.set(f.epochId);
+    if (f.gridId && this.grids().some((g) => g.id === f.gridId)) this.gridId.set(f.gridId);
     this.noFixedTime.set(f.noFixedTime);
     this.weekday.set(f.weekday);
     this.ownTime.set(f.ownStart !== '');
@@ -644,6 +656,14 @@ export class OfferingEditPage {
     else this.length.set(length);
   }
 
+  /** *Zeitraster*: another grid has other windows, so the chosen ones start over like after a change of day. */
+  protected setGrid(id: string): void {
+    this.gridId.set(id);
+    this.position.set(0);
+    this.length.set(1);
+    this.changed();
+  }
+
   protected setNoFixedTime(on: boolean): void {
     this.noFixedTime.set(on);
     this.changed();
@@ -654,6 +674,7 @@ export class OfferingEditPage {
     const own = !none && this.ownTime();
     return {
       epochId: this.epochId(),
+      gridId: this.manyGrids() ? this.gridId() : '',
       noFixedTime: none,
       weekday: none ? 0 : this.weekday(),
       firstWindow: none || own ? 0 : this.position(),

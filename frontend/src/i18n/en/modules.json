@@ -196,6 +196,7 @@
   "offer.kind": "Kind of time",
   "offer.kind.windows": "Time windows",
   "offer.kind.own": "Own time",
+  "offer.timeGrid": "Time grid",
   "offer.own.day": "Weekday",
   "offer.own.from": "Start",
   "offer.own.to": "End",

@@ -112,6 +112,12 @@ export interface OfferingFields {
    * "personal_fixed"). INVALID_ARGUMENT "personal_for_student_id" for an unknown student.
    */
   personalForStudentId: string;
+  /**
+   * The time grid whose windows it takes or whose real times it shares (slice 2D.10; REQ-CUST-ACAD-038):
+   * empty on a save is the default grid; always set on a read. A copy keeps it; an unknown grid is
+   * INVALID_ARGUMENT "grid".
+   */
+  gridId: string;
 }
 
 /** An offering as its teachers, the office and (when released) everyone see it. */
@@ -175,6 +181,8 @@ export interface Offering {
   drawn: boolean;
   /** A draw run decided the places (a lottery happened); false when everyone fitted. Office and teachers only. */
   lottery: boolean;
+  /** The name of its time grid (slice 2D.10). */
+  gridName: string;
 }
 
 /** A teacher one can name as the second teacher of an offering. */
@@ -261,6 +269,7 @@ function createBaseOfferingFields(): OfferingFields {
     ownStart: "",
     ownEnd: "",
     personalForStudentId: "",
+    gridId: "",
   };
 }
 
@@ -313,6 +322,9 @@ export const OfferingFields: MessageFns<OfferingFields> = {
     }
     if (message.personalForStudentId !== "") {
       writer.uint32(130).string(message.personalForStudentId);
+    }
+    if (message.gridId !== "") {
+      writer.uint32(138).string(message.gridId);
     }
     return writer;
   },
@@ -458,6 +470,14 @@ export const OfferingFields: MessageFns<OfferingFields> = {
             message.personalForStudentId = reader.string();
             continue;
           }
+          case 17: {
+            if (tag !== 138) {
+              break;
+            }
+
+            message.gridId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -544,6 +564,11 @@ export const OfferingFields: MessageFns<OfferingFields> = {
         : isSet(object.personal_for_student_id)
         ? globalThis.String(object.personal_for_student_id)
         : "",
+      gridId: isSet(object.gridId)
+        ? globalThis.String(object.gridId)
+        : isSet(object.grid_id)
+        ? globalThis.String(object.grid_id)
+        : "",
     };
   },
 
@@ -597,6 +622,9 @@ export const OfferingFields: MessageFns<OfferingFields> = {
     if (message.personalForStudentId !== "") {
       obj.personalForStudentId = message.personalForStudentId;
     }
+    if (message.gridId !== "") {
+      obj.gridId = message.gridId;
+    }
     return obj;
   },
 
@@ -621,6 +649,7 @@ export const OfferingFields: MessageFns<OfferingFields> = {
     message.ownStart = object.ownStart ?? "";
     message.ownEnd = object.ownEnd ?? "";
     message.personalForStudentId = object.personalForStudentId ?? "";
+    message.gridId = object.gridId ?? "";
     return message;
   },
 };
@@ -653,6 +682,7 @@ function createBaseOffering(): Offering {
     ruleCount: 0,
     drawn: false,
     lottery: false,
+    gridName: "",
   };
 }
 
@@ -738,6 +768,9 @@ export const Offering: MessageFns<Offering> = {
     }
     if (message.lottery !== false) {
       writer.uint32(208).bool(message.lottery);
+    }
+    if (message.gridName !== "") {
+      writer.uint32(218).string(message.gridName);
     }
     return writer;
   },
@@ -963,6 +996,14 @@ export const Offering: MessageFns<Offering> = {
             message.lottery = reader.bool();
             continue;
           }
+          case 27: {
+            if (tag !== 218) {
+              break;
+            }
+
+            message.gridName = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1067,6 +1108,11 @@ export const Offering: MessageFns<Offering> = {
         : 0,
       drawn: isSet(object.drawn) ? globalThis.Boolean(object.drawn) : false,
       lottery: isSet(object.lottery) ? globalThis.Boolean(object.lottery) : false,
+      gridName: isSet(object.gridName)
+        ? globalThis.String(object.gridName)
+        : isSet(object.grid_name)
+        ? globalThis.String(object.grid_name)
+        : "",
     };
   },
 
@@ -1150,6 +1196,9 @@ export const Offering: MessageFns<Offering> = {
     if (message.lottery !== false) {
       obj.lottery = message.lottery;
     }
+    if (message.gridName !== "") {
+      obj.gridName = message.gridName;
+    }
     return obj;
   },
 
@@ -1188,6 +1237,7 @@ export const Offering: MessageFns<Offering> = {
     message.ruleCount = object.ruleCount ?? 0;
     message.drawn = object.drawn ?? false;
     message.lottery = object.lottery ?? false;
+    message.gridName = object.gridName ?? "";
     return message;
   },
 };

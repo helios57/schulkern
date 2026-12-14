@@ -313,9 +313,6 @@ func (s *Service) GetWeekGrid(ctx context.Context, req *epochsv1.GetWeekGridRequ
 		return nil, s.done("finding the epoch", err)
 	}
 	out := &epochsv1.GetWeekGridResponse{StudentId: student, Epoch: catalog.EpochProto(e, now), Now: now.In(clock.Zurich).Format("15:04")}
-	if out.Windows, err = windowsOf(ctx, s.pool); err != nil {
-		return nil, s.done("listing the windows", err)
-	}
 	// The epochs of its school year, for the switcher of *Meine Woche* (the epoch was found, so there are some).
 	year, err := catalog.List(ctx, s.pool, e.YearID)
 	if err != nil {
@@ -324,33 +321,17 @@ func (s *Service) GetWeekGrid(ctx context.Context, req *epochsv1.GetWeekGridRequ
 	for _, y := range year {
 		out.Epochs = append(out.Epochs, catalog.EpochProto(y, now))
 	}
-	if out.Offerings, err = releasedOfferings(ctx, s.pool, e.ID, student); err != nil {
+	if err = drawStudentGrid(ctx, s.pool, now, out, student, e); err != nil {
 		return nil, s.done("listing the offerings", err)
 	}
 	return out, nil
-}
-
-// windowsOf lists the time windows of the school, by weekday and position.
-func windowsOf(ctx context.Context, db interface {
-	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
-}) ([]*epochsv1.GridWindow, error) {
-	rows, err := db.Query(ctx, `
-		SELECT weekday, position, to_char(starts_at, 'HH24:MI'), to_char(ends_at, 'HH24:MI'), kind = 'FIXED', coalesce(label, '')
-		FROM time_windows ORDER BY weekday, position`)
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.GridWindow, error) {
-		var w epochsv1.GridWindow
-		return &w, r.Scan(&w.Weekday, &w.Position, &w.StartsAt, &w.EndsAt, &w.Fixed, &w.Label)
-	})
 }
 
 // releasedOfferings lists the released offerings of an epoch by weekday and window with their teachers,
 // subject and colour and the confirmed and requested students (the offerings every student may see).
 func releasedOfferings(ctx context.Context, db interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
-}, epochID, studentID string) ([]*epochsv1.Offering, error) {
+}, epochID, studentID string, today time.Time) ([]*epochsv1.Offering, error) {
 	rows, err := db.Query(ctx, `
 		SELECT o.offering_id::text, o.module_id::text, m.title, m.code, e.number,
 		       coalesce(o.weekday, 0), coalesce(o.first_window, 0), coalesce(o.last_window, 0),
@@ -365,17 +346,19 @@ func releasedOfferings(ctx context.Context, db interface {
 		       coalesce((SELECT array_agg(u.first_name || ' ' || u.last_name ORDER BY u.last_name, u.first_name)
 		                 FROM module_offering_teachers t JOIN users u ON u.user_id = t.user_id
 		                 WHERE t.offering_id = o.offering_id), '{}'),
-		       coalesce(r.name, '')
+		       coalesce(r.name, ''), o.grid_id::text, gr.name
 		FROM module_offerings o
+		JOIN time_grids gr ON gr.time_grid_id = o.grid_id
 		JOIN modules m ON m.module_id = o.module_id
 		LEFT JOIN subjects s ON s.subject_id = m.subject_id
 		LEFT JOIN rooms r ON r.room_id = o.room_id
 		JOIN epochs e ON e.epoch_id = o.epoch_id
-		LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.position = o.first_window
-		LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.position = o.last_window
+		LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.grid_id = o.grid_id AND fw.position = o.first_window
+		LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.grid_id = o.grid_id AND lw.position = o.last_window
 		WHERE o.epoch_id = $1::uuid AND o.status = 'RELEASED'
 		  AND (o.personal_for_student_id IS NULL OR o.personal_for_student_id = $2::uuid)
-		ORDER BY coalesce(o.weekday, 9), coalesce(o.first_window, 0), m.title, coalesce(o.group_label, ''), o.offering_id`, epochID, studentID)
+		  AND `+sees("$2::uuid", "$3::date")+`
+		ORDER BY coalesce(o.weekday, 9), coalesce(o.first_window, 0), m.title, coalesce(o.group_label, ''), o.offering_id`, epochID, studentID, today.Format(time.DateOnly))
 	if err != nil {
 		return nil, err
 	}
@@ -385,7 +368,7 @@ func releasedOfferings(ctx context.Context, db interface {
 		var kind string
 		if err := r.Scan(&o.Id, &o.ModuleId, &o.ModuleTitle, &o.ModuleCode, &o.EpochNumber, &f.Weekday, &f.FirstWindow, &f.LastWindow,
 			&o.StartsAt, &o.EndsAt, &f.OwnStart, &f.OwnEnd, &f.MaxParticipants, &o.WorkloadTenths, &f.GroupLabel, &f.Topic,
-			&o.SubjectName, &o.SubjectColour, &kind, &o.Enrolled, &o.Requested, &o.RowVersion, &o.TeacherNames, &o.RoomName); err != nil {
+			&o.SubjectName, &o.SubjectColour, &kind, &o.Enrolled, &o.Requested, &o.RowVersion, &o.TeacherNames, &o.RoomName, &f.GridId, &o.GridName); err != nil {
 			return nil, err
 		}
 		o.ModuleKind = modules.KindOf(kind)
@@ -611,8 +594,8 @@ const choiceSQL = `
 	       coalesce(o.last_window, 0), coalesce(to_char(coalesce(o.starts_at, fw.starts_at), 'HH24:MI'), ''),
 	       coalesce(to_char(coalesce(o.ends_at, lw.ends_at), 'HH24:MI'), '')
 	FROM enrolments en JOIN module_offerings o ON o.offering_id = en.offering_id
-	LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.position = o.first_window
-	LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.position = o.last_window`
+	LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.grid_id = o.grid_id AND fw.position = o.first_window
+	LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.grid_id = o.grid_id AND lw.position = o.last_window`
 
 // activeChoices locks and reads the active enrolments of a plan.
 func activeChoices(ctx context.Context, tx pgx.Tx, planID string) ([]choice, error) {
@@ -632,8 +615,8 @@ func choiceOf(ctx context.Context, tx pgx.Tx, offeringID string) (me choice, err
 		SELECT coalesce(o.weekday, 0), coalesce(o.first_window, 0), coalesce(o.last_window, 0),
 		       coalesce(to_char(coalesce(o.starts_at, fw.starts_at), 'HH24:MI'), ''), coalesce(to_char(coalesce(o.ends_at, lw.ends_at), 'HH24:MI'), '')
 		FROM module_offerings o
-		LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.position = o.first_window
-		LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.position = o.last_window
+		LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.grid_id = o.grid_id AND fw.position = o.first_window
+		LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.grid_id = o.grid_id AND lw.position = o.last_window
 		WHERE o.offering_id = $1::uuid`, offeringID).Scan(&me.weekday, &me.first, &me.last, &me.starts, &me.ends)
 	return me, err
 }
@@ -681,7 +664,8 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 			err = tx.QueryRow(ctx, `
 				SELECT epoch_id::text, module_id::text, coalesce(max_participants, 0)
 				FROM module_offerings WHERE offering_id = $1::uuid AND status = 'RELEASED'
-				  AND (personal_for_student_id IS NULL OR personal_for_student_id = $2::uuid)`, req.GetOfferingId(), student).
+				  AND (personal_for_student_id IS NULL OR personal_for_student_id = $2::uuid)
+				  AND student_sees_offering($2::uuid, offering_id, $3::date)`, req.GetOfferingId(), student, catalog.Day(now).Format(time.DateOnly)).
 				Scan(&epochID, &moduleID, &max)
 			if errors.Is(err, pgx.ErrNoRows) {
 				err = status.Error(codes.NotFound, "offering")
@@ -894,7 +878,7 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 		if state == Requested || state == Waitlisted {
 			alternative = req.GetAlternativeOfferingId()
 			if alternative != "" {
-				if err := checkAlternative(ctx, tx, student, req.GetOfferingId(), alternative); err != nil {
+				if err := checkAlternative(ctx, tx, catalog.Day(now), student, req.GetOfferingId(), alternative); err != nil {
 					return err
 				}
 			}

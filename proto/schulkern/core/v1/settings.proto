@@ -44,6 +44,16 @@ service SettingsService {
   // remove, renumber or turn into a fixed block (slice 2A.8). A new start or end of a window in use is a
   // warning, never a refusal (slice 2C.4; ADR-23): see SaveTimeWindowsRequest.override_reason. ABORTED "stale" as for SaveSchoolSettings.
   rpc SaveTimeWindows(SaveTimeWindowsRequest) returns (SaveTimeWindowsResponse);
+  // Creates or changes a time grid (slice 2D.10; REQ-CUST-ACAD-038; UJ-17.S69, E44): its name and, for a
+  // grid other than the default, its site and level (at least one). One audit row, live like the other
+  // settings, nobody gets a notice (PROFILES §3); the families of the students whose grid changes get
+  // AuthzFactsChanged. INVALID_ARGUMENT "grid_name", "grid_scope", "grid_unknown", "grid_duplicate:<name>"
+  // and "grid_overlap:<name of the grid with this site and level>". ABORTED "stale" as for SaveSchoolSettings.
+  rpc SaveTimeGrid(SaveTimeGridRequest) returns (SaveTimeGridResponse);
+  // Removes a time grid and its windows (slice 2D.10; UJ-17.E44). INVALID_ARGUMENT "grid_default" for the
+  // default grid, which never goes; FAILED_PRECONDITION "grid_in_use:<count>" while offerings or self
+  // modules name it, also while the feature epochs is off (its data stays).
+  rpc DeleteTimeGrid(DeleteTimeGridRequest) returns (DeleteTimeGridResponse);
   // Gives a saved subject one of the 12 colours of the palette, or none (slice 2A.11, REQ-CUST-ACAD-036,
   // UJ-17.S63, E31); the school admin alone (the row "Subject colours (settings)" of PROFILES §3). One
   // audit row per change (field subject_colour), live like the other settings, nobody gets a notice.
@@ -157,6 +167,27 @@ message TimeWindow {
   int32 enrolments = 10;
   // The offerings a change of its time concerns: not cancelled, in an epoch that is not over (slice 2C.4).
   int32 open_uses = 11;
+  // The time grid the window belongs to (slice 2D.10); on a save, empty is the default grid.
+  string grid_id = 12;
+}
+
+// A time grid (*Zeitraster*, slice 2D.10; REQ-CUST-ACAD-038): one per site and level; the default grid
+// has neither and covers everyone no other grid covers.
+message TimeGrid {
+  // Empty for a new one.
+  string id = 1;
+  string name = 2;
+  // Empty for all sites.
+  string site_id = 3;
+  // Empty for all levels.
+  string level_id = 4;
+  bool is_default = 5;
+  // The offerings and self modules that name it (GetSchoolSettings for the school admin only; 0 while
+  // the feature epochs is off).
+  int32 uses = 6;
+  bool in_use = 7;
+  // The classes of the current school year that use it.
+  repeated string classes = 8;
 }
 
 // A level of the school (*Stufe*, slice 1D.16; REQ-CUST-GOV-028): a name and the grades from to to, both
@@ -204,6 +235,8 @@ message SchoolSettings {
   // The levels in the order of their grades and the own grade labels by grade (slice 1D.16).
   repeated Level levels = 10;
   repeated GradeLabel grade_labels = 11;
+  // The time grids, the default grid first (slice 2D.10); the windows of every grid are in time_windows.
+  repeated TimeGrid time_grids = 12;
 }
 
 // A band of weekly hours (WS) a coach sets as a student's target (DATA-MODEL §4, workload). The values
@@ -309,6 +342,37 @@ message SaveTimeWindowsRequest {
   // that changes such a window writes nothing and answers the warning TIME_WINDOW_IN_USE; with it the
   // grid is saved, the reason is audited (badged as an override) and the families concerned are told.
   string override_reason = 4;
+  // The grid whose windows these are (slice 2D.10); empty is the default grid, so an older client saves
+  // the default grid as before.
+  string grid_id = 5;
+}
+
+message SaveTimeGridRequest {
+  string idempotency_key = 1;
+  int64 expected_version = 2;
+  // Empty creates a grid.
+  string grid_id = 3;
+  string name = 4;
+  string site_id = 5;
+  string level_id = 6;
+}
+
+message SaveTimeGridResponse {
+  SchoolSettings settings = 1;
+  google.protobuf.Timestamp saved_at = 2;
+  // The saved grid.
+  string grid_id = 3;
+}
+
+message DeleteTimeGridRequest {
+  string idempotency_key = 1;
+  int64 expected_version = 2;
+  string grid_id = 3;
+}
+
+message DeleteTimeGridResponse {
+  SchoolSettings settings = 1;
+  google.protobuf.Timestamp saved_at = 2;
 }
 
 // A window in use whose start or end changes, with what takes it (slice 2C.4; UJ-17.S27).

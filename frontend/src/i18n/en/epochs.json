@@ -82,6 +82,7 @@
   "catalog.info": "Enrolment {enrolment} · Draw {draw}, {time} · Closing week {closing}",
   "catalog.filter": "Filter",
   "catalog.weekday": "Weekday",
+  "timeGrid": "Time grid",
   "catalog.allDays": "All",
   "catalog.subject": "Subject",
   "catalog.allSubjects": "All subjects",

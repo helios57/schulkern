@@ -21,6 +21,81 @@
 }
 
 @if (settings()) {
+  <section class="sk-card sk-st-card sk-tw-grids" aria-labelledby="tw-t-grid" data-e2e="tw.grid">
+    <h2 class="sk-h3 sk-m0" id="tw-t-grid">{{ i18n.t('settings.tw.grid.title') }}</h2>
+    @if (multiple()) {
+      <sk-field [label]="i18n.t('settings.tw.grid.select')">
+        <select skInput (change)="chooseGrid(value($event))" data-e2e="tw.grid.select">
+          @for (g of grids(); track g.id) {
+            <option [value]="g.id" [selected]="g.id === gridId()">{{ g.name }}</option>
+          }
+        </select>
+      </sk-field>
+      <p class="sk-sm sk-strong sk-m0" data-e2e="tw.grid.scope">{{ scope() }}</p>
+      <p class="sk-sm sk-muted sk-m0" data-e2e="tw.grid.classes">{{ reached() }}</p>
+    }
+    <div class="sk-tw-adds">
+      <button skButton (click)="openForm()" data-e2e="tw.grid.add">
+        <sk-icon name="plus" />{{ i18n.t('settings.tw.grid.add') }}
+      </button>
+      @if (multiple() && grid() && !grid()!.isDefault) {
+        <button skButton (click)="removeGrid()" data-e2e="tw.grid.remove">
+          <sk-icon name="trash" />{{ i18n.t('settings.tw.grid.remove') }}
+        </button>
+      }
+    </div>
+    @if (removeError()) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="tw.grid.removeError">{{ removeError() }}</p>
+    }
+    @if (formOpen()) {
+      <form class="sk-form sk-tw-gridform" (submit)="$event.preventDefault(); saveGrid()" data-e2e="tw.grid.form">
+        <sk-field [label]="i18n.t('settings.tw.grid.name')">
+          <input
+            skInput
+            type="text"
+            autocomplete="off"
+            maxlength="60"
+            [value]="gName()"
+            (input)="gName.set(value($event))"
+            data-e2e="tw.grid.name"
+          />
+        </sk-field>
+        @if (nameError()) {
+          <p class="sk-error sk-m0" role="alert" data-e2e="tw.grid.error.name">{{ nameError() }}</p>
+        }
+        <sk-field [label]="i18n.t('settings.tw.grid.site')">
+          <select skInput (change)="gSite.set(value($event))" data-e2e="tw.grid.site">
+            <option value="" [selected]="gSite() === ''">{{ i18n.t('settings.tw.grid.allSites') }}</option>
+            @for (x of sites(); track x.id) {
+              <option [value]="x.id" [selected]="gSite() === x.id">{{ x.name }}</option>
+            }
+          </select>
+        </sk-field>
+        <sk-field [label]="i18n.t('settings.tw.grid.level')">
+          <select skInput (change)="gLevel.set(value($event))" data-e2e="tw.grid.level">
+            <option value="" [selected]="gLevel() === ''">{{ i18n.t('settings.tw.grid.allLevels') }}</option>
+            @for (x of levels(); track x.id) {
+              <option [value]="x.id" [selected]="gLevel() === x.id">{{ x.name }}</option>
+            }
+          </select>
+        </sk-field>
+        @if (levelError()) {
+          <p class="sk-error sk-m0" role="alert" data-e2e="tw.grid.error.level">{{ levelError() }}</p>
+        }
+        @if (scopeError()) {
+          <p class="sk-error sk-m0" role="alert" data-e2e="tw.grid.error.scope">{{ scopeError() }}</p>
+        }
+        <div class="sk-actions">
+          <button skButton type="button" (click)="closeForm()" data-e2e="tw.grid.cancel">
+            {{ i18n.t('settings.cancel') }}
+          </button>
+          <button skButton variant="primary" type="submit" [disabled]="gridSaving()" data-e2e="tw.grid.save">
+            {{ i18n.t('settings.save') }}
+          </button>
+        </div>
+      </form>
+    }
+  </section>
   <div class="sk-cols">
     <div class="sk-tw-col">
       <div class="sk-seg sk-tw-days" role="group" [attr.aria-label]="i18n.t('settings.tw.weekday')">

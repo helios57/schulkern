@@ -31,6 +31,7 @@ import {
   trialChip,
   weekdayOf,
 } from './plan';
+import { SchoolGrids } from './school-grids';
 import { PlanApi } from './plan.api';
 import { stateKey } from './self-module';
 import { UndoToast } from './undo-toast';
@@ -120,6 +121,12 @@ export class PlannerPage {
   protected readonly selfApproved = SelfModuleState.SELF_MODULE_STATE_APPROVED;
 
   protected readonly epoch = computed(() => this.model()?.grid.epoch);
+  private readonly schoolGrids = inject(SchoolGrids);
+  /** *Zeitraster: Mittelstufe Pavillon*, from two grids on. */
+  protected readonly gridCaption = computed(() => {
+    const name = this.model()?.grid.gridName ?? '';
+    return name && this.schoolGrids.many() ? this.i18n.t('plan.grid.caption', { name }) : '';
+  });
   /** Choosing is possible: the enrolment window of the epoch is open and the plan is the caller's to change. */
   protected readonly windowOpen = computed(() => this.epoch()?.state === EpochState.EPOCH_STATE_ENROLMENT_OPEN);
   protected readonly canPick = computed(() => this.canAct() && this.windowOpen() && !this.binding());

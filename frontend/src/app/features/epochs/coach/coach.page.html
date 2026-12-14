@@ -145,6 +145,9 @@
             <div class="sk-co-who">
               <h2 class="sk-h2" data-e2e="coach.detail.name">{{ d.name }}</h2>
               <div class="sk-sm sk-muted" data-e2e="coach.detail.class">{{ classLine() }}</div>
+              @if (gridCaption()) {
+                <div class="sk-sm sk-muted" data-e2e="coach.gridName">{{ gridCaption() }}</div>
+              }
               @if (readOnly()) {
                 <a class="sk-pd-contact" [routerLink]="['/student', selected()]" data-e2e="coach.detail.person">{{
                   i18n.t('epochs.coach.person')

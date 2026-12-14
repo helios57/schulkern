@@ -27,6 +27,8 @@ const (
 	SettingsService_GetSchoolSettings_FullMethodName  = "/schulkern.core.v1.SettingsService/GetSchoolSettings"
 	SettingsService_SaveSchoolSettings_FullMethodName = "/schulkern.core.v1.SettingsService/SaveSchoolSettings"
 	SettingsService_SaveTimeWindows_FullMethodName    = "/schulkern.core.v1.SettingsService/SaveTimeWindows"
+	SettingsService_SaveTimeGrid_FullMethodName       = "/schulkern.core.v1.SettingsService/SaveTimeGrid"
+	SettingsService_DeleteTimeGrid_FullMethodName     = "/schulkern.core.v1.SettingsService/DeleteTimeGrid"
 	SettingsService_SetSubjectColour_FullMethodName   = "/schulkern.core.v1.SettingsService/SetSubjectColour"
 )
 
@@ -67,6 +69,16 @@ type SettingsServiceClient interface {
 	// remove, renumber or turn into a fixed block (slice 2A.8). A new start or end of a window in use is a
 	// warning, never a refusal (slice 2C.4; ADR-23): see SaveTimeWindowsRequest.override_reason. ABORTED "stale" as for SaveSchoolSettings.
 	SaveTimeWindows(ctx context.Context, in *SaveTimeWindowsRequest, opts ...grpc.CallOption) (*SaveTimeWindowsResponse, error)
+	// Creates or changes a time grid (slice 2D.10; REQ-CUST-ACAD-038; UJ-17.S69, E44): its name and, for a
+	// grid other than the default, its site and level (at least one). One audit row, live like the other
+	// settings, nobody gets a notice (PROFILES §3); the families of the students whose grid changes get
+	// AuthzFactsChanged. INVALID_ARGUMENT "grid_name", "grid_scope", "grid_unknown", "grid_duplicate:<name>"
+	// and "grid_overlap:<name of the grid with this site and level>". ABORTED "stale" as for SaveSchoolSettings.
+	SaveTimeGrid(ctx context.Context, in *SaveTimeGridRequest, opts ...grpc.CallOption) (*SaveTimeGridResponse, error)
+	// Removes a time grid and its windows (slice 2D.10; UJ-17.E44). INVALID_ARGUMENT "grid_default" for the
+	// default grid, which never goes; FAILED_PRECONDITION "grid_in_use:<count>" while offerings or self
+	// modules name it, also while the feature epochs is off (its data stays).
+	DeleteTimeGrid(ctx context.Context, in *DeleteTimeGridRequest, opts ...grpc.CallOption) (*DeleteTimeGridResponse, error)
 	// Gives a saved subject one of the 12 colours of the palette, or none (slice 2A.11, REQ-CUST-ACAD-036,
 	// UJ-17.S63, E31); the school admin alone (the row "Subject colours (settings)" of PROFILES §3). One
 	// audit row per change (field subject_colour), live like the other settings, nobody gets a notice.
@@ -107,6 +119,26 @@ func (c *settingsServiceClient) SaveTimeWindows(ctx context.Context, in *SaveTim
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SaveTimeWindowsResponse)
 	err := c.cc.Invoke(ctx, SettingsService_SaveTimeWindows_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *settingsServiceClient) SaveTimeGrid(ctx context.Context, in *SaveTimeGridRequest, opts ...grpc.CallOption) (*SaveTimeGridResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SaveTimeGridResponse)
+	err := c.cc.Invoke(ctx, SettingsService_SaveTimeGrid_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *settingsServiceClient) DeleteTimeGrid(ctx context.Context, in *DeleteTimeGridRequest, opts ...grpc.CallOption) (*DeleteTimeGridResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteTimeGridResponse)
+	err := c.cc.Invoke(ctx, SettingsService_DeleteTimeGrid_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -160,6 +192,16 @@ type SettingsServiceServer interface {
 	// remove, renumber or turn into a fixed block (slice 2A.8). A new start or end of a window in use is a
 	// warning, never a refusal (slice 2C.4; ADR-23): see SaveTimeWindowsRequest.override_reason. ABORTED "stale" as for SaveSchoolSettings.
 	SaveTimeWindows(context.Context, *SaveTimeWindowsRequest) (*SaveTimeWindowsResponse, error)
+	// Creates or changes a time grid (slice 2D.10; REQ-CUST-ACAD-038; UJ-17.S69, E44): its name and, for a
+	// grid other than the default, its site and level (at least one). One audit row, live like the other
+	// settings, nobody gets a notice (PROFILES §3); the families of the students whose grid changes get
+	// AuthzFactsChanged. INVALID_ARGUMENT "grid_name", "grid_scope", "grid_unknown", "grid_duplicate:<name>"
+	// and "grid_overlap:<name of the grid with this site and level>". ABORTED "stale" as for SaveSchoolSettings.
+	SaveTimeGrid(context.Context, *SaveTimeGridRequest) (*SaveTimeGridResponse, error)
+	// Removes a time grid and its windows (slice 2D.10; UJ-17.E44). INVALID_ARGUMENT "grid_default" for the
+	// default grid, which never goes; FAILED_PRECONDITION "grid_in_use:<count>" while offerings or self
+	// modules name it, also while the feature epochs is off (its data stays).
+	DeleteTimeGrid(context.Context, *DeleteTimeGridRequest) (*DeleteTimeGridResponse, error)
 	// Gives a saved subject one of the 12 colours of the palette, or none (slice 2A.11, REQ-CUST-ACAD-036,
 	// UJ-17.S63, E31); the school admin alone (the row "Subject colours (settings)" of PROFILES §3). One
 	// audit row per change (field subject_colour), live like the other settings, nobody gets a notice.
@@ -184,6 +226,12 @@ func (UnimplementedSettingsServiceServer) SaveSchoolSettings(context.Context, *S
 }
 func (UnimplementedSettingsServiceServer) SaveTimeWindows(context.Context, *SaveTimeWindowsRequest) (*SaveTimeWindowsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveTimeWindows not implemented")
+}
+func (UnimplementedSettingsServiceServer) SaveTimeGrid(context.Context, *SaveTimeGridRequest) (*SaveTimeGridResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveTimeGrid not implemented")
+}
+func (UnimplementedSettingsServiceServer) DeleteTimeGrid(context.Context, *DeleteTimeGridRequest) (*DeleteTimeGridResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteTimeGrid not implemented")
 }
 func (UnimplementedSettingsServiceServer) SetSubjectColour(context.Context, *SetSubjectColourRequest) (*SetSubjectColourResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetSubjectColour not implemented")
@@ -263,6 +311,42 @@ func _SettingsService_SaveTimeWindows_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SettingsService_SaveTimeGrid_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveTimeGridRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SettingsServiceServer).SaveTimeGrid(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SettingsService_SaveTimeGrid_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SettingsServiceServer).SaveTimeGrid(ctx, req.(*SaveTimeGridRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SettingsService_DeleteTimeGrid_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteTimeGridRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SettingsServiceServer).DeleteTimeGrid(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SettingsService_DeleteTimeGrid_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SettingsServiceServer).DeleteTimeGrid(ctx, req.(*DeleteTimeGridRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _SettingsService_SetSubjectColour_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SetSubjectColourRequest)
 	if err := dec(in); err != nil {
@@ -299,6 +383,14 @@ var SettingsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SaveTimeWindows",
 			Handler:    _SettingsService_SaveTimeWindows_Handler,
+		},
+		{
+			MethodName: "SaveTimeGrid",
+			Handler:    _SettingsService_SaveTimeGrid_Handler,
+		},
+		{
+			MethodName: "DeleteTimeGrid",
+			Handler:    _SettingsService_DeleteTimeGrid_Handler,
 		},
 		{
 			MethodName: "SetSubjectColour",

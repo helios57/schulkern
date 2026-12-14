@@ -76,6 +76,16 @@
     </section>
 
     @if (offerings().length > 0) {
+      @if (manyGrids()) {
+        <div class="sk-field sk-cat-select">
+          <label class="sk-label" for="cat-grid">{{ i18n.t('epochs.timeGrid') }}</label>
+          <select class="sk-input" id="cat-grid" (change)="pickGrid(value($event))" data-e2e="catalog.grid">
+            @for (g of grids(); track g.id) {
+              <option [value]="g.id" [selected]="g.id === gridId()">{{ g.name }}</option>
+            }
+          </select>
+        </div>
+      }
       <section class="sk-cat-filters" [attr.aria-label]="i18n.t('epochs.catalog.filter')">
         <div class="sk-cat-days">
           <span class="sk-label" id="cat-day-label">{{ i18n.t('epochs.catalog.weekday') }}</span>

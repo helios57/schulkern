@@ -17,6 +17,9 @@
   <div>
     <div class="sk-over" data-e2e="week.over">{{ over() }}</div>
     <h1 class="sk-h1" data-e2e="week.title">{{ title() }}</h1>
+    @if (gridCaption()) {
+      <div class="sk-sm sk-muted" data-e2e="myweek.grid">{{ gridCaption() }}</div>
+    }
     @if (model()) {
       <div class="sk-cluster">
         <span skChip [tone]="stateChip().tone" data-e2e="week.state"

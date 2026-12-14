@@ -82,6 +82,7 @@
   "catalog.info": "Iscrizione {enrolment} · Sorteggio {draw}, {time} · Settimana conclusiva {closing}",
   "catalog.filter": "Filtro",
   "catalog.weekday": "Giorno",
+  "timeGrid": "Griglia oraria",
   "catalog.allDays": "Tutti",
   "catalog.subject": "Materia",
   "catalog.allSubjects": "Tutte le materie",

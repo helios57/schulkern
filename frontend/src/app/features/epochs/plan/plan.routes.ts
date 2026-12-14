@@ -5,6 +5,7 @@ import { peopleDictionary } from '../../../core/people/people.i18n';
 import { modulesDictionary } from '../teacher/modules.i18n';
 import { planDictionary } from './plan.i18n';
 import { PlanApi } from './plan.api';
+import { SchoolGrids } from './school-grids';
 import { SelfModuleApi } from './self-module.api';
 
 /**
@@ -16,7 +17,7 @@ import { SelfModuleApi } from './self-module.api';
 export const planRoutes: Routes = [
   {
     path: '',
-    providers: [PlanApi, SelfModuleApi],
+    providers: [PlanApi, SelfModuleApi, SchoolGrids],
     resolve: {
       texts: () => inject(I18n).register('plan', planDictionary),
       modules: () => inject(I18n).register('modules', modulesDictionary),

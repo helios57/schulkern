@@ -38,8 +38,10 @@ export class TeacherApi {
     inject(DestroyRef).onDestroy(() => subs.forEach((s) => s?.unsubscribe()));
   }
 
-  week(epochId = ''): Promise<GetTeacherWeekResponse> {
-    return firstValueFrom(this.transport.request(this.service, this.service.methods.getTeacherWeek, { epochId }));
+  week(epochId = '', gridId = ''): Promise<GetTeacherWeekResponse> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.getTeacherWeek, { epochId, gridId }),
+    );
   }
 
   /** *Wochenplan ansehen*: the students enrolled today whose name holds the text (name and class, slice 2D.9). */

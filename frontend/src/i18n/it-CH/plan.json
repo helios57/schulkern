@@ -181,6 +181,7 @@
   "sheet.behalf.waits": "L'iscrizione viene salvata per {first} e attende la decisione dell'insegnante o del coach. Il tuo commento è facoltativo.",
   "decidedBy": "Accettato da {name}{note}",
   "week.title": "La mia settimana",
+  "grid.caption": "Griglia oraria: {name}",
   "week.title.child": "Settimana di {first}",
   "week.live": "In diretta",
   "week.confirmed": "Confermato da {coach}",

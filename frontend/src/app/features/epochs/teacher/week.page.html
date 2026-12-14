@@ -89,6 +89,18 @@
 
   <section class="sk-card sk-vstack" aria-labelledby="tw-grid" data-e2e="week.timetable">
     <h2 class="sk-h3" id="tw-grid">{{ i18n.t('epochs.week.timetable') }}</h2>
+    @if (week(); as w) {
+      @if (w.grids.length > 0) {
+        <div class="sk-field">
+          <label class="sk-label" for="tw-timegrid">{{ i18n.t('epochs.timeGrid') }}</label>
+          <select class="sk-input" id="tw-timegrid" (change)="pickGrid(value($event))" data-e2e="week.grid">
+            @for (g of w.grids; track g.id) {
+              <option [value]="g.id" [selected]="g.id === w.gridId">{{ g.name }}</option>
+            }
+          </select>
+        </div>
+      }
+    }
     <div class="sk-pl-grid" role="group" [attr.aria-label]="i18n.t('epochs.week.timetable')">
       @for (day of days; track day) {
         <div class="sk-only-wide sk-pl-cell sk-pl-head" [style.--c]="day" [style.--r]="1">{{ dayName(day) }}</div>

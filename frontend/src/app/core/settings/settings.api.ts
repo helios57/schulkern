@@ -5,6 +5,9 @@ import { ListClassesResponse, MasterDataServiceDefinition } from '../../../gen/s
 import {
   SaveSchoolSettingsRequest,
   SaveSchoolSettingsResponse,
+  DeleteTimeGridResponse,
+  SaveTimeGridRequest,
+  SaveTimeGridResponse,
   SaveTimeWindowsRequest,
   SaveTimeWindowsResponse,
   SchoolSettings,
@@ -33,7 +36,8 @@ export class SettingsApi {
       // The event carries no usage counts (they are the school admin's only): a page that holds them
       // asks again instead of dropping them.
       const held = this.settings();
-      const counts = !!held && [...held.timeWindows, ...held.rooms, ...held.subjects].some((x) => x.uses > 0);
+      const counts =
+        !!held && [...held.timeWindows, ...held.timeGrids, ...held.rooms, ...held.subjects].some((x) => x.uses > 0);
       if (changed && counts) void this.load().catch(() => undefined);
       else if (changed) this.take(changed);
     });
@@ -62,6 +66,27 @@ export class SettingsApi {
   async saveTimeWindows(request: SaveTimeWindowsRequest): Promise<SaveTimeWindowsResponse> {
     const answer = await firstValueFrom(
       this.transport.request(this.service, this.service.methods.saveTimeWindows, request),
+    );
+    if (answer.settings) this.take(answer.settings);
+    return answer;
+  }
+
+  /** Creates or changes a time grid (slice 2D.10); the answer names it. */
+  async saveTimeGrid(request: SaveTimeGridRequest): Promise<SaveTimeGridResponse> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.saveTimeGrid, request),
+    );
+    if (answer.settings) this.take(answer.settings);
+    return answer;
+  }
+
+  async deleteTimeGrid(gridId: string): Promise<DeleteTimeGridResponse> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.deleteTimeGrid, {
+        idempotencyKey: crypto.randomUUID(),
+        expectedVersion: this.settings()?.version ?? 0n,
+        gridId,
+      }),
     );
     if (answer.settings) this.take(answer.settings);
     return answer;

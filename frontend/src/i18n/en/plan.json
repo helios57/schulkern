@@ -181,6 +181,7 @@
   "sheet.behalf.waits": "The enrolment is saved for {first} and waits for the decision of the teacher or the coach. Your comment is optional.",
   "decidedBy": "Accepted by {name}{note}",
   "week.title": "My week",
+  "grid.caption": "Time grid: {name}",
   "week.title.child": "{first}'s week",
   "week.live": "Live",
   "week.confirmed": "Confirmed by {coach}",

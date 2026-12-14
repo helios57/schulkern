@@ -82,6 +82,7 @@
   "catalog.info": "Inscription {enrolment} · Tirage {draw}, {time} · Semaine de clôture {closing}",
   "catalog.filter": "Filtre",
   "catalog.weekday": "Jour",
+  "timeGrid": "Grille horaire",
   "catalog.allDays": "Tous",
   "catalog.subject": "Branche",
   "catalog.allSubjects": "Toutes les branches",

@@ -92,6 +92,11 @@ a{color:inherit}
             <button type="button" class="sk-btn" aria-pressed="{{noneOn}}" style="flex: none; {{noneStyle}}" onClick="{{pickNone}}">Ohne feste Zeit</button>
           </div>
         </div>
+        <!-- Ab zwei Zeitrastern: Raster waehlen (voreingestellt das Raster der meisten Angebote). -->
+        <div class="sk-field" style="flex: 1 1 130px">
+          <label class="sk-label" for="cat-grid">Zeitraster</label>
+          <select class="sk-input" id="cat-grid"><option>Standard</option><option>Mittelstufe Pavillon</option></select>
+        </div>
         <div class="sk-field" style="flex: 1 1 130px">
           <label class="sk-label" for="cat-subject">Fach</label>
           <select class="sk-input" id="cat-subject" value="{{subject}}" onChange="{{setSubject}}">

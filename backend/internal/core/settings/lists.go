@@ -71,6 +71,8 @@ type TimeWindow struct {
 	// over; the banner of UJ-17.S27), Enrolments the enrolments in them, and the self modules that hold the window (slice 2C.4, 2D.1; the banner's *Einschreibungen*). Uses is the
 	// integrity count and also includes cancelled offerings and ended epochs.
 	OpenUses, Enrolments int
+	// GridID is the time grid the window belongs to (slice 2D.10); the last column of readWindows.
+	GridID string
 }
 
 // Assignment puts a class or a room on a site.
@@ -114,8 +116,8 @@ type Reader interface {
 }
 
 // collect reads the rows of a query into T by position.
-func collect[T any](ctx context.Context, db Reader, what, sql string) ([]T, error) {
-	rows, err := db.Query(ctx, sql)
+func collect[T any](ctx context.Context, db Reader, what, sql string, args ...any) ([]T, error) {
+	rows, err := db.Query(ctx, sql, args...)
 	if err == nil {
 		var out []T
 		if out, err = pgx.CollectRows(rows, pgx.RowToStructByPos[T]); err == nil {
@@ -131,6 +133,7 @@ func readLists(ctx context.Context, db Querier, a *All) (err error) {
 		SELECT s.site_id::text, s.name,
 		       EXISTS (SELECT 1 FROM classes c WHERE coalesce(c.site_id, `+defaultSite+`) = s.site_id)
 		    OR EXISTS (SELECT 1 FROM rooms r WHERE coalesce(r.site_id, `+defaultSite+`) = s.site_id)
+		    OR EXISTS (SELECT 1 FROM time_grids g WHERE g.site_id = s.site_id)
 		FROM sites s ORDER BY s.name COLLATE "und-x-icu", s.site_id`); err != nil {
 		return err
 	}
@@ -143,15 +146,16 @@ func readLists(ctx context.Context, db Querier, a *All) (err error) {
 		SELECT subject_id::text, name, prefix, false, 0, coalesce(colour, 0) FROM subjects ORDER BY name COLLATE "und-x-icu", subject_id`); err != nil {
 		return err
 	}
-	a.Windows, err = readWindows(ctx, db)
+	a.Windows, err = readWindows(ctx, db, "")
 	return err
 }
 
-func readWindows(ctx context.Context, db Querier) ([]TimeWindow, error) {
+// readWindows reads the windows of every grid, by weekday and position; gridID narrows it to one grid.
+func readWindows(ctx context.Context, db Querier, gridID string) ([]TimeWindow, error) {
 	return collect[TimeWindow](ctx, db, "time windows", `
 		SELECT time_window_id::text, weekday, position, to_char(starts_at, 'HH24:MI'), to_char(ends_at, 'HH24:MI'), kind,
-		       coalesce(label, ''), false, 0, 0, 0
-		FROM time_windows ORDER BY weekday, position`)
+		       coalesce(label, ''), false, 0, 0, 0, grid_id::text
+		FROM time_windows WHERE $1 = '' OR grid_id = $1::uuid ORDER BY weekday, position, grid_id`, gridID)
 }
 
 // isUnique reports a unique violation (a name another entry has).
@@ -509,7 +513,8 @@ func SaveSites(ctx context.Context, tx Querier, sites []Site, classes, rooms []A
 		var used bool
 		if err := tx.QueryRow(ctx, `
 			SELECT EXISTS (SELECT 1 FROM classes WHERE coalesce(site_id, `+defaultSite+`) = $1::uuid)
-			    OR EXISTS (SELECT 1 FROM rooms WHERE coalesce(site_id, `+defaultSite+`) = $1::uuid)`,
+			    OR EXISTS (SELECT 1 FROM rooms WHERE coalesce(site_id, `+defaultSite+`) = $1::uuid)
+			    OR EXISTS (SELECT 1 FROM time_grids WHERE site_id = $1::uuid)`,
 			id).Scan(&used); err != nil {
 			return nil, fmt.Errorf("settings: checking a site: %w", err)
 		}
@@ -625,16 +630,20 @@ func GridJSON(ws []TimeWindow) string {
 	return string(b)
 }
 
-// SaveWindows replaces the weekly grid (CleanWindows first). An ID that is not saved (any more) means
+// SaveWindows replaces the weekly windows of one time grid (gridID "" is the default grid; an unknown
+// one is ErrStale; CleanWindows first). An ID that is not saved (any more) means
 // the form is stale. A window in use (uses.Windows) keeps its weekday, position and kind: removing,
 // renumbering or fixing it is refused (windowInUse); its start and end may change. It returns the grid before
 // and after.
-func SaveWindows(ctx context.Context, tx Querier, windows []TimeWindow, uses Uses) (before, after []TimeWindow, err error) {
+func SaveWindows(ctx context.Context, tx Querier, gridID string, windows []TimeWindow, uses Uses) (before, after []TimeWindow, err error) {
 	windows, err = CleanWindows(windows)
 	if err != nil {
 		return nil, nil, err
 	}
-	if before, err = readWindows(ctx, tx); err != nil {
+	if gridID, err = resolveGrid(ctx, tx, gridID); err != nil {
+		return nil, nil, err
+	}
+	if before, err = readWindows(ctx, tx, gridID); err != nil {
 		return nil, nil, err
 	}
 	saved := map[string]bool{}
@@ -670,8 +679,8 @@ func SaveWindows(ctx context.Context, tx Querier, windows []TimeWindow, uses Use
 		}
 		if w.ID == "" {
 			_, err = tx.Exec(ctx, `
-				INSERT INTO time_windows (weekday, position, starts_at, ends_at, kind, label)
-				VALUES ($1, $2, $3::time, $4::time, $5, $6)`, w.Weekday, w.Position, w.Start, w.End, string(w.Kind), label)
+				INSERT INTO time_windows (weekday, position, starts_at, ends_at, kind, label, grid_id)
+				VALUES ($1, $2, $3::time, $4::time, $5, $6, $7::uuid)`, w.Weekday, w.Position, w.Start, w.End, string(w.Kind), label, gridID)
 		} else {
 			_, err = tx.Exec(ctx, `
 				UPDATE time_windows SET weekday = $2, position = $3, starts_at = $4::time, ends_at = $5::time, kind = $6, label = $7
@@ -685,7 +694,7 @@ func SaveWindows(ctx context.Context, tx Querier, windows []TimeWindow, uses Use
 	if _, err := tx.Exec(ctx, `SET CONSTRAINTS time_windows_position_key, time_windows_no_overlap IMMEDIATE`); err != nil {
 		return nil, nil, fmt.Errorf("settings: checking the time windows: %w", err)
 	}
-	if after, err = readWindows(ctx, tx); err != nil {
+	if after, err = readWindows(ctx, tx, gridID); err != nil {
 		return nil, nil, err
 	}
 	return before, after, nil

@@ -5,6 +5,7 @@ import {
   harmosLabels,
   labelDrafts,
   labelRequest,
+  levelInUse,
   levelRequest,
   newLevel,
 } from './levels';
@@ -99,5 +100,16 @@ describe('the own grade labels', () => {
       null,
     ]);
     expect(checkLabels(labels)).toEqual({});
+  });
+});
+
+describe('levelInUse', () => {
+  it('reads the level name and the number of grids', () => {
+    expect(levelInUse('level_in_use:Mittelstufe:2')).toEqual({ name: 'Mittelstufe', grids: 2 });
+    expect(levelInUse('level_in_use:Stufe: A:1')).toEqual({ name: 'Stufe: A', grids: 1 });
+  });
+  it('ignores other refusals', () => {
+    expect(levelInUse('level_overlap:1:0:4')).toBeNull();
+    expect(levelInUse('level_in_use:Mittelstufe')).toBeNull();
   });
 });

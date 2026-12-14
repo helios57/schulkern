@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/url"
 	"strings"
@@ -60,6 +61,9 @@ type Service struct {
 	domain notify.MailDomain
 	// usages count what uses the rooms, subjects and time windows (the enabled features, ADR-24).
 	usages *settings.Usages
+	// gridsChanged revises the live streams of the students and their families after a change of the
+	// time grids or levels (slice 2D.10).
+	gridsChanged func(ctx context.Context)
 }
 
 // NewService returns the service. domain is SCHULKERN_DEMO_MAIL_DOMAIN ("" allows every https address).
@@ -121,6 +125,10 @@ func (s *Service) SaveSchoolSettings(ctx context.Context, req *corev1.SaveSchool
 	if err != nil {
 		return nil, err
 	}
+	switch req.GetSection().(type) {
+	case *corev1.SaveSchoolSettingsRequest_Levels, *corev1.SaveSchoolSettingsRequest_Sites:
+		s.factsChanged(ctx) // the grid of a student follows her class's site and her level
+	}
 	return out, nil
 }
 
@@ -162,7 +170,7 @@ func (s *Service) SaveTimeWindows(ctx context.Context, req *corev1.SaveTimeWindo
 			if err != nil {
 				return nil, err
 			}
-			before, after, err := settings.SaveWindows(ctx, tx, windows, uses)
+			before, after, err := settings.SaveWindows(ctx, tx, req.GetGridId(), windows, uses)
 			if err != nil {
 				return nil, err
 			}
@@ -171,6 +179,11 @@ func (s *Service) SaveTimeWindows(ctx context.Context, req *corev1.SaveTimeWindo
 				return nil, nil
 			}
 			change := settings.Change{Field: SectionTimeWindows, Before: was, After: is}
+			if name, err := gridName(ctx, tx, req.GetGridId()); err != nil {
+				return nil, err
+			} else if name != "" {
+				change.Field += ":" + name // the windows of another grid than the default one
+			}
 			// A new start or end of a window in use is a warning: without a reason nothing is written.
 			if moved := settings.WindowChanges(before, after, uses); len(moved) > 0 {
 				if reason == "" {
@@ -203,6 +216,83 @@ func (s *Service) SaveTimeWindows(ctx context.Context, req *corev1.SaveTimeWindo
 		return nil, err
 	}
 	return out, nil
+}
+
+// gridName is the name of a grid other than the default one ("" for the default grid).
+func gridName(ctx context.Context, tx pgx.Tx, id string) (string, error) {
+	if id == "" {
+		return "", nil
+	}
+	var name string
+	err := tx.QueryRow(ctx, `SELECT name FROM time_grids WHERE time_grid_id = $1::uuid AND NOT is_default`, id).Scan(&name)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return name, err
+}
+
+// SaveTimeGrid creates or changes a time grid once per idempotency key (slice 2D.10): one audit row and
+// live when it changed something. The students whose grid changes get AuthzFactsChanged.
+func (s *Service) SaveTimeGrid(ctx context.Context, req *corev1.SaveTimeGridRequest) (*corev1.SaveTimeGridResponse, error) {
+	p, ok := session.PrincipalFrom(ctx)
+	if !ok {
+		return nil, status.Error(codes.Unauthenticated, "no session")
+	}
+	if !optionalID(req.GetGridId()) || !optionalID(req.GetSiteId()) || !optionalID(req.GetLevelId()) {
+		return nil, status.Error(codes.InvalidArgument, "id")
+	}
+	out := &corev1.SaveTimeGridResponse{}
+	err := s.commit(ctx, p, req.GetIdempotencyKey(), "SaveTimeGrid", req.GetExpectedVersion(),
+		func(ctx context.Context, tx pgx.Tx, _, _ time.Time) ([]settings.Change, error) {
+			id, changes, err := settings.SaveGrid(ctx, tx, settings.Grid{ID: req.GetGridId(), Name: req.GetName(), SiteID: req.GetSiteId(), LevelID: req.GetLevelId()})
+			out.GridId = id
+			return changes, err
+		}, out,
+		func(a *corev1.SchoolSettings, at *timestamppb.Timestamp) { out.Settings, out.SavedAt = a, at })
+	if err != nil {
+		return nil, err
+	}
+	s.factsChanged(ctx)
+	return out, nil
+}
+
+// DeleteTimeGrid removes a time grid once per idempotency key (slice 2D.10).
+func (s *Service) DeleteTimeGrid(ctx context.Context, req *corev1.DeleteTimeGridRequest) (*corev1.DeleteTimeGridResponse, error) {
+	p, ok := session.PrincipalFrom(ctx)
+	if !ok {
+		return nil, status.Error(codes.Unauthenticated, "no session")
+	}
+	if _, err := uuid.Parse(req.GetGridId()); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "grid_id")
+	}
+	out := &corev1.DeleteTimeGridResponse{}
+	err := s.commit(ctx, p, req.GetIdempotencyKey(), "DeleteTimeGrid", req.GetExpectedVersion(),
+		func(ctx context.Context, tx pgx.Tx, _, _ time.Time) ([]settings.Change, error) {
+			uses, err := s.usages.Count(ctx, tx, s.clock.Now())
+			if err != nil {
+				return nil, err
+			}
+			return settings.DeleteGrid(ctx, tx, req.GetGridId(), uses)
+		}, out,
+		func(a *corev1.SchoolSettings, at *timestamppb.Timestamp) { out.Settings, out.SavedAt = a, at })
+	if err != nil {
+		return nil, err
+	}
+	s.factsChanged(ctx)
+	return out, nil
+}
+
+// OnGridsChanged sets what runs after a change of the grids or of the levels: the streams of the
+// families and students concerned follow their new grid (AuthzFactsChanged, REALTIME §3).
+func (s *Service) OnGridsChanged(fn func(ctx context.Context)) *Service {
+	s.gridsChanged = fn
+	return s
+}
+
+func (s *Service) factsChanged(ctx context.Context) {
+	if s.gridsChanged != nil {
+		s.gridsChanged(context.WithoutCancel(ctx))
+	}
 }
 
 // WarningTimeWindowInUse is the warning of a save that gives a window in use another start or end
@@ -309,6 +399,10 @@ func (s *Service) commit(ctx context.Context, p session.Principal, key, method s
 				w := &shared.Windows[i]
 				w.InUse, w.Uses, w.OpenUses, w.Enrolments = false, 0, 0, 0
 			}
+			shared.Grids = append(shared.Grids[:0:0], after.Grids...)
+			for i := range shared.Grids {
+				shared.Grids[i].InUse, shared.Grids[i].Uses = false, 0
+			}
 			shared.Rooms = append(shared.Rooms[:0:0], after.Rooms...)
 			for i := range shared.Rooms {
 				shared.Rooms[i].InUse, shared.Rooms[i].Uses = false, 0
@@ -338,9 +432,12 @@ func (s *Service) commit(ctx context.Context, p session.Principal, key, method s
 		return err
 	})
 	var warn *windowWarning
+	var inUse *settings.GridInUseError
 	switch {
 	case err == nil:
 		return nil
+	case errors.As(err, &inUse):
+		return status.Error(codes.FailedPrecondition, fmt.Sprintf("grid_in_use:%d", inUse.Count))
 	case errors.As(err, &warn):
 		return warn
 	case errors.Is(err, settings.ErrInvalid):
@@ -618,7 +715,12 @@ func Proto(a settings.All) *corev1.SchoolSettings {
 			kind = corev1.TimeWindowKind_TIME_WINDOW_KIND_FIXED
 		}
 		out.TimeWindows = append(out.TimeWindows, &corev1.TimeWindow{
-			Id: w.ID, Weekday: int32(w.Weekday), Position: int32(w.Position), StartsAt: w.Start, EndsAt: w.End, Kind: kind, Label: w.Label, InUse: w.InUse, Uses: int32(w.Uses), OpenUses: int32(w.OpenUses), Enrolments: int32(w.Enrolments),
+			Id: w.ID, Weekday: int32(w.Weekday), Position: int32(w.Position), StartsAt: w.Start, EndsAt: w.End, Kind: kind, Label: w.Label, InUse: w.InUse, Uses: int32(w.Uses), OpenUses: int32(w.OpenUses), Enrolments: int32(w.Enrolments), GridId: w.GridID,
+		})
+	}
+	for _, g := range a.Grids {
+		out.TimeGrids = append(out.TimeGrids, &corev1.TimeGrid{
+			Id: g.ID, Name: g.Name, SiteId: g.SiteID, LevelId: g.LevelID, IsDefault: g.Default, Uses: int32(g.Uses), InUse: g.InUse, Classes: g.Classes,
 		})
 	}
 	for _, l := range a.Levels {

@@ -18,6 +18,7 @@ import {
   labelDrafts,
   labelRequest,
   levelDrafts,
+  levelInUse,
   levelRequest,
   newLevel,
 } from './levels';
@@ -63,7 +64,7 @@ export class LevelsCard {
   /** A refusal without an entry of its own: below the form. */
   protected readonly formError = computed(() => {
     const s = this.server();
-    return s && s.levelKey === undefined && s.grade === undefined ? this.i18n.t(s.key) : '';
+    return s && s.levelKey === undefined && s.grade === undefined ? this.i18n.t(s.key, s.params) : '';
   });
   protected readonly levelIssues = computed(() => checkLevels(this.levels()));
   protected readonly labelIssues = computed(() => checkLabels(this.labels()));
@@ -237,6 +238,13 @@ export class LevelsCard {
   private refusal(error: unknown): Refusal {
     const fallback: Refusal = { key: 'settings.error.save' };
     if (!(error instanceof GrpcError) || error.code !== GrpcStatus.INVALID_ARGUMENT) return fallback;
+    const inUse = levelInUse(error.message);
+    if (inUse) {
+      return {
+        key: inUse.grids === 1 ? 'settings.levels.error.inUseOne' : 'settings.levels.error.inUse',
+        params: { name: inUse.name, n: inUse.grids },
+      };
+    }
     const [what, a, b, c] = error.message.split(':');
     const sorted = [...this.levels()].sort((x, y) => x.from - y.from);
     const row = a !== undefined ? sorted[Number(a)] : undefined;

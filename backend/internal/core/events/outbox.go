@@ -36,6 +36,9 @@ func UserScope(userID string) string { return outbox.UserScope(userID) }
 // SessionScope is the scope of one session's own data.
 func SessionScope(sessionID string) string { return outbox.SessionScope(sessionID) }
 
+// GridScope reaches the students of a time grid in a school year and their families (slice 2D.10).
+func GridScope(gridID, yearID string) string { return outbox.GridScope(gridID, yearID) }
+
 // ScopeSchool reaches every signed-in person.
 const ScopeSchool = outbox.ScopeSchool
 

@@ -258,6 +258,60 @@ func Export() []byte {
 		d := func(t time.Time) string { return t.Format(time.DateOnly) }
 		eps = append(eps, epoch{e.Number, d(e.First), d(e.Last), d(e.EnrolFirst), d(e.EnrolLast), e.ClosesAt, d(e.ClosingFirst), d(e.ClosingLast)})
 	}
+	// The grids the journeys of slice 2D.10 add (grids.go).
+	type gridLevel struct {
+		Name string `json:"name"`
+		From int    `json:"from"`
+		To   int    `json:"to"`
+	}
+	type gridWindow struct {
+		Start string `json:"start"`
+		End   string `json:"end"`
+	}
+	type gridDef struct {
+		Name    string       `json:"name"`
+		Site    string       `json:"site"`
+		Level   string       `json:"level"`
+		Windows []gridWindow `json:"windows"`
+	}
+	// A list of names is objects, so the committed file is the form Prettier keeps (it joins short arrays of strings).
+	type named struct {
+		Name string `json:"name"`
+	}
+	type gridsExport struct {
+		DefaultName       string      `json:"defaultName"`
+		Sites             []named     `json:"sites"`
+		PavilionClasses   []named     `json:"pavilionClasses"`
+		PavilionRooms     []named     `json:"pavilionRooms"`
+		Levels            []gridLevel `json:"levels"`
+		NarrowMittelstufe gridLevel   `json:"narrowMittelstufe"`
+		Grids             []gridDef   `json:"grids"`
+		Oberstufe         gridDef     `json:"oberstufe"`
+		ClashGrid         string      `json:"clashGrid"`
+	}
+	names := func(list []string) []named {
+		out := make([]named, 0, len(list))
+		for _, n := range list {
+			out = append(out, named{n})
+		}
+		return out
+	}
+	gx := gridsExport{DefaultName: DefaultGridName, Sites: names(GridSites), PavilionClasses: names(PavilionClasses), PavilionRooms: names(PavilionRooms), ClashGrid: ClashGrid,
+		NarrowMittelstufe: gridLevel{NarrowMittelstufe.Name, NarrowMittelstufe.From, NarrowMittelstufe.To}}
+	for _, l := range GridLevels {
+		gx.Levels = append(gx.Levels, gridLevel{l.Name, l.From, l.To})
+	}
+	convert := func(g GridDef) gridDef {
+		d := gridDef{Name: g.Name, Site: g.Site, Level: g.Level}
+		for _, w := range g.Windows {
+			d.Windows = append(d.Windows, gridWindow{w.Start, w.End})
+		}
+		return d
+	}
+	for _, g := range Grids {
+		gx.Grids = append(gx.Grids, convert(g))
+	}
+	gx.Oberstufe = convert(OberstufeGrid)
 	out, err := json.MarshalIndent(struct {
 		School       school           `json:"school"`
 		Calendar     calendar         `json:"calendar"`
@@ -267,6 +321,7 @@ func Export() []byte {
 		UnknownEmail string           `json:"unknownEmail"`
 		Roster       exportedRoster   `json:"roster"`
 		Modules      []exportedModule `json:"modules"`
+		Grids        gridsExport      `json:"grids"`
 	}{
 		Roster:   exportRoster(),
 		School:   school{Name: SchoolName, ShortName: SchoolShortName},
@@ -277,6 +332,7 @@ func Export() []byte {
 			Claudia: exported(Claudia), Thomas: exported(Thomas), Karin: exported(Karin), Marc: exported(Marc), Andrea: exported(Andrea)},
 		UnknownEmail: UnknownEmail,
 		Modules:      exportModules(),
+		Grids:        gx,
 	}, "", "  ")
 	if err != nil {
 		panic("seed: " + err.Error()) // plain structs of strings always marshal

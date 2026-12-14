@@ -59,6 +59,10 @@ message OfferingFields {
   // (NOT_FOUND for everyone else), and cannot change once released (FAILED_PRECONDITION
   // "personal_fixed"). INVALID_ARGUMENT "personal_for_student_id" for an unknown student.
   string personal_for_student_id = 16;
+  // The time grid whose windows it takes or whose real times it shares (slice 2D.10; REQ-CUST-ACAD-038):
+  // empty on a save is the default grid; always set on a read. A copy keeps it; an unknown grid is
+  // INVALID_ARGUMENT "grid".
+  string grid_id = 17;
 }
 
 // An offering as its teachers, the office and (when released) everyone see it.
@@ -110,6 +114,8 @@ message Offering {
   bool drawn = 25;
   // A draw run decided the places (a lottery happened); false when everyone fitted. Office and teachers only.
   bool lottery = 26;
+  // The name of its time grid (slice 2D.10).
+  string grid_name = 27;
 }
 
 // A teacher one can name as the second teacher of an offering.

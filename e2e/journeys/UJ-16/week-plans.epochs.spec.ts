@@ -5,8 +5,10 @@ import { CoachServiceDefinition } from '../../../frontend/src/gen/schulkern/epoc
 import { EnrolmentStatus, PlanServiceDefinition, PlanState } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { expect, test } from '../../fixtures';
 import { NORA } from '../../fixtures/coach';
+import { addGridOf, setUpLevels, setUpSites } from '../../fixtures/grids';
 import { signIn, simonEmail } from '../../fixtures/login';
 import { rawRpc } from '../../fixtures/rpc';
+import { seed } from '../../fixtures/seed';
 import {
   BEN_NAME,
   SOFIA,
@@ -110,6 +112,25 @@ test.describe('UJ-16 the week plans of every epoch and of every student', () => 
     await w.lukas.reload();
     await expect(w.lukas.getByTestId('coach.over')).toContainText('Epoche 2');
     await expect(w.lukas.getByTestId('coach.epoch').locator('option:checked')).toHaveText('Epoche 2 · 2026/27');
+    await shot('UJ-16.S30', 'CoachPlans', w.lukas);
+
+    // A child on another grid (slice 2D.10): with a grid of its own for the Oberstufe at her site, Nora's submitted plan
+    // draws that grid, three windows a day; her offerings of the Standardraster stand by their real times.
+    const admin = await rawRpc(w.office.request, server.url);
+    try {
+      await setUpSites(admin);
+      await setUpLevels(admin);
+      await addGridOf(admin, seed.grids.oberstufe);
+    } finally {
+      admin.close();
+    }
+    await server.quiesce();
+    await row(w.lukas, NORA.name).click();
+    await expect(w.lukas.getByTestId('coach.detail.name')).toHaveText(NORA.name);
+    await expect(w.lukas.getByTestId('coach.gridName')).toHaveText(`Zeitraster: ${seed.grids.oberstufe.name}`);
+    await showDay(w.lukas, 4);
+    await expect(coachCell(w.lukas, 4, 3)).toBeVisible();
+    await expect(coachCell(w.lukas, 4, 4)).toHaveCount(0);
     await shot('UJ-16.S30', 'CoachPlans', w.lukas);
 
     // Nobody is notified.

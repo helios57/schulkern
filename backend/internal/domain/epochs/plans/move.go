@@ -35,8 +35,8 @@ func moveTargets(ctx context.Context, db querier, offeringID string) ([]*epochsv
 		    SELECT o.offering_id, o.module_id, o.epoch_id, o.weekday,
 		           coalesce(o.starts_at, fw.starts_at) AS s, coalesce(o.ends_at, lw.ends_at) AS e
 		    FROM module_offerings o
-		    LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.position = o.first_window
-		    LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.position = o.last_window
+		    LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.grid_id = o.grid_id AND fw.position = o.first_window
+		    LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.grid_id = o.grid_id AND lw.position = o.last_window
 		    WHERE o.offering_id = $1::uuid)
 		SELECT x.offering_id::text, m.title || coalesce(' · ' || x.group_label, ''), coalesce(x.weekday, 0),
 		       coalesce(to_char(coalesce(x.starts_at, xf.starts_at), 'HH24:MI'), ''), coalesce(to_char(coalesce(x.ends_at, xl.ends_at), 'HH24:MI'), ''),
@@ -44,8 +44,8 @@ func moveTargets(ctx context.Context, db querier, offeringID string) ([]*epochsv
 		       coalesce(x.max_participants, 0)
 		FROM me JOIN module_offerings x ON x.epoch_id = me.epoch_id AND x.offering_id <> me.offering_id
 		JOIN modules m ON m.module_id = x.module_id
-		LEFT JOIN time_windows xf ON xf.weekday = x.weekday AND xf.position = x.first_window
-		LEFT JOIN time_windows xl ON xl.weekday = x.weekday AND xl.position = x.last_window
+		LEFT JOIN time_windows xf ON xf.weekday = x.weekday AND xf.grid_id = x.grid_id AND xf.position = x.first_window
+		LEFT JOIN time_windows xl ON xl.weekday = x.weekday AND xl.grid_id = x.grid_id AND xl.position = x.last_window
 		WHERE x.status = 'RELEASED' AND x.personal_for_student_id IS NULL
 		  AND (x.module_id = me.module_id
 		       OR (x.weekday = me.weekday AND coalesce(x.starts_at, xf.starts_at) < me.e AND me.s < coalesce(x.ends_at, xl.ends_at)))
@@ -118,6 +118,14 @@ func (a *AdminService) MoveEnrolment(ctx context.Context, req *epochsv1.MoveEnro
 			}
 		}
 		if to == nil {
+			return status.Error(codes.FailedPrecondition, "target")
+		}
+		// The target must be an offering the student sees, as for an enrolment (slice 2D.10).
+		var sees bool
+		if err := tx.QueryRow(ctx, `SELECT student_sees_offering($1::uuid, $2::uuid, $3::date)`, student, target, catalog.Day(now).Format(time.DateOnly)).Scan(&sees); err != nil {
+			return err
+		}
+		if !sees {
 			return status.Error(codes.FailedPrecondition, "target")
 		}
 		if to.MaxParticipants > 0 && to.Enrolled >= to.MaxParticipants {

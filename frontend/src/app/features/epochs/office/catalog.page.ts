@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
+import { TimeGrid } from '../../../../gen/schulkern/core/v1/settings';
 import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { I18n } from '../../../core/i18n/i18n';
@@ -23,6 +24,8 @@ import {
   filterOfferings,
   filtered,
   hintLook,
+  inGrid,
+  mostUsedGrid,
   placesText,
   stateLook,
   subjectsOf,
@@ -83,6 +86,17 @@ export class CatalogPage {
   });
   protected readonly limit = signal(PAGE);
 
+  /** The school's time grids; the select shows from two on (slice 2D.10). */
+  protected readonly grids = signal<readonly TimeGrid[]>([]);
+  protected readonly manyGrids = computed(() => this.grids().length > 1);
+  /** The grid the user picked; empty until then (the grid most offerings use). */
+  private readonly pickedGrid = signal('');
+  protected readonly gridId = computed(() =>
+    this.manyGrids() ? this.pickedGrid() || mostUsedGrid(this.offerings(), this.grids()) : '',
+  );
+  /** The epoch's offerings of the drawn grid. */
+  protected readonly inGrid = computed(() => inGrid(this.offerings(), this.gridId()));
+
   protected readonly epoch = computed(() => this.epochs().find((e) => e.id === this.epochId()));
   /** "2026/27": the year of the first epoch's start and the last one's end. */
   protected readonly year = computed(() => {
@@ -91,14 +105,14 @@ export class CatalogPage {
     const b = list[list.length - 1]?.dates?.lastDay;
     return a && b ? `${a.year}/${String(b.year % 100).padStart(2, '0')}` : '';
   });
-  protected readonly subjects = computed(() => subjectsOf(this.offerings()));
-  protected readonly rows = computed(() => filterOfferings(this.offerings(), this.filter()));
+  protected readonly subjects = computed(() => subjectsOf(this.inGrid()));
+  protected readonly rows = computed(() => filterOfferings(this.inGrid(), this.filter()));
   protected readonly shown = computed(() => this.rows().slice(0, this.limit()));
   protected readonly more = computed(() => this.rows().length - this.shown().length);
   protected readonly isFiltered = computed(() => filtered(this.filter()));
   protected readonly countText = computed(() => {
     const name = this.i18n.t('epochs.name', { n: this.epoch()?.number ?? 0 });
-    const total = this.offerings().length;
+    const total = this.inGrid().length;
     return this.isFiltered()
       ? this.i18n.t('epochs.catalog.count.filtered', { n: this.rows().length, total, epoch: name })
       : this.i18n.t('epochs.catalog.count', { total, epoch: name, n: this.shown().length });
@@ -125,6 +139,7 @@ export class CatalogPage {
 
   private async load(epochId: string): Promise<void> {
     try {
+      this.grids.set((await this.modules.schoolSettings().catch(() => undefined))?.timeGrids ?? []);
       const answer = await this.api.listEpochOfferings(epochId);
       this.epochs.set(answer.epochs);
       this.epochId.set(answer.epochId);
@@ -154,6 +169,11 @@ export class CatalogPage {
   /** A weekday's button: 1 Monday … 5 Friday. */
   protected pickDay(weekday: number): void {
     this.setDay(weekday as DayFilter);
+  }
+
+  protected pickGrid(id: string): void {
+    this.pickedGrid.set(id);
+    this.limit.set(PAGE);
   }
 
   protected setSubject(subject: string): void {

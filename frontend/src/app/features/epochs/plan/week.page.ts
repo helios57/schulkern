@@ -12,6 +12,7 @@ import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { date, slotText } from '../teacher/offering-labels';
 import { PlanModel, WEEKDAYS, offeringTitle, tenths, weekdayOf } from './plan';
+import { SchoolGrids } from './school-grids';
 import { PlanApi } from './plan.api';
 import { stateKey } from './self-module';
 import { WEEK_STATE_KEY, WeekState, dayModules, defaultEpoch, openEpochs, openItems, runsOn, weekCells } from './week';
@@ -47,6 +48,12 @@ export class MyWeekPage {
   private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
 
   protected readonly epoch = computed(() => this.model()?.grid.epoch);
+  private readonly schoolGrids = inject(SchoolGrids);
+  /** *Zeitraster: Mittelstufe Pavillon*, from two grids on. */
+  protected readonly gridCaption = computed(() => {
+    const name = this.model()?.grid.gridName ?? '';
+    return name && this.schoolGrids.many() ? this.i18n.t('plan.grid.caption', { name }) : '';
+  });
   protected readonly choices = computed(() => openEpochs(this.epochs()));
   /** The child a guardian looks at, with the link she has to her. */
   protected readonly child = computed(() => this.api.children().find((c) => c.studentId === this.api.child()));

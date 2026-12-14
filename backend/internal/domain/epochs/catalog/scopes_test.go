@@ -64,8 +64,8 @@ func TestOfferingScopes(t *testing.T) {
 		t.Fatal(err)
 	}
 	const offering = "00000000-0000-4000-8000-000000000001"
-	if got, err := catalog.OfferingScopes(ctx, s.pool, now, offering, false, ""); err != nil || !slices.Equal(got, []string{"school"}) {
-		t.Errorf("released: %v %v", got, err)
+	if got, err := catalog.OfferingScopes(ctx, s.pool, now, offering, false, ""); err != nil || !slices.Equal(got, []string{"office", "teachers"}) {
+		t.Errorf("released, an offering without a grid: %v %v", got, err)
 	}
 	if got, err := catalog.OfferingScopes(ctx, s.pool, now, offering, true, ""); err != nil || got[0] != "office" {
 		t.Errorf("draft: %v %v", got, err)
@@ -123,5 +123,41 @@ func TestYears(t *testing.T) {
 	}
 	if _, err := catalog.Years(ctx, s.pool); err == nil {
 		t.Fatal("no error without the table")
+	}
+}
+
+// UJ-15.S38, REALTIME §2: the live event of a released offering reaches the office, the teachers, the families of the
+// grid in its school year and the circle of each student enrolled in it; a cancelled enrolment adds nobody.
+func TestOfferingScopes_gridAndEnrolled(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	now := at(2026, time.October, 6, 9, 0)
+	var student, user, offering, grid, year string
+	if err := s.pool.QueryRow(ctx, `
+		SELECT st.student_id::text, st.user_id::text FROM students st JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $1::date
+		WHERE st.user_id IS NOT NULL ORDER BY st.student_id LIMIT 1`, now.Format(time.DateOnly)).Scan(&student, &user); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.pool.QueryRow(ctx, `
+		WITH o AS (INSERT INTO module_offerings (module_id, epoch_id, status, released_at, created_at, updated_at)
+		           SELECT (SELECT module_id FROM modules LIMIT 1), epoch_id, 'RELEASED', $1, $1, $1 FROM epochs WHERE number = 2 RETURNING offering_id, grid_id, epoch_id),
+		     p AS (INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, created_at, updated_at)
+		           SELECT $2::uuid, epoch_id, 15, 20, $1, $1 FROM o RETURNING plan_id),
+		     e AS (INSERT INTO enrolments (plan_id, offering_id, status, created_at, updated_at)
+		           SELECT plan_id, offering_id, 'CONFIRMED', $1, $1 FROM p, o RETURNING 1)
+		SELECT o.offering_id::text, o.grid_id::text, (SELECT academic_year_id::text FROM epochs WHERE epoch_id = o.epoch_id) FROM o`, now, student).
+		Scan(&offering, &grid, &year); err != nil {
+		t.Fatal(err)
+	}
+	got, err := catalog.OfferingScopes(ctx, s.pool, now, offering, false, "")
+	if err != nil || !slices.Contains(got, "office") || !slices.Contains(got, "teachers") || !slices.Contains(got, "grid:"+grid+":"+year) ||
+		!slices.Contains(got, "user:"+user) || slices.Contains(got, "school") {
+		t.Fatalf("scopes of a released offering: %v %v", got, err)
+	}
+	if _, err := s.pool.Exec(ctx, `UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = 'WITHDRAWN' WHERE offering_id = $1::uuid`, offering, now); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := catalog.OfferingScopes(ctx, s.pool, now, offering, false, ""); err != nil || slices.Contains(got, "user:"+user) {
+		t.Fatalf("a cancelled enrolment: %v %v", got, err)
 	}
 }

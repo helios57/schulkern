@@ -97,7 +97,9 @@ export class ModulesPage {
   protected readonly slotText = (o: Offering) => slotText(this.i18n, o);
   protected readonly roomText = (o: Offering) => roomText(this.i18n, o);
   protected readonly seatsText = (o: Offering) => seatsText(this.i18n, o);
-  protected readonly summaryText = (o: Offering) => summaryText(this.i18n, o);
+  /** The school has two grids or more: an offering's time line names its grid. */
+  protected readonly manyGrids = signal(false);
+  protected readonly summaryText = (o: Offering) => summaryText(this.i18n, o, this.manyGrids());
   protected readonly draft = OfferingStatus.OFFERING_STATUS_DRAFT;
   protected readonly cancelled = OfferingStatus.OFFERING_STATUS_CANCELLED;
 
@@ -247,12 +249,13 @@ export class ModulesPage {
   private async load(): Promise<void> {
     try {
       const archived = this.archived();
-      const [mine, all, subjects] = await Promise.all([
+      const [mine, all, settings] = await Promise.all([
         this.api.mine(archived),
         this.api.all(archived),
-        this.api.subjects(),
+        this.api.schoolSettings(),
       ]);
-      this.schoolSubjects.set(subjects);
+      this.schoolSubjects.set(settings?.subjects ?? []);
+      this.manyGrids.set((settings?.timeGrids.length ?? 0) > 1);
       this.mine.set(mine);
       this.all.set(all);
     } catch (error) {
@@ -265,12 +268,13 @@ export class ModulesPage {
   private async reloadSchool(): Promise<void> {
     try {
       const archived = this.archived();
-      const [mine, all, subjects] = await Promise.all([
+      const [mine, all, settings] = await Promise.all([
         this.api.mine(archived),
         this.api.all(archived),
-        this.api.subjects(),
+        this.api.schoolSettings(),
       ]);
-      this.schoolSubjects.set(subjects);
+      this.schoolSubjects.set(settings?.subjects ?? []);
+      this.manyGrids.set((settings?.timeGrids.length ?? 0) > 1);
       this.mine.set(mine);
       this.all.set(all);
     } catch (error) {

@@ -42,13 +42,55 @@ func CircleOf(ctx context.Context, db Querier, today time.Time, studentID string
 	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
-// OfferingScopes names who gets the live event of an offering: everyone, except a draft, which reaches
-// only its teachers and the office, and a personal offering, which reaches its teachers, the office and,
-// once released, the circle of its student (UJ-14.E11) and every teacher (every teacher reads it, question
-// 11, slice 2D.9). personalStudentID is empty for a normal offering.
+// OfferingScopes names who gets the live event of an offering: a released one reaches the teachers, the
+// office, the families of the students whose grid it is on (the scope grid:<grid>:<school year>, slice 2D.10:
+// a payload must be safe for all its scopes) and the circle of each student enrolled in it; a draft reaches
+// only its teachers and the office, and a personal offering its teachers, the office and, once released, the
+// circle of its student (UJ-14.E11) and every teacher (every teacher reads it, question 11, slice 2D.9).
+// personalStudentID is empty for a normal offering.
 func OfferingScopes(ctx context.Context, tx Querier, now time.Time, offeringID string, draft bool, personalStudentID string) ([]string, error) {
 	if !draft && personalStudentID == "" {
-		return []string{events.ScopeSchool}, nil
+		rows, err := tx.Query(ctx, `
+			SELECT o.grid_id::text, e.academic_year_id::text FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id WHERE o.offering_id = $1::uuid`, offeringID)
+		if err != nil {
+			return nil, err
+		}
+		var grid, year string
+		for rows.Next() {
+			if err := rows.Scan(&grid, &year); err != nil {
+				return nil, err
+			}
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
+		scopes := []string{events.ScopeOffice, events.ScopeTeachers}
+		if grid != "" { // an offering that does not exist has no grid
+			scopes = append(scopes, events.GridScope(grid, year))
+		}
+		rows, err = tx.Query(ctx, `
+			SELECT DISTINCT pl.student_id::text FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+			WHERE en.offering_id = $1::uuid AND en.status <> 'CANCELLED'`, offeringID)
+		if err != nil {
+			return nil, err
+		}
+		students, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
+			return nil, err
+		}
+		for _, st := range students {
+			circle, err := CircleOf(ctx, tx, Day(now), st)
+			if err != nil {
+				return nil, err
+			}
+			for _, u := range circle {
+				if !slices.Contains(scopes, events.UserScope(u)) {
+					scopes = append(scopes, events.UserScope(u))
+				}
+			}
+		}
+		return scopes, nil
 	}
 	rows, err := tx.Query(ctx, `SELECT user_id::text FROM module_offering_teachers WHERE offering_id = $1::uuid`, offeringID)
 	if err != nil {

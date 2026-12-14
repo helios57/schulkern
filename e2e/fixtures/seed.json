@@ -2056,5 +2056,111 @@
       "workloadTenths": 10,
       "owner": "Ruth Ammann"
     }
-  ]
+  ],
+  "grids": {
+    "defaultName": "Standardraster",
+    "sites": [
+      {
+        "name": "Hauptgebäude"
+      },
+      {
+        "name": "Pavillon"
+      }
+    ],
+    "pavilionClasses": [
+      {
+        "name": "Basisstufe"
+      },
+      {
+        "name": "3./4. Klasse"
+      }
+    ],
+    "pavilionRooms": [
+      {
+        "name": "Werkraum"
+      }
+    ],
+    "levels": [
+      {
+        "name": "Unterstufe",
+        "from": 3,
+        "to": 4
+      },
+      {
+        "name": "Mittelstufe",
+        "from": 5,
+        "to": 8
+      },
+      {
+        "name": "Oberstufe",
+        "from": 9,
+        "to": 12
+      }
+    ],
+    "narrowMittelstufe": {
+      "name": "Mittelstufe",
+      "from": 5,
+      "to": 6
+    },
+    "grids": [
+      {
+        "name": "Mittelstufe Pavillon",
+        "site": "Pavillon",
+        "level": "Mittelstufe",
+        "windows": [
+          {
+            "start": "08:15",
+            "end": "09:45"
+          },
+          {
+            "start": "10:15",
+            "end": "11:45"
+          },
+          {
+            "start": "13:30",
+            "end": "15:00"
+          }
+        ]
+      },
+      {
+        "name": "Mittelstufe Hauptgebäude",
+        "site": "Hauptgebäude",
+        "level": "Mittelstufe",
+        "windows": [
+          {
+            "start": "08:30",
+            "end": "10:00"
+          },
+          {
+            "start": "10:30",
+            "end": "12:00"
+          },
+          {
+            "start": "13:45",
+            "end": "15:15"
+          }
+        ]
+      }
+    ],
+    "oberstufe": {
+      "name": "Oberstufe Hauptgebäude",
+      "site": "Hauptgebäude",
+      "level": "Oberstufe",
+      "windows": [
+        {
+          "start": "08:00",
+          "end": "09:30"
+        },
+        {
+          "start": "10:00",
+          "end": "11:30"
+        },
+        {
+          "start": "13:15",
+          "end": "14:45"
+        }
+      ]
+    },
+    "clashGrid": "Pavillon Blockzeit"
+  }
 }

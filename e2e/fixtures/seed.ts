@@ -169,6 +169,22 @@ export interface Seed {
   /** The module catalog (seed v4, slice 2A.2), in the order of creation; the owner by full name, the
    * kind as the proto names it (MODULE_KIND_GUIDED), the weekly hours in tenths. */
   modules: SeedModule[];
+  /** What the journeys of slice 2D.10 add to the school (backend/internal/seed/grids.go): the seed has no site,
+   * only the default grid and the default levels. */
+  grids: {
+    defaultName: string;
+    sites: { name: string }[];
+    pavilionClasses: { name: string }[];
+    pavilionRooms: { name: string }[];
+    /** The levels of UJ-17.S71 that replace *Primarschule* and *Orientierungsschule*. */
+    levels: { name: string; from: number; to: number }[];
+    narrowMittelstufe: { name: string; from: number; to: number };
+    /** The grids of UJ-17.S69 with their site and level by name and their windows Monday to Friday. */
+    grids: { name: string; site: string; level: string; windows: { start: string; end: string }[] }[];
+    /** The grid of UJ-16.S30 for the Oberstufe at the first site. */
+    oberstufe: { name: string; site: string; level: string; windows: { start: string; end: string }[] };
+    clashGrid: string;
+  };
 }
 
 export const seed = JSON.parse(

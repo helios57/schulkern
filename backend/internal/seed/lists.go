@@ -60,7 +60,7 @@ func writeLists(ctx context.Context, tx pgx.Tx) error {
 	if _, err := settings.SaveSubjects(ctx, tx, Subjects, settings.Uses{}); err != nil {
 		return fmt.Errorf("subjects: %w", err)
 	}
-	if _, _, err := settings.SaveWindows(ctx, tx, Windows(), settings.Uses{}); err != nil {
+	if _, _, err := settings.SaveWindows(ctx, tx, "", Windows(), settings.Uses{}); err != nil {
 		return fmt.Errorf("time windows: %w", err)
 	}
 	return nil

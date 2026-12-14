@@ -77,7 +77,7 @@ const selfColumns = `
 	       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = sm.decided_by), ''),
 	       sm.decided_at, coalesce(sm.decision_comment, '')
 	FROM self_modules sm
-	LEFT JOIN time_windows tw ON tw.weekday = sm.weekday AND tw.position = sm.window_position`
+	LEFT JOIN time_windows tw ON tw.weekday = sm.weekday AND tw.grid_id = sm.grid_id AND tw.position = sm.window_position`
 
 func localDate(t time.Time) *commonv1.LocalDate {
 	z := t.In(clock.Zurich)
@@ -157,7 +157,7 @@ func selfBusy(ctx context.Context, db interface {
 	rows, err := db.Query(ctx, `
 		SELECT 'self:' || sm.self_module_id::text, sm.weekday, to_char(tw.starts_at, 'HH24:MI'), to_char(tw.ends_at, 'HH24:MI')
 		FROM epoch_plans pl JOIN self_modules sm ON sm.student_id = pl.student_id AND sm.epoch_id = pl.epoch_id
-		JOIN time_windows tw ON tw.weekday = sm.weekday AND tw.position = sm.window_position
+		JOIN time_windows tw ON tw.weekday = sm.weekday AND tw.grid_id = sm.grid_id AND tw.position = sm.window_position
 		WHERE pl.plan_id = $1::uuid AND sm.state = 'APPROVED'`, planID)
 	if err != nil {
 		return nil, err
@@ -220,12 +220,12 @@ func checkSelfFields(f *epochsv1.SelfModuleFields) (title, goals, commitments st
 // (*Ohne feste Zeit*) is weekday 0 and window 0.
 func checkSelfWindow(ctx context.Context, db interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}, f *epochsv1.SelfModuleFields) error {
+}, f *epochsv1.SelfModuleFields, gridID string) error {
 	if f.GetWeekday() == 0 && f.GetWindow() == 0 {
 		return nil
 	}
 	var free bool
-	err := db.QueryRow(ctx, `SELECT kind <> 'FIXED' FROM time_windows WHERE weekday = $1 AND position = $2`, f.GetWeekday(), f.GetWindow()).Scan(&free)
+	err := db.QueryRow(ctx, `SELECT kind <> 'FIXED' FROM time_windows WHERE grid_id = $3::uuid AND weekday = $1 AND position = $2`, f.GetWeekday(), f.GetWindow(), gridID).Scan(&free)
 	if errors.Is(err, pgx.ErrNoRows) || err == nil && !free {
 		return status.Error(codes.InvalidArgument, "window")
 	}
@@ -263,17 +263,22 @@ func (c *SelfModuleService) ProposeSelfModule(ctx context.Context, req *epochsv1
 		if e.StatusAt(now).State == catalog.Done {
 			return status.Error(codes.FailedPrecondition, "epoch_over")
 		}
-		if err := checkSelfWindow(ctx, tx, req.GetFields()); err != nil {
+		// The window is one of the student's grid; the self module keeps that grid (slice 2D.10).
+		gridID, _, err := studentGrid(ctx, tx, student, e, now)
+		if err != nil {
+			return err
+		}
+		if err := checkSelfWindow(ctx, tx, req.GetFields(), gridID); err != nil {
 			return err
 		}
 		f := req.GetFields()
 		var id string
 		if err := tx.QueryRow(ctx, `
 			INSERT INTO self_modules (student_id, epoch_id, title, goals, commitments, workload_ws, weekday, window_position, state,
-			                          proposed_by, submitted_at, created_at, updated_at)
-			VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::numeric / 10, NULLIF($7, 0), NULLIF($8, 0), 'PROPOSED', $9::uuid, $10, $10, $10)
+			                          proposed_by, submitted_at, created_at, updated_at, grid_id)
+			VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::numeric / 10, NULLIF($7, 0), NULLIF($8, 0), 'PROPOSED', $9::uuid, $10, $10, $10, $11::uuid)
 			RETURNING self_module_id::text`,
-			student, e.ID, title, goals, commitments, f.GetWorkloadTenths(), f.GetWeekday(), f.GetWindow(), p.UserID, now).Scan(&id); err != nil {
+			student, e.ID, title, goals, commitments, f.GetWorkloadTenths(), f.GetWeekday(), f.GetWindow(), p.UserID, now, gridID).Scan(&id); err != nil {
 			return err
 		}
 		actor, err := actorName(ctx, tx, p, staff)
@@ -331,14 +336,14 @@ func selfClashes(ctx context.Context, db interface {
 		       to_char(coalesce(o.starts_at, fw.starts_at), 'HH24:MI'), to_char(coalesce(o.ends_at, lw.ends_at), 'HH24:MI')
 		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 		JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules mo ON mo.module_id = o.module_id
-		LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.position = o.first_window
-		LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.position = o.last_window
+		LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.grid_id = o.grid_id AND fw.position = o.first_window
+		LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.grid_id = o.grid_id AND lw.position = o.last_window
 		WHERE pl.student_id = $1::uuid AND pl.epoch_id = $2::uuid AND en.status IN ('PENDING', 'REQUESTED', 'CONFIRMED')
 		  AND o.weekday = $3 AND coalesce(o.starts_at, fw.starts_at) < $5::time AND $4::time < coalesce(o.ends_at, lw.ends_at)
 		UNION ALL
 		-- another approved self module of the student in the epoch whose window overlaps
 		SELECT o2.title, o2.weekday, to_char(w.starts_at, 'HH24:MI'), to_char(w.ends_at, 'HH24:MI')
-		FROM self_modules o2 JOIN time_windows w ON w.weekday = o2.weekday AND w.position = o2.window_position
+		FROM self_modules o2 JOIN time_windows w ON w.weekday = o2.weekday AND w.grid_id = o2.grid_id AND w.position = o2.window_position
 		WHERE o2.student_id = $1::uuid AND o2.epoch_id = $2::uuid AND o2.state = 'APPROVED' AND o2.self_module_id <> $6::uuid
 		  AND o2.weekday = $3 AND w.starts_at < $5::time AND $4::time < w.ends_at
 		ORDER BY 3, 1`, m.StudentId, m.EpochId, m.Fields.Weekday, m.StartsAt, m.EndsAt, m.Id)
@@ -387,7 +392,11 @@ func (c *SelfModuleService) ResubmitSelfModule(ctx context.Context, req *epochsv
 		if err != nil {
 			return err
 		}
-		if err := checkSelfWindow(ctx, tx, req.GetFields()); err != nil {
+		var gridID string
+		if err := tx.QueryRow(ctx, `SELECT grid_id::text FROM self_modules WHERE self_module_id = $1::uuid`, req.GetId()).Scan(&gridID); err != nil {
+			return err
+		}
+		if err := checkSelfWindow(ctx, tx, req.GetFields(), gridID); err != nil {
 			return err
 		}
 		if state != SelfRevision {
