@@ -46,6 +46,7 @@ const detail = (total: number, min: number, minimum: number): GetCoacheePlanResp
   hasPlan: true,
   coachName: '',
   readOnly: false,
+  level: undefined,
 });
 
 describe('the coach list (UJ-16.S2)', () => {

@@ -37,4 +37,13 @@ describe('EventCursor', () => {
     expect(cursor.take(batch(900n, [], true))).toBeNull();
     expect(cursor.lastSeen).toBe(900n);
   });
+
+  it('resumes from -1 (a reload) after an empty log, as 0 would mean a fresh client with nothing to replay', () => {
+    const cursor = new EventCursor();
+    expect(cursor.resumeFrom()).toBe(0n);
+    cursor.take(batch(0n));
+    expect(cursor.resumeFrom()).toBe(-1n);
+    cursor.take(batch(4n));
+    expect(cursor.resumeFrom()).toBe(4n);
+  });
 });
