@@ -84,9 +84,11 @@ type snapshot struct {
 	yearFrom time.Time
 	yearTo   time.Time
 	classes  map[string]*class
-	students map[string]*student
-	staff    map[string]*staffMember
-	accounts map[string]*account
+	// localNames are the names the school gave imported classes by hand: the files cannot bring a new class by one.
+	localNames map[string]bool
+	students   map[string]*student
+	staff      map[string]*staffMember
+	accounts   map[string]*account
 	// aliases maps a guardian's address the mail server refused to the address the office corrected
 	// it to (a field_overrides row of field email, people.CorrectEmail): the files still name the old
 	// one, and it is read as hers (slice 1A.7).
@@ -132,7 +134,7 @@ type account struct {
 }
 
 func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock bool) (*snapshot, error) {
-	s := &snapshot{today: today, classes: map[string]*class{}, students: map[string]*student{}, staff: map[string]*staffMember{},
+	s := &snapshot{today: today, classes: map[string]*class{}, localNames: map[string]bool{}, students: map[string]*student{}, staff: map[string]*staffMember{},
 		accounts: map[string]*account{}, aliases: map[string]string{}}
 	day := today.Format(time.DateOnly)
 	forUpdate := ""
@@ -146,6 +148,11 @@ func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock boo
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, fmt.Errorf("adapters: reading the school year: %w", err)
 	}
+	classLock := ""
+	if lock {
+		// A class teacher the school set meanwhile (SaveClass) must not be overwritten by this commit.
+		classLock = " FOR UPDATE OF c"
+	}
 	if s.yearID != "" {
 		rows, err := db.Query(ctx, `
 			SELECT coalesce(o.source_value, c.name), c.name, c.class_id::text, coalesce(c.class_teacher_user_id::text, ''),
@@ -154,7 +161,7 @@ func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock boo
 			LEFT JOIN field_overrides o ON o.entity = 'CLASS' AND o.entity_id = c.class_id AND o.field = 'name'
 			LEFT JOIN field_overrides k ON k.entity = 'CLASS' AND k.entity_id = c.class_id AND k.field = 'class_teacher'
 			LEFT JOIN users t ON t.user_id = c.class_teacher_user_id
-			WHERE c.academic_year_id = $1::uuid`, s.yearID)
+			WHERE c.academic_year_id = $1::uuid`+classLock, s.yearID)
 		if err != nil {
 			return nil, fmt.Errorf("adapters: reading classes: %w", err)
 		}
@@ -163,6 +170,9 @@ func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock boo
 		if _, err := pgx.ForEachRow(rows, []any{&importName, &c.name, &c.id, &c.teacherID, &c.teacherName, &c.fromImport, &c.teacherKept}, func() error {
 			copied := c
 			s.classes[importName] = &copied
+			if importName != c.name {
+				s.localNames[c.name] = true
+			}
 			return nil
 		}); err != nil {
 			return nil, fmt.Errorf("adapters: reading classes: %w", err)
@@ -570,6 +580,8 @@ func (r *rosterRun) studentRow(row record, ids map[string]bool) (studentIn, bool
 		r.problem(f, row.line, "class", "value_missing", in.externalID)
 	} else if r.snap.yearID == "" {
 		r.problem(f, row.line, "class", "class_unknown_year", in.externalID)
+	} else if r.classNameTaken(in.className) {
+		r.problem(f, row.line, "class", "class_name_taken", in.externalID)
 	}
 	in.values["email"], _ = r.checkEmail(f, row.line, "student_email", in.externalID, row.get("student_email"))
 	in.stats = r.statistics(row, in.externalID)
@@ -672,6 +684,12 @@ func (r *rosterRun) classID(name string) (string, error) {
 	}
 	r.snap.classes[name] = c
 	return c.id, nil
+}
+
+// classNameTaken: the files name a class the school does not know by that name, but another class has the name
+// here (a local rename): creating it would break the school year's unique names, so the row is an issue.
+func (r *rosterRun) classNameTaken(name string) bool {
+	return r.snap.classes[name] == nil && r.snap.localNames[name]
 }
 
 // shownClass is the name the school calls the class by: the report lists the names as they read here.
@@ -1053,6 +1071,8 @@ func (r *rosterRun) staffRows(t table) error {
 		className := row.get("class")
 		if className != "" && r.snap.yearID == "" {
 			r.problem(f, row.line, "class", "class_unknown_year", ext)
+		} else if className != "" && r.classNameTaken(className) {
+			r.problem(f, row.line, "class", "class_name_taken", ext)
 		}
 		if len(r.issues) > before {
 			continue

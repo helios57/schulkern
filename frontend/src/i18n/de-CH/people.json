@@ -758,5 +758,7 @@
   "audit.classRestored": "Klasse «{name}» wiederhergestellt",
   "audit.classTeacher": "Klassenlehrperson von «{name}»: {before} → {after}",
   "person.noCoach": "kein Coach",
-  "person.classNoTeacher": "{class} · keine Klassenlehrperson"
+  "person.classNoTeacher": "{class} · keine Klassenlehrperson",
+  "import.problem.class_name_taken": "Klassenname schon vergeben",
+  "import.todo.class_name_taken": "Die Schule hat eine Klasse so umbenannt: in der Schulverwaltung den Namen ändern oder die Klasse hier zurückbenennen."
 }

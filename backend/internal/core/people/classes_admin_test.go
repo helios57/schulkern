@@ -276,3 +276,19 @@ func TestArchiveAndRestoreClass(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 }
+
+// A class whose class teacher was locked meanwhile can still be renamed; only a change to a locked teacher is refused.
+func TestSaveClass_lockedTeacherStays(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	os89 := s.class("OS 8/9")
+	simon, petra := s.user("Simon", "Hunziker"), s.user("Petra", "Lang")
+	if _, err := s.pool.Exec(context.Background(), `UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`, simon); err != nil {
+		t.Fatal(err)
+	}
+	s.mustSaveClass(ctx, 1, &corev1.SaveClassRequest{ClassId: os89, Name: "Oberstufe 2", ClassTeacherId: simon})
+	if _, err := s.saveClass(ctx, 2, &corev1.SaveClassRequest{Name: "Neu", ClassTeacherId: simon}); code(err) != codes.InvalidArgument {
+		t.Fatalf("a new class with a locked teacher: %v", err)
+	}
+	s.mustSaveClass(ctx, 3, &corev1.SaveClassRequest{ClassId: os89, Name: "Oberstufe 2", ClassTeacherId: petra})
+}

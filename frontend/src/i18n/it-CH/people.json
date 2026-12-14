@@ -758,5 +758,7 @@
   "audit.classRestored": "Classe «{name}» ripristinata",
   "audit.classTeacher": "Docente della classe «{name}»: {before} → {after}",
   "person.noCoach": "nessun coach",
-  "person.classNoTeacher": "{class} · nessun docente di classe"
+  "person.classNoTeacher": "{class} · nessun docente di classe",
+  "import.problem.class_name_taken": "Nome della classe già assegnato",
+  "import.todo.class_name_taken": "La scuola ha rinominato una classe così: cambiare il nome nell'amministrazione scolastica o rinominare qui la classe."
 }

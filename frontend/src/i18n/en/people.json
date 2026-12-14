@@ -758,5 +758,7 @@
   "audit.classRestored": "Class “{name}” restored",
   "audit.classTeacher": "Class teacher of “{name}”: {before} → {after}",
   "person.noCoach": "no coach",
-  "person.classNoTeacher": "{class} · no class teacher"
+  "person.classNoTeacher": "{class} · no class teacher",
+  "import.problem.class_name_taken": "Class name already taken",
+  "import.todo.class_name_taken": "The school renamed a class to this: change the name in the school administration or rename the class here."
 }
