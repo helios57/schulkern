@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-14: the coach of a student who joins later
+
+The head of the partner school answered the question [#40](https://github.com/helios57/schulkern/issues/40) ([ADR-27](docs/DECISIONS.md)): a student without an enrollment at the school active today has the coach of her enrollment with the earliest start after today, who reads her plan, decides on it and is named in the planner. The code follows in [#35](https://github.com/helios57/schulkern/issues/35).
+
 ## 2026-12-14: class teacher after a restore by the sync
 
 The owner answered the question [#41](https://github.com/helios57/schulkern/issues/41) ([ADR-24](docs/DECISIONS.md)): when the roster sync restores an archived class, it sets no class teacher, even when `staff.csv` names one; the school admin sets it anew. Step `UJ-17.E51` asserts it (slice 1D.18, [#43](https://github.com/helios57/schulkern/issues/43)).
