@@ -40,8 +40,6 @@
   "signin.on": "Attivo",
   "signin.off": "Spento",
   "signin.grade": "Account proprio dalla",
-  "signin.grade.n": "{n}a classe",
-  "signin.grade.os": "{n}a classe (scuola media)",
   "signin.grade.help": "Da questa classe invitiamo gli allievi con un account proprio. Per i bambini più piccoli pianificano i genitori.",
   "signin.help": "I bambini più piccoli non hanno un account: i genitori pianificano per loro, il coach o la segreteria li iscrivono. Il personale accede sempre con un secondo fattore.",
   "error.name": "Manca il nome.",

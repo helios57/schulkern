@@ -269,6 +269,7 @@ func (s *Service) commit(ctx context.Context, p session.Principal, key, method s
 			if owner != p.UserID || done != method {
 				return errKeyReused
 			}
+			// The warning of a levels save is part of the stored response: a replay answers it again.
 			return proto.Unmarshal(stored, out)
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {

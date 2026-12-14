@@ -60,6 +60,7 @@ export class SessionStore {
     const failures = this.client.authFailure$.subscribe(() => {
       this.me.set(null);
       this.appearance.release();
+      setOwnGradeLabels([]);
       void this.router.navigateByUrl(this.school.testing()?.demo ? '/demo' : '/login');
     });
     // The person changed her appearance or language on another device (or in another tab): this one
@@ -142,6 +143,7 @@ export class SessionStore {
     }
     if (me === null) {
       this.me.set(null);
+      setOwnGradeLabels([]);
       return false;
     }
     // The person's appearance and language apply before the shell renders; WhoAmI is the

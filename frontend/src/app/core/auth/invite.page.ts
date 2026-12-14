@@ -108,7 +108,7 @@ export class InvitePage {
     return role ? `${inv.inviterName}, ${role}` : inv.inviterName;
   });
   protected readonly children = computed(() =>
-    (this.invitation()?.children ?? []).map((c) => `${c.name} (${this.grade(c.grade)})`).join(' · '),
+    (this.invitation()?.children ?? []).map((c) => `${c.name} (${c.gradeLabel || this.grade(c.grade)})`).join(' · '),
   );
   protected readonly classAndCoach = computed(() => {
     const inv = this.invitation();

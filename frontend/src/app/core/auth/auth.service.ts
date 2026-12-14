@@ -1,3 +1,4 @@
+import { setOwnGradeLabels } from '../school';
 import { Injectable, signal } from '@angular/core';
 
 /** The server's answer to a request for a sign-in link. It is the same for every address. */
@@ -48,7 +49,7 @@ export interface Invitation {
   /** When the link stops working (RFC 3339). */
   expiresAt: string;
   /** A guardian's children with their grade (-1 without a current enrolment). */
-  children: { name: string; grade: number }[];
+  children: { name: string; grade: number; gradeLabel: string }[];
   /** A student's class and coach. */
   className: string;
   coachName: string;
@@ -178,7 +179,7 @@ export class AuthService {
       inviter_name: string;
       inviter_roles: string[];
       expires_at: string;
-      children: { name: string; grade: number }[];
+      children: { name: string; grade: number; grade_label?: string }[];
       class_name: string;
       coach_name: string;
       methods: SignInMethod[];
@@ -192,7 +193,7 @@ export class AuthService {
       inviterName: b.inviter_name,
       inviterRoles: b.inviter_roles,
       expiresAt: b.expires_at,
-      children: b.children,
+      children: b.children.map((c) => ({ name: c.name, grade: c.grade, gradeLabel: c.grade_label ?? '' })),
       className: b.class_name,
       coachName: b.coach_name,
       methods: b.methods,
@@ -353,6 +354,8 @@ export class AuthService {
       await this.send('/auth/logout', { method: 'POST' });
     } finally {
       this.person.set(null);
+      // The next person on this device reads her own school's labels, not this one's.
+      setOwnGradeLabels([]);
     }
   }
 
