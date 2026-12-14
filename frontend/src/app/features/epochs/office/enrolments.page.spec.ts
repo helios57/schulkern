@@ -43,6 +43,7 @@ describe('the enrolments page (slice 2D.12)', () => {
       env: 'development',
       build: 'dev',
       appearanceVersion: 0n,
+      gradeLabels: [],
     });
     const fixture = TestBed.createComponent(EnrolmentsPage);
     await fixture.whenStable();

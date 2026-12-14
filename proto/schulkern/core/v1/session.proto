@@ -4,6 +4,7 @@ syntax = "proto3";
 package schulkern.core.v1;
 
 import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/settings.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
 
@@ -39,6 +40,8 @@ message WhoAmIResponse {
   // The version of the appearance and locale (users.appearance_version): live changes
   // (schulkern.account.v1.AppearanceChanged) that are not newer are dropped.
   int64 appearance_version = 12;
+  // The school's own labels of the grades (slice 1D.16): the screens show them instead of the built-in ones.
+  repeated GradeLabel grade_labels = 13;
 }
 
 // The roles of AUTH-AND-SECURITY §3 (internal/core/authz).

@@ -23,6 +23,9 @@ const SETTINGS_SECTIONS: Readonly<Record<string, I18nKey>> = {
   time_windows: 'people.audit.settings.time_windows',
   // Slice 2A.1: the workload bands, and an epoch of the year (feature epochs).
   workload_bands: 'people.audit.settings.workload_bands',
+  // Slice 1D.16: the levels and the own grade labels.
+  levels: 'people.audit.settings.levels',
+  grade_labels: 'people.audit.settings.grade_labels',
   epoch: 'people.audit.settings.epoch',
 };
 

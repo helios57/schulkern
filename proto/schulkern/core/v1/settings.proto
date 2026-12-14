@@ -159,6 +159,34 @@ message TimeWindow {
   int32 open_uses = 11;
 }
 
+// A level of the school (*Stufe*, slice 1D.16; REQ-CUST-GOV-028): a name and the grades from to to, both
+// included (the grades 0-12 of student_enrollments.grade). A student's level follows from her grade.
+message Level {
+  // Empty for a new one.
+  string id = 1;
+  string name = 2;
+  int32 grade_from = 3;
+  int32 grade_to = 4;
+}
+
+// The own label of a grade 0-12; a grade without one shows the built-in label of the reader's language.
+message GradeLabel {
+  int32 grade = 1;
+  string label = 2;
+}
+
+// The levels and the own grade labels, saved whole together (slice 1D.16).
+message LevelList {
+  repeated Level levels = 1;
+  repeated GradeLabel grade_labels = 2;
+}
+
+// The current students of a grade that no level holds.
+message GradeCount {
+  int32 grade = 1;
+  int32 students = 2;
+}
+
 message SchoolSettings {
   SchoolIdentity school = 1;
   SchoolCalendar calendar = 2;
@@ -173,6 +201,9 @@ message SchoolSettings {
   repeated TimeWindow time_windows = 8;
   // The three workload bands, in order (slice 2A.1; shown while the epochs feature is on).
   repeated WorkloadBand workload_bands = 9;
+  // The levels in the order of their grades and the own grade labels by grade (slice 1D.16).
+  repeated Level levels = 10;
+  repeated GradeLabel grade_labels = 11;
 }
 
 // A band of weekly hours (WS) a coach sets as a student's target (DATA-MODEL §4, workload). The values
@@ -235,6 +266,13 @@ message SaveSchoolSettingsRequest {
     // highest, at most 99.9 WS; INVALID_ARGUMENT "workload_bands:<n>" names the first band to correct
     // (1–3), "workload_bands" a list that is not three bands long.
     WorkloadBandList workload_bands = 9;
+    // The levels and the own grade labels, both lists whole (slice 1D.16; REQ-CUST-GOV-028; one audit
+    // row for each list that changed; live; nobody gets a notice). INVALID_ARGUMENT, with the index of
+    // the entry in the request: level_name:<i>, level_range:<i>, level_duplicate:<i>,
+    // level_overlap:<i>:<other i>:<first shared grade>, level_unknown:<i>, levels; and by grade:
+    // grade_label_empty:<grade>, grade_label_long:<grade>, grade_label_taken:<grade>:<other grade>,
+    // grade_label_grade. Grades that no level holds are only a warning (without_level).
+    LevelList levels = 10;
   }
 }
 
@@ -242,6 +280,9 @@ message SaveSchoolSettingsResponse {
   SchoolSettings settings = 1;
   // When the change was saved (the clock of the server).
   google.protobuf.Timestamp saved_at = 2;
+  // After a save of the levels: the grades no level holds, with their current students (a warning, never
+  // a refusal).
+  repeated GradeCount without_level = 3;
 }
 
 message SetSubjectColourRequest {

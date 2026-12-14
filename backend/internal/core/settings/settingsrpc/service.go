@@ -111,11 +111,11 @@ func (s *Service) SaveSchoolSettings(ctx context.Context, req *corev1.SaveSchool
 	if !ok {
 		return nil, status.Error(codes.Unauthenticated, "no session")
 	}
-	w, err := s.section(req)
+	out := &corev1.SaveSchoolSettingsResponse{}
+	w, err := s.section(req, out)
 	if err != nil {
 		return nil, err
 	}
-	out := &corev1.SaveSchoolSettingsResponse{}
 	err = s.commit(ctx, p, req.GetIdempotencyKey(), "SaveSchoolSettings", req.GetExpectedVersion(), w, out,
 		func(a *corev1.SchoolSettings, at *timestamppb.Timestamp) { out.Settings, out.SavedAt = a, at })
 	if err != nil {
@@ -362,7 +362,7 @@ func invalidArgument(err error) error {
 var errKeyReused = errors.New("settingsrpc: the idempotency key belongs to another command")
 
 // section checks the request before any transaction and returns its write.
-func (s *Service) section(req *corev1.SaveSchoolSettingsRequest) (write, error) {
+func (s *Service) section(req *corev1.SaveSchoolSettingsRequest, out *corev1.SaveSchoolSettingsResponse) (write, error) {
 	switch sec := req.GetSection().(type) {
 	case *corev1.SaveSchoolSettingsRequest_School:
 		school := settings.School{Name: sec.School.GetName(), ShortName: sec.School.GetShortName(), PrivacyURL: sec.School.GetPrivacyUrl()}
@@ -478,6 +478,46 @@ func (s *Service) section(req *corev1.SaveSchoolSettingsRequest) (write, error) 
 		return func(ctx context.Context, tx pgx.Tx, _, _ time.Time) ([]settings.Change, error) {
 			return settings.SaveSites(ctx, tx, sites, classes, rooms)
 		}, nil
+	case *corev1.SaveSchoolSettingsRequest_Levels:
+		levels := make([]settings.Level, 0, len(sec.Levels.GetLevels()))
+		for _, l := range sec.Levels.GetLevels() {
+			if !optionalID(l.GetId()) {
+				return nil, status.Error(codes.InvalidArgument, "id")
+			}
+			levels = append(levels, settings.Level{ID: l.GetId(), Name: l.GetName(), From: int(l.GetGradeFrom()), To: int(l.GetGradeTo())})
+		}
+		clean, err := settings.CleanLevels(levels)
+		if err != nil {
+			return nil, invalidArgument(err)
+		}
+		labels := make([]settings.GradeLabel, 0, len(sec.Levels.GetGradeLabels()))
+		for _, l := range sec.Levels.GetGradeLabels() {
+			labels = append(labels, settings.GradeLabel{Grade: int(l.GetGrade()), Label: l.GetLabel()})
+		}
+		cleanLabels, err := settings.CleanGradeLabels(labels)
+		if err != nil {
+			return nil, invalidArgument(err)
+		}
+		return func(ctx context.Context, tx pgx.Tx, _, today time.Time) ([]settings.Change, error) {
+			changes, err := settings.SaveLevels(ctx, tx, clean)
+			if err != nil {
+				return nil, err
+			}
+			more, err := settings.SaveGradeLabels(ctx, tx, cleanLabels)
+			if err != nil {
+				return nil, err
+			}
+			// Grades no level holds are a warning, never a refusal.
+			open, err := settings.GradesWithoutLevel(ctx, tx, today, clean)
+			if err != nil {
+				return nil, err
+			}
+			out.WithoutLevel = nil
+			for _, g := range open {
+				out.WithoutLevel = append(out.WithoutLevel, &corev1.GradeCount{Grade: int32(g.Grade), Students: int32(g.Students)})
+			}
+			return append(changes, more...), nil
+		}, nil
 	case *corev1.SaveSchoolSettingsRequest_WorkloadBands:
 		bands := make([]settings.Band, 0, len(sec.WorkloadBands.GetBands()))
 		for _, b := range sec.WorkloadBands.GetBands() {
@@ -579,6 +619,12 @@ func Proto(a settings.All) *corev1.SchoolSettings {
 		out.TimeWindows = append(out.TimeWindows, &corev1.TimeWindow{
 			Id: w.ID, Weekday: int32(w.Weekday), Position: int32(w.Position), StartsAt: w.Start, EndsAt: w.End, Kind: kind, Label: w.Label, InUse: w.InUse, Uses: int32(w.Uses), OpenUses: int32(w.OpenUses), Enrolments: int32(w.Enrolments),
 		})
+	}
+	for _, l := range a.Levels {
+		out.Levels = append(out.Levels, &corev1.Level{Id: l.ID, Name: l.Name, GradeFrom: int32(l.From), GradeTo: int32(l.To)})
+	}
+	for _, l := range a.GradeLabels {
+		out.GradeLabels = append(out.GradeLabels, &corev1.GradeLabel{Grade: int32(l.Grade), Label: l.Label})
 	}
 	for _, b := range a.Bands {
 		out.WorkloadBands = append(out.WorkloadBands, &corev1.WorkloadBand{FromTenths: int32(b.From), ToTenths: int32(b.To)})

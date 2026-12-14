@@ -724,6 +724,11 @@ export interface ClassSummary {
   grades: number[];
   students: number;
   siteId: string;
+  /**
+   * The levels of its students' grades in the order of the grades, each once; the empty name is
+   * *Ohne Stufe* (slice 1D.16).
+   */
+  levels: string[];
 }
 
 export interface CoachSummary {
@@ -6263,7 +6268,7 @@ export const GetCoachingResponse: MessageFns<GetCoachingResponse> = {
 };
 
 function createBaseClassSummary(): ClassSummary {
-  return { id: "", name: "", classTeacherName: "", grades: [], students: 0, siteId: "" };
+  return { id: "", name: "", classTeacherName: "", grades: [], students: 0, siteId: "", levels: [] };
 }
 
 export const ClassSummary: MessageFns<ClassSummary> = {
@@ -6289,6 +6294,9 @@ export const ClassSummary: MessageFns<ClassSummary> = {
     }
     if (message.siteId !== "") {
       writer.uint32(50).string(message.siteId);
+    }
+    for (const v of message.levels) {
+      writer.uint32(58).string(v!);
     }
     return writer;
   },
@@ -6364,6 +6372,14 @@ export const ClassSummary: MessageFns<ClassSummary> = {
             message.siteId = reader.string();
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.levels.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6392,6 +6408,7 @@ export const ClassSummary: MessageFns<ClassSummary> = {
         : isSet(object.site_id)
         ? globalThis.String(object.site_id)
         : "",
+      levels: globalThis.Array.isArray(object?.levels) ? object.levels.map((e: any) => globalThis.String(e)) : [],
     };
   },
 
@@ -6415,6 +6432,9 @@ export const ClassSummary: MessageFns<ClassSummary> = {
     if (message.siteId !== "") {
       obj.siteId = message.siteId;
     }
+    if (message.levels?.length) {
+      obj.levels = message.levels;
+    }
     return obj;
   },
 
@@ -6429,6 +6449,7 @@ export const ClassSummary: MessageFns<ClassSummary> = {
     message.grades = object.grades?.map((e) => e) || [];
     message.students = object.students ?? 0;
     message.siteId = object.siteId ?? "";
+    message.levels = object.levels?.map((e) => e) || [];
     return message;
   },
 };

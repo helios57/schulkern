@@ -162,8 +162,12 @@ type All struct {
 	Subjects []Subject
 	Windows  []TimeWindow
 	// Bands are the workload bands (slice 2A.1), in order.
-	Bands   []Band
-	Version int64
+	Bands []Band
+	// Levels and GradeLabels are the school's levels in the order of their grades and the own labels of
+	// the grades by grade (slice 1D.16).
+	Levels      []Level
+	GradeLabels []GradeLabel
+	Version     int64
 }
 
 // ErrNotInitialised means the installation has no school yet (before `schulkern init`).
@@ -188,6 +192,12 @@ func Read(ctx context.Context, db Querier, today time.Time) (All, error) {
 		return All{}, err
 	}
 	if a.Bands, err = readBands(ctx, db); err != nil {
+		return All{}, err
+	}
+	if a.Levels, err = ReadLevels(ctx, db); err != nil {
+		return All{}, err
+	}
+	if a.GradeLabels, err = ReadGradeLabels(ctx, db); err != nil {
 		return All{}, err
 	}
 	id, err := yearOf(ctx, db, today, &a.Calendar)

@@ -7,7 +7,7 @@ import { value } from '../../../core/people/labels';
 import { Button } from '../../../ui/button';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
-import { gradeLabel } from '../../../core/people/labels';
+import { gradePick } from '../../../core/people/labels';
 import { KINDS, WORKLOADS, hours } from './labels';
 import { ModulesApi } from './modules.api';
 import { RULE_GRADES, agreementRule, cyclePath, gradeRule, moduleRule, ruleText } from './rules';
@@ -99,7 +99,7 @@ export class ModuleEditPage {
         ? 'modules.rules.kind.module'
         : 'modules.rules.kind.agreement';
   }
-  protected readonly gradeLabel = (g: number) => gradeLabel(this.i18n, g);
+  protected readonly gradeLabel = (g: number) => gradePick(this.i18n, g);
   protected readonly ruleText = (r: ModuleRule) => ruleText(this.i18n, r);
 
   /** The modules the next rule may require: not this one, not one that is already required. */

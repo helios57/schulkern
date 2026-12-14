@@ -7,7 +7,7 @@ import { Chip } from '../../ui/chip';
 import { EffectLine } from '../../ui/effect-line';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
-import { gradeText, value, zurichDateTime } from './labels';
+import { gradeNames, gradeText, value, zurichDateTime } from './labels';
 import { PeopleApi } from './people.api';
 
 /** The longest message a change carries (MoveCoachees, 200 characters). */
@@ -113,18 +113,23 @@ export class ClassesPage {
     });
   }
 
-  /** "Kindergarten bis 2. Klasse", "OS 7 und OS 8": the grades of a class as the school reads them. */
+  /**
+   * "OS 7 und OS 8", "1 · Kindergarten bis 3 · 1. Klasse": the grades of a class as the school reads them,
+   * the label only, with the number where two shown grades share a label (REQ-CUST-GOV-028).
+   */
   protected grades(c: ClassSummary): string {
-    const texts: string[] = [];
-    for (const g of c.grades) {
-      const t = gradeText(g);
-      const text = this.i18n.t(t.key, t.params);
-      if (!texts.includes(text)) texts.push(text);
-    }
+    const texts = gradeNames(this.i18n, c.grades);
     if (texts.length === 0) return this.i18n.t('people.none');
     if (texts.length === 1) return texts[0]!;
     const key = texts.length === 2 ? 'people.classes.gradesAnd' : 'people.classes.gradesTo';
     return this.i18n.t(key, { first: texts[0]!, last: texts[texts.length - 1]! });
+  }
+
+  /** "Kindergarten, Unterstufe": the levels of a class's students; "Ohne Stufe" for grades no level holds. */
+  protected levels(c: ClassSummary): string {
+    return (
+      c.levels.map((name) => name || this.i18n.t('people.classes.noLevel')).join(', ') || this.i18n.t('people.none')
+    );
   }
 
   protected initials(c: CoachSummary): string {

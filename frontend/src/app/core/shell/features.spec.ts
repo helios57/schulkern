@@ -21,6 +21,7 @@ const whoAmI = (features: string[]): WhoAmIResponse => ({
   env: 'development',
   build: 'dev',
   appearanceVersion: 0n,
+  gradeLabels: [],
 });
 
 @Component({ template: '<p data-e2e="fixture.page"></p>' })

@@ -68,6 +68,12 @@ func TestGetCoaching(t *testing.T) {
 	}
 	for _, c := range got.GetClasses() {
 		size += int(c.GetStudents())
+		if c.GetName() == "Basisstufe" && !slices.Equal(c.GetLevels(), []string{"Kindergarten", "Primarschule"}) {
+			t.Fatalf("Basisstufe levels (UJ-17.S71): %v", c.GetLevels())
+		}
+		if c.GetName() == "OS 7/8" && !slices.Equal(c.GetLevels(), []string{"Orientierungsschule"}) {
+			t.Fatalf("OS 7/8 levels: %v", c.GetLevels())
+		}
 		if c.GetName() == "OS 7/8" && (c.GetClassTeacherName() != "Petra Lang" || !slices.Equal(c.GetGrades(), []int32{9, 10})) {
 			t.Fatalf("OS 7/8: %v", c)
 		}

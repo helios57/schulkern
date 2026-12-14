@@ -38,7 +38,21 @@ export const swissDay = (iso: string) => iso.split('-').reverse().join('.');
 
 /** The grade as the school reads it. */
 export const gradeLabel = (grade: number) =>
-  grade <= 2 ? 'Kindergarten' : grade <= 8 ? `${grade - 2}. Klasse` : `OS ${grade - 2}`;
+  grade === 0
+    ? 'Spielgruppe'
+    : grade <= 2
+      ? 'Kindergarten'
+      : grade <= 8
+        ? `${grade - 2}. Klasse`
+        : grade <= 11
+          ? `OS ${grade - 2}`
+          : '10. Schuljahr';
+
+/** The grade as every picker shows it: the number with the label ("9 · OS 7"). */
+export const gradePick = (grade: number) => `${grade} · ${gradeLabel(grade)}`;
+
+/** The 13 grades of a picker, 0 to 12 (REQ-CUST-GOV-028). */
+export const GRADE_PICKS: readonly string[] = Array.from({ length: 13 }, (_, g) => gradePick(g));
 
 /** Opens the import from the people list's tab. */
 export async function openImport(page: Page): Promise<void> {

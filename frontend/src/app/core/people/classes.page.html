@@ -43,6 +43,7 @@
         <tr>
           <th scope="col">{{ i18n.t('people.classes.col.class') }}</th>
           <th scope="col">{{ i18n.t('people.classes.col.grades') }}</th>
+          <th scope="col">{{ i18n.t('people.classes.col.levels') }}</th>
           <th scope="col">{{ i18n.t('people.classes.col.teacher') }}</th>
           <th scope="col">{{ i18n.t('people.classes.col.students') }}</th>
         </tr>
@@ -53,6 +54,9 @@
             <td data-e2e="people.classes.class.name">{{ c.name }}</td>
             <td [attr.data-label]="i18n.t('people.classes.col.grades')" data-e2e="people.classes.class.grades">
               {{ grades(c) }}
+            </td>
+            <td [attr.data-label]="i18n.t('people.classes.col.levels')" data-e2e="people.classes.class.levels">
+              {{ levels(c) }}
             </td>
             <td [attr.data-label]="i18n.t('people.classes.col.teacher')" data-e2e="people.classes.class.teacher">
               {{ c.classTeacherName || i18n.t('people.none') }}

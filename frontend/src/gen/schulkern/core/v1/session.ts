@@ -7,6 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { LocalDate } from "../../common/v1/types";
+import { GradeLabel } from "./settings";
 
 export const protobufPackage = "schulkern.core.v1";
 
@@ -218,6 +219,8 @@ export interface WhoAmIResponse {
    * (schulkern.account.v1.AppearanceChanged) that are not newer are dropped.
    */
   appearanceVersion: bigint;
+  /** The school's own labels of the grades (slice 1D.16): the screens show them instead of the built-in ones. */
+  gradeLabels: GradeLabel[];
 }
 
 /**
@@ -298,6 +301,7 @@ function createBaseWhoAmIResponse(): WhoAmIResponse {
     env: "",
     build: "",
     appearanceVersion: 0n,
+    gradeLabels: [],
   };
 }
 
@@ -345,6 +349,9 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
         throw new globalThis.Error("value provided for field message.appearanceVersion of type int64 too large");
       }
       writer.uint32(96).int64(message.appearanceVersion);
+    }
+    for (const v of message.gradeLabels) {
+      GradeLabel.encode(v!, writer.uint32(106).fork()).join();
     }
     return writer;
   },
@@ -468,6 +475,14 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
             message.appearanceVersion = reader.int64() as bigint;
             continue;
           }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.gradeLabels.push(GradeLabel.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -510,6 +525,11 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
         : isSet(object.appearance_version)
         ? BigInt(object.appearance_version)
         : 0n,
+      gradeLabels: globalThis.Array.isArray(object?.gradeLabels)
+        ? object.gradeLabels.map((e: any) => GradeLabel.fromJSON(e))
+        : globalThis.Array.isArray(object?.grade_labels)
+        ? object.grade_labels.map((e: any) => GradeLabel.fromJSON(e))
+        : [],
     };
   },
 
@@ -551,6 +571,9 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
     if (message.appearanceVersion !== 0n) {
       obj.appearanceVersion = message.appearanceVersion.toString();
     }
+    if (message.gradeLabels?.length) {
+      obj.gradeLabels = message.gradeLabels.map((e) => GradeLabel.toJSON(e));
+    }
     return obj;
   },
 
@@ -577,6 +600,7 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
     message.appearanceVersion = (object.appearanceVersion !== undefined && object.appearanceVersion !== null)
       ? BigInt(object.appearanceVersion)
       : 0n;
+    message.gradeLabels = object.gradeLabels?.map((e) => GradeLabel.fromPartial(e)) || [];
     return message;
   },
 };

@@ -9,7 +9,7 @@ import { Icon } from '../../ui/icon';
 import { I18n, I18nKey, LOCALES } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
 import { ROLE_KEYS } from '../shell/shell';
-import { GRADES, LANGUAGES, STAFF_ROLES, checked, gradeText, parseDate, plausibleEmail, value } from './labels';
+import { GRADES, LANGUAGES, STAFF_ROLES, checked, gradePick, parseDate, plausibleEmail, value } from './labels';
 import { StepUpCancelled } from '../auth/step-up';
 import { PeopleApi } from './people.api';
 
@@ -96,7 +96,7 @@ export class PersonNewPage {
     } else {
       if (this.birth().trim() && !parseDate(this.birth())) e.birth = 'people.error.date';
       if (this.email().trim() && !plausibleEmail(this.email())) e.email = 'people.error.email';
-      if (!this.grade()) e.grade = 'people.error.grade';
+      if (!this.grade()) e.grade = 'people.error.gradeMissing';
       if (!this.classId()) e.classId = 'people.error.class';
     }
     return e;
@@ -146,9 +146,9 @@ export class PersonNewPage {
     this.serverError.set(null);
   }
 
+  /** "9 · OS 7": the number with the label, so the two Kindergarten years can be told apart. */
   protected gradeLabel(grade: number): string {
-    const g = gradeText(grade);
-    return this.i18n.t(g.key, g.params);
+    return gradePick(this.i18n, grade);
   }
 
   protected roleLabel(role: Role): string {

@@ -544,6 +544,9 @@ message ClassSummary {
   repeated int32 grades = 4;
   int32 students = 5;
   string site_id = 6;
+  // The levels of its students' grades in the order of the grades, each once; the empty name is
+  // *Ohne Stufe* (slice 1D.16).
+  repeated string levels = 7;
 }
 
 message CoachSummary {

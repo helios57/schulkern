@@ -1,5 +1,17 @@
 import { Injectable, signal } from '@angular/core';
 
+/**
+ * The school's own labels of the grades by grade (slice 1D.16; REQ-CUST-GOV-028): a grade without one shows
+ * the built-in label of the reader's language. WhoAmI and the live settings change fill it; the screens
+ * read it through gradeText().
+ */
+export const ownGradeLabels = signal<ReadonlyMap<number, string>>(new Map());
+
+/** Takes the own grade labels of WhoAmI or of a live settings change. */
+export function setOwnGradeLabels(list: readonly { grade: number; label: string }[]): void {
+  ownGradeLabels.set(new Map(list.map((l) => [l.grade, l.label])));
+}
+
 /** What /school.json tells about a test build (absent in production): the Testversion chip, the demo. */
 export interface TestBuild {
   /** The build ID, e.g. "3f2a91c". */

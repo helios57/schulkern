@@ -1,0 +1,35 @@
+import { GRADES, gradeLabel, gradeNames, gradePick, gradeText } from './labels';
+import { setOwnGradeLabels } from '../school';
+
+// What the screens call a grade (slice 1D.16, REQ-CUST-GOV-028): the school's own label wins over the built-in one.
+const i18n = {
+  t: (key: string, params?: Readonly<Record<string, string | number>>) =>
+    key === 'people.grade.own'
+      ? String(params?.['label'])
+      : key === 'people.grade.kg'
+        ? 'Kindergarten'
+        : `${key}:${params?.['n'] ?? ''}`,
+};
+
+describe('the grade labels', () => {
+  afterEach(() => setOwnGradeLabels([]));
+
+  it('lists all 13 grades for every picker', () => {
+    expect(GRADES).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  });
+
+  it('shows the own label instead of the built-in one, and the number with it in a picker', () => {
+    expect(gradeText(9).key).toBe('people.grade.os');
+    setOwnGradeLabels([{ grade: 9, label: '7. Klasse' }]);
+    expect(gradeText(9)).toEqual({ key: 'people.grade.own', params: { label: '7. Klasse' } });
+    expect(gradeLabel(i18n, 9)).toBe('7. Klasse');
+    expect(gradePick(i18n, 9)).toBe('9 · 7. Klasse');
+    expect(gradeText(-1).key).toBe('people.grade.noGrade');
+  });
+
+  it('names the number in a list only where two shown grades share a label', () => {
+    expect(gradeNames(i18n, [1, 2])).toEqual(['1 · Kindergarten', '2 · Kindergarten']);
+    expect(gradeNames(i18n, [2, 3])).toEqual(['Kindergarten', 'people.grade.primary:1']);
+    expect(gradeNames(i18n, [2, 2])).toEqual(['Kindergarten']);
+  });
+});

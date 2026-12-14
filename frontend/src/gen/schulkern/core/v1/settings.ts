@@ -166,6 +166,36 @@ export interface TimeWindow {
   openUses: number;
 }
 
+/**
+ * A level of the school (*Stufe*, slice 1D.16; REQ-CUST-GOV-028): a name and the grades from to to, both
+ * included (the grades 0-12 of student_enrollments.grade). A student's level follows from her grade.
+ */
+export interface Level {
+  /** Empty for a new one. */
+  id: string;
+  name: string;
+  gradeFrom: number;
+  gradeTo: number;
+}
+
+/** The own label of a grade 0-12; a grade without one shows the built-in label of the reader's language. */
+export interface GradeLabel {
+  grade: number;
+  label: string;
+}
+
+/** The levels and the own grade labels, saved whole together (slice 1D.16). */
+export interface LevelList {
+  levels: Level[];
+  gradeLabels: GradeLabel[];
+}
+
+/** The current students of a grade that no level holds. */
+export interface GradeCount {
+  grade: number;
+  students: number;
+}
+
 export interface SchoolSettings {
   school: SchoolIdentity | undefined;
   calendar: SchoolCalendar | undefined;
@@ -182,6 +212,9 @@ export interface SchoolSettings {
   timeWindows: TimeWindow[];
   /** The three workload bands, in order (slice 2A.1; shown while the epochs feature is on). */
   workloadBands: WorkloadBand[];
+  /** The levels in the order of their grades and the own grade labels by grade (slice 1D.16). */
+  levels: Level[];
+  gradeLabels: GradeLabel[];
 }
 
 /**
@@ -254,6 +287,16 @@ export interface SaveSchoolSettingsRequest {
      * (1–3), "workload_bands" a list that is not three bands long.
      */
     { $case: "workloadBands"; workloadBands: WorkloadBandList }
+    | //
+    /**
+     * The levels and the own grade labels, both lists whole (slice 1D.16; REQ-CUST-GOV-028; one audit
+     * row for each list that changed; live; nobody gets a notice). INVALID_ARGUMENT, with the index of
+     * the entry in the request: level_name:<i>, level_range:<i>, level_duplicate:<i>,
+     * level_overlap:<i>:<other i>:<first shared grade>, level_unknown:<i>, levels; and by grade:
+     * grade_label_empty:<grade>, grade_label_long:<grade>, grade_label_taken:<grade>:<other grade>,
+     * grade_label_grade. Grades that no level holds are only a warning (without_level).
+     */
+    { $case: "levels"; levels: LevelList }
     | undefined;
 }
 
@@ -262,7 +305,14 @@ export interface SaveSchoolSettingsResponse {
     | SchoolSettings
     | undefined;
   /** When the change was saved (the clock of the server). */
-  savedAt: Date | undefined;
+  savedAt:
+    | Date
+    | undefined;
+  /**
+   * After a save of the levels: the grades no level holds, with their current students (a warning, never
+   * a refusal).
+   */
+  withoutLevel: GradeCount[];
 }
 
 export interface SetSubjectColourRequest {
@@ -1446,6 +1496,390 @@ export const TimeWindow: MessageFns<TimeWindow> = {
   },
 };
 
+function createBaseLevel(): Level {
+  return { id: "", name: "", gradeFrom: 0, gradeTo: 0 };
+}
+
+export const Level: MessageFns<Level> = {
+  encode(message: Level, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.gradeFrom !== 0) {
+      writer.uint32(24).int32(message.gradeFrom);
+    }
+    if (message.gradeTo !== 0) {
+      writer.uint32(32).int32(message.gradeTo);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): Level {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseLevel();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.gradeFrom = reader.int32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.gradeTo = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): Level {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      gradeFrom: isSet(object.gradeFrom)
+        ? globalThis.Number(object.gradeFrom)
+        : isSet(object.grade_from)
+        ? globalThis.Number(object.grade_from)
+        : 0,
+      gradeTo: isSet(object.gradeTo)
+        ? globalThis.Number(object.gradeTo)
+        : isSet(object.grade_to)
+        ? globalThis.Number(object.grade_to)
+        : 0,
+    };
+  },
+
+  toJSON(message: Level): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.gradeFrom !== 0) {
+      obj.gradeFrom = Math.round(message.gradeFrom);
+    }
+    if (message.gradeTo !== 0) {
+      obj.gradeTo = Math.round(message.gradeTo);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<Level>): Level {
+    return Level.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<Level>): Level {
+    const message = createBaseLevel();
+    message.id = object.id ?? "";
+    message.name = object.name ?? "";
+    message.gradeFrom = object.gradeFrom ?? 0;
+    message.gradeTo = object.gradeTo ?? 0;
+    return message;
+  },
+};
+
+function createBaseGradeLabel(): GradeLabel {
+  return { grade: 0, label: "" };
+}
+
+export const GradeLabel: MessageFns<GradeLabel> = {
+  encode(message: GradeLabel, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.grade !== 0) {
+      writer.uint32(8).int32(message.grade);
+    }
+    if (message.label !== "") {
+      writer.uint32(18).string(message.label);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GradeLabel {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGradeLabel();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.grade = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.label = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GradeLabel {
+    return {
+      grade: isSet(object.grade) ? globalThis.Number(object.grade) : 0,
+      label: isSet(object.label) ? globalThis.String(object.label) : "",
+    };
+  },
+
+  toJSON(message: GradeLabel): unknown {
+    const obj: any = {};
+    if (message.grade !== 0) {
+      obj.grade = Math.round(message.grade);
+    }
+    if (message.label !== "") {
+      obj.label = message.label;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GradeLabel>): GradeLabel {
+    return GradeLabel.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GradeLabel>): GradeLabel {
+    const message = createBaseGradeLabel();
+    message.grade = object.grade ?? 0;
+    message.label = object.label ?? "";
+    return message;
+  },
+};
+
+function createBaseLevelList(): LevelList {
+  return { levels: [], gradeLabels: [] };
+}
+
+export const LevelList: MessageFns<LevelList> = {
+  encode(message: LevelList, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.levels) {
+      Level.encode(v!, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.gradeLabels) {
+      GradeLabel.encode(v!, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): LevelList {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseLevelList();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.levels.push(Level.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.gradeLabels.push(GradeLabel.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): LevelList {
+    return {
+      levels: globalThis.Array.isArray(object?.levels) ? object.levels.map((e: any) => Level.fromJSON(e)) : [],
+      gradeLabels: globalThis.Array.isArray(object?.gradeLabels)
+        ? object.gradeLabels.map((e: any) => GradeLabel.fromJSON(e))
+        : globalThis.Array.isArray(object?.grade_labels)
+        ? object.grade_labels.map((e: any) => GradeLabel.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: LevelList): unknown {
+    const obj: any = {};
+    if (message.levels?.length) {
+      obj.levels = message.levels.map((e) => Level.toJSON(e));
+    }
+    if (message.gradeLabels?.length) {
+      obj.gradeLabels = message.gradeLabels.map((e) => GradeLabel.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<LevelList>): LevelList {
+    return LevelList.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<LevelList>): LevelList {
+    const message = createBaseLevelList();
+    message.levels = object.levels?.map((e) => Level.fromPartial(e)) || [];
+    message.gradeLabels = object.gradeLabels?.map((e) => GradeLabel.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseGradeCount(): GradeCount {
+  return { grade: 0, students: 0 };
+}
+
+export const GradeCount: MessageFns<GradeCount> = {
+  encode(message: GradeCount, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.grade !== 0) {
+      writer.uint32(8).int32(message.grade);
+    }
+    if (message.students !== 0) {
+      writer.uint32(16).int32(message.students);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GradeCount {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGradeCount();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.grade = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.students = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GradeCount {
+    return {
+      grade: isSet(object.grade) ? globalThis.Number(object.grade) : 0,
+      students: isSet(object.students) ? globalThis.Number(object.students) : 0,
+    };
+  },
+
+  toJSON(message: GradeCount): unknown {
+    const obj: any = {};
+    if (message.grade !== 0) {
+      obj.grade = Math.round(message.grade);
+    }
+    if (message.students !== 0) {
+      obj.students = Math.round(message.students);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GradeCount>): GradeCount {
+    return GradeCount.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GradeCount>): GradeCount {
+    const message = createBaseGradeCount();
+    message.grade = object.grade ?? 0;
+    message.students = object.students ?? 0;
+    return message;
+  },
+};
+
 function createBaseSchoolSettings(): SchoolSettings {
   return {
     school: undefined,
@@ -1457,6 +1891,8 @@ function createBaseSchoolSettings(): SchoolSettings {
     subjects: [],
     timeWindows: [],
     workloadBands: [],
+    levels: [],
+    gradeLabels: [],
   };
 }
 
@@ -1491,6 +1927,12 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     }
     for (const v of message.workloadBands) {
       WorkloadBand.encode(v!, writer.uint32(74).fork()).join();
+    }
+    for (const v of message.levels) {
+      Level.encode(v!, writer.uint32(82).fork()).join();
+    }
+    for (const v of message.gradeLabels) {
+      GradeLabel.encode(v!, writer.uint32(90).fork()).join();
     }
     return writer;
   },
@@ -1580,6 +2022,22 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
             message.workloadBands.push(WorkloadBand.decode(reader, reader.uint32()));
             continue;
           }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.levels.push(Level.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.gradeLabels.push(GradeLabel.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1615,6 +2073,12 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
         : globalThis.Array.isArray(object?.workload_bands)
         ? object.workload_bands.map((e: any) => WorkloadBand.fromJSON(e))
         : [],
+      levels: globalThis.Array.isArray(object?.levels) ? object.levels.map((e: any) => Level.fromJSON(e)) : [],
+      gradeLabels: globalThis.Array.isArray(object?.gradeLabels)
+        ? object.gradeLabels.map((e: any) => GradeLabel.fromJSON(e))
+        : globalThis.Array.isArray(object?.grade_labels)
+        ? object.grade_labels.map((e: any) => GradeLabel.fromJSON(e))
+        : [],
     };
   },
 
@@ -1647,6 +2111,12 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     if (message.workloadBands?.length) {
       obj.workloadBands = message.workloadBands.map((e) => WorkloadBand.toJSON(e));
     }
+    if (message.levels?.length) {
+      obj.levels = message.levels.map((e) => Level.toJSON(e));
+    }
+    if (message.gradeLabels?.length) {
+      obj.gradeLabels = message.gradeLabels.map((e) => GradeLabel.toJSON(e));
+    }
     return obj;
   },
 
@@ -1670,6 +2140,8 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     message.subjects = object.subjects?.map((e) => Subject.fromPartial(e)) || [];
     message.timeWindows = object.timeWindows?.map((e) => TimeWindow.fromPartial(e)) || [];
     message.workloadBands = object.workloadBands?.map((e) => WorkloadBand.fromPartial(e)) || [];
+    message.levels = object.levels?.map((e) => Level.fromPartial(e)) || [];
+    message.gradeLabels = object.gradeLabels?.map((e) => GradeLabel.fromPartial(e)) || [];
     return message;
   },
 };
@@ -2322,6 +2794,9 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       case "workloadBands":
         WorkloadBandList.encode(message.section.workloadBands, writer.uint32(74).fork()).join();
         break;
+      case "levels":
+        LevelList.encode(message.section.levels, writer.uint32(82).fork()).join();
+        break;
     }
     return writer;
   },
@@ -2414,6 +2889,14 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
             };
             continue;
           }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.section = { $case: "levels", levels: LevelList.decode(reader, reader.uint32()) };
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2456,6 +2939,8 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
         ? { $case: "workloadBands", workloadBands: WorkloadBandList.fromJSON(object.workloadBands) }
         : isSet(object.workload_bands)
         ? { $case: "workloadBands", workloadBands: WorkloadBandList.fromJSON(object.workload_bands) }
+        : isSet(object.levels)
+        ? { $case: "levels", levels: LevelList.fromJSON(object.levels) }
         : undefined,
     };
   },
@@ -2482,6 +2967,8 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       obj.sites = SiteList.toJSON(message.section.sites);
     } else if (message.section?.$case === "workloadBands") {
       obj.workloadBands = WorkloadBandList.toJSON(message.section.workloadBands);
+    } else if (message.section?.$case === "levels") {
+      obj.levels = LevelList.toJSON(message.section.levels);
     }
     return obj;
   },
@@ -2541,13 +3028,19 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
         }
         break;
       }
+      case "levels": {
+        if (object.section?.levels !== undefined && object.section?.levels !== null) {
+          message.section = { $case: "levels", levels: LevelList.fromPartial(object.section.levels) };
+        }
+        break;
+      }
     }
     return message;
   },
 };
 
 function createBaseSaveSchoolSettingsResponse(): SaveSchoolSettingsResponse {
-  return { settings: undefined, savedAt: undefined };
+  return { settings: undefined, savedAt: undefined, withoutLevel: [] };
 }
 
 export const SaveSchoolSettingsResponse: MessageFns<SaveSchoolSettingsResponse> = {
@@ -2557,6 +3050,9 @@ export const SaveSchoolSettingsResponse: MessageFns<SaveSchoolSettingsResponse> 
     }
     if (message.savedAt !== undefined) {
       Timestamp.encode(toTimestamp(message.savedAt), writer.uint32(18).fork()).join();
+    }
+    for (const v of message.withoutLevel) {
+      GradeCount.encode(v!, writer.uint32(26).fork()).join();
     }
     return writer;
   },
@@ -2590,6 +3086,14 @@ export const SaveSchoolSettingsResponse: MessageFns<SaveSchoolSettingsResponse> 
             message.savedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.withoutLevel.push(GradeCount.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2610,6 +3114,11 @@ export const SaveSchoolSettingsResponse: MessageFns<SaveSchoolSettingsResponse> 
         : isSet(object.saved_at)
         ? fromJsonTimestamp(object.saved_at)
         : undefined,
+      withoutLevel: globalThis.Array.isArray(object?.withoutLevel)
+        ? object.withoutLevel.map((e: any) => GradeCount.fromJSON(e))
+        : globalThis.Array.isArray(object?.without_level)
+        ? object.without_level.map((e: any) => GradeCount.fromJSON(e))
+        : [],
     };
   },
 
@@ -2620,6 +3129,9 @@ export const SaveSchoolSettingsResponse: MessageFns<SaveSchoolSettingsResponse> 
     }
     if (message.savedAt !== undefined) {
       obj.savedAt = message.savedAt.toISOString();
+    }
+    if (message.withoutLevel?.length) {
+      obj.withoutLevel = message.withoutLevel.map((e) => GradeCount.toJSON(e));
     }
     return obj;
   },
@@ -2633,6 +3145,7 @@ export const SaveSchoolSettingsResponse: MessageFns<SaveSchoolSettingsResponse> 
       ? SchoolSettings.fromPartial(object.settings)
       : undefined;
     message.savedAt = object.savedAt ?? undefined;
+    message.withoutLevel = object.withoutLevel?.map((e) => GradeCount.fromPartial(e)) || [];
     return message;
   },
 };

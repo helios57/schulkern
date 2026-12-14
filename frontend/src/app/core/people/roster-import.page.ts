@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { RosterChange, RosterResult, SyncIssue, SyncRun, SyncRunStatus } from '../../../gen/schulkern/core/v1/adapters';
 import { Button } from '../../ui/button';
@@ -6,7 +6,11 @@ import { Chip, ChipTone } from '../../ui/chip';
 import { Icon, IconName } from '../../ui/icon';
 import { StepUpCancelled } from '../auth/step-up';
 import { I18n, I18nKey } from '../i18n/i18n';
-import { FIELD_KEYS, gradeText, zurichDateTime } from './labels';
+import { Role } from '../../../gen/schulkern/core/v1/session';
+import type { Level } from '../../../gen/schulkern/core/v1/settings';
+import { SessionStore } from '../rpc/session.store';
+import { FIELD_KEYS, GRADES, gradePick, gradeText, zurichDateTime } from './labels';
+import { PeopleApi } from './people.api';
 import { AuditText } from './audit-text';
 import {
   ChosenFile,
@@ -67,7 +71,14 @@ const RESULTS: Readonly<Record<number, { key: I18nKey; tone: ChipTone; icon: Ico
 export class RosterImportPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(RosterApi);
+  private readonly people = inject(PeopleApi);
   protected readonly files = ROSTER_FILES;
+  protected readonly gradeNumbers = GRADES;
+  /** The school's levels (step 1 lists them next to the column grade, UJ-17.S71). */
+  protected readonly levels = signal<readonly Level[]>([]);
+  /** Only the school admin edits the levels; the secretary reads the list. */
+  private readonly session = inject(SessionStore);
+  protected readonly admin = computed(() => this.session.roles().includes(Role.ROLE_SCHOOL_ADMIN));
 
   protected readonly step = signal<Step>(1);
   protected readonly chosen = signal<Partial<Record<FileName, ChosenFile>>>({});
@@ -94,6 +105,15 @@ export class RosterImportPage {
   );
 
   constructor() {
+    effect(() => {
+      this.people.changes();
+      untracked(() =>
+        this.people.levels().then(
+          (levels) => this.levels.set(levels),
+          (error: unknown) => console.warn('the levels did not load', error),
+        ),
+      );
+    });
     this.api.latest().then(
       (run) => this.latest.set(run ?? null),
       (error: unknown) => console.warn('the newest roster report did not load', error),
@@ -111,6 +131,20 @@ export class RosterImportPage {
       kb: kilobytes(f.bytes.length),
       separator: f.separator,
     });
+  }
+
+  protected gradePick(grade: number): string {
+    return gradePick(this.i18n, grade);
+  }
+
+  /** "3 · 1. Klasse bis 8 · 6. Klasse", or one grade alone. */
+  protected levelRange(l: Level): string {
+    return l.gradeFrom === l.gradeTo
+      ? gradePick(this.i18n, l.gradeFrom)
+      : this.i18n.t('people.import.levels.range', {
+          from: gradePick(this.i18n, l.gradeFrom),
+          to: gradePick(this.i18n, l.gradeTo),
+        });
   }
 
   protected columnLabel(file: (typeof ROSTER_FILES)[number], column: string): string {

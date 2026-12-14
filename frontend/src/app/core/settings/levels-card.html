@@ -1,0 +1,164 @@
+@if (settings(); as s) {
+  <section class="sk-card sk-st-card" aria-labelledby="st-t-levels" data-e2e="settings.levels">
+    <div class="sk-st-head">
+      <h2 class="sk-h3" id="st-t-levels">{{ i18n.t('settings.levels.title') }}</h2>
+      @if (!editing()) {
+        <button
+          skButton
+          variant="ghost"
+          class="sk-st-edit"
+          [attr.aria-label]="i18n.t('settings.levels.edit')"
+          (click)="open()"
+          data-e2e="settings.levels.edit"
+        >
+          {{ i18n.t('settings.edit') }}
+        </button>
+      }
+    </div>
+    @if (editing()) {
+      <form class="sk-form" novalidate (submit)="$event.preventDefault(); save()">
+        <ul class="sk-st-edit-list" [attr.aria-label]="i18n.t('settings.levels.edit')">
+          @for (l of levels(); track l.key) {
+            <li class="sk-st-entry sk-lv-entry" data-e2e="settings.level">
+              <sk-field [label]="i18n.t('settings.levels.name')" [error]="nameError(l)">
+                <input
+                  skInput
+                  type="text"
+                  autocomplete="off"
+                  [attr.maxlength]="maxName"
+                  [value]="l.name"
+                  (input)="setLevel(l.key, { name: value($event) })"
+                  data-e2e="settings.level.name"
+                />
+              </sk-field>
+              <sk-field [label]="i18n.t('settings.levels.from')">
+                <select skInput (change)="setLevel(l.key, { from: +value($event) })" data-e2e="settings.level.from">
+                  @for (g of grades; track g) {
+                    <option [value]="g" [selected]="l.from === g">{{ pick(g) }}</option>
+                  }
+                </select>
+              </sk-field>
+              <sk-field [label]="i18n.t('settings.levels.to')">
+                <select skInput (change)="setLevel(l.key, { to: +value($event) })" data-e2e="settings.level.to">
+                  @for (g of grades; track g) {
+                    <option [value]="g" [selected]="l.to === g">{{ pick(g) }}</option>
+                  }
+                </select>
+              </sk-field>
+              <span class="sk-st-use">
+                <button
+                  skButton
+                  variant="ghost"
+                  class="sk-btn--icon"
+                  [attr.aria-label]="
+                    i18n.t('settings.levels.remove', { name: l.name.trim() || i18n.t('settings.levels.new') })
+                  "
+                  (click)="removeLevel(l.key)"
+                  data-e2e="settings.level.remove"
+                >
+                  <sk-icon name="trash" />
+                </button>
+              </span>
+              @if (rangeError(l); as e) {
+                <span class="sk-error sk-lv-error" role="alert" data-e2e="settings.level.rangeError">{{ e }}</span>
+              }
+            </li>
+          }
+        </ul>
+        <button skButton class="sk-self-start" (click)="addLevel()" data-e2e="settings.levels.add">
+          <sk-icon name="plus" />{{ i18n.t('settings.levels.add') }}
+        </button>
+
+        <div class="sk-vstack sk-vstack--tight">
+          <h3 class="sk-h3 sk-m0" id="st-t-grades">{{ i18n.t('settings.grades.title') }}</h3>
+          <p class="sk-help sk-m0">{{ i18n.t('settings.grades.help') }}</p>
+          <button skButton class="sk-self-start" (click)="harmos()" data-e2e="settings.grades.harmos">
+            {{ i18n.t('settings.grades.harmos') }}
+          </button>
+        </div>
+        <ul class="sk-st-edit-list" aria-labelledby="st-t-grades">
+          @for (g of grades; track g) {
+            <li class="sk-lv-grade" data-e2e="settings.grade">
+              <span class="sk-sm sk-muted sk-num sk-lv-built" data-e2e="settings.grade.built"
+                >{{ g }} · {{ builtin(g) }}</span
+              >
+              <div class="sk-lv-own">
+                <sk-field [label]="i18n.t('settings.grades.own')" [error]="labelError(g)">
+                  <input
+                    skInput
+                    type="text"
+                    autocomplete="off"
+                    [attr.maxlength]="maxLabel"
+                    [attr.placeholder]="builtin(g)"
+                    [value]="own(g) ?? ''"
+                    (input)="setLabel(g, value($event))"
+                    data-e2e="settings.grade.own"
+                  />
+                </sk-field>
+                <button
+                  skButton
+                  variant="ghost"
+                  [disabled]="own(g) === null"
+                  (click)="setLabel(g, null)"
+                  data-e2e="settings.grade.standard"
+                >
+                  {{ i18n.t('settings.grades.standard') }}
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+        <div class="sk-notice-line" role="note">
+          <sk-icon name="bell" /><span>{{ i18n.t('settings.list.notice') }}</span>
+        </div>
+        @if (formError(); as e) {
+          <p class="sk-error sk-m0" role="alert" data-e2e="settings.levels.failed">{{ e }}</p>
+        }
+        <div class="sk-actions">
+          <button skButton (click)="cancel()" data-e2e="settings.levels.cancel">{{ i18n.t('settings.cancel') }}</button>
+          <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="settings.levels.save">
+            {{ i18n.t('settings.save') }}
+          </button>
+        </div>
+      </form>
+    } @else {
+      <ul class="sk-lv-list sk-sm" [attr.aria-label]="i18n.t('settings.levels.title')">
+        @for (l of savedLevels(); track l.id) {
+          <li class="sk-row" data-e2e="settings.levels.item">
+            <span class="sk-strong" data-e2e="settings.levels.item.name">{{ l.name }}</span>
+            <span class="sk-muted sk-num" data-e2e="settings.levels.item.grades">{{
+              range(l.gradeFrom, l.gradeTo)
+            }}</span>
+          </li>
+        }
+      </ul>
+      <h3 class="sk-h3 sk-m0" id="st-t-grades-read">{{ i18n.t('settings.grades.title') }}</h3>
+      <ul class="sk-lv-grades sk-sm" aria-labelledby="st-t-grades-read" data-e2e="settings.grades">
+        @for (g of grades; track g) {
+          <li data-e2e="settings.grades.item">
+            <span class="sk-num" data-e2e="settings.grades.item.text">{{ pick(g) }}</span>
+            @if (savedOwn().has(g)) {
+              <span class="sk-xs sk-muted">{{ i18n.t('settings.grades.ownMark', { label: builtin(g) }) }}</span>
+            } @else {
+              <span class="sk-xs sk-muted">{{ i18n.t('settings.grades.standard') }}</span>
+            }
+          </li>
+        }
+      </ul>
+    }
+    @if (warning(); as w) {
+      <p class="sk-notice-line" role="status" data-e2e="settings.levels.warning">
+        <sk-icon name="alert" /><span>{{ w }}</span>
+      </p>
+    }
+    @if (stale()) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="settings.levels.stale">{{ i18n.t('settings.error.stale') }}</p>
+    }
+    <div class="sk-xs sk-muted" role="status" data-e2e="settings.levels.saved">
+      @if (saved() !== null) {
+        {{ i18n.t('settings.saved', { time: saved()! }) }}
+      }
+    </div>
+    <p class="sk-help sk-m0">{{ i18n.t('settings.levels.help') }}</p>
+  </section>
+}

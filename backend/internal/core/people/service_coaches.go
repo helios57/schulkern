@@ -38,7 +38,7 @@ func (s *Service) GetCoaching(ctx context.Context, req *corev1.GetCoachingReques
 	out := &corev1.GetCoachingResponse{Students: int32(len(c.Coachees))}
 	for _, x := range c.Classes {
 		out.Classes = append(out.Classes, &corev1.ClassSummary{Id: x.ID, Name: x.Name, ClassTeacherName: x.ClassTeacherName,
-			Grades: x.Grades, Students: int32(x.Students), SiteId: x.SiteID})
+			Grades: x.Grades, Students: int32(x.Students), SiteId: x.SiteID, Levels: x.Levels})
 	}
 	for _, x := range c.Coaches {
 		out.Coaches = append(out.Coaches, &corev1.CoachSummary{UserId: x.UserID, Name: x.Name, ClassTeacherOf: x.ClassTeacherOf,
