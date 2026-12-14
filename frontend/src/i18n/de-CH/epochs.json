@@ -286,7 +286,7 @@
   "tm.asking": "Platz angefragt oder Warteliste",
   "tm.failed": "Das Angebot konnte nicht geladen werden. Bitte die Seite neu laden.",
   "tm.denied": "Dieses Angebot gehört nicht zu deinen Angeboten.",
-  "tm.readonly": "Nur lesen: Entscheide trifft, wer dieses Angebot unterrichtet.",
+  "tm.readonly": "Nur lesen: entscheiden können die Lehrpersonen dieses Angebots, der Coach und die Schuladministration.",
   "od.wait.title": "Wartet auf Entscheid",
   "od.wait.note": "Regeln sperren niemanden aus: Wer eine Regel nicht erfüllt, schreibt sich trotzdem ein. Die Lehrperson des Angebots oder der Coach entscheidet, das Büro kann für beide entscheiden.",
   "od.wait.none": "Niemand wartet auf einen Entscheid.",

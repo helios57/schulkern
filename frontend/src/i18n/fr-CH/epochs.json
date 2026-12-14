@@ -286,7 +286,7 @@
   "tm.asking": "Place demandée ou liste d'attente",
   "tm.failed": "L'offre n'a pas pu être chargée. Veuillez recharger la page.",
   "tm.denied": "Cette offre ne fait pas partie de tes offres.",
-  "tm.readonly": "Lecture seule : décide la personne qui enseigne cette offre.",
+  "tm.readonly": "Lecture seule : décident les enseignants de cette offre, le coach et la direction.",
   "od.wait.title": "Attend une décision",
   "od.wait.note": "Les règles n'excluent personne : qui ne remplit pas une règle s'inscrit quand même. L'enseignant de l'offre ou le coach décide, le bureau peut décider pour les deux.",
   "od.wait.none": "Personne n'attend une décision.",

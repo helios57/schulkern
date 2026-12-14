@@ -588,8 +588,9 @@ type GetTeacherOfferingResponse struct {
 	Offering     *Offering              `protobuf:"bytes,2,opt,name=offering,proto3" json:"offering,omitempty"`
 	Participants []*OfferingParticipant `protobuf:"bytes,3,rep,name=participants,proto3" json:"participants,omitempty"`
 	Pending      []*PendingEnrolment    `protobuf:"bytes,4,rep,name=pending,proto3" json:"pending,omitempty"`
-	// True for an offering of a colleague: every teacher reads it (slice 2D.12), only its teachers and the school
-	// admin decide. The server refuses every decision of the others as well; this only hides the buttons.
+	// True for an offering the caller does not teach and is no school admin of: every teacher reads it (slice 2D.12).
+	// Who may decide a waiting item is its can_decide (its teachers, the student's coach, the school admin); the
+	// server refuses every other decision as well.
 	ReadOnly      bool `protobuf:"varint,5,opt,name=read_only,json=readOnly,proto3" json:"read_only,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
