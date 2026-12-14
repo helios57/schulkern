@@ -39,6 +39,10 @@
         </dd>
         <dt>{{ i18n.t('people.field.coach') }}</dt>
         <dd data-e2e="people.read.coach">{{ coach() }}</dd>
+        @if (p.level) {
+          <dt>{{ i18n.t('people.level.label') }}</dt>
+          <dd data-e2e="people.read.level">{{ levelText() }}</dd>
+        }
         <dt>{{ i18n.t('people.field.email') }}</dt>
         <dd class="sk-wrap-anywhere" data-e2e="people.read.email">
           @if (p.email) {

@@ -146,6 +146,20 @@ func (Facts) CoachChanged(ctx context.Context, tx people.Querier, now time.Time,
 	return nil
 }
 
+// LevelChanged lets the plan views of the student and her family draw the grid of her new level (slice 2D.15): the
+// student's circle, the office and every teacher get the plan event, as for any change of her plan.
+func (Facts) LevelChanged(ctx context.Context, tx people.Querier, now time.Time, studentID string, circle []string) error {
+	db, ok := tx.(events.DB)
+	if !ok {
+		return errors.New("plans: a level change runs in a transaction")
+	}
+	scopes := []string{events.ScopeOffice, events.ScopeTeachers}
+	for _, u := range circle {
+		scopes = append(scopes, events.UserScope(u))
+	}
+	return planChangedFor(ctx, db, now, scopes, studentID)
+}
+
 // cardEpoch is the epoch the dashboard card and the person page look at: the epoch being planned
 // (catalog.Planning), with the epochs of the school year; nil when the year has none and when every epoch is
 // over (the last one is then no epoch to plan: no card, no plan on the person page).

@@ -66,7 +66,30 @@ func NewRegistry() *Registry {
 	r.Register(KindRolesChanged, Renderer{Render: renderRoles})
 	r.Register(KindChoreAssigned, Renderer{AboutStudent: true, Render: renderChore})
 	r.Register(KindClassTeacherChanged, Renderer{Render: renderClassTeacher})
+	r.Register(KindStudentLevel, Renderer{AboutStudent: true, Render: renderLevel})
 	return r
+}
+
+// renderLevel: "Timo ist jetzt in der Mittelstufe (bis Ende Schuljahr 2026/27)." or, after a reset, "Timo ist wieder in
+// der Unterstufe.". The student reads "Du bist", everyone else the child's first name.
+func renderLevel(l i18n.Locale, v View) Text {
+	t := Text{Topic: i18n.T(l, i18n.NoticeTopicLevel, nil), Link: v.studentLink()}
+	if v.Student == nil {
+		return t
+	}
+	own := v.Student.Sight.Own
+	name := v.Student.FirstName // a level is told by the first name to everyone, as the journeys read it
+	key := i18n.NoticeLevel
+	switch {
+	case v.Params.Subject == "" && own:
+		key = i18n.NoticeLevelResetOwn
+	case v.Params.Subject == "":
+		key = i18n.NoticeLevelReset
+	case own:
+		key = i18n.NoticeLevelOwn
+	}
+	t.What = i18n.T(l, key, map[string]string{"student": name, "level": v.Params.After, "year": v.Params.Subject})
+	return t
 }
 
 // renderClassTeacher: "Klassenlehrperson von «OS 8/9»: Simon Hunziker → Petra Lang", the class in the subject.

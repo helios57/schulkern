@@ -24,6 +24,9 @@ import {
 } from './contact';
 import { FIELD_KEYS, LANGUAGES, gradeText, numericDate, parseDate, plausibleEmail, value } from './labels';
 import { PeopleApi } from './people.api';
+import { SessionStore } from '../rpc/session.store';
+import { Role } from '../../../gen/schulkern/core/v1/session';
+import { StudentLevelPanel } from './student-level';
 
 /** The imported fields of a student, in the order of the form (the server's names). */
 const FIELDS = ['first_name', 'last_name', 'birth_date', 'email'] as const;
@@ -63,7 +66,7 @@ const EMPTY_STATS: StatsForm = { sex: '', nationality: '', firstLanguage: '', ah
  */
 @Component({
   selector: 'sk-person-edit-page',
-  imports: [RouterLink, Button, EffectLine, Field, Input, Icon],
+  imports: [RouterLink, Button, EffectLine, Field, Input, Icon, StudentLevelPanel],
   templateUrl: './person-edit.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -72,7 +75,18 @@ export class PersonEditPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(PeopleApi);
   private readonly router = inject(Router);
-  protected readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
+  private readonly route = inject(ActivatedRoute);
+  protected readonly id = this.route.snapshot.paramMap.get('id') ?? '';
+  private readonly session = inject(SessionStore);
+  /** The level by hand is the school admin's here (PROFILES §3); the secretary reads it. */
+  protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
+  /** *Stufe ändern* of the person page opens the choice at once. */
+  protected readonly levelOpen = this.route.snapshot.queryParamMap.get('stufe') === '1';
+
+  /** A level set or reset: back to the person page. */
+  protected levelDone(): void {
+    void this.router.navigate(['/people', this.id]);
+  }
 
   protected readonly languages = LANGUAGES;
   protected readonly value = value;

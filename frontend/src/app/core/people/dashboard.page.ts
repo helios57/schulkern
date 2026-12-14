@@ -168,6 +168,8 @@ export class DashboardPage {
         return this.i18n.t('people.audit.invited', { name });
       case 'COACH_CHANGED':
         return this.i18n.t('people.audit.coachChanged', { name, before: entry.before, after: entry.after });
+      case 'STUDENT_LEVEL_SET':
+        return this.i18n.t('people.audit.level', { name, before: entry.before, after: entry.after });
       case 'EMAIL_CORRECTED':
         return this.i18n.t('people.audit.emailCorrected', { name, before: entry.before, after: entry.after });
       case 'ROLES_CHANGED':

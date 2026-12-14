@@ -125,6 +125,8 @@
   "tw.grid.error.inUse": "The grid “{name}” is used by {n} offerings. It cannot be removed.",
   "levels.error.inUseOne": "The level “{name}” is used by 1 time grid. It cannot be removed.",
   "levels.error.inUse": "The level “{name}” is used by {n} time grids. It cannot be removed.",
+  "levels.error.inUseStudentOne": "The level “{name}” is set by hand for 1 student. It cannot be removed.",
+  "levels.error.inUseStudents": "The level “{name}” is set by hand for {n} students. It cannot be removed.",
   "tw.nothing": "No unsaved changes.",
   "tw.saved": "Saved at {time}.",
   "day.short.1": "Mon",

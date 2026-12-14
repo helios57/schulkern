@@ -69,6 +69,7 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   INVITATION_SENT: 'people.trail.action.INVITATION_SENT',
   ROLES_CHANGED: 'people.trail.action.ROLES_CHANGED',
   COACH_CHANGED: 'people.trail.action.COACH_CHANGED',
+  STUDENT_LEVEL_SET: 'people.trail.action.STUDENT_LEVEL_SET',
   SETTINGS_CHANGED: 'people.trail.action.SETTINGS_CHANGED',
   STATISTICS_CHANGED: 'people.trail.action.STATISTICS_CHANGED',
   CONTACT_CHANGED: 'people.trail.action.CONTACT_CHANGED',
@@ -121,7 +122,12 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
   },
   { id: 'invitations', key: 'people.trail.group.invitations', actions: ['INVITATION_SENT'], overrides: false },
   { id: 'roles', key: 'people.trail.group.roles', actions: ['ROLES_CHANGED'], overrides: false },
-  { id: 'coaches', key: 'people.trail.group.coaches', actions: ['COACH_CHANGED'], overrides: false },
+  {
+    id: 'coaches',
+    key: 'people.trail.group.coaches',
+    actions: ['COACH_CHANGED', 'STUDENT_LEVEL_SET'],
+    overrides: false,
+  },
   { id: 'settings', key: 'people.trail.group.settings', actions: ['SETTINGS_CHANGED'], overrides: false },
   { id: 'exports', key: 'people.trail.group.exports', actions: ['CLASS_LIST_EXPORTED'], overrides: false },
 ];
@@ -429,6 +435,8 @@ export class AuditText {
         return this.i18n.t('people.trail.change.invited');
       case 'COACH_CHANGED':
         return this.i18n.t('people.trail.change.coach', { before: entry.before, after: entry.after });
+      case 'STUDENT_LEVEL_SET':
+        return this.i18n.t('people.trail.change.level', { before: entry.before, after: entry.after });
       case 'PERSON_CREATED':
         return entry.after
           ? this.i18n.t('people.trail.change.createdWithRoles', { roles: this.roleNames(entry.after) })

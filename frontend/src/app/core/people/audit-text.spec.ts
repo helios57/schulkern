@@ -100,6 +100,9 @@ describe('the texts of the audit trail', () => {
     expect(text.change(entry({ action: 'COACH_CHANGED', before: 'Lukas Meier', after: 'Petra Lang' }))).toBe(
       'people.trail.change.coach{"before":"Lukas Meier","after":"Petra Lang"}',
     );
+    expect(text.change(entry({ action: 'STUDENT_LEVEL_SET', before: 'Unterstufe', after: 'Mittelstufe' }))).toBe(
+      'people.trail.change.level{"before":"Unterstufe","after":"Mittelstufe"}',
+    );
     expect(text.change(entry({ action: 'ROLES_CHANGED', before: 'TEACHER', after: 'TEACHER,SECRETARY' }))).toBe(
       'people.trail.change.roles{"before":"shell.role.TEACHER","after":"shell.role.TEACHER, shell.role.SECRETARY"}',
     );

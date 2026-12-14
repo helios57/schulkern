@@ -495,7 +495,10 @@ type GetCoacheePlanResponse struct {
 	CoachName string `protobuf:"bytes,11,opt,name=coach_name,json=coachName,proto3" json:"coach_name,omitempty"`
 	// The plan takes no action: an epoch of an earlier school year (REQ-CUST-ACAD-040), or the read of a teacher
 	// who is not the coach (TeacherService.GetStudentWeekPlan, REQ-CUST-ACAD-041).
-	ReadOnly      bool `protobuf:"varint,12,opt,name=read_only,json=readOnly,proto3" json:"read_only,omitempty"`
+	ReadOnly bool `protobuf:"varint,12,opt,name=read_only,json=readOnly,proto3" json:"read_only,omitempty"`
+	// The student's level and how she has it (slice 2D.15; REQ-CUST-GOV-028): the coach and the school admin change it
+	// here unless read_only. Unset while the student is not enrolled.
+	Level         *v1.StudentLevel `protobuf:"bytes,13,opt,name=level,proto3" json:"level,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -612,6 +615,13 @@ func (x *GetCoacheePlanResponse) GetReadOnly() bool {
 		return x.ReadOnly
 	}
 	return false
+}
+
+func (x *GetCoacheePlanResponse) GetLevel() *v1.StudentLevel {
+	if x != nil {
+		return x.Level
+	}
+	return nil
 }
 
 type ConfirmPlanRequest struct {
@@ -1003,7 +1013,7 @@ const file_schulkern_epochs_v1_coach_proto_rawDesc = "" +
 	"\x15GetCoacheePlanRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x19\n" +
-	"\bepoch_id\x18\x02 \x01(\tR\aepochId\"\xb9\x03\n" +
+	"\bepoch_id\x18\x02 \x01(\tR\aepochId\"\xf2\x03\n" +
 	"\x16GetCoacheePlanResponse\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +
@@ -1021,7 +1031,8 @@ const file_schulkern_epochs_v1_coach_proto_rawDesc = "" +
 	" \x01(\tR\tfirstName\x12\x1d\n" +
 	"\n" +
 	"coach_name\x18\v \x01(\tR\tcoachName\x12\x1b\n" +
-	"\tread_only\x18\f \x01(\bR\breadOnly\"\xb4\x01\n" +
+	"\tread_only\x18\f \x01(\bR\breadOnly\x127\n" +
+	"\x05level\x18\r \x01(\v2!.schulkern.common.v1.StudentLevelR\x05level\"\xb4\x01\n" +
 	"\x12ConfirmPlanRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
@@ -1087,6 +1098,7 @@ var file_schulkern_epochs_v1_coach_proto_goTypes = []any{
 	(*v1.LocalDate)(nil),           // 15: schulkern.common.v1.LocalDate
 	(*GetWeekGridResponse)(nil),    // 16: schulkern.epochs.v1.GetWeekGridResponse
 	(*Plan)(nil),                   // 17: schulkern.epochs.v1.Plan
+	(*v1.StudentLevel)(nil),        // 18: schulkern.common.v1.StudentLevel
 }
 var file_schulkern_epochs_v1_coach_proto_depIdxs = []int32{
 	13, // 0: schulkern.epochs.v1.Coachee.state:type_name -> schulkern.epochs.v1.PlanState
@@ -1100,24 +1112,25 @@ var file_schulkern_epochs_v1_coach_proto_depIdxs = []int32{
 	16, // 8: schulkern.epochs.v1.GetCoacheePlanResponse.grid:type_name -> schulkern.epochs.v1.GetWeekGridResponse
 	17, // 9: schulkern.epochs.v1.GetCoacheePlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
 	0,  // 10: schulkern.epochs.v1.GetCoacheePlanResponse.bands:type_name -> schulkern.epochs.v1.Band
-	17, // 11: schulkern.epochs.v1.ConfirmPlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	17, // 12: schulkern.epochs.v1.ReturnPlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	17, // 13: schulkern.epochs.v1.SetTargetBandResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	2,  // 14: schulkern.epochs.v1.CoachService.ListCoachees:input_type -> schulkern.epochs.v1.ListCoacheesRequest
-	5,  // 15: schulkern.epochs.v1.CoachService.GetCoacheePlan:input_type -> schulkern.epochs.v1.GetCoacheePlanRequest
-	7,  // 16: schulkern.epochs.v1.CoachService.ConfirmPlan:input_type -> schulkern.epochs.v1.ConfirmPlanRequest
-	9,  // 17: schulkern.epochs.v1.CoachService.ReturnPlan:input_type -> schulkern.epochs.v1.ReturnPlanRequest
-	11, // 18: schulkern.epochs.v1.CoachService.SetTargetBand:input_type -> schulkern.epochs.v1.SetTargetBandRequest
-	3,  // 19: schulkern.epochs.v1.CoachService.ListCoachees:output_type -> schulkern.epochs.v1.ListCoacheesResponse
-	6,  // 20: schulkern.epochs.v1.CoachService.GetCoacheePlan:output_type -> schulkern.epochs.v1.GetCoacheePlanResponse
-	8,  // 21: schulkern.epochs.v1.CoachService.ConfirmPlan:output_type -> schulkern.epochs.v1.ConfirmPlanResponse
-	10, // 22: schulkern.epochs.v1.CoachService.ReturnPlan:output_type -> schulkern.epochs.v1.ReturnPlanResponse
-	12, // 23: schulkern.epochs.v1.CoachService.SetTargetBand:output_type -> schulkern.epochs.v1.SetTargetBandResponse
-	19, // [19:24] is the sub-list for method output_type
-	14, // [14:19] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	18, // 11: schulkern.epochs.v1.GetCoacheePlanResponse.level:type_name -> schulkern.common.v1.StudentLevel
+	17, // 12: schulkern.epochs.v1.ConfirmPlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	17, // 13: schulkern.epochs.v1.ReturnPlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	17, // 14: schulkern.epochs.v1.SetTargetBandResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	2,  // 15: schulkern.epochs.v1.CoachService.ListCoachees:input_type -> schulkern.epochs.v1.ListCoacheesRequest
+	5,  // 16: schulkern.epochs.v1.CoachService.GetCoacheePlan:input_type -> schulkern.epochs.v1.GetCoacheePlanRequest
+	7,  // 17: schulkern.epochs.v1.CoachService.ConfirmPlan:input_type -> schulkern.epochs.v1.ConfirmPlanRequest
+	9,  // 18: schulkern.epochs.v1.CoachService.ReturnPlan:input_type -> schulkern.epochs.v1.ReturnPlanRequest
+	11, // 19: schulkern.epochs.v1.CoachService.SetTargetBand:input_type -> schulkern.epochs.v1.SetTargetBandRequest
+	3,  // 20: schulkern.epochs.v1.CoachService.ListCoachees:output_type -> schulkern.epochs.v1.ListCoacheesResponse
+	6,  // 21: schulkern.epochs.v1.CoachService.GetCoacheePlan:output_type -> schulkern.epochs.v1.GetCoacheePlanResponse
+	8,  // 22: schulkern.epochs.v1.CoachService.ConfirmPlan:output_type -> schulkern.epochs.v1.ConfirmPlanResponse
+	10, // 23: schulkern.epochs.v1.CoachService.ReturnPlan:output_type -> schulkern.epochs.v1.ReturnPlanResponse
+	12, // 24: schulkern.epochs.v1.CoachService.SetTargetBand:output_type -> schulkern.epochs.v1.SetTargetBandResponse
+	20, // [20:25] is the sub-list for method output_type
+	15, // [15:20] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_coach_proto_init() }

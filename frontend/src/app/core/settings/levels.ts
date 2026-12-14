@@ -131,11 +131,18 @@ export function labelRequest(labels: readonly LabelDraft[]) {
     .map((l) => ({ grade: l.grade, label: (l.own ?? '').trim().replace(/\s+/g, ' ') }));
 }
 
-/** "level_in_use:<level name>:<number of grids>": the name may hold colons, the count is the last part. */
-export function levelInUse(message: string): { name: string; grids: number } | null {
+/**
+ * "level_in_use:<level name>:<number of grids>:<number of students>": the name may hold colons, the counts are the
+ * last two parts; the students are those who hold the level by hand in any school year.
+ */
+export function levelInUse(message: string): { name: string; grids: number; students: number } | null {
   if (!message.startsWith('level_in_use:')) return null;
   const rest = message.slice('level_in_use:'.length);
-  const at = rest.lastIndexOf(':');
-  const grids = Number(rest.slice(at + 1));
-  return at > 0 && Number.isInteger(grids) && grids > 0 ? { name: rest.slice(0, at), grids } : null;
+  const students = rest.lastIndexOf(':');
+  const grids = rest.lastIndexOf(':', students - 1);
+  const g = Number(rest.slice(grids + 1, students));
+  const n = Number(rest.slice(students + 1));
+  return grids > 0 && Number.isInteger(g) && Number.isInteger(n) && g + n > 0
+    ? { name: rest.slice(0, grids), grids: g, students: n }
+    : null;
 }

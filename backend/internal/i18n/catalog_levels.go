@@ -1,0 +1,54 @@
+package i18n
+
+// The texts of the notice of a student's level set by hand (slice 2D.15; REQ-CUST-GOV-028).
+const (
+	// NoticeTopicLevel is the topic of the neutral email of the notice.
+	NoticeTopicLevel Key = "notice.topic.level"
+	// NoticeLevel takes {student}, {level} and {year}: the student is now in the level until the end of the school
+	// year; NoticeLevelOwn is the same for the student herself. NoticeLevelReset takes {student} and {level}: she is
+	// in the level of her grade again; NoticeLevelResetOwn is the same for herself.
+	NoticeLevel         Key = "notice.level"
+	NoticeLevelOwn      Key = "notice.level_own"
+	NoticeLevelReset    Key = "notice.level_reset"
+	NoticeLevelResetOwn Key = "notice.level_reset_own"
+)
+
+func init() {
+	for locale, texts := range levelCatalogs {
+		for key, text := range texts {
+			catalogs[locale][key] = text
+		}
+	}
+}
+
+// Swiss German writes ss, never the sharp s (AGENTS.md §5).
+var levelCatalogs = map[Locale]map[Key]string{
+	DeCH: {
+		NoticeTopicLevel:    "Stufe",
+		NoticeLevel:         "{student} ist jetzt in der {level} (bis Ende Schuljahr {year}).",
+		NoticeLevelOwn:      "Du bist jetzt in der {level} (bis Ende Schuljahr {year}).",
+		NoticeLevelReset:    "{student} ist wieder in der {level}.",
+		NoticeLevelResetOwn: "Du bist wieder in der {level}.",
+	},
+	FrCH: {
+		NoticeTopicLevel:    "Niveau",
+		NoticeLevel:         "{student} est maintenant au niveau {level} (jusqu'à la fin de l'année scolaire {year}).",
+		NoticeLevelOwn:      "Tu es maintenant au niveau {level} (jusqu'à la fin de l'année scolaire {year}).",
+		NoticeLevelReset:    "{student} est de nouveau au niveau {level}.",
+		NoticeLevelResetOwn: "Tu es de nouveau au niveau {level}.",
+	},
+	ItCH: {
+		NoticeTopicLevel:    "Livello",
+		NoticeLevel:         "{student} è ora nel livello {level} (fino alla fine dell'anno scolastico {year}).",
+		NoticeLevelOwn:      "Ora sei nel livello {level} (fino alla fine dell'anno scolastico {year}).",
+		NoticeLevelReset:    "{student} è di nuovo nel livello {level}.",
+		NoticeLevelResetOwn: "Sei di nuovo nel livello {level}.",
+	},
+	En: {
+		NoticeTopicLevel:    "Level",
+		NoticeLevel:         "{student} is now in the {level} (until the end of school year {year}).",
+		NoticeLevelOwn:      "You are now in the {level} (until the end of school year {year}).",
+		NoticeLevelReset:    "{student} is back in the {level}.",
+		NoticeLevelResetOwn: "You are back in the {level}.",
+	},
+}

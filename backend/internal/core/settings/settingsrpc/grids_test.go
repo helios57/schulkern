@@ -88,7 +88,7 @@ func TestTimeGrids_createRefuseAndRemove(t *testing.T) {
 		t.Errorf("a bad grid ID: %v", err)
 	}
 	// E50: a level that a grid names stays.
-	if _, err := s.save(ctx, levelsReq(nil)); status.Convert(err).Message() != "level_in_use:Mittelstufe:1" {
+	if _, err := s.save(ctx, levelsReq(nil)); status.Convert(err).Message() != "level_in_use:Mittelstufe:1:0" {
 		t.Errorf("level in use: %v", err)
 	}
 	before := s.count(`SELECT count(*) FROM time_windows WHERE grid_id = $1::uuid`, grid)

@@ -765,5 +765,20 @@
   "person.noCoach": "nessun coach",
   "person.classNoTeacher": "{class} · nessun docente di classe",
   "import.problem.class_name_taken": "Nome della classe già assegnato",
-  "import.todo.class_name_taken": "Cambiare il nome della classe nell'amministrazione scolastica con un altro nome, oppure rinominare qui la classe con il suo nome di importazione."
+  "import.todo.class_name_taken": "Cambiare il nome della classe nell'amministrazione scolastica con un altro nome, oppure rinominare qui la classe con il suo nome di importazione.",
+  "level.label": "Livello",
+  "level.none": "nessun livello",
+  "level.byGrade": "{level} · secondo la classe",
+  "level.byHand": "{level} · a mano, fino alla fine dell'anno scolastico {year}",
+  "level.byGradeShort": "secondo la classe",
+  "level.change": "Cambia livello",
+  "level.reset": "Ripristina il livello della classe",
+  "level.choose": "Scegli il livello",
+  "level.save": "Salva il livello",
+  "level.cancel": "Annulla",
+  "level.failed": "Non è stato possibile salvare il livello.",
+  "level.same": "Questo livello vale già.",
+  "audit.level": "Livello di {name}: {before} → {after}",
+  "trail.action.STUDENT_LEVEL_SET": "Livello",
+  "trail.change.level": "Livello: {before} → {after}"
 }

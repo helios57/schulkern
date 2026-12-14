@@ -275,6 +275,11 @@ const ActionEnrolmentsRead Action = "epochs.enrolments.read"
 // add to the waitlist, enrol several students at once, …", the school admin alone.
 const ActionEnrolmentsWrite Action = "epochs.enrolments.write"
 
+// ActionStudentLevel is setting a student's level by hand and resetting it (MasterDataService.SetStudentLevel, slice
+// 2D.15): the PROFILES §3 row "A student's level by hand for the school year", ◐ own coachees for a teacher (only with
+// the feature epochs on, the service decides both), ✓ school admin. The secretary and everyone else are denied.
+const ActionStudentLevel Action = "people.student_level"
+
 // Office is the roles of the office: they work with the people of the school.
 const Office = RoleSecretary | RoleSchoolAdmin
 
@@ -303,7 +308,7 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionPlanBuild:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
-	case ActionCoachPlans, ActionDecideEnrolment, ActionStudentPlansRead:
+	case ActionCoachPlans, ActionDecideEnrolment, ActionStudentPlansRead, ActionStudentLevel:
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionSchoolDataRead, ActionPersonRead:
 		return s.Roles&(RoleTeacher|Office) != 0

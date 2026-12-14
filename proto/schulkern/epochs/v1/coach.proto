@@ -118,6 +118,9 @@ message GetCoacheePlanResponse {
   // The plan takes no action: an epoch of an earlier school year (REQ-CUST-ACAD-040), or the read of a teacher
   // who is not the coach (TeacherService.GetStudentWeekPlan, REQ-CUST-ACAD-041).
   bool read_only = 12;
+  // The student's level and how she has it (slice 2D.15; REQ-CUST-GOV-028): the coach and the school admin change it
+  // here unless read_only. Unset while the student is not enrolled.
+  schulkern.common.v1.StudentLevel level = 13;
 }
 
 message ConfirmPlanRequest {

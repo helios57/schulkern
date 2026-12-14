@@ -125,6 +125,24 @@ service MasterDataService {
   // the statistics data. One audit row with the filter and the number of rows; the page writes the
   // CSV file.
   rpc ExportClassList(ExportClassListRequest) returns (ExportClassListResponse);
+  // Sets a student's level by hand for the current school year, or, with an empty level_id, resets it to the level
+  // of her grade (slice 2D.15, REQ-CUST-GOV-028, UJ-17.S76, E54). Her coach (with `epochs` on) and the school admin;
+  // everyone else, a teacher who is not her coach and the coach with `epochs` off get PERMISSION_DENIED. NOT_FOUND
+  // for a student not enrolled today, INVALID_ARGUMENT "level_id" for an unknown level, FAILED_PRECONDITION
+  // "same_level" when nothing would change. One audit row; the family is told, and the coach when someone else
+  // acted; her grid, and with it her live scopes, follow.
+  rpc SetStudentLevel(SetStudentLevelRequest) returns (SetStudentLevelResponse);
+}
+
+message SetStudentLevelRequest {
+  string idempotency_key = 1;
+  string student_id = 2;
+  // A level of the school; empty resets to the level of her grade.
+  string level_id = 3;
+}
+
+message SetStudentLevelResponse {
+  schulkern.common.v1.StudentLevel level = 1;
 }
 
 // A student's data for the official statistics (slice 1A.10, UJ-17.S58). Empty strings are
@@ -457,6 +475,8 @@ message Person {
   // Guardians: the household's address (absent without one) and the phone numbers.
   Address address = 29;
   repeated Phone phones = 30;
+  // Students: her level and how she has it (slice 2D.15), unset while she is not enrolled.
+  schulkern.common.v1.StudentLevel level = 31;
 }
 
 // A local correction of an imported field: the value here, the source's value and why.

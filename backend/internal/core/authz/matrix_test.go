@@ -102,6 +102,9 @@ var matrix = map[string]map[string]bool{
 	// guardians have no export (UJ-17.E7).
 	"/schulkern.core.v1.MasterDataService/UpdateGuardianContact": office,
 	"/schulkern.core.v1.MasterDataService/ExportClassList":       office,
+	// A student's level by hand (slice 2D.15): UP-04 (own coachees with epochs on, the service decides) and UP-09; the
+	// secretary, other roles, students and guardians are denied.
+	"/schulkern.core.v1.MasterDataService/SetStudentLevel": moduleWriters,
 	// A guardian's own children (start page): every signed-in person, the own links only.
 	"/schulkern.core.v1.FamilyService/ListMyChildren": everyone,
 	// Own account: the own appearance and language, for every signed-in person.

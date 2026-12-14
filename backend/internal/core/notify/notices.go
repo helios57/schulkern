@@ -46,6 +46,9 @@ const (
 	// (slice 1D.17; the notice is about the reader's own account; before and after are the teachers' names, Params.Subject
 	// the class's name; sent to the old and the new class teacher).
 	KindClassTeacherChanged = "core.class_teacher_changed"
+	// KindStudentLevel: a student's level set by hand or reset (slice 2D.15; subject the student; Before and After the level
+	// names, Params.Subject the school year it holds for, empty after a reset).
+	KindStudentLevel = "core.student_level"
 )
 
 // CategoryPeople is the topic of the core's notices about people (the choice per topic, slice 2E.3).
@@ -275,6 +278,7 @@ var topics = map[string]i18n.Key{
 	KindRolesChanged:        i18n.NoticeTopicRoles,
 	KindChoreAssigned:       i18n.NoticeTopicChores,
 	KindClassTeacherChanged: i18n.NoticeTopicClassTeacher,
+	KindStudentLevel:        i18n.NoticeTopicLevel,
 }
 
 // Sender mails the neutral emails of notices (JobNoticeEmail).

@@ -68,16 +68,20 @@ func ReadGrids(ctx context.Context, db Querier, today time.Time, levels []Level)
 		return nil, err
 	}
 	type class struct {
-		Name, Site string
-		Grades     []int32
+		ID, Name, Site string
+		Grades         []int32
 	}
 	classes, err := collect[class](ctx, db, "classes of the grids", `
-		SELECT c.name, coalesce(coalesce(c.site_id, `+defaultSite+`)::text, ''),
+		SELECT c.class_id::text, c.name, coalesce(coalesce(c.site_id, `+defaultSite+`)::text, ''),
 		       coalesce((SELECT array_agg(DISTINCT e.grade::int ORDER BY e.grade::int) FROM student_enrollments e
 		                 WHERE e.class_id = c.class_id AND e.active_period @> $1::date), '{}')
 		FROM classes c JOIN academic_years y USING (academic_year_id)
 		WHERE y.period @> $1::date AND c.archived_at IS NULL
 		ORDER BY c.name COLLATE "und-x-icu", c.class_id`, today.Format(time.DateOnly))
+	if err != nil {
+		return nil, err
+	}
+	hand, err := HandOfClasses(ctx, db, today)
 	if err != nil {
 		return nil, err
 	}
@@ -87,15 +91,17 @@ func ReadGrids(ctx context.Context, db Querier, today time.Time, levels []Level)
 	}
 	for _, c := range classes {
 		reached := map[string]bool{}
-		grades := c.Grades
-		if len(grades) == 0 {
+		grades, byHand := c.Grades, []string(nil)
+		if h, ok := hand[c.ID]; ok {
+			grades, byHand = h.Grades, h.Levels
+		}
+		if len(grades) == 0 && len(byHand) == 0 {
 			grades = []int32{-1} // a class without students: the grid its site has without a level
 		}
 		for _, grade := range grades {
-			level := ""
-			if l, ok := LevelOf(levels, int(grade)); ok {
-				level = l.ID
-			}
+			reached[GridFor(grids, c.Site, LevelIDOf(levels, int(grade)))] = true
+		}
+		for _, level := range byHand {
 			reached[GridFor(grids, c.Site, level)] = true
 		}
 		for id := range reached {
@@ -285,19 +291,21 @@ func (e *GridInUseError) Error() string {
 	return fmt.Sprintf("settings: the time grid is in use by %d", e.Count)
 }
 
-// LevelsInUse refuses the removal of a level that a time grid names (INVALID_ARGUMENT
-// "level_in_use:<name>:<grids>"): the levels of before that are not in keep and name a grid.
+// levelInUse refuses the removal of a level that a time grid names or that a student holds by hand in any school
+// year (INVALID_ARGUMENT "level_in_use:<name>:<grids>:<students>"): the levels of before that are not in keep.
 func levelInUse(ctx context.Context, db Querier, before []Level, keep map[string]bool) error {
 	for _, l := range before {
 		if keep[l.ID] {
 			continue
 		}
-		var n int
-		if err := db.QueryRow(ctx, `SELECT count(*) FROM time_grids WHERE level_id = $1::uuid`, l.ID).Scan(&n); err != nil {
+		var grids, students int
+		if err := db.QueryRow(ctx, `
+			SELECT (SELECT count(*) FROM time_grids WHERE level_id = $1::uuid),
+			       (SELECT count(*) FROM student_levels WHERE level_id = $1::uuid)`, l.ID).Scan(&grids, &students); err != nil {
 			return fmt.Errorf("settings: checking a level: %w", err)
 		}
-		if n > 0 {
-			return invalid(fmt.Sprintf("level_in_use:%s:%d", l.Name, n))
+		if grids+students > 0 {
+			return invalid(fmt.Sprintf("level_in_use:%s:%d:%d", l.Name, grids, students))
 		}
 	}
 	return nil

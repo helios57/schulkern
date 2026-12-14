@@ -45,6 +45,23 @@ a{color:inherit}
       </div>
     </header>
 
+    <section class="sk-card" aria-labelledby="pe-level" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px">
+      <h2 class="sk-h3" id="pe-level">Stufe</h2>
+      <div class="sk-sm">Stufe Unterstufe · nach Klassenstufe</div>
+      <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+        <legend class="sk-label">Stufe wählen</legend>
+        <label class="sk-check"><input type="radio" name="pe-level" checked><span>Unterstufe <span class="sk-muted">(nach Klassenstufe)</span></span></label>
+        <label class="sk-check"><input type="radio" name="pe-level"><span>Spielgruppe</span></label>
+        <label class="sk-check"><input type="radio" name="pe-level"><span>Kindergarten</span></label>
+        <label class="sk-check"><input type="radio" name="pe-level"><span>Mittelstufe</span></label>
+        <label class="sk-check"><input type="radio" name="pe-level"><span>Oberstufe</span></label>
+      </fieldset>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <button class="sk-btn sk-btn--primary" type="button" style="min-height: 44px">Stufe speichern</button>
+        <button class="sk-btn sk-btn--ghost" type="button" style="min-height: 44px">Abbrechen</button>
+      </div>
+    </section>
+
     <form aria-label="{{title}}" style="display: flex; flex-direction: column; gap: 16px">
       <div class="sk-cols">
 

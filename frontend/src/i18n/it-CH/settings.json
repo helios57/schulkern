@@ -125,6 +125,8 @@
   "tw.grid.error.inUse": "La griglia «{name}» è usata da {n} offerte. Non può quindi essere rimossa.",
   "levels.error.inUseOne": "Il livello «{name}» è usato da 1 griglia oraria. Non può quindi essere rimosso.",
   "levels.error.inUse": "Il livello «{name}» è usato da {n} griglie orarie. Non può quindi essere rimosso.",
+  "levels.error.inUseStudentOne": "Il livello «{name}» è impostato a mano per 1 allievo. Non può quindi essere rimosso.",
+  "levels.error.inUseStudents": "Il livello «{name}» è impostato a mano per {n} allievi. Non può quindi essere rimosso.",
   "tw.nothing": "Nessuna modifica non salvata.",
   "tw.saved": "Salvato alle {time}.",
   "day.short.1": "lu",

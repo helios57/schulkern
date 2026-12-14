@@ -765,5 +765,20 @@
   "person.noCoach": "kein Coach",
   "person.classNoTeacher": "{class} · keine Klassenlehrperson",
   "import.problem.class_name_taken": "Klassenname schon vergeben",
-  "import.todo.class_name_taken": "Den Klassennamen in der Schulverwaltung auf einen anderen Namen ändern oder die Klasse hier auf ihren Importnamen zurückbenennen."
+  "import.todo.class_name_taken": "Den Klassennamen in der Schulverwaltung auf einen anderen Namen ändern oder die Klasse hier auf ihren Importnamen zurückbenennen.",
+  "level.label": "Stufe",
+  "level.none": "keine Stufe",
+  "level.byGrade": "{level} · nach Klassenstufe",
+  "level.byHand": "{level} · von Hand, bis Ende Schuljahr {year}",
+  "level.byGradeShort": "nach Klassenstufe",
+  "level.change": "Stufe ändern",
+  "level.reset": "Auf Klassenstufe zurücksetzen",
+  "level.choose": "Stufe wählen",
+  "level.save": "Stufe speichern",
+  "level.cancel": "Abbrechen",
+  "level.failed": "Die Stufe konnte nicht gespeichert werden.",
+  "level.same": "Diese Stufe gilt schon.",
+  "audit.level": "Stufe von {name}: {before} → {after}",
+  "trail.action.STUDENT_LEVEL_SET": "Stufe",
+  "trail.change.level": "Stufe: {before} → {after}"
 }

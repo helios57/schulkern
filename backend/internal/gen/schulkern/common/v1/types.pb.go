@@ -86,6 +86,95 @@ func (x *LocalDate) GetDay() int32 {
 	return 0
 }
 
+// A student's level and how she has it (slice 2D.15; REQ-CUST-GOV-028): the level that holds her grade, or the level
+// her coach or the school admin set by hand for the school year. A student without a level (her grade is in none)
+// has an empty level_id.
+type StudentLevel struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	LevelId string                 `protobuf:"bytes,1,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
+	Name    string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// Set by hand: valid until the end of the school year year_name.
+	ByHand   bool   `protobuf:"varint,3,opt,name=by_hand,json=byHand,proto3" json:"by_hand,omitempty"`
+	YearName string `protobuf:"bytes,4,opt,name=year_name,json=yearName,proto3" json:"year_name,omitempty"`
+	// The level her grade gives (the target of the reset), empty when no level holds it.
+	GradeLevelId   string `protobuf:"bytes,5,opt,name=grade_level_id,json=gradeLevelId,proto3" json:"grade_level_id,omitempty"`
+	GradeLevelName string `protobuf:"bytes,6,opt,name=grade_level_name,json=gradeLevelName,proto3" json:"grade_level_name,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *StudentLevel) Reset() {
+	*x = StudentLevel{}
+	mi := &file_schulkern_common_v1_types_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StudentLevel) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StudentLevel) ProtoMessage() {}
+
+func (x *StudentLevel) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_common_v1_types_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StudentLevel.ProtoReflect.Descriptor instead.
+func (*StudentLevel) Descriptor() ([]byte, []int) {
+	return file_schulkern_common_v1_types_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *StudentLevel) GetLevelId() string {
+	if x != nil {
+		return x.LevelId
+	}
+	return ""
+}
+
+func (x *StudentLevel) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *StudentLevel) GetByHand() bool {
+	if x != nil {
+		return x.ByHand
+	}
+	return false
+}
+
+func (x *StudentLevel) GetYearName() string {
+	if x != nil {
+		return x.YearName
+	}
+	return ""
+}
+
+func (x *StudentLevel) GetGradeLevelId() string {
+	if x != nil {
+		return x.GradeLevelId
+	}
+	return ""
+}
+
+func (x *StudentLevel) GetGradeLevelName() string {
+	if x != nil {
+		return x.GradeLevelName
+	}
+	return ""
+}
+
 var File_schulkern_common_v1_types_proto protoreflect.FileDescriptor
 
 const file_schulkern_common_v1_types_proto_rawDesc = "" +
@@ -94,7 +183,14 @@ const file_schulkern_common_v1_types_proto_rawDesc = "" +
 	"\tLocalDate\x12\x12\n" +
 	"\x04year\x18\x01 \x01(\x05R\x04year\x12\x14\n" +
 	"\x05month\x18\x02 \x01(\x05R\x05month\x12\x10\n" +
-	"\x03day\x18\x03 \x01(\x05R\x03dayBQZOgithub.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1;commonv1b\x06proto3"
+	"\x03day\x18\x03 \x01(\x05R\x03day\"\xc3\x01\n" +
+	"\fStudentLevel\x12\x19\n" +
+	"\blevel_id\x18\x01 \x01(\tR\alevelId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x17\n" +
+	"\aby_hand\x18\x03 \x01(\bR\x06byHand\x12\x1b\n" +
+	"\tyear_name\x18\x04 \x01(\tR\byearName\x12$\n" +
+	"\x0egrade_level_id\x18\x05 \x01(\tR\fgradeLevelId\x12(\n" +
+	"\x10grade_level_name\x18\x06 \x01(\tR\x0egradeLevelNameBQZOgithub.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1;commonv1b\x06proto3"
 
 var (
 	file_schulkern_common_v1_types_proto_rawDescOnce sync.Once
@@ -108,9 +204,10 @@ func file_schulkern_common_v1_types_proto_rawDescGZIP() []byte {
 	return file_schulkern_common_v1_types_proto_rawDescData
 }
 
-var file_schulkern_common_v1_types_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_schulkern_common_v1_types_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_schulkern_common_v1_types_proto_goTypes = []any{
-	(*LocalDate)(nil), // 0: schulkern.common.v1.LocalDate
+	(*LocalDate)(nil),    // 0: schulkern.common.v1.LocalDate
+	(*StudentLevel)(nil), // 1: schulkern.common.v1.StudentLevel
 }
 var file_schulkern_common_v1_types_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for method output_type
@@ -131,7 +228,7 @@ func file_schulkern_common_v1_types_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_common_v1_types_proto_rawDesc), len(file_schulkern_common_v1_types_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   1,
+			NumMessages:   2,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -48,6 +48,7 @@ const (
 	MasterDataService_CorrectEmail_FullMethodName          = "/schulkern.core.v1.MasterDataService/CorrectEmail"
 	MasterDataService_UpdateGuardianContact_FullMethodName = "/schulkern.core.v1.MasterDataService/UpdateGuardianContact"
 	MasterDataService_ExportClassList_FullMethodName       = "/schulkern.core.v1.MasterDataService/ExportClassList"
+	MasterDataService_SetStudentLevel_FullMethodName       = "/schulkern.core.v1.MasterDataService/SetStudentLevel"
 )
 
 // MasterDataServiceClient is the client API for MasterDataService service.
@@ -168,6 +169,13 @@ type MasterDataServiceClient interface {
 	// the statistics data. One audit row with the filter and the number of rows; the page writes the
 	// CSV file.
 	ExportClassList(ctx context.Context, in *ExportClassListRequest, opts ...grpc.CallOption) (*ExportClassListResponse, error)
+	// Sets a student's level by hand for the current school year, or, with an empty level_id, resets it to the level
+	// of her grade (slice 2D.15, REQ-CUST-GOV-028, UJ-17.S76, E54). Her coach (with `epochs` on) and the school admin;
+	// everyone else, a teacher who is not her coach and the coach with `epochs` off get PERMISSION_DENIED. NOT_FOUND
+	// for a student not enrolled today, INVALID_ARGUMENT "level_id" for an unknown level, FAILED_PRECONDITION
+	// "same_level" when nothing would change. One audit row; the family is told, and the coach when someone else
+	// acted; her grid, and with it her live scopes, follow.
+	SetStudentLevel(ctx context.Context, in *SetStudentLevelRequest, opts ...grpc.CallOption) (*SetStudentLevelResponse, error)
 }
 
 type masterDataServiceClient struct {
@@ -428,6 +436,16 @@ func (c *masterDataServiceClient) ExportClassList(ctx context.Context, in *Expor
 	return out, nil
 }
 
+func (c *masterDataServiceClient) SetStudentLevel(ctx context.Context, in *SetStudentLevelRequest, opts ...grpc.CallOption) (*SetStudentLevelResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetStudentLevelResponse)
+	err := c.cc.Invoke(ctx, MasterDataService_SetStudentLevel_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MasterDataServiceServer is the server API for MasterDataService service.
 // All implementations must embed UnimplementedMasterDataServiceServer
 // for forward compatibility.
@@ -546,6 +564,13 @@ type MasterDataServiceServer interface {
 	// the statistics data. One audit row with the filter and the number of rows; the page writes the
 	// CSV file.
 	ExportClassList(context.Context, *ExportClassListRequest) (*ExportClassListResponse, error)
+	// Sets a student's level by hand for the current school year, or, with an empty level_id, resets it to the level
+	// of her grade (slice 2D.15, REQ-CUST-GOV-028, UJ-17.S76, E54). Her coach (with `epochs` on) and the school admin;
+	// everyone else, a teacher who is not her coach and the coach with `epochs` off get PERMISSION_DENIED. NOT_FOUND
+	// for a student not enrolled today, INVALID_ARGUMENT "level_id" for an unknown level, FAILED_PRECONDITION
+	// "same_level" when nothing would change. One audit row; the family is told, and the coach when someone else
+	// acted; her grid, and with it her live scopes, follow.
+	SetStudentLevel(context.Context, *SetStudentLevelRequest) (*SetStudentLevelResponse, error)
 	mustEmbedUnimplementedMasterDataServiceServer()
 }
 
@@ -630,6 +655,9 @@ func (UnimplementedMasterDataServiceServer) UpdateGuardianContact(context.Contex
 }
 func (UnimplementedMasterDataServiceServer) ExportClassList(context.Context, *ExportClassListRequest) (*ExportClassListResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ExportClassList not implemented")
+}
+func (UnimplementedMasterDataServiceServer) SetStudentLevel(context.Context, *SetStudentLevelRequest) (*SetStudentLevelResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetStudentLevel not implemented")
 }
 func (UnimplementedMasterDataServiceServer) mustEmbedUnimplementedMasterDataServiceServer() {}
 func (UnimplementedMasterDataServiceServer) testEmbeddedByValue()                           {}
@@ -1102,6 +1130,24 @@ func _MasterDataService_ExportClassList_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MasterDataService_SetStudentLevel_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetStudentLevelRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MasterDataServiceServer).SetStudentLevel(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MasterDataService_SetStudentLevel_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MasterDataServiceServer).SetStudentLevel(ctx, req.(*SetStudentLevelRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // MasterDataService_ServiceDesc is the grpc.ServiceDesc for MasterDataService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1208,6 +1254,10 @@ var MasterDataService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ExportClassList",
 			Handler:    _MasterDataService_ExportClassList_Handler,
+		},
+		{
+			MethodName: "SetStudentLevel",
+			Handler:    _MasterDataService_SetStudentLevel_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
