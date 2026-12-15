@@ -66,6 +66,9 @@ type API struct {
 	log     *slog.Logger
 	off     func(fullMethod string) bool
 	limiter keyBuckets
+	// people is the rate per person, inFlight the calls under way per key and in all.
+	people   keyBuckets
+	inFlight callsInFlight
 	// unknownKeys limits the authentications of keys the API has not seen succeed lately (known); rows collapses
 	// the fallback rows of the trail.
 	unknownKeys keyBuckets
@@ -272,9 +275,10 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 		writeAPIStatus(w, http.StatusUnauthorized, codes.Unauthenticated, "invalid_key", 0)
 		return
 	}
-	// A key that has not authenticated lately spends a token of the bucket of unknown keys before the database is
-	// asked, and gets it back when it turns out to be real: someone who guesses keys is held back, a key in use is
-	// not (it is still checked in the database on every call).
+	// Every limit that protects the database comes before it is asked (API-AND-MCP §5): a key that has not
+	// authenticated lately spends a token of the bucket of unknown keys and gets it back when it is real (guessed
+	// keys never hold back a key in use); every key has its rate by its hash and at most APIKeyInFlight calls at
+	// once; and all API calls together hold at most APIMaxInFlight database connections' worth of calls.
 	now := a.clock.Now()
 	hash := sha256.Sum256([]byte(secret))
 	known := a.known.has(hash, now)
@@ -284,6 +288,15 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if wait := a.limiter.take(string(hash[:]), now); wait > 0 {
+		writeAPIStatus(w, http.StatusTooManyRequests, codes.ResourceExhausted, "rate_limited", wait)
+		return
+	}
+	if !a.inFlight.enter(hash) {
+		writeAPIStatus(w, http.StatusTooManyRequests, codes.ResourceExhausted, "busy", 1)
+		return
+	}
+	defer a.inFlight.leave(hash)
 	id, err := a.keys.AuthenticateAPIKey(r.Context(), secret, apiChannel)
 	if !known && !errors.Is(err, auth.ErrAPIKeyInvalid) {
 		a.unknownKeys.refund(unknownBucket, now)
@@ -291,6 +304,7 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 	var disabled *auth.APIDisabledError
 	switch {
 	case errors.Is(err, auth.ErrAPIKeyInvalid):
+		a.known.drop(hash)
 		writeAPIStatus(w, http.StatusUnauthorized, codes.Unauthenticated, "invalid_key", 0)
 		return
 	case errors.As(err, &disabled):
@@ -302,7 +316,8 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.known.add(hash, now)
-	if wait := a.limiter.take(id.KeyID, a.clock.Now()); wait > 0 {
+	// The person's rate, whatever key she uses (she may hold up to ten).
+	if wait := a.people.take(id.UserID, now); wait > 0 {
 		writeAPIStatus(w, http.StatusTooManyRequests, codes.ResourceExhausted, "rate_limited", wait)
 		return
 	}
@@ -347,7 +362,7 @@ func (a *API) call(ctx context.Context, w http.ResponseWriter, id auth.APIIdenti
 		if read || (code == codes.OK && trace.Appended()) || (code != codes.OK && !recordedCodes[code]) {
 			return
 		}
-		if !a.rows.due(id.KeyID+" "+fullMethod+" "+codeName(code), a.clock.Now()) {
+		if !a.rows.due(id.UserID, fullMethod+" "+codeName(code), a.clock.Now()) {
 			return
 		}
 		if err := a.keys.RecordAPICall(context.WithoutCancel(ctx), id.UserID, id.Roles, fullMethod, codeName(code)); err != nil {
@@ -553,6 +568,13 @@ func (k *knownKeys) has(hash [32]byte, now time.Time) bool {
 	return ok && now.Sub(at) < knownFor && !now.Before(at)
 }
 
+// drop forgets a key the database refused (revoked, expired, unknown).
+func (k *knownKeys) drop(hash [32]byte) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	delete(k.seen, hash)
+}
+
 func (k *knownKeys) add(hash [32]byte, now time.Time) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
@@ -575,21 +597,79 @@ func (k *knownKeys) add(hash [32]byte, now time.Time) {
 // rowWindow is how long a fallback row of the same key, method and code leaves no further row of the trail.
 const rowWindow = time.Minute
 
+// APIKeyInFlight is how many calls of one key run at once, APIMaxInFlight how many API calls run at once in all: well
+// below the pool of 16 database connections (OPERATIONS-AND-DEPLOYMENT §1), so the browser keeps its connections.
+const (
+	APIKeyInFlight = 4
+	APIMaxInFlight = 6
+)
+
+// callsInFlight counts the calls under way per key (by its hash) and in all.
+type callsInFlight struct {
+	mu    sync.Mutex
+	total int
+	byKey map[[32]byte]int
+}
+
+// enter admits a call when its key and the installation have room; leave must follow an admitted call.
+func (c *callsInFlight) enter(hash [32]byte) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.byKey == nil {
+		c.byKey = map[[32]byte]int{}
+	}
+	if c.total >= APIMaxInFlight || c.byKey[hash] >= APIKeyInFlight {
+		return false
+	}
+	c.total++
+	c.byKey[hash]++
+	return true
+}
+
+func (c *callsInFlight) leave(hash [32]byte) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.total--
+	if c.byKey[hash]--; c.byKey[hash] <= 0 {
+		delete(c.byKey, hash)
+	}
+}
+
+// rowsPerPerson is how many fallback rows of the trail one person's keys write in a minute at most.
+const rowsPerPerson = 10
+
 // refusalRows remembers when a fallback row of a key, method and code (a refusal, or a success whose service wrote
 // no row) was last written (in memory, per process, bounded): a tool that repeats a command leaves one row a minute.
 type refusalRows struct {
 	mu   sync.Mutex
 	last map[string]time.Time
+	// minute counts each person's rows in the minute that began at its start.
+	minute map[string]*personRows
 }
 
-// due reports whether the refusal leaves a row at now, and remembers it when it does.
-func (r *refusalRows) due(key string, now time.Time) bool {
+type personRows struct {
+	start time.Time
+	n     int
+}
+
+// due reports whether a fallback row of the person (method and code in what) is written at now, and remembers it
+// when it is: one row a minute per person, method and code, at most rowsPerPerson rows a minute per person.
+func (r *refusalRows) due(person, what string, now time.Time) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.last == nil {
-		r.last = map[string]time.Time{}
+		r.last, r.minute = map[string]time.Time{}, map[string]*personRows{}
 	}
+	key := person + " " + what
 	if at, ok := r.last[key]; ok && now.Sub(at) < rowWindow && !now.Before(at) {
+		return false
+	}
+	p := r.minute[person]
+	if p == nil || now.Sub(p.start) >= rowWindow || now.Before(p.start) {
+		p = &personRows{start: now}
+		r.minute[person] = p
+	}
+	if p.n >= rowsPerPerson {
 		return false
 	}
 	if len(r.last) > 10_000 {
@@ -598,7 +678,13 @@ func (r *refusalRows) due(key string, now time.Time) bool {
 				delete(r.last, k)
 			}
 		}
+		for k, m := range r.minute {
+			if now.Sub(m.start) >= rowWindow {
+				delete(r.minute, k)
+			}
+		}
 	}
+	p.n++
 	r.last[key] = now
 	return true
 }

@@ -209,7 +209,10 @@ func TestAPI_validityAndHardStops(t *testing.T) {
 	if a := h.api(main, createStudent, big, "Idempotency-Key", uuid.New().String()); a.Status != http.StatusRequestEntityTooLarge {
 		t.Fatalf("a body of 600 KiB: %+v", a)
 	}
-	// The 41st call without a pause.
+	// The 41st call without a pause (the rate is per key and per person: a full bucket of Karin first).
+	if code, _ := h.call("POST", "/clock", `{"advance":"2s"}`); code != http.StatusOK {
+		t.Fatalf("/clock: %d", code)
+	}
 	for i := range 40 {
 		if a := h.api(burst, whoAmI, `{}`); a.Status != http.StatusOK {
 			t.Fatalf("call %d: %+v", i+1, a)

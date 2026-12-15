@@ -133,5 +133,5 @@
   "api.expires": "expires {date}",
   "api.used": "last used {when}",
   "api.used.never": "never used",
-  "api.error.tooMany": "You already hold 10 valid keys. Revoke one first."
+  "api.error.tooMany": "You already hold 10 valid keys or created 10 today. Revoke one or try again tomorrow."
 }

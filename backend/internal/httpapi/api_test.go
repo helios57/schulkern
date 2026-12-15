@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -252,6 +253,9 @@ func TestAPI_guessedKeysLockOutNoKeyInUse(t *testing.T) {
 	if code := call(inUse); code != http.StatusUnauthorized {
 		t.Fatalf("a known key revoked: %d", code)
 	}
+	if s.api.known.has(sha256.Sum256([]byte(inUse)), s.clock.Now()) {
+		t.Fatal("a refused key stays known")
+	}
 	if _, err := s.pool.Exec(context.Background(), `UPDATE api_keys SET revoked_at = NULL`); err != nil {
 		t.Fatal(err)
 	}
@@ -288,8 +292,86 @@ func TestKnownKeys_forgetAfterFiveMinutesAndStayBounded(t *testing.T) {
 		t.Fatal("after the sweep the new key is known")
 	}
 	var r refusalRows
-	if !r.due("a", now) || r.due("a", now.Add(30*time.Second)) || !r.due("b", now) || !r.due("a", now.Add(time.Minute)) {
+	if !r.due("p", "a", now) || r.due("p", "a", now.Add(30*time.Second)) || !r.due("p", "b", now) || !r.due("p", "a", now.Add(time.Minute)) {
 		t.Fatal("refusalRows")
+	}
+	// At most rowsPerPerson rows a minute per person, then none until the minute ends; another person is not held.
+	var q refusalRows
+	for i := range rowsPerPerson {
+		if !q.due("p", fmt.Sprint(i), now) {
+			t.Fatalf("row %d", i+1)
+		}
+	}
+	if q.due("p", "more", now.Add(59*time.Second)) || !q.due("o", "more", now) || !q.due("p", "more", now.Add(time.Minute)) {
+		t.Fatal("the rows per person and minute")
+	}
+}
+
+// The calls under way: at most APIKeyInFlight per key and APIMaxInFlight in all; a full installation or key answers
+// 429 busy before the database is asked.
+func TestAPI_callsInFlight(t *testing.T) {
+	var c callsInFlight
+	a, b := [32]byte{1}, [32]byte{2}
+	for range APIKeyInFlight {
+		if !c.enter(a) {
+			t.Fatal("within the key's cap")
+		}
+	}
+	if c.enter(a) {
+		t.Fatal("past the key's cap")
+	}
+	if !c.enter(b) || !c.enter(b) || c.enter(b) {
+		t.Fatal("the cap of all")
+	}
+	for range APIKeyInFlight {
+		c.leave(a)
+	}
+	c.leave(b)
+	c.leave(b)
+	if c.total != 0 || len(c.byKey) != 0 {
+		t.Fatalf("after leaving: %d %v", c.total, c.byKey)
+	}
+
+	s := newAPISite(t, nil)
+	s.access(auth.APIAccessAll)
+	key := s.key(seed.Karin, auth.APIModeRead, authz.RoleSchoolAdmin)
+	hash := sha256.Sum256([]byte(key))
+	for range APIKeyInFlight {
+		s.api.inFlight.enter(hash)
+	}
+	if res, e, _ := s.call("schulkern.core.v1.SessionService/WhoAmI", key, "{}"); res.StatusCode != http.StatusTooManyRequests || e.Reason != "busy" {
+		t.Fatalf("the key busy: %d %+v", res.StatusCode, e)
+	}
+	for range APIKeyInFlight {
+		s.api.inFlight.leave(hash)
+	}
+	for i := range APIMaxInFlight {
+		s.api.inFlight.enter([32]byte{byte(i), 1})
+	}
+	if res, e, _ := s.call("schulkern.core.v1.SessionService/WhoAmI", key, "{}"); res.StatusCode != http.StatusTooManyRequests || e.Reason != "busy" {
+		t.Fatalf("the installation busy: %d %+v", res.StatusCode, e)
+	}
+	for i := range APIMaxInFlight {
+		s.api.inFlight.leave([32]byte{byte(i), 1})
+	}
+	if res, _, _ := s.call("schulkern.core.v1.SessionService/WhoAmI", key, "{}"); res.StatusCode != http.StatusOK {
+		t.Fatalf("with room again: %d", res.StatusCode)
+	}
+}
+
+// The rate is per person too: two keys of one person share it.
+func TestAPI_theRateLimitPerPerson(t *testing.T) {
+	s := newAPISite(t, nil)
+	s.access(auth.APIAccessAll)
+	a := s.key(seed.Karin, auth.APIModeRead, authz.RoleSchoolAdmin)
+	b := s.key(seed.Karin, auth.APIModeRead, authz.RoleSchoolAdmin)
+	for i := range APIBurst {
+		if res, _, _ := s.call("schulkern.core.v1.SessionService/WhoAmI", a, "{}"); res.StatusCode != http.StatusOK {
+			t.Fatalf("call %d: %d", i+1, res.StatusCode)
+		}
+	}
+	if res, e, _ := s.call("schulkern.core.v1.SessionService/WhoAmI", b, "{}"); res.StatusCode != http.StatusTooManyRequests || e.Reason != "rate_limited" {
+		t.Fatalf("her other key: %d %+v", res.StatusCode, e)
 	}
 }
 

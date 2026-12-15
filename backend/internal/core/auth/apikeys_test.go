@@ -546,7 +546,7 @@ func TestAPIKey_recoverAdminRevokesTheKeys(t *testing.T) {
 	}
 }
 
-// At most ten valid keys per person: the eleventh is refused; a revoked one makes room.
+// At most ten valid keys per person and ten created a day: the eleventh is refused.
 func TestAPIKey_atMostTenValidKeys(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
@@ -563,10 +563,16 @@ func TestAPIKey_atMostTenValidKeys(t *testing.T) {
 	if _, _, err := f.svc.CreateAPIKey(ctx, mirjam.UserID, mirjam.SessionID, key2, auth.NewAPIKey{Name: "k", Mode: auth.APIModeRead}); !errors.Is(err, auth.ErrTooManyAPIKeys) {
 		t.Fatalf("the eleventh: %v", err)
 	}
+	// A revocation makes room for a valid key, but not within the day: at most ten created in 24 hours, so revoking and
+	// creating again neither widens the limits nor floods the emails.
 	if err := f.svc.RevokeAPIKey(ctx, mirjam.UserID, key3, last.ID); err != nil {
 		t.Fatal(err)
 	}
+	if _, _, err := f.svc.CreateAPIKey(ctx, mirjam.UserID, mirjam.SessionID, key2, auth.NewAPIKey{Name: "k", Mode: auth.APIModeRead}); !errors.Is(err, auth.ErrTooManyAPIKeys) {
+		t.Fatalf("the eleventh of the day after a revocation: %v", err)
+	}
+	f.clock.Advance(24 * time.Hour)
 	if _, _, err := f.svc.CreateAPIKey(ctx, mirjam.UserID, mirjam.SessionID, key2, auth.NewAPIKey{Name: "k", Mode: auth.APIModeRead}); err != nil {
-		t.Fatalf("after a revocation: %v", err)
+		t.Fatalf("a day later: %v", err)
 	}
 }
