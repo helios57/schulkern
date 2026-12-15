@@ -142,6 +142,13 @@ func TestAPIKey_createdAfterTheStepUpAndShownOnce(t *testing.T) {
 	if n := f.count(t, `SELECT count(*) FROM api_keys WHERE last_used_at = $1`, f.clock.Now().Add(-30*time.Second)); n != 1 {
 		t.Fatal("the last use was written again within the minute")
 	}
+	// A change of the channel is written at once, also within the minute.
+	if _, err := f.svc.AuthenticateAPIKey(ctx, secret, "mcp"); err != nil {
+		t.Fatal(err)
+	}
+	if n := f.count(t, `SELECT count(*) FROM api_keys WHERE last_used_channel = 'mcp' AND last_used_at = $1`, f.clock.Now()); n != 1 {
+		t.Fatal("the channel of the last use was not updated within the minute")
+	}
 
 	// Revoked: the next call is refused; the person's own revocation tells nobody.
 	if err := f.svc.RevokeAPIKey(ctx, karin.id.UserID, key2, k.ID); err != nil {

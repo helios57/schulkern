@@ -261,7 +261,7 @@ func (c *mcpCall) handle(h http.Header, body []byte) (int, *rpcResponse) {
 		}
 		return c.fail(http.StatusOK, rpcInvalidParams, "No such resource: see resources/list.", map[string]any{"uri": uri})
 	}
-	return c.fail(http.StatusNotFound, rpcMethodNotFound, "Method not found.", nil)
+	return c.fail(http.StatusOK, rpcMethodNotFound, "Method not found.", nil)
 }
 
 // validID reports whether a request ID is a string or an integer (never null).
