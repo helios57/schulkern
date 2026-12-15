@@ -246,16 +246,28 @@ func NextYear(ctx context.Context, db DB, cur Year) (y Year, ok bool, err error)
 	return y, true, nil
 }
 
-// YearAhead reports whether the school year has not begun at now: the epochs of such a year take no
-// enrolments, so the jobs of their windows do nothing (slice 2D.26).
+// YearAhead reports whether the school year lies ahead of the one that holds today: it has not begun and
+// another year still holds today. In the gap between two years the next one is the year of today (YearOf), so
+// it is not ahead. The epochs of a year ahead take no enrolments, so the jobs of their windows do nothing
+// (slice 2D.26).
 func YearAhead(ctx context.Context, db DB, yearID string, now time.Time) (bool, error) {
-	var ahead bool
-	if err := db.QueryRow(ctx, `SELECT lower(period) > $2::date FROM academic_years WHERE academic_year_id = $1::uuid`,
-		yearID, Day(now).Format(time.DateOnly)).Scan(&ahead); err != nil {
+	today := Day(now)
+	var begins time.Time
+	if err := db.QueryRow(ctx, `SELECT lower(period) FROM academic_years WHERE academic_year_id = $1::uuid`, yearID).Scan(&begins); err != nil {
 		return false, fmt.Errorf("epochs: reading the school year: %w", err)
 	}
-	return ahead, nil
+	if !begins.After(today) {
+		return false, nil
+	}
+	cur, ok, err := YearOf(ctx, db, today)
+	if err != nil {
+		return false, err
+	}
+	return ok && cur.ID != yearID, nil
 }
+
+// errWindowBefore is an enrolment window that opens before the year of its epochs is the year of today.
+var errWindowBefore = fmt.Errorf("%w: window_before_year", ErrInvalid)
 
 // errBadYear is a year_id that is neither the school year of today nor the one after it.
 var errBadYear = fmt.Errorf("%w: year_id", ErrInvalid)

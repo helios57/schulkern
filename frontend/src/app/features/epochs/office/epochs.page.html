@@ -135,7 +135,9 @@
             <sk-field
               [label]="i18n.t('epochs.form.start')"
               [error]="
-                outsideYear() ? i18n.t('epochs.error.outsideYear', { year: year(), range: yearRange() }) : undefined
+                yearError() === 'outside_year'
+                  ? i18n.t('epochs.error.outsideYear', { year: year(), range: yearRange() })
+                  : undefined
               "
             >
               <input
@@ -170,7 +172,14 @@
         <fieldset class="sk-ep-set">
           <legend class="sk-h3">{{ i18n.t('epochs.form.window') }}</legend>
           <div class="sk-fieldrow">
-            <sk-field [label]="i18n.t('epochs.form.enFrom')">
+            <sk-field
+              [label]="i18n.t('epochs.form.enFrom')"
+              [error]="
+                yearError() === 'window_before_year'
+                  ? i18n.t('epochs.error.windowBefore', { date: currentLast() })
+                  : undefined
+              "
+            >
               <input
                 skInput
                 type="text"

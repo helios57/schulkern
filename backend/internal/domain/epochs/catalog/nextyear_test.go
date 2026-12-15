@@ -19,7 +19,7 @@ import (
 func nextYearDates(first, last int) *epochsv1.EpochDates {
 	return &epochsv1.EpochDates{
 		FirstDay: d(2027, 8, first), LastDay: d(2027, 10, last),
-		EnrolmentFirstDay: d(2027, 6, 14), EnrolmentLastDay: d(2027, 6, 25), EnrolmentClosesAt: "12:00",
+		EnrolmentFirstDay: d(2027, 7, 5), EnrolmentLastDay: d(2027, 7, 9), EnrolmentClosesAt: "12:00",
 		ClosingFirstDay: d(2027, 9, 27), ClosingLastDay: d(2027, 10, last),
 	}
 }
@@ -91,6 +91,13 @@ func TestEpochsOfTheNextYear(t *testing.T) {
 		t.Errorf("an epoch of the running year past its end: %v", err)
 	}
 
+	// A window that opens on or before the last day of 2026/27 (02.07.2027) would be closed when the year begins.
+	early := nextYearDates(16, 1)
+	early.EnrolmentFirstDay = d(2027, 7, 2)
+	if _, err := s.svc.SaveEpoch(s.admin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), YearId: next, Dates: early}); code(err) != codes.InvalidArgument || msg(err) != "window_before_year" {
+		t.Errorf("a window opening on the last day of the running year: %v", err)
+	}
+
 	// UJ-17.S85: Epoch 1 of 2027/28 is saved, changed, and the running year is unchanged.
 	saved, err := s.svc.SaveEpoch(s.admin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), YearId: next, Dates: nextYearDates(16, 1)})
 	if err != nil || saved.Epoch.Number != 1 || saved.Epoch.State != epochsv1.EpochState_EPOCH_STATE_PLANNED {
@@ -142,6 +149,13 @@ func TestEpochsOfTheNextYear(t *testing.T) {
 	}
 	if ahead, err := catalog.YearAhead(ctx, s.pool, current, time.Date(2027, 1, 11, 0, 0, 0, 0, time.UTC)); err != nil || ahead {
 		t.Errorf("the running year is not ahead: %v %v", ahead, err)
+	}
+	// In the gap between the years (after 02.07.2027) the next year is the year of today, so it is not ahead.
+	if ahead, err := catalog.YearAhead(ctx, s.pool, next, time.Date(2027, 8, 9, 0, 0, 0, 0, time.UTC)); err != nil || ahead {
+		t.Errorf("the next year in the summer gap: %v %v", ahead, err)
+	}
+	if ahead, err := catalog.YearAhead(ctx, s.pool, current, time.Date(2027, 8, 9, 0, 0, 0, 0, time.UTC)); err != nil || ahead {
+		t.Errorf("a year that is over is not ahead: %v %v", ahead, err)
 	}
 	if _, err := catalog.YearAhead(ctx, s.pool, key(), time.Now()); err == nil {
 		t.Error("a year that does not exist")

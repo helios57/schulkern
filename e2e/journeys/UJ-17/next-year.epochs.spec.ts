@@ -45,7 +45,14 @@ async function createNextYear(page: Page, server: Server): Promise<void> {
 }
 
 /** One raw SaveEpoch of a new epoch of a year; the status of the call. */
-async function saveRaw(page: Page, server: Server, yearId: string, first: string, last: string) {
+async function saveRaw(
+  page: Page,
+  server: Server,
+  yearId: string,
+  first: string,
+  last: string,
+  enrolFirst = '2027-07-05',
+) {
   const rpc = await rawRpc(page.request, server.url);
   try {
     return await firstValueFrom(
@@ -58,8 +65,8 @@ async function saveRaw(page: Page, server: Server, yearId: string, first: string
         dates: {
           firstDay: day(first),
           lastDay: day(last),
-          enrolmentFirstDay: day('2027-06-14'),
-          enrolmentLastDay: day('2027-06-25'),
+          enrolmentFirstDay: day(enrolFirst),
+          enrolmentLastDay: day('2027-07-09'),
           enrolmentClosesAt: '12:00',
           closingFirstDay: day('2027-09-27'),
           closingLastDay: day(last),
@@ -95,11 +102,11 @@ async function openEpochs(page: Page): Promise<void> {
   );
 }
 
-async function fillEpoch(page: Page, v: { start: string; end: string }): Promise<void> {
+async function fillEpoch(page: Page, v: { start: string; end: string; enFrom?: string }): Promise<void> {
   await page.getByTestId('epochs.start').fill(v.start);
   await page.getByTestId('epochs.end').fill(v.end);
-  await page.getByTestId('epochs.enFrom').fill('14.06.2027');
-  await page.getByTestId('epochs.enTo').fill('25.06.2027');
+  await page.getByTestId('epochs.enFrom').fill(v.enFrom ?? '05.07.2027');
+  await page.getByTestId('epochs.enTo').fill('09.07.2027');
   await page.getByTestId('epochs.enTime').fill('12:00');
   await page.getByTestId('epochs.clFrom').fill('27.09.2027');
   await page.getByTestId('epochs.clTo').fill('01.10.2027');
@@ -109,6 +116,7 @@ test.describe('UJ-17 the epochs of the next school year', () => {
   test('the school admin prepares Epoch 1 of 2027/28 while 2026/27 runs @UJ-17.S85 @phone', async ({
     page,
     server,
+    mail,
     shot,
   }) => {
     await useSession(page, 'karin');
@@ -139,7 +147,7 @@ test.describe('UJ-17 the epochs of the next school year', () => {
     await expect(row).toHaveCount(1);
     await expect(row.getByTestId('epochs.row.name')).toHaveText('Epoche 1');
     await expect(row.getByTestId('epochs.row.range')).toHaveText('16.08.–01.10.2027');
-    await expect(row.getByTestId('epochs.row.enrolment')).toHaveText('14.–25.06.2027');
+    await expect(row.getByTestId('epochs.row.enrolment')).toHaveText('05.–09.07.2027');
     await expect(row.getByTestId('epochs.row.state')).toHaveText('Geplant');
     await expect(row.getByTestId('epochs.row.offerings')).toHaveText('noch keine');
     await expect(page.getByTestId('epochs.count')).toHaveText('Schuljahr 2027/28 · 1 Epochen');
@@ -152,7 +160,11 @@ test.describe('UJ-17 the epochs of the next school year', () => {
     );
     await expect(page.getByTestId('epochs.row')).toHaveCount(epochs.length);
 
-    // One audit row for the epoch; nobody is told (no offering is released).
+    // Nobody is told: no mail, and no notice for a student or a guardian.
+    await server.quiesce();
+    expect(await mail.recipients()).toEqual([]);
+
+    // One audit row for the epoch.
     await page.getByTestId('shell.nav.overview').click();
     await expect(page).toHaveURL('/overview');
     await expect(
@@ -191,7 +203,20 @@ test.describe('UJ-17 the epochs of the next school year', () => {
       `${GrpcStatus.INVALID_ARGUMENT}:outside_year`,
     );
 
+    // A window that opens on the last day of 2026/27 (02.07.2027) would be closed when 2027/28 begins.
     await page.getByTestId('epochs.start').fill('16.08.2027');
+    await page.getByTestId('epochs.enFrom').fill('02.07.2027');
+    await page.getByTestId('epochs.save').click();
+    await expect(page.getByTestId('epochs.enFrom')).toHaveAccessibleDescription(
+      'Das Einschreibefenster öffnet, bevor das Schuljahr läuft. Bitte das Fenster nach dem 02.07.2027 öffnen lassen.',
+    );
+    await expect(page.getByTestId('epochs.row')).toHaveCount(0);
+    await shot('UJ-17.E66', 'Epochs');
+    expect(await saveRaw(page, server, next, '2027-08-16', '2027-10-01', '2027-07-02')).toBe(
+      `${GrpcStatus.INVALID_ARGUMENT}:window_before_year`,
+    );
+
+    await page.getByTestId('epochs.enFrom').fill('05.07.2027');
     await page.getByTestId('epochs.save').click();
     await expect(page.getByTestId('epochs.status')).toHaveText('Gespeichert um 08:00.');
     await expect(page.getByTestId('epochs.row')).toHaveCount(1);
