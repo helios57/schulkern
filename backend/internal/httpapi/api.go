@@ -346,6 +346,7 @@ func (a *API) begin(w http.ResponseWriter, r *http.Request, channel string, hand
 	// so a kept-alive connection serves its next request.
 	ctx, cancel := context.WithTimeout(r.Context(), a.timeout)
 	defer cancel()
+	ctx = context.WithValue(ctx, channelKey{}, channel)
 	rc := http.NewResponseController(w)
 	if deadline, ok := ctx.Deadline(); ok {
 		_ = rc.SetReadDeadline(deadline) // ErrNotSupported only where no connection is underneath (tests)
@@ -538,20 +539,28 @@ func (a *API) call(ctx context.Context, w http.ResponseWriter, id auth.APIIdenti
 	// A dry run (REQ-TECH-RPC-017) sets preview on a request that has it and writes nothing, so it counts as a read.
 	dry := dryRunOf(ctx)
 	quiet := read || dry
+	// A dry run leaves a row of the trail like any call with a key (person, channel, key name), marked as a dry run; the
+	// stored dry run of the roster files (DryRunRoster, a read) too. Other reads leave none.
+	marked := dry || dryRunRPC[fullMethod]
+	logged := !read || marked
 	trace := &audit.Trace{Via: id.Name}
 	ctx = audit.WithTrace(session.WithPrincipal(ctx, session.Principal{UserID: id.UserID, Roles: id.Roles, APIKeyID: id.KeyID, APIKeyName: id.Name}), trace)
 	// record leaves the row of a command: a failure that matters always (a row the service wrote before it failed
 	// went with its rollback), a success only when its service wrote none.
 	record := func(code codes.Code) {
-		if quiet || (code == codes.OK && trace.Appended()) || (code != codes.OK && !recordedCodes[code]) {
+		if !logged || (code == codes.OK && trace.Appended()) || (code != codes.OK && !recordedCodes[code]) {
 			return
 		}
-		if !a.rows.due(id.UserID, fullMethod+" "+codeName(code), a.clock.Now()) {
+		label := codeName(code)
+		if marked {
+			label += " (dry run, " + channelOf(ctx) + ")"
+		}
+		if !a.rows.due(id.UserID, fullMethod+" "+label, a.clock.Now()) {
 			return
 		}
 		rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), recordTimeout)
 		defer cancel()
-		if err := a.keys.RecordAPICall(rctx, id.UserID, id.Roles, fullMethod, codeName(code)); err != nil {
+		if err := a.keys.RecordAPICall(rctx, id.UserID, id.Roles, fullMethod, label); err != nil {
 			a.log.Error("api: recording a call failed", "class", "database")
 		}
 	}
@@ -608,14 +617,21 @@ func (a *API) call(ctx context.Context, w http.ResponseWriter, id auth.APIIdenti
 		}
 		return nil
 	}
-	resp, err := m.desc.Handler(m.srv, ctx, dec, nil)
-	if throwaway != "" {
-		fctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), recordTimeout)
-		if ferr := a.keys.ForgetCommand(fctx, throwaway); ferr != nil {
-			a.log.Error("api: removing the key of a dry run failed", "class", "database")
-		}
-		cancel()
-	}
+	resp, err := func() (any, error) {
+		// The throwaway key of a dry run is removed in every case, a panic of the service included, and before the
+		// answer is written.
+		defer func() {
+			if throwaway == "" {
+				return
+			}
+			fctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), recordTimeout)
+			defer cancel()
+			if ferr := a.keys.ForgetCommand(fctx, throwaway); ferr != nil {
+				a.log.Error("api: removing the key of a dry run failed", "class", "database")
+			}
+		}()
+		return m.desc.Handler(m.srv, ctx, dec, nil)
+	}()
 	switch {
 	case errors.Is(err, errTooLarge):
 		writeAPIStatus(w, http.StatusRequestEntityTooLarge, codes.ResourceExhausted, "body_too_large", 0)
@@ -641,6 +657,17 @@ type headerKey struct{}
 
 // dryKey carries the dry run of a call (the header Schulkern-Dry-Run: 1 or the MCP argument dry_run).
 type dryKey struct{}
+
+// channelKey carries the transport of the call (api or mcp) for the trail.
+type channelKey struct{}
+
+func channelOf(ctx context.Context) string {
+	c, _ := ctx.Value(channelKey{}).(string)
+	return c
+}
+
+// dryRunRPC are the RPCs that are a stored dry run of their own.
+var dryRunRPC = map[string]bool{"/schulkern.core.v1.AdapterService/DryRunRoster": true}
 
 // DryRunHeader asks for a dry run of the call: preview is set on a request that has it, else dry_run_unsupported.
 const DryRunHeader = "Schulkern-Dry-Run"
