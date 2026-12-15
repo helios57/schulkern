@@ -1075,9 +1075,10 @@ func (x *ClassListGuardian) GetEmail() string {
 // The rights of a guardian for one child (AGENTS.md §5).
 type GuardianFlags struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The guardian has custody of the child.
+	// The guardian has custody of the child. Custody or academic_view lets her act for the child (unless info_only).
 	Custody bool `protobuf:"varint,1,opt,name=custody,proto3" json:"custody,omitempty"`
-	// The guardian may see the child's school work and results.
+	// The guardian may see the child's school work and results; with custody the right to act for the child (unless
+	// info_only).
 	AcademicView bool `protobuf:"varint,2,opt,name=academic_view,json=academicView,proto3" json:"academic_view,omitempty"`
 	// The guardian receives and pays the school's invoices for the child.
 	Billing bool `protobuf:"varint,3,opt,name=billing,proto3" json:"billing,omitempty"`
@@ -1085,7 +1086,8 @@ type GuardianFlags struct {
 	Pickup bool `protobuf:"varint,4,opt,name=pickup,proto3" json:"pickup,omitempty"`
 	// The guardian may give consents for the child.
 	ConsentAuthority bool `protobuf:"varint,5,opt,name=consent_authority,json=consentAuthority,proto3" json:"consent_authority,omitempty"`
-	// The guardian is only informed: no custody rights and no notices about changes.
+	// The guardian is only informed: she cannot act for the child, even with custody or academic_view, and gets no
+	// notices about changes; she still reads the child's reports, calendar and announcements.
 	InfoOnly      bool `protobuf:"varint,6,opt,name=info_only,json=infoOnly,proto3" json:"info_only,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1865,13 +1867,13 @@ type ListPeopleRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The group to list: students, guardians or staff.
 	Kind PersonKind `protobuf:"varint,1,opt,name=kind,proto3,enum=schulkern.core.v1.PersonKind" json:"kind,omitempty"`
-	// Part of the name; empty for all.
+	// Part of "first last" name, any case; empty for all.
 	Query string `protobuf:"bytes,2,opt,name=query,proto3" json:"query,omitempty"`
 	// Students only: a class of the current year; empty for all.
 	ClassId string `protobuf:"bytes,3,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
 	// UNSPECIFIED for all.
 	Status PersonStatus `protobuf:"varint,4,opt,name=status,proto3,enum=schulkern.core.v1.PersonStatus" json:"status,omitempty"`
-	// At most this many rows (the list shows 10 more per click).
+	// At most this many rows, 1 to 500; 0, a negative value or more than 500 means 500.
 	Limit int32 `protobuf:"varint,5,opt,name=limit,proto3" json:"limit,omitempty"`
 	// Students only: the site of their class (slice 1B.2, UJ-17.S62); empty for all.
 	SiteId        string `protobuf:"bytes,6,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
@@ -2214,7 +2216,7 @@ type ChildLink struct {
 	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// The student's name.
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// The student's grade: 0 playgroup, 1-11 HarmoS, 12 voluntary 10th year.
+	// The student's grade: 0 playgroup, 1-11 HarmoS, 12 voluntary 10th year; -1 without a current enrolment.
 	Grade int32 `protobuf:"varint,3,opt,name=grade,proto3" json:"grade,omitempty"`
 	// The rights the guardian holds for this student.
 	Flags         *GuardianFlags `protobuf:"bytes,4,opt,name=flags,proto3" json:"flags,omitempty"`
@@ -3137,9 +3139,9 @@ type SchoolClass struct {
 	SiteId string `protobuf:"bytes,5,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
 	// The name the import calls the class by while a local rename made it differ; empty otherwise (slice 1D.17).
 	ImportName string `protobuf:"bytes,6,opt,name=import_name,json=importName,proto3" json:"import_name,omitempty"`
-	// Its students today and the levels of their grades in grade order, each once (slice 1D.17).
+	// The number of its students today (slice 1D.17).
 	Students int32 `protobuf:"varint,7,opt,name=students,proto3" json:"students,omitempty"`
-	// The levels of the grades, each once.
+	// The levels of its students' grades in grade order, each once.
 	Levels        []string `protobuf:"bytes,8,rep,name=levels,proto3" json:"levels,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -3951,13 +3953,15 @@ type SaveClassRequest struct {
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// The class; empty creates a new one.
 	ClassId string `protobuf:"bytes,2,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
-	// The name of the class; required, and no other class of the year has it.
+	// The name of the class; required, at most 40 characters, and no other class of the year has it.
 	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	// Empty: the first site (a school without a site has none).
+	// Empty leaves the site as it is; a new class is at the first site (a school without a site has none).
 	SiteId string `protobuf:"bytes,4,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
-	// Empty: no class teacher.
+	// A teacher who is not locked; empty: no class teacher (clearing one needs confirm_no_coach while students
+	// would be left without a coach).
 	ClassTeacherId string `protobuf:"bytes,5,opt,name=class_teacher_id,json=classTeacherId,proto3" json:"class_teacher_id,omitempty"`
-	// The students that would have no coach have been shown and the school admin accepted it.
+	// The school admin saw which students would be left without a coach and accepted it; needed to clear the
+	// class teacher of a class whose students have no own coach.
 	ConfirmNoCoach bool `protobuf:"varint,6,opt,name=confirm_no_coach,json=confirmNoCoach,proto3" json:"confirm_no_coach,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
@@ -4276,17 +4280,17 @@ type CreateStudentRequest struct {
 	LastName string `protobuf:"bytes,3,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
 	// Optional.
 	BirthDate *v1.LocalDate `protobuf:"bytes,4,opt,name=birth_date,json=birthDate,proto3" json:"birth_date,omitempty"`
-	// de-CH, fr-CH, it-CH or en.
+	// Required: de-CH, fr-CH, it-CH or en.
 	Locale string `protobuf:"bytes,5,opt,name=locale,proto3" json:"locale,omitempty"`
-	// Optional: where the student's invitation goes (a login from the login grade on).
+	// Optional: the contact address, and where the student's invitation goes (a login from the login grade on).
 	Email string `protobuf:"bytes,6,opt,name=email,proto3" json:"email,omitempty"`
 	// The grade: 0 playgroup, HarmoS 1–11, 12 voluntary 10th year.
 	Grade int32 `protobuf:"varint,7,opt,name=grade,proto3" json:"grade,omitempty"`
 	// The ID of the student's class; required.
 	ClassId string `protobuf:"bytes,8,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
-	// Empty: the class teacher is the coach.
+	// A teacher; empty: the class teacher is the coach.
 	CoachUserId string `protobuf:"bytes,9,opt,name=coach_user_id,json=coachUserId,proto3" json:"coach_user_id,omitempty"`
-	// New guardians get custody and academic view; a known email is linked with the same rights.
+	// At most 4. New guardians get custody and academic view; a known email is linked with the same rights.
 	Guardians     []*NewGuardian `protobuf:"bytes,10,rep,name=guardians,proto3" json:"guardians,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -4507,13 +4511,13 @@ type CreateStaffRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A UUID the client makes once per form: a repeated request returns the first answer.
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	// The staff member's first name.
+	// The staff member's first name; required.
 	FirstName string `protobuf:"bytes,2,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
-	// The staff member's last name.
+	// The staff member's last name; required.
 	LastName string `protobuf:"bytes,3,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
 	// The staff member's email address; an address already in use is refused (ALREADY_EXISTS).
 	Email string `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`
-	// de-CH, fr-CH, it-CH or en.
+	// Required: de-CH, fr-CH, it-CH or en.
 	Locale string `protobuf:"bytes,5,opt,name=locale,proto3" json:"locale,omitempty"`
 	// At least one of TEACHER, SECRETARY and SCHOOL_ADMIN.
 	Roles         []Role `protobuf:"varint,6,rep,packed,name=roles,proto3,enum=schulkern.core.v1.Role" json:"roles,omitempty"`
@@ -4646,9 +4650,9 @@ type UpdateStudentRequest struct {
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// The ID of the student.
 	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
-	// The first name; an imported name that differs from the source needs a reason.
+	// The first name; required; an imported name that differs from the source needs a reason.
 	FirstName string `protobuf:"bytes,3,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
-	// The last name; an imported name that differs from the source needs a reason.
+	// The last name; required; an imported name that differs from the source needs a reason.
 	LastName string `protobuf:"bytes,4,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
 	// Absent: none.
 	BirthDate *v1.LocalDate `protobuf:"bytes,5,opt,name=birth_date,json=birthDate,proto3" json:"birth_date,omitempty"`
@@ -4657,7 +4661,7 @@ type UpdateStudentRequest struct {
 	// de-CH, fr-CH, it-CH or en.
 	Locale string `protobuf:"bytes,7,opt,name=locale,proto3" json:"locale,omitempty"`
 	// The reason for each imported field (first_name, last_name, birth_date, email) that differs
-	// from the source after the change.
+	// from the source after the change, at most 500 characters each; none is needed for a record added by hand.
 	Reasons map[string]string `protobuf:"bytes,8,rep,name=reasons,proto3" json:"reasons,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	// The data for the official statistics (slice 1A.10); absent leaves them as they are. They are
 	// the school's own: changing them needs no reason. INVALID_ARGUMENT "ahv_number" for a number
@@ -5962,7 +5966,7 @@ type InvitationWave struct {
 	Groups []InvitationGroup `protobuf:"varint,4,rep,packed,name=groups,proto3,enum=schulkern.core.v1.InvitationGroup" json:"groups,omitempty"`
 	// How many invitations left with it.
 	Sent int32 `protobuf:"varint,5,opt,name=sent,proto3" json:"sent,omitempty"`
-	// Its invitations as they are now.
+	// How many of its invitations are accepted now.
 	Accepted int32 `protobuf:"varint,6,opt,name=accepted,proto3" json:"accepted,omitempty"`
 	// How many of its invitations are still open.
 	Open int32 `protobuf:"varint,7,opt,name=open,proto3" json:"open,omitempty"`

@@ -37,27 +37,45 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // Authorization row (PROFILES §3): "Confirm an epoch plan, send it back, set the target band": ◐ own
-// coachees (the students whose coach the caller is today, `coach_user_id`), ✓ school admin. Anyone else, and a
-// teacher for a student who is not her coachee (also her former coachee), gets PERMISSION_DENIED (NOT_FOUND is
-// never used to hide a student). The reads take any epoch of any school year (slice 2D.9, REQ-CUST-ACAD-040);
+// coachees (the students enrolled today whose coach the caller is: `coach_user_id`, the class teacher when a
+// student has none), ✓ school admin. Anyone else, and a teacher for a student who is not her coachee (also her
+// former coachee), gets PERMISSION_DENIED "coachee", also for an unknown student or one not enrolled today
+// (NOT_FOUND is never used to hide a student). The reads take any epoch of any school year (slice 2D.9, REQ-CUST-ACAD-040);
 // the commands take an epoch of the current school year, NOT_FOUND "epoch" otherwise.
 type CoachServiceClient interface {
 	// The coachees of the caller with the state of their plan for an epoch of any school year, and the school's
-	// bands. An empty epoch_id takes the epoch being planned (as PlanService).
+	// bands. An empty epoch_id takes the epoch being planned (as PlanService). Only the caller's own coachees are
+	// listed, also for the school admin; a caller with none gets an empty list, not an error. INVALID_ARGUMENT
+	// "epoch_id" (no UUID); NOT_FOUND "epoch" for an unknown epoch, or for an empty epoch_id when no school year
+	// holds today or it has no epoch.
 	ListCoachees(ctx context.Context, in *ListCoacheesRequest, opts ...grpc.CallOption) (*ListCoacheesResponse, error)
-	// One coachee's plan as a week (the grid, the plan, the hint's figures and the coach's note).
+	// One coachee's plan as a week (the grid, the plan, the hint's figures and the coach's note), for an epoch of
+	// any school year; one of another school year than the current one is read_only. INVALID_ARGUMENT "student_id"
+	// or "epoch_id" (no UUID); PERMISSION_DENIED "coachee" for a student who is not the caller's coachee (the school
+	// admin reads any enrolled student); NOT_FOUND "epoch" for an unknown epoch, or for an empty epoch_id when no
+	// school year holds today or it has no epoch.
 	GetCoacheePlan(ctx context.Context, in *GetCoacheePlanRequest, opts ...grpc.CallOption) (*GetCoacheePlanResponse, error)
 	// Confirms a SUBMITTED plan (CONFIRMED). A total below the school's minimum is the soft rule
 	// WORKLOAD_LOW: without override_reason FAILED_PRECONDITION "workload_low"; with one the plan is
-	// confirmed with the *Ausnahme* chip and one audit row. The student and her guardians are told.
-	// FAILED_PRECONDITION "not_submitted" for a plan in another state.
+	// confirmed with the *Ausnahme* chip and one audit row. The student, her guardians and her coach are told (never
+	// the caller). FAILED_PRECONDITION "not_submitted" for a plan in another state or no plan at all.
+	// INVALID_ARGUMENT "override_reason" or "note" (more than 500 characters), "idempotency_key", "student_id" or
+	// "epoch_id" (no UUID, or a key used before by another person or for another call); PERMISSION_DENIED "coachee"
+	// for a student who is not the caller's coachee; NOT_FOUND "epoch" for an epoch outside the current school year.
 	ConfirmPlan(ctx context.Context, in *ConfirmPlanRequest, opts ...grpc.CallOption) (*ConfirmPlanResponse, error)
 	// Sends a SUBMITTED or CONFIRMED plan back (DRAFT with the note; the enrolments are untouched). The
-	// note is required (INVALID_ARGUMENT "note", at most 500 characters). The student and her guardians
-	// are told. FAILED_PRECONDITION "not_submitted" for a draft.
+	// note is required (INVALID_ARGUMENT "note", empty or more than 500 characters). The student, her guardians
+	// and her coach are told (never the caller). FAILED_PRECONDITION "not_submitted" for a draft or no plan at all.
+	// INVALID_ARGUMENT "idempotency_key", "student_id" or "epoch_id" (no UUID, or a key used before by another
+	// person or for another call); PERMISSION_DENIED "coachee" for a student who is not the caller's coachee;
+	// NOT_FOUND "epoch" for an epoch outside the current school year.
 	ReturnPlan(ctx context.Context, in *ReturnPlanRequest, opts ...grpc.CallOption) (*ReturnPlanResponse, error)
 	// Sets the target band of a plan to one of the school's three bands (1–3). INVALID_ARGUMENT "band"
-	// for another value. The student and her guardians are told (old to new).
+	// for another value. The student, her guardians and her coach are told (old to new, never the caller), only
+	// when the band changes; a student without a plan for the epoch gets one with the band. INVALID_ARGUMENT
+	// "idempotency_key", "student_id" or "epoch_id" (no UUID, or a key used before by another person or for another
+	// call); PERMISSION_DENIED "coachee" for a student who is not the caller's coachee; NOT_FOUND "epoch" for an
+	// epoch outside the current school year.
 	SetTargetBand(ctx context.Context, in *SetTargetBandRequest, opts ...grpc.CallOption) (*SetTargetBandResponse, error)
 }
 
@@ -124,27 +142,45 @@ func (c *coachServiceClient) SetTargetBand(ctx context.Context, in *SetTargetBan
 // for forward compatibility.
 //
 // Authorization row (PROFILES §3): "Confirm an epoch plan, send it back, set the target band": ◐ own
-// coachees (the students whose coach the caller is today, `coach_user_id`), ✓ school admin. Anyone else, and a
-// teacher for a student who is not her coachee (also her former coachee), gets PERMISSION_DENIED (NOT_FOUND is
-// never used to hide a student). The reads take any epoch of any school year (slice 2D.9, REQ-CUST-ACAD-040);
+// coachees (the students enrolled today whose coach the caller is: `coach_user_id`, the class teacher when a
+// student has none), ✓ school admin. Anyone else, and a teacher for a student who is not her coachee (also her
+// former coachee), gets PERMISSION_DENIED "coachee", also for an unknown student or one not enrolled today
+// (NOT_FOUND is never used to hide a student). The reads take any epoch of any school year (slice 2D.9, REQ-CUST-ACAD-040);
 // the commands take an epoch of the current school year, NOT_FOUND "epoch" otherwise.
 type CoachServiceServer interface {
 	// The coachees of the caller with the state of their plan for an epoch of any school year, and the school's
-	// bands. An empty epoch_id takes the epoch being planned (as PlanService).
+	// bands. An empty epoch_id takes the epoch being planned (as PlanService). Only the caller's own coachees are
+	// listed, also for the school admin; a caller with none gets an empty list, not an error. INVALID_ARGUMENT
+	// "epoch_id" (no UUID); NOT_FOUND "epoch" for an unknown epoch, or for an empty epoch_id when no school year
+	// holds today or it has no epoch.
 	ListCoachees(context.Context, *ListCoacheesRequest) (*ListCoacheesResponse, error)
-	// One coachee's plan as a week (the grid, the plan, the hint's figures and the coach's note).
+	// One coachee's plan as a week (the grid, the plan, the hint's figures and the coach's note), for an epoch of
+	// any school year; one of another school year than the current one is read_only. INVALID_ARGUMENT "student_id"
+	// or "epoch_id" (no UUID); PERMISSION_DENIED "coachee" for a student who is not the caller's coachee (the school
+	// admin reads any enrolled student); NOT_FOUND "epoch" for an unknown epoch, or for an empty epoch_id when no
+	// school year holds today or it has no epoch.
 	GetCoacheePlan(context.Context, *GetCoacheePlanRequest) (*GetCoacheePlanResponse, error)
 	// Confirms a SUBMITTED plan (CONFIRMED). A total below the school's minimum is the soft rule
 	// WORKLOAD_LOW: without override_reason FAILED_PRECONDITION "workload_low"; with one the plan is
-	// confirmed with the *Ausnahme* chip and one audit row. The student and her guardians are told.
-	// FAILED_PRECONDITION "not_submitted" for a plan in another state.
+	// confirmed with the *Ausnahme* chip and one audit row. The student, her guardians and her coach are told (never
+	// the caller). FAILED_PRECONDITION "not_submitted" for a plan in another state or no plan at all.
+	// INVALID_ARGUMENT "override_reason" or "note" (more than 500 characters), "idempotency_key", "student_id" or
+	// "epoch_id" (no UUID, or a key used before by another person or for another call); PERMISSION_DENIED "coachee"
+	// for a student who is not the caller's coachee; NOT_FOUND "epoch" for an epoch outside the current school year.
 	ConfirmPlan(context.Context, *ConfirmPlanRequest) (*ConfirmPlanResponse, error)
 	// Sends a SUBMITTED or CONFIRMED plan back (DRAFT with the note; the enrolments are untouched). The
-	// note is required (INVALID_ARGUMENT "note", at most 500 characters). The student and her guardians
-	// are told. FAILED_PRECONDITION "not_submitted" for a draft.
+	// note is required (INVALID_ARGUMENT "note", empty or more than 500 characters). The student, her guardians
+	// and her coach are told (never the caller). FAILED_PRECONDITION "not_submitted" for a draft or no plan at all.
+	// INVALID_ARGUMENT "idempotency_key", "student_id" or "epoch_id" (no UUID, or a key used before by another
+	// person or for another call); PERMISSION_DENIED "coachee" for a student who is not the caller's coachee;
+	// NOT_FOUND "epoch" for an epoch outside the current school year.
 	ReturnPlan(context.Context, *ReturnPlanRequest) (*ReturnPlanResponse, error)
 	// Sets the target band of a plan to one of the school's three bands (1–3). INVALID_ARGUMENT "band"
-	// for another value. The student and her guardians are told (old to new).
+	// for another value. The student, her guardians and her coach are told (old to new, never the caller), only
+	// when the band changes; a student without a plan for the epoch gets one with the band. INVALID_ARGUMENT
+	// "idempotency_key", "student_id" or "epoch_id" (no UUID, or a key used before by another person or for another
+	// call); PERMISSION_DENIED "coachee" for a student who is not the caller's coachee; NOT_FOUND "epoch" for an
+	// epoch outside the current school year.
 	SetTargetBand(context.Context, *SetTargetBandRequest) (*SetTargetBandResponse, error)
 	mustEmbedUnimplementedCoachServiceServer()
 }

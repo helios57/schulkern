@@ -155,7 +155,8 @@ type Module struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The ID of the module (UUID).
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// WER-002: the subject's prefix and a running number; fixed.
+	// The subject's prefix (MOD without a subject), a hyphen and a running number of at least three
+	// digits, for example "MOD-001"; fixed.
 	Code string `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
 	// The title of the module, at most 120 characters.
 	Title string `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
@@ -165,31 +166,35 @@ type Module struct {
 	SubjectName string `protobuf:"bytes,5,opt,name=subject_name,json=subjectName,proto3" json:"subject_name,omitempty"`
 	// The kind of the module.
 	Kind ModuleKind `protobuf:"varint,6,opt,name=kind,proto3,enum=schulkern.epochs.v1.ModuleKind" json:"kind,omitempty"`
-	// Weekly hours in tenths (15 = 1.5 WS); 0 for STUDY_TIME.
+	// Weekly hours in tenths (15 = 1.5 WS), 5 to 995 in steps of 5; 0 for STUDY_TIME.
 	WorkloadTenths int32 `protobuf:"varint,7,opt,name=workload_tenths,json=workloadTenths,proto3" json:"workload_tenths,omitempty"`
-	// The overview the families read in the planner.
+	// The overview the families read in the planner, at most 4000 characters.
 	Description string `protobuf:"bytes,8,opt,name=description,proto3" json:"description,omitempty"`
-	// The teacher who created it.
+	// The full name of the teacher who created it; empty when the module has no owner.
 	OwnerName string `protobuf:"bytes,9,opt,name=owner_name,json=ownerName,proto3" json:"owner_name,omitempty"`
 	// The caller may change it: her own, or every one for the school admin.
 	Editable bool `protobuf:"varint,10,opt,name=editable,proto3" json:"editable,omitempty"`
-	// The number of epochs it has a released offering in.
+	// The number of distinct epochs in which it has an offering in state RELEASED.
 	TimesOffered int32 `protobuf:"varint,11,opt,name=times_offered,json=timesOffered,proto3" json:"times_offered,omitempty"`
-	// *Mehr zum Modul* (slice 2A.6, UJ-14.E10): all optional, empty for none.
+	// *Mehr zum Modul* (slice 2A.6, UJ-14.E10): the completion criteria, at most 2000 characters; optional,
+	// empty for none.
 	CompletionCriteria string `protobuf:"bytes,12,opt,name=completion_criteria,json=completionCriteria,proto3" json:"completion_criteria,omitempty"`
 	// At most 15, each at most 200 characters, in the author's order.
 	LearningGoals []string `protobuf:"bytes,13,rep,name=learning_goals,json=learningGoals,proto3" json:"learning_goals,omitempty"`
 	// Further information for the families, at most 2000 characters; empty for none.
 	AdditionalInfo string `protobuf:"bytes,14,opt,name=additional_info,json=additionalInfo,proto3" json:"additional_info,omitempty"`
-	// The account of the teacher who created it (slice 2A.7: the office offers it for her).
+	// The ID of the account of the teacher who created it (slice 2A.7: the office offers it for her); empty
+	// when the module has no owner.
 	OwnerUserId string `protobuf:"bytes,15,opt,name=owner_user_id,json=ownerUserId,proto3" json:"owner_user_id,omitempty"`
 	// Its rules (slice 2A.3): the grade range, the modules to have attended, the agreement.
 	Rules []*ModuleRule `protobuf:"bytes,16,rep,name=rules,proto3" json:"rules,omitempty"`
 	// Archived (slice 2A.9): hidden from the lists, no new offerings.
 	Archived bool `protobuf:"varint,17,opt,name=archived,proto3" json:"archived,omitempty"`
-	// At least one of its offerings was released once (also a cancelled one): it can only be archived.
+	// At least one of its offerings was released once (also one cancelled since): it can only be archived,
+	// not deleted.
 	EverOffered bool `protobuf:"varint,18,opt,name=ever_offered,json=everOffered,proto3" json:"ever_offered,omitempty"`
-	// The subject's colour, 1-12 of the palette; 0 for none and for *ohne Fach* (slice 2A.11).
+	// The subject's colour, 1-12 of the palette; 0 when the subject has none and for *ohne Fach*
+	// (slice 2A.11).
 	SubjectColour int32 `protobuf:"varint,19,opt,name=subject_colour,json=subjectColour,proto3" json:"subject_colour,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -369,9 +374,9 @@ type ModuleRule struct {
 	GradeTo int32 `protobuf:"varint,3,opt,name=grade_to,json=gradeTo,proto3" json:"grade_to,omitempty"`
 	// PREREQUISITE only: the ID of the module a student should have attended (UUID).
 	RequiredModuleId string `protobuf:"bytes,4,opt,name=required_module_id,json=requiredModuleId,proto3" json:"required_module_id,omitempty"`
-	// The required module's title and code (answers only).
+	// PREREQUISITE only, in answers: the title of the required module; ignored in requests.
 	RequiredModuleTitle string `protobuf:"bytes,5,opt,name=required_module_title,json=requiredModuleTitle,proto3" json:"required_module_title,omitempty"`
-	// PREREQUISITE only, in answers: the code of the required module.
+	// PREREQUISITE only, in answers: the code of the required module; ignored in requests.
 	RequiredModuleCode string `protobuf:"bytes,6,opt,name=required_module_code,json=requiredModuleCode,proto3" json:"required_module_code,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
@@ -636,7 +641,7 @@ func (x *ListAllModulesResponse) GetModules() []*Module {
 // Asks for one module.
 type GetModuleRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The ID of the module (UUID).
+	// The ID of the module (UUID); INVALID_ARGUMENT "module_id" otherwise.
 	ModuleId      string `protobuf:"bytes,1,opt,name=module_id,json=moduleId,proto3" json:"module_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -728,26 +733,26 @@ func (x *GetModuleResponse) GetModule() *Module {
 // The fields of the form.
 type ModuleFields struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The title, required, at most 120 characters.
+	// The title, required, at most 120 characters (leading and trailing blanks are trimmed).
 	Title string `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
-	// Empty for *ohne Fach*.
+	// The ID of the subject (UUID); empty for *ohne Fach*; INVALID_ARGUMENT "subject" for another value.
+	// Fixes the prefix of the code only when the module is created.
 	SubjectId string `protobuf:"bytes,2,opt,name=subject_id,json=subjectId,proto3" json:"subject_id,omitempty"`
-	// The kind of the module, required.
+	// The kind of the module, required (not MODULE_KIND_UNSPECIFIED).
 	Kind ModuleKind `protobuf:"varint,3,opt,name=kind,proto3,enum=schulkern.epochs.v1.ModuleKind" json:"kind,omitempty"`
-	// Weekly hours in tenths, in halves (5, 10, 15, …); 0 for STUDY_TIME.
+	// Weekly hours in tenths, in halves (5, 10, 15, … up to 995); required for every kind but STUDY_TIME,
+	// where it must be 0.
 	WorkloadTenths int32 `protobuf:"varint,4,opt,name=workload_tenths,json=workloadTenths,proto3" json:"workload_tenths,omitempty"`
 	// The overview the families read, required, at most 4000 characters.
 	Description string `protobuf:"bytes,5,opt,name=description,proto3" json:"description,omitempty"`
-	// *Mehr zum Modul* (slice 2A.6): completion criteria (at most 2000 characters), learning goals (at
-	// most 15 lines of at most 200 characters; empty lines are dropped) and additional information (at
-	// most 2000), all optional.
+	// *Mehr zum Modul* (slice 2A.6): the completion criteria, at most 2000 characters; optional.
 	CompletionCriteria string `protobuf:"bytes,6,opt,name=completion_criteria,json=completionCriteria,proto3" json:"completion_criteria,omitempty"`
 	// The learning goals, at most 15 lines of at most 200 characters; empty lines are dropped.
 	LearningGoals []string `protobuf:"bytes,7,rep,name=learning_goals,json=learningGoals,proto3" json:"learning_goals,omitempty"`
 	// Further information for the families, at most 2000 characters; optional.
 	AdditionalInfo string `protobuf:"bytes,8,opt,name=additional_info,json=additionalInfo,proto3" json:"additional_info,omitempty"`
 	// UpdateModule only: the code the form shows (read-only); a code other than the module's own is
-	// INVALID_ARGUMENT "code" (a code never changes, UJ-14.E8). Empty is accepted.
+	// INVALID_ARGUMENT "code" (a code never changes, UJ-14.E8). Empty is accepted; ignored by CreateModule.
 	Code          string `protobuf:"bytes,9,opt,name=code,proto3" json:"code,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -956,7 +961,7 @@ type UpdateModuleRequest struct {
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// The ID of the module to change (UUID).
 	ModuleId string `protobuf:"bytes,2,opt,name=module_id,json=moduleId,proto3" json:"module_id,omitempty"`
-	// The new form fields; every field is replaced.
+	// The new form fields; every field is replaced (also optional ones left empty).
 	Fields        *ModuleFields `protobuf:"bytes,3,opt,name=fields,proto3" json:"fields,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1068,7 +1073,7 @@ type SetModuleRulesRequest struct {
 	// The ID of the module whose rules are replaced (UUID).
 	ModuleId string `protobuf:"bytes,2,opt,name=module_id,json=moduleId,proto3" json:"module_id,omitempty"`
 	// The complete new set of rules; an empty list removes all of them. At most one GRADE_RANGE and one
-	// AGREEMENT rule.
+	// AGREEMENT rule, each module at most once as PREREQUISITE (otherwise INVALID_ARGUMENT "rules").
 	Rules         []*ModuleRule `protobuf:"bytes,3,rep,name=rules,proto3" json:"rules,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

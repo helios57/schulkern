@@ -140,7 +140,10 @@ export function ruleKindToJSON(object: RuleKind): string {
 export interface Module {
   /** The ID of the module (UUID). */
   id: string;
-  /** WER-002: the subject's prefix and a running number; fixed. */
+  /**
+   * The subject's prefix (MOD without a subject), a hyphen and a running number of at least three
+   * digits, for example "MOD-001"; fixed.
+   */
   code: string;
   /** The title of the module, at most 120 characters. */
   title: string;
@@ -150,31 +153,43 @@ export interface Module {
   subjectName: string;
   /** The kind of the module. */
   kind: ModuleKind;
-  /** Weekly hours in tenths (15 = 1.5 WS); 0 for STUDY_TIME. */
+  /** Weekly hours in tenths (15 = 1.5 WS), 5 to 995 in steps of 5; 0 for STUDY_TIME. */
   workloadTenths: number;
-  /** The overview the families read in the planner. */
+  /** The overview the families read in the planner, at most 4000 characters. */
   description: string;
-  /** The teacher who created it. */
+  /** The full name of the teacher who created it; empty when the module has no owner. */
   ownerName: string;
   /** The caller may change it: her own, or every one for the school admin. */
   editable: boolean;
-  /** The number of epochs it has a released offering in. */
+  /** The number of distinct epochs in which it has an offering in state RELEASED. */
   timesOffered: number;
-  /** Mehr zum Modul* (slice 2A.6, UJ-14.E10): all optional, empty for none. */
+  /**
+   * Mehr zum Modul* (slice 2A.6, UJ-14.E10): the completion criteria, at most 2000 characters; optional,
+   * empty for none.
+   */
   completionCriteria: string;
   /** At most 15, each at most 200 characters, in the author's order. */
   learningGoals: string[];
   /** Further information for the families, at most 2000 characters; empty for none. */
   additionalInfo: string;
-  /** The account of the teacher who created it (slice 2A.7: the office offers it for her). */
+  /**
+   * The ID of the account of the teacher who created it (slice 2A.7: the office offers it for her); empty
+   * when the module has no owner.
+   */
   ownerUserId: string;
   /** Its rules (slice 2A.3): the grade range, the modules to have attended, the agreement. */
   rules: ModuleRule[];
   /** Archived (slice 2A.9): hidden from the lists, no new offerings. */
   archived: boolean;
-  /** At least one of its offerings was released once (also a cancelled one): it can only be archived. */
+  /**
+   * At least one of its offerings was released once (also one cancelled since): it can only be archived,
+   * not deleted.
+   */
   everOffered: boolean;
-  /** The subject's colour, 1-12 of the palette; 0 for none and for *ohne Fach* (slice 2A.11). */
+  /**
+   * The subject's colour, 1-12 of the palette; 0 when the subject has none and for *ohne Fach*
+   * (slice 2A.11).
+   */
   subjectColour: number;
 }
 
@@ -188,9 +203,9 @@ export interface ModuleRule {
   gradeTo: number;
   /** PREREQUISITE only: the ID of the module a student should have attended (UUID). */
   requiredModuleId: string;
-  /** The required module's title and code (answers only). */
+  /** PREREQUISITE only, in answers: the title of the required module; ignored in requests. */
   requiredModuleTitle: string;
-  /** PREREQUISITE only, in answers: the code of the required module. */
+  /** PREREQUISITE only, in answers: the code of the required module; ignored in requests. */
   requiredModuleCode: string;
 }
 
@@ -220,7 +235,7 @@ export interface ListAllModulesResponse {
 
 /** Asks for one module. */
 export interface GetModuleRequest {
-  /** The ID of the module (UUID). */
+  /** The ID of the module (UUID); INVALID_ARGUMENT "module_id" otherwise. */
   moduleId: string;
 }
 
@@ -232,21 +247,23 @@ export interface GetModuleResponse {
 
 /** The fields of the form. */
 export interface ModuleFields {
-  /** The title, required, at most 120 characters. */
+  /** The title, required, at most 120 characters (leading and trailing blanks are trimmed). */
   title: string;
-  /** Empty for *ohne Fach*. */
+  /**
+   * The ID of the subject (UUID); empty for *ohne Fach*; INVALID_ARGUMENT "subject" for another value.
+   * Fixes the prefix of the code only when the module is created.
+   */
   subjectId: string;
-  /** The kind of the module, required. */
+  /** The kind of the module, required (not MODULE_KIND_UNSPECIFIED). */
   kind: ModuleKind;
-  /** Weekly hours in tenths, in halves (5, 10, 15, …); 0 for STUDY_TIME. */
+  /**
+   * Weekly hours in tenths, in halves (5, 10, 15, … up to 995); required for every kind but STUDY_TIME,
+   * where it must be 0.
+   */
   workloadTenths: number;
   /** The overview the families read, required, at most 4000 characters. */
   description: string;
-  /**
-   * Mehr zum Modul* (slice 2A.6): completion criteria (at most 2000 characters), learning goals (at
-   * most 15 lines of at most 200 characters; empty lines are dropped) and additional information (at
-   * most 2000), all optional.
-   */
+  /** Mehr zum Modul* (slice 2A.6): the completion criteria, at most 2000 characters; optional. */
   completionCriteria: string;
   /** The learning goals, at most 15 lines of at most 200 characters; empty lines are dropped. */
   learningGoals: string[];
@@ -254,7 +271,7 @@ export interface ModuleFields {
   additionalInfo: string;
   /**
    * UpdateModule only: the code the form shows (read-only); a code other than the module's own is
-   * INVALID_ARGUMENT "code" (a code never changes, UJ-14.E8). Empty is accepted.
+   * INVALID_ARGUMENT "code" (a code never changes, UJ-14.E8). Empty is accepted; ignored by CreateModule.
    */
   code: string;
 }
@@ -285,7 +302,7 @@ export interface UpdateModuleRequest {
   idempotencyKey: string;
   /** The ID of the module to change (UUID). */
   moduleId: string;
-  /** The new form fields; every field is replaced. */
+  /** The new form fields; every field is replaced (also optional ones left empty). */
   fields: ModuleFields | undefined;
 }
 
@@ -306,7 +323,7 @@ export interface SetModuleRulesRequest {
   moduleId: string;
   /**
    * The complete new set of rules; an empty list removes all of them. At most one GRADE_RANGE and one
-   * AGREEMENT rule.
+   * AGREEMENT rule, each module at most once as PREREQUISITE (otherwise INVALID_ARGUMENT "rules").
    */
   rules: ModuleRule[];
 }
@@ -2587,16 +2604,25 @@ export const RestoreModuleResponse: MessageFns<RestoreModuleResponse> = {
 };
 
 /**
- * Authorization (PROFILES §3, "Epochs: catalog and offerings"): ◐ own for a teacher (create, edit),
- * R others; R secretary; ✓ school admin. The RPC rule lets the roles in; the service decides on the
- * module's owner (PERMISSION_DENIED for a teacher who did not create it).
+ * Authorization (PROFILES §3, "Epochs: catalog and offerings"): the three reads (ListMyModules,
+ * ListAllModules, GetModule) are open to teachers, the secretary and the school admin; every change
+ * (create, update, rules, delete, archive, restore) to teachers and the school admin, so the secretary
+ * reads only. The RPC rule lets the roles in; the service then decides on the module's owner: a teacher
+ * changes only a module she created, the school admin every one (PERMISSION_DENIED "not_owner" for
+ * another teacher's module). Every change takes an idempotency_key (a UUID): a malformed key, or one
+ * already used by another person or for another RPC, is INVALID_ARGUMENT "idempotency_key"; a repeat
+ * with the same key returns the first answer. A module_id that is not a UUID is INVALID_ARGUMENT
+ * "module_id" wherever an RPC takes one.
  */
 export type ModuleServiceDefinition = typeof ModuleServiceDefinition;
 export const ModuleServiceDefinition = {
   name: "ModuleService",
   fullName: "schulkern.epochs.v1.ModuleService",
   methods: {
-    /** The caller's own modules (modules.owner_user_id), by title. */
+    /**
+     * The modules the caller owns plus those with a not cancelled offering she teaches, by title (the
+     * modules in use, or the archived ones with archived = true). No error of its own beyond authorization.
+     */
     listMyModules: {
       name: "ListMyModules",
       requestType: ListMyModulesRequest as typeof ListMyModulesRequest,
@@ -2605,7 +2631,10 @@ export const ModuleServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** Every module of the school, by title, with whether the caller may edit it and its author. */
+    /**
+     * Every module of the school in use (archived = true: the archived ones), by title, each with whether
+     * the caller may edit it and its author. No error of its own beyond authorization.
+     */
     listAllModules: {
       name: "ListAllModules",
       requestType: ListAllModulesRequest as typeof ListAllModulesRequest,
@@ -2614,7 +2643,10 @@ export const ModuleServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** One module, for its form. NOT_FOUND for no such module. */
+    /**
+     * One module with its rules, for its form, also an archived one. INVALID_ARGUMENT "module_id" for an
+     * ID that is not a UUID; NOT_FOUND "module" for no such module.
+     */
     getModule: {
       name: "GetModule",
       requestType: GetModuleRequest as typeof GetModuleRequest,
@@ -2624,10 +2656,12 @@ export const ModuleServiceDefinition = {
       options: {},
     },
     /**
-     * Creates a module of the caller. INVALID_ARGUMENT "title" (empty or more than 120 characters),
-     * "description" (empty or more than 4000), "kind", "subject" (no such subject), "workload" (none or
-     * not 0.5 to 99.5 WS in halves; none for STUDY_TIME), "completion_criteria" and "additional_info"
-     * (more than 2000), "learning_goals" (more than 15, or a line of more than 200 characters).
+     * Creates a module owned by the caller; the code is the subject's prefix (MOD without a subject) and
+     * the next running number. Text fields are trimmed and empty learning goals dropped. INVALID_ARGUMENT
+     * "title" (empty or more than 120 characters), "description" (empty or more than 4000), "kind" (not
+     * set), "subject" (not a UUID or no such subject), "completion_criteria" and "additional_info" (more
+     * than 2000), "learning_goals" (more than 15, or a line of more than 200 characters), "workload"
+     * (not 0.5 to 99.5 WS in halves; for STUDY_TIME anything but 0), "idempotency_key".
      */
     createModule: {
       name: "CreateModule",
@@ -2638,8 +2672,11 @@ export const ModuleServiceDefinition = {
       options: {},
     },
     /**
-     * Changes a module's fields; the code stays. The same INVALID_ARGUMENT as CreateModule;
-     * PERMISSION_DENIED for a teacher who did not create it; NOT_FOUND for no such module.
+     * Changes a module's fields; the code stays. A changed kind clears the offerings' chosen Art of
+     * another kind, and the screens showing its released offerings are told (no notice). The same
+     * INVALID_ARGUMENT as CreateModule, plus "module_id" and "code" (a code other than the module's own);
+     * NOT_FOUND "module" for no such module; PERMISSION_DENIED "not_owner" for a teacher who did not
+     * create it.
      */
     updateModule: {
       name: "UpdateModule",
@@ -2651,10 +2688,12 @@ export const ModuleServiceDefinition = {
     },
     /**
      * Replaces the rules of a module (slice 2A.3, UJ-14.S3, S4, UJ-02.E3); a rule never blocks an
-     * enrolment. INVALID_ARGUMENT "rules" (a grade bound outside 0 to 12 or from above to, a second grade
-     * or agreement rule, a module twice, no such module, an unknown kind); FAILED_PRECONDITION
-     * "prerequisite_cycle" when the prerequisites would lead back to the module (or to itself);
-     * PERMISSION_DENIED for a teacher who did not create it; NOT_FOUND for no such module.
+     * enrolment. The screens showing its released offerings are told (no notice). INVALID_ARGUMENT "rules"
+     * (a grade bound outside 0 to 12 or grade_from above grade_to, a second grade or agreement rule, a
+     * prerequisite whose module ID is not a UUID or that names a module twice or no existing module, an
+     * unknown kind), "module_id", "idempotency_key"; FAILED_PRECONDITION "prerequisite_cycle" when the
+     * prerequisites would lead back to the module (or name the module itself); NOT_FOUND "module" for no
+     * such module; PERMISSION_DENIED "not_owner" for a teacher who did not create it.
      */
     setModuleRules: {
       name: "SetModuleRules",
@@ -2667,8 +2706,9 @@ export const ModuleServiceDefinition = {
     /**
      * Deletes a module for good (slice 2A.9, UJ-14.S23): only while none of its offerings was ever
      * released; its drafts and the prerequisite rules naming it go with it; its code is never given again.
-     * FAILED_PRECONDITION "offered" for a module that was offered (archive it instead); PERMISSION_DENIED
-     * for a teacher who did not create it; NOT_FOUND for no such module. One audit row, nobody is told.
+     * FAILED_PRECONDITION "offered" for a module that was offered (archive it instead); INVALID_ARGUMENT
+     * "module_id", "idempotency_key"; NOT_FOUND "module" for no such module; PERMISSION_DENIED "not_owner"
+     * for a teacher who did not create it. One audit row, nobody is told.
      */
     deleteModule: {
       name: "DeleteModule",
@@ -2681,7 +2721,9 @@ export const ModuleServiceDefinition = {
     /**
      * Archives a module (UJ-14.E14): it leaves the module lists (ListMyModules and ListAllModules with
      * archived = true show it) and new or copied offerings of it are refused; everything that exists stays.
-     * Archiving an archived module changes nothing. Errors as DeleteModule; one audit row.
+     * Archiving an archived module changes nothing and writes no audit row; one audit row when the state changes.
+     * INVALID_ARGUMENT "module_id" or "idempotency_key"; NOT_FOUND "module" for no such module; PERMISSION_DENIED
+     * "not_owner" for a teacher who did not create it. An offered module can be archived.
      */
     archiveModule: {
       name: "ArchiveModule",
@@ -2691,7 +2733,11 @@ export const ModuleServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** Brings an archived module back. Errors as DeleteModule; one audit row. */
+    /**
+     * Brings an archived module back; restoring a module in use changes nothing and writes no audit row.
+     * INVALID_ARGUMENT "module_id" or "idempotency_key"; NOT_FOUND "module" for no such module; PERMISSION_DENIED
+     * "not_owner" for a teacher who did not create it. One audit row when the state changes.
+     */
     restoreModule: {
       name: "RestoreModule",
       requestType: RestoreModuleRequest as typeof RestoreModuleRequest,

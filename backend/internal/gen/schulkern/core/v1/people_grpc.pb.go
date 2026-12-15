@@ -60,120 +60,165 @@ const (
 // CreateStaff, LinkGuardian, SetGuardianFlags, UnlinkGuardian, LockAccount, UnlockAccount and SetRoles, which
 // are "Roles, staff lifecycle, guardian links and flags, account locks" (school admin). Inside
 // CreateStudent, linking guardians is the school admin's alone (PERMISSION_DENIED for the
-// secretary), and GetDashboard lists audit entries only for the school admin.
+// secretary), and GetDashboard lists audit entries only for the school admin. Every command takes an
+// idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no UUID or that another person or
+// another call used before; ABORTED "conflict" when a concurrent change touched the same people (send it
+// again); FAILED_PRECONDITION "mail_domain:<domain>" on the public demo for an address outside its domain.
 type MasterDataServiceClient interface {
-	// What needs attention, and the newest entries of the audit trail.
+	// What needs attention (open and missing invitations, refused addresses, the enrolment card, the open requests
+	// to the owners of soft rules) and the newest 5 entries of the audit trail. It has no error of its own beyond
+	// authorization: the office reads it, and the audit entries and the open requests only go to the school admin.
 	GetDashboard(ctx context.Context, in *GetDashboardRequest, opts ...grpc.CallOption) (*GetDashboardResponse, error)
-	// One group of people, filtered, sorted by last name, at most limit rows.
+	// One group of people, filtered, sorted by last name, at most limit rows (0, a negative value or more than 500
+	// means 500). INVALID_ARGUMENT "kind" for a group other than students, guardians or staff, "class_id" or
+	// "site_id" (no UUID). class_id and site_id narrow students only; an unknown ID matches nobody.
 	ListPeople(ctx context.Context, in *ListPeopleRequest, opts ...grpc.CallOption) (*ListPeopleResponse, error)
-	// One person. NOT_FOUND for an unknown ID.
+	// One person. NOT_FOUND "no such person" for an unknown ID or one that is no UUID. The office reads every page;
+	// a teacher reads a student's page only, without the sealed and office-only parts (slice 2D.16), and gets
+	// PERMISSION_DENIED for a guardian's or a staff member's page. Reading writes no audit row and tells nobody.
 	GetPerson(ctx context.Context, in *GetPersonRequest, opts ...grpc.CallOption) (*GetPersonResponse, error)
-	// The classes of the current school year and the teachers who can be coaches (form choices).
+	// The classes of the current school year (active and archived), the teachers who can be coaches (not locked)
+	// and the sites (form choices). It has no error of its own beyond authorization.
 	ListClasses(ctx context.Context, in *ListClassesRequest, opts ...grpc.CallOption) (*ListClassesResponse, error)
 	// Klassen und Coaches (slice 1A.8, UJ-17.S17): the classes of the current year with grades, class
 	// teacher and size, every teacher with the number of coachees, the students with their coach, and
-	// the newest coach changes. site_id narrows classes and students to one site (from two sites on).
+	// the newest coach changes. site_id narrows classes and students to one site (from two sites on); a site_id
+	// that is no UUID is INVALID_ARGUMENT "site_id", an unknown one narrows to nothing.
 	GetCoaching(ctx context.Context, in *GetCoachingRequest, opts ...grpc.CallOption) (*GetCoachingResponse, error)
 	// Moves students to another coach (UJ-17.S18, E8): one audit row per student, and a notice for
 	// each student with an own login, her guardians with custody or academic view (never an
 	// info-only one), the old and the new coach, with the optional message, in the same transaction
-	// (PROFILES §3). INVALID_ARGUMENT "students" without a student (or more than 100), "coach" without a
-	// valid teacher, "message" over 200 characters; FAILED_PRECONDITION "same_coach" when every student
-	// has that coach already (nothing changes).
+	// (PROFILES §3). INVALID_ARGUMENT "students" without a student (or more than 100, or an ID that is no UUID),
+	// "coach" without a teacher who is not locked, "message" over 200 characters or with a line break;
+	// NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "same_coach" when every student
+	// has that coach already (nothing changes; a student who has her already is left out of a larger move).
 	MoveCoachees(ctx context.Context, in *MoveCoacheesRequest, opts ...grpc.CallOption) (*MoveCoacheesResponse, error)
 	// Creates or changes a class of the school year in the settings (slice 1D.17, UJ-17.S72, S73, E48, E49,
 	// E53): name, site and class teacher; one audit row per changed field. A rename of an imported class
 	// is a local correction that the sync keeps (field_overrides CLASS). INVALID_ARGUMENT "class_name_empty",
 	// "class_name_long", "class_name_taken" (a class of the year has the name) or "class_name_taken:<class>"
-	// (the import calls that class by it), "site_id", "class_teacher", "class_id"; FAILED_PRECONDITION
-	// "class_archived", and "no_coach:<names joined by |>" while the clearing of the class teacher would leave
+	// (the import calls that class by it), "site_id" (unknown), "class_teacher" (not an unlocked teacher),
+	// "class_id" (no UUID or unknown), "year" (no school year holds today); a name has at most 40 characters;
+	// FAILED_PRECONDITION "class_archived", and "no_coach:<names joined by |>" while the clearing of the class teacher would leave
 	// students without a coach and confirm_no_coach is not set (no reason, no override request). A new or
 	// another class teacher is told; a change of the class teacher is a coach change for the students
 	// without an own assignment, told as in MoveCoachees. Only the school admin.
 	SaveClass(ctx context.Context, in *SaveClassRequest, opts ...grpc.CallOption) (*SaveClassResponse, error)
 	// Archives a class without students (FAILED_PRECONDITION "class_in_use:<n>" otherwise): it leaves the
-	// lists and the forms. Only the school admin.
+	// lists and the forms. INVALID_ARGUMENT "class_id" for an unknown class or one that is archived already. Only
+	// the school admin.
 	ArchiveClass(ctx context.Context, in *ArchiveClassRequest, opts ...grpc.CallOption) (*ArchiveClassResponse, error)
-	// Brings an archived class back (INVALID_ARGUMENT "class_id" for an active one). Only the school admin.
+	// Brings an archived class back (INVALID_ARGUMENT "class_id" for an active or unknown one). Only the school
+	// admin.
 	RestoreClass(ctx context.Context, in *RestoreClassRequest, opts ...grpc.CallOption) (*RestoreClassResponse, error)
 	// Adds a student by hand as a new person, with guardians: a guardian whose email is known is linked, never
-	// duplicated. No invitation is sent. INVALID_ARGUMENT for a missing name, grade or class or a bad
-	// email; ALREADY_EXISTS when a guardian's email is the address of a student's own sign-in account
-	// (a student's email may be shared with others: it is a contact address).
+	// duplicated. No invitation is sent. INVALID_ARGUMENT names the field: "first_name" or "last_name" (empty),
+	// "grade" (not 0 to 12), "class_id" (no UUID, unknown or not of the current school year), "locale" (not one
+	// of the four), "email" or "birth_date" (not valid), "coach_user_id" (not a teacher), "guardians" (more than
+	// 4), "guardian_email" (not valid), "guardian_name" (a new guardian needs both names); FAILED_PRECONDITION
+	// "class_archived"; PERMISSION_DENIED for a secretary who adds guardians; ALREADY_EXISTS "email" when a
+	// guardian's email is the address of a student's own sign-in account (a student's email may be shared with
+	// others: it is a contact address).
 	CreateStudent(ctx context.Context, in *CreateStudentRequest, opts ...grpc.CallOption) (*CreateStudentResponse, error)
-	// Adds a staff member by hand with roles. No invitation is sent. ALREADY_EXISTS for a known email.
+	// Adds a staff member by hand with roles. No invitation is sent. ALREADY_EXISTS for a known email. Giving roles needs
+	// a second factor not older than 10 minutes: FAILED_PRECONDITION "STEP_UP_REQUIRED", so a key cannot do it.
 	CreateStaff(ctx context.Context, in *CreateStaffRequest, opts ...grpc.CallOption) (*CreateStaffResponse, error)
 	// Changes a student's master data (slice 1A.2). An imported field that then differs from the
 	// source is a local correction and needs a reason (INVALID_ARGUMENT "reason:<field>" without
 	// one); a field set back to the source value drops its correction. Every change is audited;
-	// nobody is notified personally (PROFILES §3), the open pages follow live.
+	// nobody is notified personally (PROFILES §3), the open pages follow live. INVALID_ARGUMENT "first_name",
+	// "last_name" (empty), "locale", "email", "birth_date" (not valid), "reason:<field>" (no reason, or one over
+	// 500 characters), or the field of the statistics (see UpdateStudentRequest); NOT_FOUND "not found" for an
+	// unknown student; FAILED_PRECONDITION "no_field_keys" for an AHV number on an installation without field keys.
 	UpdateStudent(ctx context.Context, in *UpdateStudentRequest, opts ...grpc.CallOption) (*UpdateStudentResponse, error)
 	// Removes the local correction of a field: the field takes the source value again. NOT_FOUND
-	// when the field has no correction.
+	// when the field has no correction, for a field other than first_name, last_name, birth_date or email, or for
+	// an unknown student (reason "not found").
 	RemoveCorrection(ctx context.Context, in *RemoveCorrectionRequest, opts ...grpc.CallOption) (*RemoveCorrectionResponse, error)
 	// Links a guardian to a student with the given rights: a known email is linked, never
-	// duplicated. ALREADY_EXISTS "linked" when the guardian is linked to the student already.
+	// duplicated. ALREADY_EXISTS "linked" when the guardian is linked to the student already, "email" when the
+	// address is that of a student's own sign-in account; INVALID_ARGUMENT "guardian_email" (not valid) or
+	// "guardian_name" (a new guardian needs both names); NOT_FOUND "not found" for an unknown student. Only the
+	// school admin (PERMISSION_DENIED otherwise). The guardian is told about her access, nobody else.
 	LinkGuardian(ctx context.Context, in *LinkGuardianRequest, opts ...grpc.CallOption) (*LinkGuardianResponse, error)
-	// Sets the six rights of a guardian for a student. NOT_FOUND without a current link.
+	// Sets the six rights of a guardian for a student. NOT_FOUND "not found" without a current link. Only the school
+	// admin (PERMISSION_DENIED otherwise). Rights that equal the current ones change and tell nothing; otherwise
+	// the guardian is told, before and after.
 	SetGuardianFlags(ctx context.Context, in *SetGuardianFlagsRequest, opts ...grpc.CallOption) (*SetGuardianFlagsResponse, error)
-	// Ends a guardian's link to a student from today on; the history keeps it. NOT_FOUND without a
-	// current link.
+	// Ends a guardian's link to a student from today on; the history keeps it. NOT_FOUND "not found" without a
+	// current link. Only the school admin (PERMISSION_DENIED otherwise). The guardian is told, nobody else.
 	UnlinkGuardian(ctx context.Context, in *UnlinkGuardianRequest, opts ...grpc.CallOption) (*UnlinkGuardianResponse, error)
 	// Locks the account of a person (student, guardian or staff): every session ends, nothing is
-	// sent to the person but the neutral email "Konto gesperrt". FAILED_PRECONDITION "no_account"
-	// for a person without an account, "self" for the caller's own account.
+	// sent to the person but the neutral email "Konto gesperrt"; her open invitation and her personal API keys
+	// end too. FAILED_PRECONDITION "no_account" for a person without an account, "self" for the caller's own
+	// account, "last_admin" for the last active school admin; NOT_FOUND "not found" for an unknown person;
+	// PERMISSION_DENIED "not_admin" when the caller is no longer an active school admin. An account that is
+	// locked already stays as it is. Only the school admin.
 	LockAccount(ctx context.Context, in *LockAccountRequest, opts ...grpc.CallOption) (*LockAccountResponse, error)
 	// Unlocks it: the account gets back the state it had, and the person the neutral email
-	// "Konto entsperrt".
+	// "Konto entsperrt"; an account that is not locked stays as it is, with no email. NOT_FOUND "not found" for an
+	// unknown person; FAILED_PRECONDITION "no_account" for a person without an account; PERMISSION_DENIED
+	// "not_admin" when the caller is no longer an active school admin. Only the school admin.
 	UnlockAccount(ctx context.Context, in *UnlockAccountRequest, opts ...grpc.CallOption) (*UnlockAccountResponse, error)
 	// Sets a staff member's roles among TEACHER, SECRETARY and SCHOOL_ADMIN (slice 1A.3); her other
 	// roles stay. Every session of the person ends at once (her tickets are deleted, her sockets
 	// close with 1008), she gets the email "Rollen geändert" in any case (before → after, who changed
 	// them), and one audit row holds before and after. INVALID_ARGUMENT "roles" without one of the
-	// three or with another role, NOT_FOUND for anyone but a staff member, FAILED_PRECONDITION "self"
-	// for the caller's own roles.
+	// three or with another role, NOT_FOUND "not found" for anyone but a staff member, FAILED_PRECONDITION
+	// "self" for the caller's own roles, "last_admin" when the last active school admin would lose the role,
+	// "STEP_UP_REQUIRED" without a second factor not older than 10 minutes (nothing is written; send the same
+	// command again after the code); PERMISSION_DENIED "not_admin" when the caller is no longer an active
+	// school admin. Roles that equal the current ones change nothing. Only the school admin.
 	SetRoles(ctx context.Context, in *SetRolesRequest, opts ...grpc.CallOption) (*SetRolesResponse, error)
 	// Sends each person her invitation (slice 1A.6, UJ-01.S1): an account that is not yet invited or
 	// invited becomes INVITED, and a job mails a new link valid for 7 days (an earlier link stops
 	// working). A student from the login grade on gets her own account here, only with an address no
 	// other account uses. A person who cannot be invited is skipped with the reason; the others are
-	// sent. Every invitation is audited; the office's pages follow live.
+	// sent. Every invitation is audited; the office's pages follow live. INVALID_ARGUMENT "ids" for none or more
+	// than 500; NOT_FOUND "not found" for an ID that is no person (nothing is sent then). The reasons of the
+	// skipped are active, locked, no_login, no_email, shared_email and undeliverable; wave is 0 when nobody
+	// was invited.
 	//
 	// The invited go out as one new invitation wave (slice 1A.7, UJ-17.S14, E11), from the
 	// invitations page or from the people list; a person whose address the mail server refused is
 	// skipped ("undeliverable") until the address is corrected.
 	InvitePeople(ctx context.Context, in *InvitePeopleRequest, opts ...grpc.CallOption) (*InvitePeopleResponse, error)
 	// The invitations page (slice 1A.7, UJ-17.S14–S16, E11): who waits for an invitation, by group,
-	// the invitation email in each language of them, and the sent waves with what became of them.
+	// the invitation email in each language of them, and the sent waves with what became of them. It has no error
+	// of its own beyond authorization.
 	GetInvitations(ctx context.Context, in *GetInvitationsRequest, opts ...grpc.CallOption) (*GetInvitationsResponse, error)
 	// Sends the open invitations of a wave again, or one person's (UJ-17.S15): a new link valid 7
 	// days, the old one stops working; accepted invitations and addresses the mail server refused are
-	// left out. NOT_FOUND for an unknown wave or person, FAILED_PRECONDITION "not_invited" when the
-	// person's invitation is not open.
+	// left out. INVALID_ARGUMENT "wave_id" unless exactly one of wave_id and person_id is set; NOT_FOUND
+	// "not found" for an unknown wave or person; FAILED_PRECONDITION "not_invited" when the person's invitation
+	// is not open.
 	ResendInvitations(ctx context.Context, in *ResendInvitationsRequest, opts ...grpc.CallOption) (*ResendInvitationsResponse, error)
 	// Corrects an address the mail server refused (UJ-17.S16): the person is "Noch nicht eingeladen"
 	// again and the next wave reaches her. One audit row; nobody is told. FAILED_PRECONDITION
-	// "deliverable" when the address was not refused, ALREADY_EXISTS "email" when another account has
-	// it, INVALID_ARGUMENT "email" for a bad address.
+	// "deliverable" when the address was not refused, "no_account" for a person without an account,
+	// ALREADY_EXISTS "email" when another account has it, INVALID_ARGUMENT "email" for a bad address, NOT_FOUND
+	// "not found" for an unknown person.
 	CorrectEmail(ctx context.Context, in *CorrectEmailRequest, opts ...grpc.CallOption) (*CorrectEmailResponse, error)
 	// Sets a guardian's household address and phone numbers (slice 1A.10, UJ-17.S59): the address
 	// of her household (when another guardian shares the household, she gets one of her own and the
 	// other keeps the old address), Type S (postal code, town
 	// and country required, street and building number optional; absent removes it), and at most
 	// one number per kind in E.164. INVALID_ARGUMENT names the field ("postal_code", "town",
-	// "country_code", "street", "building_number", "phone:MOBILE", …); NOT_FOUND for anyone but a
-	// guardian. One audit row (before, after); nobody is notified (PROFILES §3).
+	// "country_code", "street", "building_number", "phone:MOBILE", …, "phone_kind" for an unspecified or repeated
+	// kind); NOT_FOUND "not found" for anyone but a guardian. One audit row (before, after); nobody is notified
+	// (PROFILES §3).
 	UpdateGuardianContact(ctx context.Context, in *UpdateGuardianContactRequest, opts ...grpc.CallOption) (*UpdateGuardianContactResponse, error)
 	// The class list of the students the filter selects (slice 1A.10, UJ-17.S60), sorted by last
 	// name, with each guardian's rights, address, phone numbers and email; never the AHV number or
 	// the statistics data. One audit row with the filter and the number of rows; the page writes the
-	// CSV file.
+	// CSV file. INVALID_ARGUMENT "class_id" or "site_id" (no UUID); an unknown ID selects nobody.
 	ExportClassList(ctx context.Context, in *ExportClassListRequest, opts ...grpc.CallOption) (*ExportClassListResponse, error)
 	// Sets a student's level by hand for the current school year, or, with an empty level_id, resets it to the level
 	// of her grade (slice 2D.15, REQ-CUST-GOV-028, UJ-17.S76, E54). Her coach (with `epochs` on) and the school admin;
 	// everyone else, a teacher who is not her coach and the coach with `epochs` off get PERMISSION_DENIED. NOT_FOUND
 	// for a student not enrolled today, INVALID_ARGUMENT "level_id" for an unknown level, FAILED_PRECONDITION
-	// "same_level" when nothing would change. One audit row; the family is told, and the coach when someone else
+	// "same_level" when nothing would change; the reasons of PERMISSION_DENIED are "not allowed", "only the school
+	// admin" (a coach while `epochs` is off) and "not her coachee". One audit row; the family is told, and the coach when someone else
 	// acted; her grid, and with it her live scopes, follow.
 	SetStudentLevel(ctx context.Context, in *SetStudentLevelRequest, opts ...grpc.CallOption) (*SetStudentLevelResponse, error)
 }
@@ -455,120 +500,165 @@ func (c *masterDataServiceClient) SetStudentLevel(ctx context.Context, in *SetSt
 // CreateStaff, LinkGuardian, SetGuardianFlags, UnlinkGuardian, LockAccount, UnlockAccount and SetRoles, which
 // are "Roles, staff lifecycle, guardian links and flags, account locks" (school admin). Inside
 // CreateStudent, linking guardians is the school admin's alone (PERMISSION_DENIED for the
-// secretary), and GetDashboard lists audit entries only for the school admin.
+// secretary), and GetDashboard lists audit entries only for the school admin. Every command takes an
+// idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no UUID or that another person or
+// another call used before; ABORTED "conflict" when a concurrent change touched the same people (send it
+// again); FAILED_PRECONDITION "mail_domain:<domain>" on the public demo for an address outside its domain.
 type MasterDataServiceServer interface {
-	// What needs attention, and the newest entries of the audit trail.
+	// What needs attention (open and missing invitations, refused addresses, the enrolment card, the open requests
+	// to the owners of soft rules) and the newest 5 entries of the audit trail. It has no error of its own beyond
+	// authorization: the office reads it, and the audit entries and the open requests only go to the school admin.
 	GetDashboard(context.Context, *GetDashboardRequest) (*GetDashboardResponse, error)
-	// One group of people, filtered, sorted by last name, at most limit rows.
+	// One group of people, filtered, sorted by last name, at most limit rows (0, a negative value or more than 500
+	// means 500). INVALID_ARGUMENT "kind" for a group other than students, guardians or staff, "class_id" or
+	// "site_id" (no UUID). class_id and site_id narrow students only; an unknown ID matches nobody.
 	ListPeople(context.Context, *ListPeopleRequest) (*ListPeopleResponse, error)
-	// One person. NOT_FOUND for an unknown ID.
+	// One person. NOT_FOUND "no such person" for an unknown ID or one that is no UUID. The office reads every page;
+	// a teacher reads a student's page only, without the sealed and office-only parts (slice 2D.16), and gets
+	// PERMISSION_DENIED for a guardian's or a staff member's page. Reading writes no audit row and tells nobody.
 	GetPerson(context.Context, *GetPersonRequest) (*GetPersonResponse, error)
-	// The classes of the current school year and the teachers who can be coaches (form choices).
+	// The classes of the current school year (active and archived), the teachers who can be coaches (not locked)
+	// and the sites (form choices). It has no error of its own beyond authorization.
 	ListClasses(context.Context, *ListClassesRequest) (*ListClassesResponse, error)
 	// Klassen und Coaches (slice 1A.8, UJ-17.S17): the classes of the current year with grades, class
 	// teacher and size, every teacher with the number of coachees, the students with their coach, and
-	// the newest coach changes. site_id narrows classes and students to one site (from two sites on).
+	// the newest coach changes. site_id narrows classes and students to one site (from two sites on); a site_id
+	// that is no UUID is INVALID_ARGUMENT "site_id", an unknown one narrows to nothing.
 	GetCoaching(context.Context, *GetCoachingRequest) (*GetCoachingResponse, error)
 	// Moves students to another coach (UJ-17.S18, E8): one audit row per student, and a notice for
 	// each student with an own login, her guardians with custody or academic view (never an
 	// info-only one), the old and the new coach, with the optional message, in the same transaction
-	// (PROFILES §3). INVALID_ARGUMENT "students" without a student (or more than 100), "coach" without a
-	// valid teacher, "message" over 200 characters; FAILED_PRECONDITION "same_coach" when every student
-	// has that coach already (nothing changes).
+	// (PROFILES §3). INVALID_ARGUMENT "students" without a student (or more than 100, or an ID that is no UUID),
+	// "coach" without a teacher who is not locked, "message" over 200 characters or with a line break;
+	// NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "same_coach" when every student
+	// has that coach already (nothing changes; a student who has her already is left out of a larger move).
 	MoveCoachees(context.Context, *MoveCoacheesRequest) (*MoveCoacheesResponse, error)
 	// Creates or changes a class of the school year in the settings (slice 1D.17, UJ-17.S72, S73, E48, E49,
 	// E53): name, site and class teacher; one audit row per changed field. A rename of an imported class
 	// is a local correction that the sync keeps (field_overrides CLASS). INVALID_ARGUMENT "class_name_empty",
 	// "class_name_long", "class_name_taken" (a class of the year has the name) or "class_name_taken:<class>"
-	// (the import calls that class by it), "site_id", "class_teacher", "class_id"; FAILED_PRECONDITION
-	// "class_archived", and "no_coach:<names joined by |>" while the clearing of the class teacher would leave
+	// (the import calls that class by it), "site_id" (unknown), "class_teacher" (not an unlocked teacher),
+	// "class_id" (no UUID or unknown), "year" (no school year holds today); a name has at most 40 characters;
+	// FAILED_PRECONDITION "class_archived", and "no_coach:<names joined by |>" while the clearing of the class teacher would leave
 	// students without a coach and confirm_no_coach is not set (no reason, no override request). A new or
 	// another class teacher is told; a change of the class teacher is a coach change for the students
 	// without an own assignment, told as in MoveCoachees. Only the school admin.
 	SaveClass(context.Context, *SaveClassRequest) (*SaveClassResponse, error)
 	// Archives a class without students (FAILED_PRECONDITION "class_in_use:<n>" otherwise): it leaves the
-	// lists and the forms. Only the school admin.
+	// lists and the forms. INVALID_ARGUMENT "class_id" for an unknown class or one that is archived already. Only
+	// the school admin.
 	ArchiveClass(context.Context, *ArchiveClassRequest) (*ArchiveClassResponse, error)
-	// Brings an archived class back (INVALID_ARGUMENT "class_id" for an active one). Only the school admin.
+	// Brings an archived class back (INVALID_ARGUMENT "class_id" for an active or unknown one). Only the school
+	// admin.
 	RestoreClass(context.Context, *RestoreClassRequest) (*RestoreClassResponse, error)
 	// Adds a student by hand as a new person, with guardians: a guardian whose email is known is linked, never
-	// duplicated. No invitation is sent. INVALID_ARGUMENT for a missing name, grade or class or a bad
-	// email; ALREADY_EXISTS when a guardian's email is the address of a student's own sign-in account
-	// (a student's email may be shared with others: it is a contact address).
+	// duplicated. No invitation is sent. INVALID_ARGUMENT names the field: "first_name" or "last_name" (empty),
+	// "grade" (not 0 to 12), "class_id" (no UUID, unknown or not of the current school year), "locale" (not one
+	// of the four), "email" or "birth_date" (not valid), "coach_user_id" (not a teacher), "guardians" (more than
+	// 4), "guardian_email" (not valid), "guardian_name" (a new guardian needs both names); FAILED_PRECONDITION
+	// "class_archived"; PERMISSION_DENIED for a secretary who adds guardians; ALREADY_EXISTS "email" when a
+	// guardian's email is the address of a student's own sign-in account (a student's email may be shared with
+	// others: it is a contact address).
 	CreateStudent(context.Context, *CreateStudentRequest) (*CreateStudentResponse, error)
-	// Adds a staff member by hand with roles. No invitation is sent. ALREADY_EXISTS for a known email.
+	// Adds a staff member by hand with roles. No invitation is sent. ALREADY_EXISTS for a known email. Giving roles needs
+	// a second factor not older than 10 minutes: FAILED_PRECONDITION "STEP_UP_REQUIRED", so a key cannot do it.
 	CreateStaff(context.Context, *CreateStaffRequest) (*CreateStaffResponse, error)
 	// Changes a student's master data (slice 1A.2). An imported field that then differs from the
 	// source is a local correction and needs a reason (INVALID_ARGUMENT "reason:<field>" without
 	// one); a field set back to the source value drops its correction. Every change is audited;
-	// nobody is notified personally (PROFILES §3), the open pages follow live.
+	// nobody is notified personally (PROFILES §3), the open pages follow live. INVALID_ARGUMENT "first_name",
+	// "last_name" (empty), "locale", "email", "birth_date" (not valid), "reason:<field>" (no reason, or one over
+	// 500 characters), or the field of the statistics (see UpdateStudentRequest); NOT_FOUND "not found" for an
+	// unknown student; FAILED_PRECONDITION "no_field_keys" for an AHV number on an installation without field keys.
 	UpdateStudent(context.Context, *UpdateStudentRequest) (*UpdateStudentResponse, error)
 	// Removes the local correction of a field: the field takes the source value again. NOT_FOUND
-	// when the field has no correction.
+	// when the field has no correction, for a field other than first_name, last_name, birth_date or email, or for
+	// an unknown student (reason "not found").
 	RemoveCorrection(context.Context, *RemoveCorrectionRequest) (*RemoveCorrectionResponse, error)
 	// Links a guardian to a student with the given rights: a known email is linked, never
-	// duplicated. ALREADY_EXISTS "linked" when the guardian is linked to the student already.
+	// duplicated. ALREADY_EXISTS "linked" when the guardian is linked to the student already, "email" when the
+	// address is that of a student's own sign-in account; INVALID_ARGUMENT "guardian_email" (not valid) or
+	// "guardian_name" (a new guardian needs both names); NOT_FOUND "not found" for an unknown student. Only the
+	// school admin (PERMISSION_DENIED otherwise). The guardian is told about her access, nobody else.
 	LinkGuardian(context.Context, *LinkGuardianRequest) (*LinkGuardianResponse, error)
-	// Sets the six rights of a guardian for a student. NOT_FOUND without a current link.
+	// Sets the six rights of a guardian for a student. NOT_FOUND "not found" without a current link. Only the school
+	// admin (PERMISSION_DENIED otherwise). Rights that equal the current ones change and tell nothing; otherwise
+	// the guardian is told, before and after.
 	SetGuardianFlags(context.Context, *SetGuardianFlagsRequest) (*SetGuardianFlagsResponse, error)
-	// Ends a guardian's link to a student from today on; the history keeps it. NOT_FOUND without a
-	// current link.
+	// Ends a guardian's link to a student from today on; the history keeps it. NOT_FOUND "not found" without a
+	// current link. Only the school admin (PERMISSION_DENIED otherwise). The guardian is told, nobody else.
 	UnlinkGuardian(context.Context, *UnlinkGuardianRequest) (*UnlinkGuardianResponse, error)
 	// Locks the account of a person (student, guardian or staff): every session ends, nothing is
-	// sent to the person but the neutral email "Konto gesperrt". FAILED_PRECONDITION "no_account"
-	// for a person without an account, "self" for the caller's own account.
+	// sent to the person but the neutral email "Konto gesperrt"; her open invitation and her personal API keys
+	// end too. FAILED_PRECONDITION "no_account" for a person without an account, "self" for the caller's own
+	// account, "last_admin" for the last active school admin; NOT_FOUND "not found" for an unknown person;
+	// PERMISSION_DENIED "not_admin" when the caller is no longer an active school admin. An account that is
+	// locked already stays as it is. Only the school admin.
 	LockAccount(context.Context, *LockAccountRequest) (*LockAccountResponse, error)
 	// Unlocks it: the account gets back the state it had, and the person the neutral email
-	// "Konto entsperrt".
+	// "Konto entsperrt"; an account that is not locked stays as it is, with no email. NOT_FOUND "not found" for an
+	// unknown person; FAILED_PRECONDITION "no_account" for a person without an account; PERMISSION_DENIED
+	// "not_admin" when the caller is no longer an active school admin. Only the school admin.
 	UnlockAccount(context.Context, *UnlockAccountRequest) (*UnlockAccountResponse, error)
 	// Sets a staff member's roles among TEACHER, SECRETARY and SCHOOL_ADMIN (slice 1A.3); her other
 	// roles stay. Every session of the person ends at once (her tickets are deleted, her sockets
 	// close with 1008), she gets the email "Rollen geändert" in any case (before → after, who changed
 	// them), and one audit row holds before and after. INVALID_ARGUMENT "roles" without one of the
-	// three or with another role, NOT_FOUND for anyone but a staff member, FAILED_PRECONDITION "self"
-	// for the caller's own roles.
+	// three or with another role, NOT_FOUND "not found" for anyone but a staff member, FAILED_PRECONDITION
+	// "self" for the caller's own roles, "last_admin" when the last active school admin would lose the role,
+	// "STEP_UP_REQUIRED" without a second factor not older than 10 minutes (nothing is written; send the same
+	// command again after the code); PERMISSION_DENIED "not_admin" when the caller is no longer an active
+	// school admin. Roles that equal the current ones change nothing. Only the school admin.
 	SetRoles(context.Context, *SetRolesRequest) (*SetRolesResponse, error)
 	// Sends each person her invitation (slice 1A.6, UJ-01.S1): an account that is not yet invited or
 	// invited becomes INVITED, and a job mails a new link valid for 7 days (an earlier link stops
 	// working). A student from the login grade on gets her own account here, only with an address no
 	// other account uses. A person who cannot be invited is skipped with the reason; the others are
-	// sent. Every invitation is audited; the office's pages follow live.
+	// sent. Every invitation is audited; the office's pages follow live. INVALID_ARGUMENT "ids" for none or more
+	// than 500; NOT_FOUND "not found" for an ID that is no person (nothing is sent then). The reasons of the
+	// skipped are active, locked, no_login, no_email, shared_email and undeliverable; wave is 0 when nobody
+	// was invited.
 	//
 	// The invited go out as one new invitation wave (slice 1A.7, UJ-17.S14, E11), from the
 	// invitations page or from the people list; a person whose address the mail server refused is
 	// skipped ("undeliverable") until the address is corrected.
 	InvitePeople(context.Context, *InvitePeopleRequest) (*InvitePeopleResponse, error)
 	// The invitations page (slice 1A.7, UJ-17.S14–S16, E11): who waits for an invitation, by group,
-	// the invitation email in each language of them, and the sent waves with what became of them.
+	// the invitation email in each language of them, and the sent waves with what became of them. It has no error
+	// of its own beyond authorization.
 	GetInvitations(context.Context, *GetInvitationsRequest) (*GetInvitationsResponse, error)
 	// Sends the open invitations of a wave again, or one person's (UJ-17.S15): a new link valid 7
 	// days, the old one stops working; accepted invitations and addresses the mail server refused are
-	// left out. NOT_FOUND for an unknown wave or person, FAILED_PRECONDITION "not_invited" when the
-	// person's invitation is not open.
+	// left out. INVALID_ARGUMENT "wave_id" unless exactly one of wave_id and person_id is set; NOT_FOUND
+	// "not found" for an unknown wave or person; FAILED_PRECONDITION "not_invited" when the person's invitation
+	// is not open.
 	ResendInvitations(context.Context, *ResendInvitationsRequest) (*ResendInvitationsResponse, error)
 	// Corrects an address the mail server refused (UJ-17.S16): the person is "Noch nicht eingeladen"
 	// again and the next wave reaches her. One audit row; nobody is told. FAILED_PRECONDITION
-	// "deliverable" when the address was not refused, ALREADY_EXISTS "email" when another account has
-	// it, INVALID_ARGUMENT "email" for a bad address.
+	// "deliverable" when the address was not refused, "no_account" for a person without an account,
+	// ALREADY_EXISTS "email" when another account has it, INVALID_ARGUMENT "email" for a bad address, NOT_FOUND
+	// "not found" for an unknown person.
 	CorrectEmail(context.Context, *CorrectEmailRequest) (*CorrectEmailResponse, error)
 	// Sets a guardian's household address and phone numbers (slice 1A.10, UJ-17.S59): the address
 	// of her household (when another guardian shares the household, she gets one of her own and the
 	// other keeps the old address), Type S (postal code, town
 	// and country required, street and building number optional; absent removes it), and at most
 	// one number per kind in E.164. INVALID_ARGUMENT names the field ("postal_code", "town",
-	// "country_code", "street", "building_number", "phone:MOBILE", …); NOT_FOUND for anyone but a
-	// guardian. One audit row (before, after); nobody is notified (PROFILES §3).
+	// "country_code", "street", "building_number", "phone:MOBILE", …, "phone_kind" for an unspecified or repeated
+	// kind); NOT_FOUND "not found" for anyone but a guardian. One audit row (before, after); nobody is notified
+	// (PROFILES §3).
 	UpdateGuardianContact(context.Context, *UpdateGuardianContactRequest) (*UpdateGuardianContactResponse, error)
 	// The class list of the students the filter selects (slice 1A.10, UJ-17.S60), sorted by last
 	// name, with each guardian's rights, address, phone numbers and email; never the AHV number or
 	// the statistics data. One audit row with the filter and the number of rows; the page writes the
-	// CSV file.
+	// CSV file. INVALID_ARGUMENT "class_id" or "site_id" (no UUID); an unknown ID selects nobody.
 	ExportClassList(context.Context, *ExportClassListRequest) (*ExportClassListResponse, error)
 	// Sets a student's level by hand for the current school year, or, with an empty level_id, resets it to the level
 	// of her grade (slice 2D.15, REQ-CUST-GOV-028, UJ-17.S76, E54). Her coach (with `epochs` on) and the school admin;
 	// everyone else, a teacher who is not her coach and the coach with `epochs` off get PERMISSION_DENIED. NOT_FOUND
 	// for a student not enrolled today, INVALID_ARGUMENT "level_id" for an unknown level, FAILED_PRECONDITION
-	// "same_level" when nothing would change. One audit row; the family is told, and the coach when someone else
+	// "same_level" when nothing would change; the reasons of PERMISSION_DENIED are "not allowed", "only the school
+	// admin" (a coach while `epochs` is off) and "not her coachee". One audit row; the family is told, and the coach when someone else
 	// acted; her grid, and with it her live scopes, follow.
 	SetStudentLevel(context.Context, *SetStudentLevelRequest) (*SetStudentLevelResponse, error)
 	mustEmbedUnimplementedMasterDataServiceServer()

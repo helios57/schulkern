@@ -146,7 +146,8 @@ func (RosterResult) EnumDescriptor() ([]byte, []int) {
 // Asks for a dry run of the roster sync with two uploaded CSV files.
 type DryRunRosterRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The two files as uploaded: UTF-8 (a BOM is tolerated), ";" or "," as the separator.
+	// Content of the students file (students.csv); required, at most 120 KiB. UTF-8 (a BOM is tolerated),
+	// ";" or "," as the separator.
 	StudentsCsv []byte `protobuf:"bytes,1,opt,name=students_csv,json=studentsCsv,proto3" json:"students_csv,omitempty"`
 	// Content of the staff file (staff.csv); required, at most 120 KiB.
 	StaffCsv      []byte `protobuf:"bytes,2,opt,name=staff_csv,json=staffCsv,proto3" json:"staff_csv,omitempty"`
@@ -438,17 +439,17 @@ type SyncRun struct {
 	Status SyncRunStatus `protobuf:"varint,2,opt,name=status,proto3,enum=schulkern.core.v1.SyncRunStatus" json:"status,omitempty"`
 	// When the dry run was made.
 	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	// Who started the dry run and who committed it ("" when the account no longer exists).
+	// Name of the person who started the dry run; "" when the account no longer exists.
 	CreatedByName string `protobuf:"bytes,4,opt,name=created_by_name,json=createdByName,proto3" json:"created_by_name,omitempty"`
 	// When the run was committed; unset for a dry run.
 	AppliedAt *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=applied_at,json=appliedAt,proto3" json:"applied_at,omitempty"`
 	// Name of the person who committed the run; empty for a dry run or when the account no longer exists.
 	AppliedByName string `protobuf:"bytes,6,opt,name=applied_by_name,json=appliedByName,proto3" json:"applied_by_name,omitempty"`
-	// The files of the run (rows without the header line).
+	// Number of data rows in the students file, without the header line.
 	StudentsRows int32 `protobuf:"varint,7,opt,name=students_rows,json=studentsRows,proto3" json:"students_rows,omitempty"`
 	// Number of data rows in the staff file, without the header line.
 	StaffRows int32 `protobuf:"varint,8,opt,name=staff_rows,json=staffRows,proto3" json:"staff_rows,omitempty"`
-	// Rows per result: every row of both files is new, changed, unchanged or has an error.
+	// Number of rows that create a person. Every row of both files is new, changed, unchanged or has an error.
 	NewCount int32 `protobuf:"varint,9,opt,name=new_count,json=newCount,proto3" json:"new_count,omitempty"`
 	// Number of rows that change an existing person.
 	ChangedCount int32 `protobuf:"varint,10,opt,name=changed_count,json=changedCount,proto3" json:"changed_count,omitempty"`
@@ -468,7 +469,7 @@ type SyncRun struct {
 	Missing []*RosterMissing `protobuf:"bytes,17,rep,name=missing,proto3" json:"missing,omitempty"`
 	// Columns the runner does not know and skips ("students.csv:password").
 	IgnoredColumns []string `protobuf:"bytes,18,rep,name=ignored_columns,json=ignoredColumns,proto3" json:"ignored_columns,omitempty"`
-	// Guardians created and linked, and local corrections the sync kept.
+	// Number of guardians the run created and linked to their students.
 	GuardiansCreated int32 `protobuf:"varint,19,opt,name=guardians_created,json=guardiansCreated,proto3" json:"guardians_created,omitempty"`
 	// Number of local corrections the sync kept instead of the source's value.
 	OverridesKept int32 `protobuf:"varint,20,opt,name=overrides_kept,json=overridesKept,proto3" json:"overrides_kept,omitempty"`
@@ -857,7 +858,7 @@ type RosterMissing struct {
 	ExternalId string `protobuf:"bytes,3,opt,name=external_id,json=externalId,proto3" json:"external_id,omitempty"`
 	// STUDENT or STAFF.
 	Kind string `protobuf:"bytes,4,opt,name=kind,proto3" json:"kind,omitempty"`
-	// Students: the grade (-1 without a current enrolment) and the class.
+	// The student's grade; -1 without a current enrolment and for staff.
 	Grade int32 `protobuf:"varint,5,opt,name=grade,proto3" json:"grade,omitempty"`
 	// Name of the student's class; empty for staff.
 	ClassName     string `protobuf:"bytes,6,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`

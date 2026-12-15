@@ -79,7 +79,7 @@ export enum OwnerRole {
   OWNER_ROLE_COACH = 1,
   /** OWNER_ROLE_TEACHER - The teachers of the offering. */
   OWNER_ROLE_TEACHER = 2,
-  /** OWNER_ROLE_SCHOOL_ADMIN - The school admin, who decides every request. */
+  /** OWNER_ROLE_SCHOOL_ADMIN - The school admin: the owner of the rule of a cancellation request, who decides every request besides the owners. */
   OWNER_ROLE_SCHOOL_ADMIN = 3,
   UNRECOGNIZED = -1,
 }
@@ -125,9 +125,9 @@ export function ownerRoleToJSON(object: OwnerRole): string {
 export interface ListOverrideRequestsRequest {
   /** False for the open requests, oldest first; true for the decided ones of the last 30 days, newest first. */
   decided: boolean;
-  /** Only the requests about this student; empty for all. */
+  /** Only the requests about this student (UUID); empty for all. */
   studentId: string;
-  /** Only the requests about this record (the offering); empty for all. */
+  /** Only the requests about this record, the offering (UUID); empty for all. */
   targetId: string;
 }
 
@@ -153,15 +153,18 @@ export interface OverrideRequest {
   studentName: string;
   /** The name of the student's class; empty when student_id is empty or she has none. */
   className: string;
-  /** The record the request is about (the offering's ID) and its title, with the group. */
+  /** The record the request is about (the offering's ID); its title is subject. */
   targetId: string;
-  /** The title of the offering the request is about, with its group. */
+  /** The title of the offering the request is about, with its group; empty for a kind whose feature is off. */
   subject: string;
   /** The soft rules the command ran into: "WINDOW_CLOSED", "CAPACITY". */
   warnings: string[];
-  /** Who owns the rule the command ran into. */
+  /** Who owns the rule the command ran into; unspecified for a kind whose feature is off. */
   ownerRole: OwnerRole;
-  /** The display names of the people who may decide the request as owners of the rule. */
+  /**
+   * The display names of the people who may decide the request as owners of the rule; empty for a kind whose
+   * feature is off.
+   */
   ownerNames: string[];
   /** When the request was made. */
   requestedAt:
@@ -169,9 +172,12 @@ export interface OverrideRequest {
     | undefined;
   /** The requester's reason; empty for none. */
   requestReason: string;
-  /** What the request changes: the confirmed participants of the offering before and after. */
+  /**
+   * What the request changes: the confirmed participants of the offering before the command; set while the
+   * request is open, 0 once it is decided.
+   */
   countBefore: number;
-  /** The number of confirmed participants after the command. */
+  /** The number of confirmed participants after the command; set while the request is open, 0 once decided. */
   countAfter: number;
   /** The display name of the person who decided; empty while the request is open. */
   deciderName: string;
@@ -181,7 +187,10 @@ export interface OverrideRequest {
     | undefined;
   /** The reason the decider gave; empty while the request is open. */
   decisionReason: string;
-  /** The caller may decide it: the owner of the rule or the school admin, and the feature of the kind is on. */
+  /**
+   * The caller may decide it: the request is open, its kind is registered (the feature is on), and the caller
+   * is the owner of the rule or the school admin; false for a decided request.
+   */
   decidable: boolean;
   /** The requester is the student herself (her own account asks). */
   self: boolean;
@@ -198,7 +207,7 @@ export interface DecideOverrideRequestRequest {
   requestId: string;
   /** True to approve and replay the command, false to decline it. */
   approve: boolean;
-  /** Required, also when declining; at most 500 characters. */
+  /** Required, also when declining; at most 500 characters after trimming spaces. */
   reason: string;
 }
 
@@ -1146,7 +1155,9 @@ export const OverrideServiceDefinition = {
     /**
      * The open requests the caller owns (the school admin: all), oldest first; with decided = true the decided
      * ones of the last 30 days, newest first. student_id and target_id narrow the list to one student's plan or
-     * one offering's participant list. Each request carries `decidable`.
+     * one offering's participant list. Each request carries `decidable` (true only for an open request whose kind
+     * is registered, that is whose feature is on). INVALID_ARGUMENT "student_id" or "target_id" for a filter that is
+     * no UUID. A request whose record can no longer be read is left out of the list instead of failing it.
      */
     listOverrideRequests: {
       name: "ListOverrideRequests",
@@ -1158,10 +1169,14 @@ export const OverrideServiceDefinition = {
     },
     /**
      * Approves or declines a request. The reason is required for both (INVALID_ARGUMENT "reason", at most 500
-     * characters); NOT_FOUND for an unknown request, PERMISSION_DENIED for one the caller does not own; FAILED_PRECONDITION "decided" for a request someone decided already (reload
-     * the list). Approving replays the stored command as the caller, with the reason, in the same transaction; when
+     * characters), "request_id" or "idempotency_key" (no UUID, or a key used before by another person or for another
+     * call); PERMISSION_DENIED "owner" for a request the caller does not own, an unknown ID included (so no ID can
+     * be probed); NOT_FOUND "request" for an unknown ID, the school admin only; FAILED_PRECONDITION "decided" for a
+     * request someone decided already (reload the list), "unavailable" for a request whose kind's feature is off.
+     * Approving replays the stored command as the caller, with the reason, in the same transaction; when
      * the situation changed so that the command cannot run any more, the call fails with the command's own
-     * error, nothing changes and the request stays open. The requester is told the decision; an approved command
+     * error (INTERNAL "replay_failed" when it has none), nothing changes and the request stays open. The
+     * requester is told the decision; an approved command
      * then tells whom it affects like any such command (PROFILES §3, *Changes and who is informed*).
      */
     decideOverrideRequest: {

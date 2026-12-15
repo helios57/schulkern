@@ -169,15 +169,15 @@ export interface SearchStudentsResponse {
 /** Asks for the offerings of one epoch. */
 export interface ListEpochOfferingsRequest {
   /**
-   * Empty: the epoch a teacher offers in next (its enrolment window open or still to come, else the
-   * first that has not ended, else the last).
+   * Empty: the epoch being planned: the one whose enrolment window is open, else the first planned one
+   * whose window has closed, else the next planned one, else the running one, else the last.
    */
   epochId: string;
 }
 
 /** The epochs of the school year and the offerings of the chosen one. */
 export interface ListEpochOfferingsResponse {
-  /** The epochs of the school year that holds today, else of the next one, by number. */
+  /** The epochs of the school year that holds today, by number. */
   epochs: Epoch[];
   /** The epoch listed; empty without epochs. */
   epochId: string;
@@ -212,9 +212,12 @@ export interface ListMyOfferingsRequest {
 export interface ListMyOfferingsResponse {
   /** The offerings the caller teaches, every state, by epoch and module title. */
   offerings: Offering[];
-  /** The epochs of the school year that holds today, else of the next one, by number. */
+  /** The epochs of the school year that holds today, by number; empty without a school year. */
   epochs: Epoch[];
-  /** The school's teachers but the caller, by name: the choice of a second teacher (slice 2A.6). */
+  /**
+   * The school's accounts with the teacher role but the caller, by name: the choice of a second teacher
+   * (slice 2A.6).
+   */
   teachers: TeacherOption[];
 }
 
@@ -320,7 +323,7 @@ export interface ReleaseOfferingRequest {
   idempotencyKey: string;
   /** The ID of the offering to release (UUID). */
   offeringId: string;
-  /** The teacher's reason to release over TEACHER_BUSY or ROOM_BUSY; empty without one. */
+  /** The reason to release over TEACHER_BUSY or ROOM_BUSY, at most 500 characters; empty without one. */
   overrideReason: string;
 }
 
@@ -348,9 +351,9 @@ export interface CopyOfferingRequest {
    * does nothing twice.
    */
   idempotencyKey: string;
-  /** The offering to copy, of an earlier epoch. */
+  /** The offering to copy (UUID); it may be of any epoch. */
   offeringId: string;
-  /** The epoch the draft is for. */
+  /** The epoch the draft is for (UUID); it must exist (INVALID_ARGUMENT "epoch"). */
   epochId: string;
 }
 
@@ -362,7 +365,7 @@ export interface CopyOfferingResponse {
     | undefined;
   /**
    * The weeks of the source programme beyond the target epoch's weeks, which were not copied
-   * (UJ-14.E16), and the number of weeks the target epoch has.
+   * (UJ-14.E16); weeks without any text are not listed.
    */
   droppedWeeks: DroppedWeek[];
   /** The number of weeks the target epoch has. */
@@ -417,7 +420,11 @@ export interface CancelOfferingRequest {
   idempotencyKey: string;
   /** The ID of the offering to cancel (UUID). */
   offeringId: string;
-  /** The school admin's reason to cancel after the epoch started (EPOCH_STARTED); at most 500 characters. */
+  /**
+   * The reason: the school admin's to cancel an offering with enrolments after its epoch started
+   * (EPOCH_STARTED), or a teacher's, required, to ask the school admin to cancel an offering with
+   * enrolments; at most 500 characters.
+   */
   overrideReason: string;
   /** The optional message to the people told, at most 200 characters. */
   message: string;
@@ -448,7 +455,7 @@ export interface CancelOfferingResponse {
 
 /** The days and the window of an epoch as the form edits them. */
 export interface EpochDates {
-  /** The first and the last day of the epoch. */
+  /** The first day of the epoch. */
   firstDay:
     | LocalDate
     | undefined;
@@ -551,7 +558,7 @@ export interface SaveEpochRequest {
   dates:
     | EpochDates
     | undefined;
-  /** The school admin's reason to save over an overlap; empty without one. */
+  /** The school admin's reason to save over an overlap, at most 500 characters; empty without one. */
   overrideReason: string;
   /**
    * The optional message of the notice when dates of an epoch with released offerings change (slice 2D.2,
@@ -560,7 +567,8 @@ export interface SaveEpochRequest {
   message: string;
   /**
    * The school year of a new epoch (slice 2D.26): the one that holds today or the one after it; empty for the one
-   * that holds today. An epoch outside the days of its year is INVALID_ARGUMENT "outside_year".
+   * that holds today. For an existing epoch it must be empty or the epoch's own year (INVALID_ARGUMENT
+   * "year_id" otherwise). An epoch outside the days of its year is INVALID_ARGUMENT "outside_year".
    */
   yearId: string;
 }
@@ -5063,7 +5071,11 @@ export const CatalogServiceDefinition = {
   name: "CatalogService",
   fullName: "schulkern.epochs.v1.CatalogService",
   methods: {
-    /** The epochs of the school year that holds today, else of the next one, by number. */
+    /**
+     * The epochs of a school year by number, and the years to choose from: the one that holds today (the
+     * default) or the one after it (year_id). School admin only. INVALID_ARGUMENT "year_id" for an ID that is
+     * no UUID or names neither of those two years.
+     */
     listEpochs: {
       name: "ListEpochs",
       requestType: ListEpochsRequest as typeof ListEpochsRequest,
@@ -5073,15 +5085,19 @@ export const CatalogServiceDefinition = {
       options: {},
     },
     /**
-     * Creates an epoch (no id; it gets the next number of the year) or changes one. Nobody gets a notice
-     * while the epoch has no released offerings (PROFILES §3). INVALID_ARGUMENT names the field: "end"
-     * (the end lies before the start), "closing_week" (not inside the epoch, or its end before its
-     * start), "enrolment_window" (it closes before it opens), "dates" (a date or the time is missing or
-     * impossible), "id", "idempotency_key", "override_reason" (longer than 500). NOT_FOUND for an
-     * unknown id; FAILED_PRECONDITION "no_year" without a school year to put a new epoch in. An overlap
-     * with another epoch of the year is the soft rule EPOCHS_OVERLAP: without override_reason nothing is
-     * saved and the answer names the overlap; with one the epoch is saved, marked as an override and
-     * audited.
+     * Creates an epoch (no id; it gets the next number of the school year) or changes one. School admin only.
+     * A change of the dates of an epoch with released offerings tells their students, guardians and teachers
+     * (old -> new, with the optional message); an epoch without released offerings tells nobody (PROFILES §3).
+     * INVALID_ARGUMENT names the field: "idempotency_key" (no UUID, or used by another command), "id",
+     * "year_id" (no UUID, not the year of today or the next one, or another year than the one of the epoch to
+     * change), "override_reason" (over 500 characters), "message" (over 200), "dates" (a date or the time is
+     * missing or impossible), "end" (the end lies before the start), "closing_week" (not inside the epoch, or
+     * its end before its start), "enrolment_window" (it closes before it opens), "outside_year" (a day
+     * outside the school year), "window_before_year" (the enrolment window of a year that is not the year of
+     * today yet opens before the year of today ends). NOT_FOUND "epoch" for an unknown id;
+     * FAILED_PRECONDITION "no_year" without a school year to put a new epoch in. An overlap with another
+     * epoch of the year is the soft rule EPOCHS_OVERLAP: without override_reason nothing is saved and the
+     * answer names the overlap; with one the epoch is saved, marked as an override and audited.
      */
     saveEpoch: {
       name: "SaveEpoch",
@@ -5097,7 +5113,9 @@ export const CatalogServiceDefinition = {
      * own offerings; the school admin all. Nobody gets a notice when a draft is saved or changed, or an
      * offering is released (PROFILES §3, "live only"); the live event is OfferingChanged.
      *
-     * The caller's own offerings (she teaches them) and the epochs of the school year to offer in.
+     * The caller's own offerings (she teaches them, every state), the epochs of the school year that holds
+     * today and the other teachers of the school. Teachers, secretary and school admin. No limit on the
+     * number; it refuses nothing of its own beyond authorization.
      */
     listMyOfferings: {
       name: "ListMyOfferings",
@@ -5108,8 +5126,10 @@ export const CatalogServiceDefinition = {
       options: {},
     },
     /**
-     * One offering. A draft exists only for its teachers, the office and the school admin: NOT_FOUND for
-     * everyone else, as for no such offering.
+     * One offering. INVALID_ARGUMENT "offering_id" for an ID that is no UUID. NOT_FOUND "offering" for no such
+     * offering, and the same for what the caller may not see: a draft (only its teachers and the office see
+     * it), a personal offering outside its circle (read by every teacher), and, for a student or guardian, an
+     * offering whose time grid is not shown to the student (REQ-CUST-ACAD-042).
      */
     getOffering: {
       name: "GetOffering",
@@ -5120,11 +5140,19 @@ export const CatalogServiceDefinition = {
       options: {},
     },
     /**
-     * Creates a DRAFT of a module with the caller as its teacher and the module's weekly hours.
-     * INVALID_ARGUMENT names the field: "module_id", "epoch" (no such epoch), "time" (neither windows nor
-     * *Ohne feste Zeit*, or windows that are not module windows of that weekday), "room" (no such room),
-     * "max_participants" (not 0–999), "idempotency_key". NOT_FOUND for no such module;
-     * FAILED_PRECONDITION "teacher_locked" when the school admin names a teacher whose account is locked.
+     * Creates a DRAFT of a module with the caller as its teacher (or, for the school admin, the teacher
+     * named), with the module's weekly hours unless the fields give others. Teachers and school admin.
+     * INVALID_ARGUMENT names the field: "idempotency_key", "module_id" (no UUID), "teacher" (not a UUID, or
+     * an account that is not a teacher), "epoch" (no UUID or no such epoch), "time" (neither windows nor
+     * *Ohne feste Zeit*, windows that are not module windows of that weekday in the grid, or a bad own time),
+     * "room" (no UUID or no such room), "max_participants" (not 0-999), "min_participants" (not 0-999, or
+     * above the maximum), "group_label" (over 20 characters), "topic" (over 120), "pass_percent" (not 0-100),
+     * "workload" (not a multiple of 0.5 up to 99.5, or given for study time), "second_teacher" (no UUID, not a
+     * teacher, or the lead teacher), "personal_for_student_id" (no UUID or no such student), "grid" (no UUID
+     * or no such time grid), "type" (an Art that is not one of the grid for the module's kind).
+     * PERMISSION_DENIED "not_teacher" when a caller who is not the school admin names another teacher.
+     * NOT_FOUND "module" for no such module. FAILED_PRECONDITION "module_archived" for an archived module and
+     * "teacher_locked" for a teacher (or second teacher) whose account is locked.
      */
     createOffering: {
       name: "CreateOffering",
@@ -5135,10 +5163,15 @@ export const CatalogServiceDefinition = {
       options: {},
     },
     /**
-     * Changes time, room and places, in every state. The same INVALID_ARGUMENT as CreateOffering;
-     * FAILED_PRECONDITION "epoch_fixed" for another epoch once released, "cancelled" for a cancelled one,
-     * "teacher_locked" when the school admin hands it to a teacher whose account is locked (slice 2D.8);
-     * PERMISSION_DENIED for a teacher who does not teach it; NOT_FOUND as for GetOffering.
+     * Changes time, room, places and the other fields in every state; every field is replaced. The teachers
+     * of the offering and the school admin (PERMISSION_DENIED "not_teacher" for another teacher). The same
+     * INVALID_ARGUMENT as CreateOffering, plus "message" (over 200 characters), "override_reason" (over 500)
+     * and "offering_id" (no UUID). NOT_FOUND "offering" as for GetOffering. FAILED_PRECONDITION
+     * "cancelled" for a cancelled offering, "epoch_fixed" for another epoch once it is released,
+     * "personal_fixed" for another student of a personal offering once it is released, "teacher_locked" when
+     * a teacher named (the new lead, or a second teacher) has a locked account (slice 2D.8). A teacher_id
+     * from a caller who is not the school admin is PERMISSION_DENIED "not_teacher". A maximum below the
+     * confirmed students of a released offering is the soft rule CAPACITY, see UpdateOfferingRequest.
      */
     updateOffering: {
       name: "UpdateOffering",
@@ -5149,14 +5182,15 @@ export const CatalogServiceDefinition = {
       options: {},
     },
     /**
-     * Releases a draft: students and guardians see it from now on. A released one stays as it is;
-     * FAILED_PRECONDITION "cancelled"; PERMISSION_DENIED and NOT_FOUND as for UpdateOffering. When a
-     * teacher of it already teaches a released offering of the epoch at the same time, the soft rule
+     * Releases a draft: students and guardians see it from now on. A released one stays as it is and is
+     * answered unchanged. Teachers of it and the school admin. INVALID_ARGUMENT "offering_id" (no UUID),
+     * "idempotency_key", "override_reason" (over 500 characters). NOT_FOUND "offering" as for GetOffering;
+     * PERMISSION_DENIED "not_teacher" for a teacher who does not teach it; FAILED_PRECONDITION "cancelled".
+     * When a teacher of it already teaches a released offering of the epoch at the same time, the soft rule
      * TEACHER_BUSY (slice 2A.6, UJ-14.E2): without override_reason nothing is saved and the answer names
      * the offerings; with one it is released, marked as an override and audited. The same for ROOM_BUSY
      * (slice 2A.8, UJ-02.E7): another released offering of the epoch is in its room at the same time;
-     * one reason covers both. Saving a draft is never held back. INVALID_ARGUMENT "override_reason" for
-     * more than 500 characters.
+     * one reason covers both. Saving a draft is never held back.
      */
     releaseOffering: {
       name: "ReleaseOffering",
@@ -5168,8 +5202,12 @@ export const CatalogServiceDefinition = {
     },
     /**
      * Copies an offering into another epoch as a DRAFT (slice 2A.6, UJ-14.S10): group, time, room,
-     * teachers, weekly hours, pass mark and places; not the topic and no enrolments. The rights and
-     * NOT_FOUND as for UpdateOffering; INVALID_ARGUMENT "epoch" for no such epoch.
+     * teachers (with the lead), time grid and Art, weekly hours, pass mark, places and the week programme
+     * (weeks beyond the target epoch are dropped and named); not the topic and no enrolments. A cancelled
+     * source can be copied. Every teacher of the copy is told. The teachers of the source and the school
+     * admin. INVALID_ARGUMENT "epoch" (no UUID or no such epoch), "offering_id", "idempotency_key".
+     * NOT_FOUND "offering" as for GetOffering; PERMISSION_DENIED "not_teacher" for a teacher who does not
+     * teach it; FAILED_PRECONDITION "module_archived" for an archived module.
      */
     copyOffering: {
       name: "CopyOffering",
@@ -5181,16 +5219,20 @@ export const CatalogServiceDefinition = {
     },
     /**
      * Cancels a released offering (*Angebot absagen*, slice 2A.6; with enrolments slice 2D.3, UJ-17.S40, E18).
-     * FAILED_PRECONDITION "cancelled" for a cancelled one and "draft" for a draft (a draft is changed, never
-     * cancelled: no family saw it); the rights and NOT_FOUND as for UpdateOffering. An offering that holds
-     * enrolments (pending, requested, confirmed or waitlisted) is cancelled only by the school admin
-     * (a teacher's cancel of such an offering is a request to the school admin with her override_reason, required: slice 2D.5,
-     * UJ-14.E4; nothing is cancelled until the school admin approves it in the list of requests): its
-     * enrolments become CANCELLED (OFFERING_CANCELLED), so the window is free again in those plans, and the
-     * families of the students, their coaches and its teachers are told once each (portal and neutral email,
-     * with the optional message). Once its epoch has started the soft rule EPOCH_STARTED holds such a cancel
-     * back without override_reason; with one it is cancelled and the audit row is an override. One audit row
-     * (OFFERING_CANCELLED, slice 2A.8, UJ-14.S16). `preview` writes nothing and answers the warnings.
+     * The teachers of it and the school admin. INVALID_ARGUMENT "offering_id", "idempotency_key",
+     * "override_reason" (over 500 characters, or empty when a teacher asks to cancel an offering with
+     * enrolments), "message" (over 200). NOT_FOUND "offering" as for GetOffering; PERMISSION_DENIED
+     * "not_teacher" for a teacher who does not teach it. FAILED_PRECONDITION "cancelled" for a cancelled
+     * one and "draft" for a draft (a draft is changed, never cancelled: no family saw it). An offering that
+     * holds enrolments (pending, requested, confirmed or waitlisted) is cancelled only by the school admin
+     * (a teacher's cancel of such an offering is a request to the school admin with her override_reason,
+     * required: slice 2D.5, UJ-14.E4; nothing is cancelled until the school admin approves it in the list of
+     * requests): its enrolments end as cancelled, so the window is free again in those plans, and the
+     * families of the students, their coaches and its teachers are told once each (portal and neutral
+     * email, with the optional message). When it holds enrolments and its epoch has started, the soft rule
+     * EPOCH_STARTED holds the cancel back without override_reason; with one it is cancelled and the audit
+     * row is an override. One audit row (slice 2A.8, UJ-14.S16). `preview` writes nothing and answers the
+     * warnings; `only_if_empty` answers the enrolment count and writes nothing when it holds any.
      */
     cancelOffering: {
       name: "CancelOffering",
@@ -5202,8 +5244,8 @@ export const CatalogServiceDefinition = {
     },
     /**
      * The week programme of an offering (slice 2A.10, UJ-14.S24): one entry per school week of its epoch
-     * with the texts (empty for a week without any). Everyone who may see the offering reads it; NOT_FOUND
-     * as for GetOffering.
+     * with the texts (empty for a week without any). Everyone who may see the offering reads it:
+     * INVALID_ARGUMENT "offering_id" (no UUID); NOT_FOUND "offering" as for GetOffering.
      */
     getWeekProgramme: {
       name: "GetWeekProgramme",
@@ -5215,11 +5257,12 @@ export const CatalogServiceDefinition = {
     },
     /**
      * Replaces the week programme in every state, also with enrolments, and tells nobody (live only: the
-     * event OfferingChanged). The offering's teachers and the school admin; PERMISSION_DENIED for another
-     * teacher (UJ-14.E20), FAILED_PRECONDITION "cancelled". INVALID_ARGUMENT "week" (a week_start that
-     * is no week of the epoch) or "week:<position>:<field>" (topic, input, tasks, hand_in, time_needed)
-     * for a text of more than 200 characters (UJ-14.E19); nothing is saved then. A week without any text
-     * is not stored.
+     * event OfferingChanged). The offering's teachers and the school admin; PERMISSION_DENIED "not_teacher"
+     * for another teacher (UJ-14.E20). NOT_FOUND "offering" as for GetOffering; FAILED_PRECONDITION
+     * "cancelled". INVALID_ARGUMENT "offering_id", "idempotency_key", "week" (a week_start that is no week
+     * of the epoch, or listed twice) or "week:<position>:<field>" (topic, input, tasks, hand_in,
+     * time_needed) for a text of more than 200 characters (UJ-14.E19); nothing is saved then. A week
+     * without any text is not stored.
      */
     saveWeekProgramme: {
       name: "SaveWeekProgramme",
@@ -5231,9 +5274,11 @@ export const CatalogServiceDefinition = {
     },
     /**
      * The offering catalog of an epoch (slice 2A.7, board Catalog; UJ-17.S31): the epochs of the school
-     * year with their number of offerings, and every offering of the chosen epoch the caller may see (a
-     * draft only for its teachers and the office), by weekday and time window, those without a fixed time
-     * last. INVALID_ARGUMENT "epoch_id" for an ID that is not a UUID; an unknown one lists no offerings.
+     * year that holds today with their number of offerings, and every offering of the chosen epoch the
+     * caller may see (a draft only for its teachers and the office), by weekday and time window, those
+     * without a fixed time last, with the enrolment counts. Teachers, secretary and school admin.
+     * INVALID_ARGUMENT "epoch_id" for an ID that is not a UUID; an unknown one lists no offerings. No limit
+     * on the number.
      */
     listEpochOfferings: {
       name: "ListEpochOfferings",
@@ -5244,11 +5289,12 @@ export const CatalogServiceDefinition = {
       options: {},
     },
     /**
-     * Copies every offering of one epoch that is not cancelled into another as DRAFTs, as CopyOffering
-     * copies one (slice 2A.7, UJ-17.S30): no topic, no enrolments. Each teacher of the copies gets one
-     * notice for the run. The school admin alone (PROTO-CONTRACTS §5). INVALID_ARGUMENT "source_epoch_id"
-     * or "target_epoch_id" (not a UUID, no such epoch, or both the same); FAILED_PRECONDITION
-     * "no_offerings" for a source without offerings.
+     * Copies every offering of one epoch that is not cancelled and whose module is not archived into
+     * another as DRAFTs, as CopyOffering copies one (slice 2A.7, UJ-17.S30): no topic, no enrolments.
+     * Each teacher of the copies gets one notice for the run. The school admin alone (PROTO-CONTRACTS §5).
+     * INVALID_ARGUMENT "source_epoch_id" (not a UUID or no such epoch), "target_epoch_id" (not a UUID, no
+     * such epoch, or the same as the source) and "idempotency_key"; FAILED_PRECONDITION "no_offerings" for
+     * a source without any offering to copy.
      */
     copyEpochOfferings: {
       name: "CopyEpochOfferings",
@@ -5259,8 +5305,10 @@ export const CatalogServiceDefinition = {
       options: {},
     },
     /**
-     * The person picker of OfferingEdit (slice 2B.4, UJ-14.S13): the students enrolled today whose name
-     * contains the text (case does not matter), by name, at most 20; an empty text lists none.
+     * The person picker of OfferingEdit (slice 2B.4, UJ-14.S13): the students enrolled today whose first
+     * and last name together contain the text (case does not matter, the text is trimmed), by name, at most
+     * 20; an empty text lists none. Teachers, secretary and school admin. It refuses nothing of its own
+     * beyond authorization: a text without a match, or a long one, answers an empty list.
      */
     searchStudents: {
       name: "SearchStudents",
@@ -5271,12 +5319,14 @@ export const CatalogServiceDefinition = {
       options: {},
     },
     /**
-     * The kinds (*Arten*) of the time grids (slice 2D.11; REQ-CUST-ACAD-039; UJ-17.S70, E45): every signed-in role reads
-     * them, the school admin alone saves and removes them. An Art changes only how an offering is shown, never a
-     * rule. A change is audited (field offering_type), reaches open clients live (OfferingTypesChanged) and tells nobody.
+     * The kinds (*Arten*) of the time grids (slice 2D.11; REQ-CUST-ACAD-039; UJ-17.S70, E45): every signed-in role
+     * reads them, the school admin alone saves and removes them. An Art changes only how an offering is shown,
+     * never a rule. A change is audited (field offering_type), reaches open clients live (OfferingTypesChanged)
+     * and tells nobody.
      *
      * The stored Arten of one grid, by position; an empty grid_id lists those of every grid. uses counts the
-     * offerings that name an Art, for the school admin only.
+     * offerings that name an Art, for the school admin only (0 for everyone else). INVALID_ARGUMENT "grid"
+     * for a grid_id that is no UUID; an unknown grid lists none.
      */
     listOfferingTypes: {
       name: "ListOfferingTypes",
@@ -5287,10 +5337,12 @@ export const CatalogServiceDefinition = {
       options: {},
     },
     /**
-     * Saves the given Arten of a grid: one with an id changes its label and colour (its kind stays), one without is
-     * added after the others of the grid. Arten not named stay as they are. INVALID_ARGUMENT "label" (empty or over
-     * 30 characters), "label_taken:<label>" (another Art of the grid has it), "colour" (outside 1-12), "kind", "grid",
-     * "type" (an id that is not an Art of the grid), "idempotency_key"; a changed kind of a stored one is "kind".
+     * Saves the given Arten of a grid: one with an id changes its label and colour (its kind stays), one
+     * without is added after the others of the grid. Arten not named stay as they are. INVALID_ARGUMENT
+     * "idempotency_key", "grid" (no UUID or no such grid), "types" (more than 60), "label" (over 30
+     * characters; an empty label means the kind's built-in one), "label_taken:<label>" (another Art of the
+     * grid has it, case ignored), "colour" (outside 0-12; 0 is none), "kind" (unknown, or different from the
+     * stored one of an Art with an id), "type" (an id that is no UUID or not an Art of the grid).
      */
     saveOfferingTypes: {
       name: "SaveOfferingTypes",
@@ -5301,8 +5353,9 @@ export const CatalogServiceDefinition = {
       options: {},
     },
     /**
-     * Removes an unused Art at once (the kind then shows its built-in label again). INVALID_ARGUMENT
-     * "type_in_use:<label>:<n>" while n offerings name it; NOT_FOUND for an unknown one.
+     * Removes an unused Art at once (the kind then shows its built-in label again). INVALID_ARGUMENT "id"
+     * (no UUID), "idempotency_key", "type_in_use:<label>:<n>" while n offerings name it; NOT_FOUND "type" for
+     * an unknown one.
      */
     deleteOfferingType: {
       name: "DeleteOfferingType",

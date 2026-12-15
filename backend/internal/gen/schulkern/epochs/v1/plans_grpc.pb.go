@@ -57,68 +57,111 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // The epoch plan of a student and the enrolments in it. Authorization row: "Epoch plan: build and
-// submit" (PROFILES §3): a student plans her own epoch; the other roles of the row follow with their
-// slices.
+// submit" (PROFILES §3): a student plans her own epoch; a guardian acts for a child without a login and
+// only reads the plan of a child who has one; the student's coach, the secretary and the school admin act on
+// the student's behalf. A student, guardian or staff member who is none of these gets PERMISSION_DENIED
+// "student" from the calls that name a student.
 type PlanServiceClient interface {
-	// The time windows of the school and the released offerings of an epoch the student may see. An
-	// empty epoch_id takes the epoch being planned (DATA-MODEL, "Epoch being planned").
+	// The windows of the student's time grid and the released offerings of an epoch she may see. An
+	// empty epoch_id takes the epoch being planned (DATA-MODEL, "Epoch being planned"). INVALID_ARGUMENT
+	// "student_id" or "epoch_id" (not a UUID); NOT_FOUND "epoch" for an epoch that does not exist (an epoch of
+	// any school year is found) or while the school has no school year with epochs today; PERMISSION_DENIED
+	// "student" for a student the caller may not read: the student herself, her guardians, her coach, the
+	// secretary and the school admin may, and every teacher reads a student enrolled today.
 	GetWeekGrid(ctx context.Context, in *GetWeekGridRequest, opts ...grpc.CallOption) (*GetWeekGridResponse, error)
 	// The student's plan for an epoch with its enrolments, the band and the total in WS; without a
-	// saved plan the answer is a draft with the band a new plan would get.
+	// saved plan the answer is a draft with the band a new plan would get. INVALID_ARGUMENT "student_id" or
+	// "epoch_id" (not a UUID); NOT_FOUND "epoch" as for GetWeekGrid; PERMISSION_DENIED "student" for a student
+	// the caller may not read: the student herself, her guardians, her coach, the secretary and the school
+	// admin may (a teacher who is not her coach may not).
 	GetPlan(ctx context.Context, in *GetPlanRequest, opts ...grpc.CallOption) (*GetPlanResponse, error)
 	// Picks an offering. With replace_enrolment_id the enrolment of that choice is removed in the same
-	// step; a second window the offering takes is cleared of the choice that stood alone in it.
-	// NOT_FOUND for an offering the student may not see (a draft); FAILED_PRECONDITION
-	// "window_not_open" / "window_closed" outside the enrolment window and "slot_taken" for a window
-	// another enrolment holds. FAILED_PRECONDITION "plan_confirmed" when the student or a guardian changes a
-	// plan the coach confirmed (slice 2D.6): it is binding, and nothing changes; staff on behalf are not refused.
+	// step; a second window the offering takes is cleared of the choice that stood alone in it. A pick
+	// that clashes, breaks a module rule or comes after the window closed is no error: it is saved as PENDING
+	// with the warnings (CLASH, RULE_*, WINDOW_CLOSED). INVALID_ARGUMENT "offering_id", "replace_enrolment_id",
+	// "student_id", "alternative_offering_id" (not one of the offering's alternatives), "student_note" (over
+	// 500 characters) and "idempotency_key" (not a UUID, or used for another command). NOT_FOUND "offering"
+	// for an offering the student may not see (a draft, a cancelled or another student's personal one),
+	// "epoch", and "enrolment" for a replace_enrolment_id that is not in her plan. PERMISSION_DENIED "student"
+	// for a plan the caller may not change; "on_behalf" when staff pick with trial or an alternative (those
+	// stay with the student and her guardians). FAILED_PRECONDITION "window_not_open" before the enrolment
+	// window opens; "window_closed" when the choice to replace holds a place (not PENDING) after the window
+	// closed; "rejected" for an offering whose enrolment was rejected (only staff who decide enrol her again)
+	// and for replacing a rejected enrolment; "plan_confirmed" when the student or a guardian changes a plan
+	// the coach confirmed (slice 2D.6): it is binding, and nothing changes; staff on behalf are not refused.
 	Enrol(ctx context.Context, in *EnrolRequest, opts ...grpc.CallOption) (*EnrolResponse, error)
-	// Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED).
-	// FAILED_PRECONDITION "plan_confirmed" for the student or a guardian on a confirmed plan, as for Enrol.
+	// Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED); a PENDING one at
+	// any time. After the window the answer is the warning WINDOW_CLOSED and nothing is removed, unless
+	// send_request or override_reason is set (see WithdrawRequest). INVALID_ARGUMENT "enrolment_id",
+	// "student_id", "request_reason" or "override_reason" (over 500 characters), "idempotency_key". NOT_FOUND
+	// "enrolment" for one that is not in the student's plan or is cancelled, "epoch". PERMISSION_DENIED
+	// "student" for a plan the caller may not change; "override" for an override_reason from anyone but the
+	// student's coach or the school admin. FAILED_PRECONDITION "plan_confirmed" for the student or a guardian
+	// on a confirmed plan, as for Enrol; "rejected" for a rejected enrolment (a rejection stands);
+	// "window_not_open" before the window opens.
 	Withdraw(ctx context.Context, in *WithdrawRequest, opts ...grpc.CallOption) (*WithdrawResponse, error)
 	// The search list (board Browse): every released offering of the epoch that matches the text and the
 	// filters, all on one page, with the student's plan. A draft, a cancelled offering and a personal one
 	// are never listed. Outside the filters nothing is hidden: an offering whose window the plan holds is
-	// marked with the modules that hold it.
+	// marked with the modules that hold it. INVALID_ARGUMENT "student_id" or "epoch_id" (not a UUID);
+	// NOT_FOUND "epoch" (only an epoch of the school year that holds today is found); PERMISSION_DENIED
+	// "student" as for GetPlan. The query has no length limit; a weekday outside 1-5 matches nothing.
 	SearchOfferings(ctx context.Context, in *SearchOfferingsRequest, opts ...grpc.CallOption) (*SearchOfferingsResponse, error)
 	// The offering page (board OfferingInfo): the module's texts, the topic, the week programme (only
 	// weeks with a text), the module's rules evaluated for the student and her own enrolment and plan.
-	// NOT_FOUND for an offering the student may not see (a draft, a cancelled one).
+	// NOT_FOUND "offering" for an offering the student may not see (a draft, a cancelled one, another
+	// student's personal one), "epoch" when its epoch is not in the school year that holds today.
+	// INVALID_ARGUMENT "offering_id" or "student_id" (not a UUID); PERMISSION_DENIED "student" as for GetPlan.
 	GetOfferingInfo(ctx context.Context, in *GetOfferingInfoRequest, opts ...grpc.CallOption) (*GetOfferingInfoResponse, error)
 	// Names, changes or clears (empty alternative_offering_id) the alternative of a REQUESTED enrolment
-	// inside the enrolment window. INVALID_ARGUMENT when the offering is not one of the alternatives
-	// GetOfferingInfo lists (another window, itself, another epoch); NOT_FOUND for an enrolment or an
-	// offering the student does not have or may not see; FAILED_PRECONDITION "window_closed", and
-	// "plan_confirmed" on a plan the coach confirmed.
+	// inside the enrolment window. INVALID_ARGUMENT "alternative_offering_id" when the offering is not one of
+	// the alternatives GetOfferingInfo lists (another window, itself, another epoch, one the plan holds), or
+	// not a UUID; "enrolment_id", "student_id", "idempotency_key". NOT_FOUND "enrolment" for one the student
+	// does not have (or that is cancelled), "epoch". PERMISSION_DENIED "student" for a plan the caller may
+	// not change (staff on behalf may not name an alternative). FAILED_PRECONDITION "not_requested" for an
+	// enrolment in any other state (also WAITLISTED), "window_not_open" and "window_closed" outside the
+	// window, and "plan_confirmed" on a plan the coach confirmed.
 	SetAlternative(ctx context.Context, in *SetAlternativeRequest, opts ...grpc.CallOption) (*SetAlternativeResponse, error)
 	// Turns the student's trial enrolment (PENDING or CONFIRMED) into a regular one: the flag is cleared
 	// and the normal rules run again (warnings, places, the enrolment window), so the answer is
-	// REQUESTED or CONFIRMED without a warning, PENDING with one. NOT_FOUND for an enrolment that is not
-	// hers; FAILED_PRECONDITION "not_trial" for a regular enrolment, "window_not_open" before the window
-	// and "plan_confirmed" on a plan the coach confirmed.
+	// REQUESTED or CONFIRMED without a warning, PENDING with one (after the window closed the warning is
+	// WINDOW_CLOSED). NOT_FOUND "enrolment" for one that is not hers, "epoch"; INVALID_ARGUMENT
+	// "enrolment_id", "alternative_offering_id" (not a UUID, or not one of the offering's alternatives),
+	// "student_id", "idempotency_key"; PERMISSION_DENIED "student" for a plan the caller may not change
+	// (staff on behalf may not convert); FAILED_PRECONDITION "not_trial" for a regular enrolment,
+	// "window_not_open" before the window and "plan_confirmed" on a plan the coach confirmed.
 	ConvertTrial(ctx context.Context, in *ConvertTrialRequest, opts ...grpc.CallOption) (*ConvertTrialResponse, error)
 	// Submits a DRAFT plan to the coach (SUBMITTED, the coach is told). FAILED_PRECONDITION "empty_plan"
 	// for a plan without an active enrolment and "not_draft" for a plan that is submitted or confirmed.
-	// PERMISSION_DENIED for a plan the caller may not change (another student's, a child with a login of
-	// her own, an info-only link).
+	// PERMISSION_DENIED "student" for a plan the caller may not change (another student's, a child with a
+	// login of her own, an info-only link). INVALID_ARGUMENT "student_id", "epoch_id" (not a UUID),
+	// "idempotency_key"; NOT_FOUND "epoch".
 	SubmitPlan(ctx context.Context, in *SubmitPlanRequest, opts ...grpc.CallOption) (*SubmitPlanResponse, error)
 	// The PENDING enrolments the caller may decide: those in offerings she teaches and those of her
-	// coachees (the school admin: all), of an epoch (empty: the first that has not ended), optionally of one offering or one student. PERMISSION_DENIED
-	// for roles that never decide; an offering or a student that is not hers is PERMISSION_DENIED too.
+	// coachees (the school admin: all), of an epoch (empty: every epoch of the school year that has not ended),
+	// optionally of one offering or one student. PERMISSION_DENIED for roles that never decide; an offering that
+	// she does not teach (or that does not exist) is PERMISSION_DENIED "offering", a student who is not her
+	// coachee and in none of her offerings PERMISSION_DENIED "student". INVALID_ARGUMENT "id" (offering_id or
+	// student_id is not a UUID) or "epoch_id"; NOT_FOUND "epoch".
 	ListPendingEnrolments(ctx context.Context, in *ListPendingEnrolmentsRequest, opts ...grpc.CallOption) (*ListPendingEnrolmentsResponse, error)
 	// Accepts or rejects a PENDING enrolment (PROFILES §3, "Decide a pending enrolment"): only a teacher of
 	// the offering, the student's coach and the school admin; anyone else PERMISSION_DENIED. Accepted: CONFIRMED
 	// without a maximum, REQUESTED with a maximum before the draw, after the draw CONFIRMED on a free place and
 	// WAITLISTED at the end of the waitlist on a full offering; the comment is optional. Rejected: REJECTED,
-	// the comment is required (INVALID_ARGUMENT "comment"). FAILED_PRECONDITION "not_pending" for an
-	// enrolment that is no longer waiting. The student, her guardians and, when someone else decided, the
-	// coach are told in the same transaction.
+	// the comment is required (INVALID_ARGUMENT "comment", also over 500 characters). PERMISSION_DENIED
+	// "enrolment" for anyone who is none of the three. INVALID_ARGUMENT "enrolment_id" (not a UUID) and
+	// "idempotency_key"; NOT_FOUND "enrolment". FAILED_PRECONDITION "not_pending" for an enrolment that is no
+	// longer waiting. The student, her guardians and, when someone else decided, the coach are told in the
+	// same transaction.
 	DecideEnrolment(ctx context.Context, in *DecideEnrolmentRequest, opts ...grpc.CallOption) (*DecideEnrolmentResponse, error)
 	// Shows the offerings of another time grid to one student for the school year of the epoch (REQ-CUST-ACAD-042; slice
 	// 2D.13), or takes that back (unlock false): her enrolments stay. Only the student's coach, the secretary and the school
-	// admin; anyone else PERMISSION_DENIED. FAILED_PRECONDITION "grid_not_unlockable" for the default grid, a grid of
-	// another site than her class's and her own grid; "year_over" for an epoch of another school year than the current one;
-	// "unlock_same" when the grid is unlocked already (or not unlocked, for the removal). NOT_FOUND for an unknown grid.
+	// admin; anyone else, and a student who is not enrolled today or later, PERMISSION_DENIED "student".
+	// FAILED_PRECONDITION "grid_not_unlockable" for the default grid, a grid of another site than her class's, a
+	// student whose class has no site and her own grid; "year_over" for an epoch of another school year than the
+	// current one; "unlock_same" when the grid is unlocked already (or not unlocked, for the removal).
+	// INVALID_ARGUMENT "student_id", "grid_id" (not a UUID), "epoch_id", "idempotency_key"; NOT_FOUND "grid" for
+	// an unknown grid, "epoch".
 	// The student and her guardians are told, and the coach when someone else acted; one audit row; their live streams
 	// follow the new grids (AuthzFactsChanged).
 	SetGridUnlock(ctx context.Context, in *SetGridUnlockRequest, opts ...grpc.CallOption) (*SetGridUnlockResponse, error)
@@ -257,68 +300,111 @@ func (c *planServiceClient) SetGridUnlock(ctx context.Context, in *SetGridUnlock
 // for forward compatibility.
 //
 // The epoch plan of a student and the enrolments in it. Authorization row: "Epoch plan: build and
-// submit" (PROFILES §3): a student plans her own epoch; the other roles of the row follow with their
-// slices.
+// submit" (PROFILES §3): a student plans her own epoch; a guardian acts for a child without a login and
+// only reads the plan of a child who has one; the student's coach, the secretary and the school admin act on
+// the student's behalf. A student, guardian or staff member who is none of these gets PERMISSION_DENIED
+// "student" from the calls that name a student.
 type PlanServiceServer interface {
-	// The time windows of the school and the released offerings of an epoch the student may see. An
-	// empty epoch_id takes the epoch being planned (DATA-MODEL, "Epoch being planned").
+	// The windows of the student's time grid and the released offerings of an epoch she may see. An
+	// empty epoch_id takes the epoch being planned (DATA-MODEL, "Epoch being planned"). INVALID_ARGUMENT
+	// "student_id" or "epoch_id" (not a UUID); NOT_FOUND "epoch" for an epoch that does not exist (an epoch of
+	// any school year is found) or while the school has no school year with epochs today; PERMISSION_DENIED
+	// "student" for a student the caller may not read: the student herself, her guardians, her coach, the
+	// secretary and the school admin may, and every teacher reads a student enrolled today.
 	GetWeekGrid(context.Context, *GetWeekGridRequest) (*GetWeekGridResponse, error)
 	// The student's plan for an epoch with its enrolments, the band and the total in WS; without a
-	// saved plan the answer is a draft with the band a new plan would get.
+	// saved plan the answer is a draft with the band a new plan would get. INVALID_ARGUMENT "student_id" or
+	// "epoch_id" (not a UUID); NOT_FOUND "epoch" as for GetWeekGrid; PERMISSION_DENIED "student" for a student
+	// the caller may not read: the student herself, her guardians, her coach, the secretary and the school
+	// admin may (a teacher who is not her coach may not).
 	GetPlan(context.Context, *GetPlanRequest) (*GetPlanResponse, error)
 	// Picks an offering. With replace_enrolment_id the enrolment of that choice is removed in the same
-	// step; a second window the offering takes is cleared of the choice that stood alone in it.
-	// NOT_FOUND for an offering the student may not see (a draft); FAILED_PRECONDITION
-	// "window_not_open" / "window_closed" outside the enrolment window and "slot_taken" for a window
-	// another enrolment holds. FAILED_PRECONDITION "plan_confirmed" when the student or a guardian changes a
-	// plan the coach confirmed (slice 2D.6): it is binding, and nothing changes; staff on behalf are not refused.
+	// step; a second window the offering takes is cleared of the choice that stood alone in it. A pick
+	// that clashes, breaks a module rule or comes after the window closed is no error: it is saved as PENDING
+	// with the warnings (CLASH, RULE_*, WINDOW_CLOSED). INVALID_ARGUMENT "offering_id", "replace_enrolment_id",
+	// "student_id", "alternative_offering_id" (not one of the offering's alternatives), "student_note" (over
+	// 500 characters) and "idempotency_key" (not a UUID, or used for another command). NOT_FOUND "offering"
+	// for an offering the student may not see (a draft, a cancelled or another student's personal one),
+	// "epoch", and "enrolment" for a replace_enrolment_id that is not in her plan. PERMISSION_DENIED "student"
+	// for a plan the caller may not change; "on_behalf" when staff pick with trial or an alternative (those
+	// stay with the student and her guardians). FAILED_PRECONDITION "window_not_open" before the enrolment
+	// window opens; "window_closed" when the choice to replace holds a place (not PENDING) after the window
+	// closed; "rejected" for an offering whose enrolment was rejected (only staff who decide enrol her again)
+	// and for replacing a rejected enrolment; "plan_confirmed" when the student or a guardian changes a plan
+	// the coach confirmed (slice 2D.6): it is binding, and nothing changes; staff on behalf are not refused.
 	Enrol(context.Context, *EnrolRequest) (*EnrolResponse, error)
-	// Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED).
-	// FAILED_PRECONDITION "plan_confirmed" for the student or a guardian on a confirmed plan, as for Enrol.
+	// Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED); a PENDING one at
+	// any time. After the window the answer is the warning WINDOW_CLOSED and nothing is removed, unless
+	// send_request or override_reason is set (see WithdrawRequest). INVALID_ARGUMENT "enrolment_id",
+	// "student_id", "request_reason" or "override_reason" (over 500 characters), "idempotency_key". NOT_FOUND
+	// "enrolment" for one that is not in the student's plan or is cancelled, "epoch". PERMISSION_DENIED
+	// "student" for a plan the caller may not change; "override" for an override_reason from anyone but the
+	// student's coach or the school admin. FAILED_PRECONDITION "plan_confirmed" for the student or a guardian
+	// on a confirmed plan, as for Enrol; "rejected" for a rejected enrolment (a rejection stands);
+	// "window_not_open" before the window opens.
 	Withdraw(context.Context, *WithdrawRequest) (*WithdrawResponse, error)
 	// The search list (board Browse): every released offering of the epoch that matches the text and the
 	// filters, all on one page, with the student's plan. A draft, a cancelled offering and a personal one
 	// are never listed. Outside the filters nothing is hidden: an offering whose window the plan holds is
-	// marked with the modules that hold it.
+	// marked with the modules that hold it. INVALID_ARGUMENT "student_id" or "epoch_id" (not a UUID);
+	// NOT_FOUND "epoch" (only an epoch of the school year that holds today is found); PERMISSION_DENIED
+	// "student" as for GetPlan. The query has no length limit; a weekday outside 1-5 matches nothing.
 	SearchOfferings(context.Context, *SearchOfferingsRequest) (*SearchOfferingsResponse, error)
 	// The offering page (board OfferingInfo): the module's texts, the topic, the week programme (only
 	// weeks with a text), the module's rules evaluated for the student and her own enrolment and plan.
-	// NOT_FOUND for an offering the student may not see (a draft, a cancelled one).
+	// NOT_FOUND "offering" for an offering the student may not see (a draft, a cancelled one, another
+	// student's personal one), "epoch" when its epoch is not in the school year that holds today.
+	// INVALID_ARGUMENT "offering_id" or "student_id" (not a UUID); PERMISSION_DENIED "student" as for GetPlan.
 	GetOfferingInfo(context.Context, *GetOfferingInfoRequest) (*GetOfferingInfoResponse, error)
 	// Names, changes or clears (empty alternative_offering_id) the alternative of a REQUESTED enrolment
-	// inside the enrolment window. INVALID_ARGUMENT when the offering is not one of the alternatives
-	// GetOfferingInfo lists (another window, itself, another epoch); NOT_FOUND for an enrolment or an
-	// offering the student does not have or may not see; FAILED_PRECONDITION "window_closed", and
-	// "plan_confirmed" on a plan the coach confirmed.
+	// inside the enrolment window. INVALID_ARGUMENT "alternative_offering_id" when the offering is not one of
+	// the alternatives GetOfferingInfo lists (another window, itself, another epoch, one the plan holds), or
+	// not a UUID; "enrolment_id", "student_id", "idempotency_key". NOT_FOUND "enrolment" for one the student
+	// does not have (or that is cancelled), "epoch". PERMISSION_DENIED "student" for a plan the caller may
+	// not change (staff on behalf may not name an alternative). FAILED_PRECONDITION "not_requested" for an
+	// enrolment in any other state (also WAITLISTED), "window_not_open" and "window_closed" outside the
+	// window, and "plan_confirmed" on a plan the coach confirmed.
 	SetAlternative(context.Context, *SetAlternativeRequest) (*SetAlternativeResponse, error)
 	// Turns the student's trial enrolment (PENDING or CONFIRMED) into a regular one: the flag is cleared
 	// and the normal rules run again (warnings, places, the enrolment window), so the answer is
-	// REQUESTED or CONFIRMED without a warning, PENDING with one. NOT_FOUND for an enrolment that is not
-	// hers; FAILED_PRECONDITION "not_trial" for a regular enrolment, "window_not_open" before the window
-	// and "plan_confirmed" on a plan the coach confirmed.
+	// REQUESTED or CONFIRMED without a warning, PENDING with one (after the window closed the warning is
+	// WINDOW_CLOSED). NOT_FOUND "enrolment" for one that is not hers, "epoch"; INVALID_ARGUMENT
+	// "enrolment_id", "alternative_offering_id" (not a UUID, or not one of the offering's alternatives),
+	// "student_id", "idempotency_key"; PERMISSION_DENIED "student" for a plan the caller may not change
+	// (staff on behalf may not convert); FAILED_PRECONDITION "not_trial" for a regular enrolment,
+	// "window_not_open" before the window and "plan_confirmed" on a plan the coach confirmed.
 	ConvertTrial(context.Context, *ConvertTrialRequest) (*ConvertTrialResponse, error)
 	// Submits a DRAFT plan to the coach (SUBMITTED, the coach is told). FAILED_PRECONDITION "empty_plan"
 	// for a plan without an active enrolment and "not_draft" for a plan that is submitted or confirmed.
-	// PERMISSION_DENIED for a plan the caller may not change (another student's, a child with a login of
-	// her own, an info-only link).
+	// PERMISSION_DENIED "student" for a plan the caller may not change (another student's, a child with a
+	// login of her own, an info-only link). INVALID_ARGUMENT "student_id", "epoch_id" (not a UUID),
+	// "idempotency_key"; NOT_FOUND "epoch".
 	SubmitPlan(context.Context, *SubmitPlanRequest) (*SubmitPlanResponse, error)
 	// The PENDING enrolments the caller may decide: those in offerings she teaches and those of her
-	// coachees (the school admin: all), of an epoch (empty: the first that has not ended), optionally of one offering or one student. PERMISSION_DENIED
-	// for roles that never decide; an offering or a student that is not hers is PERMISSION_DENIED too.
+	// coachees (the school admin: all), of an epoch (empty: every epoch of the school year that has not ended),
+	// optionally of one offering or one student. PERMISSION_DENIED for roles that never decide; an offering that
+	// she does not teach (or that does not exist) is PERMISSION_DENIED "offering", a student who is not her
+	// coachee and in none of her offerings PERMISSION_DENIED "student". INVALID_ARGUMENT "id" (offering_id or
+	// student_id is not a UUID) or "epoch_id"; NOT_FOUND "epoch".
 	ListPendingEnrolments(context.Context, *ListPendingEnrolmentsRequest) (*ListPendingEnrolmentsResponse, error)
 	// Accepts or rejects a PENDING enrolment (PROFILES §3, "Decide a pending enrolment"): only a teacher of
 	// the offering, the student's coach and the school admin; anyone else PERMISSION_DENIED. Accepted: CONFIRMED
 	// without a maximum, REQUESTED with a maximum before the draw, after the draw CONFIRMED on a free place and
 	// WAITLISTED at the end of the waitlist on a full offering; the comment is optional. Rejected: REJECTED,
-	// the comment is required (INVALID_ARGUMENT "comment"). FAILED_PRECONDITION "not_pending" for an
-	// enrolment that is no longer waiting. The student, her guardians and, when someone else decided, the
-	// coach are told in the same transaction.
+	// the comment is required (INVALID_ARGUMENT "comment", also over 500 characters). PERMISSION_DENIED
+	// "enrolment" for anyone who is none of the three. INVALID_ARGUMENT "enrolment_id" (not a UUID) and
+	// "idempotency_key"; NOT_FOUND "enrolment". FAILED_PRECONDITION "not_pending" for an enrolment that is no
+	// longer waiting. The student, her guardians and, when someone else decided, the coach are told in the
+	// same transaction.
 	DecideEnrolment(context.Context, *DecideEnrolmentRequest) (*DecideEnrolmentResponse, error)
 	// Shows the offerings of another time grid to one student for the school year of the epoch (REQ-CUST-ACAD-042; slice
 	// 2D.13), or takes that back (unlock false): her enrolments stay. Only the student's coach, the secretary and the school
-	// admin; anyone else PERMISSION_DENIED. FAILED_PRECONDITION "grid_not_unlockable" for the default grid, a grid of
-	// another site than her class's and her own grid; "year_over" for an epoch of another school year than the current one;
-	// "unlock_same" when the grid is unlocked already (or not unlocked, for the removal). NOT_FOUND for an unknown grid.
+	// admin; anyone else, and a student who is not enrolled today or later, PERMISSION_DENIED "student".
+	// FAILED_PRECONDITION "grid_not_unlockable" for the default grid, a grid of another site than her class's, a
+	// student whose class has no site and her own grid; "year_over" for an epoch of another school year than the
+	// current one; "unlock_same" when the grid is unlocked already (or not unlocked, for the removal).
+	// INVALID_ARGUMENT "student_id", "grid_id" (not a UUID), "epoch_id", "idempotency_key"; NOT_FOUND "grid" for
+	// an unknown grid, "epoch".
 	// The student and her guardians are told, and the coach when someone else acted; one audit row; their live streams
 	// follow the new grids (AuthzFactsChanged).
 	SetGridUnlock(context.Context, *SetGridUnlockRequest) (*SetGridUnlockResponse, error)

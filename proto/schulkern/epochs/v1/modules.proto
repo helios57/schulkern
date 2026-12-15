@@ -9,40 +9,61 @@ package schulkern.epochs.v1;
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
 
-// Authorization (PROFILES §3, "Epochs: catalog and offerings"): ◐ own for a teacher (create, edit),
-// R others; R secretary; ✓ school admin. The RPC rule lets the roles in; the service decides on the
-// module's owner (PERMISSION_DENIED for a teacher who did not create it).
+// Authorization (PROFILES §3, "Epochs: catalog and offerings"): the three reads (ListMyModules,
+// ListAllModules, GetModule) are open to teachers, the secretary and the school admin; every change
+// (create, update, rules, delete, archive, restore) to teachers and the school admin, so the secretary
+// reads only. The RPC rule lets the roles in; the service then decides on the module's owner: a teacher
+// changes only a module she created, the school admin every one (PERMISSION_DENIED "not_owner" for
+// another teacher's module). Every change takes an idempotency_key (a UUID): a malformed key, or one
+// already used by another person or for another RPC, is INVALID_ARGUMENT "idempotency_key"; a repeat
+// with the same key returns the first answer. A module_id that is not a UUID is INVALID_ARGUMENT
+// "module_id" wherever an RPC takes one.
 service ModuleService {
-  // The caller's own modules (modules.owner_user_id), by title.
+  // The modules the caller owns plus those with a not cancelled offering she teaches, by title (the
+  // modules in use, or the archived ones with archived = true). No error of its own beyond authorization.
   rpc ListMyModules(ListMyModulesRequest) returns (ListMyModulesResponse);
-  // Every module of the school, by title, with whether the caller may edit it and its author.
+  // Every module of the school in use (archived = true: the archived ones), by title, each with whether
+  // the caller may edit it and its author. No error of its own beyond authorization.
   rpc ListAllModules(ListAllModulesRequest) returns (ListAllModulesResponse);
-  // One module, for its form. NOT_FOUND for no such module.
+  // One module with its rules, for its form, also an archived one. INVALID_ARGUMENT "module_id" for an
+  // ID that is not a UUID; NOT_FOUND "module" for no such module.
   rpc GetModule(GetModuleRequest) returns (GetModuleResponse);
-  // Creates a module of the caller. INVALID_ARGUMENT "title" (empty or more than 120 characters),
-  // "description" (empty or more than 4000), "kind", "subject" (no such subject), "workload" (none or
-  // not 0.5 to 99.5 WS in halves; none for STUDY_TIME), "completion_criteria" and "additional_info"
-  // (more than 2000), "learning_goals" (more than 15, or a line of more than 200 characters).
+  // Creates a module owned by the caller; the code is the subject's prefix (MOD without a subject) and
+  // the next running number. Text fields are trimmed and empty learning goals dropped. INVALID_ARGUMENT
+  // "title" (empty or more than 120 characters), "description" (empty or more than 4000), "kind" (not
+  // set), "subject" (not a UUID or no such subject), "completion_criteria" and "additional_info" (more
+  // than 2000), "learning_goals" (more than 15, or a line of more than 200 characters), "workload"
+  // (not 0.5 to 99.5 WS in halves; for STUDY_TIME anything but 0), "idempotency_key".
   rpc CreateModule(CreateModuleRequest) returns (CreateModuleResponse);
-  // Changes a module's fields; the code stays. The same INVALID_ARGUMENT as CreateModule;
-  // PERMISSION_DENIED for a teacher who did not create it; NOT_FOUND for no such module.
+  // Changes a module's fields; the code stays. A changed kind clears the offerings' chosen Art of
+  // another kind, and the screens showing its released offerings are told (no notice). The same
+  // INVALID_ARGUMENT as CreateModule, plus "module_id" and "code" (a code other than the module's own);
+  // NOT_FOUND "module" for no such module; PERMISSION_DENIED "not_owner" for a teacher who did not
+  // create it.
   rpc UpdateModule(UpdateModuleRequest) returns (UpdateModuleResponse);
   // Replaces the rules of a module (slice 2A.3, UJ-14.S3, S4, UJ-02.E3); a rule never blocks an
-  // enrolment. INVALID_ARGUMENT "rules" (a grade bound outside 0 to 12 or from above to, a second grade
-  // or agreement rule, a module twice, no such module, an unknown kind); FAILED_PRECONDITION
-  // "prerequisite_cycle" when the prerequisites would lead back to the module (or to itself);
-  // PERMISSION_DENIED for a teacher who did not create it; NOT_FOUND for no such module.
+  // enrolment. The screens showing its released offerings are told (no notice). INVALID_ARGUMENT "rules"
+  // (a grade bound outside 0 to 12 or grade_from above grade_to, a second grade or agreement rule, a
+  // prerequisite whose module ID is not a UUID or that names a module twice or no existing module, an
+  // unknown kind), "module_id", "idempotency_key"; FAILED_PRECONDITION "prerequisite_cycle" when the
+  // prerequisites would lead back to the module (or name the module itself); NOT_FOUND "module" for no
+  // such module; PERMISSION_DENIED "not_owner" for a teacher who did not create it.
   rpc SetModuleRules(SetModuleRulesRequest) returns (SetModuleRulesResponse);
   // Deletes a module for good (slice 2A.9, UJ-14.S23): only while none of its offerings was ever
   // released; its drafts and the prerequisite rules naming it go with it; its code is never given again.
-  // FAILED_PRECONDITION "offered" for a module that was offered (archive it instead); PERMISSION_DENIED
-  // for a teacher who did not create it; NOT_FOUND for no such module. One audit row, nobody is told.
+  // FAILED_PRECONDITION "offered" for a module that was offered (archive it instead); INVALID_ARGUMENT
+  // "module_id", "idempotency_key"; NOT_FOUND "module" for no such module; PERMISSION_DENIED "not_owner"
+  // for a teacher who did not create it. One audit row, nobody is told.
   rpc DeleteModule(DeleteModuleRequest) returns (DeleteModuleResponse);
   // Archives a module (UJ-14.E14): it leaves the module lists (ListMyModules and ListAllModules with
   // archived = true show it) and new or copied offerings of it are refused; everything that exists stays.
-  // Archiving an archived module changes nothing. Errors as DeleteModule; one audit row.
+  // Archiving an archived module changes nothing and writes no audit row; one audit row when the state changes.
+  // INVALID_ARGUMENT "module_id" or "idempotency_key"; NOT_FOUND "module" for no such module; PERMISSION_DENIED
+  // "not_owner" for a teacher who did not create it. An offered module can be archived.
   rpc ArchiveModule(ArchiveModuleRequest) returns (ArchiveModuleResponse);
-  // Brings an archived module back. Errors as DeleteModule; one audit row.
+  // Brings an archived module back; restoring a module in use changes nothing and writes no audit row.
+  // INVALID_ARGUMENT "module_id" or "idempotency_key"; NOT_FOUND "module" for no such module; PERMISSION_DENIED
+  // "not_owner" for a teacher who did not create it. One audit row when the state changes.
   rpc RestoreModule(RestoreModuleRequest) returns (RestoreModuleResponse);
 }
 
@@ -67,7 +88,8 @@ enum ModuleKind {
 message Module {
   // The ID of the module (UUID).
   string id = 1;
-  // WER-002: the subject's prefix and a running number; fixed.
+  // The subject's prefix (MOD without a subject), a hyphen and a running number of at least three
+  // digits, for example "MOD-001"; fixed.
   string code = 2;
   // The title of the module, at most 120 characters.
   string title = 3;
@@ -77,31 +99,35 @@ message Module {
   string subject_name = 5;
   // The kind of the module.
   ModuleKind kind = 6;
-  // Weekly hours in tenths (15 = 1.5 WS); 0 for STUDY_TIME.
+  // Weekly hours in tenths (15 = 1.5 WS), 5 to 995 in steps of 5; 0 for STUDY_TIME.
   int32 workload_tenths = 7;
-  // The overview the families read in the planner.
+  // The overview the families read in the planner, at most 4000 characters.
   string description = 8;
-  // The teacher who created it.
+  // The full name of the teacher who created it; empty when the module has no owner.
   string owner_name = 9;
   // The caller may change it: her own, or every one for the school admin.
   bool editable = 10;
-  // The number of epochs it has a released offering in.
+  // The number of distinct epochs in which it has an offering in state RELEASED.
   int32 times_offered = 11;
-  // *Mehr zum Modul* (slice 2A.6, UJ-14.E10): all optional, empty for none.
+  // *Mehr zum Modul* (slice 2A.6, UJ-14.E10): the completion criteria, at most 2000 characters; optional,
+  // empty for none.
   string completion_criteria = 12;
   // At most 15, each at most 200 characters, in the author's order.
   repeated string learning_goals = 13;
   // Further information for the families, at most 2000 characters; empty for none.
   string additional_info = 14;
-  // The account of the teacher who created it (slice 2A.7: the office offers it for her).
+  // The ID of the account of the teacher who created it (slice 2A.7: the office offers it for her); empty
+  // when the module has no owner.
   string owner_user_id = 15;
   // Its rules (slice 2A.3): the grade range, the modules to have attended, the agreement.
   repeated ModuleRule rules = 16;
   // Archived (slice 2A.9): hidden from the lists, no new offerings.
   bool archived = 17;
-  // At least one of its offerings was released once (also a cancelled one): it can only be archived.
+  // At least one of its offerings was released once (also one cancelled since): it can only be archived,
+  // not deleted.
   bool ever_offered = 18;
-  // The subject's colour, 1-12 of the palette; 0 for none and for *ohne Fach* (slice 2A.11).
+  // The subject's colour, 1-12 of the palette; 0 when the subject has none and for *ohne Fach*
+  // (slice 2A.11).
   int32 subject_colour = 19;
 }
 
@@ -127,9 +153,9 @@ message ModuleRule {
   int32 grade_to = 3;
   // PREREQUISITE only: the ID of the module a student should have attended (UUID).
   string required_module_id = 4;
-  // The required module's title and code (answers only).
+  // PREREQUISITE only, in answers: the title of the required module; ignored in requests.
   string required_module_title = 5;
-  // PREREQUISITE only, in answers: the code of the required module.
+  // PREREQUISITE only, in answers: the code of the required module; ignored in requests.
   string required_module_code = 6;
 }
 
@@ -159,7 +185,7 @@ message ListAllModulesResponse {
 
 // Asks for one module.
 message GetModuleRequest {
-  // The ID of the module (UUID).
+  // The ID of the module (UUID); INVALID_ARGUMENT "module_id" otherwise.
   string module_id = 1;
 }
 
@@ -171,26 +197,26 @@ message GetModuleResponse {
 
 // The fields of the form.
 message ModuleFields {
-  // The title, required, at most 120 characters.
+  // The title, required, at most 120 characters (leading and trailing blanks are trimmed).
   string title = 1;
-  // Empty for *ohne Fach*.
+  // The ID of the subject (UUID); empty for *ohne Fach*; INVALID_ARGUMENT "subject" for another value.
+  // Fixes the prefix of the code only when the module is created.
   string subject_id = 2;
-  // The kind of the module, required.
+  // The kind of the module, required (not MODULE_KIND_UNSPECIFIED).
   ModuleKind kind = 3;
-  // Weekly hours in tenths, in halves (5, 10, 15, …); 0 for STUDY_TIME.
+  // Weekly hours in tenths, in halves (5, 10, 15, … up to 995); required for every kind but STUDY_TIME,
+  // where it must be 0.
   int32 workload_tenths = 4;
   // The overview the families read, required, at most 4000 characters.
   string description = 5;
-  // *Mehr zum Modul* (slice 2A.6): completion criteria (at most 2000 characters), learning goals (at
-  // most 15 lines of at most 200 characters; empty lines are dropped) and additional information (at
-  // most 2000), all optional.
+  // *Mehr zum Modul* (slice 2A.6): the completion criteria, at most 2000 characters; optional.
   string completion_criteria = 6;
   // The learning goals, at most 15 lines of at most 200 characters; empty lines are dropped.
   repeated string learning_goals = 7;
   // Further information for the families, at most 2000 characters; optional.
   string additional_info = 8;
   // UpdateModule only: the code the form shows (read-only); a code other than the module's own is
-  // INVALID_ARGUMENT "code" (a code never changes, UJ-14.E8). Empty is accepted.
+  // INVALID_ARGUMENT "code" (a code never changes, UJ-14.E8). Empty is accepted; ignored by CreateModule.
   string code = 9;
 }
 
@@ -216,7 +242,7 @@ message UpdateModuleRequest {
   string idempotency_key = 1;
   // The ID of the module to change (UUID).
   string module_id = 2;
-  // The new form fields; every field is replaced.
+  // The new form fields; every field is replaced (also optional ones left empty).
   ModuleFields fields = 3;
 }
 
@@ -234,7 +260,7 @@ message SetModuleRulesRequest {
   // The ID of the module whose rules are replaced (UUID).
   string module_id = 2;
   // The complete new set of rules; an empty list removes all of them. At most one GRADE_RANGE and one
-  // AGREEMENT rule.
+  // AGREEMENT rule, each module at most once as PREREQUISITE (otherwise INVALID_ARGUMENT "rules").
   repeated ModuleRule rules = 3;
 }
 

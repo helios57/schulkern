@@ -42,24 +42,24 @@ export interface Coachee {
   className: string;
   /** The state of the plan; DRAFT also when there is none (see has_plan). */
   state: PlanState;
-  /** The plan holds an active enrolment. "Ohne Plan" otherwise. */
+  /** The plan holds an enrolment that is not cancelled or rejected. "Ohne Plan" otherwise. */
   hasPlan: boolean;
   /**
-   * Weekly workload of the plan in tenths of a WS (confirmed and requested enrolments and approved self
-   * modules).
+   * Weekly workload of the plan in tenths of a WS (confirmed and requested enrolments, trial ones excluded, and
+   * approved self modules).
    */
   totalTenths: number;
   /** Lower end of the plan's target band, in tenths of a WS. */
   targetMinTenths: number;
   /** Upper end of the plan's target band, in tenths of a WS. */
   targetMaxTenths: number;
-  /** The total is below the school's minimum (the lowest band value). */
+  /** The plan has an enrolment and the total is below the school's minimum (the lowest band value). */
   belowMinimum: boolean;
   /** A draft the coach sent back and the student has not submitted again. */
   returned: boolean;
-  /** Enrolments of the plan waiting for a decision. */
+  /** Enrolments of the plan in state PENDING, waiting for the decision of the offering's teacher or the coach. */
   openDecisions: number;
-  /** The plan was confirmed with the override. */
+  /** The plan was confirmed with the override (a total below the minimum, with a reason). */
   override: boolean;
 }
 
@@ -83,7 +83,7 @@ export interface ListCoacheesResponse {
   coachees: Coachee[];
   /**
    * Every epoch of every school year for the epoch choice (slice 2D.9): the current school year first, then
-   * the later ones, then the earlier ones, each by number.
+   * the later ones (earliest first), then the earlier ones (latest first), the epochs of a year by number.
    */
   epochs: EpochChoice[];
 }
@@ -156,8 +156,7 @@ export interface GetCoacheePlanResponse {
     | undefined;
   /**
    * The grids unlocked for the student in the school year of the epoch, and for the coach and the school admin the grids
-   * to choose from (slice 2D.13; REQ-CUST-ACAD-042); can_unlock is false when read_only. Unset only for a student without
-   * an enrolment.
+   * to choose from (slice 2D.13; REQ-CUST-ACAD-042); can_unlock is false when read_only. Always set.
    */
   gridUnlocks: GridUnlocks | undefined;
 }
@@ -171,11 +170,14 @@ export interface ConfirmPlanRequest {
   idempotencyKey: string;
   /** UUID of the student whose plan is confirmed. */
   studentId: string;
-  /** UUID of the epoch of the plan; it must belong to the current school year. */
+  /** UUID of the epoch of the plan; it must belong to the current school year; empty takes the epoch being planned. */
   epochId: string;
-  /** The reason for confirming a plan below the school's minimum, at most 500 characters. */
+  /**
+   * The reason for confirming a plan below the school's minimum, at most 500 characters after trimming spaces;
+   * required then (FAILED_PRECONDITION "workload_low" without it), ignored for a plan at or above the minimum.
+   */
   overrideReason: string;
-  /** An optional note to the student and her guardians, at most 500 characters. */
+  /** An optional note to the student and her guardians, at most 500 characters after trimming spaces. */
   note: string;
 }
 
@@ -194,9 +196,9 @@ export interface ReturnPlanRequest {
   idempotencyKey: string;
   /** UUID of the student whose plan is sent back. */
   studentId: string;
-  /** UUID of the epoch of the plan; it must belong to the current school year. */
+  /** UUID of the epoch of the plan; it must belong to the current school year; empty takes the epoch being planned. */
   epochId: string;
-  /** Required note telling the student what to change, at most 500 characters. */
+  /** Required note telling the student what to change, at most 500 characters after trimming spaces. */
   note: string;
 }
 
@@ -215,7 +217,7 @@ export interface SetTargetBandRequest {
   idempotencyKey: string;
   /** UUID of the student whose plan changes. */
   studentId: string;
-  /** UUID of the epoch of the plan; it must belong to the current school year. */
+  /** UUID of the epoch of the plan; it must belong to the current school year; empty takes the epoch being planned. */
   epochId: string;
   /** Number of the school's band to set, 1 to 3; any other value is INVALID_ARGUMENT "band". */
   band: number;
@@ -2004,9 +2006,10 @@ export const SetTargetBandResponse: MessageFns<SetTargetBandResponse> = {
 
 /**
  * Authorization row (PROFILES §3): "Confirm an epoch plan, send it back, set the target band": ◐ own
- * coachees (the students whose coach the caller is today, `coach_user_id`), ✓ school admin. Anyone else, and a
- * teacher for a student who is not her coachee (also her former coachee), gets PERMISSION_DENIED (NOT_FOUND is
- * never used to hide a student). The reads take any epoch of any school year (slice 2D.9, REQ-CUST-ACAD-040);
+ * coachees (the students enrolled today whose coach the caller is: `coach_user_id`, the class teacher when a
+ * student has none), ✓ school admin. Anyone else, and a teacher for a student who is not her coachee (also her
+ * former coachee), gets PERMISSION_DENIED "coachee", also for an unknown student or one not enrolled today
+ * (NOT_FOUND is never used to hide a student). The reads take any epoch of any school year (slice 2D.9, REQ-CUST-ACAD-040);
  * the commands take an epoch of the current school year, NOT_FOUND "epoch" otherwise.
  */
 export type CoachServiceDefinition = typeof CoachServiceDefinition;
@@ -2016,7 +2019,10 @@ export const CoachServiceDefinition = {
   methods: {
     /**
      * The coachees of the caller with the state of their plan for an epoch of any school year, and the school's
-     * bands. An empty epoch_id takes the epoch being planned (as PlanService).
+     * bands. An empty epoch_id takes the epoch being planned (as PlanService). Only the caller's own coachees are
+     * listed, also for the school admin; a caller with none gets an empty list, not an error. INVALID_ARGUMENT
+     * "epoch_id" (no UUID); NOT_FOUND "epoch" for an unknown epoch, or for an empty epoch_id when no school year
+     * holds today or it has no epoch.
      */
     listCoachees: {
       name: "ListCoachees",
@@ -2026,7 +2032,13 @@ export const CoachServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** One coachee's plan as a week (the grid, the plan, the hint's figures and the coach's note). */
+    /**
+     * One coachee's plan as a week (the grid, the plan, the hint's figures and the coach's note), for an epoch of
+     * any school year; one of another school year than the current one is read_only. INVALID_ARGUMENT "student_id"
+     * or "epoch_id" (no UUID); PERMISSION_DENIED "coachee" for a student who is not the caller's coachee (the school
+     * admin reads any enrolled student); NOT_FOUND "epoch" for an unknown epoch, or for an empty epoch_id when no
+     * school year holds today or it has no epoch.
+     */
     getCoacheePlan: {
       name: "GetCoacheePlan",
       requestType: GetCoacheePlanRequest as typeof GetCoacheePlanRequest,
@@ -2038,8 +2050,11 @@ export const CoachServiceDefinition = {
     /**
      * Confirms a SUBMITTED plan (CONFIRMED). A total below the school's minimum is the soft rule
      * WORKLOAD_LOW: without override_reason FAILED_PRECONDITION "workload_low"; with one the plan is
-     * confirmed with the *Ausnahme* chip and one audit row. The student and her guardians are told.
-     * FAILED_PRECONDITION "not_submitted" for a plan in another state.
+     * confirmed with the *Ausnahme* chip and one audit row. The student, her guardians and her coach are told (never
+     * the caller). FAILED_PRECONDITION "not_submitted" for a plan in another state or no plan at all.
+     * INVALID_ARGUMENT "override_reason" or "note" (more than 500 characters), "idempotency_key", "student_id" or
+     * "epoch_id" (no UUID, or a key used before by another person or for another call); PERMISSION_DENIED "coachee"
+     * for a student who is not the caller's coachee; NOT_FOUND "epoch" for an epoch outside the current school year.
      */
     confirmPlan: {
       name: "ConfirmPlan",
@@ -2051,8 +2066,11 @@ export const CoachServiceDefinition = {
     },
     /**
      * Sends a SUBMITTED or CONFIRMED plan back (DRAFT with the note; the enrolments are untouched). The
-     * note is required (INVALID_ARGUMENT "note", at most 500 characters). The student and her guardians
-     * are told. FAILED_PRECONDITION "not_submitted" for a draft.
+     * note is required (INVALID_ARGUMENT "note", empty or more than 500 characters). The student, her guardians
+     * and her coach are told (never the caller). FAILED_PRECONDITION "not_submitted" for a draft or no plan at all.
+     * INVALID_ARGUMENT "idempotency_key", "student_id" or "epoch_id" (no UUID, or a key used before by another
+     * person or for another call); PERMISSION_DENIED "coachee" for a student who is not the caller's coachee;
+     * NOT_FOUND "epoch" for an epoch outside the current school year.
      */
     returnPlan: {
       name: "ReturnPlan",
@@ -2064,7 +2082,11 @@ export const CoachServiceDefinition = {
     },
     /**
      * Sets the target band of a plan to one of the school's three bands (1–3). INVALID_ARGUMENT "band"
-     * for another value. The student and her guardians are told (old to new).
+     * for another value. The student, her guardians and her coach are told (old to new, never the caller), only
+     * when the band changes; a student without a plan for the epoch gets one with the band. INVALID_ARGUMENT
+     * "idempotency_key", "student_id" or "epoch_id" (no UUID, or a key used before by another person or for another
+     * call); PERMISSION_DENIED "coachee" for a student who is not the caller's coachee; NOT_FOUND "epoch" for an
+     * epoch outside the current school year.
      */
     setTargetBand: {
       name: "SetTargetBand",

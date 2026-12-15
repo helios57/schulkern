@@ -22,23 +22,26 @@ export const protobufFileName = "schulkern/core/v1/governance.proto";
 
 /** Asks for one page of the administrative audit trail, newest first, narrowed by the filters. */
 export interface ListAuditEntriesRequest {
-  /** The first and the last day of the period, in Zurich; absent: open. */
+  /** The first day of the period, in Zurich; absent: open. Not a real date is INVALID_ARGUMENT "from". */
   from:
     | LocalDate
     | undefined;
-  /** The last day of the period, in Zurich; absent: open. See from. */
+  /** The last day of the period, in Zurich, included; absent: open. Not a real date is INVALID_ARGUMENT "to". */
   to:
     | LocalDate
     | undefined;
   /** The person who acted; "" for everyone. */
   actorUserId: string;
-  /** The actions (PERSON_CREATED, ROLES_CHANGED, …); empty for all. */
+  /** The actions (PERSON_CREATED, ROLES_CHANGED, …); empty for all; at most 32, each at most 64 bytes. */
   actions: string[];
   /** Only the entries of an override (a rule set aside with a reason). */
   overridesOnly: boolean;
   /** "" for the first page; else the next_page_token of the page before, with the same filters. */
   pageToken: string;
-  /** At most this many entries (1–50, 0 means 50); fewer when the page would grow too large for one frame. */
+  /**
+   * At most this many entries (1–50); 0, a negative value or more than 50 means 50; fewer when the page would
+   * grow too large for one frame.
+   */
   limit: number;
 }
 
@@ -761,7 +764,9 @@ export const GovernanceServiceDefinition = {
      * A page of the trail, newest first, with the filters combined, and the number of entries the
      * filters match in all. The pages are stable while entries are appended: a page continues behind
      * the last entry of the one before (page_token). The CSV export reads every page of the same
-     * filters. INVALID_ARGUMENT names the field: from, to, actor_user_id, page_token.
+     * filters. INVALID_ARGUMENT names the field: from or to (not a date), actor_user_id (no UUID), actions (more
+     * than 32, or one empty or longer than 64 bytes), page_token (not a token of this trail). A limit above 50 or
+     * below 1 is taken as 50, not refused.
      */
     listAuditEntries: {
       name: "ListAuditEntries",
@@ -774,7 +779,8 @@ export const GovernanceServiceDefinition = {
     /**
      * Every personal API key of the school (slice 1D.20; REQ-CUST-GOV-031; UJ-17.S86): the person, name, mode,
      * roles, created, expiry and last use, never a value; the valid ones first, then the revoked and expired ones
-     * of the last 30 days. The school admin alone.
+     * of the last 30 days. The school admin alone; PERMISSION_DENIED "browser_only" for a call made with an API
+     * key (a key never lists keys). It has no further error of its own.
      */
     listSchoolApiKeys: {
       name: "ListSchoolApiKeys",
@@ -787,7 +793,9 @@ export const GovernanceServiceDefinition = {
     /**
      * Revokes any key of the school at once (the school admin alone). Its person gets a notice and the email
      * "Dein API-Schlüssel «<name>» wurde von <name> (<role>) widerrufen."; revoking the own key tells nobody.
-     * NOT_FOUND for an unknown key; a revoked key changes nothing.
+     * NOT_FOUND "not found" for an unknown key or a key_id that is no UUID; INVALID_ARGUMENT "idempotency_key"
+     * for a key that is no UUID or was used before for another call; PERMISSION_DENIED "browser_only" for a call
+     * made with an API key. A key that is revoked already changes nothing and tells nobody.
      */
     revokeSchoolApiKey: {
       name: "RevokeSchoolApiKey",

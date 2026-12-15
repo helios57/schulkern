@@ -92,8 +92,8 @@ export enum EnrolmentStatus {
   /** ENROLMENT_STATUS_UNSPECIFIED - Not set. */
   ENROLMENT_STATUS_UNSPECIFIED = 0,
   /**
-   * ENROLMENT_STATUS_PENDING - With a warning (RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT, CLASH, WINDOW_CLOSED), waiting for a
-   * decision (slice 2B.4).
+   * ENROLMENT_STATUS_PENDING - With a warning (RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT, CLASH, WINDOW_CLOSED, TRIAL), waiting
+   * for a decision (slice 2B.4).
    */
   ENROLMENT_STATUS_PENDING = 1,
   /** ENROLMENT_STATUS_REQUESTED - A place asked for in a limited offering, until the draw. */
@@ -201,7 +201,7 @@ export interface GetWeekGridResponse {
    */
   offerings: Offering[];
   /**
-   * The epochs of the school year that holds today, by number (slice 2C.4; board MyWeek): *Meine Woche*
+   * The epochs of the school year of the epoch shown, by number (slice 2C.4; board MyWeek): *Meine Woche*
    * takes the running one and offers the others to look at.
    */
   epochs: Epoch[];
@@ -330,8 +330,9 @@ export interface GetPlanResponse {
     | Plan
     | undefined;
   /**
-   * The caller may change this plan: the student herself, or a guardian with custody or academic view
-   * (not information only) of a child without a login. Otherwise the plan is read-only (slice 2B.7).
+   * The caller may change this plan: the student herself, a guardian with custody or academic view
+   * (not information only) of a child without a login, or staff who may act on her behalf (then
+   * on_behalf is true). Otherwise the plan is read-only (slice 2B.7).
    */
   canAct: boolean;
   /** The coach of the student ("" for none), who confirms the plan. */
@@ -454,13 +455,15 @@ export interface EnrolRequest {
   studentNote: string;
   /**
    * The alternative to move to when the draw leaves the student without a place (slice 2B.5); empty for
-   * none; kept only on a REQUESTED enrolment. INVALID_ARGUMENT when it is not one of the offering's
-   * alternatives.
+   * none; kept only on a REQUESTED or WAITLISTED enrolment. INVALID_ARGUMENT when it is not one of the
+   * offering's alternatives. Staff acting on the student's behalf may not set it (PERMISSION_DENIED
+   * "on_behalf").
    */
   alternativeOfferingId: string;
   /**
    * Takes part on trial (slice 2B.8): saved as PENDING with the warning TRIAL (and the other warnings the
-   * pick has), whatever the offering's places; the note is kept.
+   * pick has), whatever the offering's places; the note is kept. Staff acting on the student's behalf may
+   * not set it (PERMISSION_DENIED "on_behalf").
    */
   trial: boolean;
 }
@@ -569,7 +572,10 @@ export interface SearchOfferingsRequest {
   studentId: string;
   /** Empty for the epoch to plan. */
   epochId: string;
-  /** Text in the module title, the topic, the subject or a teacher's name; case does not matter. */
+  /**
+   * Text in the module title, the group label, the topic, the subject or a teacher's name; case does
+   * not matter. Empty for no text filter.
+   */
   query: string;
   /** The name of a subject; empty for all. */
   subject: string;
@@ -630,7 +636,7 @@ export interface SearchOfferingsResponse {
     | undefined;
   /** The matching offerings, all on one page. */
   hits: SearchHit[];
-  /** The released offerings of the epoch, without the filters. */
+  /** The released offerings of the epoch the student may see, without the filters. */
   total: number;
   /** The names of the subjects of the released offerings, for the Fach filter. */
   subjects: string[];
@@ -778,11 +784,11 @@ export interface PendingEnrolment {
     | undefined;
   /** Entered by staff on the student's behalf; empty when the student or a guardian picked it. */
   enteredByName: string;
-  /** The day of the decision and the decider's role for this enrolment: "admin", "coach" or "teacher"; empty while undecided. */
+  /** The day of the decision; unset while undecided. */
   decidedOn:
     | LocalDate
     | undefined;
-  /** The role the decider acted in; see decided_on. */
+  /** The role the decider acted in: "admin", "coach" or "teacher"; empty while undecided. */
   decidedByRole: string;
   /**
    * The caller decides this enrolment: the student's coach, a teacher of the offering or the school admin (slice
@@ -793,7 +799,7 @@ export interface PendingEnrolment {
 
 /** Asks for the pending enrolments the caller may decide. */
 export interface ListPendingEnrolmentsRequest {
-  /** Empty for the epoch to plan. */
+  /** Empty for every epoch of the school year that has not ended. */
   epochId: string;
   /** Only this offering's (a teacher of it, or the school admin). */
   offeringId: string;
@@ -6210,8 +6216,10 @@ export const DecideEnrolmentResponse: MessageFns<DecideEnrolmentResponse> = {
 
 /**
  * The epoch plan of a student and the enrolments in it. Authorization row: "Epoch plan: build and
- * submit" (PROFILES §3): a student plans her own epoch; the other roles of the row follow with their
- * slices.
+ * submit" (PROFILES §3): a student plans her own epoch; a guardian acts for a child without a login and
+ * only reads the plan of a child who has one; the student's coach, the secretary and the school admin act on
+ * the student's behalf. A student, guardian or staff member who is none of these gets PERMISSION_DENIED
+ * "student" from the calls that name a student.
  */
 export type PlanServiceDefinition = typeof PlanServiceDefinition;
 export const PlanServiceDefinition = {
@@ -6219,8 +6227,12 @@ export const PlanServiceDefinition = {
   fullName: "schulkern.epochs.v1.PlanService",
   methods: {
     /**
-     * The time windows of the school and the released offerings of an epoch the student may see. An
-     * empty epoch_id takes the epoch being planned (DATA-MODEL, "Epoch being planned").
+     * The windows of the student's time grid and the released offerings of an epoch she may see. An
+     * empty epoch_id takes the epoch being planned (DATA-MODEL, "Epoch being planned"). INVALID_ARGUMENT
+     * "student_id" or "epoch_id" (not a UUID); NOT_FOUND "epoch" for an epoch that does not exist (an epoch of
+     * any school year is found) or while the school has no school year with epochs today; PERMISSION_DENIED
+     * "student" for a student the caller may not read: the student herself, her guardians, her coach, the
+     * secretary and the school admin may, and every teacher reads a student enrolled today.
      */
     getWeekGrid: {
       name: "GetWeekGrid",
@@ -6232,7 +6244,10 @@ export const PlanServiceDefinition = {
     },
     /**
      * The student's plan for an epoch with its enrolments, the band and the total in WS; without a
-     * saved plan the answer is a draft with the band a new plan would get.
+     * saved plan the answer is a draft with the band a new plan would get. INVALID_ARGUMENT "student_id" or
+     * "epoch_id" (not a UUID); NOT_FOUND "epoch" as for GetWeekGrid; PERMISSION_DENIED "student" for a student
+     * the caller may not read: the student herself, her guardians, her coach, the secretary and the school
+     * admin may (a teacher who is not her coach may not).
      */
     getPlan: {
       name: "GetPlan",
@@ -6244,11 +6259,19 @@ export const PlanServiceDefinition = {
     },
     /**
      * Picks an offering. With replace_enrolment_id the enrolment of that choice is removed in the same
-     * step; a second window the offering takes is cleared of the choice that stood alone in it.
-     * NOT_FOUND for an offering the student may not see (a draft); FAILED_PRECONDITION
-     * "window_not_open" / "window_closed" outside the enrolment window and "slot_taken" for a window
-     * another enrolment holds. FAILED_PRECONDITION "plan_confirmed" when the student or a guardian changes a
-     * plan the coach confirmed (slice 2D.6): it is binding, and nothing changes; staff on behalf are not refused.
+     * step; a second window the offering takes is cleared of the choice that stood alone in it. A pick
+     * that clashes, breaks a module rule or comes after the window closed is no error: it is saved as PENDING
+     * with the warnings (CLASH, RULE_*, WINDOW_CLOSED). INVALID_ARGUMENT "offering_id", "replace_enrolment_id",
+     * "student_id", "alternative_offering_id" (not one of the offering's alternatives), "student_note" (over
+     * 500 characters) and "idempotency_key" (not a UUID, or used for another command). NOT_FOUND "offering"
+     * for an offering the student may not see (a draft, a cancelled or another student's personal one),
+     * "epoch", and "enrolment" for a replace_enrolment_id that is not in her plan. PERMISSION_DENIED "student"
+     * for a plan the caller may not change; "on_behalf" when staff pick with trial or an alternative (those
+     * stay with the student and her guardians). FAILED_PRECONDITION "window_not_open" before the enrolment
+     * window opens; "window_closed" when the choice to replace holds a place (not PENDING) after the window
+     * closed; "rejected" for an offering whose enrolment was rejected (only staff who decide enrol her again)
+     * and for replacing a rejected enrolment; "plan_confirmed" when the student or a guardian changes a plan
+     * the coach confirmed (slice 2D.6): it is binding, and nothing changes; staff on behalf are not refused.
      */
     enrol: {
       name: "Enrol",
@@ -6259,8 +6282,15 @@ export const PlanServiceDefinition = {
       options: {},
     },
     /**
-     * Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED).
-     * FAILED_PRECONDITION "plan_confirmed" for the student or a guardian on a confirmed plan, as for Enrol.
+     * Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED); a PENDING one at
+     * any time. After the window the answer is the warning WINDOW_CLOSED and nothing is removed, unless
+     * send_request or override_reason is set (see WithdrawRequest). INVALID_ARGUMENT "enrolment_id",
+     * "student_id", "request_reason" or "override_reason" (over 500 characters), "idempotency_key". NOT_FOUND
+     * "enrolment" for one that is not in the student's plan or is cancelled, "epoch". PERMISSION_DENIED
+     * "student" for a plan the caller may not change; "override" for an override_reason from anyone but the
+     * student's coach or the school admin. FAILED_PRECONDITION "plan_confirmed" for the student or a guardian
+     * on a confirmed plan, as for Enrol; "rejected" for a rejected enrolment (a rejection stands);
+     * "window_not_open" before the window opens.
      */
     withdraw: {
       name: "Withdraw",
@@ -6274,7 +6304,9 @@ export const PlanServiceDefinition = {
      * The search list (board Browse): every released offering of the epoch that matches the text and the
      * filters, all on one page, with the student's plan. A draft, a cancelled offering and a personal one
      * are never listed. Outside the filters nothing is hidden: an offering whose window the plan holds is
-     * marked with the modules that hold it.
+     * marked with the modules that hold it. INVALID_ARGUMENT "student_id" or "epoch_id" (not a UUID);
+     * NOT_FOUND "epoch" (only an epoch of the school year that holds today is found); PERMISSION_DENIED
+     * "student" as for GetPlan. The query has no length limit; a weekday outside 1-5 matches nothing.
      */
     searchOfferings: {
       name: "SearchOfferings",
@@ -6287,7 +6319,9 @@ export const PlanServiceDefinition = {
     /**
      * The offering page (board OfferingInfo): the module's texts, the topic, the week programme (only
      * weeks with a text), the module's rules evaluated for the student and her own enrolment and plan.
-     * NOT_FOUND for an offering the student may not see (a draft, a cancelled one).
+     * NOT_FOUND "offering" for an offering the student may not see (a draft, a cancelled one, another
+     * student's personal one), "epoch" when its epoch is not in the school year that holds today.
+     * INVALID_ARGUMENT "offering_id" or "student_id" (not a UUID); PERMISSION_DENIED "student" as for GetPlan.
      */
     getOfferingInfo: {
       name: "GetOfferingInfo",
@@ -6299,10 +6333,13 @@ export const PlanServiceDefinition = {
     },
     /**
      * Names, changes or clears (empty alternative_offering_id) the alternative of a REQUESTED enrolment
-     * inside the enrolment window. INVALID_ARGUMENT when the offering is not one of the alternatives
-     * GetOfferingInfo lists (another window, itself, another epoch); NOT_FOUND for an enrolment or an
-     * offering the student does not have or may not see; FAILED_PRECONDITION "window_closed", and
-     * "plan_confirmed" on a plan the coach confirmed.
+     * inside the enrolment window. INVALID_ARGUMENT "alternative_offering_id" when the offering is not one of
+     * the alternatives GetOfferingInfo lists (another window, itself, another epoch, one the plan holds), or
+     * not a UUID; "enrolment_id", "student_id", "idempotency_key". NOT_FOUND "enrolment" for one the student
+     * does not have (or that is cancelled), "epoch". PERMISSION_DENIED "student" for a plan the caller may
+     * not change (staff on behalf may not name an alternative). FAILED_PRECONDITION "not_requested" for an
+     * enrolment in any other state (also WAITLISTED), "window_not_open" and "window_closed" outside the
+     * window, and "plan_confirmed" on a plan the coach confirmed.
      */
     setAlternative: {
       name: "SetAlternative",
@@ -6315,9 +6352,12 @@ export const PlanServiceDefinition = {
     /**
      * Turns the student's trial enrolment (PENDING or CONFIRMED) into a regular one: the flag is cleared
      * and the normal rules run again (warnings, places, the enrolment window), so the answer is
-     * REQUESTED or CONFIRMED without a warning, PENDING with one. NOT_FOUND for an enrolment that is not
-     * hers; FAILED_PRECONDITION "not_trial" for a regular enrolment, "window_not_open" before the window
-     * and "plan_confirmed" on a plan the coach confirmed.
+     * REQUESTED or CONFIRMED without a warning, PENDING with one (after the window closed the warning is
+     * WINDOW_CLOSED). NOT_FOUND "enrolment" for one that is not hers, "epoch"; INVALID_ARGUMENT
+     * "enrolment_id", "alternative_offering_id" (not a UUID, or not one of the offering's alternatives),
+     * "student_id", "idempotency_key"; PERMISSION_DENIED "student" for a plan the caller may not change
+     * (staff on behalf may not convert); FAILED_PRECONDITION "not_trial" for a regular enrolment,
+     * "window_not_open" before the window and "plan_confirmed" on a plan the coach confirmed.
      */
     convertTrial: {
       name: "ConvertTrial",
@@ -6330,8 +6370,9 @@ export const PlanServiceDefinition = {
     /**
      * Submits a DRAFT plan to the coach (SUBMITTED, the coach is told). FAILED_PRECONDITION "empty_plan"
      * for a plan without an active enrolment and "not_draft" for a plan that is submitted or confirmed.
-     * PERMISSION_DENIED for a plan the caller may not change (another student's, a child with a login of
-     * her own, an info-only link).
+     * PERMISSION_DENIED "student" for a plan the caller may not change (another student's, a child with a
+     * login of her own, an info-only link). INVALID_ARGUMENT "student_id", "epoch_id" (not a UUID),
+     * "idempotency_key"; NOT_FOUND "epoch".
      */
     submitPlan: {
       name: "SubmitPlan",
@@ -6343,8 +6384,11 @@ export const PlanServiceDefinition = {
     },
     /**
      * The PENDING enrolments the caller may decide: those in offerings she teaches and those of her
-     * coachees (the school admin: all), of an epoch (empty: the first that has not ended), optionally of one offering or one student. PERMISSION_DENIED
-     * for roles that never decide; an offering or a student that is not hers is PERMISSION_DENIED too.
+     * coachees (the school admin: all), of an epoch (empty: every epoch of the school year that has not ended),
+     * optionally of one offering or one student. PERMISSION_DENIED for roles that never decide; an offering that
+     * she does not teach (or that does not exist) is PERMISSION_DENIED "offering", a student who is not her
+     * coachee and in none of her offerings PERMISSION_DENIED "student". INVALID_ARGUMENT "id" (offering_id or
+     * student_id is not a UUID) or "epoch_id"; NOT_FOUND "epoch".
      */
     listPendingEnrolments: {
       name: "ListPendingEnrolments",
@@ -6359,9 +6403,11 @@ export const PlanServiceDefinition = {
      * the offering, the student's coach and the school admin; anyone else PERMISSION_DENIED. Accepted: CONFIRMED
      * without a maximum, REQUESTED with a maximum before the draw, after the draw CONFIRMED on a free place and
      * WAITLISTED at the end of the waitlist on a full offering; the comment is optional. Rejected: REJECTED,
-     * the comment is required (INVALID_ARGUMENT "comment"). FAILED_PRECONDITION "not_pending" for an
-     * enrolment that is no longer waiting. The student, her guardians and, when someone else decided, the
-     * coach are told in the same transaction.
+     * the comment is required (INVALID_ARGUMENT "comment", also over 500 characters). PERMISSION_DENIED
+     * "enrolment" for anyone who is none of the three. INVALID_ARGUMENT "enrolment_id" (not a UUID) and
+     * "idempotency_key"; NOT_FOUND "enrolment". FAILED_PRECONDITION "not_pending" for an enrolment that is no
+     * longer waiting. The student, her guardians and, when someone else decided, the coach are told in the
+     * same transaction.
      */
     decideEnrolment: {
       name: "DecideEnrolment",
@@ -6374,9 +6420,12 @@ export const PlanServiceDefinition = {
     /**
      * Shows the offerings of another time grid to one student for the school year of the epoch (REQ-CUST-ACAD-042; slice
      * 2D.13), or takes that back (unlock false): her enrolments stay. Only the student's coach, the secretary and the school
-     * admin; anyone else PERMISSION_DENIED. FAILED_PRECONDITION "grid_not_unlockable" for the default grid, a grid of
-     * another site than her class's and her own grid; "year_over" for an epoch of another school year than the current one;
-     * "unlock_same" when the grid is unlocked already (or not unlocked, for the removal). NOT_FOUND for an unknown grid.
+     * admin; anyone else, and a student who is not enrolled today or later, PERMISSION_DENIED "student".
+     * FAILED_PRECONDITION "grid_not_unlockable" for the default grid, a grid of another site than her class's, a
+     * student whose class has no site and her own grid; "year_over" for an epoch of another school year than the
+     * current one; "unlock_same" when the grid is unlocked already (or not unlocked, for the removal).
+     * INVALID_ARGUMENT "student_id", "grid_id" (not a UUID), "epoch_id", "idempotency_key"; NOT_FOUND "grid" for
+     * an unknown grid, "epoch".
      * The student and her guardians are told, and the coach when someone else acted; one audit row; their live streams
      * follow the new grids (AuthzFactsChanged).
      */

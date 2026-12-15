@@ -32,7 +32,8 @@ const (
 // notifications" (PROFILES §3).
 type SessionServiceClient interface {
 	// The signed-in person, the roles, the enabled features, today on the server's clock and the
-	// personal appearance. UNAUTHENTICATED when the session has ended.
+	// personal appearance. UNAUTHENTICATED when the session has ended. A call with an API key answers for
+	// the key's person with the roles the key acts with.
 	WhoAmI(ctx context.Context, in *WhoAmIRequest, opts ...grpc.CallOption) (*WhoAmIResponse, error)
 }
 
@@ -62,7 +63,8 @@ func (c *sessionServiceClient) WhoAmI(ctx context.Context, in *WhoAmIRequest, op
 // notifications" (PROFILES §3).
 type SessionServiceServer interface {
 	// The signed-in person, the roles, the enabled features, today on the server's clock and the
-	// personal appearance. UNAUTHENTICATED when the session has ended.
+	// personal appearance. UNAUTHENTICATED when the session has ended. A call with an API key answers for
+	// the key's person with the roles the key acts with.
 	WhoAmI(context.Context, *WhoAmIRequest) (*WhoAmIResponse, error)
 	mustEmbedUnimplementedSessionServiceServer()
 }

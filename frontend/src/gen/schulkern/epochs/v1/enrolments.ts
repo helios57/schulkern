@@ -23,7 +23,7 @@ export const protobufFileName = "schulkern/epochs/v1/enrolments.proto";
 
 /** Asks for the enrolment state of one epoch. */
 export interface GetEnrolmentOverviewRequest {
-  /** The ID of the epoch (UUID); empty for the epoch being planned. */
+  /** The ID of the epoch (UUID) in the school year that holds today; empty for the epoch being planned. */
   epochId: string;
 }
 
@@ -96,7 +96,8 @@ export interface SendPlanReminderRequest {
   idempotencyKey: string;
   /**
    * Empty: the epoch being planned. FAILED_PRECONDITION `epoch_done` or `window_not_open` for an epoch that
-   * cannot be planned any more or yet, `nobody` when no one can be told.
+   * cannot be planned any more or yet, `nobody` when no one can be told, `recently_sent` within 10 minutes of
+   * the epoch's last reminder.
    */
   epochId: string;
 }
@@ -161,7 +162,10 @@ export interface Participant {
   drawn: boolean;
 }
 
-/** A student the school admin can add: she holds no confirmed enrolment in the offering. */
+/**
+ * A student the school admin can add (candidates: no confirmed enrolment in the offering), or any student
+ * enrolled today with her state here (pool).
+ */
 export interface Candidate {
   /** The ID of the student (UUID). */
   studentId: string;
@@ -169,7 +173,7 @@ export interface Candidate {
   name: string;
   /** The class of the student, for example "3a". */
   className: string;
-  /** UNSPECIFIED: no enrolment; WAITLISTED, PENDING or REQUESTED: the one she holds. */
+  /** UNSPECIFIED: no enrolment; WAITLISTED, PENDING or REQUESTED: the one she holds; CONFIRMED only in pool. */
   status: EnrolmentStatus;
   /** The place on the waitlist, 1 for the first; 0 unless WAITLISTED. */
   waitlistPosition: number;
@@ -3581,9 +3585,11 @@ export const EnrolStudentsResponse: MessageFns<EnrolStudentsResponse> = {
 };
 
 /**
- * The enrolment state for the office. Authorization row (PROFILES §3): "Enrolment overview" R secretary,
- * ✓ school admin; "Move, add to the waitlist, enrol several students at once, …" ✓ school admin alone.
- * The draw is a job; no RPC starts, previews or repeats it.
+ * The enrolment state for the office. Authorization row (PROFILES §3): "Enrolment overview" R secretary and
+ * every teacher (slice 2D.12), ✓ school admin; the participant list R secretary, ✓ school admin; "Move, add
+ * to the waitlist, enrol several students at once, …" ✓ school admin alone; EnrolOverMaximum also a teacher
+ * of the offering, and the student's coach as a request. The draw is a job; no RPC starts, previews or
+ * repeats it.
  */
 export type EnrolmentAdminServiceDefinition = typeof EnrolmentAdminServiceDefinition;
 export const EnrolmentAdminServiceDefinition = {
@@ -3592,7 +3598,11 @@ export const EnrolmentAdminServiceDefinition = {
   methods: {
     /**
      * The limited released offerings of an epoch (a maximum or a minimum) with their requests, places, waitlist and whether their
-     * places are settled (`drawn`: the draw ran, or the window closed with everyone fitting; board Enrolments). Empty epoch_id: the epoch being planned (DATA-MODEL, "Epoch being planned").
+     * places are settled (`drawn`: the draw ran, or the window closed with everyone fitting; board Enrolments).
+     * Empty epoch_id: the epoch being planned (DATA-MODEL, "Epoch being planned"); only epochs of the school
+     * year that holds today are found, and with no school year the answer is empty. INVALID_ARGUMENT
+     * "epoch_id" (not a UUID); NOT_FOUND "epoch" for a named epoch that is not one of that school year;
+     * PERMISSION_DENIED "office" for a caller who is neither secretary, school admin nor teacher.
      */
     getEnrolmentOverview: {
       name: "GetEnrolmentOverview",
@@ -3604,8 +3614,9 @@ export const EnrolmentAdminServiceDefinition = {
     },
     /**
      * One offering with its participants, its waitlist in lottery order and, for the school admin, the
-     * students she can add (board OfferingDetail). NOT_FOUND for a draft or personal offering the caller
-     * may not see.
+     * students she can add (board OfferingDetail). NOT_FOUND "offering" for a draft or personal offering the
+     * caller may not see; INVALID_ARGUMENT "offering_id" (not a UUID); PERMISSION_DENIED "office" for anyone
+     * but the secretary and the school admin.
      */
     getOfferingEnrolments: {
       name: "GetOfferingEnrolments",
@@ -3618,8 +3629,12 @@ export const EnrolmentAdminServiceDefinition = {
     /**
      * Puts a student who holds no active enrolment in the offering at the end of its waitlist
      * (WAITLISTED, entered by the caller). FAILED_PRECONDITION "not_limited" for an offering without a
-     * maximum and "not_drawn" before its places are settled (the draw ran, or the window closed with no request left) and "not_full" while a place is free (a free place goes to the next accepted enrolment); ALREADY_EXISTS when she holds an enrolment; NOT_FOUND for
-     * a student the offering does not exist for (a personal offering of another student).
+     * maximum and "not_drawn" before its places are settled (the draw ran, or the window closed with no request
+     * left) and "not_full" while a place is free (a free place goes to the next accepted enrolment);
+     * ALREADY_EXISTS "enrolled" when she holds an active enrolment (a cancelled or rejected one does not count);
+     * NOT_FOUND "offering" for an offering that does not exist for her (a draft, a personal offering of another
+     * student) and "student" for one who is not enrolled at the school today. INVALID_ARGUMENT "offering_id"
+     * (offering_id or student_id is not a UUID). PERMISSION_DENIED "school admin" for anyone else.
      */
     addToWaitlist: {
       name: "AddToWaitlist",
@@ -3631,9 +3646,13 @@ export const EnrolmentAdminServiceDefinition = {
     },
     /**
      * Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason
-     * stored and audited, the *Ausnahme* chip). The reason is required (INVALID_ARGUMENT "reason").
-     * FAILED_PRECONDITION "not_limited" for an offering without a maximum; ALREADY_EXISTS when she holds
-     * a confirmed enrolment. A waitlisted student leaves the waitlist.
+     * stored and audited, the *Ausnahme* chip). The reason is required (INVALID_ARGUMENT "reason"; at most 500
+     * characters). The school admin and a teacher of the offering enrol at once; the student's coach sends it as
+     * a request (send_request), anyone else is PERMISSION_DENIED "override", and a coach who does not act for the
+     * student PERMISSION_DENIED "student". FAILED_PRECONDITION "not_limited" for an offering without a maximum
+     * and "not_full" while a place is free; ALREADY_EXISTS "enrolled" when she holds a confirmed enrolment.
+     * INVALID_ARGUMENT "offering_id" (offering_id or student_id is not a UUID); NOT_FOUND "offering" and
+     * "student" as for AddToWaitlist. A waitlisted student leaves the waitlist.
      */
     enrolOverMaximum: {
       name: "EnrolOverMaximum",
@@ -3646,8 +3665,10 @@ export const EnrolmentAdminServiceDefinition = {
     /**
      * Slice 2D.5 (UJ-17.S57, S66, E37, E29): the school admin enrols several students in one offering in one transaction, after
      * the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing.
-     * INVALID_ARGUMENT "offering_id", "student_ids" (none, not IDs or more than one run holds) or "override_reason" (too long);
-     * PERMISSION_DENIED for anyone but the school admin.
+     * INVALID_ARGUMENT "offering_id", "student_ids" (none, not IDs or more than 300 different ones),
+     * "override_reason" (over 500 characters, or empty when the run gives a student a warning and is no preview) and
+     * "idempotency_key"; NOT_FOUND "offering" for an offering that is not released; PERMISSION_DENIED "school admin"
+     * for anyone else. A student who is left out is no error: see StudentEnrolResult.skipped.
      */
     enrolStudents: {
       name: "EnrolStudents",
@@ -3663,7 +3684,10 @@ export const EnrolmentAdminServiceDefinition = {
      * or academic view (never an info-only one); for every coach with submitted plans one notice that plans
      * wait for confirmation. Confirmed plans and students without an account (and without a guardian with one)
      * are left out; nothing is assigned or changed. FAILED_PRECONDITION "nobody" when nobody is to
-     * be reminded; NOT_FOUND for an unknown epoch.
+     * be reminded, "recently_sent" within 10 minutes of the epoch's last reminder, "epoch_done" for an epoch that
+     * is over and "window_not_open" before its enrolment window opens; NOT_FOUND "epoch" for an unknown epoch
+     * (only an epoch of the school year that holds today is found); INVALID_ARGUMENT "epoch_id" (not a UUID)
+     * and "idempotency_key"; PERMISSION_DENIED "school admin" for anyone else.
      */
     sendPlanReminder: {
       name: "SendPlanReminder",
@@ -3681,8 +3705,10 @@ export const EnrolmentAdminServiceDefinition = {
      * neutral email); one audit row (ENROLMENT_MOVED: before, after, reason). INVALID_ARGUMENT "reason" without
      * a reason (at most 500 characters) and "message" over 200 characters; NOT_FOUND "enrolment" when she holds
      * no confirmed enrolment in the offering; NOT_FOUND "target" for a target that is none of
-     * GetOfferingEnrolmentsResponse.move_targets and "target_full" for one without a free place; ALREADY_EXISTS
-     * when she holds an enrolment in the target.
+     * GetOfferingEnrolmentsResponse.move_targets; FAILED_PRECONDITION "target_full" for one without a free place;
+     * ALREADY_EXISTS "enrolled" when she holds an enrolment in the target. INVALID_ARGUMENT "offering_id"
+     * (offering_id or student_id is not a UUID) and "target_offering_id" (not a UUID, or the offering she leaves),
+     * "idempotency_key"; PERMISSION_DENIED "school admin" for anyone else.
      */
     moveEnrolment: {
       name: "MoveEnrolment",

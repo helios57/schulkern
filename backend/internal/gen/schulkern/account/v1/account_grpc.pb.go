@@ -52,42 +52,57 @@ type AccountServiceClient interface {
 	// language through the renderer of its kind. An entry is listed only while the caller may still see
 	// its subject (internal/core/authz, SeesStudent); an entry of a kind without a renderer (a feature
 	// that is off) is left out. A change arrives live as NotificationsChanged (scope user:<id>).
+	// INVALID_ARGUMENT "locale" (not de-CH, fr-CH, it-CH or en), "limit" (negative; above 200 it is cut to
+	// 200, not refused).
 	ListNotifications(ctx context.Context, in *ListNotificationsRequest, opts ...grpc.CallOption) (*ListNotificationsResponse, error)
 	// Marks the caller's own entries read: the given ones, or every listed one with all. An entry of
 	// another person answers PERMISSION_DENIED and marks nothing; one that does not exist or that the
 	// caller may no longer see answers NOT_FOUND. The caller's other open devices follow live.
+	// PERMISSION_DENIED "not your entry", NOT_FOUND "no such entry", INVALID_ARGUMENT "ids" (without all:
+	// empty, more than 200, or not a UUID), "locale".
 	MarkNotificationsRead(ctx context.Context, in *MarkNotificationsReadRequest, opts ...grpc.CallOption) (*MarkNotificationsReadResponse, error)
 	// The caller's sign-in methods as the account page lists them (board Account, "Anmeldung"; slice
-	// 1C.1). The password itself is set over plain HTTP (POST /auth/password), because the
-	// invitation's method step sets it for a staff session that has no socket yet.
+	// 1C.1). Raises no error of its own; a call with an API key is refused before it (PERMISSION_DENIED
+	// "browser_only", as for every RPC of the account page). The password itself is set over plain HTTP
+	// (POST /auth/password), because the invitation's method step sets it for a staff session that has no
+	// socket yet.
 	GetSignInMethods(ctx context.Context, in *GetSignInMethodsRequest, opts ...grpc.CallOption) (*GetSignInMethodsResponse, error)
 	// The caller's sessions (slice 1C.3; REQ-CUST-GOV-012, REQ-TECH-SEC-010; UJ-11.S1): device, browser
-	// and last activity, the current one first, and whether her account has a second factor.
+	// and last activity, the current one first, and whether her account has a second factor. Raises no
+	// error of its own; a call with an API key is refused before it (PERMISSION_DENIED "browser_only").
 	ListSessions(ctx context.Context, in *ListSessionsRequest, opts ...grpc.CallOption) (*ListSessionsResponse, error)
 	// Signs one of the caller's sessions out (UJ-11.S1): its socket closes with 1008, and when it is
-	// not the current one she gets the email "Ein Gerät wurde abgemeldet". NOT_FOUND for a session
-	// that is not hers or has ended. Repeating the key returns the first answer.
+	// not the current one she gets the email "Ein Gerät wurde abgemeldet". NOT_FOUND "not found" for a
+	// session that is not hers, has ended or whose id is not a UUID. INVALID_ARGUMENT "idempotency_key" (not
+	// a UUID, or already used for another command). Repeating the key returns the first answer.
 	EndSession(ctx context.Context, in *EndSessionRequest, opts ...grpc.CallOption) (*EndSessionResponse, error)
 	// Signs every session of the caller out, the current one included (UJ-11.S9): every socket closes
 	// with 1008 and the refresh cookies stop working. With a second factor older than 10 minutes it
 	// answers FAILED_PRECONDITION "STEP_UP_REQUIRED" and changes nothing; the page asks for the code and
-	// sends the same request again (UJ-11.S12, REQ-TECH-SEC-010).
+	// sends the same request again (UJ-11.S12, REQ-TECH-SEC-010). INVALID_ARGUMENT "idempotency_key" (not a
+	// UUID, or already used for another command). Her personal API keys end with the sessions.
 	EndAllSessions(ctx context.Context, in *EndAllSessionsRequest, opts ...grpc.CallOption) (*EndAllSessionsResponse, error)
 	// Creates a personal API key (slice 1D.20; REQ-TECH-SEC-014, ADR-29; UJ-11.S22, E23) while the school's API
 	// access allows the caller's roles (REQ-CUST-GOV-031), else PERMISSION_DENIED "api_disabled". With a second
 	// factor older than 10 minutes it answers FAILED_PRECONDITION "STEP_UP_REQUIRED" and creates nothing; the
-	// page asks for the code and sends the same request again. INVALID_ARGUMENT "name" (empty or longer than 60
-	// characters), "expires_in_days" (outside 1-90), "roles" (a role the caller does not hold), "idempotency_key".
-	// FAILED_PRECONDITION "too_many_keys" while she holds 10 valid keys or created 10 in the last 24 hours, "demo" in a demo session.
+	// page asks for the code and sends the same request again. INVALID_ARGUMENT "name" (empty after trimming, or
+	// longer than 60 characters), "expires_in_days" (negative or above 90; 0 means 30), "mode" (unspecified),
+	// "roles" (unknown, or one the caller does not hold), "idempotency_key" (not a UUID, or already used for
+	// another command).
+	// FAILED_PRECONDITION "too_many_keys" while she holds 10 valid keys or created 10 in the last 24 hours,
+	// "demo" in a demo session.
 	// The answer holds the key once; a repeated idempotency key answers the key's data without it. The person
 	// gets the email "Ein API-Schlüssel wurde erstellt". A call with an API key answers PERMISSION_DENIED
 	// "browser_only" (as every RPC of the keys).
 	CreateApiKey(ctx context.Context, in *CreateApiKeyRequest, opts ...grpc.CallOption) (*CreateApiKeyResponse, error)
 	// The caller's keys, newest first, the revoked and expired ones of the last 30 days included (marked), never
-	// a key's value; and whether the school's setting allows her keys now.
+	// a key's value; and whether the school's setting allows her keys now. A call with an API key answers
+	// PERMISSION_DENIED "browser_only".
 	ListApiKeys(ctx context.Context, in *ListApiKeysRequest, opts ...grpc.CallOption) (*ListApiKeysResponse, error)
-	// Revokes one of the caller's keys at once; a call with it then answers 401. NOT_FOUND for a key that is not
-	// hers. Revoking a revoked key changes nothing. Nobody is told (PROFILES §3).
+	// Revokes one of the caller's keys at once; a call with it then answers 401. NOT_FOUND "not found" for a key
+	// that is not hers or whose id is not a UUID. INVALID_ARGUMENT "idempotency_key" (not a UUID, or already used
+	// for another command). A call with an API key answers PERMISSION_DENIED "browser_only". Revoking a revoked
+	// key changes nothing. Nobody is told (PROFILES §3).
 	RevokeApiKey(ctx context.Context, in *RevokeApiKeyRequest, opts ...grpc.CallOption) (*RevokeApiKeyResponse, error)
 }
 
@@ -216,42 +231,57 @@ type AccountServiceServer interface {
 	// language through the renderer of its kind. An entry is listed only while the caller may still see
 	// its subject (internal/core/authz, SeesStudent); an entry of a kind without a renderer (a feature
 	// that is off) is left out. A change arrives live as NotificationsChanged (scope user:<id>).
+	// INVALID_ARGUMENT "locale" (not de-CH, fr-CH, it-CH or en), "limit" (negative; above 200 it is cut to
+	// 200, not refused).
 	ListNotifications(context.Context, *ListNotificationsRequest) (*ListNotificationsResponse, error)
 	// Marks the caller's own entries read: the given ones, or every listed one with all. An entry of
 	// another person answers PERMISSION_DENIED and marks nothing; one that does not exist or that the
 	// caller may no longer see answers NOT_FOUND. The caller's other open devices follow live.
+	// PERMISSION_DENIED "not your entry", NOT_FOUND "no such entry", INVALID_ARGUMENT "ids" (without all:
+	// empty, more than 200, or not a UUID), "locale".
 	MarkNotificationsRead(context.Context, *MarkNotificationsReadRequest) (*MarkNotificationsReadResponse, error)
 	// The caller's sign-in methods as the account page lists them (board Account, "Anmeldung"; slice
-	// 1C.1). The password itself is set over plain HTTP (POST /auth/password), because the
-	// invitation's method step sets it for a staff session that has no socket yet.
+	// 1C.1). Raises no error of its own; a call with an API key is refused before it (PERMISSION_DENIED
+	// "browser_only", as for every RPC of the account page). The password itself is set over plain HTTP
+	// (POST /auth/password), because the invitation's method step sets it for a staff session that has no
+	// socket yet.
 	GetSignInMethods(context.Context, *GetSignInMethodsRequest) (*GetSignInMethodsResponse, error)
 	// The caller's sessions (slice 1C.3; REQ-CUST-GOV-012, REQ-TECH-SEC-010; UJ-11.S1): device, browser
-	// and last activity, the current one first, and whether her account has a second factor.
+	// and last activity, the current one first, and whether her account has a second factor. Raises no
+	// error of its own; a call with an API key is refused before it (PERMISSION_DENIED "browser_only").
 	ListSessions(context.Context, *ListSessionsRequest) (*ListSessionsResponse, error)
 	// Signs one of the caller's sessions out (UJ-11.S1): its socket closes with 1008, and when it is
-	// not the current one she gets the email "Ein Gerät wurde abgemeldet". NOT_FOUND for a session
-	// that is not hers or has ended. Repeating the key returns the first answer.
+	// not the current one she gets the email "Ein Gerät wurde abgemeldet". NOT_FOUND "not found" for a
+	// session that is not hers, has ended or whose id is not a UUID. INVALID_ARGUMENT "idempotency_key" (not
+	// a UUID, or already used for another command). Repeating the key returns the first answer.
 	EndSession(context.Context, *EndSessionRequest) (*EndSessionResponse, error)
 	// Signs every session of the caller out, the current one included (UJ-11.S9): every socket closes
 	// with 1008 and the refresh cookies stop working. With a second factor older than 10 minutes it
 	// answers FAILED_PRECONDITION "STEP_UP_REQUIRED" and changes nothing; the page asks for the code and
-	// sends the same request again (UJ-11.S12, REQ-TECH-SEC-010).
+	// sends the same request again (UJ-11.S12, REQ-TECH-SEC-010). INVALID_ARGUMENT "idempotency_key" (not a
+	// UUID, or already used for another command). Her personal API keys end with the sessions.
 	EndAllSessions(context.Context, *EndAllSessionsRequest) (*EndAllSessionsResponse, error)
 	// Creates a personal API key (slice 1D.20; REQ-TECH-SEC-014, ADR-29; UJ-11.S22, E23) while the school's API
 	// access allows the caller's roles (REQ-CUST-GOV-031), else PERMISSION_DENIED "api_disabled". With a second
 	// factor older than 10 minutes it answers FAILED_PRECONDITION "STEP_UP_REQUIRED" and creates nothing; the
-	// page asks for the code and sends the same request again. INVALID_ARGUMENT "name" (empty or longer than 60
-	// characters), "expires_in_days" (outside 1-90), "roles" (a role the caller does not hold), "idempotency_key".
-	// FAILED_PRECONDITION "too_many_keys" while she holds 10 valid keys or created 10 in the last 24 hours, "demo" in a demo session.
+	// page asks for the code and sends the same request again. INVALID_ARGUMENT "name" (empty after trimming, or
+	// longer than 60 characters), "expires_in_days" (negative or above 90; 0 means 30), "mode" (unspecified),
+	// "roles" (unknown, or one the caller does not hold), "idempotency_key" (not a UUID, or already used for
+	// another command).
+	// FAILED_PRECONDITION "too_many_keys" while she holds 10 valid keys or created 10 in the last 24 hours,
+	// "demo" in a demo session.
 	// The answer holds the key once; a repeated idempotency key answers the key's data without it. The person
 	// gets the email "Ein API-Schlüssel wurde erstellt". A call with an API key answers PERMISSION_DENIED
 	// "browser_only" (as every RPC of the keys).
 	CreateApiKey(context.Context, *CreateApiKeyRequest) (*CreateApiKeyResponse, error)
 	// The caller's keys, newest first, the revoked and expired ones of the last 30 days included (marked), never
-	// a key's value; and whether the school's setting allows her keys now.
+	// a key's value; and whether the school's setting allows her keys now. A call with an API key answers
+	// PERMISSION_DENIED "browser_only".
 	ListApiKeys(context.Context, *ListApiKeysRequest) (*ListApiKeysResponse, error)
-	// Revokes one of the caller's keys at once; a call with it then answers 401. NOT_FOUND for a key that is not
-	// hers. Revoking a revoked key changes nothing. Nobody is told (PROFILES §3).
+	// Revokes one of the caller's keys at once; a call with it then answers 401. NOT_FOUND "not found" for a key
+	// that is not hers or whose id is not a UUID. INVALID_ARGUMENT "idempotency_key" (not a UUID, or already used
+	// for another command). A call with an API key answers PERMISSION_DENIED "browser_only". Revoking a revoked
+	// key changes nothing. Nobody is told (PROFILES §3).
 	RevokeApiKey(context.Context, *RevokeApiKeyRequest) (*RevokeApiKeyResponse, error)
 	mustEmbedUnimplementedAccountServiceServer()
 }

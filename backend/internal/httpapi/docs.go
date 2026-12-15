@@ -30,29 +30,33 @@ const (
 )
 
 type docFile struct {
-	path, contentType string
-	body              []byte
+	path, contentType, etag string
+	body                    []byte
+}
+
+// docFileOf computes the ETag once: the files never change while the server runs.
+func docFileOf(path, contentType string, body []byte) docFile {
+	sum := sha256.Sum256(body)
+	return docFile{path: path, contentType: contentType, body: body, etag: `"` + hex.EncodeToString(sum[:12]) + `"`}
 }
 
 // docsRoutes registers the files and the page. A person is who her session cookie or her key says; without either the
 // answer is 401, with a key that does not work the answer of the API (401, or 403 api_disabled).
 func docsRoutes(mux *http.ServeMux, sessions *auth.Service, api *API, page http.Handler, log *slog.Logger) {
 	files := []docFile{
-		{DocsOpenAPIPath, "application/json; charset=utf-8", apidocs.OpenAPI},
-		{DocsMethodsPath, "application/json; charset=utf-8", apidocs.Methods},
-		{DocsLLMSPath, "text/plain; charset=utf-8", apidocs.LLMS},
+		docFileOf(DocsOpenAPIPath, "application/json; charset=utf-8", apidocs.OpenAPI),
+		docFileOf(DocsMethodsPath, "application/json; charset=utf-8", apidocs.Methods),
+		docFileOf(DocsLLMSPath, "text/plain; charset=utf-8", apidocs.LLMS),
 	}
 	for _, f := range files {
 		mux.HandleFunc("GET "+f.path, func(w http.ResponseWriter, r *http.Request) {
 			if !docsPerson(w, r, sessions, api, log) {
 				return
 			}
-			sum := sha256.Sum256(f.body)
-			etag := `"` + hex.EncodeToString(sum[:12]) + `"`
 			h := w.Header()
-			h.Set("ETag", etag)
+			h.Set("ETag", f.etag)
 			h.Set("Cache-Control", "private, no-cache")
-			if r.Header.Get("If-None-Match") == etag {
+			if r.Header.Get("If-None-Match") == f.etag {
 				w.WriteHeader(http.StatusNotModified)
 				return
 			}

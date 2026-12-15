@@ -74,7 +74,7 @@ type Docs struct {
 }
 
 var codeNames = []string{
-	"CANCELLED", "UNKNOWN", "INVALID_ARGUMENT", "DEADLINE_EXCEEDED", "NOT_FOUND", "ALREADY_EXISTS", "PERMISSION_DENIED",
+	"UNKNOWN", "INVALID_ARGUMENT", "DEADLINE_EXCEEDED", "NOT_FOUND", "ALREADY_EXISTS", "PERMISSION_DENIED",
 	"RESOURCE_EXHAUSTED", "FAILED_PRECONDITION", "ABORTED", "OUT_OF_RANGE", "UNIMPLEMENTED", "INTERNAL", "UNAVAILABLE",
 	"DATA_LOSS", "UNAUTHENTICATED",
 }
@@ -223,10 +223,6 @@ func build(files *protoregistry.Files, rights RightsFunc, curlHost string) (*Doc
 					Path: "/api/v1/" + string(sd.FullName()) + "/" + string(md.Name()), Feature: featureOf(string(fd.Package())),
 					Summary: summaryOf(desc), Description: desc, Rights: r, Codes: codesOf(desc), Reasons: reasonsOf(desc),
 					Request: messageOf(md.Input()), Response: messageOf(md.Output()),
-				}
-				// The errors named on the service apply to each of its RPCs.
-				if len(m.Codes) == 0 {
-					m.Codes = codesOf(leading(sd))
 				}
 				if m.Codes == nil {
 					m.Codes = []string{}

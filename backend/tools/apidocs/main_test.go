@@ -244,3 +244,10 @@ func TestSamplesAndMarks(t *testing.T) {
 		t.Error("rightsText")
 	}
 }
+
+// CANCELLED is a state of an offering as well as a gRPC code; only the codes the comment names with the others count.
+func TestCodesIgnoreTheCancelledState(t *testing.T) {
+	if got := codesOf("The offering becomes CANCELLED and NOT_FOUND follows."); len(got) != 1 || got[0] != "NOT_FOUND" {
+		t.Errorf("codes = %v", got)
+	}
+}

@@ -72,39 +72,65 @@ export function offeringStatusToJSON(object: OfferingStatus): string {
 
 /** When and where an offering takes place, and its places, as the form edits them. */
 export interface OfferingFields {
-  /** The id of the epoch the offering takes place in (UUID). */
+  /**
+   * The id of the epoch the offering takes place in (UUID). A malformed or unknown id is INVALID_ARGUMENT
+   * "epoch"; once the offering is released, a change of it is FAILED_PRECONDITION "epoch_fixed".
+   */
   epochId: string;
-  /** Ohne feste Zeit*: weekday and windows stay 0. */
+  /** Ohne feste Zeit*: weekday and windows must stay 0, else INVALID_ARGUMENT "time". */
   noFixedTime: boolean;
-  /** 1 Monday … 5 Friday. */
+  /** 1 Monday … 5 Friday; 0 only with no_fixed_time. Any other value is INVALID_ARGUMENT "time". */
   weekday: number;
-  /** The positions of the time windows of that weekday it takes, first to last (both the same for one). */
+  /**
+   * The position (from 1) of the first time window it takes on that weekday. A position that is not a MODULE
+   * window of that weekday in the offering's grid is INVALID_ARGUMENT "time".
+   */
   firstWindow: number;
-  /** The position of the last time window it takes on that weekday; the same as first_window for one window. */
+  /**
+   * The position of the last time window it takes: the same as first_window for one window, or first_window + 1
+   * for two consecutive windows; a longer span is INVALID_ARGUMENT "time".
+   */
   lastWindow: number;
-  /** Empty for *Kein Raum*. */
+  /** Empty for *Kein Raum*; a malformed or unknown room is INVALID_ARGUMENT "room". */
   roomId: string;
-  /** Höchstens*: 0 for no maximum, else 1–999. */
+  /** Höchstens*: 0 for no maximum, else 1–999; anything else is INVALID_ARGUMENT "max_participants". */
   maxParticipants: number;
-  /** Mindestens*: 0 for no minimum, else 1–999 and not above the maximum (slice 2A.5, UJ-14.E9). */
+  /**
+   * Mindestens*: 0 for no minimum, else 1–999 and, when a maximum is set, not above it; anything else is
+   * INVALID_ARGUMENT "min_participants" (slice 2A.5, UJ-14.E9).
+   */
   minParticipants: number;
   /**
-   * The further fields (slice 2A.6), all optional and changeable in every state. The group ("G1"),
-   * at most 20 characters; empty for none.
+   * The further fields (slice 2A.6), all optional; they stay changeable after the release (the epoch and the
+   * student of a personal offering do not). The group ("G1"), trimmed, at most 20 characters; empty for none;
+   * longer is INVALID_ARGUMENT "group_label".
    */
   groupLabel: string;
-  /** The epoch's topic, at most 120 characters; empty for none. CopyOffering leaves it empty. */
+  /**
+   * The epoch's topic, trimmed, at most 120 characters; empty for none (longer is INVALID_ARGUMENT "topic").
+   * CopyOffering leaves it empty.
+   */
   topic: string;
-  /** The percent required for the completion (*Verlangt für den Abschluss*): 0 for none, else 1–100. */
+  /**
+   * The percent required for the completion (*Verlangt für den Abschluss*): 0 for none, else 1–100; anything
+   * else is INVALID_ARGUMENT "pass_percent".
+   */
   passPercent: number;
-  /** Weekly hours in tenths, in halves: 0 takes the module's (and is the only value for STUDY_TIME). */
+  /**
+   * Weekly hours in tenths, in steps of 5 (halves), 0–995: 0 takes the module's (and is the only value for
+   * STUDY_TIME); anything else is INVALID_ARGUMENT "workload".
+   */
   workloadTenths: number;
-  /** The second teacher (a teacher's user ID); empty for none. A teacher added or removed is told. */
+  /**
+   * The second teacher (the user ID of a user with the teacher role); empty for none; anything else is
+   * INVALID_ARGUMENT "second_teacher". A teacher added or removed is told.
+   */
   secondTeacherId: string;
   /**
    * An own start and end time instead of windows (slice 2A.12, UJ-14.S25): "HH:MM" both, with the
-   * weekday and no windows; empty for windows or no fixed time. Windows and an own time together, or
-   * an end not after the start, is INVALID_ARGUMENT "time".
+   * weekday 1–5 and no windows; empty for windows or no fixed time. Only one of the two, a malformed time,
+   * windows together with an own time, no_fixed_time with an own time, or an end not after the start is
+   * INVALID_ARGUMENT "time".
    */
   ownStart: string;
   /** The own end time, "HH:MM"; see own_start. */
@@ -113,7 +139,7 @@ export interface OfferingFields {
    * A personal offering (slice 2B.4, UJ-14.S13): the student it is for; empty for everyone. It exists
    * only for her, her guardians and her coach, its teachers, the office and the school admin
    * (NOT_FOUND for everyone else), and cannot change once released (FAILED_PRECONDITION
-   * "personal_fixed"). INVALID_ARGUMENT "personal_for_student_id" for an unknown student.
+   * "personal_fixed"). INVALID_ARGUMENT "personal_for_student_id" for a malformed or unknown student.
    */
   personalForStudentId: string;
   /**
@@ -176,11 +202,14 @@ export interface Offering {
   subjectName: string;
   /** The kind of the module. */
   moduleKind: ModuleKind;
-  /** Enrolled (confirmed) and requested students; 0 until the enrolments of milestone 2B. */
+  /**
+   * The confirmed students, trial enrolments not counted; filled only in the views of the office and the
+   * teachers (and the teacher's week), 0 elsewhere.
+   */
   enrolled: number;
   /**
-   * The number of students whose enrolment is requested and not yet decided; 0 until the enrolments of
-   * milestone 2B.
+   * The number of students whose enrolment is REQUESTED, waiting for the draw; filled where enrolled is, 0
+   * elsewhere.
    */
   requested: number;
   /** The module subject's colour 1–12, 0 for none (slice 2B.1; only the planner's grid fills it). */
@@ -193,8 +222,9 @@ export interface Offering {
   /** The display name of the student of a personal offering; empty for an offering for everyone. */
   personalStudentName: string;
   /**
-   * The enrolments of the office's views (slice 2B.6; filled by ListEpochOfferings and the enrolment
-   * overview, 0 elsewhere): students on the waitlist, the module's rules, and whether the places are settled.
+   * The counts of the office's and the teachers' views (slice 2B.6; filled by ListEpochOfferings and the
+   * enrolment overview, 0 elsewhere; never for families): students on the waitlist, the module's rules, and
+   * whether the places are settled.
    */
   waitlisted: number;
   /** The number of rules (grade range, prerequisite, agreement) the module has. */
@@ -232,11 +262,15 @@ export interface OfferingType {
   id: string;
   /** The id of the time grid the Art belongs to (UUID). */
   gridId: string;
-  /** At most 30 characters, unique in its grid (compared without regard to case). */
+  /**
+   * Trimmed, at most 30 characters (longer is INVALID_ARGUMENT "label"); may be empty, which keeps the kind's
+   * built-in label and only sets the colour. A non-empty label is unique in its grid, compared without regard
+   * to case (else INVALID_ARGUMENT "label_taken:<label>").
+   */
   label: string;
-  /** Fixed once saved. */
+  /** Fixed once saved: a different kind for an existing Art is INVALID_ARGUMENT "kind". */
   kind: ModuleKind;
-  /** 1-12 of the palette, 0 for none. */
+  /** 1-12 of the palette, 0 for none; anything else is INVALID_ARGUMENT "colour". */
   colour: number;
   /** The offerings that name it (read-only; the school admin's list only). */
   uses: number;
@@ -280,7 +314,8 @@ export interface OfferingChanged {
 
 /**
  * The five optional texts of one school week of the week programme (*Wochenprogramm*, slice 2A.10,
- * UJ-14.S24), each at most 200 characters.
+ * UJ-14.S24), each trimmed and at most 200 characters; a longer text is INVALID_ARGUMENT
+ * "week:<position>:<field>".
  */
 export interface WeekTexts {
   /** The topic of the week. */

@@ -40,17 +40,26 @@ const (
 // the writes are the row "School settings, rooms, subjects, time windows, epochs of the year" of
 // PROFILES §3, the school admin alone.
 type SettingsServiceClient interface {
-	// The school's settings as they are now.
+	// The school's settings as they are now. The usage counts of rooms, subjects, time windows and time
+	// grids are filled for the school admin only. FAILED_PRECONDITION "not initialised" while the
+	// installation has no school yet (before `schulkern init`).
 	GetSchoolSettings(ctx context.Context, in *GetSchoolSettingsRequest, opts ...grpc.CallOption) (*GetSchoolSettingsResponse, error)
 	// Saves one section. Each change is audited (one row) and reaches every open client live
 	// (SchoolSettingsChanged, scope school); nobody gets a notice: PROFILES §3, "Changes and who is
 	// informed", the row of the school name, short name, privacy notice, school year and holidays,
 	// sign-in methods and login grade ("live only"; students the login grade reaches are invited by a
-	// wave, slice 1A.7). ABORTED "stale" when the settings changed since the form opened
-	// (expected_version) or the school year being edited has ended: the form reloads.
-	// INVALID_ARGUMENT names the field: name, short_name, privacy_url, first_day, last_day, holiday,
-	// login_grade. FAILED_PRECONDITION "link_domain:<domain>" on the public demo for a privacy notice
-	// outside the demo's domain.
+	// wave, slice 1A.7). ABORTED "stale" when the settings are not at the version the form opened with
+	// (expected_version), the school year being edited has ended, or a saved entry the request names (a
+	// subject, class or room) is gone: the form reloads.
+	// INVALID_ARGUMENT names the field: name (empty or over 100 characters), short_name (empty or over 40),
+	// privacy_url (not an https address, or over 500 characters), first_day, last_day (not after first_day,
+	// or before today), year_id (not a UUID), holiday (a name over 100 characters, or over 100 holidays),
+	// next_year_exists (a new year while one already lies ahead), last_overlap (the last day reaches the
+	// next year), login_grade (outside 1-12), api_access, id (an entry ID that is not a UUID), section (none
+	// set), idempotency_key (not a UUID, or used for another command). FAILED_PRECONDITION
+	// "link_domain:<domain>" on the public demo for a privacy notice outside the demo's domain, and
+	// "not initialised" while the installation has no school yet. PERMISSION_DENIED "browser_only" for the
+	// sections sign_in and api_access in a call with an API key.
 	// The workload bands (slice 2A.1) are one audit row; nobody gets a notice (PROFILES §3, the row of the
 	// workload bands, "live only").
 	// The lists (rooms, subjects, sites) are saved whole: one audit row per added, renamed, removed or
@@ -58,7 +67,8 @@ type SettingsServiceClient interface {
 	// "<what>:<name>" names the entry: room_duplicate, subject_duplicate, subject_prefix (not three
 	// letters), subject_prefix_duplicate, subject_prefix_fixed (a saved prefix never changes),
 	// site_duplicate, site_in_use, room_in_use and subject_in_use (an entry in use is kept, slice 2A.8);
-	// room_name, subject_name, site_name and site_unknown without a name.
+	// room_name, subject_name and site_name (empty or over 60 characters); site_unknown (a class or room
+	// assignment names a site that is not in the list); rooms, subjects and sites (over 200 entries).
 	SaveSchoolSettings(ctx context.Context, in *SaveSchoolSettingsRequest, opts ...grpc.CallOption) (*SaveSchoolSettingsResponse, error)
 	// Saves the weekly grid whole: a window without an ID is new, a saved one missing from the list is
 	// removed; each day is sorted by start and numbered. One audit row; live like the other settings;
@@ -67,23 +77,32 @@ type SettingsServiceClient interface {
 	// that ends before it begins or overlaps another of its day, or a fixed block without a label.
 	// INVALID_ARGUMENT "time_window_in_use:<weekday>.<position>" for a window in use that the save would
 	// remove, renumber or turn into a fixed block (slice 2A.8). A new start or end of a window in use is a
-	// warning, never a refusal (slice 2C.4; ADR-23): see SaveTimeWindowsRequest.override_reason. ABORTED "stale" as for SaveSchoolSettings.
+	// warning, never a refusal (slice 2C.4; ADR-23): see SaveTimeWindowsRequest.override_reason. "time_windows"
+	// alone names a weekday outside 1-5 or an unset kind; "id" a window ID that is not a UUID; "override_reason"
+	// one over 500 characters; "idempotency_key" one that is not a UUID or was used for another command. A
+	// day with a module window that has a label, a label over 40 characters or more than 20 windows is
+	// named in "time_windows:<weekdays>" too. ABORTED "stale" as for SaveSchoolSettings, also for a window
+	// ID or a grid_id that is not saved. FAILED_PRECONDITION "not initialised" as for GetSchoolSettings.
 	SaveTimeWindows(ctx context.Context, in *SaveTimeWindowsRequest, opts ...grpc.CallOption) (*SaveTimeWindowsResponse, error)
 	// Creates or changes a time grid (slice 2D.10; REQ-CUST-ACAD-038; UJ-17.S69, E44): its name and, for a
 	// grid other than the default, its site and level (at least one). One audit row, live like the other
 	// settings, nobody gets a notice (PROFILES §3); the families of the students whose grid changes get
-	// AuthzFactsChanged. INVALID_ARGUMENT "grid_name", "grid_scope", "grid_unknown", "grid_duplicate:<name>"
-	// and "grid_overlap:<name of the grid with this site and level>". ABORTED "stale" as for SaveSchoolSettings.
+	// AuthzFactsChanged. INVALID_ARGUMENT "grid_name" (empty or over 60 characters), "grid_scope" (neither
+	// site nor level), "grid_unknown" (a site or level that does not exist), "grid_duplicate:<name>",
+	// "grid_overlap:<name of the grid with this site and level>", "id" (an ID that is not a UUID) and
+	// "idempotency_key". ABORTED "stale" as for SaveSchoolSettings, also for a grid_id that is not saved.
 	SaveTimeGrid(ctx context.Context, in *SaveTimeGridRequest, opts ...grpc.CallOption) (*SaveTimeGridResponse, error)
 	// Removes a time grid and its windows (slice 2D.10; UJ-17.E44). INVALID_ARGUMENT "grid_default" for the
-	// default grid, which never goes; FAILED_PRECONDITION "grid_in_use:<count>" while offerings or self
-	// modules name it, also while the feature epochs is off (its data stays).
+	// default grid, which never goes; "grid_id" (not a UUID) and "idempotency_key" as for the other saves;
+	// FAILED_PRECONDITION "grid_in_use:<count>" while offerings or self modules name it, also while the
+	// feature epochs is off (its data stays). ABORTED "stale" as for SaveSchoolSettings, also for a grid
+	// that is already gone.
 	DeleteTimeGrid(ctx context.Context, in *DeleteTimeGridRequest, opts ...grpc.CallOption) (*DeleteTimeGridResponse, error)
 	// Gives a saved subject one of the 12 colours of the palette, or none (slice 2A.11, REQ-CUST-ACAD-036,
 	// UJ-17.S63, E31); the school admin alone (the row "Subject colours (settings)" of PROFILES §3). One
 	// audit row per change (field subject_colour), live like the other settings, nobody gets a notice.
-	// INVALID_ARGUMENT "colour" outside 0..12 or "subject_id" not a UUID; ABORTED "stale" as for
-	// SaveSchoolSettings, also for a subject removed meanwhile.
+	// INVALID_ARGUMENT "colour" outside 0..12, "subject_id" not a UUID or "idempotency_key" as for the other
+	// saves; ABORTED "stale" as for SaveSchoolSettings, also for a subject removed meanwhile.
 	SetSubjectColour(ctx context.Context, in *SetSubjectColourRequest, opts ...grpc.CallOption) (*SetSubjectColourResponse, error)
 }
 
@@ -163,17 +182,26 @@ func (c *settingsServiceClient) SetSubjectColour(ctx context.Context, in *SetSub
 // the writes are the row "School settings, rooms, subjects, time windows, epochs of the year" of
 // PROFILES §3, the school admin alone.
 type SettingsServiceServer interface {
-	// The school's settings as they are now.
+	// The school's settings as they are now. The usage counts of rooms, subjects, time windows and time
+	// grids are filled for the school admin only. FAILED_PRECONDITION "not initialised" while the
+	// installation has no school yet (before `schulkern init`).
 	GetSchoolSettings(context.Context, *GetSchoolSettingsRequest) (*GetSchoolSettingsResponse, error)
 	// Saves one section. Each change is audited (one row) and reaches every open client live
 	// (SchoolSettingsChanged, scope school); nobody gets a notice: PROFILES §3, "Changes and who is
 	// informed", the row of the school name, short name, privacy notice, school year and holidays,
 	// sign-in methods and login grade ("live only"; students the login grade reaches are invited by a
-	// wave, slice 1A.7). ABORTED "stale" when the settings changed since the form opened
-	// (expected_version) or the school year being edited has ended: the form reloads.
-	// INVALID_ARGUMENT names the field: name, short_name, privacy_url, first_day, last_day, holiday,
-	// login_grade. FAILED_PRECONDITION "link_domain:<domain>" on the public demo for a privacy notice
-	// outside the demo's domain.
+	// wave, slice 1A.7). ABORTED "stale" when the settings are not at the version the form opened with
+	// (expected_version), the school year being edited has ended, or a saved entry the request names (a
+	// subject, class or room) is gone: the form reloads.
+	// INVALID_ARGUMENT names the field: name (empty or over 100 characters), short_name (empty or over 40),
+	// privacy_url (not an https address, or over 500 characters), first_day, last_day (not after first_day,
+	// or before today), year_id (not a UUID), holiday (a name over 100 characters, or over 100 holidays),
+	// next_year_exists (a new year while one already lies ahead), last_overlap (the last day reaches the
+	// next year), login_grade (outside 1-12), api_access, id (an entry ID that is not a UUID), section (none
+	// set), idempotency_key (not a UUID, or used for another command). FAILED_PRECONDITION
+	// "link_domain:<domain>" on the public demo for a privacy notice outside the demo's domain, and
+	// "not initialised" while the installation has no school yet. PERMISSION_DENIED "browser_only" for the
+	// sections sign_in and api_access in a call with an API key.
 	// The workload bands (slice 2A.1) are one audit row; nobody gets a notice (PROFILES §3, the row of the
 	// workload bands, "live only").
 	// The lists (rooms, subjects, sites) are saved whole: one audit row per added, renamed, removed or
@@ -181,7 +209,8 @@ type SettingsServiceServer interface {
 	// "<what>:<name>" names the entry: room_duplicate, subject_duplicate, subject_prefix (not three
 	// letters), subject_prefix_duplicate, subject_prefix_fixed (a saved prefix never changes),
 	// site_duplicate, site_in_use, room_in_use and subject_in_use (an entry in use is kept, slice 2A.8);
-	// room_name, subject_name, site_name and site_unknown without a name.
+	// room_name, subject_name and site_name (empty or over 60 characters); site_unknown (a class or room
+	// assignment names a site that is not in the list); rooms, subjects and sites (over 200 entries).
 	SaveSchoolSettings(context.Context, *SaveSchoolSettingsRequest) (*SaveSchoolSettingsResponse, error)
 	// Saves the weekly grid whole: a window without an ID is new, a saved one missing from the list is
 	// removed; each day is sorted by start and numbered. One audit row; live like the other settings;
@@ -190,23 +219,32 @@ type SettingsServiceServer interface {
 	// that ends before it begins or overlaps another of its day, or a fixed block without a label.
 	// INVALID_ARGUMENT "time_window_in_use:<weekday>.<position>" for a window in use that the save would
 	// remove, renumber or turn into a fixed block (slice 2A.8). A new start or end of a window in use is a
-	// warning, never a refusal (slice 2C.4; ADR-23): see SaveTimeWindowsRequest.override_reason. ABORTED "stale" as for SaveSchoolSettings.
+	// warning, never a refusal (slice 2C.4; ADR-23): see SaveTimeWindowsRequest.override_reason. "time_windows"
+	// alone names a weekday outside 1-5 or an unset kind; "id" a window ID that is not a UUID; "override_reason"
+	// one over 500 characters; "idempotency_key" one that is not a UUID or was used for another command. A
+	// day with a module window that has a label, a label over 40 characters or more than 20 windows is
+	// named in "time_windows:<weekdays>" too. ABORTED "stale" as for SaveSchoolSettings, also for a window
+	// ID or a grid_id that is not saved. FAILED_PRECONDITION "not initialised" as for GetSchoolSettings.
 	SaveTimeWindows(context.Context, *SaveTimeWindowsRequest) (*SaveTimeWindowsResponse, error)
 	// Creates or changes a time grid (slice 2D.10; REQ-CUST-ACAD-038; UJ-17.S69, E44): its name and, for a
 	// grid other than the default, its site and level (at least one). One audit row, live like the other
 	// settings, nobody gets a notice (PROFILES §3); the families of the students whose grid changes get
-	// AuthzFactsChanged. INVALID_ARGUMENT "grid_name", "grid_scope", "grid_unknown", "grid_duplicate:<name>"
-	// and "grid_overlap:<name of the grid with this site and level>". ABORTED "stale" as for SaveSchoolSettings.
+	// AuthzFactsChanged. INVALID_ARGUMENT "grid_name" (empty or over 60 characters), "grid_scope" (neither
+	// site nor level), "grid_unknown" (a site or level that does not exist), "grid_duplicate:<name>",
+	// "grid_overlap:<name of the grid with this site and level>", "id" (an ID that is not a UUID) and
+	// "idempotency_key". ABORTED "stale" as for SaveSchoolSettings, also for a grid_id that is not saved.
 	SaveTimeGrid(context.Context, *SaveTimeGridRequest) (*SaveTimeGridResponse, error)
 	// Removes a time grid and its windows (slice 2D.10; UJ-17.E44). INVALID_ARGUMENT "grid_default" for the
-	// default grid, which never goes; FAILED_PRECONDITION "grid_in_use:<count>" while offerings or self
-	// modules name it, also while the feature epochs is off (its data stays).
+	// default grid, which never goes; "grid_id" (not a UUID) and "idempotency_key" as for the other saves;
+	// FAILED_PRECONDITION "grid_in_use:<count>" while offerings or self modules name it, also while the
+	// feature epochs is off (its data stays). ABORTED "stale" as for SaveSchoolSettings, also for a grid
+	// that is already gone.
 	DeleteTimeGrid(context.Context, *DeleteTimeGridRequest) (*DeleteTimeGridResponse, error)
 	// Gives a saved subject one of the 12 colours of the palette, or none (slice 2A.11, REQ-CUST-ACAD-036,
 	// UJ-17.S63, E31); the school admin alone (the row "Subject colours (settings)" of PROFILES §3). One
 	// audit row per change (field subject_colour), live like the other settings, nobody gets a notice.
-	// INVALID_ARGUMENT "colour" outside 0..12 or "subject_id" not a UUID; ABORTED "stale" as for
-	// SaveSchoolSettings, also for a subject removed meanwhile.
+	// INVALID_ARGUMENT "colour" outside 0..12, "subject_id" not a UUID or "idempotency_key" as for the other
+	// saves; ABORTED "stale" as for SaveSchoolSettings, also for a subject removed meanwhile.
 	SetSubjectColour(context.Context, *SetSubjectColourRequest) (*SetSubjectColourResponse, error)
 	mustEmbedUnimplementedSettingsServiceServer()
 }

@@ -103,22 +103,22 @@ type Coachee struct {
 	ClassName string `protobuf:"bytes,3,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
 	// The state of the plan; DRAFT also when there is none (see has_plan).
 	State PlanState `protobuf:"varint,4,opt,name=state,proto3,enum=schulkern.epochs.v1.PlanState" json:"state,omitempty"`
-	// The plan holds an active enrolment. "Ohne Plan" otherwise.
+	// The plan holds an enrolment that is not cancelled or rejected. "Ohne Plan" otherwise.
 	HasPlan bool `protobuf:"varint,5,opt,name=has_plan,json=hasPlan,proto3" json:"has_plan,omitempty"`
-	// Weekly workload of the plan in tenths of a WS (confirmed and requested enrolments and approved self
-	// modules).
+	// Weekly workload of the plan in tenths of a WS (confirmed and requested enrolments, trial ones excluded, and
+	// approved self modules).
 	TotalTenths int32 `protobuf:"varint,6,opt,name=total_tenths,json=totalTenths,proto3" json:"total_tenths,omitempty"`
 	// Lower end of the plan's target band, in tenths of a WS.
 	TargetMinTenths int32 `protobuf:"varint,7,opt,name=target_min_tenths,json=targetMinTenths,proto3" json:"target_min_tenths,omitempty"`
 	// Upper end of the plan's target band, in tenths of a WS.
 	TargetMaxTenths int32 `protobuf:"varint,8,opt,name=target_max_tenths,json=targetMaxTenths,proto3" json:"target_max_tenths,omitempty"`
-	// The total is below the school's minimum (the lowest band value).
+	// The plan has an enrolment and the total is below the school's minimum (the lowest band value).
 	BelowMinimum bool `protobuf:"varint,9,opt,name=below_minimum,json=belowMinimum,proto3" json:"below_minimum,omitempty"`
 	// A draft the coach sent back and the student has not submitted again.
 	Returned bool `protobuf:"varint,10,opt,name=returned,proto3" json:"returned,omitempty"`
-	// Enrolments of the plan waiting for a decision.
+	// Enrolments of the plan in state PENDING, waiting for the decision of the offering's teacher or the coach.
 	OpenDecisions int32 `protobuf:"varint,11,opt,name=open_decisions,json=openDecisions,proto3" json:"open_decisions,omitempty"`
-	// The plan was confirmed with the override.
+	// The plan was confirmed with the override (a total below the minimum, with a reason).
 	Override      bool `protobuf:"varint,12,opt,name=override,proto3" json:"override,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -296,7 +296,7 @@ type ListCoacheesResponse struct {
 	// The caller's coachees, each with the state and workload of the plan.
 	Coachees []*Coachee `protobuf:"bytes,4,rep,name=coachees,proto3" json:"coachees,omitempty"`
 	// Every epoch of every school year for the epoch choice (slice 2D.9): the current school year first, then
-	// the later ones, then the earlier ones, each by number.
+	// the later ones (earliest first), then the earlier ones (latest first), the epochs of a year by number.
 	Epochs        []*EpochChoice `protobuf:"bytes,5,rep,name=epochs,proto3" json:"epochs,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -527,8 +527,7 @@ type GetCoacheePlanResponse struct {
 	// here unless read_only. Unset while the student is not enrolled.
 	Level *v1.StudentLevel `protobuf:"bytes,13,opt,name=level,proto3" json:"level,omitempty"`
 	// The grids unlocked for the student in the school year of the epoch, and for the coach and the school admin the grids
-	// to choose from (slice 2D.13; REQ-CUST-ACAD-042); can_unlock is false when read_only. Unset only for a student without
-	// an enrolment.
+	// to choose from (slice 2D.13; REQ-CUST-ACAD-042); can_unlock is false when read_only. Always set.
 	GridUnlocks   *GridUnlocks `protobuf:"bytes,14,opt,name=grid_unlocks,json=gridUnlocks,proto3" json:"grid_unlocks,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -670,11 +669,12 @@ type ConfirmPlanRequest struct {
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// UUID of the student whose plan is confirmed.
 	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	// UUID of the epoch of the plan; it must belong to the current school year.
+	// UUID of the epoch of the plan; it must belong to the current school year; empty takes the epoch being planned.
 	EpochId string `protobuf:"bytes,3,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
-	// The reason for confirming a plan below the school's minimum, at most 500 characters.
+	// The reason for confirming a plan below the school's minimum, at most 500 characters after trimming spaces;
+	// required then (FAILED_PRECONDITION "workload_low" without it), ignored for a plan at or above the minimum.
 	OverrideReason string `protobuf:"bytes,4,opt,name=override_reason,json=overrideReason,proto3" json:"override_reason,omitempty"`
-	// An optional note to the student and her guardians, at most 500 characters.
+	// An optional note to the student and her guardians, at most 500 characters after trimming spaces.
 	Note          string `protobuf:"bytes,5,opt,name=note,proto3" json:"note,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -799,9 +799,9 @@ type ReturnPlanRequest struct {
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// UUID of the student whose plan is sent back.
 	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	// UUID of the epoch of the plan; it must belong to the current school year.
+	// UUID of the epoch of the plan; it must belong to the current school year; empty takes the epoch being planned.
 	EpochId string `protobuf:"bytes,3,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
-	// Required note telling the student what to change, at most 500 characters.
+	// Required note telling the student what to change, at most 500 characters after trimming spaces.
 	Note          string `protobuf:"bytes,4,opt,name=note,proto3" json:"note,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -919,7 +919,7 @@ type SetTargetBandRequest struct {
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// UUID of the student whose plan changes.
 	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	// UUID of the epoch of the plan; it must belong to the current school year.
+	// UUID of the epoch of the plan; it must belong to the current school year; empty takes the epoch being planned.
 	EpochId string `protobuf:"bytes,3,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
 	// Number of the school's band to set, 1 to 3; any other value is INVALID_ARGUMENT "band".
 	Band          int32 `protobuf:"varint,4,opt,name=band,proto3" json:"band,omitempty"`

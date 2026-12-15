@@ -43,7 +43,9 @@ test.describe('UJ-13 API documentation', () => {
     await expect(request.getByTestId('api.docs.field').filter({ hasText: 'firstName' })).toContainText('string');
     await expect(request.getByTestId('api.docs.field').filter({ hasText: 'idempotencyKey' })).toContainText('UUID');
     await expect(page.getByTestId('api.docs.response').getByTestId('api.docs.field').first()).toContainText('id');
-    await expect(page.getByTestId('api.docs.errors')).toContainText('INVALID_ARGUMENT, ALREADY_EXISTS');
+    await expect(page.getByTestId('api.docs.errors')).toContainText(
+      'INVALID_ARGUMENT, FAILED_PRECONDITION, PERMISSION_DENIED, ALREADY_EXISTS',
+    );
     await expect(page.getByTestId('api.docs.example')).toContainText('"firstName": "Mia"');
     await expect(page.getByTestId('api.docs.curl')).toContainText('curl -X POST');
     await expect(page.getByTestId('api.docs.curl')).toContainText(

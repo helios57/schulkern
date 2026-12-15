@@ -40,15 +40,20 @@ type GovernanceServiceClient interface {
 	// A page of the trail, newest first, with the filters combined, and the number of entries the
 	// filters match in all. The pages are stable while entries are appended: a page continues behind
 	// the last entry of the one before (page_token). The CSV export reads every page of the same
-	// filters. INVALID_ARGUMENT names the field: from, to, actor_user_id, page_token.
+	// filters. INVALID_ARGUMENT names the field: from or to (not a date), actor_user_id (no UUID), actions (more
+	// than 32, or one empty or longer than 64 bytes), page_token (not a token of this trail). A limit above 50 or
+	// below 1 is taken as 50, not refused.
 	ListAuditEntries(ctx context.Context, in *ListAuditEntriesRequest, opts ...grpc.CallOption) (*ListAuditEntriesResponse, error)
 	// Every personal API key of the school (slice 1D.20; REQ-CUST-GOV-031; UJ-17.S86): the person, name, mode,
 	// roles, created, expiry and last use, never a value; the valid ones first, then the revoked and expired ones
-	// of the last 30 days. The school admin alone.
+	// of the last 30 days. The school admin alone; PERMISSION_DENIED "browser_only" for a call made with an API
+	// key (a key never lists keys). It has no further error of its own.
 	ListSchoolApiKeys(ctx context.Context, in *ListSchoolApiKeysRequest, opts ...grpc.CallOption) (*ListSchoolApiKeysResponse, error)
 	// Revokes any key of the school at once (the school admin alone). Its person gets a notice and the email
 	// "Dein API-Schlüssel «<name>» wurde von <name> (<role>) widerrufen."; revoking the own key tells nobody.
-	// NOT_FOUND for an unknown key; a revoked key changes nothing.
+	// NOT_FOUND "not found" for an unknown key or a key_id that is no UUID; INVALID_ARGUMENT "idempotency_key"
+	// for a key that is no UUID or was used before for another call; PERMISSION_DENIED "browser_only" for a call
+	// made with an API key. A key that is revoked already changes nothing and tells nobody.
 	RevokeSchoolApiKey(ctx context.Context, in *RevokeSchoolApiKeyRequest, opts ...grpc.CallOption) (*RevokeSchoolApiKeyResponse, error)
 }
 
@@ -102,15 +107,20 @@ type GovernanceServiceServer interface {
 	// A page of the trail, newest first, with the filters combined, and the number of entries the
 	// filters match in all. The pages are stable while entries are appended: a page continues behind
 	// the last entry of the one before (page_token). The CSV export reads every page of the same
-	// filters. INVALID_ARGUMENT names the field: from, to, actor_user_id, page_token.
+	// filters. INVALID_ARGUMENT names the field: from or to (not a date), actor_user_id (no UUID), actions (more
+	// than 32, or one empty or longer than 64 bytes), page_token (not a token of this trail). A limit above 50 or
+	// below 1 is taken as 50, not refused.
 	ListAuditEntries(context.Context, *ListAuditEntriesRequest) (*ListAuditEntriesResponse, error)
 	// Every personal API key of the school (slice 1D.20; REQ-CUST-GOV-031; UJ-17.S86): the person, name, mode,
 	// roles, created, expiry and last use, never a value; the valid ones first, then the revoked and expired ones
-	// of the last 30 days. The school admin alone.
+	// of the last 30 days. The school admin alone; PERMISSION_DENIED "browser_only" for a call made with an API
+	// key (a key never lists keys). It has no further error of its own.
 	ListSchoolApiKeys(context.Context, *ListSchoolApiKeysRequest) (*ListSchoolApiKeysResponse, error)
 	// Revokes any key of the school at once (the school admin alone). Its person gets a notice and the email
 	// "Dein API-Schlüssel «<name>» wurde von <name> (<role>) widerrufen."; revoking the own key tells nobody.
-	// NOT_FOUND for an unknown key; a revoked key changes nothing.
+	// NOT_FOUND "not found" for an unknown key or a key_id that is no UUID; INVALID_ARGUMENT "idempotency_key"
+	// for a key that is no UUID or was used before for another call; PERMISSION_DENIED "browser_only" for a call
+	// made with an API key. A key that is revoked already changes nothing and tells nobody.
 	RevokeSchoolApiKey(context.Context, *RevokeSchoolApiKeyRequest) (*RevokeSchoolApiKeyResponse, error)
 	mustEmbedUnimplementedGovernanceServiceServer()
 }
