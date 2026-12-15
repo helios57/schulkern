@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"errors"
@@ -8,6 +9,7 @@ import (
 	"log/slog"
 	"math"
 	"net/http"
+	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -69,6 +71,8 @@ type API struct {
 	// people is the rate per person, inFlight the calls under way per key and in all.
 	people   keyBuckets
 	inFlight callsInFlight
+	// timeout is the time limit of a call (APICallTimeout; a test sets a shorter one).
+	timeout time.Duration
 	// unknownKeys limits the authentications of keys the API has not seen succeed lately (known); rows collapses
 	// the fallback rows of the trail.
 	unknownKeys keyBuckets
@@ -87,7 +91,7 @@ func NewAPI(keys APIKeys, c clock.Clock, log *slog.Logger, off func(fullMethod s
 		off = func(string) bool { return false }
 	}
 	return &API{keys: keys, clock: c, log: log, off: off, methods: map[string]apiMethod{}, streams: map[string]bool{},
-		unknownKeys: keyBuckets{rate: unknownRate, burst: unknownBurst}}
+		unknownKeys: keyBuckets{rate: unknownRate, burst: unknownBurst}, timeout: APICallTimeout}
 }
 
 // RegisterService records the unary methods of a service (a streaming one is not in the API).
@@ -268,17 +272,25 @@ var errDecode = status.Error(codes.InvalidArgument, "body")
 func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	fullMethod := "/" + r.PathValue("service") + "/" + r.PathValue("method")
-	// "Bearer <key>", the scheme in any case (RFC 9110 §11.1); the key is checked before the body is read.
+	// "Bearer <key>", the scheme in any case (RFC 9110 §11.1), and a key of the right form, before anything else.
 	scheme, secret, ok := strings.Cut(strings.TrimSpace(r.Header.Get("Authorization")), " ")
 	secret = strings.TrimSpace(secret)
-	if !ok || !strings.EqualFold(scheme, "Bearer") || secret == "" || strings.ContainsAny(secret, " \t") {
+	if !ok || !strings.EqualFold(scheme, "Bearer") || !auth.WellFormedAPIKey(secret) {
 		writeAPIStatus(w, http.StatusUnauthorized, codes.Unauthenticated, "invalid_key", 0)
 		return
 	}
-	// Every limit that protects the database comes before it is asked (API-AND-MCP §5): a key that has not
-	// authenticated lately spends a token of the bucket of unknown keys and gets it back when it is real (guessed
-	// keys never hold back a key in use); every key has its rate by its hash and at most APIKeyInFlight calls at
-	// once; and all API calls together hold at most APIMaxInFlight database connections' worth of calls.
+	// The whole call has one time limit for its I/O (AGENTS.md §5): the connection reads the body and writes the
+	// answer within it, and the service runs within it, so a slow client holds nothing for long.
+	ctx, cancel := context.WithTimeout(r.Context(), a.timeout)
+	defer cancel()
+	if deadline, ok := ctx.Deadline(); ok {
+		rc := http.NewResponseController(w)
+		_ = rc.SetReadDeadline(deadline) // ErrNotSupported only where no connection is underneath (tests)
+		_ = rc.SetWriteDeadline(deadline)
+	}
+	// The limits that cost no database (API-AND-MCP §5): a key that has not authenticated lately spends a token of
+	// the bucket of unknown keys and gets it back when it is real (guessed keys never hold back a key in use); every
+	// key has its rate by its hash.
 	now := a.clock.Now()
 	hash := sha256.Sum256([]byte(secret))
 	known := a.known.has(hash, now)
@@ -292,12 +304,42 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 		writeAPIStatus(w, http.StatusTooManyRequests, codes.ResourceExhausted, "rate_limited", wait)
 		return
 	}
-	if !a.inFlight.enter(hash) {
-		writeAPIStatus(w, http.StatusTooManyRequests, codes.ResourceExhausted, "busy", 1)
+	// The body, bounded and within the time limit, before the call takes a slot: a slow body holds no slot.
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, APIMaxBody))
+	var tooLarge *http.MaxBytesError
+	switch {
+	case errors.As(err, &tooLarge):
+		writeAPIStatus(w, http.StatusRequestEntityTooLarge, codes.ResourceExhausted, "body_too_large", 0)
+		return
+	case errors.Is(err, os.ErrDeadlineExceeded) || ctx.Err() != nil:
+		writeAPIStatus(w, http.StatusRequestTimeout, codes.DeadlineExceeded, "body_timeout", 0)
+		return
+	case err != nil:
+		writeAPIStatus(w, http.StatusBadRequest, codes.InvalidArgument, "body", 0)
 		return
 	}
+	// The answer is written after the slots are left, so a client that does not read it holds none.
+	out := &bufferedResponse{header: http.Header{}}
+	a.slotted(ctx, out, hash, known, secret, fullMethod, body, now)
+	for k, v := range out.header {
+		w.Header()[k] = v
+	}
+	w.WriteHeader(out.status)
+	_, _ = w.Write(out.body.Bytes())
+}
+
+// slotted runs the part of a call that needs the database inside the slots of calls in flight (per key, per person,
+// in all) and writes the answer into out; it returns the code of the answer.
+func (a *API) slotted(ctx context.Context, w *bufferedResponse, hash [32]byte, known bool, secret, fullMethod string, body []byte, now time.Time) codes.Code {
+	busy := func() codes.Code {
+		writeAPIStatus(w, http.StatusTooManyRequests, codes.ResourceExhausted, "busy", 1)
+		return codes.ResourceExhausted
+	}
+	if !a.inFlight.enter(hash) {
+		return busy()
+	}
 	defer a.inFlight.leave(hash)
-	id, err := a.keys.AuthenticateAPIKey(r.Context(), secret, apiChannel)
+	id, err := a.keys.AuthenticateAPIKey(ctx, secret, apiChannel)
 	if !known && !errors.Is(err, auth.ErrAPIKeyInvalid) {
 		a.unknownKeys.refund(unknownBucket, now)
 	}
@@ -306,42 +348,58 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, auth.ErrAPIKeyInvalid):
 		a.known.drop(hash)
 		writeAPIStatus(w, http.StatusUnauthorized, codes.Unauthenticated, "invalid_key", 0)
-		return
+		return codes.Unauthenticated
 	case errors.As(err, &disabled):
 		writeAPIStatus(w, http.StatusForbidden, codes.PermissionDenied, "api_disabled", 0)
-		return
+		return codes.PermissionDenied
 	case err != nil:
 		a.log.Error("api: reading a key failed", "class", "database")
 		writeAPIStatus(w, http.StatusInternalServerError, codes.Internal, "internal", 0)
-		return
+		return codes.Internal
 	}
 	a.known.add(hash, now)
-	// The person's rate, whatever key she uses (she may hold up to ten).
+	// The person's rate and calls at once, whatever key she uses (she may hold up to ten).
 	if wait := a.people.take(id.UserID, now); wait > 0 {
 		writeAPIStatus(w, http.StatusTooManyRequests, codes.ResourceExhausted, "rate_limited", wait)
-		return
+		return codes.ResourceExhausted
 	}
-	// The body, bounded: a body over the limit runs nothing.
-	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, APIMaxBody))
-	var tooLarge *http.MaxBytesError
-	if errors.As(err, &tooLarge) {
-		writeAPIStatus(w, http.StatusRequestEntityTooLarge, codes.ResourceExhausted, "body_too_large", 0)
-		return
+	if !a.inFlight.enterPerson(id.UserID) {
+		return busy()
 	}
-	if err != nil {
-		writeAPIStatus(w, http.StatusBadRequest, codes.InvalidArgument, "body", 0)
-		return
-	}
+	defer a.inFlight.leavePerson(id.UserID)
 	a.mu.RLock()
 	m, unary := a.methods[fullMethod]
 	stream := a.streams[fullMethod]
 	a.mu.RUnlock()
 	if !unary && !stream {
 		writeAPIStatus(w, http.StatusNotFound, codes.NotFound, "no_such_method", 0)
-		return
+		return codes.NotFound
 	}
-	code := a.call(r.Context(), w, id, fullMethod, m, stream, body)
+	code := a.call(ctx, w, id, fullMethod, m, stream, body)
 	a.log.Info("api: call", "method", fullMethod, "key", id.KeyID, "code", codeName(code))
+	return code
+}
+
+// bufferedResponse holds an answer until the call left its slots.
+type bufferedResponse struct {
+	header http.Header
+	status int
+	body   bytes.Buffer
+}
+
+func (b *bufferedResponse) Header() http.Header { return b.header }
+
+func (b *bufferedResponse) WriteHeader(status int) {
+	if b.status == 0 {
+		b.status = status
+	}
+}
+
+func (b *bufferedResponse) Write(p []byte) (int, error) {
+	if b.status == 0 {
+		b.status = http.StatusOK
+	}
+	return b.body.Write(p)
 }
 
 // recordedCodes are the failures of a command made with a key that leave a row of the trail: a refusal of the rights,
@@ -600,8 +658,11 @@ const rowWindow = time.Minute
 // APIKeyInFlight is how many calls of one key run at once, APIMaxInFlight how many API calls run at once in all: well
 // below the pool of 16 database connections (OPERATIONS-AND-DEPLOYMENT §1), so the browser keeps its connections.
 const (
-	APIKeyInFlight = 4
-	APIMaxInFlight = 6
+	APIKeyInFlight    = 4
+	APIPersonInFlight = 4
+	APIMaxInFlight    = 6
+	// APICallTimeout is the time limit of a whole call: reading the body, the service and writing the answer.
+	APICallTimeout = 30 * time.Second
 )
 
 // callsInFlight counts the calls under way per key (by its hash) and in all.
@@ -609,6 +670,8 @@ type callsInFlight struct {
 	mu    sync.Mutex
 	total int
 	byKey map[[32]byte]int
+	// byPerson counts the calls of a person, her keys together (after the lookup).
+	byPerson map[string]int
 }
 
 // enter admits a call when its key and the installation have room; leave must follow an admitted call.
@@ -624,6 +687,28 @@ func (c *callsInFlight) enter(hash [32]byte) bool {
 	c.total++
 	c.byKey[hash]++
 	return true
+}
+
+// enterPerson admits a call of a person while she has fewer than APIPersonInFlight under way (her keys together).
+func (c *callsInFlight) enterPerson(user string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.byPerson == nil {
+		c.byPerson = map[string]int{}
+	}
+	if c.byPerson[user] >= APIPersonInFlight {
+		return false
+	}
+	c.byPerson[user]++
+	return true
+}
+
+func (c *callsInFlight) leavePerson(user string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.byPerson[user]--; c.byPerson[user] <= 0 {
+		delete(c.byPerson, user)
+	}
 }
 
 func (c *callsInFlight) leave(hash [32]byte) {
