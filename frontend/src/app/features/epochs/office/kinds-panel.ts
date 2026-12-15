@@ -17,6 +17,7 @@ import {
   KIND_ORDER,
   KindRow,
   MAX_LABEL,
+  canEdit,
   isDirty,
   kindRefusal,
   mergeRows,
