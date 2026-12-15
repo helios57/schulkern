@@ -6,11 +6,11 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 
 | | |
 | :--- | :--- |
-| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; slices 1D.1, 1D.15, 1D.16, 1D.17 and 1D.18 and milestones 2A and 2B are built and milestone 2C is built, one slice at a time ([§1a](#1a-lanes-and-merges)); milestone 2D is in progress (2D.1, 2D.2, 2D.3, 2D.4, 2D.5, 2D.6, 2D.7, 2D.8, 2D.9, 2D.10, 2D.11, 2D.12, 2D.13, 2D.15 and 2D.16 built; the open slices are sub-issues of [#3](https://github.com/helios57/schulkern/issues/3), in the order of the board; 1D.15–1D.18 stay in milestone 1D, released by the owner on 2026-12-11; 2D.17–2D.25, from the decisions of the head of the partner school of 2026-12-12 and 2026-12-13, have no issue yet and wait for their release; once released they go to the top of *Bereit*, because feedback of the head of the partner school comes first, AGENTS.md §9); 2E–2G follow; 2H needs slice 1D.4 (its notices go out as letters) and waits with the rest of milestone 1D until the owner releases it (owner, 2026-12-09: «lass 1D bis auf weiteres bleiben (niedere prio)»; 2026-12-12, question 5: neither is a priority, so Phase 3 follows 2G). Phase 0 is accepted and released as `v0.1.9`. |
+| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; slices 1D.1, 1D.15, 1D.16, 1D.17, 1D.18 and 1D.19 and milestones 2A and 2B are built and milestone 2C is built, one slice at a time ([§1a](#1a-lanes-and-merges)); milestone 2D is in progress (2D.1, 2D.2, 2D.3, 2D.4, 2D.5, 2D.6, 2D.7, 2D.8, 2D.9, 2D.10, 2D.11, 2D.12, 2D.13, 2D.15 and 2D.16 built; the open slices are sub-issues of [#3](https://github.com/helios57/schulkern/issues/3), in the order of the board; 1D.15–1D.18 stay in milestone 1D, released by the owner on 2026-12-11; 2D.17–2D.25, from the decisions of the head of the partner school of 2026-12-12 and 2026-12-13, have no issue yet and wait for their release; once released they go to the top of *Bereit*, because feedback of the head of the partner school comes first, AGENTS.md §9); 2E–2G follow; 2H needs slice 1D.4 (its notices go out as letters) and waits with the rest of milestone 1D until the owner releases it (owner, 2026-12-09: «lass 1D bis auf weiteres bleiben (niedere prio)»; 2026-12-12, question 5: neither is a priority, so Phase 3 follows 2G). Phase 0 is accepted and released as `v0.1.9`. |
 | **Milestone** | 1D, 2D |
 | **Accepted build** | `v0.1.9` (`914af62`, milestone 0) |
-| **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1, 1D.15, 1D.16, 1D.17, 1D.18, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.10, 2A.11, 2A.12, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2C.1, 2C.2, 2C.3, 2C.4, 2C.5, 2C.9, 2C.10, 2D.1, 2D.2, 2D.3, 2D.4, 2D.5, 2D.6, 2D.7, 2D.8, 2D.9, 2D.10, 2D.11, 2D.12, 2D.13, 2D.15, 2D.16 |
-| **Steps green** | 313 of 498 in phases 0–2: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
+| **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1, 1D.15, 1D.16, 1D.17, 1D.18, 1D.19, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.10, 2A.11, 2A.12, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2C.1, 2C.2, 2C.3, 2C.4, 2C.5, 2C.9, 2C.10, 2D.1, 2D.2, 2D.3, 2D.4, 2D.5, 2D.6, 2D.7, 2D.8, 2D.9, 2D.10, 2D.11, 2D.12, 2D.13, 2D.15, 2D.16 |
+| **Steps green** | 315 of 500 in phases 0–2: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
 | **Last green commit** | `6fd94b4f` (`main`), full gates green in CI |
 | **Build on the test instance** | the newest green `main` image: the hosting project rolls the demo and test instance forward by itself ([CLAUDE.md](../CLAUDE.md) rule 13) |
 | **Order of phases 3–10** | owner, 2026-12-08: Phase 3 is `finance` and `meals`, directly after milestone 2G (2H waits with milestone 1D, owner 2026-12-12), because the partner school wants to drop its old databases and licences soon; Phase 4 is the small `payroll` feature, so the school can also drop its old staff database ([ADR-28](DECISIONS.md)); Phases 5–10 follow in the order listed below ([ADR-24](DECISIONS.md)) |
@@ -53,7 +53,7 @@ flowchart LR
     P0["0 skeleton<br/>K1–K10"] --> P1["1 core<br/>1A · 1B · 1C · 1D"] --> P2["2 epochs<br/>2A–2G<br/>first test version<br/>(2H waits with 1D)"] --> P3["3 finance<br/>and meals"] --> P4["4 payroll"] --> P510["5–10 features<br/>in the owner's order"] --> P11["11 v1.0"]
 ```
 
-Phases 0–2 hold 498 steps (34 · 134 · 330) in 118 slices. They are planned in full below; phases 3–11 get their slice plan when Phase 2 is accepted, which happens at the exit of milestone 2G, while 2H waits with milestone 1D (owner, 2026-12-12) (Phase 3, finance and meals, is planned in slices at that exit, so its first slice can start right after that roll-out; Phase 4, payroll, is planned in slices when Phase 3 ends).
+Phases 0–2 hold 500 steps (34 · 136 · 330) in 119 slices. They are planned in full below; phases 3–11 get their slice plan when Phase 2 is accepted, which happens at the exit of milestone 2G, while 2H waits with milestone 1D (owner, 2026-12-12) (Phase 3, finance and meals, is planned in slices at that exit, so its first slice can start right after that roll-out; Phase 4, payroll, is planned in slices when Phase 3 ends).
 
 ## 1. How We Build
 
@@ -95,7 +95,7 @@ Owner, 2026-12-09: **one slice builds at a time** («stelle auf sequentiell um»
 
 | Milestone | Lane A | Lane B |
 | :--- | :--- | :--- |
-| 1D | 1D.6 → 1D.4 → 1D.5 → 1D.11 (class list, serial letters) → 1D.13 → 1D.14 (sign-in addresses and linked accounts) | 1D.1 → 1D.2 → 1D.3 → 1D.7 → 1D.8 → 1D.12 (chores, passes, checks); 1D.15 → 1D.16 → 1D.17 → 1D.18 (read rights on the chore lists, the school's levels and classes, an archived class in the roster sync) are built among the 2D slices, in the order of the board ([#3](https://github.com/helios57/schulkern/issues/3)); 1D.1 is built before 2A, the other 1D slices of both lanes, and with them 2H (it needs 1D.4), wait until the owner releases them (owner, 2026-12-09) |
+| 1D | 1D.6 → 1D.4 → 1D.5 → 1D.11 (class list, serial letters) → 1D.13 → 1D.14 (sign-in addresses and linked accounts) | 1D.1 → 1D.2 → 1D.3 → 1D.7 → 1D.8 → 1D.12 (chores, passes, checks); 1D.15 → 1D.16 → 1D.17 → 1D.18 → 1D.19 (read rights on the chore lists, the school's levels and classes, an archived class in the roster sync, the next school year) are built among the 2D slices, in the order of the board ([#3](https://github.com/helios57/schulkern/issues/3)); 1D.1 is built before 2A, the other 1D slices of both lanes, and with them 2H (it needs 1D.4), wait until the owner releases them (owner, 2026-12-09) |
 | 2A | 2A.1 → 2A.2 → 2A.7 → 2A.3 → 2A.9 → 2A.11 (epochs, modules, catalog) | 2A.4 → 2A.5 → 2A.6 → 2A.8 → 2A.12 → 2A.10 (offerings) |
 | 2B | 2B.1 → 2B.2 → 2B.3 → 2B.4 → 2B.5 → 2B.8 → 2B.9 (planner, search, enrol) | 2B.6 → 2B.7 (office overview, submit, guardians) |
 | 2C | 2C.1 → 2C.4 → 2C.5 → 2C.10 (coach, family week) | 2C.2 → 2C.3 → 2C.9 (decisions, on behalf) |
@@ -273,6 +273,7 @@ Owner, 2026-12-08: these functions of the partner school's current system are `M
 | **1D.16** The school's levels and grade labels | Story, acceptance criteria, tests and definition of done: [#7](https://github.com/helios57/schulkern/issues/7) | `UJ-17.S71`, `E46`, `S74`, `E52`, `S77` | — | — | — | 1B.2, 1A.4, 1A.8, 1C.2 |
 | **1D.17** Classes in the settings | Story, acceptance criteria, tests and definition of done: [#8](https://github.com/helios57/schulkern/issues/8) | `UJ-17.S72`, `S73`, `E47`, `E48`, `E49`, `E53` | — | — | — | 1D.16, 1A.5, 1A.9 |
 | **1D.18** Archived class in the roster sync | Story, acceptance criteria, tests and definition of done: [#43](https://github.com/helios57/schulkern/issues/43) | `UJ-17.E51` | — | — | — | 1D.17 |
+| **1D.19** Next school year while the current one runs | Story, acceptance criteria, tests and definition of done: [#62](https://github.com/helios57/schulkern/issues/62) | `UJ-17.S84`, `E65` | — | — | — | 1B.1 |
 
 **Exit of Phase 1 (milestone 1D):** all 134 steps green in `core-only`; authorization matrix covers every core RPC; security review of the letters (merge fields, recipients, the info-only choice), of the check entries and of the further sign-in addresses and linked accounts; phase review done. **Owner can test:** assign a chore and check it, enter a pass and print the list for an excursion day, plan a dentist round and mark the class, send a letter to the two Primary classes and print it two-sided, add a second sign-in address and a Google account with another address and sign in with each.
 
@@ -462,6 +463,7 @@ Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`,
 | 1D.16 | UJ-17.S71, UJ-17.E46, UJ-17.S74, UJ-17.E52, UJ-17.S77 |
 | 1D.17 | UJ-17.S72, UJ-17.S73, UJ-17.E47, UJ-17.E48, UJ-17.E49, UJ-17.E53 |
 | 1D.18 | UJ-17.E51 |
+| 1D.19 | UJ-17.S84, UJ-17.E65 |
 | 2A.1 | UJ-17.S29, UJ-17.E14, UJ-17.E15, UJ-17.E26 |
 | 2A.2 | UJ-14.S1, UJ-14.S14, UJ-14.E1, UJ-14.E6, UJ-14.E21 |
 | 2A.4 | UJ-14.S15, UJ-14.E5, UJ-14.E7 |

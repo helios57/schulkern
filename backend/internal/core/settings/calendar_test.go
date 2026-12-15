@@ -187,3 +187,48 @@ func TestWrites_refusalsAndDatabaseErrors(t *testing.T) {
 		t.Errorf("lock before init: %v", err)
 	}
 }
+
+// UJ-17.S84, UJ-17.E65: while a year holds today a next one can be created, with its holidays, once;
+// it must begin after the last day of the current one.
+func TestSaveCalendar_nextYearWhileTheCurrentRuns(t *testing.T) {
+	ctx := context.Background()
+	pool := testfx.NewPool(t)
+	today := day(2027, 1, 11)
+	a, err := settings.Read(ctx, pool, today)
+	if err != nil || !a.CanCreateNext || a.NextCalendar.YearID != "" {
+		t.Fatalf("before: %+v %v", a, err)
+	}
+	next := settings.Calendar{First: day(2027, 8, 16), Last: day(2028, 7, 31), Holidays: []settings.Holiday{{Name: "Herbstferien", First: day(2027, 10, 11), Last: day(2027, 10, 22)}}}
+	for _, bad := range []time.Time{day(2027, 7, 2), day(2027, 1, 1)} {
+		c := next
+		c.First = bad
+		if err := settings.SaveCalendar(ctx, pool, today, c); !errors.Is(err, settings.ErrInvalid) || !strings.HasSuffix(err.Error(), "first_day") {
+			t.Errorf("first day %s: %v", bad.Format(time.DateOnly), err)
+		}
+	}
+	if err := settings.SaveCalendar(ctx, pool, today, next); err != nil {
+		t.Fatal(err)
+	}
+	a, err = settings.Read(ctx, pool, today)
+	if err != nil || a.CanCreateNext || a.NextCalendar.YearID == "" || !a.NextCalendar.First.Equal(next.First) ||
+		!a.NextCalendar.Last.Equal(next.Last) || len(a.NextCalendar.Holidays) != 1 || !a.Calendar.Last.Equal(day(2027, 7, 2)) {
+		t.Fatalf("after: %+v %v", a, err)
+	}
+	if err := settings.SaveCalendar(ctx, pool, today, settings.Calendar{First: day(2028, 8, 14), Last: day(2029, 7, 31)}); !errors.Is(err, settings.ErrInvalid) ||
+		!strings.HasSuffix(err.Error(), "next_year_exists") {
+		t.Errorf("a second year ahead: %v", err)
+	}
+	// The next year is read-only to nobody: it changes until it begins, then it is the year of today.
+	next.YearID = a.NextCalendar.YearID
+	next.Last = day(2028, 7, 28)
+	if err := settings.SaveCalendar(ctx, pool, today, next); err != nil {
+		t.Fatal(err)
+	}
+	if err := settings.SaveCalendar(ctx, pool, day(2027, 8, 16), next); err != nil {
+		t.Fatalf("on its first day: %v", err)
+	}
+	a, err = settings.Read(ctx, pool, day(2027, 8, 16))
+	if err != nil || a.Calendar.YearID != next.YearID || a.NextCalendar.YearID != "" || !a.CanCreateNext {
+		t.Fatalf("on the first day: %+v %v", a, err)
+	}
+}

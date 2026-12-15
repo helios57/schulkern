@@ -696,9 +696,18 @@ func Proto(a settings.All) *corev1.SchoolSettings {
 		Calendar: &corev1.SchoolCalendar{FirstDay: dateProto(a.Calendar.First), LastDay: dateProto(a.Calendar.Last), YearId: a.Calendar.YearID},
 		SignIn:   &corev1.SignInSettings{Microsoft: a.SignIn.Microsoft, Google: a.SignIn.Google, LoginGrade: int32(a.SignIn.LoginGrade)},
 		Version:  a.Version,
+
+		CanCreateNextYear: a.CanCreateNext,
 	}
 	for _, h := range a.Calendar.Holidays {
 		out.Calendar.Holidays = append(out.Calendar.Holidays, &corev1.Holiday{Name: h.Name, FirstDay: dateProto(h.First), LastDay: dateProto(h.Last)})
+	}
+	if a.NextCalendar.YearID != "" {
+		n := a.NextCalendar
+		out.NextCalendar = &corev1.SchoolCalendar{FirstDay: dateProto(n.First), LastDay: dateProto(n.Last), YearId: n.YearID}
+		for _, h := range n.Holidays {
+			out.NextCalendar.Holidays = append(out.NextCalendar.Holidays, &corev1.Holiday{Name: h.Name, FirstDay: dateProto(h.First), LastDay: dateProto(h.Last)})
+		}
 	}
 	for _, x := range a.Sites {
 		out.Sites = append(out.Sites, &corev1.Site{Id: x.ID, Name: x.Name, InUse: x.InUse})
@@ -751,13 +760,26 @@ func sectionJSON(a settings.All, section string) string {
 			First string `json:"first_day"`
 			Last  string `json:"last_day"`
 		}
-		c := struct {
+		type year struct {
 			First    string    `json:"first_day"`
 			Last     string    `json:"last_day"`
 			Holidays []holiday `json:"holidays"`
-		}{First: isoDay(a.Calendar.First), Last: isoDay(a.Calendar.Last), Holidays: []holiday{}}
-		for _, h := range a.Calendar.Holidays {
-			c.Holidays = append(c.Holidays, holiday{h.Name, isoDay(h.First), isoDay(h.Last)})
+		}
+		of := func(c settings.Calendar) year {
+			y := year{First: isoDay(c.First), Last: isoDay(c.Last), Holidays: []holiday{}}
+			for _, h := range c.Holidays {
+				y.Holidays = append(y.Holidays, holiday{h.Name, isoDay(h.First), isoDay(h.Last)})
+			}
+			return y
+		}
+		c := struct {
+			year
+			// Next is the school year after it, stored only while there is one (slice 1D.19).
+			Next *year `json:"next,omitempty"`
+		}{year: of(a.Calendar)}
+		if a.NextCalendar.YearID != "" {
+			n := of(a.NextCalendar)
+			c.Next = &n
 		}
 		v = c
 	case SectionBands:

@@ -237,6 +237,10 @@ message SchoolSettings {
   repeated GradeLabel grade_labels = 11;
   // The time grids, the default grid first (slice 2D.10); the windows of every grid are in time_windows.
   repeated TimeGrid time_grids = 12;
+  // The school year after the one in `calendar` (slice 1D.19); unset (no year_id) while there is none.
+  SchoolCalendar next_calendar = 13;
+  // True while the school admin may create the next school year: a year holds today and none follows it.
+  bool can_create_next_year = 14;
 }
 
 // A band of weekly hours (WS) a coach sets as a student's target (DATA-MODEL §4, workload). The values

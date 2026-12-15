@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-15: slice 1D.19, the next school year while the current one runs
+
+The school admin creates the school year after the current one under *Einstellungen › Schuljahr und Ferien* and picks between *Laufendes Schuljahr* and *Nächstes Schuljahr*; the next year begins after the last day of the current one, at most one lies ahead, and it changes until its first day (owner, 2026-12-15, `REQ-CUST-GOV-024`; `UJ-17.S84`, `E65`). `SchoolSettings` carries `next_calendar` and `can_create_next_year`; every reader of the school year of today keeps reading the year that holds today, so the next year acts from its first day. The year-change assistant (`REQ-CUST-ACAD-011`) stays in milestone 11.
+
 ## 2026-12-15: slice 2D.5, several students at once
 
 `EnrolmentAdminService.EnrolStudents` enrols several students in one offering in one transaction, after the window and over the maximum, with one reason for the run (`REQ-CUST-ACAD-027`; `UJ-17.S57`, `S66`, `E37`, `E29`): each is confirmed on her behalf with the *Ausnahme* chip and one audit row, her plan keeps its state, a student who holds a place, whose grid does not show the offering or who is not enrolled today is left out and named, and the offering's teachers get one notice per run. `OfferingDetail` gets the panels *Schülerinnen und Schüler hinzufügen* and *Ganze Klasse hinzufügen* (a sheet over the screen on the phone). A teacher's cancel of an offering with enrolments is the third kind of request on `core/override` (`UJ-14.E4`) instead of `has_enrolments`; the promotion after an approved removal is tested (`UJ-17.S41`) and counts the places again in every round.

@@ -154,6 +154,11 @@
         </div>
         @if (editing() === 'calendar') {
           <form class="sk-form" novalidate (submit)="$event.preventDefault(); save('calendar')">
+            @if (calendar().yearId === '') {
+              <p class="sk-help sk-m0" data-e2e="settings.calendar.creating">
+                {{ i18n.t('settings.calendar.creating') }}
+              </p>
+            }
             <div class="sk-fieldrow">
               <sk-field [label]="i18n.t('settings.calendar.first')" [error]="shown().from">
                 <input
@@ -270,16 +275,36 @@
             </div>
           </form>
         } @else {
-          @if (year(); as label) {
+          @if (hasNext()) {
+            <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('settings.calendar.choose')">
+              <button
+                type="button"
+                [attr.aria-pressed]="yearView() === 'current'"
+                (click)="setYearView('current')"
+                data-e2e="settings.calendar.view.current"
+              >
+                {{ i18n.t('settings.calendar.current') }}
+              </button>
+              <button
+                type="button"
+                [attr.aria-pressed]="yearView() === 'next'"
+                (click)="setYearView('next')"
+                data-e2e="settings.calendar.view.next"
+              >
+                {{ i18n.t('settings.calendar.next') }}
+              </button>
+            </div>
+          }
+          @if (shownYear(); as label) {
             <dl class="sk-kv">
               <dt>{{ i18n.t('settings.calendar.year', { year: label }) }}</dt>
-              <dd class="sk-num" data-e2e="settings.calendar.dates">{{ yearDates() }}</dd>
+              <dd class="sk-num" data-e2e="settings.calendar.dates">{{ shownDates() }}</dd>
             </dl>
           } @else {
             <p class="sk-sm sk-muted sk-m0" data-e2e="settings.calendar.none">{{ i18n.t('settings.calendar.none') }}</p>
           }
           <ul class="sk-st-list" [attr.aria-label]="i18n.t('settings.calendar.list')">
-            @for (h of s.calendar?.holidays ?? []; track $index) {
+            @for (h of shownCalendar()?.holidays ?? []; track $index) {
               <li class="sk-sm sk-st-item" data-e2e="settings.calendar.holiday">
                 <span class="sk-strong" data-e2e="settings.calendar.holiday.name">{{ h.name }}</span>
                 <span class="sk-num" data-e2e="settings.calendar.holiday.dates">{{ holidayDates(h) }}</span>
@@ -287,6 +312,11 @@
             }
           </ul>
           <p class="sk-help sk-m0">{{ i18n.t('settings.calendar.help') }}</p>
+          @if (canCreateNext()) {
+            <button skButton [disabled]="editing() !== null" (click)="createNext()" data-e2e="settings.calendar.create">
+              <sk-icon name="plus" />{{ i18n.t('settings.calendar.createNext') }}
+            </button>
+          }
         }
         @if (stale() === 'calendar') {
           <p class="sk-error sk-m0" role="alert" data-e2e="settings.calendar.stale">

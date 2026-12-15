@@ -110,6 +110,18 @@ export class SettingsPage {
   protected readonly failed = signal(false);
   protected readonly year = computed(() => yearLabel(this.settings()?.calendar));
   protected readonly yearDates = computed(() => yearDates(this.settings()?.calendar));
+  /** Which school year the calendar card shows: the current one, or the one after it (slice 1D.19). */
+  protected readonly yearView = signal<'current' | 'next'>('current');
+  /** The calendar the card shows; the current one while no next year exists. */
+  protected readonly shownCalendar = computed(() => {
+    const s = this.settings();
+    return this.yearView() === 'next' && s?.nextCalendar?.yearId ? s.nextCalendar : s?.calendar;
+  });
+  protected readonly shownYear = computed(() => yearLabel(this.shownCalendar()));
+  protected readonly shownDates = computed(() => yearDates(this.shownCalendar()));
+  /** The choice between the two years is offered once a next year exists. */
+  protected readonly hasNext = computed(() => !!this.settings()?.nextCalendar?.yearId);
+  protected readonly canCreateNext = computed(() => !!this.settings()?.canCreateNextYear);
   /** The switchable sign-in methods and whether each is on (the sign-in link is always on). */
   protected readonly methods = computed(() => {
     const signIn = this.settings()?.signIn;
@@ -272,7 +284,17 @@ export class SettingsPage {
     return gradePick(this.i18n, grade);
   }
 
-  protected open(section: Section): void {
+  /** Opens the calendar form empty for a new school year after the current one (slice 1D.19). */
+  protected createNext(): void {
+    this.open('calendar', true);
+    this.yearView.set('next');
+  }
+
+  protected setYearView(view: 'current' | 'next'): void {
+    if (this.editing() === null) this.yearView.set(view);
+  }
+
+  protected open(section: Section, create = false): void {
     const s = this.settings();
     if (!s) return;
     this.key = crypto.randomUUID();
@@ -288,7 +310,7 @@ export class SettingsPage {
         privacyUrl: s.school?.privacyUrl ?? '',
       });
     } else if (section === 'calendar') {
-      const draft = draftOf(s.calendar);
+      const draft = draftOf(create ? undefined : this.shownCalendar());
       this.nextHoliday = draft.holidays.length + 1;
       this.calendar.set(draft);
     } else if (section === 'signIn') {
@@ -620,6 +642,7 @@ const FIELD_ERRORS: Readonly<Record<string, ServerError>> = {
   short_name: { key: 'settings.error.shortLong', field: 'shortName' },
   privacy_url: { key: 'settings.error.privacy', field: 'privacyUrl' },
   first_day: { key: 'settings.error.yearOverlap', field: 'from' },
+  next_year_exists: { key: 'settings.error.nextExists' },
   // The form checks the order itself; the server's refusal is then a last school day before today.
   last_day: { key: 'settings.error.lastPast', field: 'to' },
   login_grade: { key: 'settings.error.grade', field: 'grade' },
