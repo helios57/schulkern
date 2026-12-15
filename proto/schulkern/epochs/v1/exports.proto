@@ -21,14 +21,14 @@ service ExportService {
   // enrolments the CSV of the epoch holds, how many of its people lack an external ID and the history. Empty
   // epoch_id: the epoch being planned, else the running one. NOT_FOUND "epoch" for an unknown ID.
   rpc GetExports(GetExportsRequest) returns (GetExportsResponse);
-  // The participants of an offering (the confirmed enrolments) as a CSV (`external_id,name,class,coach,module_code,status`,
+  // The participants of an offering (the confirmed enrolments; class and coach as on the epoch's first day while it lies ahead, else today) as a CSV (`external_id,name,class,coach,module_code,status`,
   // UTF-8) or an A4 portrait PDF in the caller's language. NOT_FOUND "offering" for an offering that is not released;
   // FAILED_PRECONDITION "too_large" for a file over 240 KiB.
   rpc ExportParticipants(ExportParticipantsRequest) returns (ExportParticipantsResponse);
   // The enrolments of an epoch as `einschreibungen-epoche-<n>.csv`. FAILED_PRECONDITION "missing_external_id" while
-  // students in the file have no external ID and no reason is given; the school admin exports with a reason (an
-  // override: audit row, *Override* in the history), the secretary is PERMISSION_DENIED "owner" (the rule is the school
-  // admin's, PROFILES §3). INVALID_ARGUMENT "reason" over 500 characters.
+  // students in the file have no external ID and no reason is given; the office (secretary and school admin, the rule is
+  // theirs, PROFILES §3) exports with a reason (an override: audit row, *Override* in the history).
+  // INVALID_ARGUMENT "reason" over 500 characters; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
   rpc ExportEnrolments(ExportEnrolmentsRequest) returns (ExportEnrolmentsResponse);
 }
 
@@ -77,9 +77,9 @@ message GetExportsResponse {
   repeated ExportOffering offerings = 3;
   // The rows of the enrolments CSV of the epoch.
   int32 enrolment_rows = 4;
-  // The students in that file without an external ID, and whether the caller may export anyway (the school admin).
+  // The students in that file without an external ID: the office exports anyway with a reason.
   int32 missing_external_ids = 5;
-  bool can_override = 6;
+  reserved 6;
   // The newest 100 downloads, newest first.
   repeated ExportRun history = 7;
 }

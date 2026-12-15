@@ -125,7 +125,7 @@ func (s *Service) GetExports(ctx context.Context, req *epochsv1.GetExportsReques
 		return nil, err
 	}
 	now := s.clock.Now()
-	out := &epochsv1.GetExportsResponse{CanOverride: p.Roles.Has(authz.RoleSchoolAdmin)}
+	out := &epochsv1.GetExportsResponse{}
 	e, list, ok, err := s.epochFor(ctx, now, req.GetEpochId())
 	if err != nil {
 		return nil, s.done("finding the epoch", err)
@@ -289,9 +289,6 @@ func (s *Service) ExportEnrolments(ctx context.Context, req *epochsv1.ExportEnro
 	switch {
 	case override && reason == "":
 		return nil, status.Error(codes.FailedPrecondition, "missing_external_id")
-	case override && !p.Roles.Has(authz.RoleSchoolAdmin):
-		// The rule is the school admin's (PROFILES §3).
-		return nil, status.Error(codes.PermissionDenied, "owner")
 	case !override:
 		reason = ""
 	}
@@ -386,7 +383,12 @@ func (s *Service) ExportParticipants(ctx context.Context, req *epochsv1.ExportPa
 		return nil, s.done("reading the offering", err)
 	}
 	o := offs[0]
-	list, err := s.participants(ctx, o.Id, catalog.Day(now))
+	// Class and coach as they are on the epoch's first day while it lies ahead, today while it runs, its last day once it is over.
+	e, err := catalog.Find(ctx, s.pool, epochID)
+	if err != nil {
+		return nil, s.done("finding the epoch", err)
+	}
+	list, err := s.participants(ctx, o.Id, clampDay(catalog.Day(now), e))
 	if err != nil {
 		return nil, s.done("listing the participants", err)
 	}
@@ -402,7 +404,7 @@ func (s *Service) ExportParticipants(ctx context.Context, req *epochsv1.ExportPa
 	kind := adapters.ExportParticipantsCSV
 	if req.GetFormat() == epochsv1.ExportFormat_EXPORT_FORMAT_PDF {
 		kind = adapters.ExportParticipantsPDF
-		if file.Data, err = s.listPDF(ctx, p, now, epochID, o, title, list); err != nil {
+		if file.Data, err = s.listPDF(ctx, p, now, e, o, title, list); err != nil {
 			return nil, s.done("writing the PDF", err)
 		}
 		file.FileName, file.ContentType = name+".pdf", "application/pdf"
@@ -428,7 +430,7 @@ func (s *Service) ExportParticipants(ctx context.Context, req *epochsv1.ExportPa
 
 // listPDF is the A4 portrait participant list in the language of the reader, with the school's mark in its theme
 // colour (UJ-16.S10).
-func (s *Service) listPDF(ctx context.Context, p session.Principal, now time.Time, epochID string, o *epochsv1.Offering, title string, list []participant) ([]byte, error) {
+func (s *Service) listPDF(ctx context.Context, p session.Principal, now time.Time, e catalog.Epoch, o *epochsv1.Offering, title string, list []participant) ([]byte, error) {
 	var tag string
 	if err := s.pool.QueryRow(ctx, `SELECT preferred_locale FROM users WHERE user_id = $1::uuid`, p.UserID).Scan(&tag); err != nil {
 		return nil, err
@@ -441,9 +443,16 @@ func (s *Service) listPDF(ctx context.Context, p session.Principal, now time.Tim
 	if err != nil {
 		return nil, err
 	}
-	e, err := catalog.Find(ctx, s.pool, epochID)
-	if err != nil {
-		return nil, err
-	}
 	return listTable(i18n.Parse(tag), school, css, now, e, o, title, list).Render()
+}
+
+// clampDay is today inside the epoch: its first day while it lies ahead, its last day once it is over.
+func clampDay(today time.Time, e catalog.Epoch) time.Time {
+	switch {
+	case today.Before(e.First):
+		return e.First
+	case today.After(e.Last):
+		return e.Last
+	}
+	return today
 }

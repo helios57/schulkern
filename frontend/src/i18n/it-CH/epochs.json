@@ -444,7 +444,6 @@
   "exp.enrol.missing.one": "1 persona non ha un ID esterno.",
   "exp.enrol.missing.many": "{n} persone non hanno un ID esterno.",
   "exp.enrol.missing.text": "Sono state registrate qui e mancano nell’amministrazione scolastica; l’altro sistema non può assegnare le loro righe. Si può esportare comunque, con un motivo.",
-  "exp.enrol.missing.owner": "La direzione decide se esportare comunque.",
   "exp.enrol.people": "Vedere le persone",
   "exp.enrol.reason": "Motivo",
   "exp.enrol.reason.required": "Indica un motivo.",

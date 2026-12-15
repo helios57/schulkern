@@ -1,7 +1,9 @@
 package adapters_test
 
 import (
+	"bytes"
 	"context"
+	"encoding/csv"
 	"errors"
 	"testing"
 	"time"
@@ -43,7 +45,27 @@ func TestExportSink(t *testing.T) {
 	}
 
 	data, err := adapters.WriteCSV([]string{"a", "b"}, [][]string{{"x,y", "=1+1"}, {"", "\"q\""}})
-	if err != nil || string(data) != "a,b\n\"x,y\",'=1+1\n,\"\"\"q\"\"\"\n" {
+	if err != nil || string(data) != utf8BOM+"a,b\n\"x,y\",'=1+1\n,\"\"\"q\"\"\"\n" {
 		t.Fatalf("csv: %q %v", data, err)
 	}
 }
+
+// A cell that a spreadsheet would run as a formula is written as text; the ID column round-trips; the file opens with a BOM.
+func TestWriteCSV_formulaGuard(t *testing.T) {
+	for _, c := range []struct{ in, want string }{
+		{"=SUM(A1)", "'=SUM(A1)"}, {"+1", "'+1"}, {"-1", "'-1"}, {"@x", "'@x"}, {"\tx", "'\tx"}, {"\rx", "'\rx"},
+		{"  =1", "'  =1"}, {" +1", "' +1"}, {"Anna", "Anna"}, {"a=b", "a=b"}, {"", ""}, {"   ", "   "},
+	} {
+		data, err := adapters.WriteCSV([]string{"external_id", "name"}, [][]string{{c.in, c.in}})
+		if err != nil || !bytes.HasPrefix(data, []byte("\xef\xbb\xbf")) {
+			t.Fatalf("%q: %v", c.in, err)
+		}
+		rows, err := csv.NewReader(bytes.NewReader(bytes.TrimPrefix(data, []byte("\xef\xbb\xbf")))).ReadAll()
+		if err != nil || len(rows) != 2 || rows[1][0] != c.in || rows[1][1] != c.want {
+			t.Errorf("%q: id %q name %q, want the ID as it is and %q (%v)", c.in, rows[1][0], rows[1][1], c.want, err)
+		}
+	}
+}
+
+// utf8BOM opens every CSV.
+const utf8BOM = "\xef\xbb\xbf"

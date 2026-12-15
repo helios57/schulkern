@@ -58,7 +58,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Remove a student from one epoch of a whole-year series or from an epoch on (*Für diese Epoche abmelden*, *Aus der Reihe abmelden*; an epoch that has not ended, with a reason, `REQ-CUST-ACAD-047`) | – | – | – | ◐ own coachees (coach of the day, also her deputy); teacher of the offering: its participants | – | – | – | – | – | – | ✓ | – | – | – |
 | `Withdraw` of an enrolment of a whole-year series (removing an epoch or stopping during the year as the family, `REQ-CUST-ACAD-047`) | – (`series_whole_year`; ask the coach) | – | – (`series_whole_year`; ask the coach) | – (`series_whole_year`; *Für diese Epoche abmelden* or *Aus der Reihe abmelden* instead) | – | – (`series_whole_year`) | – | – | – | – | – (`series_whole_year`; *Für diese Epoche abmelden* or *Aus der Reihe abmelden* instead) | – | – | – |
 | Enrolment overview; reminder | – | – | – | R overview | – | R overview | – | – | – | – | ✓ | – | – | – |
-| Participant lists and control sheet (view, CSV, PDF) | – | – | – | ◐ own offerings; R every offering | ◐ window | R | – | – | – | – | ✓ | – | – | – |
+| Participant lists and control sheet (view, CSV, PDF) | – | – | – | R every offering, with CSV and PDF download | ◐ window | R | – | – | – | – | ✓ | – | – | – |
 | Day sheet *Blockzeiten* (PDF) | – | – | – | R | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | Marking *nicht da* (per child, day and window) | – | – | – | ◐ own offerings' participants and own coachees | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | Subject colours (settings) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
@@ -126,7 +126,8 @@ Only the owner (and always the school admin, who sees every request in the offic
 | Offering over its maximum (add a student with a reason; a maximum below the confirmed count) | The offering's teacher, decided in the participant list |
 | Releasing an offering in a window in which its teacher already teaches (or in a booked room, `REQ-CUST-ACAD-017`) | The offering's teacher |
 | Completion recorded after the closing week | The offering's teacher (the coach for a self module) |
-| Half-day minimum, schedule notice deadline, rollover checks, admissions capacity, offer expiry, missing export data, overlapping epochs, a changed time window that is in use (offerings or self modules), cancelling an offering with enrolments after the epoch started | School admin |
+| Half-day minimum, schedule notice deadline, rollover checks, admissions capacity, offer expiry, overlapping epochs, a changed time window that is in use (offerings or self modules), cancelling an offering with enrolments after the epoch started | School admin |
+| Missing export data (people without an external ID in the enrolments export) | Office (secretary, school admin) |
 | Past-date absence, bus capacity | Secretary |
 | Registration deadline of an event | The event's author (teacher or office) |
 | Care capacity, lead time and cutoff | Care (`UP-07`) |

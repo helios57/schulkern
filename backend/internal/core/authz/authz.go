@@ -266,8 +266,8 @@ const ActionSchoolDataRead Action = "epochs.school.read"
 const ActionParticipantLists Action = "epochs.exports.participants"
 
 // ActionExports is the office's exports (ExportService GetExports and ExportEnrolments, slice 2E.1): the PROFILES §3 row
-// "Roster import/sync, exports, pupil lists", ✓ secretary and school admin (the school admin alone exports despite a
-// warning, the service decides). Teachers, students, guardians and the rest are denied.
+// "Roster import/sync, exports, pupil lists", ✓ secretary and school admin (both export despite a warning with a reason,
+// the rule is the office's). Teachers, students, guardians and the rest are denied.
 const ActionExports Action = "epochs.exports"
 
 // ActionPersonRead is reading a student's person page (MasterDataService.GetPerson, slice 2D.16): the PROFILES §3 row
