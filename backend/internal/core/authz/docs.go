@@ -112,3 +112,6 @@ func AllowedRoles(fullMethod string) []string {
 	}
 	return out
 }
+
+// RoleNames are the names of every role, in the order of the roles.
+func RoleNames() []string { return append([]string(nil), roleNames[:]...) }

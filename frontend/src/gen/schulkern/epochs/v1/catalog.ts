@@ -5218,7 +5218,7 @@ export const CatalogServiceDefinition = {
       options: {},
     },
     /**
-     * Cancels a released offering (*Angebot absagen*, slice 2A.6; with enrolments slice 2D.3, UJ-17.S40, E18).
+     * Cancels a released offering (*Angebot absagen*).
      * The teachers of it and the school admin. INVALID_ARGUMENT "offering_id", "idempotency_key",
      * "override_reason" (over 500 characters, or empty when a teacher asks to cancel an offering with
      * enrolments), "message" (over 200). NOT_FOUND "offering" as for GetOffering; PERMISSION_DENIED
@@ -5226,7 +5226,7 @@ export const CatalogServiceDefinition = {
      * one and "draft" for a draft (a draft is changed, never cancelled: no family saw it). An offering that
      * holds enrolments (pending, requested, confirmed or waitlisted) is cancelled only by the school admin
      * (a teacher's cancel of such an offering is a request to the school admin with her override_reason,
-     * required: slice 2D.5, UJ-14.E4; nothing is cancelled until the school admin approves it in the list of
+     * required; nothing is cancelled until the school admin approves it in the list of
      * requests): its enrolments end as cancelled, so the window is free again in those plans, and the
      * families of the students, their coaches and its teachers are told once each (portal and neutral
      * email, with the optional message). When it holds enrolments and its epoch has started, the soft rule
@@ -5341,7 +5341,8 @@ export const CatalogServiceDefinition = {
      * without is added after the others of the grid. Arten not named stay as they are. INVALID_ARGUMENT
      * "idempotency_key", "grid" (no UUID or no such grid), "types" (more than 60), "label" (over 30
      * characters; an empty label means the kind's built-in one), "label_taken:<label>" (another Art of the
-     * grid has it, case ignored), "colour" (outside 0-12; 0 is none), "kind" (unknown, or different from the
+     * grid has it, case ignored; "label_taken:" with an empty label when another Art of the same kind already uses
+     * the built-in label), "colour" (outside 0-12; 0 is none), "kind" (unknown, or different from the
      * stored one of an Art with an id), "type" (an id that is no UUID or not an Art of the grid).
      */
     saveOfferingTypes: {

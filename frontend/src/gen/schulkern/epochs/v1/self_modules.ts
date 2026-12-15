@@ -2074,7 +2074,8 @@ export const SelfModuleServiceDefinition = {
     /**
      * One self module with the plan's figures: the student's name and coach, the plan's total in tenths of a
      * WS, the band, the clashes of its window, and what the caller may do (can_act, can_decide).
-     * PERMISSION_DENIED "self_module" for an ID that does not exist, PERMISSION_DENIED "student" for a self
+     * INVALID_ARGUMENT "id" for an ID that is no UUID; PERMISSION_DENIED "self_module" for an ID that does not
+     * exist, PERMISSION_DENIED "student" for a self
      * module of a student whose plan the caller may not read (read: the student herself, her guardians, her
      * coach, the secretary and the school admin).
      */

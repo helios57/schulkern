@@ -180,15 +180,14 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "firstName": "Mia",
                 "grade": 3,
                 "siblings": "1",
                 "born": "2027-01-11T08:00:00+01:00",
                 "labels": {
                   "key": "value"
-                },
-                "overrideReason": "Schreibweise gemäss Pass"
+                }
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.mini.v1.AddStudentRequest"

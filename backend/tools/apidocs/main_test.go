@@ -259,3 +259,50 @@ func TestLeadRE(t *testing.T) {
 		}
 	}
 }
+
+func TestStripPointers(t *testing.T) {
+	for in, want := range map[string]string{
+		"A real rule (a real rule; slice 2D.5, UJ-14.E4) stays.":         "A real rule (a real rule) stays.",
+		"Adds a student (slice 1A.2; UJ-17.S57, S66, E37; REQ-X-Y-001).": "Adds a student.",
+		"Moves it (board Planner, slice 2D.9) at once.":                  "Moves it (board Planner) at once.",
+		"No pointer (the school admin) here.":                            "No pointer (the school admin) here.",
+		"Two (ADR-27) and (UJ-11.S22, E23) go.":                          "Two and go.",
+	} {
+		if got := stripPointers(in); got != want {
+			t.Errorf("stripPointers(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+// An example never fills the decisions of a person, switches a preview on and leaves the key to the header of the curl.
+func TestExamples_noDecisionsNoFixedKey(t *testing.T) {
+	for _, name := range []string{"override_reason", "send_request", "confirm_class", "confirm"} {
+		if !skipInExample(name) {
+			t.Errorf("%s is left out of an example", name)
+		}
+	}
+	if skipInExample("reason") || skipInExample("preview") {
+		t.Error("reason and preview stay")
+	}
+	docs, _, err := build(loadMini(t), miniRights, "$URL")
+	if err != nil {
+		t.Fatal(err)
+	}
+	add := docs.Methods[0]
+	body, _ := compact(add.Example)
+	if strings.Contains(body, "overrideReason") || !strings.Contains(body, `"idempotencyKey":"<new UUID per change>"`) {
+		t.Errorf("example = %s", body)
+	}
+	if !strings.Contains(add.Curl, `-H "Idempotency-Key: $(uuidgen)"`) || strings.Contains(add.Curl, "idempotencyKey") || strings.Contains(add.Curl, "new UUID") {
+		t.Errorf("curl = %s", add.Curl)
+	}
+	if strings.Contains(docs.Methods[1].Curl, "Idempotency-Key") {
+		t.Error("a read has no key")
+	}
+}
+
+func TestOneLineCutsOnARune(t *testing.T) {
+	if got := oneLine(strings.Repeat("ü", 300)); len([]rune(got)) != 220 || !strings.HasSuffix(got, "...") {
+		t.Errorf("oneLine = %d runes", len([]rune(got)))
+	}
+}

@@ -1216,7 +1216,7 @@ type GetDashboardResponse struct {
 	// Invited people whose address the mail server refused (slice 1A.7, UJ-17.S16).
 	Undeliverable int32 `protobuf:"varint,5,opt,name=undeliverable,proto3" json:"undeliverable,omitempty"`
 	// The epoch of the enrolment card; unset without the feature epochs or an epoch of the school year
-	// (ADR-24: the feature fills it through a core interface).
+	// (the feature fills it through a core interface).
 	Enrolment *EnrolmentStanding `protobuf:"bytes,6,opt,name=enrolment,proto3" json:"enrolment,omitempty"`
 	// The open requests to the owners of soft rules (slice 2D.4; UJ-17.S45): their number and the oldest one; for
 	// the school admin only, zero for everyone else.
@@ -2334,7 +2334,7 @@ type GetPersonResponse struct {
 	// The person's page.
 	Person *Person `protobuf:"bytes,1,opt,name=person,proto3" json:"person,omitempty"`
 	// A student's plan of the epoch for the office (feature epochs); unset otherwise and for a teacher, who reads the
-	// person page without the plan (slice 2D.16: the answer leaves out the AHV number, the external ID, the corrections,
+	// person page without the plan (the answer leaves out the AHV number, the external ID, the corrections,
 	// the account and the guardians' rights).
 	Plan          *PlanStanding `protobuf:"bytes,2,opt,name=plan,proto3" json:"plan,omitempty"`
 	unknownFields protoimpl.UnknownFields

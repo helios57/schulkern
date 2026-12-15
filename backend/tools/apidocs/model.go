@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"regexp"
 	"sort"
 	"strings"
@@ -81,7 +80,7 @@ var codeNames = []string{
 
 var (
 	codeRE   = regexp.MustCompile(`\b(` + strings.Join(codeNames, "|") + `)\b`)
-	reasonRE = regexp.MustCompile(`"([a-z][a-z0-9_]*(?::[a-z0-9<>]+)?)"`)
+	reasonRE = regexp.MustCompile(`"((?:[a-z][a-z0-9_]*(?::[a-z0-9<>_]+)*)|(?:[A-Z][A-Z0-9_]{2,}))"`)
 )
 
 // clean joins the lines of a comment into one paragraph text.
@@ -121,14 +120,53 @@ func reasonsOf(s string) []string {
 	return out
 }
 
-// internalRE matches a parenthetical that only points into the project's own documents (the slice that built it, a
-// requirement, a journey step, an ADR): it helps the developers and tells a reader of the API nothing.
-var internalRE = regexp.MustCompile(`\s*\([^()]*\b(?:slice \d|UJ-\d|REQ-[A-Z]|ADR-\d)[^()]*\)`)
+// pointerItem matches what only points into the project's own documents: the slice that built a thing, a requirement,
+// a journey step, an ADR. bareStep is a step number that follows such a pointer ("UJ-17.S57, S66, E37").
+var (
+	pointerItem = regexp.MustCompile(`(?i)^(?:slices? \d+[A-Z]?\.\d+(?:[–-][A-Z0-9.]+)?|UJ-\d+(?:\.[SE]\d+(?:[–-][SE]?\d+)?)?|REQ-[A-Z]+(?:-[A-Z0-9]+)*|ADR-\d+)$`)
+	bareStep    = regexp.MustCompile(`^[SE]\d+(?:[–-][SE]?\d+)?$`)
+	parenRE     = regexp.MustCompile(`\s*\(([^()]*)\)`)
+)
+
+// stripPointers removes the pointers into the project's documents from a text: inside a parenthesis only the pointer
+// items go (comma and semicolon separated, "UJ-17.S57, S66, E37" as a whole), and the parenthesis goes with them only
+// when nothing else is left, so "(a real rule; slice 2D.5, UJ-14.E4)" keeps "(a real rule)".
+func stripPointers(c string) string {
+	return parenRE.ReplaceAllStringFunc(c, func(m string) string {
+		inner := parenRE.FindStringSubmatch(m)[1]
+		var segments []string
+		for _, seg := range strings.Split(inner, ";") {
+			items := strings.Split(seg, ",")
+			hasPointer := false
+			for _, it := range items {
+				if pointerItem.MatchString(strings.TrimSpace(it)) {
+					hasPointer = true
+				}
+			}
+			var keep []string
+			for _, it := range items {
+				it = strings.TrimSpace(it)
+				if it == "" || pointerItem.MatchString(it) || (hasPointer && bareStep.MatchString(it)) {
+					continue
+				}
+				keep = append(keep, it)
+			}
+			if len(keep) > 0 {
+				segments = append(segments, strings.Join(keep, ", "))
+			}
+		}
+		if len(segments) == 0 {
+			return ""
+		}
+		lead := m[:len(m)-len(strings.TrimLeft(m, " \t"))]
+		return lead + "(" + strings.Join(segments, "; ") + ")"
+	})
+}
 
 // leading is the comment above a descriptor as one paragraph, without the pointers into the project's documents.
 func leading(d protoreflect.Descriptor) string {
 	c := clean(d.ParentFile().SourceLocations().ByDescriptor(d).LeadingComments)
-	c = strings.TrimSpace(internalRE.ReplaceAllString(c, ""))
+	c = strings.TrimSpace(stripPointers(c))
 	// A comment that starts with the slice that built it ("Slice 2D.5 (UJ-17.S57): the school admin ...").
 	if lead := leadRE.FindString(c); lead != "" {
 		c = strings.TrimSpace(c[len(lead):])
@@ -259,6 +297,23 @@ func (m Method) FullMethod() string {
 }
 
 func curlOf(m Method, host string) string {
-	body, _ := compact(m.Example)
-	return fmt.Sprintf("curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '%s' \\\n  %s%s", body, host, m.Path)
+	// The key goes in the header, a fresh one per call; the body of the example shows the field as a placeholder.
+	example := m.Example
+	cont := " \\n  " // a line continued in the shell
+	header := ""
+	if obj, ok := m.Example.(object); ok {
+		var rest object
+		for _, e := range obj {
+			if e.Key != "idempotencyKey" {
+				rest = append(rest, e)
+			}
+		}
+		example = rest
+		if len(rest) != len(obj) {
+			header = cont + `-H "Idempotency-Key: $(uuidgen)"`
+		}
+	}
+	body, _ := compact(example)
+	return "curl -X POST" + cont + `-H "Authorization: Bearer $SCHULKERN_KEY"` + cont + `-H "Content-Type: application/json"` + header +
+		cont + "-d '" + body + "'" + cont + host + m.Path
 }

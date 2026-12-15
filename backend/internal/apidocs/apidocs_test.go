@@ -175,3 +175,47 @@ func TestMethodsAndGuide_agreeWithTheDocument(t *testing.T) {
 		}
 	}
 }
+
+// No example of the documentation carries a decision of a person (override_reason, send_request, confirm...), a fixed
+// idempotency key, or a curl with the key in its body.
+func TestExamples_carryNoDecisionsAndNoFixedKey(t *testing.T) {
+	var data struct {
+		Methods []struct {
+			Path    string         `json:"path"`
+			Example map[string]any `json:"example"`
+			Curl    string         `json:"curl"`
+			Command bool           `json:"command"`
+		} `json:"methods"`
+	}
+	if err := json.Unmarshal(apidocs.Methods, &data); err != nil {
+		t.Fatal(err)
+	}
+	var walk func(path string, v any)
+	walk = func(path string, v any) {
+		switch x := v.(type) {
+		case map[string]any:
+			for k, e := range x {
+				if k == "overrideReason" || k == "sendRequest" || strings.HasPrefix(k, "confirm") {
+					t.Errorf("%s: the example carries %s", path, k)
+				}
+				if k == "idempotencyKey" && e != "<new UUID per change>" {
+					t.Errorf("%s: a fixed idempotency key %v", path, e)
+				}
+				walk(path, e)
+			}
+		case []any:
+			for _, e := range x {
+				walk(path, e)
+			}
+		}
+	}
+	for _, m := range data.Methods {
+		walk(m.Path, m.Example)
+		if m.Command && !strings.Contains(m.Curl, `-H "Idempotency-Key: $(uuidgen)"`) {
+			t.Errorf("%s: the curl has no Idempotency-Key header", m.Path)
+		}
+		if strings.Contains(m.Curl, "idempotencyKey") {
+			t.Errorf("%s: the curl holds the key in its body", m.Path)
+		}
+	}
+}

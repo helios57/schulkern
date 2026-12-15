@@ -26,14 +26,14 @@ func (o object) MarshalJSON() ([]byte, error) {
 		if i > 0 {
 			b.WriteByte(',')
 		}
-		k, _ := json.Marshal(e.Key)
-		v, err := json.Marshal(e.Val)
+		k, _ := compact(e.Key)
+		v, err := compact(e.Val)
 		if err != nil {
 			return nil, err
 		}
-		b.Write(k)
+		b.WriteString(k)
 		b.WriteByte(':')
-		b.Write(v)
+		b.WriteString(v)
 	}
 	b.WriteByte('}')
 	return b.Bytes(), nil
@@ -51,7 +51,7 @@ func compact(v any) (string, error) {
 
 const (
 	sampleID   = "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
-	sampleKey  = "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f"
+	sampleKey  = "<new UUID per change>"
 	sampleDate = "2027-01-11"
 )
 
@@ -91,6 +91,9 @@ func exampleOf(md protoreflect.MessageDescriptor, depth int) any {
 	out := object{}
 	for i := range md.Fields().Len() {
 		fd := md.Fields().Get(i)
+		if skipInExample(string(fd.Name())) {
+			continue
+		}
 		v, ok := exampleField(fd, depth)
 		if ok {
 			out = append(out, kv{fd.JSONName(), v})
@@ -118,7 +121,8 @@ func exampleScalar(fd protoreflect.FieldDescriptor, depth int) (any, bool) {
 	case protoreflect.StringKind:
 		return sampleString(string(fd.Name())), true
 	case protoreflect.BoolKind:
-		return true, true
+		// Only a preview is switched on: it writes nothing; every other switch stays off.
+		return string(fd.Name()) == "preview", true
 	case protoreflect.BytesKind:
 		return "", true
 	case protoreflect.DoubleKind, protoreflect.FloatKind:
@@ -150,4 +154,10 @@ func exampleScalar(fd protoreflect.FieldDescriptor, depth int) (any, bool) {
 		return 3, true
 	}
 	return 1, true
+}
+
+// skipInExample reports the fields an example never fills: the override of a warning, the request to its owner and the
+// confirmations of a hard stop are decisions of a person, never a default to copy.
+func skipInExample(name string) bool {
+	return name == "override_reason" || name == "send_request" || strings.HasPrefix(name, "confirm")
 }

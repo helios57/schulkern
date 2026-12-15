@@ -31,6 +31,7 @@ func main() {
 	out := flag.String("out", "internal/apidocs", "the directory the files go to")
 	noErrors := flag.String("no-errors", "", "the list of RPCs whose comment names no error code")
 	flag.Parse()
+	roleCount = len(authz.RoleNames())
 	if *image == "" {
 		fmt.Fprintln(os.Stderr, "apidocs: -image is required")
 		os.Exit(2)

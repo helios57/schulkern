@@ -163,7 +163,7 @@
   "api.docs.mark.read": "Nur lesen erlaubt",
   "api.docs.mark.command": "Ändert Daten",
   "api.docs.mark.feature": "Nur mit der Funktion {feature}",
-  "api.docs.idempotency": "Ein Aufruf mit Idempotenz-Schlüssel wirkt nur einmal: Dieselbe Anfrage mit demselben Schlüssel gibt dieselbe Antwort und ändert nichts ein zweites Mal.",
+  "api.docs.idempotency": "Ein Aufruf mit Idempotenz-Schlüssel wirkt nur einmal: Ein Schlüssel, der schon benutzt wurde, gibt die Antwort des ersten Aufrufs zurück und ändert nichts, auch wenn der Inhalt anders ist. Nimm für jede neue Änderung einen neuen Schlüssel.",
   "api.docs.request": "Anfrage",
   "api.docs.response": "Antwort",
   "api.docs.nofields": "Keine Felder.",
@@ -177,5 +177,6 @@
   "api.docs.errors.common": "Immer möglich: UNAUTHENTICATED (kein gültiger Schlüssel), PERMISSION_DENIED, RESOURCE_EXHAUSTED (zu viele Aufrufe, retry_after).",
   "api.docs.example": "Beispiel",
   "api.docs.copy": "Kopieren",
-  "api.docs.copied": "{what} kopiert."
+  "api.docs.copied": "{what} kopiert.",
+  "api.docs.rights.upper": "Die Rollen sind die Obergrenze; ein Aufruf kann sie weiter einschränken (zum Beispiel auf die eigenen Coachees)."
 }
