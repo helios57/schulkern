@@ -79,7 +79,8 @@ async function world(
   } finally {
     admin.close();
   }
-  const [lukas, retoPage] = await Promise.all([newPage(), newPage()]);
+  const [lukas, retoPage, secretary] = await Promise.all([newPage(), newPage(), newPage()]);
+  await useSession(secretary, 'andrea');
   await useSession(lukas, 'lukas');
   // Reto asks himself when the journey needs his page; else Mael's coach sends the request.
   if (options.reto) await guardianAccepts(office, retoPage, server, mail, reto);
@@ -88,7 +89,8 @@ async function world(
   if (options.reto) await retoPage.goto('/');
   const mael = ids.get('Mael Wyss')!;
   const lara = ids.get('Lara Wenger')!;
-  const asker = options.reto ? retoPage : lukas;
+  // The coach owns the rule and does not ask herself: without Reto the secretary sends the request.
+  const asker = options.reto ? retoPage : secretary;
   const held = (await enrolmentIn(asker, server, mael, werken))!;
   const removal = await askToRemove(asker, server, mael, held.id, 'Mael möchte lieber etwas anderes');
   await server.quiesce();
@@ -189,7 +191,15 @@ test.describe('UJ-17 the school admin decides requests', () => {
     await expect(mael.getByTestId('coach.row.requests')).toHaveText('1 Anfrage offen');
     await mael.click();
     await expect(w.lukas.getByTestId('request.card')).toHaveCount(1);
-    await w.retoPage.goto('/notifications');
+    // Reto keeps Mael's search list open: Werken says *Anfrage gesendet* until the decision.
+    await w.retoPage.goto('/plan/search');
+    if ((await w.retoPage.getByTestId('browse.chip.free').getAttribute('aria-pressed')) === 'true') {
+      await w.retoPage.getByTestId('browse.chip.free').click();
+    }
+    const werkenCard = w.retoPage
+      .getByTestId('browse.card')
+      .filter({ has: w.retoPage.getByTestId('browse.card.title').getByText('Werken', { exact: true }) });
+    await expect(werkenCard.getByTestId('browse.card.requested')).toHaveText('Anfrage gesendet');
     await server.quiesce();
     const before = { reto: (await mail.to(reto.email)).length, all: (await mail.recipients()).length };
 
@@ -212,6 +222,10 @@ test.describe('UJ-17 the school admin decides requests', () => {
     await expect(w.lukas.getByTestId('request.card')).toHaveCount(0);
     await expect(mael.getByTestId('coach.row.requests')).toHaveCount(0);
     await shot('UJ-17.S46', 'CoachPlans', w.lukas);
+    // The chip leaves his open page live, and Entfernen is offered again.
+    await expect(werkenCard.getByTestId('browse.card.requested')).toHaveCount(0);
+    await expect(werkenCard.getByTestId('browse.card.remove')).toBeVisible();
+    await w.retoPage.goto('/notifications');
     await expect(w.retoPage.getByTestId('notifications.entry.what')).toHaveText([
       'Karin Tobler hat deine Anfrage zurückgewiesen, Mael Wyss aus «Werken» abzumelden. Begründung: «Werken läuft schon, bitte mit dem Coach besprechen»',
       // The earlier notice: the school enrolled Mael in Werken on his behalf.

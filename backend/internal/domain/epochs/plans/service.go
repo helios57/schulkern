@@ -1059,7 +1059,8 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 				return status.Error(codes.PermissionDenied, "override")
 			case reason != "":
 				overridden = true
-			case req.GetSendRequest():
+			// The owner of the rule does not ask herself: she gets the warning and removes it with her reason.
+			case req.GetSendRequest() && !owner:
 				// A message of two strings always marshals.
 				payload, _ := proto.Marshal(&epochsv1.WithdrawRequest{StudentId: student, EnrolmentId: req.GetEnrolmentId()})
 				id, created, err := s.overrides.Ask(ctx, tx, now, override.New{Kind: KindWithdrawRequest, Payload: payload, Warnings: []string{WarnWindowClosed},
@@ -1093,6 +1094,8 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 			return err
 		}
 	}
+	// A decided request is the removal it asked for, also if the window is open again by the time it is replayed.
+	overridden = overridden || (reason != "" && staff)
 	switch {
 	case overridden:
 		if err := s.touched(ctx, tx, now, student, offeringID); err != nil {

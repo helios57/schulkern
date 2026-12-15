@@ -669,6 +669,7 @@ test.describe('UJ-15 remove and undo', () => {
     );
     await expect(chorCard.getByTestId('browse.card.remove')).toHaveCount(0);
     await expect(chorCard.getByTestId('browse.card.requested')).toHaveCount(0);
+    await shot('UJ-15.E27', 'Browse', w.nora);
     await w.nora.goto('/');
     await expect(w.nora.getByTestId('week.state')).toHaveText('Bestätigt von Lukas Meier');
     await shot('UJ-15.E27', 'MyWeek', w.nora);

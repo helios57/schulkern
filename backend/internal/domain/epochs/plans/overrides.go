@@ -57,6 +57,10 @@ func (s *Service) UseOverrides(reg *override.Registry) *Service {
 				WHERE en.offering_id = o.offering_id AND pl.student_id = $2::uuid AND en.status = 'CONFIRMED' AND NOT en.trial)::integer`)
 		},
 		Replay: s.replayWithdraw,
+		// Open pages of the student's circle drop the chip *Anfrage gesendet* whatever the owner decided.
+		Settled: func(ctx context.Context, tx pgx.Tx, now time.Time, r override.Request) error {
+			return s.requestChanged(ctx, tx, now, r.StudentID, r.RequestedBy)
+		},
 	})
 	reg.Register(override.Kind{
 		Name: KindOverMaximumRequest, Owner: corev1.OwnerRole_OWNER_ROLE_TEACHER, Requested: KindCapacityRequested, Decided: KindCapacityDecided,

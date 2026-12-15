@@ -37,6 +37,9 @@ type site struct {
 	reg     *override.Registry
 	svc     *override.Service
 	replays int
+	settled int
+	// settledErr is what the registered kind's Settled hook fails with while it is set.
+	settledErr error
 	// replayErr is what the registered kind's replay fails with while it is set.
 	replayErr error
 	owners    []string
@@ -53,6 +56,13 @@ func newSite(t *testing.T) *site {
 		},
 		Describe: func(context.Context, override.Querier, time.Time, override.Request) (override.Detail, error) {
 			return override.Detail{Subject: "Chor", Before: 9, After: 8}, nil
+		},
+		Settled: func(context.Context, pgx.Tx, time.Time, override.Request) error {
+			if s.settledErr != nil {
+				return s.settledErr
+			}
+			s.settled++
+			return nil
 		},
 		Replay: func(ctx context.Context, tx pgx.Tx, _ time.Time, _ session.Principal, _ override.Request, _, _ string) error {
 			if s.replayErr != nil {
@@ -236,6 +246,13 @@ func TestRequests(t *testing.T) {
 	}
 	s.replayErr = nil
 
+	// A hook that fails stops the decision too.
+	s.settledErr = status.Error(codes.Aborted, "hook")
+	if _, err := s.decide(lukasCtx, id, false, "ok"); code(err) != codes.Aborted || s.count(`SELECT count(*) FROM override_requests WHERE status = 'PENDING'`) != 1 {
+		t.Fatalf("a failing hook: %v", err)
+	}
+	s.settledErr = nil
+
 	// Approved: the command runs once, the request is settled, the requester is told, a repeated key answers the same.
 	key := uuid.New().String()
 	approve := &corev1.DecideOverrideRequestRequest{IdempotencyKey: key, RequestId: id, Approve: true, Reason: "Hobelbank frei"}
@@ -243,6 +260,9 @@ func TestRequests(t *testing.T) {
 	if err != nil || done.Request.Status != corev1.OverrideStatus_OVERRIDE_STATUS_APPROVED || done.Request.DecisionReason != "Hobelbank frei" ||
 		done.Request.DeciderName == "" || done.Request.DecidedAt == nil || done.Request.CountBefore != 0 || s.replays != 1 {
 		t.Fatalf("approved: %v %v (replays %d)", done, err, s.replays)
+	}
+	if s.settled != 1 {
+		t.Fatalf("the hook of a decision: %d", s.settled)
 	}
 	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = 'test.decided' AND user_id = $1::uuid`, requester); n != 1 {
 		t.Fatalf("the requester's notice: %d", n)
