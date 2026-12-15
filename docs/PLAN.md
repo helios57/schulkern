@@ -132,7 +132,6 @@ Each design board is built by exactly one slice, the one that first creates the 
 | 1D.5 | `LetterPdf` |
 | 1D.20 | `ApiAccess` |
 | 1D.21 | `ApiDocs` |
-| 1D.22 | `ApiAccess` |
 | 2A.1 | `Epochs` |
 | 2A.2 | `ModuleEdit`, `Modules` |
 | 2A.4 | `OfferingEdit` |
