@@ -151,7 +151,9 @@ func TestEnrolStudents(t *testing.T) {
 		AND override_by = $2::uuid AND entered_by = $2::uuid AND override_at IS NOT NULL`, rat, adminID); n != 3 {
 		t.Fatalf("%d enrolments with the exception", n)
 	}
-	if s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'ENROLLED_ON_BEHALF' AND override AND reason = 'Klassenrat für die ganze Gruppe'`) != 3 {
+	// The first of the three fits the maximum of 2, the other two are over it.
+	if s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'ENROLLED_ON_BEHALF' AND override AND reason = 'Klassenrat für die ganze Gruppe'`) != 1 ||
+		s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'ENROLLED_OVER_MAXIMUM' AND override AND reason = 'Klassenrat für die ganze Gruppe'`) != 2 {
 		t.Fatal("one audit row each")
 	}
 	if s.id(`SELECT state FROM epoch_plans WHERE student_id = $1::uuid`, ids[2]) != "CONFIRMED" {
@@ -219,7 +221,7 @@ func TestEnrolStudents(t *testing.T) {
 	if st, _ := s.status(people[1], rat); st != "CONFIRMED" {
 		t.Fatal("a rejection is no dead end for the school admin")
 	}
-	if s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'ENROLLED_ON_BEHALF' AND before_value = 'REJECTED'`) != 1 {
+	if s.count(`SELECT count(*) FROM admin_audit_log WHERE action IN ('ENROLLED_ON_BEHALF', 'ENROLLED_OVER_MAXIMUM') AND subject_id = $1::uuid`, ids[1]) != 2 {
 		t.Fatal("the revived rejection is audited")
 	}
 	// A student not enrolled in the school today, and one whose grid does not show the offering.
@@ -370,5 +372,24 @@ func TestPromotionAfterAnApprovedRemoval(t *testing.T) {
 	s.toldOnce(offering, want, plans.KindPromoted)
 	if s.notices(coach, plans.KindPromoted) != 0 || s.notices(winner, plans.KindPromoted) != 0 {
 		t.Fatal("the coach whose decision freed the place, or the one who left, was told of the promotion")
+	}
+}
+
+// A confirmed trial enrolment holds no place: the run turns it into a real one instead of skipping it as enrolled.
+// UJ-17.S57
+func TestEnrolStudents_aTrialBecomesARealPlace(t *testing.T) {
+	s := newSite(t)
+	people := s.students(1)
+	offering := s.offer("Zeichnen", 2, 3, 3, 0, true)
+	if _, err := s.enrol(s.as(people[0]), offering, ""); err != nil {
+		t.Fatal(err)
+	}
+	s.exec(`UPDATE enrolments SET status = 'CONFIRMED', trial = true WHERE offering_id = $1::uuid`, offering)
+	got, err := s.run(s.staff(authz.RoleSchoolAdmin), offering, []string{s.studentOf(people[0])}, "r", false)
+	if err != nil || got.Enrolled != 1 || got.Results[0].Skipped != "" {
+		t.Fatalf("the trial: %v %v", got, err)
+	}
+	if s.count(`SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED' AND NOT trial`, offering) != 1 {
+		t.Fatal("the trial is still a trial")
 	}
 }

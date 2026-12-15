@@ -279,7 +279,7 @@ test.describe('UJ-14 a released offering is changed', () => {
 
     // The cancel form of an offering with enrolments is the request: the reason is asked for, nothing is cancelled.
     await openChange(lukas, server, holzId);
-    await lukas.getByTestId('cancel.open').click();
+    await lukas.getByTestId('offeringEdit.cancelOffering.open').click();
     await expect(lukas.getByTestId('cancel.requestInfo')).toHaveText(
       'Mit Einschreibungen sagt die Schulleitung ab. Deine Absage geht als Anfrage an die Schulleitung.',
     );

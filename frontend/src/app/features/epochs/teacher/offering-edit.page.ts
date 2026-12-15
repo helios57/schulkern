@@ -545,14 +545,20 @@ export class OfferingEditPage {
   private take(o: Offering): void {
     this.offering.set(o);
     this.values(o);
-    if (o.status === OfferingStatus.OFFERING_STATUS_RELEASED) void this.loadCancelState(o.id);
   }
 
-  /** Reads what cancelling the released offering would do, without cancelling it (UJ-17.S40, UJ-14.E4). */
-  private async loadCancelState(offeringId: string): Promise<void> {
+  /**
+   * *Angebot absagen*: reads what a cancel would do only now, not when the page opens (the preview of the school admin
+   * would otherwise run on every visit). With enrolments the panel of the office opens (a teacher's cancel is a request,
+   * UJ-14.E4), else the plain confirmation.
+   */
+  protected async askCancel(): Promise<void> {
+    const current = this.offering();
+    if (!current) return;
     try {
-      const preview = await this.api.cancelWith(crypto.randomUUID(), offeringId, { preview: true });
+      const preview = await this.api.cancelWith(crypto.randomUUID(), current.id, { preview: true });
       this.cancelEnrolments.set(preview.enrolments);
+      this.confirmCancel.set(preview.enrolments === 0);
     } catch (error) {
       console.warn('the cancel of the offering could not be previewed', error);
     }

@@ -115,12 +115,13 @@ test.describe('UJ-17 cancel and move', () => {
     await server.quiesce();
     const ruthBefore = (await neutral(mail, staff('Ruth Ammann').email)).length;
 
-    // Ruth Ammann teaches Töpfern, which has enrolments: her form offers no plain cancel, only the request to the school
-    // management (UJ-14.E4), which does it.
+    // Ruth Ammann teaches Töpfern, which has enrolments: the cancel preview is read only on the click, and what opens is the
+    // request to the school management (UJ-14.E4), which does the cancel.
     await page.goto(`/modules/offerings/${toepfern}`);
     await ruth.goto((await page.getByTestId('offeringDetail.edit').getAttribute('href'))!);
     await ruth.getByTestId('offeringEdit.reopen').click();
-    await expect(ruth.getByTestId('cancel.open')).toBeVisible();
+    await ruth.getByTestId('offeringEdit.cancelOffering.open').click();
+    await expect(ruth.getByTestId('cancel.requestInfo')).toBeVisible();
     await expect(ruth.getByTestId('offeringEdit.cancelOffering.open')).toHaveCount(0);
 
     // The enrolments list Töpfern below its minimum; the confirmation lists the consequences.
@@ -208,7 +209,7 @@ test.describe('UJ-17 cancel and move', () => {
     await page.getByTestId('offeringDetail.edit').click();
     await page.getByTestId('offeringEdit.reopen').click();
     const section = page.getByTestId('offeringEdit.cancelOffering');
-    await section.getByTestId('cancel.open').click();
+    await section.getByTestId('offeringEdit.cancelOffering.open').click();
     await expect(section.getByTestId('cancel.started')).toContainText('Die Epoche läuft bereits.');
     await section.getByTestId('cancel.confirm').click();
     await expect(section.getByTestId('cancel.reasonMissing')).toHaveText('Ohne Begründung wird nicht abgesagt.');
