@@ -454,22 +454,38 @@ func (r *Registry) Summary(ctx context.Context, db Querier, now time.Time) (int,
 	if err != nil || len(open) == 0 {
 		return 0, nil, err
 	}
-	oldest := &corev1.OldestRequest{RequestedAt: timestamppb.New(open[0].RequestedAt), OwnerRole: corev1.OwnerRole_OWNER_ROLE_SCHOOL_ADMIN}
-	if k, ids, known, err := r.owners(ctx, db, now, open[0]); err != nil {
-		// The oldest request cannot be read (its record is gone): the line still counts the open ones and names the school admin.
-		if !unreadable(err) {
-			return 0, nil, err
+	// The same rule as the list: a request whose owners or record cannot be read is left out of the count and of the oldest line.
+	var oldest *corev1.OldestRequest
+	count := 0
+	for _, x := range open {
+		k, ids, known, err := r.owners(ctx, db, now, x)
+		if err == nil && known {
+			_, err = k.Describe(ctx, db, now, x)
 		}
-		if r != nil && r.log != nil {
-			r.log.Warn("override: the oldest request cannot be read", "request", open[0].ID, "kind", open[0].Kind)
+		if err != nil {
+			if !unreadable(err) {
+				return 0, nil, err
+			}
+			if r != nil && r.log != nil {
+				r.log.Warn("override: a request cannot be read and is left out of the count", "request", x.ID, "kind", x.Kind)
+			}
+			continue
 		}
-	} else if known {
-		oldest.OwnerRole = k.Owner
-		if names, err := ownerNames(ctx, db, ids); err != nil {
-			return 0, nil, err
-		} else if len(names) > 0 {
-			oldest.OwnerName = strings.Join(names, ", ")
+		count++
+		if oldest != nil {
+			continue
+		}
+		oldest = &corev1.OldestRequest{RequestedAt: timestamppb.New(x.RequestedAt), OwnerRole: corev1.OwnerRole_OWNER_ROLE_SCHOOL_ADMIN}
+		if known {
+			oldest.OwnerRole = k.Owner
+			names, err := ownerNames(ctx, db, ids)
+			if err != nil {
+				return 0, nil, err
+			}
+			if len(names) > 0 {
+				oldest.OwnerName = strings.Join(names, ", ")
+			}
 		}
 	}
-	return len(open), oldest, nil
+	return count, oldest, nil
 }

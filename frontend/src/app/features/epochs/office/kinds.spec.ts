@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { OfferingType } from '../../../../gen/schulkern/epochs/v1/offerings';
-import { GridDrafts, isDirty, kindRefusal, mergeRows, rowsOf, toSave, withAdded } from './kinds';
+import { GridDrafts, canEdit, isDirty, kindRefusal, mergeRows, rowsOf, toSave, withAdded } from './kinds';
 
 const builtin = (k: ModuleKind) => `built-in ${k}`;
 const stored = (id: string, label: string, kind: ModuleKind, colour = 0, uses = 0) =>
@@ -130,5 +130,14 @@ describe('the unsaved rows of the grids left behind', () => {
     drafts.stash('g3', 'g3', true, rows);
     drafts.stash('g3', 'g3', false, rows);
     expect(drafts.restore('g3')).toBeUndefined();
+  });
+});
+
+describe('when the rows may be changed', () => {
+  it('only while the rows on the page are those of the grid shown', () => {
+    expect(canEdit('g1', 'g1')).toBe(true);
+    expect(canEdit('g1', 'g2')).toBe(false);
+    expect(canEdit('', 'g1')).toBe(false);
+    expect(canEdit('', '')).toBe(false);
   });
 });

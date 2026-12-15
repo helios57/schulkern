@@ -37,7 +37,7 @@
   "result.APPROVED": "Acceptée",
   "result.DECLINED": "Refusée",
   "decidedBy": "{name} · {when} : « {reason} »",
-  "superseded": "{name} · {when} : L'offre a entre-temps été annulée, la demande est réglée.",
+  "superseded": "{when} : L'offre a entre-temps été annulée, la demande est réglée.",
   "informed": "La personne qui a demandé reçoit la décision avec ton motif.",
   "coach.one": "1 demande ouverte",
   "coach.other": "{n} demandes ouvertes",

@@ -214,9 +214,11 @@ const ReasonSuperseded = "superseded"
 
 // Supersede settles the open requests of a kind about a record as approved, in the transaction of the change that made them
 // pointless, and tells the live lists of everyone concerned. The people who asked are told by that change itself.
+//
+// `actor` is the school admin who cancelled it, or "" when someone else did (a teacher): the closure then has no decider.
 func (r *Registry) Supersede(ctx context.Context, tx pgx.Tx, now time.Time, actor, kind, target string) error {
 	rows, err := tx.Query(ctx, `
-		UPDATE override_requests SET status = $4, decided_by = $2::uuid, decided_at = $5, decision_reason = $6, row_version = row_version + 1
+		UPDATE override_requests SET status = $4, decided_by = NULLIF($2, '')::uuid, decided_at = $5, decision_reason = $6, row_version = row_version + 1
 		WHERE kind = $1 AND target_id = $3::uuid AND status = 'PENDING'
 		RETURNING request_id::text, requested_by::text, also_requested_by::text[]`, kind, actor, target, Approved, now, ReasonSuperseded)
 	if err != nil {

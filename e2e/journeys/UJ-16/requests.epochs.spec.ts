@@ -1,4 +1,5 @@
 import { expect, test } from '../../fixtures';
+import type { Mail } from '../../fixtures/mail';
 import { noticeTexts } from '../../fixtures/decide';
 import { signIn, signInByLink, useSession } from '../../fixtures/login';
 import { JOURNEY_DAY, plannerWorld } from '../../fixtures/planner';
@@ -17,6 +18,9 @@ import { OverrideStatus, OwnerRole } from '../../../frontend/src/gen/schulkern/c
 
 const yara = seed.roster.students.find((s) => s.name === 'Yara Sommer')!;
 const petra = seed.roster.staff.find((s) => s.name === 'Petra Lang')!;
+const parent = seed.roster.guardians.find((g) => g.status === 'ACTIVE' && g.children.split(', ').includes(yara.name))!;
+const neutralOf = async (mail: Mail, address: string) =>
+  (await mail.to(address)).filter((m) => m.subject === `Neue Mitteilung von ${seed.school.name}`);
 
 test.describe('UJ-16 a request for a place over the maximum', () => {
   test('Petra Lang cannot enrol Yara in the full Holzwerkstatt II herself and sends a request; Lukas Meier approves it from his participant list; Yara, her coach and the office are told @UJ-16.S24 @phone', async ({
@@ -121,6 +125,8 @@ test.describe('UJ-16 a request for a place over the maximum', () => {
     await expect(office.getByTestId('requests.row.owner')).toHaveText('Lehrperson Lukas Meier');
 
     // Lukas Meier approves with his reason: Yara is confirmed over the maximum, the request leaves both lists.
+    await server.quiesce();
+    const neutralBefore = (await neutralOf(mail, parent.email)).length;
     await asked.getByTestId('request.reason').fill('Eine Hobelbank ist noch frei');
     await asked.getByTestId('request.approve').click();
     await expect(lukas.getByTestId('request.card')).toHaveCount(0);
@@ -154,11 +160,9 @@ test.describe('UJ-16 a request for a place over the maximum', () => {
 
     // Yara's parents have the notice of an enrolment by staff as well (the neutral email names neither child nor offering).
     await server.quiesce();
-    for (const parent of ['jasmin.sommer@example.ch']) {
-      const neutral = (await mail.to(parent)).filter((m) => m.subject === `Neue Mitteilung von ${seed.school.name}`);
-      expect(neutral.length, parent).toBeGreaterThan(0);
-      for (const m of neutral) expect(m.text).not.toMatch(/Yara|Holzwerkstatt/);
-    }
+    const neutral = await neutralOf(mail, parent.email);
+    expect(neutral.length).toBeGreaterThan(neutralBefore);
+    for (const m of neutral) expect(m.text).not.toMatch(/Yara|Holzwerkstatt/);
 
     // One audit row names the enrolment over the maximum with the reason.
     await office.goto('/audit');

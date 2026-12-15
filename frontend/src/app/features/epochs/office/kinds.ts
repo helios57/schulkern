@@ -84,6 +84,11 @@ export function mergeRows(
   return rows;
 }
 
+/** The rows on the page are those of the grid shown: only then may they be changed, saved or removed (never grid A's rows into grid B). */
+export function canEdit(loaded: string, grid: string): boolean {
+  return grid !== '' && loaded === grid;
+}
+
 /**
  * The unsaved rows of the grids the admin left behind. Only the rows of a grid that was loaded are kept (a grid whose load
  * failed or has not finished has no rows of its own to keep), and a grid without changes keeps nothing.

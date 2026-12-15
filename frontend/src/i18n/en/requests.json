@@ -37,7 +37,7 @@
   "result.APPROVED": "Approved",
   "result.DECLINED": "Declined",
   "decidedBy": "{name} · {when}: “{reason}”",
-  "superseded": "{name} · {when}: The offering has been cancelled in the meantime, so the request is settled.",
+  "superseded": "{when}: The offering has been cancelled in the meantime, so the request is settled.",
   "informed": "The person who asked is told the decision with your reason.",
   "coach.one": "1 request open",
   "coach.other": "{n} requests open",

@@ -102,9 +102,7 @@ func (s *Service) replayCancel(ctx context.Context, tx pgx.Tx, now time.Time, de
 	if s.Places == nil {
 		return errors.New("offerings: no places to cancel the enrolments in")
 	}
-	if err := s.Places.LockPlans(ctx, tx, r.TargetID, false); err != nil {
-		return err
-	}
+	// The plans and the offering are locked already (Kind.Lock, before the request).
 	return s.cancelIn(ctx, tx, now, decider, &req, reason, req.GetMessage(), skip, &epochsv1.CancelOfferingResponse{})
 }
 

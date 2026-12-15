@@ -37,7 +37,7 @@
   "result.APPROVED": "Angenommen",
   "result.DECLINED": "Zurückgewiesen",
   "decidedBy": "{name} · {when}: «{reason}»",
-  "superseded": "{name} · {when}: Das Angebot ist inzwischen abgesagt, die Anfrage hat sich erledigt.",
+  "superseded": "{when}: Das Angebot ist inzwischen abgesagt, die Anfrage hat sich erledigt.",
   "informed": "Die Person, die gefragt hat, bekommt den Entscheid mit deiner Begründung.",
   "coach.one": "1 Anfrage offen",
   "coach.other": "{n} Anfragen offen",
