@@ -426,14 +426,11 @@ func (a *AdminService) EnrolOverMaximum(ctx context.Context, req *epochsv1.Enrol
 	}
 	out := &epochsv1.EnrolOverMaximumResponse{}
 	err = a.s.command(ctx, p, req.GetIdempotencyKey(), "EnrolOverMaximum", out, func(tx pgx.Tx, now time.Time) error {
-		l, planID, err := lockForOffice(ctx, tx, now, req.GetOfferingId(), req.GetStudentId())
-		if err != nil {
-			return err
-		}
+		// Who may do what is settled before anything is locked.
 		owner := p.Roles.Has(authz.RoleSchoolAdmin)
 		if !owner && p.Roles.Has(authz.RoleTeacher) {
 			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM module_offering_teachers WHERE offering_id = $1::uuid AND user_id = $2::uuid)`,
-				l.id, p.UserID).Scan(&owner); err != nil {
+				req.GetOfferingId(), p.UserID).Scan(&owner); err != nil {
 				return err
 			}
 		}
@@ -448,6 +445,10 @@ func (a *AdminService) EnrolOverMaximum(ctx context.Context, req *epochsv1.Enrol
 				}
 				return err
 			}
+		}
+		l, planID, err := lockForOffice(ctx, tx, now, req.GetOfferingId(), req.GetStudentId())
+		if err != nil {
+			return err
 		}
 		taken, err := confirmed(ctx, tx, l.id)
 		if err != nil {

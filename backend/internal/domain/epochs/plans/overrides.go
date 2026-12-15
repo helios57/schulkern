@@ -26,9 +26,11 @@ const (
 	// The notices: the request told to the owners, the decision told to the requester (Params.Before the student's name or
 	// "approved"/"declined", After the title, Message the requester or decider, Subject the reason).
 	KindWithdrawRequested = "epochs.withdraw_requested"
-	KindWithdrawDecided   = "epochs.withdraw_decided"
-	KindCapacityRequested = "epochs.capacity_requested"
-	KindCapacityDecided   = "epochs.capacity_decided"
+	// KindWithdrawRequestedSelf is the same notice when the student asks herself.
+	KindWithdrawRequestedSelf = "epochs.withdraw_requested_self"
+	KindWithdrawDecided       = "epochs.withdraw_decided"
+	KindCapacityRequested     = "epochs.capacity_requested"
+	KindCapacityDecided       = "epochs.capacity_decided"
 	// KindPlanRemoved tells whom an enrolment's removal after the window concerns (subject the student, related the
 	// offering, After the title, Message the actor, Subject the reason).
 	KindPlanRemoved = "epochs.plan_removed"
@@ -43,7 +45,7 @@ func (s *Service) UseOverrides(reg *override.Registry) *Service {
 	s.overrides = reg
 	a := &AdminService{s: s}
 	reg.Register(override.Kind{
-		Name: KindWithdrawRequest, Owner: corev1.OwnerRole_OWNER_ROLE_COACH, Requested: KindWithdrawRequested, Decided: KindWithdrawDecided,
+		Name: KindWithdrawRequest, Owner: corev1.OwnerRole_OWNER_ROLE_COACH, Requested: KindWithdrawRequested, RequestedSelf: KindWithdrawRequestedSelf, Decided: KindWithdrawDecided,
 		Owners: func(ctx context.Context, db override.Querier, now time.Time, r override.Request) ([]string, error) {
 			coach, err := coachOf(ctx, db, r.StudentID, now)
 			if coach == "" {
@@ -65,11 +67,7 @@ func (s *Service) UseOverrides(reg *override.Registry) *Service {
 	reg.Register(override.Kind{
 		Name: KindOverMaximumRequest, Owner: corev1.OwnerRole_OWNER_ROLE_TEACHER, Requested: KindCapacityRequested, Decided: KindCapacityDecided,
 		Owners: func(ctx context.Context, db override.Querier, now time.Time, r override.Request) ([]string, error) {
-			rows, err := db.Query(ctx, `SELECT user_id::text FROM module_offering_teachers WHERE offering_id = $1::uuid ORDER BY user_id`, r.TargetID)
-			if err != nil {
-				return nil, err
-			}
-			return pgx.CollectRows(rows, pgx.RowTo[string])
+			return teachersOf(ctx, db, r.TargetID)
 		},
 		Describe: func(ctx context.Context, db override.Querier, now time.Time, r override.Request) (override.Detail, error) {
 			// A place over the maximum is one more confirmed student.
@@ -78,6 +76,15 @@ func (s *Service) UseOverrides(reg *override.Registry) *Service {
 		Replay: a.replayOverMaximum,
 	})
 	return s
+}
+
+// teachersOf lists the teachers of an offering.
+func teachersOf(ctx context.Context, db override.Querier, offering string) ([]string, error) {
+	rows, err := db.Query(ctx, `SELECT user_id::text FROM module_offering_teachers WHERE offering_id = $1::uuid ORDER BY user_id`, offering)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 // describe reads the title of the offering a request names and its confirmed participants; `delta` is an SQL expression of the
@@ -121,16 +128,11 @@ func (s *Service) removedAfterWindow(ctx context.Context, tx pgx.Tx, p session.P
 // RequestRenderers are the texts of the notices of the requests in the notification list.
 func RequestRenderers() map[string]notify.Renderer {
 	topic := func(l i18n.Locale, k i18n.Key) string { return i18n.T(l, k, nil) }
-	requested := func(key, self i18n.Key, with func(notify.View) map[string]string) notify.Renderer {
+	requested := func(key i18n.Key, with func(notify.View) map[string]string) notify.Renderer {
 		return notify.Renderer{AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			t := notify.Text{Topic: topic(l, i18n.NoticeTopicRequest), Link: "/"}
 			if v.Student != nil {
-				// A student who asks for herself is not named twice.
-				k := key
-				if self != "" && v.Params.Message == v.Params.Before {
-					k = self
-				}
-				t.What = i18n.T(l, k, with(v))
+				t.What = i18n.T(l, key, with(v))
 			}
 			return t
 		}}
@@ -153,10 +155,12 @@ func RequestRenderers() map[string]notify.Renderer {
 		return map[string]string{"requester": v.Params.Message, "student": v.Params.Before, "module": v.Params.After, "reason": v.Params.Subject}
 	}
 	return map[string]notify.Renderer{
-		KindWithdrawRequested: requested(i18n.NoticeWithdrawRequested, i18n.NoticeWithdrawRequestedSelf, asked),
-		KindCapacityRequested: requested(i18n.NoticeCapacityRequested, "", asked),
-		KindWithdrawDecided:   decided(i18n.NoticeTopicPlanChanged, i18n.NoticeWithdrawApproved, i18n.NoticeWithdrawDeclined, "/plan"),
-		KindCapacityDecided:   decided(i18n.NoticeTopicRequest, i18n.NoticeCapacityApproved, i18n.NoticeCapacityDeclined, "/"),
+		KindWithdrawRequested: requested(i18n.NoticeWithdrawRequested, asked),
+		// A student who asks for herself is not named twice.
+		KindWithdrawRequestedSelf: requested(i18n.NoticeWithdrawRequestedSelf, asked),
+		KindCapacityRequested:     requested(i18n.NoticeCapacityRequested, asked),
+		KindWithdrawDecided:       decided(i18n.NoticeTopicPlanChanged, i18n.NoticeWithdrawApproved, i18n.NoticeWithdrawDeclined, "/plan"),
+		KindCapacityDecided:       decided(i18n.NoticeTopicRequest, i18n.NoticeCapacityApproved, i18n.NoticeCapacityDeclined, "/"),
 		KindPlanRemoved: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			t := notify.Text{Topic: topic(l, i18n.NoticeTopicPlanChanged), Link: "/plan"}
 			if v.Student == nil {
@@ -177,6 +181,7 @@ func RequestRenderers() map[string]notify.Renderer {
 // RegisterRequestTopics names the topics of the neutral emails of the notices of the requests.
 func RegisterRequestTopics() {
 	notify.RegisterTopic(KindWithdrawRequested, i18n.NoticeTopicRequest)
+	notify.RegisterTopic(KindWithdrawRequestedSelf, i18n.NoticeTopicRequest)
 	notify.RegisterTopic(KindCapacityRequested, i18n.NoticeTopicRequest)
 	notify.RegisterTopic(KindWithdrawDecided, i18n.NoticeTopicPlanChanged)
 	notify.RegisterTopic(KindCapacityDecided, i18n.NoticeTopicRequest)

@@ -28,7 +28,7 @@ describe('the texts of a request', () => {
   });
 
   it('does not name a student twice when she asks for herself', () => {
-    expect(whatText(i18n, request({ requesterName: 'Mael Wyss' }))).toContain('requests.what.withdrawSelf');
+    expect(whatText(i18n, request({ self: true }))).toContain('requests.what.withdrawSelf');
   });
 
   it('names the kind, the owner and the warnings', () => {

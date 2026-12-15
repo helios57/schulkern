@@ -177,7 +177,7 @@ Every change, decision, cancellation or override that affects other people write
 | Personal offering released | That student's family and coach |
 | Offering released; topic, *Art*, week programme, pass mark, places, module texts or rules changed; draft changed; a series linked, changed, dissolved or marked *Nur für alle Epochen* (a whole-year series with enrolments changed or dissolved: its own row below); the date of the enrolment for the whole school year set or removed; a module marked *zählt nicht*, deleted, archived or restored | Live only |
 | Plan submitted; enrolment waiting for a decision (also a trial); self-module proposal or resubmission | The deciders (coach, the offering's teachers, and the coach's deputy during her period): to-do list live and a notice |
-| Removal request after the window (a plan that is not confirmed) | The student's coach of the day: to-do list live and a notice; the school admin sees it live in *Anfragen* (slice 2D.4) |
+| Removal request after the window (a plan that is not confirmed) | The student's coach of the day and the coach's deputy during her period: to-do list live and a notice; the school admin sees it live in *Anfragen* (slice 2D.4) |
 | Request for a place over the maximum | The offering's teachers: to-do list live and a notice; the school admin sees it live in *Anfragen* (slice 2D.4) |
 | Pending enrolment accepted, put on the waitlist or rejected | Family (the comment included); the coach when someone else decided; the offering's teachers live |
 | A student removed from one epoch of a whole-year series or from an epoch on (`REQ-CUST-ACAD-047`) | Family, the coach and the offering's teachers, each once, naming who did it, with the epochs and the reason; the person who did it is not told |

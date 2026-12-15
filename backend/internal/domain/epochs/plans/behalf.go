@@ -133,11 +133,7 @@ func (s *Service) tellCircle(ctx context.Context, tx pgx.Tx, p session.Principal
 	}
 	var teachers []string
 	if offering != "" {
-		rows, err := tx.Query(ctx, `SELECT user_id::text FROM module_offering_teachers WHERE offering_id = $1::uuid`, offering)
-		if err != nil {
-			return err
-		}
-		if teachers, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
+		if teachers, err = teachersOf(ctx, tx, offering); err != nil {
 			return err
 		}
 	}

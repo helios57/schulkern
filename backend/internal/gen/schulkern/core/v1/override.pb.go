@@ -249,9 +249,10 @@ type OverrideRequest struct {
 	Kind          string         `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
 	Status        OverrideStatus `protobuf:"varint,3,opt,name=status,proto3,enum=schulkern.core.v1.OverrideStatus" json:"status,omitempty"`
 	RequesterName string         `protobuf:"bytes,4,opt,name=requester_name,json=requesterName,proto3" json:"requester_name,omitempty"`
-	StudentId     string         `protobuf:"bytes,5,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	StudentName   string         `protobuf:"bytes,6,opt,name=student_name,json=studentName,proto3" json:"student_name,omitempty"`
-	ClassName     string         `protobuf:"bytes,7,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
+	// Empty for a request that concerns no single student (an offering with many enrolments).
+	StudentId   string `protobuf:"bytes,5,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	StudentName string `protobuf:"bytes,6,opt,name=student_name,json=studentName,proto3" json:"student_name,omitempty"`
+	ClassName   string `protobuf:"bytes,7,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
 	// The record the request is about (the offering's ID) and its title, with the group.
 	TargetId string `protobuf:"bytes,8,opt,name=target_id,json=targetId,proto3" json:"target_id,omitempty"`
 	Subject  string `protobuf:"bytes,9,opt,name=subject,proto3" json:"subject,omitempty"`
@@ -269,7 +270,9 @@ type OverrideRequest struct {
 	DecidedAt      *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=decided_at,json=decidedAt,proto3" json:"decided_at,omitempty"`
 	DecisionReason string                 `protobuf:"bytes,19,opt,name=decision_reason,json=decisionReason,proto3" json:"decision_reason,omitempty"`
 	// The caller may decide it: the owner of the rule or the school admin, and the feature of the kind is on.
-	Decidable     bool `protobuf:"varint,20,opt,name=decidable,proto3" json:"decidable,omitempty"`
+	Decidable bool `protobuf:"varint,20,opt,name=decidable,proto3" json:"decidable,omitempty"`
+	// The requester is the student herself (her own account asks).
+	Self          bool `protobuf:"varint,21,opt,name=self,proto3" json:"self,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -444,6 +447,13 @@ func (x *OverrideRequest) GetDecidable() bool {
 	return false
 }
 
+func (x *OverrideRequest) GetSelf() bool {
+	if x != nil {
+		return x.Self
+	}
+	return false
+}
+
 type DecideOverrideRequestRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
@@ -614,7 +624,7 @@ const file_schulkern_core_v1_override_proto_rawDesc = "" +
 	"student_id\x18\x02 \x01(\tR\tstudentId\x12\x1b\n" +
 	"\ttarget_id\x18\x03 \x01(\tR\btargetId\"^\n" +
 	"\x1cListOverrideRequestsResponse\x12>\n" +
-	"\brequests\x18\x01 \x03(\v2\".schulkern.core.v1.OverrideRequestR\brequests\"\xf8\x05\n" +
+	"\brequests\x18\x01 \x03(\v2\".schulkern.core.v1.OverrideRequestR\brequests\"\x8c\x06\n" +
 	"\x0fOverrideRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x129\n" +
@@ -642,7 +652,8 @@ const file_schulkern_core_v1_override_proto_rawDesc = "" +
 	"\n" +
 	"decided_at\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\tdecidedAt\x12'\n" +
 	"\x0fdecision_reason\x18\x13 \x01(\tR\x0edecisionReason\x12\x1c\n" +
-	"\tdecidable\x18\x14 \x01(\bR\tdecidable\"\x98\x01\n" +
+	"\tdecidable\x18\x14 \x01(\bR\tdecidable\x12\x12\n" +
+	"\x04self\x18\x15 \x01(\bR\x04self\"\x98\x01\n" +
 	"\x1cDecideOverrideRequestRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +

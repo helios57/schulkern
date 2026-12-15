@@ -158,12 +158,23 @@ func TestRequests(t *testing.T) {
 		t.Fatalf("the live event: %d", n)
 	}
 
-	// Asking twice is one request.
-	err := pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error {
-		again, created, err := s.reg.Ask(context.Background(), tx, now, override.New{Kind: kindName, Payload: []byte("x"), StudentID: student, TargetID: offering, Requester: requester})
-		if err != nil || created || again != id {
-			t.Fatalf("the same request again: %q %v %v", again, created, err)
+	// Asking twice is one request; a second person who asks for the same is recorded and gets the decision too.
+	karinID, _ := s.user(seed.Karin)
+	if err := pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error {
+		for _, who := range []string{karinID, karinID, requester} {
+			again, created, err := s.reg.Ask(context.Background(), tx, now, override.New{Kind: kindName, Payload: []byte("x"), StudentID: student, TargetID: offering, Requester: who})
+			if err != nil || created || again != id {
+				t.Fatalf("the same request again: %q %v %v", again, created, err)
+			}
 		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if s.count(`SELECT cardinality(also_requested_by) FROM override_requests WHERE request_id = $1::uuid`, id) != 1 {
+		t.Fatal("the second person is recorded once, the first requester not at all")
+	}
+	err := pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error {
 		fresh, created, err := s.reg.Ask(context.Background(), tx, now, override.New{Kind: kindName, Payload: []byte("x"), StudentID: student, Requester: requester})
 		if err != nil || !created || fresh == id {
 			t.Fatalf("another request: %q %v %v", fresh, created, err)
@@ -266,6 +277,9 @@ func TestRequests(t *testing.T) {
 	}
 	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = 'test.decided' AND user_id = $1::uuid`, requester); n != 1 {
 		t.Fatalf("the requester's notice: %d", n)
+	}
+	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = 'test.decided' AND user_id = $1::uuid`, karinID); n != 1 {
+		t.Fatalf("the second person's notice: %d", n)
 	}
 	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = 'test.decided' AND user_id = $1::uuid`, lukas); n != 0 {
 		t.Fatalf("the decider told of her own decision: %d", n)
@@ -478,5 +492,73 @@ func TestRetriedAfterADeadlock(t *testing.T) {
 	if !override.Retryable(&pgconn.PgError{Code: "40P01"}) || !override.Retryable(&pgconn.PgError{Code: "40001"}) ||
 		override.Retryable(errors.New("x")) || override.Retryable(&pgconn.PgError{Code: "23505"}) {
 		t.Fatal("only a deadlock and a serialization failure are retried")
+	}
+}
+
+// A request that concerns no single student (an offering with many enrolments, slice 2D.5): the kind names only the record.
+func TestRequestWithoutAStudent(t *testing.T) {
+	s := newSite(t)
+	lukas, lukasCtx := s.user(seed.Lukas)
+	_, karin := s.user(seed.Karin)
+	requester, _ := s.user(seed.Andrea)
+	target := uuid.New().String()
+	s.reg.Register(override.Kind{
+		Name: "test.cancel", Owner: corev1.OwnerRole_OWNER_ROLE_SCHOOL_ADMIN, Requested: "test.cancel_requested", Decided: "test.cancel_decided",
+		Owners: func(context.Context, override.Querier, time.Time, override.Request) ([]string, error) {
+			return []string{lukas}, nil
+		},
+		Describe: func(_ context.Context, _ override.Querier, _ time.Time, r override.Request) (override.Detail, error) {
+			if r.StudentID != "" {
+				t.Errorf("a student where there is none: %q", r.StudentID)
+			}
+			return override.Detail{Subject: "Töpfern"}, nil
+		},
+		Replay: func(context.Context, pgx.Tx, time.Time, session.Principal, override.Request, string, string) error {
+			return nil
+		},
+	})
+	var id string
+	if err := pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error {
+		var err error
+		id, _, err = s.reg.Ask(context.Background(), tx, s.clock.Now(), override.New{Kind: "test.cancel", Payload: []byte("x"), TargetID: target, Requester: requester, Reason: "zu klein"})
+		if err != nil {
+			return err
+		}
+		again, created, err := s.reg.Ask(context.Background(), tx, s.clock.Now(), override.New{Kind: "test.cancel", Payload: []byte("x"), TargetID: target, Requester: requester})
+		if created || again != id {
+			t.Fatalf("the same request again: %q %v", again, created)
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	// The owner is told about her own account; the list shows the record and no student.
+	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = 'test.cancel_requested' AND user_id = $1::uuid AND subject_kind = 'ACCOUNT' AND subject_id = $1::uuid`, lukas); n != 1 {
+		t.Fatalf("the owner's notice: %d", n)
+	}
+	for _, ctx := range []context.Context{lukasCtx, karin} {
+		l, err := s.svc.ListOverrideRequests(ctx, &corev1.ListOverrideRequestsRequest{TargetId: target})
+		if err != nil || len(l.Requests) != 1 || l.Requests[0].StudentId != "" || l.Requests[0].StudentName != "" || l.Requests[0].Subject != "Töpfern" || !l.Requests[0].Decidable {
+			t.Fatalf("the list: %v %v", l, err)
+		}
+	}
+	if n, oldest, err := s.reg.Summary(context.Background(), s.pool, s.clock.Now()); err != nil || n != 1 || oldest == nil {
+		t.Fatalf("the summary: %d %v %v", n, oldest, err)
+	}
+	// Approved: the requester is told about her own account.
+	if done, err := s.decide(lukasCtx, id, true, "einverstanden"); err != nil || done.Request.Status != corev1.OverrideStatus_OVERRIDE_STATUS_APPROVED {
+		t.Fatalf("approved: %v %v", done, err)
+	}
+	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = 'test.cancel_decided' AND user_id = $1::uuid AND subject_kind = 'ACCOUNT'`, requester); n != 1 {
+		t.Fatalf("the requester's notice: %d", n)
+	}
+	// Declined: the audit row is about the school, since no student is named.
+	other := s.id(`INSERT INTO override_requests (kind, payload, target_id, requested_by, requested_at) VALUES ('test.cancel', '\x00', $1::uuid, $2::uuid, $3) RETURNING request_id::text`,
+		uuid.New().String(), requester, s.clock.Now())
+	if _, err := s.decide(karin, other, false, "nein"); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'OVERRIDE_DECLINED' AND subject_kind = 'SCHOOL' AND related_id = (SELECT target_id FROM override_requests WHERE request_id = $1::uuid)`, other); n != 1 {
+		t.Fatalf("the audit row: %d", n)
 	}
 }
