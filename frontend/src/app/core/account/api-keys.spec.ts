@@ -1,6 +1,6 @@
 import { ApiKey, ApiKeyMode } from '../../../gen/schulkern/core/v1/api_keys';
 import { Role } from '../../../gen/schulkern/core/v1/session';
-import { ApiKeyDraft, apiKeyLine, apiKeyProblem } from './api-keys';
+import { ApiKeyDraft, apiKeyLine, apiKeyProblem, usedKey } from './api-keys';
 
 const draft = (extra: Partial<ApiKeyDraft>): ApiKeyDraft => ({
   name: 'Claude Datenübernahme',
@@ -19,6 +19,7 @@ const key = (extra: Partial<ApiKey>): ApiKey => ({
   createdAt: new Date('2027-01-11T07:00:00Z'),
   expiresAt: new Date('2027-02-10T07:00:00Z'),
   lastUsedAt: undefined,
+  lastUsedChannel: '',
   revokedAt: undefined,
   valid: true,
   ownerName: '',
@@ -48,6 +49,7 @@ describe('the line of a key (UJ-11.S22)', () => {
       created: '11.01.2027',
       expires: '10.02.2027',
       used: '',
+      channel: '',
     });
   });
 
@@ -63,5 +65,17 @@ describe('the line of a key (UJ-11.S22)', () => {
     expect(line.mode).toBe('account.api.mode.read');
     expect(line.roles).toEqual(['shell.role.TEACHER']);
     expect(line.used).toBe('11.01.2027, 09:05');
+    expect(line.channel).toBe('');
+    expect(usedKey(line)).toBe('account.api.used');
+  });
+
+  it('names the channel of the last use (UJ-13.S15)', () => {
+    const line = apiKeyLine(key({ lastUsedAt: new Date('2027-01-11T07:00:00Z'), lastUsedChannel: 'mcp' }));
+    expect(line.channel).toBe('MCP');
+    expect(usedKey(line)).toBe('account.api.used.channel');
+    expect(apiKeyLine(key({ lastUsedAt: new Date('2027-01-11T07:00:00Z'), lastUsedChannel: 'api' })).channel).toBe(
+      'API',
+    );
+    expect(usedKey(apiKeyLine(key({})))).toBe('account.api.used.never');
   });
 });

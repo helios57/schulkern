@@ -19,6 +19,14 @@ Every call of Schulkern is also a JSON call. A tool such as Claude Code acts **i
 
    The two files are read with the key too, for example `curl -H "Authorization: Bearer $SCHULKERN_KEY" $SCHULKERN_URL/llms.txt`. Then tell Claude Code: *"Read `$SCHULKERN_URL/llms.txt` with the key in `$SCHULKERN_KEY` and tell me which calls you can make for me."* The answer shows the person's name and roles: that is who the tool acts as.
 
+**Or connect Claude Code through MCP** (one command instead of step 3; the key stays in Claude Code's configuration, never in a file of a repository):
+
+```sh
+claude mcp add --transport http schulkern https://schule.example.ch/mcp --header "Authorization: Bearer skt_…"
+```
+
+Claude Code then has four tools: `whoami` (who the key acts as, the school year and the school's date), `find_methods` (the calls this key may make), `describe_method` (purpose, rights, errors, example and the JSON Schema of a call) and `call` (the call itself, exactly as `POST /api/v1/…`, with an `idempotency_key` for a command). This guide, its section on errors and warnings, the glossary and the personas are its resources (`schulkern://guide/start`, `schulkern://guide/warnings`, `schulkern://guide/glossary`, `schulkern://personas`). Ask it first: *"Call whoami and tell me who you act as."* On *Konto › API-Zugang* the key's last use then names the channel (*· MCP* or *· API*).
+
 What a tool reads through a key goes to the provider of the tool, often abroad. Health data, payroll fields and actions that need a second factor never go through a key (section 4).
 
 ## 2. How to Work: Read, Dry Run, Write, Check

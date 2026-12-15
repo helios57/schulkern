@@ -46,4 +46,6 @@ message ApiKey {
   string owner_name = 11;
   // The roles of the person the key belongs to (SettingsService.ListSchoolApiKeys only).
   repeated Role owner_roles = 12;
+  // The transport of the last use: "api" (POST /api/v1) or "mcp" (POST /mcp); empty while the key was never used.
+  string last_used_channel = 13;
 }

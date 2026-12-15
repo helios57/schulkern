@@ -88,7 +88,11 @@ func NewHandler(opts Options) http.Handler {
 		mux.HandleFunc(method+" /api/", notFound)
 	}
 	if opts.API != nil {
-		opts.API.route(mux)
+		origin := ""
+		if opts.BaseURL != nil {
+			origin = opts.BaseURL.Scheme + "://" + opts.BaseURL.Host
+		}
+		opts.API.route(mux, origin)
 	}
 	// The documentation of the API (slice 1D.21): its files for a signed-in person or a key, its page for the app.
 	if opts.Auth != nil {

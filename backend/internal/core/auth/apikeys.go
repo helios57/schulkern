@@ -121,6 +121,8 @@ type APIKey struct {
 	Roles                  authz.Role
 	CreatedAt, ExpiresAt   time.Time
 	LastUsedAt, RevokedAt  *time.Time
+	// LastUsedChannel is the transport of the last use: "api" or "mcp"; "" while the key was never used.
+	LastUsedChannel string
 	// The person the key belongs to, with her roles of now.
 	OwnerFirstName, OwnerLastName string
 	OwnerRoles                    authz.Role
@@ -169,12 +171,12 @@ func wellFormed(key string) bool {
 }
 
 const apiKeyColumns = `k.key_id::text, k.user_id::text, k.name, k.mode, k.roles, k.created_at, k.expires_at, k.last_used_at,
-	k.revoked_at, u.first_name, u.last_name, u.roles`
+	coalesce(k.last_used_channel, ''), k.revoked_at, u.first_name, u.last_name, u.roles`
 
 func scanAPIKey(row pgx.Row) (APIKey, error) {
 	var k APIKey
 	var roles, owner int32
-	err := row.Scan(&k.ID, &k.UserID, &k.Name, &k.Mode, &roles, &k.CreatedAt, &k.ExpiresAt, &k.LastUsedAt, &k.RevokedAt,
+	err := row.Scan(&k.ID, &k.UserID, &k.Name, &k.Mode, &roles, &k.CreatedAt, &k.ExpiresAt, &k.LastUsedAt, &k.LastUsedChannel, &k.RevokedAt,
 		&k.OwnerFirstName, &k.OwnerLastName, &owner)
 	k.Roles, k.OwnerRoles = authz.Role(roles), authz.Role(owner)
 	return k, err
@@ -413,7 +415,7 @@ func (s *Service) RevokeSchoolAPIKey(ctx context.Context, actor authz.Subject, k
 
 // AuthenticateAPIKey decides a call with a key at the clock's instant: ErrAPIKeyInvalid for a key that does not
 // work, *APIDisabledError when the school's setting does not allow the roles. It writes the last use (at most once
-// a minute) with the channel ("api", later "mcp").
+// a minute) with the channel ("api" or "mcp").
 func (s *Service) AuthenticateAPIKey(ctx context.Context, key, channel string) (APIIdentity, error) {
 	if !wellFormed(key) {
 		return APIIdentity{}, ErrAPIKeyInvalid
@@ -454,6 +456,21 @@ func (s *Service) AuthenticateAPIKey(ctx context.Context, key, channel string) (
 		}
 	}
 	return id, nil
+}
+
+// SchoolYearOn names the school year that holds the day and its first and last day; ok is false when no school
+// year holds it (the MCP tool whoami).
+func (s *Service) SchoolYearOn(ctx context.Context, day time.Time) (name string, first, last time.Time, ok bool, err error) {
+	err = s.pool.QueryRow(ctx, `
+		SELECT name, lower(period), upper(period) - 1 FROM academic_years WHERE period @> $1::date`,
+		day.Format(time.DateOnly)).Scan(&name, &first, &last)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", time.Time{}, time.Time{}, false, nil
+	}
+	if err != nil {
+		return "", time.Time{}, time.Time{}, false, fmt.Errorf("auth: reading the school year: %w", err)
+	}
+	return name, first, last, true, nil
 }
 
 // RecordAPICall writes the audit row of a command made with a key whose service wrote none (audit.APICall): the

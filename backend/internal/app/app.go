@@ -231,6 +231,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	a.api = httpapi.NewAPI(sessions, a.clock, a.log, a.features.Unimplemented)
 	rpc := httpapi.Registrar(a.rpc, a.api)
 	build := Build()
+	a.api.SetBuild(build)
 	// The own account (slice 1C.2): appearance and language, read again by every WhoAmI.
 	// The notification list (slice 1A.9): the core's renderers; an enabled feature registers its own.
 	notices := notify.NewRegistry()

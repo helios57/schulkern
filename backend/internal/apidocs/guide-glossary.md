@@ -1,0 +1,127 @@
+# Glossary — Swiss School, Legal & Technical Terms
+
+English is the working language; Swiss terms stay where a translation would lose meaning. Code uses the English column, the UI the localised term.
+
+## School Domain
+
+| Term (de-CH) | English / Code Name | Meaning |
+| :--- | :--- | :--- |
+| *Abholberechtigte* | `authorized_pickup_persons` | People allowed to pick up a child (e.g. grandparents), maintained by custodial guardians. |
+| *Abmeldung* | `absence` | A parent's notice that a child will not attend (half-day, day or range). |
+| *Darf allein gehen* | may leave alone | Per child: always, only with a note for the day, or never; shown with the pickup persons in care and safety (`REQ-CUST-OPS-011`). |
+| *Abschlusswoche* | closing week | The last week of an epoch: tests and hand-ins ([ADR-27](DECISIONS.md)). |
+| *Dispensationsgesuch* / *Urlaubsgesuch* | `leave_request` | Advance request for planned leave. Leadership decides each one individually; there is no quota ([ADR-22](DECISIONS.md)). |
+| *Einschreibung* | `enrolment` | A student's place in an offering for one epoch. States, warnings and the draw: [DATA-MODEL §4](architecture/DATA-MODEL.md). |
+| *Elternmitarbeit* | `volunteer_shift` | Parent volunteer work, often with yearly hour obligations. |
+| *Elternrat* | parent council | Elected parent representatives. |
+| *Epoche* | `epoch` | A teaching block of the school year (5 by default, 7–8 weeks between holidays) with an enrolment window before it and a closing week at its end. |
+| *Epochenauswertung* | epoch report | Per student and epoch: WS enrolled vs. completed, every module with status, percentages and comment, a summary by subject and the coach's remark; on screen and as A4 PDF (`REQ-CUST-ACAD-019`). |
+| *Epochenplan* | `epoch_plan` | A student's week plan for one epoch: the offerings picked per time window, `DRAFT → SUBMITTED → CONFIRMED` by the coach. A confirmed plan is binding: the student and her guardians no longer change it; the coach changes it on her behalf or sends it back. |
+| *Jahresplanung* | `epoch_year_settings.year_planning_from` | The date from which every epoch of the school year whose window has not closed takes enrolments (`REQ-CUST-ACAD-045`). |
+| *Modul* | `module` | Course in the catalog, created by a teacher (generated code, title, subject, kind, weekly hours, description, optional rules). Not a software **feature** ([ADR-24](DECISIONS.md)); the `epochs` feature contains the modules. |
+| *Modulregel* | `module_rule` | Optional rule of a module: grade range (*"ab OS 8"*), prerequisite (modules attended before) or agreement (*"nur nach Absprache"*). It never blocks an enrolment; it warns, and the teacher or coach decides ([ADR-27](DECISIONS.md)). |
+| *Angebot* | `module_offering` | A module offered in one epoch: group (G1, G2), weekday and time window(s) or no fixed time, room, teacher(s), workload, optional minimum and maximum places. `DRAFT → RELEASED → CANCELLED`. |
+| *Art* | `offering_type` | The school's own label and optional colour for one kind of offering (e.g. a kind of meeting, the block times), kept per time grid; it changes only how an offering is shown, never a rule (`REQ-CUST-ACAD-039`). |
+| *freigeben* | `release` | The teacher's step that turns a draft offering into a `RELEASED` one: visible to students and guardians at once and open for enrolment during the enrolment window. |
+| *Reihe* · *Nur für alle Epochen* | `offering_series` · `whole_year` | Offerings of one module in several epochs of a school year, enrolled in one action; a whole-year series is enrolled as a whole and ended only by the coach, the offering's teachers or the school admin, with a reason (`REQ-CUST-ACAD-046`, `-047`). |
+| *wartet auf Entscheid* | `PENDING` | State of an enrolment that carries a warning (module rule, clash, window closed, trial) until the offering's teacher or the student's coach accepts or rejects it ([DATA-MODEL §4](architecture/DATA-MODEL.md)). |
+| *Modulabschlussblatt* | `module_completion` | The completion sheet per participant at the end of the epoch: `COMPLETED` or `NOT_COMPLETED`, optional assessment date, percent required and achieved, a second attempt, a rating per learning goal and a comment. Feeds the epoch and year reports and is shown next to a prerequisite rule. |
+| *Förderplan* | `support_plan` | Individual special-needs support plan (sensitive data). |
+| *Halbtag* | half-day | The unit of the `schedules` feature: 10 per week (Mon–Fri, morning and afternoon); minimum 5 per student. Modules use time windows instead. |
+| *Hort* | after-school care | Supervised care before/after lessons and in holidays, booked and billed separately. |
+| *Jahresauswertung* | year report | Per student and school year: the epochs with WS enrolled and completed, totals for the school year, WS completed by subject and all modules with status; on screen and as A4 PDF. Not the *Lernbericht* of `learning`. |
+| *Kindergarten* (KG) | default level (`school_levels`) | Pre-primary stage, 2 years (HarmoS 1–2, ages 4–6). |
+| *Klassenlager* | camp | Multi-day class trip. |
+| *Klassenstufe* | grade (`student_enrollments.grade`) | A student's year, 0–12 (playgroup, HarmoS 1–11, the voluntary 10th year); labelled by the school (`grade_labels`, `REQ-CUST-GOV-028`), else by the built-in labels *Spielgruppe*, *Kindergarten*, *1. Klasse* … *6. Klasse*, *OS 7* … *OS 9*, *10. Schuljahr*; grade pickers show the number with the label (*1 · Kindergarten*, *2 · Kindergarten*), so the two Kindergarten years can be told apart. Files and rules carry the number. |
+| *Spielgruppe* | grade `0` | Playgroup year before Kindergarten; `student_enrollments.grade = 0` ([DATA-MODEL](architecture/DATA-MODEL.md)). |
+| *Standort* | `sites` | A site of the school (school setting); each class and room belongs to one, and the people, class, kitchen and bus views filter by it (`REQ-CUST-GOV-024`). |
+| *Stufe* | level (`school_levels`) | One of the school's own levels: a name and a range of grades (`REQ-CUST-GOV-028`; defaults *Spielgruppe*, *Kindergarten*, *Primarschule*, *Orientierungsschule*); a student's level follows from her grade, unless her coach or the school admin set it by hand for the school year (`student_levels`). The Swiss school types below are the default levels; student logins and Microsoft 365 start at a grade the school sets, never at a level. |
+| *10. Schuljahr* | grade `12` | Voluntary tenth school year after OS 9. |
+| *KESB* | child protection authority | *Kindes- und Erwachsenenschutzbehörde*; may issue contact or pickup restrictions. |
+| *Coach* / *Lernbegleitung* | `coach` (`coach_user_id`) | The teacher who accompanies a student: plans each epoch with them, confirms the epoch plan, approves self modules, decides pending enrolments (as does the offering's teacher) and owns the workload rule. |
+| *Lernzeit* / *Blockzeit* | kind `STUDY_TIME` | Supervised work time for module assignments; no workload of its own. |
+| *Lernbericht* | learning report | Qualitative report on a student's learning (often instead of grades). |
+| *Mittagstisch* | lunch service | School lunch with recurring subscriptions and cutoffs. |
+| *Orientierungsschule* (OS) | default level (`school_levels`) | Lower secondary, grades 7–9 and the voluntary 10th year (HarmoS 9–11 and 12). By default M365 and student logins start at OS 7 (role `STUDENT_OS`); both grades are settings (`REQ-CUST-GOV-024`). |
+| *Primarschule* | default level (`school_levels`) | Primary school, grades 1–6 (HarmoS 3–8). |
+| *Schnupperlehre* | trial apprenticeship | An OS student's trial days at a company. |
+| *Schulbestätigung* | school confirmation | Official enrollment/attendance confirmation PDF. |
+| *Schulleitung* | leadership | The people who decide (leave, overrides, admissions). In Schulkern this is the `SCHOOL_ADMIN` role, not a separate one. |
+| *Schuljahreswechsel* | rollover | Transition to the next school year (promotion, graduation, roll-forward). |
+| *Selbstauftrag* | kind `TASKS` | Module with weekly assignments done at a time of the student's choice; no time window. |
+| *Selbstmodul* | kind `SELF` | Module the student designs (title, goals, commitments, workload), approved by the coach. |
+| *Selbstreflexion* | `self_reflection` | The student's own rating of a module's learning goals and short answers before the assessment, with a review after it (`REQ-CUST-ACAD-020`). |
+| *Stellvertretung* | `staff_substitution` | Temporary replacement of an absent staff member, with time-bound access. |
+| *Stellvertretung im Coaching* | `coach_deputies` | A teacher who holds a coach's rights on the coach's coachees from a first to a last day, while the coach stays assigned (`REQ-CUST-GOV-030`). |
+| *Thema* (of an epoch) | `module_offerings.topic` | What an offering covers in that epoch; the module's description stays the same from epoch to epoch. |
+| *Treffpunkt* | kind `GUIDED` | Teacher-led module at a fixed time, no assignments outside it. |
+| *Treffpunkt mit Aufträgen* | kind `GUIDED_TASKS` | The teacher is present at a fixed time; students work on assignments. |
+| *Übertritt* | transition | Move from OS to upper secondary school or apprenticeship. |
+| *Unfallmeldung* | `incident_report` | Accident report for insurance. |
+| *Wiedereinschreibung* | re-enrollment | Families confirm continuation for the next school year. |
+| *Wochenstunden* (WS) | `workload_ws` | Expected work per week for a module (meetings and assignments), e.g. 1, 1.5, 2 or 3. A plan's total is compared with the student's target: a band of her level (default bands 16–18, 22–24, 28) or an individual target (`REQ-CUST-ACAD-048`). |
+| *Zeitfenster* | `time_window` | A lesson window in the week grid (weekday, position, start, end), set by the school. An offering takes one window or two consecutive ones. |
+| *Zeitraster* | `time_grid` | A school's set of time windows for one site and one of its levels (*Stufe*), or the default grid (*Standardraster*) for everyone else; a student's planner and *Meine Woche* draw the grid of her class's site and her level (`REQ-CUST-ACAD-038`). |
+| Draw | — | The seeded, repeatable lottery that runs by itself at the close of the enrolment window and fills an oversubscribed offering with a maximum; everyone else is waitlisted. |
+
+## Finance
+
+| Term | Meaning |
+| :--- | :--- |
+| *QR-Rechnung* (QR-bill) | Swiss payment slip with a QR code, standardised by SIX (IG v2.4, ADR-14). |
+| `QR-IBAN` / `QRR` | Special IBAN for QR references; 27-digit QR reference with mod-10 recursive check digit. CHF only in Schulkern. |
+| `SCOR` | ISO 11649 creditor reference (`RF…`), used for EUR invoices. |
+| Type S address | Structured address (street, building number, postal code, town, country) as required in the QR-bill. |
+| `camt.053` / `camt.054` | ISO 20022 statement / notification XML for reconciliation (`.001.08`). |
+| `pain.001` | ISO 20022 credit transfer file used for refunds (`.001.09`). |
+| `AcctSvcrRef` | Bank-assigned unique reference per booking; used for idempotent imports. |
+| *Rappen* | 1/100 CHF. All money is stored as integer Rappen; cash amounts round to 5 Rappen. |
+| *Gutschrift* / *Storno* | Credit note / reversal; finalized invoices are never edited. |
+| *Kulanz* | Goodwill waiver of a charge (e.g. a late-cancelled meal). |
+| GeBüV | *Geschäftsbücherverordnung*: 10-year unalterable retention of business records (with Art. 958f OR). |
+| Bexio / Abacus / Banana | Common Swiss accounting systems (ADR-16). |
+| *Lohnlauf* (`payroll_run`) | The payroll of one month, `DRAFT → APPROVED`; a *Korrekturlauf* (`CORRECTION`) fixes an approved month ([ADR-28](DECISIONS.md)). |
+| AHV/IV/EO, ALV | Federal old-age, disability and income-compensation insurance; unemployment insurance. Salary contributions, half employee and half employer; rates are settings per year. |
+| BVG / NBU / BU | Occupational pension (deduction from the pension fund's statement); non-occupational and occupational accident insurance (rates from the insurer). |
+| FAK | Family compensation fund; employer contribution, allowances paid out with the salary. |
+| *Quellensteuer* | Withholding tax on the pay of foreign staff without a C permit; Schulkern deducts a rate entered by hand and lists it monthly. |
+| *Lohnausweis* | Salary certificate, official form 11, issued per person and year. |
+
+## Privacy & Law
+
+| Term | Meaning |
+| :--- | :--- |
+| nDSG / revDSG | Revised Swiss Federal Act on Data Protection (in force since 1 Sep 2023). Applies directly to private schools. |
+| DSV | Data Protection Ordinance; Art. 4 (access logging) and Art. 15 (incident records), see ADR-08 and ADR-20. |
+| Art. 5 lit. c nDSG | Defines sensitive personal data (health, among others). |
+| Art. 12 nDSG | Register of processing activities. |
+| Art. 24 nDSG | Data breach notification to the FDPIC (*EDÖB*). |
+| Art. 25 / 28 nDSG | Right of access (30 days) / right to data portability. |
+| Art. 32 nDSG | Claims for rectification, deletion, restriction. |
+| Art. 16 ZGB | Capacity of judgement (*Urteilsfähigkeit*), which lets adolescents consent themselves. |
+| Art. 275a ZGB | Information right of a parent without parental custody, granted on request. |
+| EDÖB / FDPIC | Federal Data Protection and Information Commissioner. |
+| LIV | Swiss food information ordinance (allergen declaration). |
+
+## Technical
+
+| Term | Meaning |
+| :--- | :--- |
+| Feature | A switchable part of Schulkern on top of the core (e.g. `epochs`, `meals`, `finance`), usable alone ([ADR-24](DECISIONS.md)). |
+| Adapter | A small Go package connecting the core to an existing system (roster in, exports out, billing out). |
+| Roster | People, classes and enrollments from the school's existing system (`students.csv`, `staff.csv`). Day-1 import and later syncs are the same code path. |
+| Soft rule / override | A business rule that only warns; the owning staff role overrides it with a reason ([ADR-23](DECISIONS.md)). |
+| School theme | Logo, brand hue, intensity, accent, corners and font, set by the admin for everyone ([ADR-26](DECISIONS.md)). |
+| Personal appearance | Scheme, high contrast, text size and language, set by each user for themselves. |
+| Test build | The container image of a green `main` build; the same image later runs in production ([ADR-25](DECISIONS.md)). |
+| Test instance | The installation where test builds run with the synthetic demo school, a *Feedback* button and the screenshot gallery. |
+| Owner | The person who commissions Schulkern, sets priorities and answers open questions (the [`frage` issues](https://github.com/helios57/schulkern/issues?q=is%3Aissue+is%3Aopen+label%3Afrage)). |
+| Tester | A school user bound to a demo persona on the test instance (`SCHULKERN_TESTERS`); accepts a phase on the test instance; the owner then approves the production roll-out. |
+| NgGoRPC v2 | First-party gRPC-over-WebSocket library (`wsgrpc/v2` + `nggorpc`). |
+| `published_seq` | Commit-ordered event sequence stamped by the single-leader outbox relay. |
+| `resilientStream` | Client stream that resumes from `lastSeenPubSeq` after reconnect. |
+| `testdb` | PostgreSQL template-clone helper ported from `lernja`. |
+| `clock.Clock` | Injected time source; all time-dependent logic uses it. |
+| Step-up | Fresh second-factor check required before sensitive actions. |
+| Paired device | A shared tablet (kitchen, care, bus) with a long-lived, view-limited session created by an admin (ADR-18). |
+| DFAC / SEJ (FR) | Fribourg education directorate and its compulsory-schooling office; they authorize and supervise private schools (ADR-22). |

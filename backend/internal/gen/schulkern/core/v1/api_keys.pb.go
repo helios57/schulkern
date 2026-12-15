@@ -105,9 +105,11 @@ type ApiKey struct {
 	// The person the key belongs to (SettingsService.ListSchoolApiKeys only).
 	OwnerName string `protobuf:"bytes,11,opt,name=owner_name,json=ownerName,proto3" json:"owner_name,omitempty"`
 	// The roles of the person the key belongs to (SettingsService.ListSchoolApiKeys only).
-	OwnerRoles    []Role `protobuf:"varint,12,rep,packed,name=owner_roles,json=ownerRoles,proto3,enum=schulkern.core.v1.Role" json:"owner_roles,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	OwnerRoles []Role `protobuf:"varint,12,rep,packed,name=owner_roles,json=ownerRoles,proto3,enum=schulkern.core.v1.Role" json:"owner_roles,omitempty"`
+	// The transport of the last use: "api" (POST /api/v1) or "mcp" (POST /mcp); empty while the key was never used.
+	LastUsedChannel string `protobuf:"bytes,13,opt,name=last_used_channel,json=lastUsedChannel,proto3" json:"last_used_channel,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *ApiKey) Reset() {
@@ -224,11 +226,18 @@ func (x *ApiKey) GetOwnerRoles() []Role {
 	return nil
 }
 
+func (x *ApiKey) GetLastUsedChannel() string {
+	if x != nil {
+		return x.LastUsedChannel
+	}
+	return ""
+}
+
 var File_schulkern_core_v1_api_keys_proto protoreflect.FileDescriptor
 
 const file_schulkern_core_v1_api_keys_proto_rawDesc = "" +
 	"\n" +
-	" schulkern/core/v1/api_keys.proto\x12\x11schulkern.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/core/v1/session.proto\"\x89\x04\n" +
+	" schulkern/core/v1/api_keys.proto\x12\x11schulkern.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/core/v1/session.proto\"\xb5\x04\n" +
 	"\x06ApiKey\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x121\n" +
@@ -248,7 +257,8 @@ const file_schulkern_core_v1_api_keys_proto_rawDesc = "" +
 	"\n" +
 	"owner_name\x18\v \x01(\tR\townerName\x128\n" +
 	"\vowner_roles\x18\f \x03(\x0e2\x17.schulkern.core.v1.RoleR\n" +
-	"ownerRoles*Y\n" +
+	"ownerRoles\x12*\n" +
+	"\x11last_used_channel\x18\r \x01(\tR\x0flastUsedChannel*Y\n" +
 	"\n" +
 	"ApiKeyMode\x12\x1c\n" +
 	"\x18API_KEY_MODE_UNSPECIFIED\x10\x00\x12\x15\n" +

@@ -116,6 +116,8 @@ type API struct {
 	mu      sync.RWMutex
 	methods map[string]apiMethod
 	streams map[string]bool
+	// build is what the MCP server reports as its version (SetBuild).
+	build string
 }
 
 // NewAPI returns the API. off reports the methods of a disabled feature (feature.Registry.Unimplemented), as for
@@ -298,6 +300,9 @@ func writeAPIStatus(w http.ResponseWriter, httpCode int, c codes.Code, msg strin
 	if retryAfter > 0 {
 		w.Header().Set("Retry-After", strconv.Itoa(retryAfter))
 	}
+	if httpCode == http.StatusUnauthorized {
+		w.Header().Set("WWW-Authenticate", "Bearer") // RFC 9110 §11.6.1; MCP clients read it
+	}
 	writeJSON(w, httpCode, e)
 }
 
@@ -306,8 +311,33 @@ var errDecode = status.Error(codes.InvalidArgument, "body")
 
 // serve is POST /api/v1/{service}/{method}.
 func (a *API) serve(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Cache-Control", "no-store")
 	fullMethod := "/" + r.PathValue("service") + "/" + r.PathValue("method")
+	a.begin(w, r, apiChannel, func(ctx context.Context, id auth.APIIdentity, hash [32]byte, body []byte) {
+		// 8. The call inside its slots (per key, per person, in all), its answer buffered; 9. the answer is written after
+		// the slots are left, so a client that does not read it holds none.
+		out := &bufferedResponse{header: http.Header{}}
+		a.slotted(ctx, out, hash, id, fullMethod, body)
+		if out.status == 0 || out.overflow {
+			// Nothing written, or an answer larger than APIMaxAnswer: never a half answer.
+			if out.overflow {
+				a.log.Error("api: an answer is too large", "method", fullMethod, "class", "size")
+			}
+			writeAPIStatus(w, http.StatusInternalServerError, codes.Internal, "internal", 0)
+			return
+		}
+		for k, v := range out.header {
+			w.Header()[k] = v
+		}
+		w.WriteHeader(out.status)
+		_, _ = w.Write(out.body.Bytes())
+	})
+}
+
+// begin is what every call with a key does before its own work (POST /api/v1 and POST /mcp): the time limit, the key
+// (authenticateKey, which writes the last use with the channel), the body and the person's rate. It writes the answer
+// and returns when the call stops there; else it runs handle within the time limit.
+func (a *API) begin(w http.ResponseWriter, r *http.Request, channel string, handle func(ctx context.Context, id auth.APIIdentity, hash [32]byte, body []byte)) {
+	w.Header().Set("Cache-Control", "no-store")
 	// The whole call has one time limit for its I/O (AGENTS.md §5), set before any answer: the connection reads the
 	// body and writes the answer within it, and the service runs within it. The deadlines are cleared at the end,
 	// so a kept-alive connection serves its next request.
@@ -331,7 +361,7 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 	}()
 	now := a.clock.Now()
 
-	id, hash, ok := a.authenticateKey(ctx, w, r, now, true)
+	id, hash, ok := a.authenticateKey(ctx, w, r, now, true, channel)
 	if !ok {
 		return
 	}
@@ -363,29 +393,13 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 		writeAPIStatus(w, http.StatusTooManyRequests, codes.ResourceExhausted, "rate_limited", wait)
 		return
 	}
-	// 8. The call inside its slots (per key, per person, in all), its answer buffered; 9. the answer is written after
-	// the slots are left, so a client that does not read it holds none.
-	out := &bufferedResponse{header: http.Header{}}
-	a.slotted(ctx, out, hash, id, fullMethod, body)
-	if out.status == 0 || out.overflow {
-		// Nothing written, or an answer larger than APIMaxAnswer: never a half answer.
-		if out.overflow {
-			a.log.Error("api: an answer is too large", "method", fullMethod, "class", "size")
-		}
-		writeAPIStatus(w, http.StatusInternalServerError, codes.Internal, "internal", 0)
-		return
-	}
-	for k, v := range out.header {
-		w.Header()[k] = v
-	}
-	w.WriteHeader(out.status)
-	_, _ = w.Write(out.body.Bytes())
+	handle(ctx, id, hash, body)
 }
 
 // authenticateKey is what every call with a key does before it reads anything: the access off, the length announced (a
 // call with a body only), the shape of the header and of the key, the buckets of unknown keys and of the key, and the
 // lookup. It writes the answer and reports false when the call stops here.
-func (a *API) authenticateKey(ctx context.Context, w http.ResponseWriter, r *http.Request, now time.Time, body bool) (auth.APIIdentity, [32]byte, bool) {
+func (a *API) authenticateKey(ctx context.Context, w http.ResponseWriter, r *http.Request, now time.Time, body bool, channel string) (auth.APIIdentity, [32]byte, bool) {
 	// 1. The access off (kept in memory): the default installation answers every call without reading anything.
 	off, err := a.accessOff(ctx, now)
 	if err != nil {
@@ -428,7 +442,7 @@ func (a *API) authenticateKey(ctx context.Context, w http.ResponseWriter, r *htt
 		writeAPIStatus(w, http.StatusTooManyRequests, codes.ResourceExhausted, "busy", 1)
 		return auth.APIIdentity{}, [32]byte{}, false
 	}
-	id, err := a.keys.AuthenticateAPIKey(ctx, secret, apiChannel)
+	id, err := a.keys.AuthenticateAPIKey(ctx, secret, channel)
 	a.lookups.leave(lookupSlot)
 	if !known && !errors.Is(err, auth.ErrAPIKeyInvalid) {
 		a.unknownKeys.refund(unknownBucket, now)
@@ -633,8 +647,9 @@ func idempotency(m proto.Message, header string) string {
 	return header
 }
 
-// route registers the API on the mux.
-func (a *API) route(mux *http.ServeMux) {
+// route registers the API and the MCP server (mcp.go) on the mux; origin is the installation's (SCHULKERN_BASE_URL).
+func (a *API) route(mux *http.ServeMux, origin string) {
+	a.mcpRoute(mux, origin)
 	mux.HandleFunc("POST "+APIPrefix+"{service}/{method}", func(w http.ResponseWriter, r *http.Request) {
 		ctx := context.WithValue(r.Context(), headerKey{}, strings.TrimSpace(r.Header.Get("Idempotency-Key")))
 		a.serve(w, r.WithContext(ctx))

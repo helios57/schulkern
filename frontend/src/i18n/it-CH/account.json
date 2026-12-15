@@ -132,6 +132,7 @@
   "api.created": "creata il {date}",
   "api.expires": "scade il {date}",
   "api.used": "usata il {when}",
+  "api.used.channel": "usata il {when} · {channel}",
   "api.used.never": "mai usata",
   "api.error.tooMany": "Hai già 10 chiavi valide o ne hai create 10 oggi. Revocane una o riprova domani.",
   "api.docs.open": "Leggi la documentazione",

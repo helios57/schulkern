@@ -31,6 +31,7 @@ func APIKeyProto(k auth.APIKey, now time.Time, owner bool) *corev1.ApiKey {
 	}
 	if k.LastUsedAt != nil {
 		out.LastUsedAt = timestamppb.New(*k.LastUsedAt)
+		out.LastUsedChannel = k.LastUsedChannel
 	}
 	if k.RevokedAt != nil {
 		out.RevokedAt = timestamppb.New(*k.RevokedAt)

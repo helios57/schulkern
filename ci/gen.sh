@@ -14,4 +14,5 @@ image=$(mktemp)
 trap 'rm -f "$image"' EXIT
 ../node_modules/.bin/buf build -o "$image"
 cd ../backend
-go run ./tools/apidocs -image "$image" -out internal/apidocs -no-errors ../ci/apidocs-no-errors.txt
+go run ./tools/apidocs -image "$image" -out internal/apidocs -no-errors ../ci/apidocs-no-errors.txt \
+  -guide ../docs/api/README.md -glossary ../docs/GLOSSARY.md -profiles ../docs/user-profiles/PROFILES.md

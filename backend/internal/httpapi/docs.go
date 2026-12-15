@@ -78,7 +78,7 @@ func docsPerson(w http.ResponseWriter, r *http.Request, sessions *auth.Service, 
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), api.timeout)
 		defer cancel()
-		_, _, ok := api.authenticateKey(ctx, w, r, api.clock.Now(), false)
+		_, _, ok := api.authenticateKey(ctx, w, r, api.clock.Now(), false, apiChannel)
 		return ok
 	}
 	if sessions != nil {

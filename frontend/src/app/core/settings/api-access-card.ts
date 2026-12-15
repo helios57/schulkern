@@ -4,7 +4,7 @@ import { ApiKey } from '../../../gen/schulkern/core/v1/api_keys';
 import { ApiAccess } from '../../../gen/schulkern/core/v1/settings';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
-import { ApiKeysApi, apiKeyLine } from '../account/api-keys';
+import { ApiKeysApi, apiKeyLine, usedKey } from '../account/api-keys';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { ROLE_KEYS } from '../shell/shell';
 import { SettingsApi } from './settings.api';
@@ -120,9 +120,7 @@ export class ApiAccessCard {
       .filter((x): x is I18nKey => x !== undefined)
       .map((x) => this.i18n.t(x))
       .join(', ');
-    const used = line.used
-      ? this.i18n.t('account.api.used', { when: line.used })
-      : this.i18n.t('account.api.used.never');
+    const used = this.i18n.t(usedKey(line), { when: line.used, channel: line.channel });
     return [
       this.i18n.t(line.mode),
       roles,
