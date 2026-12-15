@@ -263,6 +263,8 @@
   "import.check.title": "Probelauf prüfen",
   "import.check.lead": "Probelauf vom {when} · students.csv {students} Zeilen · staff.csv {staff} Zeilen.",
   "import.check.nothingChanged": "Es wurde noch nichts geändert.",
+  "import.viaApi": "Probelauf über API: {name}",
+  "import.noRun": "Dieser Probelauf existiert nicht mehr: Probeläufe werden nach 24 Stunden entfernt. Bitte einen neuen Probelauf machen.",
   "import.counts": "Ergebnis in Zahlen",
   "import.count.new": "Neu",
   "import.count.changed": "Geändert",

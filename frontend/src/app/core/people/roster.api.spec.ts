@@ -41,3 +41,24 @@ describe('RosterApi.apply', () => {
     expect(other.sent).toHaveLength(1);
   });
 });
+
+/** A run made through the API opens by its ID (UJ-13.S16). */
+describe('RosterApi.get', () => {
+  it('asks for the stored run with its ID and answers it', async () => {
+    const sent: unknown[] = [];
+    const transport = {
+      request: (_service: unknown, _method: unknown, request: unknown) => {
+        sent.push(request);
+        return of({ run: { id: 'run-7', createdViaApiKey: 'Claude Datenübernahme' } });
+      },
+    };
+    TestBed.configureTestingModule({
+      providers: [RosterApi, { provide: NG_GO_RPC_CLIENT, useValue: { createTransport: () => transport } }],
+    });
+    await expect(TestBed.inject(RosterApi).get('run-7')).resolves.toEqual({
+      id: 'run-7',
+      createdViaApiKey: 'Claude Datenübernahme',
+    });
+    expect(sent).toEqual([{ runId: 'run-7' }]);
+  });
+});

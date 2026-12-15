@@ -29,13 +29,14 @@ test.describe('UJ-13 the MCP server', () => {
     expect(info.name).toBe('Schulkern');
     expect(info.version).not.toBe('');
 
-    // tools/list: four tools in a fixed order.
+    // tools/list: five tools in a fixed order.
     const tools = await callMcp(server.url, key, 'tools/list', {}, 2);
     expect(tools.body.result.tools.map((t: { name: string }) => t.name)).toEqual([
       'whoami',
       'find_methods',
       'describe_method',
       'call',
+      'import_file',
     ]);
 
     // whoami: Karin, her roles, the key, the school year and the school's date.

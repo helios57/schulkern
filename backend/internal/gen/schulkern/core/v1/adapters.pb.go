@@ -474,9 +474,11 @@ type SyncRun struct {
 	// Number of local corrections the sync kept instead of the source's value.
 	OverridesKept int32 `protobuf:"varint,20,opt,name=overrides_kept,json=overridesKept,proto3" json:"overrides_kept,omitempty"`
 	// People the run creates (or created) who have no invitation yet.
-	NotInvited    []*RosterNewPerson `protobuf:"bytes,21,rep,name=not_invited,json=notInvited,proto3" json:"not_invited,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	NotInvited []*RosterNewPerson `protobuf:"bytes,21,rep,name=not_invited,json=notInvited,proto3" json:"not_invited,omitempty"`
+	// Name of the API key the dry run came through (slice 1D.23); empty for a run made in the browser.
+	CreatedViaApiKey string `protobuf:"bytes,22,opt,name=created_via_api_key,json=createdViaApiKey,proto3" json:"created_via_api_key,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *SyncRun) Reset() {
@@ -654,6 +656,13 @@ func (x *SyncRun) GetNotInvited() []*RosterNewPerson {
 		return x.NotInvited
 	}
 	return nil
+}
+
+func (x *SyncRun) GetCreatedViaApiKey() string {
+	if x != nil {
+		return x.CreatedViaApiKey
+	}
+	return ""
 }
 
 // A problem of the files. code is one of: encoding, missing_column (column), columns (a row with
@@ -1010,7 +1019,7 @@ const file_schulkern_core_v1_adapters_proto_rawDesc = "" +
 	"\x11GetSyncRunRequest\x12\x15\n" +
 	"\x06run_id\x18\x01 \x01(\tR\x05runId\"B\n" +
 	"\x12GetSyncRunResponse\x12,\n" +
-	"\x03run\x18\x01 \x01(\v2\x1a.schulkern.core.v1.SyncRunR\x03run\"\x9f\a\n" +
+	"\x03run\x18\x01 \x01(\v2\x1a.schulkern.core.v1.SyncRunR\x03run\"\xce\a\n" +
 	"\aSyncRun\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x128\n" +
 	"\x06status\x18\x02 \x01(\x0e2 .schulkern.core.v1.SyncRunStatusR\x06status\x129\n" +
@@ -1038,7 +1047,8 @@ const file_schulkern_core_v1_adapters_proto_rawDesc = "" +
 	"\x11guardians_created\x18\x13 \x01(\x05R\x10guardiansCreated\x12%\n" +
 	"\x0eoverrides_kept\x18\x14 \x01(\x05R\roverridesKept\x12C\n" +
 	"\vnot_invited\x18\x15 \x03(\v2\".schulkern.core.v1.RosterNewPersonR\n" +
-	"notInvited\"\x80\x01\n" +
+	"notInvited\x12-\n" +
+	"\x13created_via_api_key\x18\x16 \x01(\tR\x10createdViaApiKey\"\x80\x01\n" +
 	"\tSyncIssue\x12\x12\n" +
 	"\x04file\x18\x01 \x01(\tR\x04file\x12\x12\n" +
 	"\x04line\x18\x02 \x01(\x05R\x04line\x12\x16\n" +

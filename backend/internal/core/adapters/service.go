@@ -235,6 +235,12 @@ func (s *Service) GetSyncRun(ctx context.Context, req *corev1.GetSyncRunRequest)
 	return &corev1.GetSyncRunResponse{Run: run}, nil
 }
 
+// viaAPIKey is the name of the API key the call came through, "" for a call of the browser.
+func viaAPIKey(ctx context.Context) string {
+	p, _ := session.PrincipalFrom(ctx)
+	return p.APIKeyName
+}
+
 // dryRun compares the files in the transaction and stores the run with its files; it returns the
 // run's ID. A person's earlier dry runs are replaced: only her newest one can be committed.
 func dryRun(ctx context.Context, tx pgx.Tx, req *corev1.DryRunRosterRequest, files []byte, actor Actor, domain notify.MailDomain, keys *crypto.Keys, now, today time.Time) (string, error) {
@@ -249,7 +255,7 @@ func dryRun(ctx context.Context, tx pgx.Tx, req *corev1.DryRunRosterRequest, fil
 	if _, err := tx.Exec(ctx, `DELETE FROM sync_runs WHERE kind = $1 AND status = 'DRY_RUN' AND created_by = $2::uuid`, KindRoster, actor.UserID); err != nil {
 		return "", err
 	}
-	return storeRun(ctx, tx, run.report, run.issues, files, keys, actor.UserID, now)
+	return storeRun(ctx, tx, run.report, run.issues, files, keys, actor.UserID, viaAPIKey(ctx), now)
 }
 
 // applyRun commits a dry run in the transaction: compared again with the people as they are now
@@ -346,7 +352,7 @@ var (
 // the families' addresses and the AHV numbers, so they never rest in clear text: they are sealed
 // with the field keys to their run (AAD = run_id ":" "roster_file"), and a job removes them after
 // FilesKept unless the run is committed first (which empties them).
-func storeRun(ctx context.Context, tx pgx.Tx, report *corev1.SyncRun, issues []issue, files []byte, keys *crypto.Keys, by string, now time.Time) (string, error) {
+func storeRun(ctx context.Context, tx pgx.Tx, report *corev1.SyncRun, issues []issue, files []byte, keys *crypto.Keys, by, via string, now time.Time) (string, error) {
 	if keys == nil {
 		return "", people.ErrNoFieldKeys
 	}
@@ -356,9 +362,9 @@ func storeRun(ctx context.Context, tx pgx.Tx, report *corev1.SyncRun, issues []i
 	}
 	var id string
 	if err := tx.QueryRow(ctx, `
-		INSERT INTO sync_runs (kind, status, report, committable, created_by, created_at)
-		VALUES ($1, 'DRY_RUN', $2, $3, $4::uuid, $5) RETURNING run_id::text`,
-		KindRoster, data, report.GetCommittable(), by, now).Scan(&id); err != nil {
+		INSERT INTO sync_runs (kind, status, report, committable, created_by, created_via_api_key, created_at)
+		VALUES ($1, 'DRY_RUN', $2, $3, $4::uuid, $5, $6) RETURNING run_id::text`,
+		KindRoster, data, report.GetCommittable(), by, via, now).Scan(&id); err != nil {
 		return "", err
 	}
 	sealed, err := keys.Seal(files, crypto.AAD(id, fieldFiles))
@@ -416,15 +422,15 @@ func reportOnly(r *corev1.SyncRun) *corev1.SyncRun {
 
 // load reads a run with its report, its problems and the names of who ran it.
 func (s *Service) load(ctx context.Context, db people.Querier, id string) (*corev1.SyncRun, error) {
-	var state, createdBy, appliedBy string
+	var state, via, createdBy, appliedBy string
 	var report []byte
 	var created time.Time
 	var applied *time.Time
 	err := db.QueryRow(ctx, `
-		SELECT r.status, r.report, r.created_at, r.applied_at,
+		SELECT r.status, r.report, r.created_at, r.applied_at, r.created_via_api_key,
 		       coalesce(c.first_name || ' ' || c.last_name, ''), coalesce(a.first_name || ' ' || a.last_name, '')
 		FROM sync_runs r LEFT JOIN users c ON c.user_id = r.created_by LEFT JOIN users a ON a.user_id = r.applied_by
-		WHERE r.run_id = $1::uuid AND r.kind = $2`, id, KindRoster).Scan(&state, &report, &created, &applied, &createdBy, &appliedBy)
+		WHERE r.run_id = $1::uuid AND r.kind = $2`, id, KindRoster).Scan(&state, &report, &created, &applied, &via, &createdBy, &appliedBy)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, errNotFound
 	}
@@ -435,7 +441,7 @@ func (s *Service) load(ctx context.Context, db people.Querier, id string) (*core
 	if err := proto.Unmarshal(report, out); err != nil {
 		return nil, err
 	}
-	out.Id, out.CreatedAt, out.CreatedByName, out.AppliedByName = id, timestamppb.New(created), createdBy, appliedBy
+	out.Id, out.CreatedAt, out.CreatedByName, out.AppliedByName, out.CreatedViaApiKey = id, timestamppb.New(created), createdBy, appliedBy, via
 	out.Status = corev1.SyncRunStatus_SYNC_RUN_STATUS_DRY_RUN
 	if state == "APPLIED" {
 		out.Status, out.AppliedAt = corev1.SyncRunStatus_SYNC_RUN_STATUS_APPLIED, timestamppb.New(*applied)

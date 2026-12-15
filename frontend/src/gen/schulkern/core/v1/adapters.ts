@@ -216,6 +216,8 @@ export interface SyncRun {
   overridesKept: number;
   /** People the run creates (or created) who have no invitation yet. */
   notInvited: RosterNewPerson[];
+  /** Name of the API key the dry run came through (slice 1D.23); empty for a run made in the browser. */
+  createdViaApiKey: string;
 }
 
 /**
@@ -752,6 +754,7 @@ function createBaseSyncRun(): SyncRun {
     guardiansCreated: 0,
     overridesKept: 0,
     notInvited: [],
+    createdViaApiKey: "",
   };
 }
 
@@ -819,6 +822,9 @@ export const SyncRun: MessageFns<SyncRun> = {
     }
     for (const v of message.notInvited) {
       RosterNewPerson.encode(v!, writer.uint32(170).fork()).join();
+    }
+    if (message.createdViaApiKey !== "") {
+      writer.uint32(178).string(message.createdViaApiKey);
     }
     return writer;
   },
@@ -1004,6 +1010,14 @@ export const SyncRun: MessageFns<SyncRun> = {
             message.notInvited.push(RosterNewPerson.decode(reader, reader.uint32()));
             continue;
           }
+          case 22: {
+            if (tag !== 178) {
+              break;
+            }
+
+            message.createdViaApiKey = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1105,6 +1119,11 @@ export const SyncRun: MessageFns<SyncRun> = {
         : globalThis.Array.isArray(object?.not_invited)
         ? object.not_invited.map((e: any) => RosterNewPerson.fromJSON(e))
         : [],
+      createdViaApiKey: isSet(object.createdViaApiKey)
+        ? globalThis.String(object.createdViaApiKey)
+        : isSet(object.created_via_api_key)
+        ? globalThis.String(object.created_via_api_key)
+        : "",
     };
   },
 
@@ -1173,6 +1192,9 @@ export const SyncRun: MessageFns<SyncRun> = {
     if (message.notInvited?.length) {
       obj.notInvited = message.notInvited.map((e) => RosterNewPerson.toJSON(e));
     }
+    if (message.createdViaApiKey !== "") {
+      obj.createdViaApiKey = message.createdViaApiKey;
+    }
     return obj;
   },
 
@@ -1202,6 +1224,7 @@ export const SyncRun: MessageFns<SyncRun> = {
     message.guardiansCreated = object.guardiansCreated ?? 0;
     message.overridesKept = object.overridesKept ?? 0;
     message.notInvited = object.notInvited?.map((e) => RosterNewPerson.fromPartial(e)) || [];
+    message.createdViaApiKey = object.createdViaApiKey ?? "";
     return message;
   },
 };

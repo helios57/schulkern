@@ -4342,6 +4342,10 @@
             "description": "Name of the person who started the dry run; \"\" when the account no longer exists.",
             "type": "string"
           },
+          "createdViaApiKey": {
+            "description": "Name of the API key the dry run came through; empty for a run made in the browser.",
+            "type": "string"
+          },
           "errorCount": {
             "description": "Number of rows with an error; those rows are not applied.",
             "format": "int32",
@@ -10130,14 +10134,14 @@
     },
     "/api/v1/schulkern.core.v1.AdapterService/DryRunRoster": {
       "post": {
-        "description": "Reads both roster files, compares them with the school's people and stores the run with the files and its report. Nothing else changes; the caller's earlier dry runs are replaced, so only her newest one can be committed, and the files are removed after 24 hours unless it is committed first. INVALID_ARGUMENT \"files\" unless both files are there, \"too_large\" for a file over 120 KiB. FAILED_PRECONDITION \"no_field_keys\" while the installation has no SCHULKERN_FIELD_KEYS (the files are stored sealed). A file the runner cannot read (encoding, a missing column) is no error: the report names the problem and the run cannot be committed.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Roster import/sync, exports, pupil lists\" of PROFILES §3).",
+        "description": "Reads both roster files, compares them with the school's people and stores the run with the files and its report. Nothing else changes; the caller's earlier dry runs are replaced, so only her newest one can be committed, and the files are removed after 24 hours unless it is committed first. INVALID_ARGUMENT \"files\" unless both files are there, \"too_large\" for a file over 120 KiB. FAILED_PRECONDITION \"no_field_keys\" while the installation has no SCHULKERN_FIELD_KEYS (the files are stored sealed). A file the runner cannot read (encoding, a missing column) is no error: the report names the problem and the run cannot be committed.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Roster import/sync, exports, pupil lists\" of PROFILES §3); a read-only key may call it.",
         "operationId": "AdapterService_DryRunRoster",
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "studentsCsv": "\u003cbase64\u003e",
-                "staffCsv": "\u003cbase64\u003e"
+                "studentsCsv": "",
+                "staffCsv": ""
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.DryRunRosterRequest"
@@ -10185,7 +10189,7 @@
         ],
         "x-schulkern-command": false,
         "x-schulkern-profiles-row": "Roster import/sync, exports, pupil lists",
-        "x-schulkern-read-only": false,
+        "x-schulkern-read-only": true,
         "x-schulkern-reasons": [
           "files",
           "too_large",

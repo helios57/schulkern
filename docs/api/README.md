@@ -25,14 +25,14 @@ Every call of Schulkern is also a JSON call. A tool such as Claude Code acts **i
 claude mcp add --transport http schulkern https://schule.example.ch/mcp --header "Authorization: Bearer skt_…"
 ```
 
-Claude Code then has four tools: `whoami` (who the key acts as, the school year and the school's date), `find_methods` (the calls this key may make), `describe_method` (purpose, rights, errors, example and the JSON Schema of a call) and `call` (the call itself, exactly as `POST /api/v1/…`, with an `idempotency_key` for a command). This guide, its section on errors and warnings, the glossary and the personas are its resources (`schulkern://guide/start`, `schulkern://guide/warnings`, `schulkern://guide/glossary`, `schulkern://personas`). Ask it first: *"Call whoami and tell me who you act as."* On *Konto › API-Zugang* the key's last use then names the channel (*· MCP* or *· API*).
+Claude Code then has five tools: `whoami` (who the key acts as, the school year and the school's date), `find_methods` (the calls this key may make), `describe_method` (purpose, rights, errors, example and the JSON Schema of a call) `call` (the call itself, exactly as `POST /api/v1/…`, with an `idempotency_key` for a command, and `dry_run` to only check) and `import_file` (the roster files of the old system, section 7). This guide, its sections on errors and warnings and on importing people, the glossary and the personas are its resources (`schulkern://guide/start`, `schulkern://guide/warnings`, `schulkern://guide/import`, `schulkern://guide/glossary`, `schulkern://personas`). Ask it first: *"Call whoami and tell me who you act as."* On *Konto › API-Zugang* the key's last use then names the channel (*· MCP* or *· API*).
 
 What a tool reads through a key goes to the provider of the tool, often abroad. Health data, payroll fields and actions that need a second factor never go through a key (section 4).
 
 ## 2. How to Work: Read, Dry Run, Write, Check
 
 1. **Read first.** Call the calls marked *Nur lesen erlaubt* (`List…`, `Get…`) and look at what exists. Take every ID from an answer; never guess one.
-2. **Dry run.** Where a call has a preview (for example `preview` in `EnrolStudents`), use it: it answers what would change and writes nothing. Where there is none, try on a copy of the data or with one record. Warnings (section 3) are the second dry run: they say what is unusual before it is done.
+2. **Dry run.** Where a call has a preview (for example `preview` in `EnrolStudents`), use it: it answers what would change and writes nothing. Set the header `Schulkern-Dry-Run: 1` (in MCP the argument `dry_run: true` of `call`) and the call is asked as a preview; `describe_method` says `dryRun: true` for the calls that have one, and any other call answers `400` `dry_run_unsupported` and changes nothing. A dry run counts as a read, so a *Nur lesen* key may make it. Where there is none, try on a copy of the data or with one record. Warnings (section 3) are the second dry run: they say what is unusual before it is done.
 3. **Write.** Send the command with an `Idempotency-Key` (a new UUID per intended change; header or field `idempotency_key`). The same key never does a command twice, so a call that timed out can be repeated safely. A key that was already used returns the answer of the first call and changes nothing, even when the body differs: use a new key for every new change; with another method, a used key answers `400` `idempotency_key`. A command without a key is `400` `idempotency_key`.
 4. **Check.** Read again and compare with what you meant to do. Every command made with a key is in the audit trail (*Protokoll*) as *über API: <name of the key>*, and the people concerned get their notices as if you had clicked.
 
@@ -98,8 +98,30 @@ The *Spiel-Schule* has a student, *Mia Beispiel*, who joins the *3./4. Klasse*. 
 
 3. **Check:** read her again (`ListPeople` with `{"kind":"PERSON_KIND_STUDENT","query":"Beispiel"}`) and look at *Personen* in the browser: one *Mia Beispiel*, in the right class. The audit trail says *über API: Claude Datenübernahme*.
 
-A tool does the same through the OpenAPI file: it finds `CreateStudent`, reads its rights (*Sekretariat, Schulleitung*), builds the body from the schema and sends the call. The worked example of a data import with a dry run follows with the import through the API.
+A tool does the same through the OpenAPI file: it finds `CreateStudent`, reads its rights (*Sekretariat, Schulleitung*), builds the body from the schema and sends the call. The worked example of a data import with a dry run is section 7.
 
-## 7. For Those Who Maintain the API
+## 7. Importing People
+
+The conversion of the old system's data into the two roster files happens outside Schulkern. A key helps with the takeover but never writes it: the tool checks the files with a dry run and reads the report, the person applies the run in the browser (applying creates staff with roles, which asks for her second factor), and the tool then corrects single cases through the normal calls and checks.
+
+- **Files:** `students.csv` and `staff.csv`, UTF-8, the separator `;` or `,`, each at most 120 KiB. The header of `students.csv`: `external_id;first_name;last_name;birth_date;grade;class;student_email;guardian1_first_name;guardian1_last_name;guardian1_email;guardian2_first_name;guardian2_last_name;guardian2_email`; of `staff.csv`: `external_id;first_name;last_name;email;roles;class`. A row without a `grade` is a problem of its line, and only that row is left out.
+- **Dry run:** MCP `import_file` with `kind: "roster"`, the two files as text and `dry_run: true`; over `/api/v1` `AdapterService/DryRunRoster` with the files as base64 in `studentsCsv` and `staffCsv`. Nothing of the school's people changes. The answer is the run's ID, the counts (new, changed, unchanged, errors, missing), the problems by file, line and column, and the link to *Personen-Import* with this run. A dry run replaces your earlier one; the files are removed after 24 hours.
+- **Apply:** `import_file` with `dry_run: false` (or `AdapterService/ApplyRoster`) answers `step_up_required` with the same link: the person opens it, reads *Probelauf über API: <name of the key>*, continues with *Weiter zum Übernehmen* and *Jetzt übernehmen* and confirms the code. Nobody else is told: a sync informs no one personally.
+- **Afterwards:** `AdapterService/GetSyncRun` answers the applied run and its report; `ListPeople` shows the new people; single cases are corrected through the normal calls (`UpdateStudent` and the others), each with an `Idempotency-Key`.
+
+**Example "Datenübernahme"** at the *Spiel-Schule*: Karin Tobler (school admin) has the key *Claude Datenübernahme* (*Lesen und ändern*). The second export of the school's administration holds all students of the roster and two new ones, *Mia Beispiel* and *Noah Muster* in the *3./4. Klasse*, and one row without a grade.
+
+1. **Make the files.** Add the two rows to `students.csv` (`S-2001;Mia;Beispiel;2015-03-02;5;3./4. Klasse;;Anna;Beispiel;anna.beispiel@example.ch;;;` and `S-2002;Noah;Muster;2014-09-30;6;3./4. Klasse;;Peter;Muster;peter.muster@example.ch;;;`); `staff.csv` stays as it is.
+2. **Dry run.** Tell Claude Code: *"Check these two files with import_file as a dry run and tell me what would change."* Or by hand:
+
+   ```sh
+   curl -X POST -H "Authorization: Bearer $SCHULKERN_KEY" -H "Content-Type: application/json"      -d "{\"studentsCsv\":\"$(base64 -w0 students.csv)\",\"staffCsv\":\"$(base64 -w0 staff.csv)\"}"      $SCHULKERN_URL/api/v1/schulkern.core.v1.AdapterService/DryRunRoster
+   ```
+
+3. **Read the report.** The answer says 2 new, 0 changed and one problem with the line of the row without a grade and the column `grade`. Correct the file or leave the row out, and make a new dry run; a problem never blocks the other rows.
+4. **Apply in the browser.** Open the link of the answer. The page shows the run with *Probelauf über API: Claude Datenübernahme*; click *Weiter zum Übernehmen* and *Jetzt übernehmen*, confirm the code of the second factor and read the report.
+5. **Correct and check.** `ListPeople` with `{"kind":"PERSON_KIND_STUDENT","query":"Beispiel"}` finds *Mia Beispiel*; `GetSyncRun` with the run's ID answers the applied run. A wrong class of one student is corrected with `UpdateStudent` (a new `Idempotency-Key`), then read again.
+
+## 8. For Those Who Maintain the API
 
 Nothing here is written twice. A new RPC is in the API with its rights as soon as it is registered; its documentation is its comment in `proto/`. The gates fail on a service, RPC, message, field, enum, value or oneof without a comment (`buf lint`), on an RPC without a rule in `authz`, and on an RPC comment that names no error code unless the RPC is on `ci/apidocs-no-errors.txt`. `ci/gen.sh` regenerates `backend/internal/apidocs/` from the comments and `authz`; the generated-code gate fails when the committed files differ. Write a comment as the page shows it: what the call does, which errors it raises (`INVALID_ARGUMENT "name"`), which warnings it can answer.

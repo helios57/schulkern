@@ -105,18 +105,19 @@ Mcp-Name: call
 | `server/discover` | `supportedVersions ["2026-07-28"]`, `capabilities {tools, resources}`, `instructions` (start with `whoami`, read before writing, one `idempotency_key` per change) |
 | `tools/list` | the five tools below, always in this order |
 | `tools/call` | the tool's `CallToolResult`: `content` (the JSON as one text block), `structuredContent` (the same JSON) and `isError` |
-| `resources/list`, `resources/read` | the four guides below as `text/markdown` |
+| `resources/list`, `resources/read` | the five guides below as `text/markdown` |
 | any other | `200` with the JSON-RPC error `-32601` |
 
 | Tool | Input | Result |
 | :--- | :--- | :--- |
 | `whoami` | none | `WhoAmI` through the API with the key: `person` (`name`, `firstName`, `lastName`, `email`, `locale`), `roles` (the roles the key acts with), `key` (`name`, `mode` `READ`/`WRITE`, `modeLabel` *Nur lesen*/*Lesen und ändern*), `today` (the school's date, `YYYY-MM-DD`), `schoolYear` (`name`, `firstDay`, `lastDay`, from `academic_years`; absent outside a school year), `features` |
 | `find_methods` | `query` (words, all of which must occur in the name or summary; empty lists all) | `methods` (`method` `package.Service/Method`, `summary`, `changes`), `total`, at most 60 listed; only the methods this key may call: registered, feature on, `authz.AllowRPC` with the key's roles, not `browser_only`, and a read for a *Nur lesen* key |
-| `describe_method` | `name` (`package.Service/Method`, or `Service/Method` when unique) | the entry of `methods.json` (§6) without `curl`, `mayCall` for this key, and `requestSchema` and `responseSchema`: JSON Schema 2020-12 built from `openapi.json` (the message with every message it refers to in `$defs`) |
+| `describe_method` | `name` (`package.Service/Method`, or `Service/Method` when unique) | the entry of `methods.json` (§6) without `curl`, `mayCall` for this key, `dryRun` (§8), and `requestSchema` and `responseSchema`: JSON Schema 2020-12 built from `openapi.json` (the message with every message it refers to in `$defs`) |
 | `call` | `method`, `input` (object, default `{}`), `idempotency_key` (the header `Idempotency-Key`), `dry_run` (boolean, §8) | `200` of the API: the response as JSON; any other answer of the API (a refusal, a precondition, `step_up_required` with `next_step`, `429` `busy`): `isError: true` with the API's error JSON (`code`, `reason`, `message`, `next_step`, `fields`) |
+| `import_file` | `kind` (`roster`), `files` (`students.csv` and `staff.csv` as text), `dry_run` (default true), `run_id` | the dry run of the roster files or the request to apply a run (§8) |
 
 - **Protocol errors:** `400` `-32700` for a body that is not JSON, `400` `-32600` for a batch, a missing `jsonrpc: "2.0"` or method, or an `id` that is neither a string nor an integer; `-32602` (`200`) for an unknown tool, an unknown method in `describe_method` or `call`, arguments of the wrong type and an unknown resource.
-- **Resources** (copies made by `backend/tools/apidocs` with the rest of `backend/internal/apidocs`, so the *generated code* gate fails when they drift): `schulkern://guide/start` ([`docs/api/README.md`](../api/README.md)), `schulkern://guide/warnings` (its section *Errors and Warnings*), `schulkern://guide/glossary` ([GLOSSARY](../GLOSSARY.md)) and `schulkern://personas` (the table of [PROFILES §1](../user-profiles/PROFILES.md)). Tool texts and guides are English, for the tool.
+- **Resources** (copies made by `backend/tools/apidocs` with the rest of `backend/internal/apidocs`, so the *generated code* gate fails when they drift): `schulkern://guide/start` ([`docs/api/README.md`](../api/README.md)), `schulkern://guide/warnings` (its section *Errors and Warnings*), `schulkern://guide/import` (its section *Importing People*), `schulkern://guide/glossary` ([GLOSSARY](../GLOSSARY.md)) and `schulkern://personas` (the table of [PROFILES §1](../user-profiles/PROFILES.md)). Tool texts and guides are English, for the tool.
 - **Log:** one line per request with the JSON-RPC method (only one the server knows, else `other`), the key's ID and the HTTP status, plus the line of §5 per method called; never the key, a body, an argument or a name.
 - **Not built:** OAuth of the MCP specification for the connectors of claude.ai, `subscriptions/listen`, the tasks extension, SSE answers; a dry run of every RPC (§8).
 

@@ -51,7 +51,7 @@
 ### AdapterService
 
 - /api/v1/schulkern.core.v1.AdapterService/ApplyRoster  [step-up; roles SECRETARY,SCHOOL_ADMIN]: Commits a dry run in one transaction: compared again with the people as they are now, valid rows applied, invalid rows not, missing records flagged and never deleted, local corrections kept.
-- /api/v1/schulkern.core.v1.AdapterService/DryRunRoster  [roles SECRETARY,SCHOOL_ADMIN]: Reads both roster files, compares them with the school's people and stores the run with the files and its report.
+- /api/v1/schulkern.core.v1.AdapterService/DryRunRoster  [read only; roles SECRETARY,SCHOOL_ADMIN]: Reads both roster files, compares them with the school's people and stores the run with the files and its report.
 - /api/v1/schulkern.core.v1.AdapterService/GetSyncRun  [read only; roles SECRETARY,SCHOOL_ADMIN]: A stored run with its report; without an ID the newest committed roster run (run unset when there is none).
 
 ### ChoreService

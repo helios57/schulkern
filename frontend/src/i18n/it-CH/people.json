@@ -263,6 +263,8 @@
   "import.check.title": "Verificare la prova",
   "import.check.lead": "Prova del {when} · students.csv {students} righe · staff.csv {staff} righe.",
   "import.check.nothingChanged": "Non è ancora stato cambiato nulla.",
+  "import.viaApi": "Prova a vuoto tramite API: {name}",
+  "import.noRun": "Questa prova a vuoto non esiste più: le prove vengono rimosse dopo 24 ore. Si prega di farne una nuova.",
   "import.counts": "Risultato in cifre",
   "import.count.new": "Nuovi",
   "import.count.changed": "Modificati",

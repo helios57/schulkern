@@ -122,7 +122,7 @@ func TestMCP_theProtocol(t *testing.T) {
 	for _, tl := range l.msg.Result["tools"].([]any) {
 		names = append(names, tl.(map[string]any)["name"].(string))
 	}
-	if !slices.Equal(names, []string{"whoami", "find_methods", "describe_method", "call"}) || l.msg.Result["cacheScope"] != "private" {
+	if !slices.Equal(names, []string{"whoami", "find_methods", "describe_method", "call", "import_file"}) || l.msg.Result["cacheScope"] != "private" {
 		t.Fatalf("tools: %v", names)
 	}
 	// ping, resources.
@@ -130,11 +130,11 @@ func TestMCP_theProtocol(t *testing.T) {
 		t.Fatalf("ping: %s", p.raw)
 	}
 	rl := s.mcp(key, "resources/list", nil)
-	if res := rl.msg.Result["resources"].([]any); len(res) != 4 || res[0].(map[string]any)["uri"] != "schulkern://guide/start" {
+	if res := rl.msg.Result["resources"].([]any); len(res) != 5 || res[0].(map[string]any)["uri"] != "schulkern://guide/start" {
 		t.Fatalf("resources: %s", rl.raw)
 	}
 	for uri, want := range map[string][]byte{"schulkern://guide/start": apidocs.GuideStart, "schulkern://guide/warnings": apidocs.GuideWarnings,
-		"schulkern://guide/glossary": apidocs.GuideGlossary, "schulkern://personas": apidocs.Personas} {
+		"schulkern://guide/glossary": apidocs.GuideGlossary, "schulkern://guide/import": apidocs.GuideImport, "schulkern://personas": apidocs.Personas} {
 		rr := s.mcp(key, "resources/read", map[string]any{"uri": uri})
 		c := rr.msg.Result["contents"].([]any)[0].(map[string]any)
 		if c["text"] != string(want) || c["mimeType"] != "text/markdown" || rr.msg.Result["ttlMs"] == nil || len(want) == 0 {
@@ -209,7 +209,7 @@ func TestMCP_theProtocol(t *testing.T) {
 	if ini := s.mcpRaw(key, `{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2099-01-01"}}`); ini.msg.Result["protocolVersion"] != "2025-11-25" {
 		t.Fatalf("initialize with an unknown version: %s", ini.raw)
 	}
-	if a := s.mcpRaw(key, `{"jsonrpc":"2.0","id":2,"method":"tools/list"}`, "MCP-Protocol-Version", "2025-06-18"); len(a.msg.Result["tools"].([]any)) != 4 {
+	if a := s.mcpRaw(key, `{"jsonrpc":"2.0","id":2,"method":"tools/list"}`, "MCP-Protocol-Version", "2025-06-18"); len(a.msg.Result["tools"].([]any)) != 5 {
 		t.Fatalf("legacy tools/list: %s", a.raw)
 	}
 	if a := s.mcpRaw(key, `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"whoami"}}`); a.msg.Result["isError"] != false {

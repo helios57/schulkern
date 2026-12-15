@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { RosterChange, RosterResult, SyncIssue, SyncRun, SyncRunStatus } from '../../../gen/schulkern/core/v1/adapters';
 import { Button } from '../../ui/button';
 import { Chip, ChipTone } from '../../ui/chip';
@@ -92,7 +92,7 @@ export class RosterImportPage {
   protected readonly busy = signal(false);
   /** A dry run was asked for without both files (UJ-17.E2). */
   protected readonly needBoth = signal(false);
-  protected readonly problem = signal<'failed' | 'tooLarge' | null>(null);
+  protected readonly problem = signal<'failed' | 'tooLarge' | 'noRun' | null>(null);
 
   protected readonly ready = computed(() => ROSTER_FILES.every((f) => this.chosen()[f.file]));
   protected readonly committed = computed(() => this.run()?.status === SyncRunStatus.SYNC_RUN_STATUS_APPLIED);
@@ -117,9 +117,27 @@ export class RosterImportPage {
         ),
       );
     });
+    // A dry run made through the API opens from its link: /people/import?run=<id> (slice 1D.23, UJ-13.S16).
+    const linked = inject(ActivatedRoute).snapshot.queryParamMap.get('run');
+    if (linked) this.open(linked);
     this.api.latest().then(
       (run) => this.latest.set(run ?? null),
       (error: unknown) => console.warn('the newest roster report did not load', error),
+    );
+  }
+
+  /** Opens a stored run: a dry run at its check, a committed one at its report; a run that is gone says so. */
+  private open(id: string): void {
+    this.api.get(id).then(
+      (run) => {
+        if (!run) return this.problem.set('noRun');
+        this.run.set(run);
+        this.step.set(run.status === SyncRunStatus.SYNC_RUN_STATUS_APPLIED ? 3 : 2);
+      },
+      (error: unknown) => {
+        console.warn('the stored run did not load', error);
+        this.problem.set('noRun');
+      },
     );
   }
 

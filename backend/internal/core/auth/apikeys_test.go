@@ -586,3 +586,26 @@ func TestAPIKey_atMostTenValidKeys(t *testing.T) {
 		t.Fatalf("a day later: %v", err)
 	}
 }
+
+// ForgetCommand removes the stored answer of the throwaway key of a dry run, and only that one.
+func TestAPIKey_forgetCommandRemovesTheStoredAnswer(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	user := seedUser(t, f, seed.Karin)
+	const gone, kept = "0194a000-0000-7000-8000-0000000000a1", "0194a000-0000-7000-8000-0000000000a2"
+	for _, key := range []string{gone, kept} {
+		if _, err := f.pool.Exec(ctx, `INSERT INTO processed_commands (idempotency_key, user_id, method, response, created_at)
+			VALUES ($1::uuid, $2::uuid, 'CancelOffering', ''::bytea, $3)`, key, user, f.clock.Now()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := f.svc.ForgetCommand(ctx, gone); err != nil {
+		t.Fatal(err)
+	}
+	if n := f.count(t, `SELECT count(*) FROM processed_commands WHERE idempotency_key = '`+gone+`'::uuid`); n != 0 {
+		t.Fatal("the key of the dry run is still stored")
+	}
+	if n := f.count(t, `SELECT count(*) FROM processed_commands WHERE idempotency_key = '`+kept+`'::uuid`); n != 1 {
+		t.Fatal("another command's key is gone")
+	}
+}
