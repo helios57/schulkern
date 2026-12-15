@@ -247,8 +247,8 @@ func TestSaveEpoch_refusesImpossibleDates(t *testing.T) {
 func TestSaveEpoch_createsTheNextNumber(t *testing.T) {
 	s := newSite(t)
 	dates := &epochsv1.EpochDates{
-		FirstDay: d(2027, 7, 5), LastDay: d(2027, 7, 9), EnrolmentFirstDay: d(2027, 6, 1), EnrolmentLastDay: d(2027, 6, 4),
-		EnrolmentClosesAt: "12:30", ClosingFirstDay: d(2027, 7, 5), ClosingLastDay: d(2027, 7, 9),
+		FirstDay: d(2027, 2, 22), LastDay: d(2027, 2, 26), EnrolmentFirstDay: d(2027, 2, 1), EnrolmentLastDay: d(2027, 2, 4),
+		EnrolmentClosesAt: "12:30", ClosingFirstDay: d(2027, 2, 22), ClosingLastDay: d(2027, 2, 26),
 	}
 	out, err := s.svc.SaveEpoch(s.admin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), Dates: dates})
 	if err != nil || out.GetEpoch().GetNumber() != 6 || out.GetEpoch().GetDates().GetEnrolmentClosesAt() != "12:30" {
@@ -271,12 +271,12 @@ func TestSaveEpoch_concurrentSavesSeeEachOther(t *testing.T) {
 	s := newSite(t)
 	dates := func(day int) *epochsv1.EpochDates {
 		return &epochsv1.EpochDates{
-			FirstDay: d(2027, 7, day), LastDay: d(2027, 7, day+2), EnrolmentFirstDay: d(2027, 6, 1), EnrolmentLastDay: d(2027, 6, 4),
-			EnrolmentClosesAt: "18:00", ClosingFirstDay: d(2027, 7, day), ClosingLastDay: d(2027, 7, day+2),
+			FirstDay: d(2027, 2, day), LastDay: d(2027, 2, day+2), EnrolmentFirstDay: d(2027, 2, 1), EnrolmentLastDay: d(2027, 2, 4),
+			EnrolmentClosesAt: "18:00", ClosingFirstDay: d(2027, 2, day), ClosingLastDay: d(2027, 2, day+2),
 		}
 	}
 	results := make(chan *epochsv1.SaveEpochResponse, 2)
-	for _, day := range []int{5, 6} {
+	for _, day := range []int{22, 23} {
 		go func() {
 			out, err := s.svc.SaveEpoch(s.admin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), Dates: dates(day)})
 			if err != nil {
@@ -390,6 +390,17 @@ func TestService_databaseFailures(t *testing.T) {
 	}
 	if _, _, err := catalog.YearOf(context.Background(), s.pool, time.Date(2027, 1, 11, 0, 0, 0, 0, time.UTC)); err == nil {
 		t.Error("YearOf on a closed pool")
+	}
+	// The readers of the years of slice 2D.26.
+	cur := catalog.Year{Last: time.Date(2027, 7, 2, 0, 0, 0, 0, time.UTC)}
+	if _, _, err := catalog.YearByID(context.Background(), s.pool, yearID); err == nil {
+		t.Error("YearByID on a closed pool")
+	}
+	if _, _, err := catalog.NextYear(context.Background(), s.pool, cur); err == nil {
+		t.Error("NextYear on a closed pool")
+	}
+	if _, _, err := catalog.ChooseYear(context.Background(), s.pool, cur.Last, ""); err == nil {
+		t.Error("ChooseYear on a closed pool")
 	}
 }
 

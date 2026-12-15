@@ -19,8 +19,9 @@ export class EpochsApi {
   private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
   private readonly service = CatalogServiceDefinition;
 
-  listEpochs(): Promise<ListEpochsResponse> {
-    return firstValueFrom(this.transport.request(this.service, this.service.methods.listEpochs, {}));
+  /** The epochs of a school year: the one that holds today, or the one named (slice 2D.26). */
+  listEpochs(yearId = ''): Promise<ListEpochsResponse> {
+    return firstValueFrom(this.transport.request(this.service, this.service.methods.listEpochs, { yearId }));
   }
 
   saveEpoch(request: SaveEpochRequest): Promise<SaveEpochResponse> {

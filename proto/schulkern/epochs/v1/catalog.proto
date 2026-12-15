@@ -404,7 +404,20 @@ message Epoch {
   int32 released_count = 9;
 }
 
-message ListEpochsRequest {}
+message ListEpochsRequest {
+  // The school year to list (slice 2D.26): the one that holds today or the one after it (`years`); empty for the
+  // one that holds today. Any other year is INVALID_ARGUMENT "year_id".
+  string year_id = 1;
+}
+
+// A school year the epochs settings offer.
+message EpochYear {
+  string id = 1;
+  schulkern.common.v1.LocalDate first_day = 2;
+  schulkern.common.v1.LocalDate last_day = 3;
+  // The year after the one that holds today.
+  bool next = 4;
+}
 
 message ListEpochsResponse {
   // By number.
@@ -412,6 +425,10 @@ message ListEpochsResponse {
   // The school year they belong to; unset without one.
   schulkern.common.v1.LocalDate year_first_day = 2;
   schulkern.common.v1.LocalDate year_last_day = 3;
+  // The school year listed (slice 2D.26); empty without one.
+  string year_id = 4;
+  // The years to choose from: the one that holds today and, once it exists, the next one. Empty without a year.
+  repeated EpochYear years = 5;
 }
 
 message SaveEpochRequest {
@@ -425,6 +442,9 @@ message SaveEpochRequest {
   // The optional message of the notice when dates of an epoch with released offerings change (slice 2D.2,
   // UJ-17.S55), at most 200 characters (INVALID_ARGUMENT "message").
   string message = 5;
+  // The school year of a new epoch (slice 2D.26): the one that holds today or the one after it; empty for the one
+  // that holds today. An epoch outside the days of its year is INVALID_ARGUMENT "outside_year".
+  string year_id = 6;
 }
 
 // The other epoch the dates overlap and the days both would run.

@@ -217,6 +217,58 @@ func YearOf(ctx context.Context, db DB, today time.Time) (y Year, ok bool, err e
 	return y, true, nil
 }
 
+// YearByID reads one school year; ok is false when none has the ID.
+func YearByID(ctx context.Context, db DB, id string) (y Year, ok bool, err error) {
+	err = db.QueryRow(ctx, `SELECT academic_year_id::text, lower(period), upper(period) - 1 FROM academic_years WHERE academic_year_id = $1::uuid`, id).
+		Scan(&y.ID, &y.First, &y.Last)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Year{}, false, nil
+	}
+	if err != nil {
+		return Year{}, false, fmt.Errorf("epochs: reading the school year: %w", err)
+	}
+	return y, true, nil
+}
+
+// NextYear is the school year after cur (the first that begins after cur's last day); ok is false without one.
+func NextYear(ctx context.Context, db DB, cur Year) (y Year, ok bool, err error) {
+	err = db.QueryRow(ctx, `
+		SELECT academic_year_id::text, lower(period), upper(period) - 1 FROM academic_years
+		WHERE lower(period) > $1::date
+		ORDER BY lower(period)
+		LIMIT 1`, cur.Last.Format(time.DateOnly)).Scan(&y.ID, &y.First, &y.Last)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Year{}, false, nil
+	}
+	if err != nil {
+		return Year{}, false, fmt.Errorf("epochs: reading the next school year: %w", err)
+	}
+	return y, true, nil
+}
+
+// errBadYear is a year_id that is neither the school year of today nor the one after it.
+var errBadYear = fmt.Errorf("%w: year_id", ErrInvalid)
+
+// ChooseYear resolves the year of a request (slice 2D.26): an empty ID is the school year that holds today;
+// otherwise the ID must name that year or the one after it. found is false without any school year.
+func ChooseYear(ctx context.Context, db DB, today time.Time, id string) (y Year, found bool, err error) {
+	cur, ok, err := YearOf(ctx, db, today)
+	if err != nil || !ok {
+		return Year{}, false, err
+	}
+	if id == "" || id == cur.ID {
+		return cur, true, nil
+	}
+	next, ok, err := NextYear(ctx, db, cur)
+	if err != nil {
+		return Year{}, false, err
+	}
+	if !ok || next.ID != id {
+		return Year{}, false, errBadYear
+	}
+	return next, true, nil
+}
+
 // Years lists every school year by its first day (the epoch choice of the coach, slice 2D.9).
 func Years(ctx context.Context, db DB) ([]Year, error) {
 	rows, err := db.Query(ctx, `SELECT academic_year_id::text, lower(period), upper(period) - 1 FROM academic_years ORDER BY lower(period)`)

@@ -19,6 +19,22 @@
   </p>
 }
 
+@if (loaded() && hasNext()) {
+  <div class="sk-seg sk-ep-years" role="group" [attr.aria-label]="i18n.t('epochs.year.choose')" data-e2e="epochs.years">
+    <button
+      type="button"
+      [attr.aria-pressed]="yearId() === ''"
+      (click)="chooseYear(false)"
+      data-e2e="epochs.year.current"
+    >
+      {{ i18n.t('epochs.year.current') }}
+    </button>
+    <button type="button" [attr.aria-pressed]="yearId() !== ''" (click)="chooseYear(true)" data-e2e="epochs.year.next">
+      {{ i18n.t('epochs.year.next') }}
+    </button>
+  </div>
+}
+
 @if (loaded()) {
   <section [attr.aria-label]="i18n.t('epochs.list', { year: year() })">
     <div class="sk-ep-scroll">
@@ -116,7 +132,12 @@
         <fieldset class="sk-ep-set">
           <legend class="sk-h3">{{ i18n.t('epochs.form.range') }}</legend>
           <div class="sk-fieldrow">
-            <sk-field [label]="i18n.t('epochs.form.start')">
+            <sk-field
+              [label]="i18n.t('epochs.form.start')"
+              [error]="
+                outsideYear() ? i18n.t('epochs.error.outsideYear', { year: year(), range: yearRange() }) : undefined
+              "
+            >
               <input
                 skInput
                 type="text"

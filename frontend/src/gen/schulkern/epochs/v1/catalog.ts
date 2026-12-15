@@ -391,6 +391,22 @@ export interface Epoch {
 }
 
 export interface ListEpochsRequest {
+  /**
+   * The school year to list (slice 2D.26): the one that holds today or the one after it (`years`); empty for the
+   * one that holds today. Any other year is INVALID_ARGUMENT "year_id".
+   */
+  yearId: string;
+}
+
+/** A school year the epochs settings offer. */
+export interface EpochYear {
+  id: string;
+  firstDay: LocalDate | undefined;
+  lastDay:
+    | LocalDate
+    | undefined;
+  /** The year after the one that holds today. */
+  next: boolean;
 }
 
 export interface ListEpochsResponse {
@@ -398,7 +414,13 @@ export interface ListEpochsResponse {
   epochs: Epoch[];
   /** The school year they belong to; unset without one. */
   yearFirstDay: LocalDate | undefined;
-  yearLastDay: LocalDate | undefined;
+  yearLastDay:
+    | LocalDate
+    | undefined;
+  /** The school year listed (slice 2D.26); empty without one. */
+  yearId: string;
+  /** The years to choose from: the one that holds today and, once it exists, the next one. Empty without a year. */
+  years: EpochYear[];
 }
 
 export interface SaveEpochRequest {
@@ -416,6 +438,11 @@ export interface SaveEpochRequest {
    * UJ-17.S55), at most 200 characters (INVALID_ARGUMENT "message").
    */
   message: string;
+  /**
+   * The school year of a new epoch (slice 2D.26): the one that holds today or the one after it; empty for the one
+   * that holds today. An epoch outside the days of its year is INVALID_ARGUMENT "outside_year".
+   */
+  yearId: string;
 }
 
 /** The other epoch the dates overlap and the days both would run. */
@@ -4129,11 +4156,14 @@ export const Epoch: MessageFns<Epoch> = {
 };
 
 function createBaseListEpochsRequest(): ListEpochsRequest {
-  return {};
+  return { yearId: "" };
 }
 
 export const ListEpochsRequest: MessageFns<ListEpochsRequest> = {
-  encode(_: ListEpochsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+  encode(message: ListEpochsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.yearId !== "") {
+      writer.uint32(10).string(message.yearId);
+    }
     return writer;
   },
 
@@ -4150,6 +4180,14 @@ export const ListEpochsRequest: MessageFns<ListEpochsRequest> = {
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.yearId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4162,26 +4200,165 @@ export const ListEpochsRequest: MessageFns<ListEpochsRequest> = {
     }
   },
 
-  fromJSON(_: any): ListEpochsRequest {
-    return {};
+  fromJSON(object: any): ListEpochsRequest {
+    return {
+      yearId: isSet(object.yearId)
+        ? globalThis.String(object.yearId)
+        : isSet(object.year_id)
+        ? globalThis.String(object.year_id)
+        : "",
+    };
   },
 
-  toJSON(_: ListEpochsRequest): unknown {
+  toJSON(message: ListEpochsRequest): unknown {
     const obj: any = {};
+    if (message.yearId !== "") {
+      obj.yearId = message.yearId;
+    }
     return obj;
   },
 
   create(base?: DeepPartial<ListEpochsRequest>): ListEpochsRequest {
     return ListEpochsRequest.fromPartial(base ?? {});
   },
-  fromPartial(_: DeepPartial<ListEpochsRequest>): ListEpochsRequest {
+  fromPartial(object: DeepPartial<ListEpochsRequest>): ListEpochsRequest {
     const message = createBaseListEpochsRequest();
+    message.yearId = object.yearId ?? "";
+    return message;
+  },
+};
+
+function createBaseEpochYear(): EpochYear {
+  return { id: "", firstDay: undefined, lastDay: undefined, next: false };
+}
+
+export const EpochYear: MessageFns<EpochYear> = {
+  encode(message: EpochYear, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.firstDay !== undefined) {
+      LocalDate.encode(message.firstDay, writer.uint32(18).fork()).join();
+    }
+    if (message.lastDay !== undefined) {
+      LocalDate.encode(message.lastDay, writer.uint32(26).fork()).join();
+    }
+    if (message.next !== false) {
+      writer.uint32(32).bool(message.next);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): EpochYear {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseEpochYear();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.firstDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.lastDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.next = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): EpochYear {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      firstDay: isSet(object.firstDay)
+        ? LocalDate.fromJSON(object.firstDay)
+        : isSet(object.first_day)
+        ? LocalDate.fromJSON(object.first_day)
+        : undefined,
+      lastDay: isSet(object.lastDay)
+        ? LocalDate.fromJSON(object.lastDay)
+        : isSet(object.last_day)
+        ? LocalDate.fromJSON(object.last_day)
+        : undefined,
+      next: isSet(object.next) ? globalThis.Boolean(object.next) : false,
+    };
+  },
+
+  toJSON(message: EpochYear): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.firstDay !== undefined) {
+      obj.firstDay = LocalDate.toJSON(message.firstDay);
+    }
+    if (message.lastDay !== undefined) {
+      obj.lastDay = LocalDate.toJSON(message.lastDay);
+    }
+    if (message.next !== false) {
+      obj.next = message.next;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<EpochYear>): EpochYear {
+    return EpochYear.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<EpochYear>): EpochYear {
+    const message = createBaseEpochYear();
+    message.id = object.id ?? "";
+    message.firstDay = (object.firstDay !== undefined && object.firstDay !== null)
+      ? LocalDate.fromPartial(object.firstDay)
+      : undefined;
+    message.lastDay = (object.lastDay !== undefined && object.lastDay !== null)
+      ? LocalDate.fromPartial(object.lastDay)
+      : undefined;
+    message.next = object.next ?? false;
     return message;
   },
 };
 
 function createBaseListEpochsResponse(): ListEpochsResponse {
-  return { epochs: [], yearFirstDay: undefined, yearLastDay: undefined };
+  return { epochs: [], yearFirstDay: undefined, yearLastDay: undefined, yearId: "", years: [] };
 }
 
 export const ListEpochsResponse: MessageFns<ListEpochsResponse> = {
@@ -4194,6 +4371,12 @@ export const ListEpochsResponse: MessageFns<ListEpochsResponse> = {
     }
     if (message.yearLastDay !== undefined) {
       LocalDate.encode(message.yearLastDay, writer.uint32(26).fork()).join();
+    }
+    if (message.yearId !== "") {
+      writer.uint32(34).string(message.yearId);
+    }
+    for (const v of message.years) {
+      EpochYear.encode(v!, writer.uint32(42).fork()).join();
     }
     return writer;
   },
@@ -4235,6 +4418,22 @@ export const ListEpochsResponse: MessageFns<ListEpochsResponse> = {
             message.yearLastDay = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.yearId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.years.push(EpochYear.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4260,6 +4459,12 @@ export const ListEpochsResponse: MessageFns<ListEpochsResponse> = {
         : isSet(object.year_last_day)
         ? LocalDate.fromJSON(object.year_last_day)
         : undefined,
+      yearId: isSet(object.yearId)
+        ? globalThis.String(object.yearId)
+        : isSet(object.year_id)
+        ? globalThis.String(object.year_id)
+        : "",
+      years: globalThis.Array.isArray(object?.years) ? object.years.map((e: any) => EpochYear.fromJSON(e)) : [],
     };
   },
 
@@ -4273,6 +4478,12 @@ export const ListEpochsResponse: MessageFns<ListEpochsResponse> = {
     }
     if (message.yearLastDay !== undefined) {
       obj.yearLastDay = LocalDate.toJSON(message.yearLastDay);
+    }
+    if (message.yearId !== "") {
+      obj.yearId = message.yearId;
+    }
+    if (message.years?.length) {
+      obj.years = message.years.map((e) => EpochYear.toJSON(e));
     }
     return obj;
   },
@@ -4289,12 +4500,14 @@ export const ListEpochsResponse: MessageFns<ListEpochsResponse> = {
     message.yearLastDay = (object.yearLastDay !== undefined && object.yearLastDay !== null)
       ? LocalDate.fromPartial(object.yearLastDay)
       : undefined;
+    message.yearId = object.yearId ?? "";
+    message.years = object.years?.map((e) => EpochYear.fromPartial(e)) || [];
     return message;
   },
 };
 
 function createBaseSaveEpochRequest(): SaveEpochRequest {
-  return { idempotencyKey: "", id: "", dates: undefined, overrideReason: "", message: "" };
+  return { idempotencyKey: "", id: "", dates: undefined, overrideReason: "", message: "", yearId: "" };
 }
 
 export const SaveEpochRequest: MessageFns<SaveEpochRequest> = {
@@ -4313,6 +4526,9 @@ export const SaveEpochRequest: MessageFns<SaveEpochRequest> = {
     }
     if (message.message !== "") {
       writer.uint32(42).string(message.message);
+    }
+    if (message.yearId !== "") {
+      writer.uint32(50).string(message.yearId);
     }
     return writer;
   },
@@ -4370,6 +4586,14 @@ export const SaveEpochRequest: MessageFns<SaveEpochRequest> = {
             message.message = reader.string();
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.yearId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4397,6 +4621,11 @@ export const SaveEpochRequest: MessageFns<SaveEpochRequest> = {
         ? globalThis.String(object.override_reason)
         : "",
       message: isSet(object.message) ? globalThis.String(object.message) : "",
+      yearId: isSet(object.yearId)
+        ? globalThis.String(object.yearId)
+        : isSet(object.year_id)
+        ? globalThis.String(object.year_id)
+        : "",
     };
   },
 
@@ -4417,6 +4646,9 @@ export const SaveEpochRequest: MessageFns<SaveEpochRequest> = {
     if (message.message !== "") {
       obj.message = message.message;
     }
+    if (message.yearId !== "") {
+      obj.yearId = message.yearId;
+    }
     return obj;
   },
 
@@ -4432,6 +4664,7 @@ export const SaveEpochRequest: MessageFns<SaveEpochRequest> = {
       : undefined;
     message.overrideReason = object.overrideReason ?? "";
     message.message = object.message ?? "";
+    message.yearId = object.yearId ?? "";
     return message;
   },
 };

@@ -202,11 +202,14 @@ test.describe('UJ-15 week planner', () => {
     const admin = await rawRpc(office.request, server.url);
     try {
       await plannerWorld(admin);
-      const epochs = (await firstValueFrom(admin.transport.request(catalog, catalog.methods.listEpochs, {}))).epochs;
+      const epochs = (
+        await firstValueFrom(admin.transport.request(catalog, catalog.methods.listEpochs, { yearId: '' }))
+      ).epochs;
       const two = epochs.find((e) => e.number === 2)!;
       await firstValueFrom(
         admin.transport.request(catalog, catalog.methods.saveEpoch, {
           idempotencyKey: crypto.randomUUID(),
+          yearId: '',
           id: two.id,
           dates: two.dates,
           overrideReason: '',

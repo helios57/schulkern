@@ -186,7 +186,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
         const arten = await setUpArten(admin, grids);
         // Holzwerkstatt III of UJ-14.S27: released with the Art Werkstatt.
         const epochId = (
-          await firstValueFrom(admin.transport.request(catalog, catalog.methods.listEpochs, {}))
+          await firstValueFrom(admin.transport.request(catalog, catalog.methods.listEpochs, { yearId: '' }))
         ).epochs.find((e) => e.number === 3)!.id;
         await offer(admin, await moduleId(admin, 'Holzwerkstatt III'), 'Lukas Meier', {
           epochId,

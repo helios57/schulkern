@@ -6,6 +6,19 @@
   overflow-x: auto;
 }
 
+/* The choice between the current and the next school year (slice 2D.26): one column on a phone. */
+.sk-ep-years {
+  align-self: flex-start;
+}
+
+@media (max-width: 640px) {
+  .sk-ep-years {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+  }
+}
+
 /* The chosen epoch's Bearbeiten button. */
 .sk-ep-edit {
   flex: none;
