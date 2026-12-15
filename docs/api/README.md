@@ -30,25 +30,27 @@ What a tool reads through a key goes to the provider of the tool, often abroad. 
 
 ## 3. Errors and Warnings
 
-An error is JSON `{ "code", "reason", "message", "next_step", "fields" }`; the HTTP status follows the code of gRPC.
+An error is JSON `{ "code", "reason", "message", "next_step", "fields" }`; the HTTP status follows the code of gRPC. `reason` is a plain key, optionally with a count (`plan_confirmed`, `grid_in_use:3`). A key that carries a field, a list or a name (`reason:first_name`, `room_in_use:A1`, `no_coach:<name>`) and a sentence of a service come in `message` with `reason` empty (and `fields` empty): read `message` then, and the description of the call lists the keys it can answer.
 
 | Status | `code` | What it means and what to do |
 | :---: | :--- | :--- |
-| 400 | `INVALID_ARGUMENT` | A field is wrong; `reason` and `fields` name it. Correct it and call again. |
-| 401 | `UNAUTHENTICATED` | No key, an unknown, expired or revoked key, or a locked account. Create a new key. |
+| 400 | `INVALID_ARGUMENT` | A field is wrong. Where the reason is a plain key (`idempotency_key`, `body`), `reason` and `fields` name it; otherwise read `message`. Correct it and call again. |
+| 401 | `UNAUTHENTICATED` | No key, an unknown, expired or revoked key, or a locked account (a locked account's keys are revoked for good: ask the school admin to unlock the account, then create a new key). |
 | 403 | `PERMISSION_DENIED` | `permission_denied`: the person may not do this. `api_disabled`: the school's setting does not allow her roles. `browser_only`: this action stays in the browser. `read_only_key`: the key only reads. |
 | 404 | `NOT_FOUND` | No such ID, or the person may not see it. |
 | 409 | `ALREADY_EXISTS`, `ABORTED` | It exists already, or another change came first: read again. |
 | 412 | `FAILED_PRECONDITION` | A rule stops it, for example `plan_confirmed`, or `step_up_required`: do this in the browser, where Schulkern asks for the code (`next_step` says so). |
+| 408 | `DEADLINE_EXCEEDED` | `body_timeout`: the body came too slowly (the whole call has 30 seconds). Send it again. |
 | 413 | `RESOURCE_EXHAUSTED` | The body is over 512 KiB. |
 | 429 | `RESOURCE_EXHAUSTED` | `rate_limited` (wait `retry_after` seconds, also in the header `Retry-After`) or `busy` (too many calls at once). |
 
-**Warnings are no errors.** A response can hold `warnings[]` (for example `CLASH`, `RULE_GRADE`, `CAPACITY`): each says what is unusual, as in the browser (ADR-23). What a call does with a warning is in its description: some calls stop until the warning is overridden, some make the change and report it. Staff who own the rule repeat the same call with `override_reason` (a reason in words; it is stored and shown). Everyone else repeats it with `send_request`, and the request goes to the person who owns the rule. Read the warning to the person before you override it. Never override to make a script "pass".
+**Warnings are no errors.** A response can hold `warnings[]` (for example `CLASH`, `RULE_GRADE`, `CAPACITY`): each says what is unusual, as in the browser (ADR-23). What a call did with a warning is in its description: some calls save the change as `PENDING`, some change nothing until the warning is overridden. Where the request has `override_reason`, staff who own the rule repeat the same call with a reason in words (it is stored and shown). Where it has `send_request`, anyone else repeats the call with it, which only sends a request to the owner of the rule and changes nothing yet. Read the warning to the person before you override it. Never override to make a script "pass".
 
 ## 4. What Never Goes Through a Key
 
 - The keys themselves, the live stream (`EventService/Subscribe`), the own sign-in methods, sessions and appearance, feedback of the test build, the school's API and sign-in settings: `403` `browser_only`.
-- Actions that need a second factor (`SetRoles`, `CreateStaff` with roles, `ApplyRoster`, signing every session out): `412` `step_up_required`. The calls are marked *Step-up: nur im Browser* in the documentation.
+- Signing sessions out (`EndSession`, `EndAllSessions`) and creating keys: `403` `browser_only`.
+- Actions that need a second factor (`SetRoles`, `CreateStaff` with roles, `ApplyRoster`): `412` `step_up_required`. The calls are marked *Step-up: nur im Browser* in the documentation.
 - Health data and the sealed fields of payroll never leave the school through a key; a student's AHV number is left out of every answer to a key.
 
 A key stops at once when it expires, is revoked, the account is locked, the person signs every session out, or the school switches the API off or narrows it to the staff.
@@ -81,7 +83,7 @@ The *Spiel-Schule* has a student, *Mia Beispiel*, who joins the *3./4. Klasse*. 
 
    The answer holds the `id` of the new student. Sending the same request again with the same `Idempotency-Key` returns the same answer and adds nobody.
 
-3. **Check:** read her again (`ListPeople` with `"query":"Beispiel"`) and look at *Personen* in the browser: one *Mia Beispiel*, in the right class. The audit trail says *über API: Claude Datenübernahme*.
+3. **Check:** read her again (`ListPeople` with `{"kind":"PERSON_KIND_STUDENT","query":"Beispiel"}`) and look at *Personen* in the browser: one *Mia Beispiel*, in the right class. The audit trail says *über API: Claude Datenübernahme*.
 
 A tool does the same through the OpenAPI file: it finds `CreateStudent`, reads its rights (*Sekretariat, Schulleitung*), builds the body from the schema and sends the call. The worked example of a data import with a dry run follows with the import through the API.
 

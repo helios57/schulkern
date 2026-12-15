@@ -128,8 +128,19 @@ var internalRE = regexp.MustCompile(`\s*\([^()]*\b(?:slice \d|UJ-\d|REQ-[A-Z]|AD
 // leading is the comment above a descriptor as one paragraph, without the pointers into the project's documents.
 func leading(d protoreflect.Descriptor) string {
 	c := clean(d.ParentFile().SourceLocations().ByDescriptor(d).LeadingComments)
-	return strings.TrimSpace(internalRE.ReplaceAllString(c, ""))
+	c = strings.TrimSpace(internalRE.ReplaceAllString(c, ""))
+	// A comment that starts with the slice that built it ("Slice 2D.5 (UJ-17.S57): the school admin ...").
+	if lead := leadRE.FindString(c); lead != "" {
+		c = strings.TrimSpace(c[len(lead):])
+		if c != "" {
+			c = strings.ToUpper(c[:1]) + c[1:]
+		}
+	}
+	return c
 }
+
+// leadRE is the pointer at the start of a comment: the slice and what it cites, then a colon.
+var leadRE = regexp.MustCompile(`^Slice \d+[A-Z]?\.\d+(?: \([^()]*\))?:\s*`)
 
 // typeName is the type of a field as the documentation shows it.
 func typeName(fd protoreflect.FieldDescriptor) string {

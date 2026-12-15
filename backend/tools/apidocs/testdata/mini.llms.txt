@@ -25,8 +25,9 @@
 
 ## Errors and warnings
 
-- An error is JSON {code, reason, message, next_step, fields}; the HTTP status follows the code (INVALID_ARGUMENT 400, UNAUTHENTICATED 401, PERMISSION_DENIED 403, NOT_FOUND 404, ABORTED and ALREADY_EXISTS 409, FAILED_PRECONDITION 412, RESOURCE_EXHAUSTED 429, 413 for a body that is too large).
-- A warning is no error: the response lists warnings[], and the same call again with override_reason (staff who own the rule) or send_request (everyone else) goes through. Read the warning to the person before you override.
+- An error is JSON {code, reason, message, next_step, fields}; the HTTP status follows the code (INVALID_ARGUMENT 400, UNAUTHENTICATED 401, PERMISSION_DENIED 403, NOT_FOUND 404, ABORTED and ALREADY_EXISTS 409, FAILED_PRECONDITION 412, RESOURCE_EXHAUSTED 429, 413 for a body that is too large, 408 body_timeout for a body sent too slowly).
+- reason is a plain key, optionally with a count (plan_confirmed, grid_in_use:3). A key that carries a field, a list or a name (reason:first_name, room_in_use:A1) and a sentence of a service come in message, with reason empty; read message then.
+- A warning is no error: the response lists warnings[], and what the call did with it is in its description (some save the change as PENDING, some change nothing). Where the request has override_reason, staff who own the rule repeat the same call with a reason; where it has send_request, anyone else repeats it with send_request, which only sends a request to the owner of the rule and changes nothing yet. Read the warning to the person before you override.
 - 429 rate_limited carries retry_after (seconds). Limits: 20 calls a second per key (burst 40), 4 calls at once per key, a body of at most 512 KiB.
 
 ## Methods

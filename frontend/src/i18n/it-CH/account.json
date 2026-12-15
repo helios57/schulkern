@@ -173,7 +173,7 @@
   "api.docs.errors": "Errori e avvisi",
   "api.docs.errors.codes": "Codici di errore: {codes}",
   "api.docs.errors.reasons": "Motivi e campi: {reasons}",
-  "api.docs.errors.warnings": "La risposta può contenere avvisi. Con override_reason (personale) o send_request la stessa chiamata passa comunque.",
+  "api.docs.errors.warnings": "La risposta può contenere avvisi; la descrizione dice cosa è successo. Dove la richiesta ha override_reason, il personale a cui appartiene la regola ripete la chiamata con un motivo; send_request invia soltanto una richiesta alla persona a cui appartiene la regola e non cambia ancora nulla.",
   "api.docs.errors.common": "Sempre possibili: UNAUTHENTICATED (nessuna chiave valida), PERMISSION_DENIED, RESOURCE_EXHAUSTED (troppe chiamate, retry_after).",
   "api.docs.example": "Esempio",
   "api.docs.copy": "Copia",

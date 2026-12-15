@@ -531,7 +531,8 @@ func TestAPIError_mapping(t *testing.T) {
 		}
 	}
 	for msg, want := range map[string]string{"STEP_UP_REQUIRED": "step_up_required", "grid_in_use:3": "grid_in_use:3", "permission denied": "", "": "",
-		"grid_overlap:Pavillon Süd": "", "level_in_use:a:2:3": "", "x:": ""} {
+		"grid_overlap:Pavillon Süd": "", "level_in_use:a:2:3": "", "x:": "",
+		"reason:first_name": "", "time_windows:1,2": "", "no_coach:Anna": "", "room_in_use:A1": "", "plan_confirmed": "plan_confirmed"} {
 		if got := reasonOf(msg); got != want {
 			t.Errorf("reasonOf(%q) = %q, want %q", msg, got, want)
 		}

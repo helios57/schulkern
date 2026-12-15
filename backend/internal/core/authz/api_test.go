@@ -1,7 +1,10 @@
 package authz_test
 
 import (
+	"io/fs"
 	"os"
+	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -108,5 +111,55 @@ func TestDocs_rowsAreInProfilesAndMarksAreRealRPCs(t *testing.T) {
 func TestDocs_stepUpMarks(t *testing.T) {
 	if !authz.StepUpRPC("/schulkern.core.v1.MasterDataService/SetRoles") || authz.StepUpRPC("/schulkern.core.v1.MasterDataService/ListPeople") {
 		t.Error("SetRoles asks for a second factor, ListPeople does not")
+	}
+}
+
+// The step-up marks of the documentation follow the code: a package that asks for a second factor (auth.StepUp or
+// auth.StepUpHeld, or inside core/auth the same without the qualifier) is one of those of the marked RPCs. A new caller in another package fails here until its RPC is
+// marked in docs.go.
+var stepUpCall = regexp.MustCompile(`(?m)^[^/\n]*[^A-Za-z.\n](auth\.)?StepUp(Held)?\(`)
+
+func TestDocs_stepUpMarksCoverTheCallers(t *testing.T) {
+	// The services of the marked RPCs and the packages that hold them.
+	byService := map[string]string{
+		"MasterDataService": "core/people", "AdapterService": "core/adapters", "AccountService": "core/auth",
+	}
+	want := map[string]bool{}
+	for _, m := range authz.StepUpRPCs() {
+		service := m[strings.LastIndex(m[:strings.LastIndex(m, "/")], ".")+1 : strings.LastIndex(m, "/")]
+		dir, ok := byService[service]
+		if !ok {
+			t.Fatalf("%s: no package known for the service %s", m, service)
+		}
+		want[dir] = true
+	}
+	got := map[string]bool{}
+	root := "../.." // backend/internal
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return err
+		}
+		src, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if stepUpCall.Match(src) {
+			rel, _ := filepath.Rel(root, filepath.Dir(path))
+			got[filepath.ToSlash(rel)] = true
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for dir := range got {
+		if !want[dir] {
+			t.Errorf("%s asks for a step-up but none of the RPCs marked in docs.go lives there: mark its RPC (authz.stepUp)", dir)
+		}
+	}
+	for dir := range want {
+		if !got[dir] {
+			t.Errorf("%s holds a marked step-up RPC but no caller of auth.StepUp was found there", dir)
+		}
 	}
 }
