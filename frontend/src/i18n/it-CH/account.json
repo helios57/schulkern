@@ -181,5 +181,6 @@
   "api.docs.rights.upper": "I ruoli sono il limite massimo; una chiamata può restringerli ancora (per esempio ai propri coachee).",
   "api.docs.oneof": "uno di «{group}»",
   "api.docs.mark.stepup.roles": "Step-up se si assegnano ruoli: solo nel browser",
-  "api.docs.errors.warningcodes": "Avvisi: {codes}"
+  "api.docs.errors.warningcodes": "Avvisi: {codes}",
+  "api.docs.mark.nokey": "Senza chiave di idempotenza: non ripetere alla cieca"
 }

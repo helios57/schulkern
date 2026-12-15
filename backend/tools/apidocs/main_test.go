@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"flag"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -217,7 +218,7 @@ func readListFile(t *testing.T, body string) map[string]bool {
 func TestSamplesAndMarks(t *testing.T) {
 	for name, want := range map[string]string{
 		"idempotency_key": sampleKey, "student_id": sampleID, "id": sampleID, "first_name": "Mia", "last_name": "Beispiel",
-		"locale": "de-CH", "contact_email": "mia.beispiel@example.ch", "override_reason": "<free text in the person's own words>",
+		"locale": "de-CH", "contact_email": "mia.beispiel@example.ch", "override_reason": "<free text from the person>",
 		"start_date": sampleDate, "query": "Beispiel", "class_name": "3./4. Klasse", "title": "Beispiel",
 		"mobile_phone": "+41 79 000 00 00", "other": "Beispiel",
 	} {
@@ -293,7 +294,7 @@ func TestExamples_noDecisionsNoFixedKey(t *testing.T) {
 	if strings.Contains(body, "overrideReason") || !strings.Contains(body, `"idempotencyKey":"<new UUID per change>"`) {
 		t.Errorf("example = %s", body)
 	}
-	if !strings.Contains(add.Curl, `-H "Idempotency-Key: $(uuidgen)"`) || strings.Contains(add.Curl, "idempotencyKey") || strings.Contains(add.Curl, "new UUID") {
+	if !strings.HasPrefix(add.Curl, "KEY=$(uuidgen)") || !strings.Contains(add.Curl, `-H "Idempotency-Key: $KEY"`) || strings.Contains(add.Curl, "idempotencyKey") || strings.Contains(add.Curl, "new UUID") {
 		t.Errorf("curl = %s", add.Curl)
 	}
 	if strings.Contains(docs.Methods[1].Curl, "Idempotency-Key") {
@@ -323,6 +324,9 @@ func TestCurl_hasRealLineBreaks(t *testing.T) {
 			t.Errorf("%s: the curl is one line: %q", m.Name, m.Curl)
 		}
 		for _, l := range lines[:len(lines)-1] {
+			if strings.HasPrefix(l, "KEY=") { // the key is made on a line of its own
+				continue
+			}
 			if !strings.HasSuffix(l, " "+backslash) {
 				t.Errorf("%s: the line %q does not end with a backslash", m.Name, l)
 			}
@@ -347,5 +351,19 @@ func TestStripPointers_bareSliceIds(t *testing.T) {
 		if got := stripPointers(in); got != want {
 			t.Errorf("stripPointers(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+// A single quote in a body is closed, written escaped and opened again, so the curl parses and sends the body as it is.
+func TestCurl_escapesSingleQuotes(t *testing.T) {
+	m := Method{Path: "/api/v1/x.Y/Z", Command: true, Example: object{{"note", "it's here"}, {"idempotencyKey", sampleKey}}}
+	curl := curlOf(m, "$URL")
+	if !strings.Contains(curl, `"note":"it'`+backslash+`''s here"`) || strings.Contains(curl, "idempotencyKey") {
+		t.Errorf("curl = %s", curl)
+	}
+	cmd := exec.Command("sh", "-n")
+	cmd.Stdin = strings.NewReader(curl + string(rune(10)))
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Errorf("sh -n: %v %s", err, out)
 	}
 }

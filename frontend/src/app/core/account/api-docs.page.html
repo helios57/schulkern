@@ -114,6 +114,9 @@
                 i18n.t('account.api.docs.mark.command')
               }}</span>
             }
+            @if (!m.command && !m.rights.readOnly && !m.rights.browserOnly) {
+              <span class="sk-chip" data-e2e="api.docs.mark.nokey">{{ i18n.t('account.api.docs.mark.nokey') }}</span>
+            }
             @if (feature(m); as f) {
               <span class="sk-chip" data-e2e="api.docs.mark.feature">{{ f }}</span>
             }

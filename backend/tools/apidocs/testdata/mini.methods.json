@@ -109,7 +109,7 @@
      "key": "value"
     }
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"firstName\":\"Mia\",\"grade\":3,\"siblings\":\"1\",\"born\":\"2027-01-11T08:00:00+01:00\",\"labels\":{\"key\":\"value\"}}' \\\n  $URL/api/v1/schulkern.mini.v1.MiniService/AddStudent"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"firstName\":\"Mia\",\"grade\":3,\"siblings\":\"1\",\"born\":\"2027-01-11T08:00:00+01:00\",\"labels\":{\"key\":\"value\"}}' \\\n  $URL/api/v1/schulkern.mini.v1.MiniService/AddStudent"
   },
   {
    "service": "MiniService",

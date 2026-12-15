@@ -59,8 +59,9 @@ test.describe('UJ-13 API documentation', () => {
     expect(curl).not.toContain(`${backslash}n`);
     const curlLines = curl.split(String.fromCharCode(10));
     expect(curlLines.length).toBeGreaterThan(3);
-    for (const line of curlLines.slice(0, -1)) expect(line.endsWith(` ${backslash}`)).toBe(true);
-    expect(curl).toContain('Idempotency-Key: $(uuidgen)');
+    for (const line of curlLines.slice(1, -1)) expect(line.endsWith(` ${backslash}`)).toBe(true);
+    expect(curl.startsWith('KEY=$(uuidgen)')).toBe(true);
+    expect(curl).toContain('Idempotency-Key: $KEY');
     await shot('UJ-13.S14', 'ApiDocs');
 
     // A oneof is marked: the school settings take one section.

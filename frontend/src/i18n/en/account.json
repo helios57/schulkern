@@ -181,5 +181,6 @@
   "api.docs.rights.upper": "The roles are an upper limit; a call can narrow them further (for example to the person's own coachees).",
   "api.docs.oneof": "one of “{group}”",
   "api.docs.mark.stepup.roles": "Step-up when roles are given: browser only",
-  "api.docs.errors.warningcodes": "Warnings: {codes}"
+  "api.docs.errors.warningcodes": "Warnings: {codes}",
+  "api.docs.mark.nokey": "No idempotency key: do not repeat blindly"
 }

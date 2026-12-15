@@ -37,7 +37,8 @@ An error is JSON `{ "code", "reason", "message", "next_step", "fields" }`; the H
 | 400 | `INVALID_ARGUMENT` | A field is wrong. Where the reason is a plain key (`idempotency_key`, `body`), `reason` and `fields` name it; otherwise read `message`. Correct it and call again. |
 | 401 | `UNAUTHENTICATED` | No key, an unknown, expired or revoked key, or a locked account (a locked account's keys are revoked for good: ask the school admin to unlock the account, then create a new key). |
 | 403 | `PERMISSION_DENIED` | `permission_denied`: the person may not do this. `api_disabled`: the school's setting does not allow her roles. `browser_only`: this action stays in the browser. `read_only_key`: the key only reads. |
-| 404 | `NOT_FOUND` | No such ID, or the person may not see it. |
+| 404 | `NOT_FOUND` | No such ID, or the person may not see it; `no_such_method`: the path names no method. |
+| 501 | `UNIMPLEMENTED` | The method belongs to a feature that is switched off on this installation. |
 | 409 | `ALREADY_EXISTS`, `ABORTED` | It exists already, or another change came first: read again. |
 | 412 | `FAILED_PRECONDITION` | A rule stops it, for example `plan_confirmed`, or `step_up_required`: do this in the browser, where Schulkern asks for the code (`next_step` says so). |
 | 408 | `DEADLINE_EXCEEDED` | `body_timeout`: the body came too slowly (the whole call has 30 seconds). Send it again. |
@@ -74,7 +75,7 @@ The *Spiel-Schule* has a student, *Mia Beispiel*, who joins the *3./4. Klasse*. 
 
 2. **Write:** add the student, once.
 
-   Make one new key for this change first (`KEY=$(uuidgen)`) and keep it for repeats of this very call.
+   Make one new key for this change first (`KEY=$(uuidgen)`) and keep it for repeats of this very call. The curl examples of the documentation start with that line. On Windows use Git Bash (it has `uuidgen`), or in PowerShell `$KEY = [guid]::NewGuid().ToString()` and `"Idempotency-Key: $KEY"` with the body in double quotes; a tool such as Claude Code does this itself.
 
    ```sh
    curl -X POST -H "Authorization: Bearer $SCHULKERN_KEY" -H "Content-Type: application/json" \

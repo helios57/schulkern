@@ -9222,11 +9222,22 @@
       "post": {
         "description": "Creates a personal API key while the school's API access allows the caller's roles, else PERMISSION_DENIED \"api_disabled\". With a second factor older than 10 minutes it answers FAILED_PRECONDITION \"STEP_UP_REQUIRED\" and creates nothing; the page asks for the code and sends the same request again. INVALID_ARGUMENT \"name\" (empty after trimming, or longer than 60 characters), \"expires_in_days\" (negative or above 90; 0 means 30), \"mode\" (unspecified), \"roles\" (unknown, or one the caller does not hold), \"idempotency_key\" (not a UUID, or already used for another command). FAILED_PRECONDITION \"too_many_keys\" while she holds 10 valid keys or created 10 in the last 24 hours, \"demo\" in a demo session. The answer holds the key once; a repeated idempotency key answers the key's data without it. The person gets the email \"Ein API-Schlüssel wurde erstellt\". A call with an API key answers PERMISSION_DENIED \"browser_only\" (as every RPC of the keys).\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Own API keys\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
         "operationId": "AccountService_CreateApiKey",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "name": "Beispiel",
                 "expiresInDays": 1,
                 "mode": "API_KEY_MODE_READ",
@@ -9307,6 +9318,7 @@
           "DPO_AUDITOR"
         ],
         "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -9314,12 +9326,22 @@
       "post": {
         "description": "Signs every session of the caller out, the current one included: every socket closes with 1008 and the refresh cookies stop working. With a second factor older than 10 minutes it answers FAILED_PRECONDITION \"STEP_UP_REQUIRED\" and changes nothing; the page asks for the code and sends the same request again. INVALID_ARGUMENT \"idempotency_key\" (not a UUID, or already used for another command). Her personal API keys end with the sessions.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Own account and notifications\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
         "operationId": "AccountService_EndAllSessions",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
-              "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e"
-              },
+              "example": {},
               "schema": {
                 "$ref": "#/components/schemas/schulkern.account.v1.EndAllSessionsRequest"
               }
@@ -9384,6 +9406,7 @@
           "DPO_AUDITOR"
         ],
         "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -9391,11 +9414,22 @@
       "post": {
         "description": "Signs one of the caller's sessions out: its socket closes with 1008, and when it is not the current one she gets the email \"Ein Gerät wurde abgemeldet\". NOT_FOUND \"not found\" for a session that is not hers, has ended or whose id is not a UUID. INVALID_ARGUMENT \"idempotency_key\" (not a UUID, or already used for another command). Repeating the key returns the first answer.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Own account and notifications\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "AccountService_EndSession",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "sessionId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -9461,6 +9495,7 @@
           "DPO_AUDITOR"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -9534,6 +9569,7 @@
           "DPO_AUDITOR"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -9607,6 +9643,7 @@
           "DPO_AUDITOR"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -9685,6 +9722,7 @@
           "DPO_AUDITOR"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -9758,6 +9796,7 @@
           "DPO_AUDITOR"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -9770,9 +9809,8 @@
             "application/json": {
               "example": {
                 "ids": [
-                  "Beispiel"
+                  "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
                 ],
-                "all": false,
                 "locale": "de-CH"
               },
               "schema": {
@@ -9840,6 +9878,7 @@
           "DPO_AUDITOR"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -9847,11 +9886,22 @@
       "post": {
         "description": "Revokes one of the caller's keys at once; a call with it then answers 401. NOT_FOUND \"not found\" for a key that is not hers or whose id is not a UUID. INVALID_ARGUMENT \"idempotency_key\" (not a UUID, or already used for another command). A call with an API key answers PERMISSION_DENIED \"browser_only\". Revoking a revoked key changes nothing. Nobody is told (PROFILES §3).\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Own API keys\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "AccountService_RevokeApiKey",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "keyId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -9919,6 +9969,7 @@
           "DPO_AUDITOR"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -9997,6 +10048,7 @@
           "DPO_AUDITOR"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -10068,6 +10120,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -10139,6 +10192,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -10204,6 +10258,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -10211,14 +10266,25 @@
       "post": {
         "description": "Adds a chore to a class of the current school year. INVALID_ARGUMENT \"name\" (empty or more than 60 characters), \"note\" (more than 200), both counted after trimming spaces, \"class_id\" (no UUID), \"idempotency_key\" (no UUID, or used before by another person or for another call); NOT_FOUND \"class\" for a class that is unknown or not of the current school year; PERMISSION_DENIED \"class\" unless the caller is the school admin or the class teacher; ALREADY_EXISTS \"name\" for a name the class has (archived chores count).\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Chore lists (Ämtli): keep chores, assign, check\" of PROFILES §3).",
         "operationId": "ChoreService_AddChore",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "name": "Beispiel",
-                "note": "\u003cfree text in the person's own words\u003e"
+                "note": "\u003cfree text from the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.AddChoreRequest"
@@ -10281,6 +10347,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -10288,11 +10355,22 @@
       "post": {
         "description": "Assigns a student of the chore's class for the weeks first_week to last_week (Mondays). The family and, when the school admin assigns, the class teacher get a notice (PROFILES §3). INVALID_ARGUMENT \"weeks\" for a date that is no Monday, a last_week before first_week or weeks outside the school year, \"student_id\", \"chore_id\" or \"idempotency_key\" (no UUID); NOT_FOUND \"chore\"; PERMISSION_DENIED \"class\" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION \"archived\" for an archived chore, \"not_in_class\" for a student who is not in the class today.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Chore lists (Ämtli): keep chores, assign, check\" of PROFILES §3).",
         "operationId": "ChoreService_AssignChore",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "choreId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "firstWeek": {
@@ -10370,6 +10448,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -10454,6 +10533,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -10527,6 +10607,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -10591,6 +10672,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -10655,6 +10737,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -10662,11 +10745,22 @@
       "post": {
         "description": "Removes a chore from the active list: archived when it has checks, deleted otherwise; a chore that is archived already stays so (archived = true). Nobody is told. INVALID_ARGUMENT \"chore_id\" or \"idempotency_key\" (no UUID); NOT_FOUND \"chore\"; PERMISSION_DENIED \"class\" unless the caller is the school admin or the class teacher.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Chore lists (Ämtli): keep chores, assign, check\" of PROFILES §3).",
         "operationId": "ChoreService_RemoveChore",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "choreId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -10728,6 +10822,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -10735,18 +10830,28 @@
       "post": {
         "description": "Marks the week of an assignment erledigt (done) or nicht erledigt; live only, no notice. INVALID_ARGUMENT \"assignment_id\" or \"idempotency_key\" (no UUID), \"week_start\" (no Monday); NOT_FOUND \"assignment\" or \"chore\"; PERMISSION_DENIED \"class\" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION \"outside_assignment\" for a week outside the assignment's weeks, \"week_not_started\" for a week after the current one.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Chore lists (Ämtli): keep chores, assign, check\" of PROFILES §3).",
         "operationId": "ChoreService_SetChoreCheck",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "assignmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "weekStart": {
                   "year": 2027,
                   "month": 1,
                   "day": 11
-                },
-                "done": false
+                }
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SetChoreCheckRequest"
@@ -10812,6 +10917,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -10881,6 +10987,7 @@
           "DPO_AUDITOR"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -10950,6 +11057,7 @@
           "DPO_AUDITOR"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -10961,7 +11069,7 @@
           "content": {
             "application/json": {
               "example": {
-                "note": "\u003cfree text in the person's own words\u003e",
+                "note": "\u003cfree text from the person\u003e",
                 "route": "Beispiel",
                 "locale": "de-CH",
                 "viewport": "Beispiel",
@@ -11031,6 +11139,7 @@
           "DPO_AUDITOR"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -11112,6 +11221,7 @@
           "DPO_AUDITOR"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -11176,6 +11286,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -11183,11 +11294,22 @@
       "post": {
         "description": "Revokes any key of the school at once (the school admin alone). Its person gets a notice and the email \"Dein API-Schlüssel «\u003cname\u003e» wurde von \u003cname\u003e (\u003crole\u003e) widerrufen.\"; revoking the own key tells nobody. NOT_FOUND \"not found\" for an unknown key or a key_id that is no UUID; INVALID_ARGUMENT \"idempotency_key\" for a key that is no UUID or was used before for another call; PERMISSION_DENIED \"browser_only\" for a call made with an API key. A key that is revoked already changes nothing and tells nobody.\n\nRights: roles SCHOOL_ADMIN (row \"API access of the school and every key of the school\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "GovernanceService_RevokeSchoolApiKey",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "keyId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -11246,6 +11368,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -11253,11 +11376,22 @@
       "post": {
         "description": "Archives a class without students (FAILED_PRECONDITION \"class_in_use:\u003cn\u003e\" otherwise): it leaves the lists and the forms. INVALID_ARGUMENT \"class_id\" for an unknown class or one that is archived already. Only the school admin.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3).",
         "operationId": "MasterDataService_ArchiveClass",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -11315,6 +11449,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -11322,11 +11457,22 @@
       "post": {
         "description": "Corrects an address the mail server refused: the person is \"Noch nicht eingeladen\" again and the next wave reaches her. One audit row; nobody is told. FAILED_PRECONDITION \"deliverable\" when the address was not refused, \"no_account\" for a person without an account, ALREADY_EXISTS \"email\" when another account has it, INVALID_ARGUMENT \"email\" for a bad address, NOT_FOUND \"not found\" for an unknown person.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
         "operationId": "MasterDataService_CorrectEmail",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "email": "mia.beispiel@example.ch"
               },
@@ -11389,6 +11535,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -11396,11 +11543,22 @@
       "post": {
         "description": "Adds a staff member by hand with roles. No invitation is sent. INVALID_ARGUMENT \"roles\" for an unknown role; ALREADY_EXISTS for a known email; FAILED_PRECONDITION \"mail_domain:\u003cdomain\u003e\" on a demo instance for an address outside its domain. Giving roles needs a second factor not older than 10 minutes: FAILED_PRECONDITION \"STEP_UP_REQUIRED\", so a key cannot do it.\n\nRights: roles SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3); asks for a second factor: not through a key.",
         "operationId": "MasterDataService_CreateStaff",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "firstName": "Mia",
                 "lastName": "Beispiel",
                 "email": "mia.beispiel@example.ch",
@@ -11466,6 +11624,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "roles",
         "x-schulkern-warnings": []
       }
     },
@@ -11473,11 +11632,22 @@
       "post": {
         "description": "Adds a student by hand as a new person, with guardians: a guardian whose email is known is linked, never duplicated. No invitation is sent. INVALID_ARGUMENT names the field: \"first_name\" or \"last_name\" (empty), \"grade\" (not 0 to 12), \"class_id\" (no UUID, unknown or not of the current school year), \"locale\" (not one of the four), \"email\" or \"birth_date\" (not valid), \"coach_user_id\" (not a teacher), \"guardians\" (more than 4), \"guardian_email\" (not valid), \"guardian_name\" (a new guardian needs both names); FAILED_PRECONDITION \"class_archived\" and \"mail_domain:\u003cdomain\u003e\" (on a demo instance, for an address outside its domain); PERMISSION_DENIED for a secretary who adds guardians; ALREADY_EXISTS \"email\" when a guardian's email is the address of a student's own sign-in account (a student's email may be shared with others: it is a contact address).\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
         "operationId": "MasterDataService_CreateStudent",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "firstName": "Mia",
                 "lastName": "Beispiel",
                 "birthDate": {
@@ -11567,6 +11737,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -11638,6 +11809,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -11705,6 +11877,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -11766,6 +11939,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -11827,6 +12001,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -11894,6 +12069,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -11901,13 +12077,24 @@
       "post": {
         "description": "Sends each person her invitation: an account that is not yet invited or invited becomes INVITED, and a job mails a new link valid for 7 days (an earlier link stops working). A student from the login grade on gets her own account here, only with an address no other account uses. A person who cannot be invited is skipped with the reason; the others are sent. Every invitation is audited; the office's pages follow live. INVALID_ARGUMENT \"ids\" for none or more than 500; NOT_FOUND \"not found\" for an ID that is no person (nothing is sent then). The reasons of the skipped are active, locked, no_login, no_email, shared_email and undeliverable; wave is 0 when nobody was invited. The invited go out as one new invitation wave, from the invitations page or from the people list; a person whose address the mail server refused is skipped (\"undeliverable\") until the address is corrected.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
         "operationId": "MasterDataService_InvitePeople",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "ids": [
-                  "Beispiel"
+                  "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
                 ]
               },
               "schema": {
@@ -11966,6 +12153,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -11973,11 +12161,22 @@
       "post": {
         "description": "Links a guardian to a student with the given rights: a known email is linked, never duplicated. ALREADY_EXISTS \"linked\" when the guardian is linked to the student already, \"email\" when the address is that of a student's own sign-in account; INVALID_ARGUMENT \"guardian_email\" (not valid) or \"guardian_name\" (a new guardian needs both names); NOT_FOUND \"not found\" for an unknown student. Only the school admin (PERMISSION_DENIED otherwise). The guardian is told about her access, nobody else.\n\nRights: roles SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3).",
         "operationId": "MasterDataService_LinkGuardian",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "firstName": "Mia",
                 "lastName": "Beispiel",
@@ -12050,6 +12249,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -12111,6 +12311,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -12185,6 +12386,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -12192,11 +12394,22 @@
       "post": {
         "description": "Locks the account of a person (student, guardian or staff): every session ends, nothing is sent to the person but the neutral email \"Konto gesperrt\"; her open invitation and her personal API keys end too. FAILED_PRECONDITION \"no_account\" for a person without an account, \"self\" for the caller's own account, \"last_admin\" for the last active school admin; NOT_FOUND \"not found\" for an unknown person; PERMISSION_DENIED \"not_admin\" when the caller is no longer an active school admin. An account that is locked already stays as it is. Only the school admin.\n\nRights: roles SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3).",
         "operationId": "MasterDataService_LockAccount",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -12257,6 +12470,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -12264,16 +12478,27 @@
       "post": {
         "description": "Moves students to another coach: one audit row per student, and a notice for each student with an own login, her guardians with custody or academic view (never an info-only one), the old and the new coach, with the optional message, in the same transaction (PROFILES §3). INVALID_ARGUMENT \"students\" without a student (or more than 100, or an ID that is no UUID), \"coach\" without a teacher who is not locked, \"message\" over 200 characters or with a line break; NOT_FOUND \"not found\" for a student not enrolled today; FAILED_PRECONDITION \"same_coach\" when every student has that coach already (nothing changes; a student who has her already is left out of a larger move).\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
         "operationId": "MasterDataService_MoveCoachees",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentIds": [
                   "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
                 ],
                 "coachUserId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "message": "\u003cfree text in the person's own words\u003e"
+                "message": "\u003cfree text from the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.MoveCoacheesRequest"
@@ -12334,6 +12559,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -12341,11 +12567,22 @@
       "post": {
         "description": "Removes the local correction of a field: the field takes the source value again. NOT_FOUND when the field has no correction, for a field other than first_name, last_name, birth_date or email, or for an unknown student (reason \"not found\").\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
         "operationId": "MasterDataService_RemoveCorrection",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "field": "Beispiel"
               },
@@ -12401,6 +12638,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -12408,11 +12646,22 @@
       "post": {
         "description": "Sends the open invitations of a wave again, or one person's: a new link valid 7 days, the old one stops working; accepted invitations and addresses the mail server refused are left out. INVALID_ARGUMENT \"wave_id\" unless exactly one of wave_id and person_id is set; NOT_FOUND \"not found\" for an unknown wave or person; FAILED_PRECONDITION \"not_invited\" when the person's invitation is not open.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
         "operationId": "MasterDataService_ResendInvitations",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "waveId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "personId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
@@ -12473,6 +12722,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -12480,11 +12730,22 @@
       "post": {
         "description": "Brings an archived class back (INVALID_ARGUMENT \"class_id\" for an active or unknown one). Only the school admin.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3).",
         "operationId": "MasterDataService_RestoreClass",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -12540,6 +12801,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -12547,11 +12809,22 @@
       "post": {
         "description": "Creates or changes a class of the school year in the settings: name, site and class teacher; one audit row per changed field. A rename of an imported class is a local correction that the sync keeps (field_overrides CLASS). INVALID_ARGUMENT \"class_name_empty\", \"class_name_long\", \"class_name_taken\" (a class of the year has the name) or \"class_name_taken:\u003cclass\u003e\" (the import calls that class by it), \"site_id\" (unknown), \"class_teacher\" (not an unlocked teacher), \"class_id\" (no UUID or unknown), \"year\" (no school year holds today); a name has at most 40 characters; FAILED_PRECONDITION \"class_archived\", and \"no_coach:\u003cnames joined by |\u003e\" while the clearing of the class teacher would leave students without a coach and confirm_no_coach is not set (no reason, no override request). A new or another class teacher is told; a change of the class teacher is a coach change for the students without an own assignment, told as in MoveCoachees. Only the school admin.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3).",
         "operationId": "MasterDataService_SaveClass",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "name": "Beispiel",
                 "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
@@ -12619,6 +12892,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -12626,11 +12900,22 @@
       "post": {
         "description": "Sets the six rights of a guardian for a student. NOT_FOUND \"not found\" without a current link. Only the school admin (PERMISSION_DENIED otherwise). Rights that equal the current ones change and tell nothing; otherwise the guardian is told, before and after.\n\nRights: roles SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3).",
         "operationId": "MasterDataService_SetGuardianFlags",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "guardianId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "flags": {
@@ -12694,6 +12979,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -12701,11 +12987,22 @@
       "post": {
         "description": "Sets a staff member's roles among TEACHER, SECRETARY and SCHOOL_ADMIN; her other roles stay. Every session of the person ends at once (her tickets are deleted, her sockets close with 1008), she gets the email \"Rollen geändert\" in any case (before → after, who changed them), and one audit row holds before and after. INVALID_ARGUMENT \"roles\" without one of the three or with another role, NOT_FOUND \"not found\" for anyone but a staff member, FAILED_PRECONDITION \"self\" for the caller's own roles, \"last_admin\" when the last active school admin would lose the role, \"STEP_UP_REQUIRED\" without a second factor not older than 10 minutes (nothing is written; send the same command again after the code); PERMISSION_DENIED \"not_admin\" when the caller is no longer an active school admin. Roles that equal the current ones change nothing. Only the school admin.\n\nRights: roles SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3); asks for a second factor: not through a key.",
         "operationId": "MasterDataService_SetRoles",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "roles": [
                   "ROLE_GUARDIAN"
@@ -12771,6 +13068,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -12778,11 +13076,22 @@
       "post": {
         "description": "Sets a student's level by hand for the current school year, or, with an empty level_id, resets it to the level of her grade. Her coach (with `epochs` on) and the school admin; everyone else, a teacher who is not her coach and the coach with `epochs` off get PERMISSION_DENIED. NOT_FOUND for a student not enrolled today, INVALID_ARGUMENT \"level_id\" for an unknown level, FAILED_PRECONDITION \"same_level\" when nothing would change; the reasons of PERMISSION_DENIED are \"not allowed\", \"only the school admin\" (a coach while `epochs` is off) and \"not her coachee\". One audit row; the family is told, and the coach when someone else acted; her grid, and with it her live scopes, follow.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"A student's level by hand for the school year\" of PROFILES §3).",
         "operationId": "MasterDataService_SetStudentLevel",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "levelId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
@@ -12844,6 +13153,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -12851,11 +13161,22 @@
       "post": {
         "description": "Ends a guardian's link to a student from today on; the history keeps it. NOT_FOUND \"not found\" without a current link. Only the school admin (PERMISSION_DENIED otherwise). The guardian is told, nobody else.\n\nRights: roles SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3).",
         "operationId": "MasterDataService_UnlinkGuardian",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "guardianId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
@@ -12911,6 +13232,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -12918,11 +13240,22 @@
       "post": {
         "description": "Unlocks it: the account gets back the state it had, and the person the neutral email \"Konto entsperrt\"; an account that is not locked stays as it is, with no email. NOT_FOUND \"not found\" for an unknown person; FAILED_PRECONDITION \"no_account\" for a person without an account; PERMISSION_DENIED \"not_admin\" when the caller is no longer an active school admin. Only the school admin.\n\nRights: roles SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3).",
         "operationId": "MasterDataService_UnlockAccount",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -12981,6 +13314,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -12988,18 +13322,29 @@
       "post": {
         "description": "Sets a guardian's household address and phone numbers: the address of her household (when another guardian shares the household, she gets one of her own and the other keeps the old address), Type S (postal code, town and country required, street and building number optional; absent removes it), and at most one number per kind in E.164. INVALID_ARGUMENT names the field (\"postal_code\", \"town\", \"country_code\", \"street\", \"building_number\", \"phone:MOBILE\", …, \"phone_kind\" for an unspecified or repeated kind); NOT_FOUND \"not found\" for anyone but a guardian. One audit row (before, after); nobody is notified (PROFILES §3).\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
         "operationId": "MasterDataService_UpdateGuardianContact",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "address": {
-                  "street": "Beispiel",
-                  "buildingNumber": "Beispiel",
-                  "postalCode": "Beispiel",
-                  "town": "Beispiel",
-                  "countryCode": "Beispiel"
+                  "street": "Beispielweg",
+                  "buildingNumber": "1",
+                  "postalCode": "1234",
+                  "town": "Beispielstadt",
+                  "countryCode": "CH"
                 },
                 "phones": [
                   {
@@ -13068,6 +13413,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -13075,11 +13421,22 @@
       "post": {
         "description": "Changes a student's master data. An imported field that then differs from the source is a local correction and needs a reason (INVALID_ARGUMENT \"reason:\u003cfield\u003e\" without one); a field set back to the source value drops its correction. Every change is audited; nobody is notified personally (PROFILES §3), the open pages follow live. INVALID_ARGUMENT \"first_name\", \"last_name\" (empty), \"locale\", \"email\", \"birth_date\" (not valid), \"reason:\u003cfield\u003e\" (no reason, or one over 500 characters), or the field of the statistics (see UpdateStudentRequest); NOT_FOUND \"not found\" for an unknown student; FAILED_PRECONDITION \"no_field_keys\" for an AHV number on an installation without field keys. Through an API key the AHV number is neither read nor changed: the stored one stays, whatever the request says.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
         "operationId": "MasterDataService_UpdateStudent",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "firstName": "Mia",
                 "lastName": "Beispiel",
@@ -13163,6 +13520,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -13170,14 +13528,24 @@
       "post": {
         "description": "Approves or declines a request. The reason is required for both (INVALID_ARGUMENT \"reason\", at most 500 characters), \"request_id\" or \"idempotency_key\" (no UUID, or a key used before by another person or for another call); PERMISSION_DENIED \"owner\" for a request the caller does not own, an unknown ID included (so no ID can be probed); NOT_FOUND \"request\" for an unknown ID, the school admin only; FAILED_PRECONDITION \"decided\" for a request someone decided already (reload the list), \"unavailable\" for a request whose kind's feature is off. Approving replays the stored command as the caller, with the reason, in the same transaction; when the situation changed so that the command cannot run any more, the call fails with the command's own error (INTERNAL \"replay_failed\" when it has none), nothing changes and the request stays open. The requester is told the decision; an approved command then tells whom it affects like any such command (PROFILES §3, *Changes and who is informed*).\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Override a soft rule\" of PROFILES §3).",
         "operationId": "OverrideService_DecideOverrideRequest",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "requestId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "approve": false,
-                "reason": "\u003cfree text in the person's own words\u003e"
+                "reason": "\u003cfree text from the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.DecideOverrideRequestRequest"
@@ -13244,6 +13612,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -13314,6 +13683,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -13385,6 +13755,7 @@
           "DPO_AUDITOR"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -13392,11 +13763,22 @@
       "post": {
         "description": "Removes a time grid and its windows. INVALID_ARGUMENT \"grid_default\" for the default grid, which never goes; \"grid_id\" (not a UUID) and \"idempotency_key\" as for the other saves; FAILED_PRECONDITION \"grid_in_use:\u003ccount\u003e\" while offerings or self modules name it, also while the feature epochs is off (its data stays). ABORTED \"stale\" as for SaveSchoolSettings, also for a grid that is already gone.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3).",
         "operationId": "SettingsService_DeleteTimeGrid",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "expectedVersion": "1",
                 "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
@@ -13459,6 +13841,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -13530,6 +13913,7 @@
           "DPO_AUDITOR"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -13537,11 +13921,22 @@
       "post": {
         "description": "Saves one section. Each change is audited (one row) and reaches every open client live (SchoolSettingsChanged, scope school); nobody gets a notice: PROFILES §3, \"Changes and who is informed\", the row of the school name, short name, privacy notice, school year and holidays, sign-in methods and login grade (\"live only\"; students the login grade reaches are invited by a wave). ABORTED \"stale\" when the settings are not at the version the form opened with (expected_version), the school year being edited has ended, or a saved entry the request names (a subject, class or room) is gone: the form reloads. INVALID_ARGUMENT names the field: name (empty or over 100 characters), short_name (empty or over 40), privacy_url (not an https address, or over 500 characters), first_day, last_day (not after first_day, or before today), year_id (not a UUID), holiday (a name over 100 characters, or over 100 holidays), next_year_exists (a new year while one already lies ahead), last_overlap (the last day reaches the next year), login_grade (outside 1-12), api_access, id (an entry ID that is not a UUID), section (none set), idempotency_key (not a UUID, or used for another command). FAILED_PRECONDITION \"link_domain:\u003cdomain\u003e\" on the public demo for a privacy notice outside the demo's domain, and \"not initialised\" while the installation has no school yet. PERMISSION_DENIED \"browser_only\" for the sections sign_in and api_access in a call with an API key. The workload bands are one audit row; nobody gets a notice (PROFILES §3, the row of the workload bands, \"live only\"). The lists (rooms, subjects, sites) are saved whole: one audit row per added, renamed, removed or moved entry; nobody gets a notice (PROFILES §3, the row of rooms and subjects). INVALID_ARGUMENT \"\u003cwhat\u003e:\u003cname\u003e\" names the entry: room_duplicate, subject_duplicate, subject_prefix (not three letters), subject_prefix_duplicate, subject_prefix_fixed (a saved prefix never changes), site_duplicate, site_in_use, room_in_use and subject_in_use (an entry in use is kept); room_name, subject_name and site_name (empty or over 60 characters); site_unknown (a class or room assignment names a site that is not in the list); rooms, subjects and sites (over 200 entries).\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3).",
         "operationId": "SettingsService_SaveSchoolSettings",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "expectedVersion": "1",
                 "school": {
                   "name": "Beispiel",
@@ -13607,6 +14002,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -13614,11 +14010,22 @@
       "post": {
         "description": "Creates or changes a time grid: its name and, for a grid other than the default, its site and level (at least one). One audit row, live like the other settings, nobody gets a notice (PROFILES §3); the families of the students whose grid changes get AuthzFactsChanged. INVALID_ARGUMENT \"grid_name\" (empty or over 60 characters), \"grid_scope\" (neither site nor level), \"grid_unknown\" (a site or level that does not exist), \"grid_duplicate:\u003cname\u003e\", \"grid_overlap:\u003cname of the grid with this site and level\u003e\", \"id\" (an ID that is not a UUID) and \"idempotency_key\". ABORTED \"stale\" as for SaveSchoolSettings, also for a grid_id that is not saved.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3).",
         "operationId": "SettingsService_SaveTimeGrid",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "expectedVersion": "1",
                 "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "name": "Beispiel",
@@ -13685,6 +14092,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -13692,11 +14100,22 @@
       "post": {
         "description": "Saves the weekly grid whole: a window without an ID is new, a saved one missing from the list is removed; each day is sorted by start and numbered. One audit row; live like the other settings; nobody gets a notice while no window is in use (PROFILES §3, \"unused time windows\"). INVALID_ARGUMENT \"time_windows:\u003cweekdays\u003e\" names the days to correct (\"time_windows:1, 2\"): a window that ends before it begins or overlaps another of its day, or a fixed block without a label. INVALID_ARGUMENT \"time_window_in_use:\u003cweekday\u003e.\u003cposition\u003e\" for a window in use that the save would remove, renumber or turn into a fixed block. A new start or end of a window in use is a warning, never a refusal: see SaveTimeWindowsRequest.override_reason. \"time_windows\" alone names a weekday outside 1-5 or an unset kind; \"id\" a window ID that is not a UUID; \"override_reason\" one over 500 characters; \"idempotency_key\" one that is not a UUID or was used for another command. A day with a module window that has a label, a label over 40 characters or more than 20 windows is named in \"time_windows:\u003cweekdays\u003e\" too. ABORTED \"stale\" as for SaveSchoolSettings, also for a window ID or a grid_id that is not saved. FAILED_PRECONDITION \"not initialised\" as for GetSchoolSettings.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3).",
         "operationId": "SettingsService_SaveTimeWindows",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "expectedVersion": "1",
                 "timeWindows": [
                   {
@@ -13776,6 +14195,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -13783,11 +14203,22 @@
       "post": {
         "description": "Gives a saved subject one of the 12 colours of the palette, or none; the school admin alone (the row \"Subject colours (settings)\" of PROFILES §3). One audit row per change (field subject_colour), live like the other settings, nobody gets a notice. INVALID_ARGUMENT \"colour\" outside 0..12, \"subject_id\" not a UUID or \"idempotency_key\" as for the other saves; ABORTED \"stale\" as for SaveSchoolSettings, also for a subject removed meanwhile.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3).",
         "operationId": "SettingsService_SetSubjectColour",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "expectedVersion": "1",
                 "subjectId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "colour": 1
@@ -13849,6 +14280,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -13856,13 +14288,24 @@
       "post": {
         "description": "Cancels a released offering (*Angebot absagen*). The teachers of it and the school admin. INVALID_ARGUMENT \"offering_id\", \"idempotency_key\", \"override_reason\" (over 500 characters, or empty when a teacher asks to cancel an offering with enrolments), \"message\" (over 200). NOT_FOUND \"offering\" as for GetOffering; PERMISSION_DENIED \"not_teacher\" for a teacher who does not teach it. FAILED_PRECONDITION \"cancelled\" for a cancelled one and \"draft\" for a draft (a draft is changed, never cancelled: no family saw it). An offering that holds enrolments (pending, requested, confirmed or waitlisted) is cancelled only by the school admin (a teacher's cancel of such an offering is a request to the school admin with her override_reason, required; nothing is cancelled until the school admin approves it in the list of requests): its enrolments end as cancelled, so the window is free again in those plans, and the families of the students, their coaches and its teachers are told once each (portal and neutral email, with the optional message). When it holds enrolments and its epoch has started, the soft rule EPOCH_STARTED holds the cancel back without override_reason; with one it is cancelled and the audit row is an override. One audit row. `preview` writes nothing and answers the warnings; `only_if_empty` answers the enrolment count and writes nothing when it holds any.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CatalogService_CancelOffering",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "message": "\u003cfree text in the person's own words\u003e",
+                "message": "\u003cfree text from the person\u003e",
                 "preview": true,
                 "onlyIfEmpty": false
               },
@@ -13931,6 +14374,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -13938,11 +14382,22 @@
       "post": {
         "description": "Copies every offering of one epoch that is not cancelled and whose module is not archived into another as DRAFTs, as CopyOffering copies one: no topic, no enrolments. Each teacher of the copies gets one notice for the run. The school admin alone (PROTO-CONTRACTS §5). INVALID_ARGUMENT \"source_epoch_id\" (not a UUID or no such epoch), \"target_epoch_id\" (not a UUID, no such epoch, or the same as the source) and \"idempotency_key\"; FAILED_PRECONDITION \"no_offerings\" for a source without any offering to copy.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CatalogService_CopyEpochOfferings",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "sourceEpochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "targetEpochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
@@ -14004,6 +14459,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -14011,11 +14467,22 @@
       "post": {
         "description": "Copies an offering into another epoch as a DRAFT: group, time, room, teachers (with the lead), time grid and Art, weekly hours, pass mark, places and the week programme (weeks beyond the target epoch are dropped and named); not the topic and no enrolments. A cancelled source can be copied. Every teacher of the copy is told. The teachers of the source and the school admin. INVALID_ARGUMENT \"epoch\" (no UUID or no such epoch), \"offering_id\", \"idempotency_key\". NOT_FOUND \"offering\" as for GetOffering; PERMISSION_DENIED \"not_teacher\" for a teacher who does not teach it; FAILED_PRECONDITION \"module_archived\" for an archived module.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CatalogService_CopyOffering",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
@@ -14082,6 +14549,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -14089,11 +14557,22 @@
       "post": {
         "description": "Creates a DRAFT of a module with the caller as its teacher (or, for the school admin, the teacher named), with the module's weekly hours unless the fields give others. Teachers and school admin. INVALID_ARGUMENT names the field: \"idempotency_key\", \"module_id\" (no UUID), \"teacher\" (not a UUID, or an account that is not a teacher), \"epoch\" (no UUID or no such epoch), \"time\" (neither windows nor *Ohne feste Zeit*, windows that are not module windows of that weekday in the grid, or a bad own time), \"room\" (no UUID or no such room), \"max_participants\" (not 0-999), \"min_participants\" (not 0-999, or above the maximum), \"group_label\" (over 20 characters), \"topic\" (over 120), \"pass_percent\" (not 0-100), \"workload\" (not a multiple of 0.5 up to 99.5, or given for study time), \"second_teacher\" (no UUID, not a teacher, or the lead teacher), \"personal_for_student_id\" (no UUID or no such student), \"grid\" (no UUID or no such time grid), \"type\" (an Art that is not one of the grid for the module's kind). PERMISSION_DENIED \"not_teacher\" when a caller who is not the school admin names another teacher. NOT_FOUND \"module\" for no such module. FAILED_PRECONDITION \"module_archived\" for an archived module and \"teacher_locked\" for a teacher (or second teacher) whose account is locked.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CatalogService_CreateOffering",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "moduleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "fields": {
                   "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
@@ -14109,8 +14588,8 @@
                   "passPercent": 1,
                   "workloadTenths": 1,
                   "secondTeacherId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                  "ownStart": "Beispiel",
-                  "ownEnd": "Beispiel",
+                  "ownStart": "08:00",
+                  "ownEnd": "08:00",
                   "personalForStudentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                   "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                   "typeId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
@@ -14194,6 +14673,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -14201,11 +14681,22 @@
       "post": {
         "description": "Removes an unused Art at once (the kind then shows its built-in label again). INVALID_ARGUMENT \"id\" (no UUID), \"idempotency_key\", \"type_in_use:\u003clabel\u003e:\u003cn\u003e\" while n offerings name it; NOT_FOUND \"type\" for an unknown one.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CatalogService_DeleteOfferingType",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -14266,6 +14757,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -14339,6 +14831,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -14412,6 +14905,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -14481,6 +14975,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -14548,6 +15043,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -14611,6 +15107,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -14687,6 +15184,7 @@
           "DPO_AUDITOR"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -14694,11 +15192,22 @@
       "post": {
         "description": "Releases a draft: students and guardians see it from now on. A released one stays as it is and is answered unchanged. Teachers of it and the school admin. INVALID_ARGUMENT \"offering_id\" (no UUID), \"idempotency_key\", \"override_reason\" (over 500 characters). NOT_FOUND \"offering\" as for GetOffering; PERMISSION_DENIED \"not_teacher\" for a teacher who does not teach it; FAILED_PRECONDITION \"cancelled\". When a teacher of it already teaches a released offering of the epoch at the same time, the soft rule TEACHER_BUSY: without override_reason nothing is saved and the answer names the offerings; with one it is released, marked as an override and audited. The same for ROOM_BUSY: another released offering of the epoch is in its room at the same time; one reason covers both. Saving a draft is never held back.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CatalogService_ReleaseOffering",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -14764,18 +15273,33 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
-        "x-schulkern-warnings": []
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": [
+          "TEACHER_BUSY",
+          "ROOM_BUSY"
+        ]
       }
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/SaveEpoch": {
       "post": {
         "description": "Creates an epoch (no id; it gets the next number of the school year) or changes one. School admin only. A change of the dates of an epoch with released offerings tells their students, guardians and teachers (old -\u003e new, with the optional message); an epoch without released offerings tells nobody (PROFILES §3). INVALID_ARGUMENT names the field: \"idempotency_key\" (no UUID, or used by another command), \"id\", \"year_id\" (no UUID, not the year of today or the next one, or another year than the one of the epoch to change), \"override_reason\" (over 500 characters), \"message\" (over 200), \"dates\" (a date or the time is missing or impossible), \"end\" (the end lies before the start), \"closing_week\" (not inside the epoch, or its end before its start), \"enrolment_window\" (it closes before it opens), \"outside_year\" (a day outside the school year), \"window_before_year\" (the enrolment window of a year that is not the year of today yet opens before the year of today ends). NOT_FOUND \"epoch\" for an unknown id; FAILED_PRECONDITION \"no_year\" without a school year to put a new epoch in. An overlap with another epoch of the year is the soft rule EPOCHS_OVERLAP: without override_reason nothing is saved and the answer names the overlap; with one the epoch is saved, marked as an override and audited.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CatalogService_SaveEpoch",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "dates": {
                   "firstDay": {
@@ -14810,7 +15334,7 @@
                     "day": 11
                   }
                 },
-                "message": "\u003cfree text in the person's own words\u003e",
+                "message": "\u003cfree text from the person\u003e",
                 "yearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -14881,18 +15405,32 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
-        "x-schulkern-warnings": []
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": [
+          "EPOCHS_OVERLAP"
+        ]
       }
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/SaveOfferingTypes": {
       "post": {
         "description": "Saves the given Arten of a grid: one with an id changes its label and colour (its kind stays), one without is added after the others of the grid. Arten not named stay as they are. INVALID_ARGUMENT \"idempotency_key\", \"grid\" (no UUID or no such grid), \"types\" (more than 60), \"label\" (over 30 characters; an empty label means the kind's built-in one), \"label_taken:\u003clabel\u003e\" (another Art of the grid has it, case ignored; \"label_taken:\" with an empty label when another Art of the same kind already uses the built-in label), \"colour\" (outside 0-12; 0 is none), \"kind\" (unknown, or different from the stored one of an Art with an id), \"type\" (an id that is no UUID or not an Art of the grid).\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CatalogService_SaveOfferingTypes",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "types": [
                   {
@@ -14966,6 +15504,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -14973,15 +15512,26 @@
       "post": {
         "description": "Replaces the week programme in every state, also with enrolments, and tells nobody (live only: the event OfferingChanged). The offering's teachers and the school admin; PERMISSION_DENIED \"not_teacher\" for another teacher. NOT_FOUND \"offering\" as for GetOffering; FAILED_PRECONDITION \"cancelled\". INVALID_ARGUMENT \"offering_id\", \"idempotency_key\", \"week\" (a week_start that is no week of the epoch, or listed twice) or \"week:\u003cposition\u003e:\u003cfield\u003e\" (topic, input, tasks, hand_in, time_needed) for a text of more than 200 characters; nothing is saved then. A week without any text is not stored.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CatalogService_SaveWeekProgramme",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "weeks": [
                   {
-                    "weekStart": "Beispiel",
+                    "weekStart": "08:00",
                     "texts": {
                       "topic": "Beispiel",
                       "input": "Beispiel",
@@ -15056,6 +15606,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -15121,6 +15672,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -15128,11 +15680,22 @@
       "post": {
         "description": "Changes time, room, places and the other fields in every state; every field is replaced. The teachers of the offering and the school admin (PERMISSION_DENIED \"not_teacher\" for another teacher). The same INVALID_ARGUMENT as CreateOffering, plus \"message\" (over 200 characters), \"override_reason\" (over 500) and \"offering_id\" (no UUID). NOT_FOUND \"offering\" as for GetOffering. FAILED_PRECONDITION \"cancelled\" for a cancelled offering, \"epoch_fixed\" for another epoch once it is released, \"personal_fixed\" for another student of a personal offering once it is released, \"teacher_locked\" when a teacher named (the new lead, or a second teacher) has a locked account. A teacher_id from a caller who is not the school admin is PERMISSION_DENIED \"not_teacher\". A maximum below the confirmed students of a released offering is the soft rule CAPACITY, see UpdateOfferingRequest.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CatalogService_UpdateOffering",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "fields": {
                   "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
@@ -15148,13 +15711,13 @@
                   "passPercent": 1,
                   "workloadTenths": 1,
                   "secondTeacherId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                  "ownStart": "Beispiel",
-                  "ownEnd": "Beispiel",
+                  "ownStart": "08:00",
+                  "ownEnd": "08:00",
                   "personalForStudentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                   "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                   "typeId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
                 },
-                "message": "\u003cfree text in the person's own words\u003e",
+                "message": "\u003cfree text from the person\u003e",
                 "preview": true,
                 "teacherId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
@@ -15224,21 +15787,35 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
-        "x-schulkern-warnings": []
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": [
+          "CAPACITY"
+        ]
       }
     },
     "/api/v1/schulkern.epochs.v1.CoachService/ConfirmPlan": {
       "post": {
         "description": "Confirms a SUBMITTED plan (CONFIRMED). A total below the school's minimum is the soft rule WORKLOAD_LOW: without override_reason FAILED_PRECONDITION \"workload_low\"; with one the plan is confirmed with the *Ausnahme* chip and one audit row. The student, her guardians and her coach are told (never the caller). FAILED_PRECONDITION \"not_submitted\" for a plan in another state or no plan at all. INVALID_ARGUMENT \"override_reason\" or \"note\" (more than 500 characters), \"idempotency_key\", \"student_id\" or \"epoch_id\" (no UUID, or a key used before by another person or for another call); PERMISSION_DENIED \"coachee\" for a student who is not the caller's coachee (the school admin passes for any enrolled student); NOT_FOUND \"epoch\" for an epoch outside the current school year.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Confirm an epoch plan, send it back, set the target band\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CoachService_ConfirmPlan",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "note": "\u003cfree text in the person's own words\u003e"
+                "note": "\u003cfree text from the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.ConfirmPlanRequest"
@@ -15306,7 +15883,10 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
-        "x-schulkern-warnings": []
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": [
+          "WORKLOAD_LOW"
+        ]
       }
     },
     "/api/v1/schulkern.epochs.v1.CoachService/GetCoacheePlan": {
@@ -15380,6 +15960,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -15450,6 +16031,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -15457,14 +16039,25 @@
       "post": {
         "description": "Sends a SUBMITTED or CONFIRMED plan back (DRAFT with the note; the enrolments are untouched). The note is required (INVALID_ARGUMENT \"note\", empty or more than 500 characters). The student, her guardians and her coach are told (never the caller). FAILED_PRECONDITION \"not_submitted\" for a draft or no plan at all. INVALID_ARGUMENT \"idempotency_key\", \"student_id\" or \"epoch_id\" (no UUID, or a key used before by another person or for another call); PERMISSION_DENIED \"coachee\" for a student who is not the caller's coachee (the school admin passes for any enrolled student); NOT_FOUND \"epoch\" for an epoch outside the current school year.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Confirm an epoch plan, send it back, set the target band\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CoachService_ReturnPlan",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "note": "\u003cfree text in the person's own words\u003e"
+                "note": "\u003cfree text from the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.ReturnPlanRequest"
@@ -15530,6 +16123,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -15537,11 +16131,22 @@
       "post": {
         "description": "Sets the target band of a plan to one of the school's three bands (1–3). INVALID_ARGUMENT \"band\" for another value. The student, her guardians and her coach are told (old to new, never the caller), only when the band changes; a student without a plan for the epoch gets one with the band. INVALID_ARGUMENT \"idempotency_key\", \"student_id\" or \"epoch_id\" (no UUID, or a key used before by another person or for another call); PERMISSION_DENIED \"coachee\" for a student who is not the caller's coachee (the school admin passes for any enrolled student); NOT_FOUND \"epoch\" for an epoch outside the current school year.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Confirm an epoch plan, send it back, set the target band\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CoachService_SetTargetBand",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "band": 1
@@ -15608,6 +16213,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -15615,11 +16221,22 @@
       "post": {
         "description": "Puts a student who holds no active enrolment in the offering at the end of its waitlist (WAITLISTED, entered by the caller). FAILED_PRECONDITION \"not_limited\" for an offering without a maximum and \"not_drawn\" before its places are settled (the draw ran, or the window closed with no request left) and \"not_full\" while a place is free (a free place goes to the next accepted enrolment); ALREADY_EXISTS \"enrolled\" when she holds an active enrolment (a cancelled or rejected one does not count); NOT_FOUND \"offering\" for an offering that does not exist for her (a draft, a personal offering of another student) and \"student\" for one who is not enrolled at the school today. INVALID_ARGUMENT \"offering_id\" (offering_id or student_id is not a UUID). PERMISSION_DENIED \"school admin\" for anyone else.\n\nRights: roles SCHOOL_ADMIN (row \"Move, add to the waitlist, cancel an offering with enrolments\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "EnrolmentAdminService_AddToWaitlist",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
@@ -15687,6 +16304,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -15694,14 +16312,25 @@
       "post": {
         "description": "Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason stored and audited, the *Ausnahme* chip). The reason is required (INVALID_ARGUMENT \"reason\"; at most 500 characters). The school admin and a teacher of the offering enrol at once; the student's coach sends it as a request (send_request), anyone else is PERMISSION_DENIED \"override\", and a coach who does not act for the student PERMISSION_DENIED \"student\". FAILED_PRECONDITION \"not_limited\" for an offering without a maximum and \"not_full\" while a place is free; ALREADY_EXISTS \"enrolled\" when she holds a confirmed enrolment. INVALID_ARGUMENT \"offering_id\" (offering_id or student_id is not a UUID); NOT_FOUND \"offering\" and \"student\" as for AddToWaitlist. A waitlisted student leaves the waitlist.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Override a soft rule\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "EnrolmentAdminService_EnrolOverMaximum",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "reason": "\u003cfree text in the person's own words\u003e"
+                "reason": "\u003cfree text from the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.EnrolOverMaximumRequest"
@@ -15769,18 +16398,32 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
-        "x-schulkern-warnings": []
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": [
+          "CAPACITY"
+        ]
       }
     },
     "/api/v1/schulkern.epochs.v1.EnrolmentAdminService/EnrolStudents": {
       "post": {
         "description": "The school admin enrols several students in one offering in one transaction, after the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing. INVALID_ARGUMENT \"offering_id\", \"student_ids\" (none, not IDs or more than 300 different ones), \"override_reason\" (over 500 characters, or empty when the run gives a student a warning and is no preview) and \"idempotency_key\"; NOT_FOUND \"offering\" for an offering that is not released; PERMISSION_DENIED \"school admin\" for anyone else. A student who is left out is no error: see StudentEnrolResult.skipped.\n\nRights: roles SCHOOL_ADMIN (row \"Move, add to the waitlist, cancel an offering with enrolments\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "EnrolmentAdminService_EnrolStudents",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "studentIds": [
                   "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
@@ -15847,6 +16490,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -15920,6 +16564,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -15992,6 +16637,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -15999,16 +16645,27 @@
       "post": {
         "description": "Moves a confirmed student into another group of the module or another offering in the same window: the enrolment is CANCELLED (MOVED), she is CONFIRMED in the target (entered by the caller), a freed place goes to the waitlist in lottery order, the plan keeps its state. The student, her guardians, her coach and the teachers of both offerings are told once each (portal and neutral email); one audit row (ENROLMENT_MOVED: before, after, reason). INVALID_ARGUMENT \"reason\" without a reason (at most 500 characters) and \"message\" over 200 characters; NOT_FOUND \"enrolment\" when she holds no confirmed enrolment in the offering; NOT_FOUND \"target\" for a target that is none of GetOfferingEnrolmentsResponse.move_targets; FAILED_PRECONDITION \"target_full\" for one without a free place; ALREADY_EXISTS \"enrolled\" when she holds an enrolment in the target. INVALID_ARGUMENT \"offering_id\" (offering_id or student_id is not a UUID) and \"target_offering_id\" (not a UUID, or the offering she leaves), \"idempotency_key\"; PERMISSION_DENIED \"school admin\" for anyone else.\n\nRights: roles SCHOOL_ADMIN (row \"Move, add to the waitlist, cancel an offering with enrolments\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "EnrolmentAdminService_MoveEnrolment",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "targetOfferingId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "reason": "\u003cfree text in the person's own words\u003e",
-                "message": "\u003cfree text in the person's own words\u003e"
+                "reason": "\u003cfree text from the person\u003e",
+                "message": "\u003cfree text from the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.MoveEnrolmentRequest"
@@ -16076,6 +16733,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -16083,11 +16741,22 @@
       "post": {
         "description": "The admin's reminder: every student enrolled today whose plan for the epoch is missing or a draft gets one neutral notice and email, her own account and her guardians with custody or academic view (never an info-only one); for every coach with submitted plans one notice that plans wait for confirmation. Confirmed plans and students without an account (and without a guardian with one) are left out; nothing is assigned or changed. FAILED_PRECONDITION \"nobody\" when nobody is to be reminded, \"recently_sent\" within 10 minutes of the epoch's last reminder, \"epoch_done\" for an epoch that is over and \"window_not_open\" before its enrolment window opens; NOT_FOUND \"epoch\" for an unknown epoch (only an epoch of the school year that holds today is found); INVALID_ARGUMENT \"epoch_id\" (not a UUID) and \"idempotency_key\"; PERMISSION_DENIED \"school admin\" for anyone else.\n\nRights: roles SCHOOL_ADMIN (row \"Move, add to the waitlist, cancel an offering with enrolments\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "EnrolmentAdminService_SendPlanReminder",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -16153,6 +16822,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -16229,6 +16899,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -16306,6 +16977,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -16378,6 +17050,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -16385,11 +17058,22 @@
       "post": {
         "description": "Archives a module: it leaves the module lists (ListMyModules and ListAllModules with archived = true show it) and new or copied offerings of it are refused; everything that exists stays. Archiving an archived module changes nothing and writes no audit row; one audit row when the state changes. INVALID_ARGUMENT \"module_id\" or \"idempotency_key\"; NOT_FOUND \"module\" for no such module; PERMISSION_DENIED \"not_owner\" for a teacher who did not create it. An offered module can be archived.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "ModuleService_ArchiveModule",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "moduleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -16452,6 +17136,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -16459,11 +17144,22 @@
       "post": {
         "description": "Creates a module owned by the caller; the code is the subject's prefix (MOD without a subject) and the next running number. Text fields are trimmed and empty learning goals dropped. INVALID_ARGUMENT \"title\" (empty or more than 120 characters), \"description\" (empty or more than 4000), \"kind\" (not set), \"subject\" (not a UUID or no such subject), \"completion_criteria\" and \"additional_info\" (more than 2000), \"learning_goals\" (more than 15, or a line of more than 200 characters), \"workload\" (not 0.5 to 99.5 WS in halves; for STUDY_TIME anything but 0), \"idempotency_key\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "ModuleService_CreateModule",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "fields": {
                   "title": "Beispiel",
                   "subjectId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
@@ -16541,6 +17237,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -16548,11 +17245,22 @@
       "post": {
         "description": "Deletes a module for good: only while none of its offerings was ever released; its drafts and the prerequisite rules naming it go with it; its code is never given again. FAILED_PRECONDITION \"offered\" for a module that was offered (archive it instead); INVALID_ARGUMENT \"module_id\", \"idempotency_key\"; NOT_FOUND \"module\" for no such module; PERMISSION_DENIED \"not_owner\" for a teacher who did not create it. One audit row, nobody is told.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "ModuleService_DeleteModule",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "moduleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -16617,6 +17325,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -16688,6 +17397,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -16753,6 +17463,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -16818,6 +17529,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -16825,11 +17537,22 @@
       "post": {
         "description": "Brings an archived module back; restoring a module in use changes nothing and writes no audit row. INVALID_ARGUMENT \"module_id\" or \"idempotency_key\"; NOT_FOUND \"module\" for no such module; PERMISSION_DENIED \"not_owner\" for a teacher who did not create it. One audit row when the state changes.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "ModuleService_RestoreModule",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "moduleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -16892,6 +17615,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -16899,11 +17623,22 @@
       "post": {
         "description": "Replaces the rules of a module; a rule never blocks an enrolment. The screens showing its released offerings are told (no notice). INVALID_ARGUMENT \"rules\" (a grade bound outside 0 to 12 or grade_from above grade_to, a second grade or agreement rule, a prerequisite whose module ID is not a UUID or that names a module twice or no existing module, an unknown kind), \"module_id\", \"idempotency_key\"; FAILED_PRECONDITION \"prerequisite_cycle\" when the prerequisites would lead back to the module (or name the module itself); NOT_FOUND \"module\" for no such module; PERMISSION_DENIED \"not_owner\" for a teacher who did not create it.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "ModuleService_SetModuleRules",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "moduleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "rules": [
                   {
@@ -16979,6 +17714,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -16986,11 +17722,22 @@
       "post": {
         "description": "Changes a module's fields; the code stays. A changed kind clears the offerings' chosen Art of another kind, and the screens showing its released offerings are told (no notice). The same INVALID_ARGUMENT as CreateModule, plus \"module_id\" and \"code\" (a code other than the module's own); NOT_FOUND \"module\" for no such module; PERMISSION_DENIED \"not_owner\" for a teacher who did not create it.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "ModuleService_UpdateModule",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "moduleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "fields": {
                   "title": "Beispiel",
@@ -17066,6 +17813,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -17073,11 +17821,22 @@
       "post": {
         "description": "Turns the student's trial enrolment (PENDING or CONFIRMED) into a regular one: the flag is cleared and the normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED, WAITLISTED or CONFIRMED without a warning, PENDING with one (after the window closed the warning is WINDOW_CLOSED). NOT_FOUND \"enrolment\" for one that is not hers, \"epoch\"; INVALID_ARGUMENT \"enrolment_id\", \"alternative_offering_id\" (not a UUID, or not one of the offering's alternatives), \"student_id\", \"idempotency_key\"; PERMISSION_DENIED \"student\" for a plan the caller may not change (staff on behalf may not convert); FAILED_PRECONDITION \"not_trial\" for a regular enrolment, \"window_not_open\" before the window and \"plan_confirmed\" on a plan the coach confirmed.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "PlanService_ConvertTrial",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "enrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "alternativeOfferingId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
@@ -17152,21 +17911,34 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
-        "x-schulkern-warnings": []
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": [
+          "WINDOW_CLOSED"
+        ]
       }
     },
     "/api/v1/schulkern.epochs.v1.PlanService/DecideEnrolment": {
       "post": {
         "description": "Accepts or rejects a PENDING enrolment (PROFILES §3, \"Decide a pending enrolment\"): only a teacher of the offering, the student's coach and the school admin; anyone else PERMISSION_DENIED. Accepted: CONFIRMED without a maximum, REQUESTED with a maximum before the draw, after the draw CONFIRMED on a free place and WAITLISTED at the end of the waitlist on a full offering; the comment is optional. Rejected: REJECTED, the comment is required (INVALID_ARGUMENT \"comment\", also over 500 characters). PERMISSION_DENIED \"enrolment\" for anyone who is none of the three. INVALID_ARGUMENT \"enrolment_id\" (not a UUID) and \"idempotency_key\"; NOT_FOUND \"enrolment\". FAILED_PRECONDITION \"not_pending\" for an enrolment that is no longer waiting. The student, her guardians and, when someone else decided, the coach are told in the same transaction.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Decide a pending enrolment\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "PlanService_DecideEnrolment",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "enrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "accept": false,
-                "comment": "\u003cfree text in the person's own words\u003e"
+                "comment": "\u003cfree text from the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.DecideEnrolmentRequest"
@@ -17230,6 +18002,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -17237,17 +18010,27 @@
       "post": {
         "description": "Picks an offering. With replace_enrolment_id the enrolment of that choice is removed in the same step; a second window the offering takes is cleared of the choice that stood alone in it. A pick that clashes, breaks a module rule or comes after the window closed is no error: it is saved as PENDING with the warnings (CLASH, RULE_*, WINDOW_CLOSED). INVALID_ARGUMENT \"offering_id\", \"replace_enrolment_id\", \"student_id\", \"alternative_offering_id\" (not one of the offering's alternatives), \"student_note\" (over 500 characters) and \"idempotency_key\" (not a UUID, or used for another command). NOT_FOUND \"offering\" for an offering the student may not see (a draft, a cancelled or another student's personal one), \"epoch\", and \"enrolment\" for a replace_enrolment_id that is not in her plan. PERMISSION_DENIED \"student\" for a plan the caller may not change; \"on_behalf\" when staff pick with trial or an alternative (those stay with the student and her guardians). FAILED_PRECONDITION \"window_not_open\" before the enrolment window opens; \"window_closed\" when the choice to replace holds a place (not PENDING) after the window closed; \"rejected\" for an offering whose enrolment was rejected (only staff who decide enrol her again) and for replacing a rejected enrolment; \"plan_confirmed\" when the student or a guardian changes a plan the coach confirmed: it is binding, and nothing changes; staff on behalf are not refused.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "PlanService_Enrol",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "replaceEnrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "studentNote": "Beispiel",
-                "alternativeOfferingId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "trial": false
+                "alternativeOfferingId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.EnrolRequest"
@@ -17324,7 +18107,12 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
-        "x-schulkern-warnings": []
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": [
+          "CLASH",
+          "RULE_*",
+          "WINDOW_CLOSED"
+        ]
       }
     },
     "/api/v1/schulkern.epochs.v1.PlanService/GetOfferingInfo": {
@@ -17402,6 +18190,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -17479,6 +18268,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -17556,6 +18346,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -17632,6 +18423,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -17716,6 +18508,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -17723,11 +18516,22 @@
       "post": {
         "description": "Names, changes or clears (empty alternative_offering_id) the alternative of a REQUESTED enrolment inside the enrolment window. INVALID_ARGUMENT \"alternative_offering_id\" when the offering is not one of the alternatives GetOfferingInfo lists (another window, itself, another epoch, one the plan holds), or not a UUID; \"enrolment_id\", \"student_id\", \"idempotency_key\". NOT_FOUND \"enrolment\" for one the student does not have (or that is cancelled), \"epoch\". PERMISSION_DENIED \"student\" for a plan the caller may not change (staff on behalf may not name an alternative). FAILED_PRECONDITION \"not_requested\" for an enrolment in any other state (also WAITLISTED), \"window_not_open\" and \"window_closed\" outside the window, and \"plan_confirmed\" on a plan the coach confirmed.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "PlanService_SetAlternative",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "enrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "alternativeOfferingId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
@@ -17803,6 +18607,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -17810,15 +18615,25 @@
       "post": {
         "description": "Shows the offerings of another time grid to one student for the school year of the epoch, or takes that back (unlock false): her enrolments stay. Only the student's coach, the secretary and the school admin; anyone else, and a student who is not enrolled today or later, PERMISSION_DENIED \"student\". FAILED_PRECONDITION \"grid_not_unlockable\" for the default grid, a grid of another site than her class's, a student whose class has no site and her own grid; \"year_over\" for an epoch of another school year than the current one; \"unlock_same\" when the grid is unlocked already (or not unlocked, for the removal). INVALID_ARGUMENT \"student_id\", \"grid_id\" (not a UUID), \"epoch_id\", \"idempotency_key\"; NOT_FOUND \"grid\" for an unknown grid, \"epoch\". The student and her guardians are told, and the coach when someone else acted; one audit row; their live streams follow the new grids (AuthzFactsChanged).\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Unlock the offerings of another level for one student\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "PlanService_SetGridUnlock",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "unlock": false
+                "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.SetGridUnlockRequest"
@@ -17888,6 +18703,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -17895,11 +18711,22 @@
       "post": {
         "description": "Submits a DRAFT plan to the coach (SUBMITTED, the coach is told). FAILED_PRECONDITION \"empty_plan\" for a plan without an active enrolment and \"not_draft\" for a plan that is submitted or confirmed. PERMISSION_DENIED \"student\" for a plan the caller may not change (another student's, a child with a login of her own, an info-only link). INVALID_ARGUMENT \"student_id\", \"epoch_id\" (not a UUID), \"idempotency_key\"; NOT_FOUND \"epoch\".\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "PlanService_SubmitPlan",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
@@ -17970,6 +18797,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -17977,14 +18805,25 @@
       "post": {
         "description": "Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED); a PENDING one at any time. After the window the answer is the warning WINDOW_CLOSED and nothing is removed, unless send_request or override_reason is set (see WithdrawRequest). INVALID_ARGUMENT \"enrolment_id\", \"student_id\", \"request_reason\" or \"override_reason\" (over 500 characters), \"idempotency_key\". NOT_FOUND \"enrolment\" for one that is not in the student's plan or is cancelled, \"epoch\". PERMISSION_DENIED \"student\" for a plan the caller may not change; \"override\" for an override_reason from anyone but the student's coach or the school admin. FAILED_PRECONDITION \"plan_confirmed\" for the student or a guardian on a confirmed plan, as for Enrol; \"rejected\" for a rejected enrolment (a rejection stands); \"window_not_open\" before the window opens.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "PlanService_Withdraw",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "enrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "requestReason": "\u003cfree text in the person's own words\u003e"
+                "requestReason": "\u003cfree text from the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.WithdrawRequest"
@@ -18058,21 +18897,34 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
-        "x-schulkern-warnings": []
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": [
+          "WINDOW_CLOSED"
+        ]
       }
     },
     "/api/v1/schulkern.epochs.v1.SelfModuleService/DecideSelfModule": {
       "post": {
         "description": "Approves a PROPOSED self module (the comment is optional) or sends it back for a revision (the comment is required). The student's circle (herself, her guardians with custody or academic view, her coach) is told in the same transaction. An approval returns the choices it clashes with, a warning that never blocks. INVALID_ARGUMENT \"id\", \"comment\" (more than 500 characters, or empty for a revision); PERMISSION_DENIED \"self_module\" for an ID that does not exist or a student the caller may not decide for; FAILED_PRECONDITION \"epoch_over\" for an epoch that has ended, \"not_proposed\" for a self module that is no longer waiting.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Decide a pending enrolment\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "SelfModuleService_DecideSelfModule",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "approve": false,
-                "comment": "\u003cfree text in the person's own words\u003e"
+                "comment": "\u003cfree text from the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.DecideSelfModuleRequest"
@@ -18135,6 +18987,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -18209,6 +19062,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -18216,11 +19070,22 @@
       "post": {
         "description": "Proposes a self module for the epoch (empty epoch_id: the epoch being planned) in state PROPOSED. The coach is told; when the school admin proposes on the student's behalf, the student's circle is told too. INVALID_ARGUMENT \"title\" (empty or more than 120 characters), \"goals\" / \"commitments\" (more than 2000 characters), \"workload\" (a value other than 1, 1.5, 2 or 3 WS), \"window\" (a weekday and position the student's time grid does not have, or a fixed block), \"student_id\" (not a UUID), \"epoch_id\" (not a UUID), \"idempotency_key\"; NOT_FOUND \"epoch\" (no epoch with that ID, or none to plan); PERMISSION_DENIED \"student\" (the caller may not propose for that student); FAILED_PRECONDITION \"plan_confirmed\" when the student or a guardian proposes for a plan the coach confirmed (the school admin on her behalf is not refused), \"epoch_over\" for an epoch that has ended.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "SelfModuleService_ProposeSelfModule",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "fields": {
@@ -18304,6 +19169,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -18311,11 +19177,22 @@
       "post": {
         "description": "Changes a REVISION_REQUESTED self module and resubmits it (PROPOSED); the decision is cleared and the coach is told again (the student's circle too when the school admin acts). INVALID_ARGUMENT \"id\", the same field errors as ProposeSelfModule (\"title\", \"goals\", \"commitments\", \"workload\", \"window\", checked before the state); PERMISSION_DENIED \"self_module\" for an ID that does not exist and \"student\" when the caller may not act for the student; FAILED_PRECONDITION \"plan_confirmed\" for the student or a guardian when the coach confirmed the plan of its epoch, \"epoch_over\" for an epoch that has ended, \"not_revision\" for a self module in another state.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "SelfModuleService_ResubmitSelfModule",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "fields": {
                   "title": "Beispiel",
@@ -18396,6 +19273,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -18460,6 +19338,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -18534,6 +19413,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -18605,6 +19485,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -18676,6 +19557,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     }

@@ -44,7 +44,7 @@ func openAPI(d *Docs) ([]byte, error) {
 			"security":    []any{map[string]any{"bearerKey": []string{}}},
 			"requestBody": map[string]any{
 				"required": true,
-				"content":  map[string]any{"application/json": map[string]any{"schema": ref(md.Input()), "example": m.Example}},
+				"content":  map[string]any{"application/json": map[string]any{"schema": ref(md.Input()), "example": withoutKey(m.Example)}},
 			},
 			"responses": map[string]any{
 				"200":     map[string]any{"description": "The response.", "content": map[string]any{"application/json": map[string]any{"schema": ref(md.Output())}}},
@@ -56,10 +56,17 @@ func openAPI(d *Docs) ([]byte, error) {
 			"x-schulkern-read-only":    m.Rights.ReadOnly,
 			"x-schulkern-browser-only": m.Rights.BrowserOnly,
 			"x-schulkern-step-up":      m.Rights.StepUp,
+			"x-schulkern-step-up-when": m.Rights.StepUpWhen,
 			"x-schulkern-command":      m.Command,
 			"x-schulkern-codes":        m.Codes,
 			"x-schulkern-reasons":      m.Reasons,
 			"x-schulkern-warnings":     m.WarningCodes,
+		}
+		if m.Command {
+			op["parameters"] = []any{map[string]any{
+				"name": "Idempotency-Key", "in": "header", "required": false, "schema": map[string]any{"type": "string", "format": "uuid"},
+				"description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+			}}
 		}
 		if m.Feature != "" {
 			op["x-schulkern-feature"] = m.Feature

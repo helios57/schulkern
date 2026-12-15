@@ -181,5 +181,6 @@
   "api.docs.rights.upper": "Die Rollen sind die Obergrenze; ein Aufruf kann sie weiter einschränken (zum Beispiel auf die eigenen Coachees).",
   "api.docs.oneof": "eines von «{group}»",
   "api.docs.mark.stepup.roles": "Step-up, wenn Rollen vergeben werden: nur im Browser",
-  "api.docs.errors.warningcodes": "Warnungen: {codes}"
+  "api.docs.errors.warningcodes": "Warnungen: {codes}",
+  "api.docs.mark.nokey": "Ohne Idempotenz-Schlüssel: nicht blind wiederholen"
 }

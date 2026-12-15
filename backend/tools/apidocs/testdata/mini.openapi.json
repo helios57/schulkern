@@ -176,11 +176,22 @@
       "post": {
         "description": "Adds a student. INVALID_ARGUMENT \"name\" for an empty name; ALREADY_EXISTS \"twin\" for a repeat.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list\" of PROFILES §3). Only while the feature mini is on; otherwise UNIMPLEMENTED.",
         "operationId": "MiniService_AddStudent",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "firstName": "Mia",
                 "grade": 3,
                 "siblings": "1",
@@ -246,6 +257,7 @@
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     },
@@ -309,6 +321,7 @@
           "SECRETARY"
         ],
         "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
     }
