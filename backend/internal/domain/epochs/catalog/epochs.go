@@ -246,6 +246,17 @@ func NextYear(ctx context.Context, db DB, cur Year) (y Year, ok bool, err error)
 	return y, true, nil
 }
 
+// YearAhead reports whether the school year has not begun at now: the epochs of such a year take no
+// enrolments, so the jobs of their windows do nothing (slice 2D.26).
+func YearAhead(ctx context.Context, db DB, yearID string, now time.Time) (bool, error) {
+	var ahead bool
+	if err := db.QueryRow(ctx, `SELECT lower(period) > $2::date FROM academic_years WHERE academic_year_id = $1::uuid`,
+		yearID, Day(now).Format(time.DateOnly)).Scan(&ahead); err != nil {
+		return false, fmt.Errorf("epochs: reading the school year: %w", err)
+	}
+	return ahead, nil
+}
+
 // errBadYear is a year_id that is neither the school year of today nor the one after it.
 var errBadYear = fmt.Errorf("%w: year_id", ErrInvalid)
 
