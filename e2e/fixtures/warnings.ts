@@ -15,7 +15,8 @@ const modules = ModuleServiceDefinition;
 
 /** The epoch of the school year by its number. */
 export async function epochOf(rpc: RawRpc, number: number) {
-  const epochs = (await firstValueFrom(rpc.transport.request(catalog, catalog.methods.listEpochs, {}))).epochs;
+  const epochs = (await firstValueFrom(rpc.transport.request(catalog, catalog.methods.listEpochs, { yearId: '' })))
+    .epochs;
   return epochs.find((e) => e.number === number)!;
 }
 
@@ -31,6 +32,7 @@ export async function moveWindow(rpc: RawRpc, number: number, first: string, las
     rpc.transport.request(catalog, catalog.methods.saveEpoch, {
       idempotencyKey: crypto.randomUUID(),
       id: e.id,
+      yearId: '',
       dates: { ...e.dates!, enrolmentFirstDay: day(first), enrolmentLastDay: day(last) },
       overrideReason: '',
       message: '',

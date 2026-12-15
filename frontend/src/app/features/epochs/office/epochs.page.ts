@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import type { LocalDate } from '../../../../gen/schulkern/common/v1/types';
-import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { Epoch, EpochState, EpochYear } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { zurichTime } from '../../../core/format/zurich-time';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { numericDate, parseDate, value } from '../../../core/people/labels';
@@ -47,6 +47,14 @@ export class EpochsPage {
   protected readonly failed = signal(false);
   private readonly yearFirst = signal<LocalDate | undefined>(undefined);
   private readonly yearLast = signal<LocalDate | undefined>(undefined);
+  /** The school years to choose from (the one that holds today and the next one); one means no choice. */
+  protected readonly years = signal<readonly EpochYear[]>([]);
+  /** The school year shown and saved to: "" for the one that holds today. */
+  protected readonly yearId = signal('');
+  protected readonly hasNext = computed(() => this.years().some((y) => y.next));
+  /** The epoch is outside the days of its school year (the server's refusal, next to the first day). */
+  protected readonly outsideYear = signal(false);
+  protected readonly yearRange = computed(() => rangeText(this.yearFirst(), this.yearLast()));
   /** "2026/27"; "" without a school year. */
   protected readonly year = computed(() => {
     const a = this.yearFirst();
@@ -149,16 +157,28 @@ export class EpochsPage {
     }
   }
 
+  /** Shows the epochs of the current or of the next school year (slice 2D.26). */
+  protected async chooseYear(next: boolean): Promise<void> {
+    const id = this.years().find((y) => y.next === next)?.id ?? '';
+    if (id === this.yearId() || (!next && this.yearId() === '')) return;
+    this.yearId.set(next ? id : '');
+    await this.load(true);
+  }
+
   private async load(pickFirst: boolean): Promise<void> {
     try {
-      const answer = await this.api.listEpochs();
+      const answer = await this.api.listEpochs(this.yearId());
+      this.years.set(answer.years);
       this.epochs.set(answer.epochs);
       this.yearFirst.set(answer.yearFirstDay);
       this.yearLast.set(answer.yearLastDay);
       // ?epoch=<id> (the catalog's *Angebote aus Epoche kopieren*) opens that epoch, else the first.
       const asked = answer.epochs.find((e) => e.id === this.asked);
       const first = asked ?? answer.epochs[0];
-      if (pickFirst && first) this.pick(first);
+      if (pickFirst) {
+        if (first) this.pick(first);
+        else this.add();
+      }
       this.failed.set(false);
     } catch (error) {
       console.warn('the epochs did not load', error);
@@ -189,11 +209,13 @@ export class EpochsPage {
     this.message.set('');
     this.tried.set(false);
     this.status.set(null);
+    this.outsideYear.set(false);
     this.key = crypto.randomUUID();
   }
 
   protected set(field: keyof EpochDraft, text: string): void {
     this.draft.update((d) => ({ ...d, [field]: text }));
+    this.outsideYear.set(false);
     this.tried.set(false);
     this.status.set(null);
   }
@@ -228,6 +250,7 @@ export class EpochsPage {
       const answer = await this.api.saveEpoch({
         idempotencyKey: this.key,
         id: this.selected(),
+        yearId: this.yearId(),
         dates: c.dates,
         overrideReason: c.overlap ? this.reason().trim() : '',
         message: this.tells() ? this.message().trim() : '',
@@ -247,12 +270,9 @@ export class EpochsPage {
       });
     } catch (error) {
       console.warn('saving the epoch failed', error);
-      this.status.set({
-        key:
-          error instanceof GrpcError && error.code === GrpcStatus.INVALID_ARGUMENT
-            ? 'epochs.status.fix'
-            : 'epochs.status.failed',
-      });
+      const invalid = error instanceof GrpcError && error.code === GrpcStatus.INVALID_ARGUMENT;
+      this.outsideYear.set(invalid && error.message === 'outside_year');
+      this.status.set({ key: invalid ? 'epochs.status.fix' : 'epochs.status.failed' });
     } finally {
       this.saving.set(false);
     }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"strings"
 	"time"
@@ -68,13 +69,20 @@ func (s *Service) internal(what string) error {
 	return status.Error(codes.Internal, "internal")
 }
 
-// ListEpochs returns the epochs of the school year that holds today, else of the next one.
-func (s *Service) ListEpochs(ctx context.Context, _ *epochsv1.ListEpochsRequest) (*epochsv1.ListEpochsResponse, error) {
+// ListEpochs returns the epochs of the school year of the request (slice 2D.26): the one that holds today, else
+// the next one, when none is named. It also lists the years to choose from.
+func (s *Service) ListEpochs(ctx context.Context, req *epochsv1.ListEpochsRequest) (*epochsv1.ListEpochsResponse, error) {
 	if _, ok := session.PrincipalFrom(ctx); !ok {
 		return nil, status.Error(codes.Unauthenticated, "no session")
 	}
 	now := s.clock.Now()
-	year, ok, err := YearOf(ctx, s.pool, Day(now))
+	if _, err := uuid.Parse(req.GetYearId()); req.GetYearId() != "" && err != nil {
+		return nil, status.Error(codes.InvalidArgument, "year_id")
+	}
+	year, ok, err := ChooseYear(ctx, s.pool, Day(now), req.GetYearId())
+	if errors.Is(err, ErrInvalid) {
+		return nil, invalidArgument(err)
+	}
 	if err != nil {
 		return nil, s.internal("reading the school year")
 	}
@@ -82,6 +90,17 @@ func (s *Service) ListEpochs(ctx context.Context, _ *epochsv1.ListEpochsRequest)
 	if !ok {
 		return out, nil
 	}
+	cur, _, err := YearOf(ctx, s.pool, Day(now))
+	if err != nil {
+		return nil, s.internal("reading the school year")
+	}
+	out.Years = append(out.Years, &epochsv1.EpochYear{Id: cur.ID, FirstDay: dateProto(cur.First), LastDay: dateProto(cur.Last)})
+	if next, found, err := NextYear(ctx, s.pool, cur); err != nil {
+		return nil, s.internal("reading the next school year")
+	} else if found {
+		out.Years = append(out.Years, &epochsv1.EpochYear{Id: next.ID, FirstDay: dateProto(next.First), LastDay: dateProto(next.Last), Next: true})
+	}
+	out.YearId = year.ID
 	list, err := List(ctx, s.pool, year.ID)
 	if err != nil {
 		return nil, s.internal("listing")
@@ -113,6 +132,9 @@ func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest)
 	}
 	if _, err := uuid.Parse(req.GetId()); req.GetId() != "" && err != nil {
 		return nil, status.Error(codes.InvalidArgument, "id")
+	}
+	if _, err := uuid.Parse(req.GetYearId()); req.GetYearId() != "" && err != nil {
+		return nil, status.Error(codes.InvalidArgument, "year_id")
 	}
 	reason := strings.TrimSpace(req.GetOverrideReason())
 	if utf8.RuneCountInString(reason) > maxReason {
@@ -161,7 +183,7 @@ func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest)
 				return err
 			}
 		} else {
-			year, found, err := YearOf(ctx, tx, Day(now))
+			year, found, err := ChooseYear(ctx, tx, Day(now), req.GetYearId())
 			if err != nil {
 				return err
 			}
@@ -177,6 +199,17 @@ func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest)
 			if before, err = Get(ctx, tx, req.GetId()); err != nil {
 				return err
 			}
+		}
+		// The days of an epoch lie inside the days of its school year.
+		yr, found, err := YearByID(ctx, tx, yearID)
+		if err != nil {
+			return err
+		}
+		if !found {
+			return ErrNotFound
+		}
+		if d.First.Before(yr.First) || d.Last.After(yr.Last) {
+			return fmt.Errorf("%w: outside_year", ErrInvalid)
 		}
 		others, err := List(ctx, tx, yearID)
 		if err != nil {

@@ -362,3 +362,26 @@ func TestOfferings_officePlantedFailures(t *testing.T) {
 		t.Errorf("copy: %v", err)
 	}
 }
+
+// UJ-17.S85 (Go side): epochs prepared for the next school year change nothing the catalog reads on 2026-10-06 (the
+// year that holds today).
+func TestListEpochOfferings_ignoresTheNextYear(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	var next string
+	if err := s.pool.QueryRow(ctx, `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)') RETURNING academic_year_id::text`).Scan(&next); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(ctx, `INSERT INTO epochs (academic_year_id, number, active_period, enrolment_window, closing_week, draw_seed)
+		VALUES ($1::uuid, 1, '[2027-08-16,2027-10-02)', tstzrange('2027-06-14T00:00+02', '2027-06-25T12:00+02'), '[2027-09-27,2027-10-02)', 1)`, next); err != nil {
+		t.Fatal(err)
+	}
+	karin := s.as(s.only(authz.RoleSchoolAdmin, 0))
+	got, err := s.svc.ListEpochOfferings(karin, &epochsv1.ListEpochOfferingsRequest{})
+	if err != nil || len(got.Epochs) != 5 {
+		t.Fatalf("the catalog lists %d epochs: %v", len(got.GetEpochs()), err)
+	}
+	if mine, err := s.svc.ListMyOfferings(karin, &epochsv1.ListMyOfferingsRequest{}); err != nil || len(mine.Epochs) != 5 {
+		t.Errorf("the offering form lists %d epochs: %v", len(mine.GetEpochs()), err)
+	}
+}

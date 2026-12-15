@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-15: slice 2D.26, the epochs of the next school year
+
+While the next school year exists (`UJ-17.S84`), the school admin picks it under *Epochen* and prepares its epochs and enrolment windows (`REQ-CUST-ACAD-006`, `REQ-CUST-GOV-024`; `UJ-17.S85`, `E66`; issue #74, titled slice 1D.20; numbered 2D.26 because the step gate takes the phase from the slice number and the epochs screen exists only with the feature). `ListEpochs` and `SaveEpoch` take an optional `year_id` (the year that holds today or the one after it, else `INVALID_ARGUMENT` `year_id`); an epoch whose days are not inside its school year is refused with `outside_year` in every year. Planner, catalog, offerings and the family's week plan keep reading the year that holds today.
+
 ## 2026-12-15: slice 1D.19, the next school year while the current one runs
 
 The school admin creates the school year after the current one under *Einstellungen › Schuljahr und Ferien* and picks between *Laufendes Schuljahr* and *Nächstes Schuljahr*; the next year begins after the last day of the current one, at most one lies ahead, and it changes until its first day (owner, 2026-12-15, `REQ-CUST-GOV-024`; `UJ-17.S84`, `E65`). `SchoolSettings` carries `next_calendar` and `can_create_next_year`; every reader of the school year of today keeps reading the year that holds today, so the next year acts from its first day. The year-change assistant (`REQ-CUST-ACAD-011`) stays in milestone 11.
