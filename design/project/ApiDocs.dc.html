@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>API-Dokumentation</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" lang="de-CH" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <sc-if value="{{isStaff}}" hint-placeholder-val="{{ true }}">
+      <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><span class="sk-account-label">Ansicht</span><a href="Dashboard.dc.html" aria-current="true"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Schulleitung</a><a href="TeacherWeek.dc.html"><span style="width: 20px"></span>Lehrperson</a><span class="sk-account-sep" role="separator"></span><a href="Account.dc.html">Konto</a><a href="ApiAccess.dc.html">API-Zugang</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    </sc-if>
+    <sc-if value="{{isFamily}}" hint-placeholder-val="{{ false }}">
+      <details class="sk-acct"><summary aria-label="Konto von Mirjam Keller"><span class="sk-avatar" aria-hidden="true">MK</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Mirjam Keller</strong><span class="sk-xs sk-muted">Mutter von Nora und Leo</span></div><a href="Account.dc.html">Konto</a><a href="ApiAccess.dc.html">API-Zugang</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    </sc-if>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <sc-if value="{{isStaff}}" hint-placeholder-val="{{ true }}">
+    <nav class="sk-menu" aria-label="Hauptnavigation">
+      <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+      <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+      <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+      <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+      <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+    </nav>
+    <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></span></div>
+  </sc-if>
+  <sc-if value="{{isFamily}}" hint-placeholder-val="{{ false }}">
+    <nav class="sk-menu" aria-label="Hauptnavigation">
+      <a href="MyWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+      <a href="Planner.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+      <a href="Account.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+    </nav>
+    <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">MK</span><span><strong>Mirjam Keller</strong><span class="sk-xs sk-muted">Mutter von Nora und Leo</span></span></div>
+  </sc-if>
+
+  <main class="sk-main">
+    <header style="display: flex; flex-direction: column; gap: 4px">
+      <div class="sk-over"><a href="Account.dc.html">Konto</a> › <a href="ApiAccess.dc.html">API-Zugang</a> › Dokumentation</div>
+      <h1 class="sk-h1">API-Dokumentation</h1>
+      <p class="sk-sm sk-muted" style="margin: 0; max-width: 680px">Jeder Aufruf, den ein Werkzeug mit deinem API-Schlüssel machen kann: wofür er gedacht ist, wer ihn darf, was er verlangt und was er antwortet.</p>
+      <div class="sk-actions" style="margin-top: 4px">
+        <a class="sk-btn" href="#openapi" data-e2e="api-docs-openapi"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>openapi.json</a>
+        <a class="sk-btn" href="#llms" data-e2e="api-docs-llms"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>llms.txt</a>
+      </div>
+    </header>
+
+    <div class="sk-docs-layout" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+      <section class="sk-card" aria-labelledby="docs-list" style="flex: 1 1 300px; max-width: 420px; display: flex; flex-direction: column; gap: 12px">
+        <h2 class="sk-h3" id="docs-list" style="margin: 0">Methoden</h2>
+        <div class="sk-field">
+          <label class="sk-label" for="docs-search">Suchen</label>
+          <input class="sk-input" id="docs-search" type="search" autocomplete="off" value="{{query}}" onInput="{{setQuery}}" placeholder="Person, Epoche, Klasse …">
+        </div>
+        <label class="sk-check"><input type="checkbox" checked="{{showAll}}" onChange="{{toggleAll}}"><span>Alle Methoden zeigen <span class="sk-xs sk-muted">· auch die, die du nicht aufrufen darfst</span></span></label>
+        <div class="sk-sm" role="status">{{countText}}</div>
+        <sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+          <div style="display: flex; flex-direction: column; gap: 2px">
+            <div class="sk-over">{{g.service}}</div>
+            <sc-for list="{{g.methods}}" as="m" hint-placeholder-count="3">
+              <button type="button" class="sk-btn sk-btn--ghost" aria-current="{{m.current}}" onClick="{{m.open}}" style="justify-content: flex-start; text-align: left; overflow-wrap: anywhere">{{m.name}}<span class="sk-xs sk-muted"> {{m.tag}}</span></button>
+            </sc-for>
+          </div>
+        </sc-for>
+        <sc-if value="{{noMatch}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-empty"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg><span>Keine Methode gefunden.</span></div>
+        </sc-if>
+      </section>
+
+      <sc-if value="{{hasDetail}}" hint-placeholder-val="{{ true }}">
+        <section class="sk-card" aria-labelledby="docs-detail" data-e2e="api-docs-detail" style="flex: 2 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+          <div class="sk-over">{{d.service}}</div>
+          <h2 class="sk-h2" id="docs-detail" style="margin: 0; overflow-wrap: anywhere">{{d.name}}</h2>
+          <sc-if value="{{d.denied}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-banner" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg><span>Du darfst diese Methode nicht aufrufen.</span></div>
+          </sc-if>
+          <p style="margin: 0">{{d.purpose}}</p>
+          <dl class="sk-dl" style="margin: 0">
+            <dt>Rechte</dt><dd>{{d.rights}}</dd>
+            <dt>Art</dt><dd>{{d.kind}}</dd>
+            <dt>Aufruf</dt><dd class="sk-num" style="overflow-wrap: anywhere">{{d.path}}</dd>
+          </dl>
+          <h3 class="sk-h3" style="margin: 0">Anfrage</h3>
+          <table class="sk-table sk-table--cards">
+            <thead><tr><th scope="col">Feld</th><th scope="col">Typ</th><th scope="col">Beschreibung</th></tr></thead>
+            <tbody>
+              <sc-for list="{{d.request}}" as="f" hint-placeholder-count="3">
+                <tr><td data-label="Feld" class="sk-num" style="overflow-wrap: anywhere">{{f.name}}</td><td data-label="Typ">{{f.type}}</td><td data-label="Beschreibung">{{f.text}}</td></tr>
+              </sc-for>
+            </tbody>
+          </table>
+          <h3 class="sk-h3" style="margin: 0">Antwort</h3>
+          <table class="sk-table sk-table--cards">
+            <thead><tr><th scope="col">Feld</th><th scope="col">Typ</th><th scope="col">Beschreibung</th></tr></thead>
+            <tbody>
+              <sc-for list="{{d.response}}" as="f" hint-placeholder-count="2">
+                <tr><td data-label="Feld" class="sk-num" style="overflow-wrap: anywhere">{{f.name}}</td><td data-label="Typ">{{f.type}}</td><td data-label="Beschreibung">{{f.text}}</td></tr>
+              </sc-for>
+            </tbody>
+          </table>
+          <h3 class="sk-h3" style="margin: 0">Fehler und Warnungen</h3>
+          <ul style="margin: 0; padding-left: 20px">
+            <sc-for list="{{d.errors}}" as="e" hint-placeholder-count="2"><li class="sk-sm">{{e}}</li></sc-for>
+          </ul>
+          <h3 class="sk-h3" style="margin: 0">Beispiel</h3>
+          <pre class="sk-num" data-e2e="api-docs-example" style="margin: 0; padding: 10px 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r); background: var(--sk-sunken); font-size: var(--sk-fs-sm); overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere">{{d.example}}</pre>
+          <pre class="sk-num" data-e2e="api-docs-curl" style="margin: 0; padding: 10px 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r); background: var(--sk-sunken); font-size: var(--sk-fs-sm); overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere">{{d.curl}}</pre>
+        </section>
+      </sc-if>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"state":{"editor":"enum","default":"detail","options":["detail","list","search","no match","all methods (Lehrperson)","denied (Lehrperson)"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {};
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const pState = this.props.state ?? 'detail';
+    const REQ = [
+      { name: 'first_name', type: 'string', text: 'First name of the student. Required.' },
+      { name: 'last_name', type: 'string', text: 'Last name of the student. Required.' },
+      { name: 'class_id', type: 'string', text: 'The class the student joins. Required.' },
+      { name: 'idempotency_key', type: 'string', text: 'A UUID; a repeat with the same key does nothing twice.' }
+    ];
+    const RES = [
+      { name: 'person', type: 'Person', text: 'The new student.' },
+      { name: 'warnings', type: 'Warning[]', text: 'Notices that did not block the command.' }
+    ];
+    const CREATE = {
+      service: 'MasterDataService', name: 'CreateStudent', denied: false,
+      purpose: 'Adds a student by hand, with guardians: a guardian whose email is known is linked, never duplicated. No invitation is sent.',
+      rights: 'Sekretariat, Schuladministration', kind: 'Ändert Daten · Idempotenz-Schlüssel nötig',
+      path: 'POST /api/v1/schulkern.core.v1.MasterDataService/CreateStudent',
+      request: REQ, response: RES,
+      errors: ['INVALID_ARGUMENT: ein Name, die Klasse oder die E-Mail fehlt oder ist ungültig', 'ALREADY_EXISTS: die E-Mail eines Elternteils ist das Konto einer Schülerin'],
+      example: '{\n  "firstName": "Mia",\n  "lastName": "Beispiel",\n  "classId": "…",\n  "idempotencyKey": "6f1c…"\n}',
+      curl: 'curl -X POST \\\n  -H "Authorization: Bearer $SCHULKERN_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d @request.json \\\n  https://schule.example/api/v1/schulkern.core.v1.MasterDataService/CreateStudent'
+    };
+    const LIST = { service: 'MasterDataService', name: 'ListPeople', denied: false, purpose: 'Lists the people of the school.', rights: 'Sekretariat, Schuladministration, Lehrpersonen', kind: 'Nur lesen', path: 'POST /api/v1/schulkern.core.v1.MasterDataService/ListPeople', request: REQ.slice(0, 1), response: RES.slice(0, 1), errors: ['Keine eigenen Fehler.'], example: '{}', curl: 'curl -X POST … ListPeople' };
+    const teacher = pState.indexOf('Lehrperson') >= 0;
+    const showAllInit = pState === 'all methods (Lehrperson)' || pState === 'denied (Lehrperson)';
+    if (this._p !== pState) {
+      this._p = pState;
+      Object.assign(this.state, { query: pState === 'search' || pState === 'detail' ? 'Person' : pState === 'no match' ? 'Zebra' : '', all: showAllInit, open: pState === 'list' || pState === 'no match' ? '' : 'CreateStudent' });
+    }
+    const st = this.state;
+    const all = st.all;
+    const q = st.query.trim().toLowerCase();
+    const items = [{ n: 'ListPeople', s: 'MasterDataService', mine: true, tag: 'lesen' }, { n: 'GetPerson', s: 'MasterDataService', mine: true, tag: 'lesen' }, { n: 'CreateStudent', s: 'MasterDataService', mine: !teacher, tag: 'ändert' }, { n: 'SetRoles', s: 'MasterDataService', mine: !teacher, tag: 'nur im Browser' }]
+      .filter((m) => (all || m.mine) && (!q || m.n.toLowerCase().indexOf(q) >= 0 || m.s.toLowerCase().indexOf(q) >= 0));
+    const detail = st.open === 'CreateStudent' ? Object.assign({}, CREATE, { denied: teacher }) : st.open === 'ListPeople' ? LIST : null;
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1500px',
+      isStaff: true, isFamily: false,
+      query: st.query, setQuery: (e) => this.setState({ query: e.target.value }),
+      showAll: all, toggleAll: () => this.setState({ all: !st.all }),
+      countText: items.length + ' Methoden' + (all ? '' : ', die du aufrufen darfst'),
+      groups: items.length ? [{ service: 'MasterDataService', methods: items.map((m) => ({ name: m.n, tag: m.tag, current: st.open === m.n ? 'true' : 'false', open: () => this.setState({ open: m.n }) })) }] : [],
+      noMatch: items.length === 0,
+      hasDetail: !!detail, d: detail || CREATE
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -168,6 +168,23 @@
       "title": "API access (phone)",
       "is_interactive": true
     },
+    "ApiDocs.dc.html": {
+      "x": 7800,
+      "y": 6720,
+      "w": 1280,
+      "h": 1500,
+      "title": "API documentation",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ApiDocsPhone.dc.html": {
+      "x": 9160,
+      "y": 6720,
+      "w": 390,
+      "h": 844,
+      "title": "API documentation (phone)",
+      "is_interactive": true
+    },
     "Notifications.dc.html": {
       "x": 3900,
       "y": 5340,
@@ -798,6 +815,8 @@
     "AccountPhone.dc.html",
     "ApiAccess.dc.html",
     "ApiAccessPhone.dc.html",
+    "ApiDocs.dc.html",
+    "ApiDocsPhone.dc.html",
     "Notifications.dc.html",
     "NotificationsPhone.dc.html",
     "Feedback.dc.html",
