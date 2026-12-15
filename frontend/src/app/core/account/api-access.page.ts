@@ -8,6 +8,7 @@ import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { StepUpCancelled } from '../auth/step-up';
 import { I18n } from '../i18n/i18n';
+import { checked, value } from '../people/labels';
 import { ROLE_KEYS } from '../shell/shell';
 import {
   API_KEY_DAYS_DEFAULT,
@@ -40,6 +41,8 @@ export class ApiAccessPage {
   protected readonly nameMax = API_KEY_NAME_MAX;
   protected readonly daysMax = API_KEY_DAYS_MAX;
   protected readonly modes = [ApiKeyMode.API_KEY_MODE_READ, ApiKeyMode.API_KEY_MODE_WRITE];
+  protected readonly value = value;
+  protected readonly checked = checked;
 
   protected readonly loaded = signal(false);
   protected readonly failed = signal(false);

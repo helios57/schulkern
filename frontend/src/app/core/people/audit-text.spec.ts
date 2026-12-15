@@ -22,11 +22,35 @@ const entry = (extra: Partial<AuditEntry>): AuditEntry => ({
   after: 'Bucher-Frei',
   reason: 'Heirat',
   override: true,
+  viaApiKey: '',
   ...extra,
 });
 
 describe('the texts of the audit trail', () => {
   const text = new AuditText(keys);
+
+  it('names the API key of a change, the API access and a call without a row of its own (slice 1D.20)', () => {
+    expect(text.via(entry({}))).toBe('');
+    expect(text.via(entry({ viaApiKey: 'Claude Datenübernahme' }))).toBe(
+      'people.audit.viaApi{"name":"Claude Datenübernahme"}',
+    );
+    expect(
+      text.change(
+        entry({ action: 'SETTINGS_CHANGED', override: false, field: 'api_access', before: 'off', after: 'staff' }),
+      ),
+    ).toBe('people.audit.apiAccess{"before":"people.audit.apiAccess.off","after":"people.audit.apiAccess.staff"}');
+    expect(text.apiAccess('later')).toBe('later');
+    const call = entry({
+      action: 'API_CALL',
+      override: false,
+      field: '/schulkern.core.v1.ChoreService/AddChore',
+      after: 'OK',
+    });
+    expect(text.action(call)).toBe('people.trail.action.API_CALL');
+    expect(text.change(call)).toBe(
+      'people.trail.change.apiCall{"method":"/schulkern.core.v1.ChoreService/AddChore","code":"OK"}',
+    );
+  });
 
   it('names a subject colour change by the palette, 0 being none and a broken value too (UJ-17.S63)', () => {
     const e = entry({

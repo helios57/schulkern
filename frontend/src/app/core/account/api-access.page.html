@@ -95,7 +95,7 @@
             autocomplete="off"
             [attr.maxlength]="nameMax"
             [value]="d.name"
-            (input)="patch({ name: $any($event.target).value })"
+            (input)="patch({ name: value($event) })"
             data-e2e="api.form.name"
           />
         </sk-field>
@@ -111,7 +111,7 @@
             min="1"
             [attr.max]="daysMax"
             [value]="d.days"
-            (input)="patch({ days: $any($event.target).value })"
+            (input)="patch({ days: value($event) })"
             data-e2e="api.form.days"
           />
         </sk-field>
@@ -135,11 +135,8 @@
             <legend class="sk-label">{{ i18n.t('account.api.roles') }}</legend>
             @for (r of roles(); track r) {
               <label class="sk-switch">
-                <input
-                  type="checkbox"
-                  [checked]="has(r)"
-                  (change)="toggleRole(r, $any($event.target).checked)"
-                /><span></span>{{ roleLabel(r) }}
+                <input type="checkbox" [checked]="has(r)" (change)="toggleRole(r, checked($event))" /><span></span
+                >{{ roleLabel(r) }}
               </label>
             }
             @if (rolesError(); as e) {
