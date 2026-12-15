@@ -14,6 +14,7 @@ import { numericDate, value } from '../../../core/people/labels';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
+import { ListDownloads } from '../exports/list-downloads';
 import { ModulesApi } from '../teacher/modules.api';
 import { roomText, slotText } from '../teacher/offering-labels';
 import { enrolledText, placesText, stateLook, workloadText } from './catalog';
@@ -41,7 +42,7 @@ const ROLE_KEYS: Record<
 
 @Component({
   selector: 'sk-offering-detail-page',
-  imports: [RouterLink, Button, CancelPanel, Chip, DecisionCard, Icon, SeveralPanel],
+  imports: [RouterLink, Button, CancelPanel, Chip, DecisionCard, Icon, ListDownloads, SeveralPanel],
   templateUrl: './offering-detail.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

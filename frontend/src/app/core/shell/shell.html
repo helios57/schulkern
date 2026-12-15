@@ -85,6 +85,11 @@
         <sk-icon name="calendar" />{{ i18n.t('shell.nav.modules') }}
       </a>
     }
+    @if (office() && modules()) {
+      <a routerLink="/exports" routerLinkActive ariaCurrentWhenActive="page" data-e2e="shell.nav.exports">
+        <sk-icon name="download" />{{ i18n.t('shell.nav.exports') }}
+      </a>
+    }
     @if (teacher() && modules()) {
       <a routerLink="/coachees" routerLinkActive ariaCurrentWhenActive="page" data-e2e="shell.nav.coachees">
         <sk-icon name="people" />{{ i18n.t('shell.nav.coachees') }}

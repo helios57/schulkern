@@ -180,6 +180,10 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.OverrideService/DecideOverrideRequest":    ActionOverrideRequests,
 	"/schulkern.epochs.v1.EnrolmentAdminService/MoveEnrolment":    ActionEnrolmentsWrite,
 	"/schulkern.epochs.v1.EnrolmentAdminService/SendPlanReminder": ActionEnrolmentsWrite,
+	// The exports (slice 2E.1): every teacher downloads any participant list, the office also the enrolments and the history.
+	"/schulkern.epochs.v1.ExportService/GetExports":         ActionExports,
+	"/schulkern.epochs.v1.ExportService/ExportParticipants": ActionParticipantLists,
+	"/schulkern.epochs.v1.ExportService/ExportEnrolments":   ActionExports,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.

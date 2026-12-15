@@ -19,6 +19,9 @@
       </div>
     }
   </div>
+  @if (offering()) {
+    <sk-list-downloads [offeringId]="id()" />
+  }
 </header>
 
 @if (failed()) {

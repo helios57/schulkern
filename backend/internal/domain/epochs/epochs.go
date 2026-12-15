@@ -10,6 +10,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/exports"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/kinds"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
@@ -39,7 +40,7 @@ type catalogServer struct {
 func Feature() feature.Feature {
 	return feature.Feature{
 		Name:     Name,
-		Services: []*grpc.ServiceDesc{&epochsv1.CatalogService_ServiceDesc, &epochsv1.ModuleService_ServiceDesc, &epochsv1.PlanService_ServiceDesc, &epochsv1.EnrolmentAdminService_ServiceDesc, &epochsv1.CoachService_ServiceDesc, &epochsv1.TeacherService_ServiceDesc, &epochsv1.SelfModuleService_ServiceDesc},
+		Services: []*grpc.ServiceDesc{&epochsv1.CatalogService_ServiceDesc, &epochsv1.ModuleService_ServiceDesc, &epochsv1.PlanService_ServiceDesc, &epochsv1.EnrolmentAdminService_ServiceDesc, &epochsv1.CoachService_ServiceDesc, &epochsv1.TeacherService_ServiceDesc, &epochsv1.SelfModuleService_ServiceDesc, &epochsv1.ExportService_ServiceDesc},
 		Register: func(r *feature.Registrar) error {
 			planner := plans.NewService(r.Pool, r.Clock, r.Log)
 			// A cancel ends the enrolments of the offering and a raised maximum promotes its waitlist (slice 2D.3).
@@ -62,6 +63,8 @@ func Feature() feature.Feature {
 			r.Service(&epochsv1.CoachService_ServiceDesc, plans.NewCoachService(planner))
 			r.Service(&epochsv1.TeacherService_ServiceDesc, plans.NewTeacherService(planner))
 			r.Service(&epochsv1.SelfModuleService_ServiceDesc, plans.NewSelfModuleService(planner))
+			// The participant lists and the enrolments as files, and the history of the downloads (slice 2E.1).
+			r.Service(&epochsv1.ExportService_ServiceDesc, exports.NewService(r.Pool, r.Clock, r.Log))
 			// The notice that an enrolment window opened, queued when an epoch is saved (slice 2B.1).
 			r.Job(catalog.JobEnrolmentOpen, planner.OpenJob)
 			// The draw at the close of the window (slice 2B.5).

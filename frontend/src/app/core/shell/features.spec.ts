@@ -64,10 +64,10 @@ describe('feature routes', () => {
   }
 
   it('knows the epochs feature under /modules, /plan and /coachees', () => {
-    expect(Object.keys(featureCatalog)).toEqual(['modules', 'plan', 'coachees']);
+    expect(Object.keys(featureCatalog)).toEqual(['modules', 'plan', 'coachees', 'exports']);
     expect(featureCatalog['plan']?.feature).toBe('epochs');
     expect(featureCatalog['modules']?.feature).toBe('epochs');
-    expect(featureRoutes().map((r) => r.path)).toEqual(['modules', 'plan', 'coachees']);
+    expect(featureRoutes().map((r) => r.path)).toEqual(['modules', 'plan', 'coachees', 'exports']);
   });
 
   it('loads an enabled feature lazily, asking WhoAmI first on a deep link', async () => {

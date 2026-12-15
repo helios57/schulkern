@@ -1,0 +1,195 @@
+<header class="sk-pagehead">
+  <div class="sk-vstack sk-vstack--tight">
+    <h1 class="sk-h1 sk-m0" data-e2e="exports.title">{{ i18n.t('epochs.exp.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('epochs.exp.lead') }}</p>
+  </div>
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="exports.failed">
+    <sk-icon name="alert" />{{ i18n.t('epochs.exp.failed') }}
+  </p>
+}
+
+@if (loaded() && !failed() && !data()?.epoch) {
+  <p class="sk-sm sk-muted" data-e2e="exports.noEpoch">{{ i18n.t('epochs.exp.noEpoch') }}</p>
+}
+
+@if (data()?.epoch) {
+  <div class="sk-field sk-ex-select">
+    <label class="sk-label" for="ex-epoch">{{ i18n.t('epochs.exp.epoch') }}</label>
+    <select class="sk-input" id="ex-epoch" (change)="pickEpoch(value($event))" data-e2e="exports.epoch">
+      @for (e of epochs(); track e.id) {
+        <option [value]="e.id" [selected]="e.id === epochId()">{{ i18n.t('epochs.name', { n: e.number }) }}</option>
+      }
+    </select>
+  </div>
+
+  @if (error()) {
+    <p class="sk-error" role="alert" data-e2e="exports.error"><sk-icon name="alert" />{{ error() }}</p>
+  }
+  @if (note()) {
+    <p class="sk-notice-line" role="status" data-e2e="exports.note">
+      <sk-icon name="check" /><span>{{ note() }}</span>
+    </p>
+  }
+
+  <section class="sk-card sk-vstack" aria-labelledby="ex-enrol" data-e2e="exports.enrolments">
+    <div class="sk-ex-head">
+      <h2 class="sk-h3 sk-m0" id="ex-enrol" data-e2e="exports.enrolments.title">
+        {{ i18n.t('epochs.exp.enrol.title', { epoch: epochName() }) }}
+      </h2>
+      <span skChip class="sk-num" data-e2e="exports.enrolments.rows">{{
+        i18n.t('epochs.exp.enrol.rows', { n: data()?.enrolmentRows ?? 0 })
+      }}</span>
+    </div>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('epochs.exp.enrol.text') }}</p>
+
+    @if (missing() > 0) {
+      <div class="sk-banner sk-banner--warn" role="status" data-e2e="exports.missing">
+        <sk-icon name="alert" />
+        <div class="sk-grow sk-vstack sk-vstack--tight">
+          <span class="sk-strong" data-e2e="exports.missing.title">{{ missingText() }}</span>
+          <span class="sk-sm">{{ i18n.t('epochs.exp.enrol.missing.text') }}</span>
+          <a
+            skButton
+            variant="ghost"
+            class="sk-btn--flush sk-self-start"
+            routerLink="/people"
+            data-e2e="exports.missing.people"
+            >{{ i18n.t('epochs.exp.enrol.people') }}</a
+          >
+        </div>
+      </div>
+      @if (data()?.canOverride) {
+        <div class="sk-field">
+          <label class="sk-label" for="ex-reason">{{ i18n.t('epochs.exp.enrol.reason') }}</label>
+          <textarea
+            class="sk-input"
+            id="ex-reason"
+            rows="2"
+            maxlength="500"
+            [value]="reason()"
+            [attr.aria-invalid]="reasonMissing()"
+            (input)="reason.set(value($event)); reasonMissing.set(false)"
+            data-e2e="exports.reason"
+          ></textarea>
+          @if (reasonMissing()) {
+            <span class="sk-error" role="alert" data-e2e="exports.reason.required"
+              ><sk-icon name="alert" />{{ i18n.t('epochs.exp.enrol.reason.required') }}</span
+            >
+          } @else {
+            <span class="sk-xs sk-muted">{{ i18n.t('epochs.exp.enrol.reason.hint') }}</span>
+          }
+        </div>
+      } @else {
+        <p class="sk-sm sk-muted sk-m0" data-e2e="exports.missing.owner">
+          {{ i18n.t('epochs.exp.enrol.missing.owner') }}
+        </p>
+      }
+    }
+    @if (missing() === 0 || data()?.canOverride) {
+      <div class="sk-actions">
+        <button
+          skButton
+          variant="primary"
+          [disabled]="busy()"
+          (click)="downloadEnrolments()"
+          data-e2e="exports.enrolments.download"
+        >
+          <sk-icon name="download" />{{ i18n.t(missing() > 0 ? 'epochs.exp.enrol.anyway' : 'epochs.exp.enrol.csv') }}
+        </button>
+      </div>
+    }
+  </section>
+
+  <section class="sk-card sk-vstack" aria-labelledby="ex-lists" data-e2e="exports.lists">
+    <h2 class="sk-h3 sk-m0" id="ex-lists">{{ i18n.t('epochs.exp.list.title') }}</h2>
+    @if (offerings().length === 0) {
+      <p class="sk-sm sk-muted sk-m0" data-e2e="exports.lists.none">{{ i18n.t('epochs.exp.list.none') }}</p>
+    } @else {
+      <div class="sk-field">
+        <label class="sk-label" for="ex-offering">{{ i18n.t('epochs.exp.list.offering') }}</label>
+        <select class="sk-input" id="ex-offering" (change)="offeringId.set(value($event))" data-e2e="exports.offering">
+          @for (o of offerings(); track o.offering?.id) {
+            <option [value]="o.offering?.id" [selected]="o.offering?.id === picked()?.offering?.id">
+              {{ title(o) }}
+            </option>
+          }
+        </select>
+      </div>
+      <p class="sk-sm sk-muted sk-m0 sk-num" data-e2e="exports.offering.meta">{{ meta() }}</p>
+      <div class="sk-actions">
+        <button
+          skButton
+          [disabled]="busy()"
+          (click)="downloadList(formats.EXPORT_FORMAT_CSV)"
+          data-e2e="exports.list.csv"
+        >
+          <sk-icon name="download" />{{ i18n.t('epochs.exp.list.csv') }}
+        </button>
+        <button
+          skButton
+          [disabled]="busy()"
+          (click)="downloadList(formats.EXPORT_FORMAT_PDF)"
+          data-e2e="exports.list.pdf"
+        >
+          <sk-icon name="download" />{{ i18n.t('epochs.exp.list.pdf') }}
+        </button>
+      </div>
+      <p class="sk-xs sk-muted sk-m0">{{ i18n.t('epochs.exp.list.hint') }}</p>
+    }
+  </section>
+}
+
+@if (loaded() && !failed()) {
+  <section class="sk-vstack" aria-labelledby="ex-history" data-e2e="exports.history">
+    <h2 class="sk-h3 sk-m0" id="ex-history">{{ i18n.t('epochs.exp.history') }}</h2>
+    @if (history().length === 0) {
+      <p class="sk-sm sk-muted sk-m0" data-e2e="exports.history.none">{{ i18n.t('epochs.exp.history.none') }}</p>
+    } @else {
+      <table class="sk-table sk-table--cards">
+        <thead>
+          <tr>
+            <th scope="col">{{ i18n.t('epochs.exp.col.time') }}</th>
+            <th scope="col">{{ i18n.t('epochs.exp.col.what') }}</th>
+            <th scope="col">{{ i18n.t('epochs.exp.col.by') }}</th>
+            <th scope="col">{{ i18n.t('epochs.exp.col.target') }}</th>
+            <th scope="col">{{ i18n.t('epochs.exp.col.status') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (run of history(); track run.id) {
+            <tr data-e2e="exports.history.row">
+              <td
+                class="sk-num sk-nowrap"
+                [attr.data-label]="i18n.t('epochs.exp.col.time')"
+                data-e2e="exports.history.time"
+              >
+                {{ when(run) }}
+              </td>
+              <td [attr.data-label]="i18n.t('epochs.exp.col.what')" data-e2e="exports.history.what">{{ what(run) }}</td>
+              <td [attr.data-label]="i18n.t('epochs.exp.col.by')" data-e2e="exports.history.by">{{ run.byName }}</td>
+              <td [attr.data-label]="i18n.t('epochs.exp.col.target')" data-e2e="exports.history.target">
+                {{ i18n.t('epochs.exp.target.download') }}
+              </td>
+              <td [attr.data-label]="i18n.t('epochs.exp.col.status')">
+                <span class="sk-cluster">
+                  <span skChip tone="ok" data-e2e="exports.history.status"
+                    ><sk-icon name="check" />{{ i18n.t('epochs.exp.status.done') }}</span
+                  >
+                  @if (run.override) {
+                    <span skChip tone="warn" data-e2e="exports.history.override"
+                      ><sk-icon name="alert" />{{ i18n.t('epochs.exp.status.override') }}</span
+                    >
+                  }
+                  <span class="sk-xs sk-muted sk-num" data-e2e="exports.history.detail">{{ detail(run) }}</span>
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+}

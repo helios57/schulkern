@@ -46,7 +46,33 @@ type Table struct {
 	Subtitle string
 	Columns  []Column
 	Rows     [][]string
+	// Letterhead (slice 2E.1) is the school's mark and theme colour, the facts of the printout and its
+	// footer; the zero value draws none of it.
+	Letterhead Letterhead
 }
+
+// RGB is a colour in 0–1 per channel.
+type RGB struct{ R, G, B float64 }
+
+// Fact is one line under the title: a label and its value.
+type Fact struct{ Label, Value string }
+
+// Letterhead is what makes a list an official printout: the school's mark (its initials) in the theme
+// colour left of the title, facts under it, and on every page a footer with the print time and the page.
+type Letterhead struct {
+	// Accent is the theme colour; the zero value is black.
+	Accent RGB
+	// Mark is the letters in the square before the title ("" for no mark and no colour).
+	Mark  string
+	Facts []Fact
+	// Footer is the left text of the footer line (the print time); "" for no footer.
+	Footer string
+	// PageOf is the footer's page text with {n} and {m} ("Seite {n} von {m}").
+	PageOf string
+}
+
+// factWidth is the width reserved for the labels of the facts.
+const factWidth = 70.0
 
 // ErrNoColumns is the error of a table without columns or with a weight that is not positive.
 var ErrNoColumns = errors.New("pdf: a table needs columns with positive weights")
@@ -80,13 +106,30 @@ func (t Table) Render() ([]byte, error) {
 		pages = append(pages, page)
 		y = PageHeight - margin
 		if len(pages) == 1 {
+			lh := t.Letterhead
+			x := margin
+			if lh.Mark != "" {
+				fmt.Fprintf(page, "%s %s %s rg %s %s 30 30 re f 1 g\n", num(lh.Accent.R), num(lh.Accent.G), num(lh.Accent.B), num(margin), num(y-30))
+				mark := fitAt(lh.Mark, 26, 12)
+				text(page, "F2", 12, margin+(30-Width(mark, 12))/2, y-19, mark)
+				fmt.Fprint(page, "0 g\n")
+				x = margin + 38
+			}
 			if t.Title != "" {
-				text(page, "F2", titleSize, margin, y-titleSize, t.Title)
+				text(page, "F2", titleSize, x, y-titleSize, fitAt(t.Title, PageWidth-margin-x, titleSize))
 				y -= titleSize + 6
 			}
 			if t.Subtitle != "" {
-				text(page, "F1", subSize, margin, y-subSize, t.Subtitle)
+				text(page, "F1", subSize, x, y-subSize, fitAt(t.Subtitle, PageWidth-margin-x, subSize))
 				y -= subSize + 6
+			}
+			if lh.Mark != "" {
+				y = min(y, PageHeight-margin-30) - 6
+			}
+			for _, f := range lh.Facts {
+				text(page, "F2", subSize, margin, y-subSize, fitAt(f.Label, factWidth-4, subSize))
+				text(page, "F1", subSize, margin+factWidth, y-subSize, fitAt(f.Value, PageWidth-margin-margin-factWidth, subSize))
+				y -= subSize + 4
 			}
 			y -= 6
 		}
@@ -99,7 +142,33 @@ func (t Table) Render() ([]byte, error) {
 		}
 		y = row(page, widths, cells, y, false)
 	}
+	if lh := t.Letterhead; lh.Footer != "" {
+		for i, p := range pages {
+			fmt.Fprint(p, "0.4 g\n")
+			text(p, "F1", 8, margin, 24, fitAt(lh.Footer, PageWidth-2*margin-120, 8))
+			if lh.PageOf != "" {
+				s := strings.NewReplacer("{n}", strconv.Itoa(i+1), "{m}", strconv.Itoa(len(pages))).Replace(lh.PageOf)
+				text(p, "F1", 8, PageWidth-margin-Width(s, 8), 24, s)
+			}
+			fmt.Fprint(p, "0 g\n")
+		}
+	}
 	return assemble(pages), nil
+}
+
+// fitAt cuts a line to the width at the size with "…".
+func fitAt(s string, width, size float64) string {
+	if Width(s, size) <= width {
+		return s
+	}
+	runes := []rune(s)
+	for n := len(runes) - 1; n > 0; n-- {
+		cut := strings.TrimRight(string(runes[:n]), " ") + "…"
+		if Width(cut, size) <= width {
+			return cut
+		}
+	}
+	return "…"
 }
 
 // rowHeight is the height of a row with the cells' lines.

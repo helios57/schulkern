@@ -203,7 +203,7 @@
 
 ### `UJ-17.S42` — Participant Lists and the Export History
 1. **Action:** `UP-12` opens *Exporte*, picks *Holzwerkstatt II* under *Teilnehmerlisten* and downloads *CSV* and *PDF (A4 hoch)* (screens: `Exports`).
-2. **Expected:** The line under the choice shows time, teacher, participants and module code. The files equal the teacher's own (`UJ-16.S9`, `UJ-16.S10`). *Verlauf* gets two rows with time, export, *Andrea Brunner*, *Download* and the participant count.
+2. **Expected:** The line under the choice shows time, teacher, participants and module code. The files equal the teacher's own (`UJ-16.S9`, `UJ-16.S10`). *Verlauf* gets two rows with time, export, *Andrea Brunner*, *Download* and the participant count; a teacher's own downloads are listed there as well, under her name.
 
 ### `UJ-17.S43` — An Export Target (in No Phase)
 1. **Action:** `UP-09` sets up *Exportziel*: active, `https://verwaltung.example.ch/schulkern/einschreibungen` (a local `httptest` server) and a token; she clicks *Jetzt senden*; then a coach confirms a plan (screens: `Exports`).

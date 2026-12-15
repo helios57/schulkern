@@ -76,6 +76,7 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   STATISTICS_CHANGED: 'people.trail.action.STATISTICS_CHANGED',
   CONTACT_CHANGED: 'people.trail.action.CONTACT_CHANGED',
   CLASS_LIST_EXPORTED: 'people.trail.action.CLASS_LIST_EXPORTED',
+  ENROLMENTS_EXPORTED: 'people.trail.action.ENROLMENTS_EXPORTED',
   OFFERING_RELEASED: 'people.trail.action.OFFERING_RELEASED',
   OFFERING_CANCELLED: 'people.trail.action.OFFERING_CANCELLED',
   OFFERING_CHANGED: 'people.trail.action.OFFERING_CHANGED',
@@ -132,7 +133,12 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
     overrides: false,
   },
   { id: 'settings', key: 'people.trail.group.settings', actions: ['SETTINGS_CHANGED'], overrides: false },
-  { id: 'exports', key: 'people.trail.group.exports', actions: ['CLASS_LIST_EXPORTED'], overrides: false },
+  {
+    id: 'exports',
+    key: 'people.trail.group.exports',
+    actions: ['CLASS_LIST_EXPORTED', 'ENROLMENTS_EXPORTED'],
+    overrides: false,
+  },
 ];
 
 /** A class and its class teacher, as the trail stores them (slice 1D.17). */
@@ -292,6 +298,12 @@ export class AuditText {
     const n = f.rows ?? 0;
     parts.push(this.i18n.t(n === 1 ? 'people.export.audit.rows.one' : 'people.export.audit.rows.other', { n }));
     return parts.join(' · ');
+  }
+
+  /** The epoch, rows and people without an external ID of an enrolments export: "epoch=2; rows=671; missing=2". */
+  enrolmentsExport(value: string): { epoch: string; rows: string; missing: string } {
+    const field = (name: string): string => new RegExp(name + '=(\\d+)').exec(value)?.[1] ?? '0';
+    return { epoch: field('epoch'), rows: field('rows'), missing: field('missing') };
   }
 
   /** The rights of an entry's value: the flags by their server names, "custody,academic_view". */
@@ -489,6 +501,8 @@ export class AuditText {
         });
       case 'CLASS_LIST_EXPORTED':
         return this.i18n.t('people.trail.change.classList', { filter: this.classList(entry.after) });
+      case 'ENROLMENTS_EXPORTED':
+        return this.i18n.t('people.trail.change.enrolmentsExported', this.enrolmentsExport(entry.after));
       case 'OFFERING_RELEASED':
         return this.i18n.t('people.trail.change.offeringReleased', { module: entry.after });
       case 'OFFERING_CANCELLED':

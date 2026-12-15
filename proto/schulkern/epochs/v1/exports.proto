@@ -1,0 +1,111 @@
+// The messages of ExportService (PROTO-CONTRACTS §3, epochs.v1): participant lists as CSV and A4 PDF, the enrolments
+// of an epoch as CSV and the history of the downloads (slice 2E.1; REQ-CUST-ACAD-009, REQ-TECH-SYS-009,
+// REQ-TECH-SYS-011, REQ-CUST-GOV-021; UJ-16.S9, S10, UJ-17.S34, S42, E19, UJ-13.S3; boards TeacherModule,
+// OfferingDetail, Exports).
+syntax = "proto3";
+
+package schulkern.epochs.v1;
+
+import "google/protobuf/timestamp.proto";
+import "schulkern/epochs/v1/catalog.proto";
+import "schulkern/epochs/v1/offerings.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
+
+// The exports. Authorization rows (PROFILES §3): "Participant lists" R every teacher, ✓ secretary and school admin
+// (a teacher downloads the list of any offering, ADR-27); "Exports" (the enrolments of an epoch, the history)
+// ✓ secretary and school admin. Students, guardians and the rest are PERMISSION_DENIED. A file is returned as
+// bytes and saved by the browser; every download writes one row of the history. An export tells nobody.
+service ExportService {
+  // The epochs of the year, the released offerings of one epoch with the number of their participants, the
+  // enrolments the CSV of the epoch holds, how many of its people lack an external ID and the history. Empty
+  // epoch_id: the epoch being planned, else the running one. NOT_FOUND "epoch" for an unknown ID.
+  rpc GetExports(GetExportsRequest) returns (GetExportsResponse);
+  // The participants of an offering (the confirmed enrolments) as a CSV (`external_id,name,class,coach,module_code,status`,
+  // UTF-8) or an A4 portrait PDF in the caller's language. NOT_FOUND "offering" for an offering that is not released;
+  // FAILED_PRECONDITION "too_large" for a file over 240 KiB.
+  rpc ExportParticipants(ExportParticipantsRequest) returns (ExportParticipantsResponse);
+  // The enrolments of an epoch as `einschreibungen-epoche-<n>.csv`. FAILED_PRECONDITION "missing_external_id" while
+  // students in the file have no external ID and no reason is given; the school admin exports with a reason (an
+  // override: audit row, *Override* in the history), the secretary is PERMISSION_DENIED "owner" (the rule is the school
+  // admin's, PROFILES §3). INVALID_ARGUMENT "reason" over 500 characters.
+  rpc ExportEnrolments(ExportEnrolmentsRequest) returns (ExportEnrolmentsResponse);
+}
+
+enum ExportFormat {
+  EXPORT_FORMAT_UNSPECIFIED = 0;
+  EXPORT_FORMAT_CSV = 1;
+  EXPORT_FORMAT_PDF = 2;
+}
+
+enum ExportKind {
+  EXPORT_KIND_UNSPECIFIED = 0;
+  EXPORT_KIND_PARTICIPANTS_CSV = 1;
+  EXPORT_KIND_PARTICIPANTS_PDF = 2;
+  EXPORT_KIND_ENROLMENTS_CSV = 3;
+}
+
+message GetExportsRequest {
+  string epoch_id = 1;
+}
+
+// A released offering of the epoch with the number of its participants.
+message ExportOffering {
+  Offering offering = 1;
+  // The confirmed enrolments the list holds.
+  int32 participants = 2;
+}
+
+// One download.
+message ExportRun {
+  string id = 1;
+  ExportKind kind = 2;
+  // The title of the offering (with its group) or "Epoche n", as it was when exported.
+  string subject = 3;
+  // "" when the account no longer exists.
+  string by_name = 4;
+  google.protobuf.Timestamp at = 5;
+  // Participants or enrolments in the file.
+  int32 rows = 6;
+  bool override = 7;
+}
+
+message GetExportsResponse {
+  // The epochs of the year and the one the rest answers.
+  repeated Epoch epochs = 1;
+  Epoch epoch = 2;
+  repeated ExportOffering offerings = 3;
+  // The rows of the enrolments CSV of the epoch.
+  int32 enrolment_rows = 4;
+  // The students in that file without an external ID, and whether the caller may export anyway (the school admin).
+  int32 missing_external_ids = 5;
+  bool can_override = 6;
+  // The newest 100 downloads, newest first.
+  repeated ExportRun history = 7;
+}
+
+message ExportParticipantsRequest {
+  string offering_id = 1;
+  ExportFormat format = 2;
+}
+
+message ExportEnrolmentsRequest {
+  string epoch_id = 1;
+  // The reason for exporting although people lack an external ID (at most 500 characters).
+  string override_reason = 2;
+}
+
+message ExportFile {
+  string file_name = 1;
+  string content_type = 2;
+  bytes data = 3;
+  int32 rows = 4;
+}
+
+message ExportParticipantsResponse {
+  ExportFile file = 1;
+}
+
+message ExportEnrolmentsResponse {
+  ExportFile file = 1;
+}
