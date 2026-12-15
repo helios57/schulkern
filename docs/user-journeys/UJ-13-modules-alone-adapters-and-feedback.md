@@ -1,8 +1,8 @@
 # User Journey `UJ-13`: Epoch Modules Alone, Adapters to Existing Systems & Test-Build Feedback
 
-- **Actors:** `UP-09` (School Admin), `UP-03` (OS Student Nora), `UP-04` (Teacher/Coach Lukas), `UP-15` (Operator Ivo)
-- **Requirements:** `REQ-CUST-ACAD-008`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-010`, `REQ-TECH-SYS-011`, `REQ-TECH-SEC-012`, `REQ-TECH-QA-011`, `REQ-TECH-QA-012`
-- **Features:** core: S1 and E1 (Phase 1: the roster adapter), S4–S7, S9, S11, S12 and E3–E8 (Phase 0, on the test instance and the demo instance). Core + `epochs` only: S2, S3, S8, S10 and E2 (Phase 2; the point of this journey: the feature works alone). The full epoch cycle is in `UJ-02` and `UJ-14`–`UJ-17`, which all run with only core + `epochs` too.
+- **Actors:** `UP-09` (School Admin), `UP-03` (OS Student Nora), `UP-04` (Teacher/Coach Lukas), `UP-12` (Secretary Andrea), `UP-15` (Operator Ivo)
+- **Requirements:** `REQ-CUST-ACAD-008`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-010`, `REQ-TECH-SYS-011`, `REQ-TECH-SEC-012`, `REQ-TECH-SEC-014`, `REQ-TECH-RPC-014`, `REQ-TECH-QA-011`, `REQ-TECH-QA-012`
+- **Features:** core: S1 and E1 (Phase 1: the roster adapter), S13 (Phase 1: the JSON API, milestone 1D), S4–S7, S9, S11, S12 and E3–E8 (Phase 0, on the test instance and the demo instance). Core + `epochs` only: S2, S3, S8, S10 and E2 (Phase 2; the point of this journey: the feature works alone). The full epoch cycle is in `UJ-02` and `UJ-14`–`UJ-17`, which all run with only core + `epochs` too.
 - **Preconditions:**
   1. A fresh installation with no feature enabled (Phase 1 steps) or with `SCHULKERN_FEATURES=epochs` (Phase 2 steps; [ADR-24](../DECISIONS.md)): no half-day schedules, meals, finance or other features.
   2. The school's existing administration system exports two UTF-8 CSV files with fixed English headers and its own IDs: `students.csv` (56 rows: `external_id`, name, birth date, grade, class, optional student email, guardian 1/2 name + email; row 38 lacks the grade) and `staff.csv` (6 teachers).
@@ -61,6 +61,10 @@
 ### `UJ-13.S12` — The Public Demo Knows Only Its Own Mail Domain
 1. **Action:** On the public demo (`SCHULKERN_DEMO=1`, `SCHULKERN_DEMO_MAIL_DOMAIN=demo.schulkern.test`, after `demo-reset`) a visitor picks *Schulleitung* (`UP-09`), opens *Personen*, her own person page, then *Person hinzufügen* and adds the student *Milan Kovac* (OS 9, class *OS 8/9*) with the guardian *Jana Kovac*, *jana.kovac@example.ch* (screens: `Demo`, `People`, `PersonDetail`, `PersonEdit`).
 2. **Expected:** Karin Tobler's person page shows the role address *schulleitung@demo.schulkern.test* instead of her address on another domain. Saving is refused with *In der Demo sind nur Adressen @demo.schulkern.test erlaubt.*; the form stays open with Milan and Jana, and the people list still counts the roster's 55 students and 85 guardians: no *Milan Kovac*, no *Jana Kovac*.
+
+### `UJ-13.S13` — A Tool Works Through the JSON API
+1. **Action:** With the key *Claude Datenübernahme* of `UP-09` (`UJ-11.S22`, access *Alle Rollen*), a tool (the test in Node, raw HTTP) calls `POST /api/v1/schulkern.core.v1.MasterDataService/ListPeople`, then `CreateStudent` for *Mia Beispiel* (*3./4. Klasse*) with an `Idempotency-Key`, and repeats that call with the same key; `UP-12` has *Personen* open; then `UP-09` opens *Protokoll* (screens: `People`, `AuditTrail`).
+2. **Expected:** `ListPeople` answers the students of the seed as JSON. `CreateStudent` answers the new student; the repeat answers the same, and there is one *Mia Beispiel*. Andrea's *Personen* shows Mia live, without reload. The audit row of the new student names Karin Tobler (Schulleitung) and reads *"über API: Claude Datenübernahme"*. The key's *zuletzt benutzt* reads the time of the calls.
 
 ## Edge Cases
 

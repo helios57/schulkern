@@ -289,6 +289,65 @@ a{color:inherit}
           </sc-if>
         </section>
 
+        <section class="sk-card" aria-labelledby="ss-t-api" style="display: flex; flex-direction: column; gap: 12px">
+          <h2 class="sk-h3" id="ss-t-api" style="margin: 0">API-Zugang</h2>
+          <p class="sk-sm sk-muted" style="margin: 0">Wer darf einen persönlichen API-Schlüssel erstellen? Ein Schlüssel hat genau die Rechte seiner Person.</p>
+          <div class="sk-seg" role="radiogroup" aria-labelledby="ss-t-api" style="display: flex; flex-wrap: wrap">
+            <sc-for list="{{apiOpts}}" as="o" hint-placeholder-count="3">
+              <button type="button" role="radio" aria-checked="{{o.on}}" onClick="{{o.pick}}" style="padding: 0 10px">{{o.name}}</button>
+            </sc-for>
+          </div>
+          <div class="sk-banner" role="note">
+            <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.500-3.500 8-8 9-4.500-1-8-4.500-8-9V6z"/></svg>
+            <span>Mit einem API-Schlüssel kann eine Person Daten, die sie sehen darf, an ein KI-Werkzeug geben. Das ist eine Bekanntgabe von Personendaten, oft ins Ausland (DSG Art. 16). Schalte den Zugang nur ein, wenn die Schule das geregelt hat.</span>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px">
+            <button type="button" class="sk-btn sk-btn--primary" onClick="{{saveApi}}">Speichern</button>
+            <span class="sk-xs sk-muted" role="status">{{apiStatus}}</span>
+          </div>
+          <p class="sk-help" style="margin: 0">{{apiHelp}}</p>
+
+          <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--sk-border)">
+            <h3 class="sk-h3" id="ss-t-apikeys" style="margin: 0">Alle Schlüssel der Schule</h3>
+            <p class="sk-xs sk-muted" style="margin: 0">Den Schlüssel selbst sieht niemand, auch die Schulleitung nicht.</p>
+            <sc-if value="{{apiHasKeys}}" hint-placeholder-val="{{ true }}">
+              <table class="sk-table sk-table--cards" aria-labelledby="ss-t-apikeys">
+                <thead>
+                  <tr><th scope="col">Person</th><th scope="col">Name</th><th scope="col">Modus</th><th scope="col">Rollen</th><th scope="col">Erstellt</th><th scope="col">Läuft ab</th><th scope="col">Zuletzt benutzt</th><th scope="col"><span class="sk-vh">Aktion</span></th></tr>
+                </thead>
+                <tbody>
+                  <sc-for list="{{apiKeys}}" as="k" hint-placeholder-count="2">
+                    <tr>
+                      <td data-label="Person">{{k.person}}</td>
+                      <td data-label="Name" style="overflow-wrap: anywhere">{{k.name}}</td>
+                      <td data-label="Modus">{{k.mode}}</td>
+                      <td data-label="Rollen">{{k.roles}}</td>
+                      <td data-label="Erstellt" class="sk-num">{{k.created}}</td>
+                      <td data-label="Läuft ab" class="sk-num">{{k.expires}}</td>
+                      <td data-label="Zuletzt benutzt" class="sk-num">{{k.used}}</td>
+                      <td data-label="" style="text-align: right"><button type="button" class="sk-btn sk-btn--danger" aria-label="{{k.revokeLabel}}" onClick="{{k.ask}}">Widerrufen</button></td>
+                    </tr>
+                  </sc-for>
+                </tbody>
+              </table>
+            </sc-if>
+            <sc-if value="{{apiConfirming}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-banner" role="alertdialog" aria-labelledby="ss-api-confirm" style="flex-wrap: wrap">
+                <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
+                <span id="ss-api-confirm" style="flex: 1 1 200px; min-width: 0">{{apiConfirmText}}</span>
+                <div class="sk-actions" style="flex: 1 1 100%">
+                  <button type="button" class="sk-btn" onClick="{{apiCancelRevoke}}">Abbrechen</button>
+                  <button type="button" class="sk-btn sk-btn--danger" onClick="{{apiRevoke}}">Widerrufen</button>
+                </div>
+              </div>
+            </sc-if>
+            <sc-if value="{{apiNoKeys}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-empty" style="padding: 16px 8px">Noch niemand hat einen API-Schlüssel erstellt.</div>
+            </sc-if>
+            <div class="sk-sm" role="status">{{apiKeysStatus}}</div>
+          </div>
+        </section>
+
         <section class="sk-card" aria-labelledby="ss-t-rooms" style="display: flex; flex-direction: column; gap: 12px">
           <div style="display: flex; align-items: center; gap: 8px; min-height: 44px">
             <h2 class="sk-h3" id="ss-t-rooms" style="flex: 1">Räume</h2>
@@ -485,7 +544,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"listen":{"editor":"enum","default":"ansehen","options":["ansehen","Räume bearbeiten","Fächer bearbeiten"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1800}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"listen":{"editor":"enum","default":"ansehen","options":["ansehen","Räume bearbeiten","Fächer bearbeiten"],"section":"Board state"},"apiKeys":{"editor":"enum","default":"zwei Schlüssel","options":["zwei Schlüssel","keine Schlüssel"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1800}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -513,6 +572,17 @@ class Component extends DCLogic {
   renderVals() {
     const lKey = { 'ansehen': '', 'Räume bearbeiten': 'rooms', 'Fächer bearbeiten': 'subs' }[this.props.listen ?? 'ansehen'];
     if (this._l !== lKey) { this._l = lKey; Object.assign(this.state, { lists: lKey, listMsg: '' }); }
+    const aKey = this.props.apiKeys ?? 'zwei Schlüssel';
+    if (this._a !== aKey) {
+      this._a = aKey;
+      Object.assign(this.state, {
+        api: { mode: 'off', draft: 'off', status: '', confirm: null, keysStatus: '' },
+        apiList: aKey === 'keine Schlüssel' ? [] : [
+          { id: 1, person: 'Karin Tobler', name: 'Claude Datenübernahme', mode: 'Lesen und ändern', roles: 'alle Rollen', created: '11.01.2027', expires: '10.02.2027', used: 'noch nie benutzt' },
+          { id: 2, person: 'Lukas Meier', name: 'Unterrichtsplanung', mode: 'Nur lesen', roles: 'Lehrperson', created: '04.01.2027', expires: '03.02.2027', used: '08.01.2027, 16:20' }
+        ]
+      });
+    }
     const dOut = (iso) => (/^\d{4}-\d\d-\d\d$/.test(iso || '') ? iso.slice(8) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : (iso || ''));
     const dIn = (fn) => (e) => { const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(e.target.value.trim()); fn({ target: { value: m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : e.target.value } }); };
     const mode = this.props.scheme ?? 'light';
@@ -574,6 +644,16 @@ class Component extends DCLogic {
     });
     const bandNums = st.bands.list.map((b) => ({ a: num(b.from), z: num(b.to) }));
     const minWs = Math.min.apply(null, bandNums.map((b) => b.a));
+
+    const API_MODES = [['off', 'Aus'], ['staff', 'Nur Mitarbeitende'], ['all', 'Alle Rollen']];
+    const API_HELP = {
+      off: 'Der Zugang ist aus: Niemand kann einen Schlüssel erstellen, und bestehende Schlüssel funktionieren nicht.',
+      staff: 'Mitarbeitende können Schlüssel erstellen. Eltern, Schülerinnen und Schüler nicht.',
+      all: 'Alle mit eigenem Login können Schlüssel erstellen.'
+    };
+    const api = st.api;
+    const setApi = (patch) => this.setState({ api: Object.assign({}, st.api, patch) });
+    const apiConfirmKey = st.apiList.find((k) => k.id === api.confirm);
     const scaleMax = Math.max(30, Math.ceil(Math.max.apply(null, bandNums.map((b) => b.z)) / 10) * 10);
 
     return {
@@ -624,6 +704,24 @@ class Component extends DCLogic {
       toggleGoogle: only('signin', () => setD({ google: !d.google })),
       setGrade: only('signin', (e) => setD({ grade: e.target.value })),
       saveSignin: only('signin', () => commit('signin', copy(d))),
+
+      apiOpts: API_MODES.map((m) => ({ name: m[1], on: api.draft === m[0], pick: () => setApi({ draft: m[0], status: '' }) })),
+      saveApi: () => setApi({ mode: api.draft, status: 'Gespeichert.' }),
+      apiStatus: api.status,
+      apiHelp: API_HELP[api.mode],
+      apiKeys: st.apiList.map((k) => Object.assign({}, k, {
+        revokeLabel: 'Schlüssel «' + k.name + '» von ' + k.person + ' widerrufen',
+        ask: () => setApi({ confirm: k.id, keysStatus: '' })
+      })),
+      apiHasKeys: st.apiList.length > 0, apiNoKeys: st.apiList.length === 0,
+      apiConfirming: !!apiConfirmKey,
+      apiConfirmText: apiConfirmKey ? 'Schlüssel «' + apiConfirmKey.name + '» von ' + apiConfirmKey.person + ' widerrufen? ' + (apiConfirmKey.person === 'Karin Tobler' ? 'Werkzeuge, die ihn benutzen, verlieren sofort den Zugang.' : 'Er erhält eine Mitteilung und eine E-Mail.') : '',
+      apiCancelRevoke: () => setApi({ confirm: null }),
+      apiRevoke: () => this.setState({
+        apiList: st.apiList.filter((k) => k.id !== api.confirm),
+        api: Object.assign({}, api, { confirm: null, keysStatus: apiConfirmKey ? 'Schlüssel «' + apiConfirmKey.name + '» von ' + apiConfirmKey.person + ' widerrufen.' : '' })
+      }),
+      apiKeysStatus: api.keysStatus,
 
       bands: bandNums.map((b, i) => ({
         name: 'Band ' + (i + 1),

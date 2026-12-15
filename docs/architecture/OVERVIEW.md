@@ -2,7 +2,7 @@
 
 Schulkern is a self-hosted school operating system for **one Swiss private school per installation** ([ADR-02](../DECISIONS.md)): a small core plus features that each work alone ([ADR-24](../DECISIONS.md)). Two own processes, shipped as containers, with TLS terminating in front ([ADR-01, ADR-20](../DECISIONS.md)):
 
-1. **`schulkern`:** a static Go 1.27 binary serving the embedded Angular 22 SPA, NgGoRPC v2 over WebSocket, a small `net/http` surface (auth, downloads, uploads, iCal, theme), the outbox relay and in-process jobs.
+1. **`schulkern`:** a static Go 1.27 binary serving the embedded Angular 22 SPA, NgGoRPC v2 over WebSocket, a small `net/http` surface (auth, downloads, uploads, iCal, theme, the JSON API with personal keys of [API-AND-MCP](API-AND-MCP.md)), the outbox relay and in-process jobs.
 2. **PostgreSQL 18:** data, temporal invariants, sessions, tickets, events, jobs and the `audit` schema.
 
 ## Core, Features, Adapters ([ADR-24](../DECISIONS.md))

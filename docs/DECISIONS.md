@@ -2,7 +2,7 @@
 
 Binding decisions and the facts behind them (verified December 2026). To change one, edit it in place with the new facts and date; keep no superseded copy. Format: **Facts** (sources) → **Decision** → **Consequences**.
 
-Sections: Platform (01–06, 09, 24) · Security & Privacy (07, 08, 10, 18, 19, 21) · Swiss Domain (14–17, 22, 28) · Product Behaviour (12, 13, 23, 26, 27) · Quality & Operations (11, 20, 25).
+Sections: Platform (01–06, 09, 24) · Security & Privacy (07, 08, 10, 18, 19, 21, 29) · Swiss Domain (14–17, 22, 28) · Product Behaviour (12, 13, 23, 26, 27) · Quality & Operations (11, 20, 25).
 
 ---
 
@@ -93,6 +93,22 @@ Sections: Platform (01–06, 09, 24) · Security & Privacy (07, 08, 10, 18, 19, 
 - **Facts:** nDSG allows disclosure to countries on the adequacy list (Annex 1 DSV), which generally includes EU/EEA states; US recipients only if certified under the Swiss-U.S. Data Privacy Framework (since 15 Sep 2024). Microsoft 365 Education data is stored in the EU/EFTA unless Swiss Advanced Data Residency is bought. [FDPIC](https://www.edoeb.admin.ch/en/cross-border-transfer-of-personal-data) · [M365 data residency](https://learn.microsoft.com/en-us/microsoft-365/enterprise/advanced-data-residency)
 - **Decision:** server, backups, SMTP and backup providers in Switzerland (preferred) or the EU. The privacy notice names Microsoft 365 (EU/EFTA) as a processor for the students from the Microsoft 365 grade only.
 - **Consequences:** the processing register lists each processor and location.
+
+### ADR-29 · API and MCP with personal keys, the same RPCs over HTTP
+- **Facts:**
+  - The owner (2026-12-15, [#85](https://github.com/helios57/schulkern/issues/85)) wants an API and an MCP server so that Claude Code or another AI tool can do, in a person's name, everything that person can do in the UI; the first use is the school admin moving the data of the old system with Claude and checking it. He approved the design together with its three proposals: the API is off per school by default and the school admin switches it on; health data, sealed payroll fields and step-up actions stay outside the API in the first version; the slices come after 2E.1 and before the other cards of 2E.
+  - The UI already speaks to the server only through the RPCs of `proto/` over `wsgrpc`, each with exactly one rule in `internal/core/authz` (deny by default) and a row in the authorization matrix test ([PROTO-CONTRACTS §5](architecture/PROTO-CONTRACTS.md)). `google.golang.org/protobuf`, an allowed dependency (AGENTS.md §4), contains `encoding/protojson`, the canonical JSON mapping of every message.
+  - MCP specification `2026-07-28` ([changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog), read 2026-12-15): the *Streamable HTTP* transport has no protocol sessions any more (no `Mcp-Session-Id`), the `initialize`/`notifications/initialized` handshake is gone, servers must implement `server/discover`, every request carries its protocol version and client capabilities in `_meta`, the HTTP GET endpoint is replaced by a POST stream (`subscriptions/listen`), POST requests carry the headers `Mcp-Method` and `Mcp-Name`, and every result carries `resultType`.
+  - What a key reads goes to the provider of the tool the person chose, often abroad: a disclosure of personal data abroad. The DSG allows it to a state with adequate protection (Art. 16 para. 1 DSG, the list in Annex 1 DSV) or with safeguards such as standard data protection clauses (Art. 16 para. 2 DSG), or under the exceptions of Art. 17 DSG; the person concerned must be informed (Art. 19 para. 4 DSG) ([FDPIC, disclosure abroad](https://www.edoeb.admin.ch/de/bekanntgabe-von-personendaten-ins-ausland), read 2026-12-15; the text of the articles on Fedlex did not render and is **unverified**).
+- **Decision:**
+  - **One path, no second code:** `POST /api/v1/{package.Service}/{Method}` with `Authorization: Bearer skt_…` takes and returns the request and response of an RPC as `protojson` and calls the registered service through the same chain as `wsgrpc` (feature switch → `authz` → the service with its idempotency, audit and notices). A new RPC is in the API at once, with the same rights. `EventService/Subscribe` is left out: a tool asks again instead. The details are [API-AND-MCP](architecture/API-AND-MCP.md) and `REQ-TECH-RPC-014`.
+  - **Personal keys:** a person creates them in her account with a step-up, chooses a name, an expiry (at most 90 days), *read only* or *read and change* and optionally a part of her roles; only the SHA-256 of the key is stored, and it is shown once (`REQ-TECH-SEC-014`). Every call is decided from her roles and facts of that moment.
+  - **Off by default:** the school admin switches the API access on for the staff or for every role (`REQ-CUST-GOV-031`); the screens tell the person before she creates a key that what a tool reads leaves the school.
+  - **Hard stops (security):** step-up actions answer `FAILED_PRECONDITION` `step_up_required` with the way forward (do it in the browser); the management of the keys, the live stream, the own sign-in methods and sessions, test-build feedback and any action on health-tier data or sealed payroll fields answer `PERMISSION_DENIED` `browser_only`; a *read only* key answers `read_only_key` to every command.
+  - **MCP** (slice 1D.22): `POST /mcp` in the same binary, *Streamable HTTP* of the specification `2026-07-28`, stateless, JSON-RPC 2.0 on the standard library, a few general tools over the same API instead of one tool per RPC. **OAuth** for the connectors of claude.ai comes later; no slice is planned.
+  - No new dependency.
+- **Alternatives:** an own REST interface (a second code path whose rights could drift from the UI's); one MCP tool per RPC (more than 100 tools, too many for a model to choose from); an MCP SDK (a new dependency for a small JSON-RPC protocol).
+- **Consequences:** the authorization matrix test also runs through `/api/v1`; every RPC carries the flag *read* or is a command for *read only* keys (`internal/core/authz`); a key is one more credential to revoke when an account is locked or all its sessions are signed out; the processing register names the tool provider a school allows; the documentation of the RPCs (slice 1D.21) becomes part of the contract.
 
 ## Swiss Domain
 
