@@ -29,15 +29,18 @@
       </div>
     }
   </div>
-  @if (offering()?.editable) {
+  @if (offering(); as o) {
     <div class="sk-actions">
-      <a
-        skButton
-        [routerLink]="['/modules', offering()!.moduleId, 'offer']"
-        [queryParams]="{ offering: offering()!.id }"
-        data-e2e="offeringDetail.edit"
-        ><sk-icon name="edit" />{{ i18n.t('epochs.edit') }}</a
-      >
+      <sk-list-downloads [offeringId]="o.id" />
+      @if (o.editable) {
+        <a
+          skButton
+          [routerLink]="['/modules', o.moduleId, 'offer']"
+          [queryParams]="{ offering: o.id }"
+          data-e2e="offeringDetail.edit"
+          ><sk-icon name="edit" />{{ i18n.t('epochs.edit') }}</a
+        >
+      }
     </div>
   }
 </header>
@@ -62,6 +65,12 @@
   }
   <section class="sk-card" [attr.aria-label]="i18n.t('epochs.detail.facts')" data-e2e="offeringDetail.facts">
     <dl class="sk-kv">
+      <dt>{{ i18n.t('epochs.od.code') }}</dt>
+      <dd class="sk-num" data-e2e="offeringDetail.code">{{ o.moduleCode }}</dd>
+      @if (o.fields?.groupLabel) {
+        <dt>{{ i18n.t('epochs.od.group') }}</dt>
+        <dd data-e2e="offeringDetail.group">{{ o.fields?.groupLabel }}</dd>
+      }
       <dt>{{ i18n.t('epochs.catalog.col.time') }}</dt>
       <dd class="sk-num">{{ slotText(o) }}</dd>
       <dt>{{ i18n.t('modules.offer.room') }}</dt>
@@ -77,6 +86,8 @@
       @if (drawnText()) {
         <dt>{{ i18n.t('epochs.od.draw') }}</dt>
         <dd class="sk-num" data-e2e="offeringDetail.drawn">{{ drawnText() }}</dd>
+        <dt>{{ i18n.t('epochs.od.seed') }}</dt>
+        <dd class="sk-num" data-e2e="offeringDetail.seed">{{ roster()?.drawSeed }}</dd>
       }
     </dl>
   </section>

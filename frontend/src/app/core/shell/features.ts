@@ -30,6 +30,11 @@ export const featureCatalog: Readonly<Record<string, FeatureEntry>> = {
     feature: 'epochs',
     loadChildren: () => import('../../features/epochs/coach/coach.routes').then((m) => m.coachRoutes),
   },
+  // The office's exports of the epochs feature (slice 2E.1): the enrolments CSV, the participant lists and the history.
+  exports: {
+    feature: 'epochs',
+    loadChildren: () => import('../../features/epochs/exports/exports.routes').then((m) => m.exportsRoutes),
+  },
 };
 
 /**

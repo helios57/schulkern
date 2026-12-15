@@ -204,7 +204,7 @@ a{color:inherit}
                 <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px">
                   <sc-if value="{{x.ok}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{x.statusText}}</span></sc-if>
                   <sc-if value="{{x.fail}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>{{x.statusText}}</span></sc-if>
-                  <sc-if value="{{x.override}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Ausnahme</span></sc-if>
+                  <sc-if value="{{x.override}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Override</span></sc-if>
                   <span class="sk-xs sk-muted sk-num">{{x.detail}}</span>
                 </span>
               </td>

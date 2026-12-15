@@ -8,6 +8,7 @@ import { GetTeacherOfferingResponse } from '../../../../gen/schulkern/epochs/v1/
 import { I18n } from '../../../core/i18n/i18n';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
+import { ListDownloads } from '../exports/list-downloads';
 import { DecisionCard } from '../decide/decision-card';
 import { RequestList } from '../../../core/requests/request-list';
 import { DecisionList } from '../decide/decisions';
@@ -22,7 +23,7 @@ import { TeacherApi } from './teacher.api';
  */
 @Component({
   selector: 'sk-teacher-offering-page',
-  imports: [Chip, DecisionCard, Icon, RequestList, RouterLink],
+  imports: [Chip, DecisionCard, Icon, ListDownloads, RequestList, RouterLink],
   templateUrl: './offering.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

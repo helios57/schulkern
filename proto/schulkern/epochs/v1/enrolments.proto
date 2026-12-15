@@ -185,6 +185,8 @@ message GetOfferingEnrolmentsResponse {
   // For the school admin: every student enrolled today with her state here (UNSPECIFIED, or the one she holds, CONFIRMED
   // too), by name: the picker of EnrolStudents and its whole-class panel; a personal offering lists only its student.
   repeated Candidate pool = 11;
+  // The seed of the epoch's draw, set with the draw's time (the order of the lottery follows from it and the IDs).
+  int64 draw_seed = 12;
 }
 
 // An offering a participant can be moved to.

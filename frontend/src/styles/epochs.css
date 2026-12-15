@@ -339,3 +339,23 @@
     flex-direction: column;
   }
 }
+
+/* The exports of the office (slice 2E.1; board Exports). */
+.sk-ex-select {
+  max-width: 360px;
+}
+
+.sk-ex-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sk-ex-head > .sk-h3 {
+  flex: 1 1 200px;
+}
+
+.sk-ld {
+  display: contents;
+}

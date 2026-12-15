@@ -1,0 +1,112 @@
+package adapters
+
+import (
+	"bytes"
+	"context"
+	"encoding/csv"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+)
+
+// ExportSink is the way out of the data (ADR-24, adapters; REQ-TECH-SYS-011; UJ-13.S3, UJ-17.S42, E19): a file leaves
+// as a download and every download is one row of the history (export_runs): who, when, what, how many rows and, when
+// the office exported although a warning stood, the override with its reason. The rows of a file come from the
+// feature that owns the data; the sink only writes them as CSV and keeps the history. A target that posts the file
+// joins with its phase.
+
+// The kinds of export the history knows.
+const (
+	ExportParticipantsCSV = "PARTICIPANTS_CSV"
+	ExportParticipantsPDF = "PARTICIPANTS_PDF"
+	ExportEnrolmentsCSV   = "ENROLMENTS_CSV"
+)
+
+// ExportRun is one row of the history. Subject is the offering or epoch ID, Label its title as the history
+// shows it (no names of people); By is the user who downloaded it.
+type ExportRun struct {
+	ID       string
+	Kind     string
+	Subject  string
+	Label    string
+	Rows     int
+	By       string
+	ByName   string
+	At       time.Time
+	Override bool
+	Reason   string
+}
+
+// ExportDB is what the sink needs: a transaction or a pool.
+type ExportDB interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
+// ErrExportRun is the error of a row without kind, label or reason of an override.
+var ErrExportRun = errors.New("adapters: an export run needs a kind and a label, and an override a reason")
+
+// RecordExport writes one row of the history in the caller's transaction. now is the instant of the injected clock.
+func RecordExport(ctx context.Context, db ExportDB, now time.Time, r ExportRun) error {
+	if r.Kind == "" || r.Label == "" || r.Override != (r.Reason != "") {
+		return ErrExportRun
+	}
+	_, err := db.Exec(ctx, `
+		INSERT INTO export_runs (kind, subject_id, subject_label, row_count, exported_by, exported_at, override, override_reason)
+		VALUES ($1, NULLIF($2, '')::uuid, $3, $4, NULLIF($5, '')::uuid, $6, $7, NULLIF($8, ''))`,
+		r.Kind, r.Subject, r.Label, r.Rows, r.By, now, r.Override, r.Reason)
+	if err != nil {
+		return fmt.Errorf("adapters: recording an export: %w", err)
+	}
+	return nil
+}
+
+// ExportHistory lists the newest downloads first.
+func ExportHistory(ctx context.Context, db ExportDB, limit int) ([]ExportRun, error) {
+	rows, err := db.Query(ctx, `
+		SELECT x.export_id::text, x.kind, coalesce(x.subject_id::text, ''), x.subject_label, x.row_count,
+		       coalesce(x.exported_by::text, ''), coalesce(u.first_name || ' ' || u.last_name, ''), x.exported_at,
+		       x.override, coalesce(x.override_reason, '')
+		FROM export_runs x LEFT JOIN users u ON u.user_id = x.exported_by
+		ORDER BY x.exported_at DESC, x.export_id DESC LIMIT $1`, limit)
+	if err != nil {
+		return nil, fmt.Errorf("adapters: reading the export history: %w", err)
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (ExportRun, error) {
+		var x ExportRun
+		err := r.Scan(&x.ID, &x.Kind, &x.Subject, &x.Label, &x.Rows, &x.By, &x.ByName, &x.At, &x.Override, &x.Reason)
+		return x, err
+	})
+}
+
+// WriteCSV writes a header and rows as UTF-8 CSV with "," and a line feed (RFC 4180 quoting). A cell that a
+// spreadsheet would read as a formula (it starts with =, +, - or @) gets a leading apostrophe, so a name cannot run
+// as one.
+func WriteCSV(header []string, rows [][]string) ([]byte, error) {
+	var b bytes.Buffer
+	w := csv.NewWriter(&b)
+	if err := w.Write(header); err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		cells := make([]string, len(r))
+		for i, c := range r {
+			cells[i] = safeCell(c)
+		}
+		if err := w.Write(cells); err != nil {
+			return nil, err
+		}
+	}
+	w.Flush()
+	return b.Bytes(), w.Error()
+}
+
+func safeCell(s string) string {
+	if s != "" && (s[0] == '=' || s[0] == '+' || s[0] == '-' || s[0] == '@') {
+		return "'" + s
+	}
+	return s
+}

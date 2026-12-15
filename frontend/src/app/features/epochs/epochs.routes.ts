@@ -8,6 +8,7 @@ import { teacherOnly } from '../../core/people/office';
 import { SessionStore } from '../../core/rpc/session.store';
 import { DecideApi } from './decide/decide.api';
 import { EpochsApi } from './epochs.api';
+import { ExportsApi } from './exports/exports.api';
 import { epochsDictionary } from './epochs.i18n';
 import { EnrolmentsApi } from './office/enrolments.api';
 import { KindsApi } from './office/kinds.api';
@@ -38,7 +39,7 @@ const officeToCatalog: CanActivateFn = (route) =>
 export const epochsRoutes: Routes = [
   {
     path: '',
-    providers: [EpochsApi, ModulesApi, EnrolmentsApi, TeacherApi, DecideApi, KindsApi],
+    providers: [EpochsApi, ModulesApi, EnrolmentsApi, TeacherApi, DecideApi, KindsApi, ExportsApi],
     resolve: {
       texts: () => inject(I18n).register('epochs', epochsDictionary),
       modules: () => inject(I18n).register('modules', modulesDictionary),

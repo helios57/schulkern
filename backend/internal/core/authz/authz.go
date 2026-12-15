@@ -260,6 +260,16 @@ const ActionStudentPlansRead Action = "epochs.plans.read"
 // rest are denied.
 const ActionSchoolDataRead Action = "epochs.school.read"
 
+// ActionParticipantLists is downloading the participant list of any released offering as CSV or PDF (ExportService
+// ExportParticipants, slice 2E.1): the PROFILES §3 row "Participant lists", R every teacher (ADR-27), ✓ secretary and
+// school admin. Students, guardians and the rest are denied.
+const ActionParticipantLists Action = "epochs.exports.participants"
+
+// ActionExports is the office's exports (ExportService GetExports and ExportEnrolments, slice 2E.1): the PROFILES §3 row
+// "Roster import/sync, exports, pupil lists", ✓ secretary and school admin (the school admin alone exports despite a
+// warning, the service decides). Teachers, students, guardians and the rest are denied.
+const ActionExports Action = "epochs.exports"
+
 // ActionPersonRead is reading a student's person page (MasterDataService.GetPerson, slice 2D.16): the PROFILES §3 row
 // "A student's person page, read-only", R every teacher (the service answers her for students only, without the AHV
 // number, the external ID, the local corrections, the account and the guardians' rights), ✓ the office. Students,
@@ -323,11 +333,11 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionGridUnlock:
 		return s.Roles&(RoleTeacher|Office) != 0
-	case ActionSchoolDataRead, ActionPersonRead:
+	case ActionSchoolDataRead, ActionPersonRead, ActionParticipantLists:
 		return s.Roles&(RoleTeacher|Office) != 0
 	case ActionOfferingsRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
-	case ActionEnrolmentsRead:
+	case ActionEnrolmentsRead, ActionExports:
 		return s.Roles&Office != 0
 	case ActionEnrolmentsWrite:
 		return s.Roles.Has(RoleSchoolAdmin)

@@ -193,6 +193,11 @@ const (
 	// the student, related the record the request names, field "request", before the kind of request, after the
 	// record's title, reason the required reason). An approved request writes the row of the command it replays.
 	OverrideDeclined Action = "OVERRIDE_DECLINED"
+
+	// EnrolmentsExported: the school admin exported the enrolments of an epoch although students in the file have no
+	// external ID (slice 2E.1, UJ-17.E19; subject the school, related the epoch, field "enrolments", after "epoch=2; rows=671;
+	// missing=2", the required reason; an export without that warning writes no row, the history of the exports holds it).
+	EnrolmentsExported Action = "ENROLMENTS_EXPORTED"
 )
 
 // Entry is one row to append.

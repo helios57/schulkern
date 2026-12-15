@@ -155,3 +155,65 @@ func TestText(t *testing.T) {
 		t.Fatalf("num: %s %s", num(12.345), num(10))
 	}
 }
+
+// A participant list as the exports print it (UJ-16.S10): the mark in the theme colour, the facts, the footer with the
+// print time and the page. The golden file pins the bytes.
+func TestTable_letterheadMatchesTheGoldenFile(t *testing.T) {
+	table := Table{
+		Title:    "Holzwerkstatt II · G1",
+		Subtitle: "Epoche 2",
+		Columns:  []Column{{"Name", 2}, {"Klasse", 1}, {"Coach", 2}},
+		Rows:     [][]string{{"Keller Leo", "7a", "Lukas Meier"}, {"Müller Zoë", "8b", "Ruth Ammann"}},
+		Letterhead: Letterhead{
+			Accent: RGB{0.1, 0.35, 0.6}, Mark: "SS",
+			Facts:  []Fact{{"Zeit", "Di 13:30–15:45"}, {"Raum", "Werkraum"}},
+			Footer: "Gedruckt am 12.10.2026 um 09:30", PageOf: "Seite {n} von {m}",
+		},
+	}
+	got, err := table.Render()
+	if err != nil {
+		t.Fatal(err)
+	}
+	golden := filepath.Join("testdata", "letterhead.golden.pdf")
+	if *update {
+		if err := os.WriteFile(golden, got, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile(golden)
+	if err != nil {
+		t.Fatalf("%v (run go test ./internal/pdf -update to write it)", err)
+	}
+	if !bytes.Equal(got, want) {
+		t.Fatalf("the PDF differs from %s (run go test ./internal/pdf -update after checking it)", golden)
+	}
+	checkStructure(t, got, 1)
+	for _, s := range []string{"0.1 0.35 0.6 rg", "(SS)", "(Zeit)", "(Werkraum)", "(Gedruckt am 12.10.2026 um 09:30)", "(Seite 1 von 1)", "(M\xfcller Zo\xeb)"} {
+		if !bytes.Contains(got, []byte(s)) {
+			t.Errorf("the PDF lacks %q", s)
+		}
+	}
+}
+
+// A long list breaks into pages with the header row and the footer on each, and no row is split.
+func TestTable_letterheadOnManyPages(t *testing.T) {
+	var rows [][]string
+	for i := 0; i < 120; i++ {
+		rows = append(rows, []string{fmt.Sprintf("Schüler %d mit einem sehr langen Namen, der die Spalte sprengt und gekürzt werden muss", i), "7a"})
+	}
+	doc, err := Table{Title: "Ein sehr langer Titel, der nicht in die Zeile passt und deshalb gekürzt wird, damit nichts abgeschnitten wird", Columns: []Column{{"Name", 3}, {"Klasse", 1}}, Rows: rows,
+		Letterhead: Letterhead{Mark: "S", Footer: "Gedruckt", PageOf: "Seite {n} von {m}"}}.Render()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pages := bytes.Count(doc, []byte("/Type /Page "))
+	if pages < 2 {
+		t.Fatalf("%d pages", pages)
+	}
+	if got := bytes.Count(doc, []byte("(Klasse)")); got != pages {
+		t.Errorf("the header row appears %d times on %d pages", got, pages)
+	}
+	if !bytes.Contains(doc, []byte(fmt.Sprintf("(Seite %d von %d)", pages, pages))) {
+		t.Errorf("the last page has no page text")
+	}
+}

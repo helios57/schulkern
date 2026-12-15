@@ -183,6 +183,8 @@ export interface GetOfferingEnrolmentsResponse {
    * too), by name: the picker of EnrolStudents and its whole-class panel; a personal offering lists only its student.
    */
   pool: Candidate[];
+  /** The seed of the epoch's draw, set with the draw's time (the order of the lottery follows from it and the IDs). */
+  drawSeed: bigint;
 }
 
 /** An offering a participant can be moved to. */
@@ -1660,6 +1662,7 @@ function createBaseGetOfferingEnrolmentsResponse(): GetOfferingEnrolmentsRespons
     drawResult: undefined,
     moveTargets: [],
     pool: [],
+    drawSeed: 0n,
   };
 }
 
@@ -1697,6 +1700,12 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
     }
     for (const v of message.pool) {
       Candidate.encode(v!, writer.uint32(90).fork()).join();
+    }
+    if (message.drawSeed !== 0n) {
+      if (BigInt.asIntN(64, message.drawSeed) !== message.drawSeed) {
+        throw new globalThis.Error("value provided for field message.drawSeed of type int64 too large");
+      }
+      writer.uint32(96).int64(message.drawSeed);
     }
     return writer;
   },
@@ -1802,6 +1811,14 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
             message.pool.push(Candidate.decode(reader, reader.uint32()));
             continue;
           }
+          case 12: {
+            if (tag !== 96) {
+              break;
+            }
+
+            message.drawSeed = reader.int64() as bigint;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1853,6 +1870,11 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
         ? object.move_targets.map((e: any) => MoveTarget.fromJSON(e))
         : [],
       pool: globalThis.Array.isArray(object?.pool) ? object.pool.map((e: any) => Candidate.fromJSON(e)) : [],
+      drawSeed: isSet(object.drawSeed)
+        ? BigInt(object.drawSeed)
+        : isSet(object.draw_seed)
+        ? BigInt(object.draw_seed)
+        : 0n,
     };
   },
 
@@ -1891,6 +1913,9 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
     if (message.pool?.length) {
       obj.pool = message.pool.map((e) => Candidate.toJSON(e));
     }
+    if (message.drawSeed !== 0n) {
+      obj.drawSeed = message.drawSeed.toString();
+    }
     return obj;
   },
 
@@ -1916,6 +1941,7 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
       : undefined;
     message.moveTargets = object.moveTargets?.map((e) => MoveTarget.fromPartial(e)) || [];
     message.pool = object.pool?.map((e) => Candidate.fromPartial(e)) || [];
+    message.drawSeed = (object.drawSeed !== undefined && object.drawSeed !== null) ? BigInt(object.drawSeed) : 0n;
     return message;
   },
 };

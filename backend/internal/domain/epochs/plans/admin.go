@@ -281,6 +281,9 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 		at := ran.In(clock.Zurich)
 		out.DrawnOn = &commonv1.LocalDate{Year: int32(at.Year()), Month: int32(at.Month()), Day: int32(at.Day())}
 		out.DrawnAt = at.Format("15:04")
+		if err := db.QueryRow(ctx, `SELECT e.draw_seed FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id WHERE o.offering_id = $1::uuid`, offeringID).Scan(&out.DrawSeed); err != nil {
+			return nil, err
+		}
 		// The result as the draw wrote it: draw_runs keeps the requests, the free places and the moves of the
 		// run (the count and the alternatives' titles), so nothing done to the enrolments later changes it.
 		won := min(*requests, *places)

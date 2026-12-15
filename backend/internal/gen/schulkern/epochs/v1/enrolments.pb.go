@@ -761,7 +761,9 @@ type GetOfferingEnrolmentsResponse struct {
 	MoveTargets []*MoveTarget `protobuf:"bytes,10,rep,name=move_targets,json=moveTargets,proto3" json:"move_targets,omitempty"`
 	// For the school admin: every student enrolled today with her state here (UNSPECIFIED, or the one she holds, CONFIRMED
 	// too), by name: the picker of EnrolStudents and its whole-class panel; a personal offering lists only its student.
-	Pool          []*Candidate `protobuf:"bytes,11,rep,name=pool,proto3" json:"pool,omitempty"`
+	Pool []*Candidate `protobuf:"bytes,11,rep,name=pool,proto3" json:"pool,omitempty"`
+	// The seed of the epoch's draw, set with the draw's time (the order of the lottery follows from it and the IDs).
+	DrawSeed      int64 `protobuf:"varint,12,opt,name=draw_seed,json=drawSeed,proto3" json:"draw_seed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -871,6 +873,13 @@ func (x *GetOfferingEnrolmentsResponse) GetPool() []*Candidate {
 		return x.Pool
 	}
 	return nil
+}
+
+func (x *GetOfferingEnrolmentsResponse) GetDrawSeed() int64 {
+	if x != nil {
+		return x.DrawSeed
+	}
+	return 0
 }
 
 // An offering a participant can be moved to.
@@ -1810,7 +1819,7 @@ const file_schulkern_epochs_v1_enrolments_proto_rawDesc = "" +
 	"\n" +
 	"class_name\x18\x03 \x01(\tR\tclassName\x12<\n" +
 	"\x06status\x18\x04 \x01(\x0e2$.schulkern.epochs.v1.EnrolmentStatusR\x06status\x12+\n" +
-	"\x11waitlist_position\x18\x05 \x01(\x05R\x10waitlistPosition\"\xe1\x04\n" +
+	"\x11waitlist_position\x18\x05 \x01(\x05R\x10waitlistPosition\"\xfe\x04\n" +
 	"\x1dGetOfferingEnrolmentsResponse\x129\n" +
 	"\boffering\x18\x01 \x01(\v2\x1d.schulkern.epochs.v1.OfferingR\boffering\x12D\n" +
 	"\fparticipants\x18\x02 \x03(\v2 .schulkern.epochs.v1.ParticipantR\fparticipants\x12<\n" +
@@ -1826,7 +1835,8 @@ const file_schulkern_epochs_v1_enrolments_proto_rawDesc = "" +
 	"drawResult\x12B\n" +
 	"\fmove_targets\x18\n" +
 	" \x03(\v2\x1f.schulkern.epochs.v1.MoveTargetR\vmoveTargets\x122\n" +
-	"\x04pool\x18\v \x03(\v2\x1e.schulkern.epochs.v1.CandidateR\x04pool\"\xda\x01\n" +
+	"\x04pool\x18\v \x03(\v2\x1e.schulkern.epochs.v1.CandidateR\x04pool\x12\x1b\n" +
+	"\tdraw_seed\x18\f \x01(\x03R\bdrawSeed\"\xda\x01\n" +
 	"\n" +
 	"MoveTarget\x12\x1f\n" +
 	"\voffering_id\x18\x01 \x01(\tR\n" +
