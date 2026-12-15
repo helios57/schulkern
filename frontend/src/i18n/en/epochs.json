@@ -444,7 +444,6 @@
   "exp.enrol.missing.one": "1 person has no external ID.",
   "exp.enrol.missing.many": "{n} people have no external ID.",
   "exp.enrol.missing.text": "They were entered here and are missing in the school administration; the other system cannot match their rows. You can still export, with a reason.",
-  "exp.enrol.missing.owner": "The head of school decides whether to export anyway.",
   "exp.enrol.people": "View people",
   "exp.enrol.reason": "Reason",
   "exp.enrol.reason.required": "Please give a reason.",

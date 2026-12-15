@@ -6,6 +6,7 @@ import (
 	"encoding/csv"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -82,11 +83,21 @@ func ExportHistory(ctx context.Context, db ExportDB, limit int) ([]ExportRun, er
 	})
 }
 
-// WriteCSV writes a header and rows as UTF-8 CSV with "," and a line feed (RFC 4180 quoting). A cell that a
-// spreadsheet would read as a formula (it starts with =, +, - or @) gets a leading apostrophe, so a name cannot run
-// as one.
+// utf8BOM opens every CSV so that a spreadsheet reads the umlauts as UTF-8.
+const utf8BOM = "\xef\xbb\xbf"
+
+// IDColumn is the column that is written as it is: an external ID must round-trip into the other system, so it is
+// never prefixed by the formula guard (an ID is not typed by a person but comes from that system).
+const IDColumn = "external_id"
+
+// WriteCSV writes a header and rows as UTF-8 CSV with a byte order mark, "," as the separator (a deliberate choice: the
+// roster files and every tool read it, and a quoted cell survives a spreadsheet's own locale) and a line feed (RFC 4180
+// quoting). A cell that a spreadsheet would read as a formula (after leading blanks it starts with =, + , - or @, or it
+// starts with a tab or a carriage return) gets a leading apostrophe, so a name cannot run as one; the column external_id
+// is left as it is.
 func WriteCSV(header []string, rows [][]string) ([]byte, error) {
 	var b bytes.Buffer
+	b.WriteString(utf8BOM)
 	w := csv.NewWriter(&b)
 	if err := w.Write(header); err != nil {
 		return nil, err
@@ -94,7 +105,11 @@ func WriteCSV(header []string, rows [][]string) ([]byte, error) {
 	for _, r := range rows {
 		cells := make([]string, len(r))
 		for i, c := range r {
-			cells[i] = safeCell(c)
+			if i < len(header) && header[i] == IDColumn {
+				cells[i] = c
+			} else {
+				cells[i] = safeCell(c)
+			}
 		}
 		if err := w.Write(cells); err != nil {
 			return nil, err
@@ -105,7 +120,8 @@ func WriteCSV(header []string, rows [][]string) ([]byte, error) {
 }
 
 func safeCell(s string) string {
-	if s != "" && (s[0] == '=' || s[0] == '+' || s[0] == '-' || s[0] == '@') {
+	t := strings.TrimLeft(s, " ")
+	if t != "" && strings.ContainsRune("=+-@\t\r", rune(t[0])) {
 		return "'" + s
 	}
 	return s

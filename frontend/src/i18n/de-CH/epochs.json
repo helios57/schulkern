@@ -444,7 +444,6 @@
   "exp.enrol.missing.one": "1 Person hat keine externe ID.",
   "exp.enrol.missing.many": "{n} Personen haben keine externe ID.",
   "exp.enrol.missing.text": "Sie wurden hier erfasst und fehlen in der Schulverwaltung; das andere System kann ihre Zeilen nicht zuordnen. Exportieren geht trotzdem, mit Begründung.",
-  "exp.enrol.missing.owner": "Ob trotzdem exportiert wird, entscheidet die Schulleitung.",
   "exp.enrol.people": "Personen ansehen",
   "exp.enrol.reason": "Begründung",
   "exp.enrol.reason.required": "Bitte eine Begründung angeben.",

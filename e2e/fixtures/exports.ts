@@ -167,7 +167,10 @@ export async function bytesOf(download: Download): Promise<Buffer> {
 
 /** The rows of a CSV the server wrote (comma, line feed; no quoted line breaks in these files). */
 export function csvRows(file: Buffer): string[][] {
+  // Every CSV opens with a UTF-8 byte order mark, so a spreadsheet reads the umlauts right.
+  expect([...file.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
   return file
+    .subarray(3)
     .toString('utf8')
     .split('\n')
     .filter((l) => l !== '')

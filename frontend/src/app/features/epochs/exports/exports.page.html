@@ -61,46 +61,38 @@
           >
         </div>
       </div>
-      @if (data()?.canOverride) {
-        <div class="sk-field">
-          <label class="sk-label" for="ex-reason">{{ i18n.t('epochs.exp.enrol.reason') }}</label>
-          <textarea
-            class="sk-input"
-            id="ex-reason"
-            rows="2"
-            maxlength="500"
-            [value]="reason()"
-            [attr.aria-invalid]="reasonMissing()"
-            (input)="reason.set(value($event)); reasonMissing.set(false)"
-            data-e2e="exports.reason"
-          ></textarea>
-          @if (reasonMissing()) {
-            <span class="sk-error" role="alert" data-e2e="exports.reason.required"
-              ><sk-icon name="alert" />{{ i18n.t('epochs.exp.enrol.reason.required') }}</span
-            >
-          } @else {
-            <span class="sk-xs sk-muted">{{ i18n.t('epochs.exp.enrol.reason.hint') }}</span>
-          }
-        </div>
-      } @else {
-        <p class="sk-sm sk-muted sk-m0" data-e2e="exports.missing.owner">
-          {{ i18n.t('epochs.exp.enrol.missing.owner') }}
-        </p>
-      }
-    }
-    @if (missing() === 0 || data()?.canOverride) {
-      <div class="sk-actions">
-        <button
-          skButton
-          variant="primary"
-          [disabled]="busy()"
-          (click)="downloadEnrolments()"
-          data-e2e="exports.enrolments.download"
-        >
-          <sk-icon name="download" />{{ i18n.t(missing() > 0 ? 'epochs.exp.enrol.anyway' : 'epochs.exp.enrol.csv') }}
-        </button>
+      <div class="sk-field">
+        <label class="sk-label" for="ex-reason">{{ i18n.t('epochs.exp.enrol.reason') }}</label>
+        <textarea
+          class="sk-input"
+          id="ex-reason"
+          rows="2"
+          maxlength="500"
+          [value]="reason()"
+          [attr.aria-invalid]="reasonMissing()"
+          (input)="reason.set(value($event)); reasonMissing.set(false)"
+          data-e2e="exports.reason"
+        ></textarea>
+        @if (reasonMissing()) {
+          <span class="sk-error" role="alert" data-e2e="exports.reason.required"
+            ><sk-icon name="alert" />{{ i18n.t('epochs.exp.enrol.reason.required') }}</span
+          >
+        } @else {
+          <span class="sk-xs sk-muted">{{ i18n.t('epochs.exp.enrol.reason.hint') }}</span>
+        }
       </div>
     }
+    <div class="sk-actions">
+      <button
+        skButton
+        variant="primary"
+        [disabled]="busy()"
+        (click)="downloadEnrolments()"
+        data-e2e="exports.enrolments.download"
+      >
+        <sk-icon name="download" />{{ i18n.t(missing() > 0 ? 'epochs.exp.enrol.anyway' : 'epochs.exp.enrol.csv') }}
+      </button>
+    </div>
   </section>
 
   <section class="sk-card sk-vstack" aria-labelledby="ex-lists" data-e2e="exports.lists">

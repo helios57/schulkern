@@ -120,7 +120,10 @@ func (s *site) offering(n int) (string, []string) {
 
 func records(t *testing.T, data []byte) [][]string {
 	t.Helper()
-	r, err := csv.NewReader(bytes.NewReader(data)).ReadAll()
+	if !bytes.HasPrefix(data, []byte(utf8BOM)) {
+		t.Fatal("a CSV opens with a byte order mark")
+	}
+	r, err := csv.NewReader(bytes.NewReader(bytes.TrimPrefix(data, []byte(utf8BOM)))).ReadAll()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,7 +175,7 @@ func TestExportParticipants(t *testing.T) {
 			listed = o
 		}
 	}
-	if listed == nil || listed.Participants != 3 || got.Epoch.Number != 2 || len(got.Epochs) < 2 || got.CanOverride {
+	if listed == nil || listed.Participants != 3 || got.Epoch.Number != 2 || len(got.Epochs) < 2 {
 		t.Fatalf("exports: %v", got)
 	}
 
@@ -226,11 +229,11 @@ func TestExportEnrolments(t *testing.T) {
 	if !bytes.Contains(f.Data, []byte("CONFIRMED,true")) {
 		t.Fatalf("trial: %s", f.Data)
 	}
-	if h, _ := s.svc.GetExports(admin, &epochsv1.GetExportsRequest{EpochId: epoch}); h.EnrolmentRows != 3 || h.MissingExternalIds != 0 || !h.CanOverride {
+	if h, _ := s.svc.GetExports(admin, &epochsv1.GetExportsRequest{EpochId: epoch}); h.EnrolmentRows != 3 || h.MissingExternalIds != 0 {
 		t.Fatalf("counts: %v", h)
 	}
 
-	// Two students without an external ID: a warning, a reason, the school admin alone, an audit row.
+	// Two students without an external ID: a warning, a reason, the office, an audit row.
 	s.exec(`UPDATE students SET external_source = NULL, external_id = NULL WHERE user_id = ANY($1::uuid[])`, people[:2])
 	if h, _ := s.svc.GetExports(admin, &epochsv1.GetExportsRequest{EpochId: epoch}); h.MissingExternalIds != 2 {
 		t.Fatalf("missing: %v", h)
@@ -238,7 +241,8 @@ func TestExportEnrolments(t *testing.T) {
 	if _, err := s.svc.ExportEnrolments(admin, req("  ")); code(err) != codes.FailedPrecondition || status.Convert(err).Message() != "missing_external_id" {
 		t.Fatalf("no reason: %v", err)
 	}
-	if _, err := s.svc.ExportEnrolments(secretary, req("weil")); code(err) != codes.PermissionDenied {
+	// The office owns the rule: the secretary exports with a reason too.
+	if _, err := s.svc.ExportEnrolments(secretary, req("Das Sekretariat erfasst sie nach")); err != nil {
 		t.Fatalf("the secretary: %v", err)
 	}
 	if _, err := s.svc.ExportEnrolments(admin, req(strings.Repeat("x", 501))); code(err) != codes.InvalidArgument {
@@ -249,11 +253,14 @@ func TestExportEnrolments(t *testing.T) {
 		t.Fatalf("override: %v %v", f, err)
 	}
 	var audits int
+	if err := s.pool.QueryRow(context.Background(), `SELECT count(*)::integer FROM admin_audit_log WHERE action = 'ENROLMENTS_EXPORTED' AND override AND reason = 'Das Sekretariat erfasst sie nach' AND actor_roles = $1`, int32(authz.RoleSecretary)).Scan(&audits); err != nil || audits != 1 {
+		t.Fatalf("the secretary's audit row: %d %v", audits, err)
+	}
 	if err := s.pool.QueryRow(context.Background(), `SELECT count(*)::integer FROM admin_audit_log WHERE action = 'ENROLMENTS_EXPORTED' AND override AND reason = 'Import in der Schulverwaltung folgt' AND after_value = 'epoch=2; rows=3; missing=2'`).Scan(&audits); err != nil || audits != 1 {
 		t.Fatalf("audit rows: %d %v", audits, err)
 	}
 	h, _ := s.svc.GetExports(admin, &epochsv1.GetExportsRequest{EpochId: epoch})
-	if len(h.History) != 3 || !h.History[0].Override || h.History[0].Kind != epochsv1.ExportKind_EXPORT_KIND_ENROLMENTS_CSV || h.History[0].Subject != "2" || h.History[1].Override {
+	if len(h.History) != 4 || !h.History[0].Override || h.History[0].Kind != epochsv1.ExportKind_EXPORT_KIND_ENROLMENTS_CSV || h.History[0].Subject != "2" || !h.History[1].Override || h.History[2].Override {
 		t.Fatalf("history: %v", h.History)
 	}
 
@@ -420,3 +427,37 @@ func file(r *epochsv1.ExportParticipantsResponse, err error) (*epochsv1.ExportFi
 func enrol(r *epochsv1.ExportEnrolmentsResponse, err error) (*epochsv1.ExportFile, error) {
 	return r.GetFile(), err
 }
+
+// Class and coach are those of the epoch's first day while the epoch lies ahead, not of today (UJ-16.S9).
+func TestExportParticipants_atTheEpochStart(t *testing.T) {
+	s := newSite(t)
+	offering, people := s.offering(2)
+	teacher := s.staff(authz.RoleTeacher)
+	req := &epochsv1.ExportParticipantsRequest{OfferingId: offering, Format: epochsv1.ExportFormat_EXPORT_FORMAT_CSV}
+	f, err := file(s.svc.ExportParticipants(teacher, req))
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := s.id(`SELECT first_name || ' ' || last_name FROM students WHERE user_id = $1::uuid`, people[0])
+	classOf := func(data []byte) string {
+		for _, r := range records(t, data)[1:] {
+			if r[1] == name {
+				return r[2]
+			}
+		}
+		t.Fatalf("%s is not in the list", name)
+		return ""
+	}
+	if classOf(f.Data) == "" {
+		t.Fatal("the student has a class today")
+	}
+	// Her enrolment in the class ends before Epoch 2 (starting 26.10.2026) begins: on its first day she has none.
+	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2026-10-20') WHERE student_id = (SELECT student_id FROM students WHERE user_id = $1::uuid)`, people[0])
+	f, _ = file(s.svc.ExportParticipants(teacher, req))
+	if got := classOf(f.Data); got != "" {
+		t.Fatalf("the class on the epoch's first day is %q, want none", got)
+	}
+}
+
+// utf8BOM opens every CSV.
+const utf8BOM = "\xef\xbb\xbf"

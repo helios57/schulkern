@@ -141,9 +141,8 @@ export interface GetExportsResponse {
   offerings: ExportOffering[];
   /** The rows of the enrolments CSV of the epoch. */
   enrolmentRows: number;
-  /** The students in that file without an external ID, and whether the caller may export anyway (the school admin). */
+  /** The students in that file without an external ID: the office exports anyway with a reason. */
   missingExternalIds: number;
-  canOverride: boolean;
   /** The newest 100 downloads, newest first. */
   history: ExportRun[];
 }
@@ -504,15 +503,7 @@ export const ExportRun: MessageFns<ExportRun> = {
 };
 
 function createBaseGetExportsResponse(): GetExportsResponse {
-  return {
-    epochs: [],
-    epoch: undefined,
-    offerings: [],
-    enrolmentRows: 0,
-    missingExternalIds: 0,
-    canOverride: false,
-    history: [],
-  };
+  return { epochs: [], epoch: undefined, offerings: [], enrolmentRows: 0, missingExternalIds: 0, history: [] };
 }
 
 export const GetExportsResponse: MessageFns<GetExportsResponse> = {
@@ -531,9 +522,6 @@ export const GetExportsResponse: MessageFns<GetExportsResponse> = {
     }
     if (message.missingExternalIds !== 0) {
       writer.uint32(40).int32(message.missingExternalIds);
-    }
-    if (message.canOverride !== false) {
-      writer.uint32(48).bool(message.canOverride);
     }
     for (const v of message.history) {
       ExportRun.encode(v!, writer.uint32(58).fork()).join();
@@ -594,14 +582,6 @@ export const GetExportsResponse: MessageFns<GetExportsResponse> = {
             message.missingExternalIds = reader.int32();
             continue;
           }
-          case 6: {
-            if (tag !== 48) {
-              break;
-            }
-
-            message.canOverride = reader.bool();
-            continue;
-          }
           case 7: {
             if (tag !== 58) {
               break;
@@ -639,14 +619,7 @@ export const GetExportsResponse: MessageFns<GetExportsResponse> = {
         : isSet(object.missing_external_ids)
         ? globalThis.Number(object.missing_external_ids)
         : 0,
-      canOverride: isSet(object.canOverride)
-        ? globalThis.Boolean(object.canOverride)
-        : isSet(object.can_override)
-        ? globalThis.Boolean(object.can_override)
-        : false,
-      history: globalThis.Array.isArray(object?.history)
-        ? object.history.map((e: any) => ExportRun.fromJSON(e))
-        : [],
+      history: globalThis.Array.isArray(object?.history) ? object.history.map((e: any) => ExportRun.fromJSON(e)) : [],
     };
   },
 
@@ -667,9 +640,6 @@ export const GetExportsResponse: MessageFns<GetExportsResponse> = {
     if (message.missingExternalIds !== 0) {
       obj.missingExternalIds = Math.round(message.missingExternalIds);
     }
-    if (message.canOverride !== false) {
-      obj.canOverride = message.canOverride;
-    }
     if (message.history?.length) {
       obj.history = message.history.map((e) => ExportRun.toJSON(e));
     }
@@ -686,7 +656,6 @@ export const GetExportsResponse: MessageFns<GetExportsResponse> = {
     message.offerings = object.offerings?.map((e) => ExportOffering.fromPartial(e)) || [];
     message.enrolmentRows = object.enrolmentRows ?? 0;
     message.missingExternalIds = object.missingExternalIds ?? 0;
-    message.canOverride = object.canOverride ?? false;
     message.history = object.history?.map((e) => ExportRun.fromPartial(e)) || [];
     return message;
   },
@@ -1162,7 +1131,7 @@ export const ExportServiceDefinition = {
       options: {},
     },
     /**
-     * The participants of an offering (the confirmed enrolments) as a CSV (`external_id,name,class,coach,module_code,status`,
+     * The participants of an offering (the confirmed enrolments; class and coach as on the epoch's first day while it lies ahead, else today) as a CSV (`external_id,name,class,coach,module_code,status`,
      * UTF-8) or an A4 portrait PDF in the caller's language. NOT_FOUND "offering" for an offering that is not released;
      * FAILED_PRECONDITION "too_large" for a file over 240 KiB.
      */
@@ -1176,9 +1145,9 @@ export const ExportServiceDefinition = {
     },
     /**
      * The enrolments of an epoch as `einschreibungen-epoche-<n>.csv`. FAILED_PRECONDITION "missing_external_id" while
-     * students in the file have no external ID and no reason is given; the school admin exports with a reason (an
-     * override: audit row, *Override* in the history), the secretary is PERMISSION_DENIED "owner" (the rule is the school
-     * admin's, PROFILES §3). INVALID_ARGUMENT "reason" over 500 characters.
+     * students in the file have no external ID and no reason is given; the office (secretary and school admin, the rule is
+     * theirs, PROFILES §3) exports with a reason (an override: audit row, *Override* in the history).
+     * INVALID_ARGUMENT "reason" over 500 characters; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
      */
     exportEnrolments: {
       name: "ExportEnrolments",

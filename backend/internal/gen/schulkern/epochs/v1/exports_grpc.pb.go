@@ -42,14 +42,14 @@ type ExportServiceClient interface {
 	// enrolments the CSV of the epoch holds, how many of its people lack an external ID and the history. Empty
 	// epoch_id: the epoch being planned, else the running one. NOT_FOUND "epoch" for an unknown ID.
 	GetExports(ctx context.Context, in *GetExportsRequest, opts ...grpc.CallOption) (*GetExportsResponse, error)
-	// The participants of an offering (the confirmed enrolments) as a CSV (`external_id,name,class,coach,module_code,status`,
+	// The participants of an offering (the confirmed enrolments; class and coach as on the epoch's first day while it lies ahead, else today) as a CSV (`external_id,name,class,coach,module_code,status`,
 	// UTF-8) or an A4 portrait PDF in the caller's language. NOT_FOUND "offering" for an offering that is not released;
 	// FAILED_PRECONDITION "too_large" for a file over 240 KiB.
 	ExportParticipants(ctx context.Context, in *ExportParticipantsRequest, opts ...grpc.CallOption) (*ExportParticipantsResponse, error)
 	// The enrolments of an epoch as `einschreibungen-epoche-<n>.csv`. FAILED_PRECONDITION "missing_external_id" while
-	// students in the file have no external ID and no reason is given; the school admin exports with a reason (an
-	// override: audit row, *Override* in the history), the secretary is PERMISSION_DENIED "owner" (the rule is the school
-	// admin's, PROFILES §3). INVALID_ARGUMENT "reason" over 500 characters.
+	// students in the file have no external ID and no reason is given; the office (secretary and school admin, the rule is
+	// theirs, PROFILES §3) exports with a reason (an override: audit row, *Override* in the history).
+	// INVALID_ARGUMENT "reason" over 500 characters; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
 	ExportEnrolments(ctx context.Context, in *ExportEnrolmentsRequest, opts ...grpc.CallOption) (*ExportEnrolmentsResponse, error)
 }
 
@@ -104,14 +104,14 @@ type ExportServiceServer interface {
 	// enrolments the CSV of the epoch holds, how many of its people lack an external ID and the history. Empty
 	// epoch_id: the epoch being planned, else the running one. NOT_FOUND "epoch" for an unknown ID.
 	GetExports(context.Context, *GetExportsRequest) (*GetExportsResponse, error)
-	// The participants of an offering (the confirmed enrolments) as a CSV (`external_id,name,class,coach,module_code,status`,
+	// The participants of an offering (the confirmed enrolments; class and coach as on the epoch's first day while it lies ahead, else today) as a CSV (`external_id,name,class,coach,module_code,status`,
 	// UTF-8) or an A4 portrait PDF in the caller's language. NOT_FOUND "offering" for an offering that is not released;
 	// FAILED_PRECONDITION "too_large" for a file over 240 KiB.
 	ExportParticipants(context.Context, *ExportParticipantsRequest) (*ExportParticipantsResponse, error)
 	// The enrolments of an epoch as `einschreibungen-epoche-<n>.csv`. FAILED_PRECONDITION "missing_external_id" while
-	// students in the file have no external ID and no reason is given; the school admin exports with a reason (an
-	// override: audit row, *Override* in the history), the secretary is PERMISSION_DENIED "owner" (the rule is the school
-	// admin's, PROFILES §3). INVALID_ARGUMENT "reason" over 500 characters.
+	// students in the file have no external ID and no reason is given; the office (secretary and school admin, the rule is
+	// theirs, PROFILES §3) exports with a reason (an override: audit row, *Override* in the history).
+	// INVALID_ARGUMENT "reason" over 500 characters; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
 	ExportEnrolments(context.Context, *ExportEnrolmentsRequest) (*ExportEnrolmentsResponse, error)
 	mustEmbedUnimplementedExportServiceServer()
 }

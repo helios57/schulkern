@@ -330,9 +330,8 @@ type GetExportsResponse struct {
 	Offerings []*ExportOffering `protobuf:"bytes,3,rep,name=offerings,proto3" json:"offerings,omitempty"`
 	// The rows of the enrolments CSV of the epoch.
 	EnrolmentRows int32 `protobuf:"varint,4,opt,name=enrolment_rows,json=enrolmentRows,proto3" json:"enrolment_rows,omitempty"`
-	// The students in that file without an external ID, and whether the caller may export anyway (the school admin).
+	// The students in that file without an external ID: the office exports anyway with a reason.
 	MissingExternalIds int32 `protobuf:"varint,5,opt,name=missing_external_ids,json=missingExternalIds,proto3" json:"missing_external_ids,omitempty"`
-	CanOverride        bool  `protobuf:"varint,6,opt,name=can_override,json=canOverride,proto3" json:"can_override,omitempty"`
 	// The newest 100 downloads, newest first.
 	History       []*ExportRun `protobuf:"bytes,7,rep,name=history,proto3" json:"history,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -402,13 +401,6 @@ func (x *GetExportsResponse) GetMissingExternalIds() int32 {
 		return x.MissingExternalIds
 	}
 	return 0
-}
-
-func (x *GetExportsResponse) GetCanOverride() bool {
-	if x != nil {
-		return x.CanOverride
-	}
-	return false
 }
 
 func (x *GetExportsResponse) GetHistory() []*ExportRun {
@@ -696,15 +688,14 @@ const file_schulkern_epochs_v1_exports_proto_rawDesc = "" +
 	"\aby_name\x18\x04 \x01(\tR\x06byName\x12*\n" +
 	"\x02at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\x12\x12\n" +
 	"\x04rows\x18\x06 \x01(\x05R\x04rows\x12\x1a\n" +
-	"\boverride\x18\a \x01(\bR\boverride\"\xf3\x02\n" +
+	"\boverride\x18\a \x01(\bR\boverride\"\xd6\x02\n" +
 	"\x12GetExportsResponse\x122\n" +
 	"\x06epochs\x18\x01 \x03(\v2\x1a.schulkern.epochs.v1.EpochR\x06epochs\x120\n" +
 	"\x05epoch\x18\x02 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x12A\n" +
 	"\tofferings\x18\x03 \x03(\v2#.schulkern.epochs.v1.ExportOfferingR\tofferings\x12%\n" +
 	"\x0eenrolment_rows\x18\x04 \x01(\x05R\renrolmentRows\x120\n" +
-	"\x14missing_external_ids\x18\x05 \x01(\x05R\x12missingExternalIds\x12!\n" +
-	"\fcan_override\x18\x06 \x01(\bR\vcanOverride\x128\n" +
-	"\ahistory\x18\a \x03(\v2\x1e.schulkern.epochs.v1.ExportRunR\ahistory\"w\n" +
+	"\x14missing_external_ids\x18\x05 \x01(\x05R\x12missingExternalIds\x128\n" +
+	"\ahistory\x18\a \x03(\v2\x1e.schulkern.epochs.v1.ExportRunR\ahistoryJ\x04\b\x06\x10\a\"w\n" +
 	"\x19ExportParticipantsRequest\x12\x1f\n" +
 	"\voffering_id\x18\x01 \x01(\tR\n" +
 	"offeringId\x129\n" +
