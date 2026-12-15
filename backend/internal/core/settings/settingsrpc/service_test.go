@@ -645,7 +645,7 @@ func TestRead_theNextYearActsFromItsFirstDay(t *testing.T) {
 	}
 	// In the summer, with the next year shown and ahead, another year is refused; on the first day it may follow.
 	s.clock.Set(time.Date(2027, 7, 20, 12, 0, 0, 0, clock.Zurich))
-	if _, err := s.save(ctx, calendar("", d(2028, 8, 14), d(2029, 7, 31))); code(err) != codes.InvalidArgument {
+	if _, err := s.save(ctx, calendar("", d(2028, 8, 14), d(2029, 7, 31))); code(err) != codes.InvalidArgument || status.Convert(err).Message() != "next_year_exists" {
 		t.Fatalf("a year after the next one in the summer: %v", err)
 	}
 	s.clock.Set(time.Date(2027, 8, 16, 8, 0, 0, 0, clock.Zurich))

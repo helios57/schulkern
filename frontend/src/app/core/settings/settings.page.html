@@ -297,7 +297,7 @@
           }
           @if (shownYear(); as label) {
             <dl class="sk-kv">
-              <dt>{{ i18n.t('settings.calendar.year', { year: label }) }}</dt>
+              <dt data-e2e="settings.calendar.label">{{ i18n.t('settings.calendar.year', { year: label }) }}</dt>
               <dd class="sk-num" data-e2e="settings.calendar.dates">{{ shownDates() }}</dd>
             </dl>
           } @else {

@@ -99,6 +99,7 @@ test.describe('UJ-17 the next school year', () => {
     await expect(choice('next')).toHaveText('Nächstes Schuljahr');
     await expect(choice('next')).toHaveAttribute('aria-pressed', 'true');
     await expect(card.getByTestId('settings.calendar.create')).toHaveCount(0);
+    await expect(card.getByTestId('settings.calendar.label')).toHaveText('Schuljahr 2027/28');
     await expect(dates(page)).toHaveText('16.08.2027–31.07.2028');
     await expect(card.getByTestId('settings.calendar.holiday.name')).toHaveText(['Herbstferien']);
     await expect(card.getByTestId('settings.calendar.holiday.dates')).toHaveText(['11.10.–22.10.2027']);
@@ -162,6 +163,21 @@ test.describe('UJ-17 the next school year', () => {
     await expect(card.getByTestId('settings.calendar.saved')).toHaveText('Gespeichert um 08:00');
     await expect(card.getByTestId('settings.calendar.view.next')).toHaveAttribute('aria-pressed', 'true');
 
+    // The running year cannot be extended into the next one: the refusal is next to its last day.
+    await card.getByTestId('settings.calendar.view.current').click();
+    await card.getByTestId('settings.calendar.edit').click();
+    await card.getByTestId('settings.calendar.last').fill('20.08.2027');
+    await card.getByTestId('settings.calendar.save').click();
+    await expect(card.getByRole('alert')).toHaveText(
+      'Der letzte Schultag reicht in das nächste Schuljahr. Bitte ein Datum vor dessen erstem Schultag wählen.',
+    );
+    await shot('UJ-17.E65', 'SettingsSchool');
+    await card.getByTestId('settings.calendar.cancel').click();
+    await page.reload();
+    await expect(card.getByTestId('settings.calendar.dates')).toHaveText(
+      `${swissDay(calendar.firstDay)}–${swissDay(calendar.lastDay)}`,
+    );
+
     // A second year ahead is refused by the server; the other roles are not allowed to create one.
     expect(await saveYear(page, server, '', [2028, 8, 14], [2029, 7, 31])).toBe(
       `${GrpcStatus.INVALID_ARGUMENT}:next_year_exists`,
@@ -178,6 +194,7 @@ test.describe('UJ-17 the next school year', () => {
     await page.reload();
     await expect(card.getByTestId('settings.calendar.view.next')).toBeVisible();
     await card.getByTestId('settings.calendar.view.next').click();
+    await expect(card.getByTestId('settings.calendar.label')).toHaveText('Schuljahr 2027/28');
     await expect(card.getByTestId('settings.calendar.dates')).toHaveText('16.08.2027–31.07.2028');
   });
 });

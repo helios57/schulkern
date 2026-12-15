@@ -119,9 +119,9 @@ export class SettingsPage {
   });
   protected readonly shownYear = computed(() => yearLabel(this.shownCalendar()));
   protected readonly shownDates = computed(() => yearDates(this.shownCalendar()));
-  /** The choice between the two years is offered once a next year exists. */
   /** The form was opened by *Nächstes Schuljahr anlegen*, not for a school without any year. */
   protected readonly creatingNext = signal(false);
+  /** The choice between the two years is offered once a next year exists. */
   protected readonly hasNext = computed(() => !!this.settings()?.nextCalendar?.yearId);
   protected readonly canCreateNext = computed(() => !!this.settings()?.canCreateNextYear);
   /** The switchable sign-in methods and whether each is on (the sign-in link is always on). */
@@ -611,8 +611,11 @@ export class SettingsPage {
     if (this.saving()) return;
     this.saving.set(true);
     try {
+      const created = this.creatingNext();
       const answer = await this.api.save(request);
       this.editing.set(null);
+      // The new year is in the settings now: show it, then the form no longer counts as creating.
+      if (created) this.yearView.set('next');
       this.creatingNext.set(false);
       this.saved.set({ section, time: answer.savedAt ? zurichTime(answer.savedAt.toISOString()) : '' });
     } catch (error) {
