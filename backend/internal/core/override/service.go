@@ -180,11 +180,15 @@ func (s *Service) ListOverrideRequests(ctx context.Context, req *corev1.ListOver
 	return out, nil
 }
 
-// unreadable tells an error that is about the one request (its record is gone, a value breaks a constraint) and not about
-// the database: the list leaves that request out instead of failing for everyone.
+// unreadable tells an error that is about the one request (its record is gone, a value is out of range or breaks a constraint:
+// SQLSTATE classes 22 and 23) and not about the database (a deadlock, a timeout, a shutdown): the list leaves that request out
+// instead of failing for everyone, and every other error fails as before.
 func unreadable(err error) bool {
 	var pg *pgconn.PgError
-	return errors.Is(err, pgx.ErrNoRows) || errors.As(err, &pg)
+	if errors.As(err, &pg) {
+		return strings.HasPrefix(pg.Code, "22") || strings.HasPrefix(pg.Code, "23")
+	}
+	return errors.Is(err, pgx.ErrNoRows)
 }
 
 // skipped logs a request the list left out; the log names the request and its kind, nothing of its content.

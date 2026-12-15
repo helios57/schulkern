@@ -738,3 +738,25 @@ func TestUnreadableOwnersAndFailingLocks(t *testing.T) {
 		}
 	}
 }
+
+// Only an error about the one request leaves it out of the list: a missing record and SQLSTATE classes 22 and 23; a deadlock, a
+// timeout or a shutdown fail the list as before (slice 2D.27).
+func TestUnreadableIsOnlyAboutTheRequest(t *testing.T) {
+	for _, c := range []struct {
+		err  error
+		want bool
+	}{
+		{pgx.ErrNoRows, true},
+		{&pgconn.PgError{Code: "22P02"}, true},
+		{&pgconn.PgError{Code: "23503"}, true},
+		{&pgconn.PgError{Code: "40P01"}, false},
+		{&pgconn.PgError{Code: "57014"}, false},
+		{&pgconn.PgError{Code: "57P01"}, false},
+		{context.Canceled, false},
+		{errors.New("x"), false},
+	} {
+		if got := override.Unreadable(c.err); got != c.want {
+			t.Errorf("%v: %v, want %v", c.err, got, c.want)
+		}
+	}
+}

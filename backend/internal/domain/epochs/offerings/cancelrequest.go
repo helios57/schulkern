@@ -56,12 +56,16 @@ func (s *Service) UseOverrides(reg *override.Registry) *Service {
 				FROM module_offerings o JOIN modules m ON m.module_id = o.module_id WHERE o.offering_id = $1::uuid`, r.TargetID).Scan(&d.Subject, &d.Before)
 			return d, err
 		},
-		// The plans of the enrolled students are locked before the request, as the cancel does.
+		// The plans of the enrolled students, then the offering, are locked before the request, as the cancel does (plans, offering,
+		// request everywhere; a teacher's request takes the offering and then the request).
 		Lock: func(ctx context.Context, tx pgx.Tx, _ time.Time, r override.Request) error {
-			if s.Places == nil {
-				return nil
+			if s.Places != nil {
+				if err := s.Places.LockPlans(ctx, tx, r.TargetID, false); err != nil {
+					return err
+				}
 			}
-			return s.Places.LockPlans(ctx, tx, r.TargetID, false)
+			_, err := tx.Exec(ctx, `SELECT 1 FROM module_offerings WHERE offering_id = $1::uuid FOR UPDATE`, r.TargetID)
+			return err
 		},
 		Replay: s.replayCancel,
 	})

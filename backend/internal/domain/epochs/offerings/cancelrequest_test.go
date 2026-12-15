@@ -2,9 +2,11 @@ package offerings_test
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log/slog"
 	"slices"
+	"sync"
 	"testing"
 	"time"
 
@@ -257,5 +259,52 @@ func TestCancelRequest_closesAndTellsTheCoach(t *testing.T) {
 	}
 	if got := s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid AND related_id = $3::uuid`, offerings.KindOfferingCancelled, teacherID, approved); got != 0 {
 		t.Errorf("the teacher who asked has %d teacher notices of the cancel, want 0", got)
+	}
+}
+
+// A direct cancel and the decision on a teacher's request to cancel the same offering take their locks in one order (plans,
+// offering, request), so neither deadlocks: whichever wins, the other is refused with a reason of its own (slice 2D.27).
+// UJ-14.E4
+func TestCancelRequest_directCancelAndDecisionDoNotDeadlock(t *testing.T) {
+	s := newSite(t)
+	s.svc.Places = plans.NewService(s.pool, s.clk, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	requests := override.NewService(s.pool, s.clk, slog.New(slog.NewTextHandler(io.Discard, nil)), s.svc.Overrides(), nil)
+	adminID := s.only(authz.RoleSchoolAdmin, 0)
+	admin := s.as(adminID)
+	teacherID := s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Töpfern'`)
+	epoch2 := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
+	students := s.students(3)
+	for round := range 8 {
+		offering := s.released(admin, fmt.Sprintf("R%d", round), 0)
+		for _, st := range students {
+			s.enrol(st, epoch2, offering, "CONFIRMED")
+		}
+		asked, err := s.svc.CancelOffering(s.as(teacherID), &epochsv1.CancelOfferingRequest{IdempotencyKey: key(), OfferingId: offering, OverrideReason: "zu klein"})
+		if err != nil || !asked.Requested {
+			t.Fatalf("round %d: the request: %v %v", round, asked, err)
+		}
+		var wg sync.WaitGroup
+		var direct, decided error
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			_, direct = s.svc.CancelOffering(admin, &epochsv1.CancelOfferingRequest{IdempotencyKey: key(), OfferingId: offering, OverrideReason: "direkt"})
+		}()
+		go func() {
+			defer wg.Done()
+			_, decided = requests.DecideOverrideRequest(admin, &corev1.DecideOverrideRequestRequest{IdempotencyKey: key(), RequestId: asked.RequestId, Approve: true, Reason: "ja"})
+		}()
+		wg.Wait()
+		for name, err := range map[string]error{"direct": direct, "decision": decided} {
+			if c := code(err); err != nil && c != codes.FailedPrecondition {
+				t.Errorf("round %d, %s: %v", round, name, err)
+			}
+		}
+		if direct != nil && decided != nil {
+			t.Errorf("round %d: both failed: %v %v", round, direct, decided)
+		}
+		if st := s.id(`SELECT status FROM module_offerings WHERE offering_id = $1::uuid`, offering); st != "CANCELLED" {
+			t.Errorf("round %d: the offering is %s", round, st)
+		}
 	}
 }

@@ -12,7 +12,18 @@ import { epochsDictionary } from '../epochs.i18n';
 import { KINDS, kindName } from '../teacher/labels';
 import { modulesDictionary } from '../teacher/modules.i18n';
 import { KindsApi } from './kinds.api';
-import { KIND_ORDER, KindRow, MAX_LABEL, isDirty, kindRefusal, mergeRows, rowsOf, toSave, withAdded } from './kinds';
+import {
+  GridDrafts,
+  KIND_ORDER,
+  KindRow,
+  MAX_LABEL,
+  isDirty,
+  kindRefusal,
+  mergeRows,
+  rowsOf,
+  toSave,
+  withAdded,
+} from './kinds';
 
 /**
  * The kinds (*Arten*) of one time grid on the page *Zeitfenster* (board TimeWindows, slice 2D.11; UJ-17.S70, E45;
@@ -55,8 +66,10 @@ export class KindsPanel {
   protected readonly dirty = computed(() => isDirty(this.rows(), this.saved(), this.builtin));
   private key = crypto.randomUUID();
   /** The unsaved rows of the grids left behind, so that choosing another grid drops nothing. */
-  private readonly drafts = new Map<string, KindRow[]>();
+  private readonly drafts = new GridDrafts();
   private shown = '';
+  /** The grid whose rows are on the page: set only after a successful load, so a failed or late load keeps nothing wrong. */
+  private loadedGrid = '';
 
   protected readonly builtin = (kind: ModuleKind): string => kindName(this.i18n, kind);
 
@@ -80,16 +93,18 @@ export class KindsPanel {
 
   /** Keeps the unsaved rows of the grid that is shown, before another one is loaded. */
   private stash(): void {
-    if (this.shown === '') return;
-    if (this.dirty()) this.drafts.set(this.shown, this.rows());
-    else this.drafts.delete(this.shown);
+    this.drafts.stash(this.shown, this.loadedGrid, this.dirty(), this.rows());
   }
 
   private async load(grid: string): Promise<void> {
     try {
-      this.take(await this.api.list(grid));
-      const draft = this.drafts.get(grid);
-      if (draft && grid === this.gridId()) this.rows.set(draft);
+      const types = await this.api.list(grid);
+      // A late answer for a grid that is not shown any more is ignored.
+      if (grid !== this.gridId()) return;
+      this.take(types);
+      this.loadedGrid = grid;
+      const draft = this.drafts.restore(grid);
+      if (draft) this.rows.set(draft);
       this.failed.set(false);
     } catch (error) {
       console.warn('the kinds did not load', error);
@@ -167,7 +182,7 @@ export class KindsPanel {
     this.note.set('');
     try {
       this.take(await this.api.save(this.key, this.gridId(), send));
-      this.drafts.delete(this.gridId());
+      this.drafts.forget(this.gridId());
       this.note.set(this.i18n.t('epochs.kinds.saved'));
     } catch (error) {
       console.warn('saving the kinds failed', error);
