@@ -135,7 +135,7 @@ func TestAPI_aKeyActsWithThePersonsRightsOfTheMoment(t *testing.T) {
 
 	// Lukas may not add a student: the same refusal as over the socket, and nothing is created.
 	lukasKey := h.apiKey(lukas, "Unterrichtsplanung", corev1.ApiKeyMode_API_KEY_MODE_WRITE)
-	if a := h.api(lukasKey, createStudent, mia, "Idempotency-Key", uuid.New().String()); a.Status != http.StatusForbidden || a.Code != "PERMISSION_DENIED" || a.Reason != "" {
+	if a := h.api(lukasKey, createStudent, mia, "Idempotency-Key", uuid.New().String()); a.Status != http.StatusForbidden || a.Code != "PERMISSION_DENIED" || a.Reason != "permission_denied" {
 		t.Fatalf("Lukas through the API: %+v", a)
 	}
 	if code, _ := lukas.Unary(createStudent, &corev1.CreateStudentRequest{IdempotencyKey: uuid.New().String(), FirstName: "Mia", LastName: "Beispiel"},
@@ -294,7 +294,8 @@ func TestAPI_everyRPCTimesEveryPersonaAsOverTheSocket(t *testing.T) {
 				}
 			}
 			a := h.api(p.key, m, `{}`)
-			apiDenied := a.Status == http.StatusForbidden && a.Reason == ""
+			// The API marks a refusal of authz with its own reason; a refusal of a service has another.
+			apiDenied := a.Status == http.StatusForbidden && a.Reason == "permission_denied"
 			if desc.IsStreamingServer() || desc.IsStreamingClient() {
 				if !apiDenied && a.Reason != "browser_only" {
 					t.Errorf("%s for %s: a stream answers %+v", m, name, a)

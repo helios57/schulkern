@@ -7,11 +7,13 @@ import (
 	"log/slog"
 	"math"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 	"unicode"
+	"uuid"
 
 	wsgrpc "github.com/helios57/NgGoRPC/wsgrpc/v2"
 	"google.golang.org/grpc"
@@ -191,13 +193,17 @@ var nextSteps = map[string]string{
 	"body_too_large":   "Send a smaller request: at most 512 KiB of JSON and 256 KiB as Protobuf.",
 }
 
-// reasonOf is the key of a status message ("plan_confirmed", "grid_in_use:3"), in lower case; "" for a
-// sentence ("permission denied").
+// reasonPattern is the form of a reason the API answers: a key and at most a count ("plan_confirmed",
+// "grid_in_use:3").
+var reasonPattern = regexp.MustCompile(`^[a-z0-9_]+(:[0-9]+)?$`)
+
+// reasonOf is the key of a status message in lower case ("STEP_UP_REQUIRED" → "step_up_required"); "" for
+// anything else: a sentence, or a key that carries a name ("grid_overlap:<name>"), which the message keeps.
 func reasonOf(msg string) string {
-	if msg == "" || strings.ContainsAny(msg, " \t\n") {
-		return ""
+	if r := strings.ToLower(msg); reasonPattern.MatchString(r) {
+		return r
 	}
-	return strings.ToLower(msg)
+	return ""
 }
 
 // fieldOf names the field of an INVALID_ARGUMENT reason ("name", "level_name:2" → "level_name").
@@ -222,11 +228,15 @@ func writeAPIError(w http.ResponseWriter, err error) {
 
 func writeAPIStatus(w http.ResponseWriter, httpCode int, c codes.Code, msg string, retryAfter int) {
 	reason := reasonOf(msg)
+	if c == codes.Internal || c == codes.Unknown || c == codes.DataLoss {
+		// Never the text of an internal error: it may come from the database or a library.
+		reason, msg = "internal", ""
+	}
 	e := apiError{Code: codeName(c), Reason: reason, Message: messages[c], NextStep: nextSteps[reason], Fields: []string{}, RetryAfter: retryAfter}
 	if e.Message == "" {
 		e.Message = "Error."
 	}
-	if reason == "" && c != codes.Internal && c != codes.Unknown {
+	if reason == "" {
 		e.Message = msg // a sentence of the service (never a body, a name or a reason of a person)
 		if msg == "" {
 			e.Message = messages[c]
@@ -248,23 +258,14 @@ var errDecode = status.Error(codes.InvalidArgument, "body")
 func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	fullMethod := "/" + r.PathValue("service") + "/" + r.PathValue("method")
-	secret, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-	if !ok || secret == "" {
+	// "Bearer <key>", the scheme in any case (RFC 9110 §11.1); the key is checked before the body is read.
+	scheme, secret, ok := strings.Cut(strings.TrimSpace(r.Header.Get("Authorization")), " ")
+	secret = strings.TrimSpace(secret)
+	if !ok || !strings.EqualFold(scheme, "Bearer") || secret == "" || strings.ContainsAny(secret, " \t") {
 		writeAPIStatus(w, http.StatusUnauthorized, codes.Unauthenticated, "invalid_key", 0)
 		return
 	}
-	// The body first, bounded: a body over the limit runs nothing, not even the key's last use.
-	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, APIMaxBody))
-	var tooLarge *http.MaxBytesError
-	if errors.As(err, &tooLarge) {
-		writeAPIStatus(w, http.StatusRequestEntityTooLarge, codes.ResourceExhausted, "body_too_large", 0)
-		return
-	}
-	if err != nil {
-		writeAPIStatus(w, http.StatusBadRequest, codes.InvalidArgument, "body", 0)
-		return
-	}
-	id, err := a.keys.AuthenticateAPIKey(r.Context(), strings.TrimSpace(secret), apiChannel)
+	id, err := a.keys.AuthenticateAPIKey(r.Context(), secret, apiChannel)
 	var disabled *auth.APIDisabledError
 	switch {
 	case errors.Is(err, auth.ErrAPIKeyInvalid):
@@ -282,6 +283,17 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 		writeAPIStatus(w, http.StatusTooManyRequests, codes.ResourceExhausted, "rate_limited", wait)
 		return
 	}
+	// The body, bounded: a body over the limit runs nothing.
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, APIMaxBody))
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) {
+		writeAPIStatus(w, http.StatusRequestEntityTooLarge, codes.ResourceExhausted, "body_too_large", 0)
+		return
+	}
+	if err != nil {
+		writeAPIStatus(w, http.StatusBadRequest, codes.InvalidArgument, "body", 0)
+		return
+	}
 	a.mu.RLock()
 	m, unary := a.methods[fullMethod]
 	stream := a.streams[fullMethod]
@@ -294,10 +306,29 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 	a.log.Info("api: call", "method", fullMethod, "key", id.KeyID, "code", codeName(code))
 }
 
+// recordedCodes are the failures of a command made with a key that leave a row of the trail: a refusal of the rights,
+// a hard stop or a precondition (API-AND-MCP §5). A malformed request (INVALID_ARGUMENT, NOT_FOUND) or a limit
+// (RESOURCE_EXHAUSTED) leaves none, so a tool that loops on a bad request cannot flood the trail.
+var recordedCodes = map[codes.Code]bool{codes.PermissionDenied: true, codes.FailedPrecondition: true}
+
 // call runs one method for the key's person and writes the answer; it returns the code of the answer.
 func (a *API) call(ctx context.Context, w http.ResponseWriter, id auth.APIIdentity, fullMethod string, m apiMethod, stream bool, body []byte) codes.Code {
+	read := authz.ReadOnlyRPC(fullMethod)
+	trace := &audit.Trace{Via: id.Name}
+	ctx = audit.WithTrace(session.WithPrincipal(ctx, session.Principal{UserID: id.UserID, Roles: id.Roles, APIKeyID: id.KeyID, APIKeyName: id.Name}), trace)
+	// record leaves the row of a command: a failure that matters always (a row the service wrote before it failed
+	// went with its rollback), a success only when its service wrote none.
+	record := func(code codes.Code) {
+		if read || (code == codes.OK && trace.Appended()) || (code != codes.OK && !recordedCodes[code]) {
+			return
+		}
+		if err := a.keys.RecordAPICall(context.WithoutCancel(ctx), id.UserID, id.Roles, fullMethod, codeName(code)); err != nil {
+			a.log.Error("api: recording a call failed", "class", "database")
+		}
+	}
 	fail := func(err error) codes.Code {
 		writeAPIError(w, err)
+		record(status.Code(err))
 		return status.Code(err)
 	}
 	// The chain of NewRPCServer: a disabled feature first, for everyone; then authz, deny by default.
@@ -305,19 +336,15 @@ func (a *API) call(ctx context.Context, w http.ResponseWriter, id auth.APIIdenti
 		return fail(status.Error(codes.Unimplemented, "the feature is not enabled"))
 	}
 	if !authz.AllowRPC(authz.Subject{UserID: id.UserID, Roles: id.Roles}, fullMethod) {
-		return fail(status.Error(codes.PermissionDenied, "permission denied"))
+		return fail(status.Error(codes.PermissionDenied, "permission_denied"))
 	}
 	// The hard stops of a key (REQ-TECH-SEC-014).
 	if stream || authz.BrowserOnlyRPC(fullMethod) {
 		return fail(status.Error(codes.PermissionDenied, "browser_only"))
 	}
-	read := authz.ReadOnlyRPC(fullMethod)
 	if !read && id.Mode != auth.APIModeWrite {
 		return fail(status.Error(codes.PermissionDenied, "read_only_key"))
 	}
-	trace := &audit.Trace{Via: id.Name}
-	ctx = audit.WithTrace(session.WithPrincipal(ctx, session.Principal{UserID: id.UserID, Roles: id.Roles, APIKeyID: id.KeyID, APIKeyName: id.Name}), trace)
-	key := ""
 	dec := func(msg any) error {
 		pm, ok := msg.(proto.Message)
 		if !ok {
@@ -331,20 +358,14 @@ func (a *API) call(ctx context.Context, w http.ResponseWriter, id auth.APIIdenti
 		if proto.Size(pm) > APIMaxMessage {
 			return errTooLarge
 		}
-		key = idempotency(pm, keyFromHeader(ctx))
-		if !read && hasIdempotencyKey(pm) && key == "" {
+		// The key of a command, from the body or the header Idempotency-Key, is a UUID (PROTO-CONTRACTS §2).
+		key := idempotency(pm, keyFromHeader(ctx))
+		if _, err := uuid.Parse(key); err != nil && (key != "" || (!read && hasIdempotencyKey(pm))) {
 			return status.Error(codes.InvalidArgument, "idempotency_key")
 		}
 		return nil
 	}
 	resp, err := m.desc.Handler(m.srv, ctx, dec, nil)
-	code := status.Code(err)
-	if !read && !errors.Is(err, errTooLarge) && !errors.Is(err, errDecode) && !trace.Appended() {
-		// A command made with a key leaves a trace, also one that failed (never a body).
-		if rerr := a.keys.RecordAPICall(context.WithoutCancel(ctx), id.UserID, id.Roles, fullMethod, codeName(code)); rerr != nil {
-			a.log.Error("api: recording a call failed", "class", "database")
-		}
-	}
 	switch {
 	case errors.Is(err, errTooLarge):
 		writeAPIStatus(w, http.StatusRequestEntityTooLarge, codes.ResourceExhausted, "body_too_large", 0)
@@ -356,6 +377,7 @@ func (a *API) call(ctx context.Context, w http.ResponseWriter, id auth.APIIdenti
 	if err != nil {
 		return fail(status.Error(codes.Internal, "internal"))
 	}
+	record(codes.OK)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(out)

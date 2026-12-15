@@ -82,9 +82,11 @@ func NewHandler(opts Options) http.Handler {
 	if opts.RPC != nil {
 		mux.Handle("GET "+RPCPath, rpcHandler(opts.RPC))
 	}
-	// Everything under /api/ belongs to the server, never the app: an unknown path or method there is not found.
-	mux.HandleFunc("GET /api/", notFound)
-	mux.HandleFunc("POST /api/", notFound)
+	// Everything under /api/ belongs to the server, never the app: an unknown path or method there is not found
+	// (GET also answers HEAD).
+	for _, method := range []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"} {
+		mux.HandleFunc(method+" /api/", notFound)
+	}
 	if opts.API != nil {
 		opts.API.route(mux)
 	}
