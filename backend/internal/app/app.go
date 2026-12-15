@@ -291,7 +291,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	usages := &settings.Usages{}
 	// A change of the time grids, the levels or the sites moves students to another grid: the streams of the
 	// students and their guardians follow (AuthzFactsChanged, slice 2D.10).
-	corev1.RegisterSettingsServiceServer(rpc, settingsrpc.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).WithUsages(usages).OnGridsChanged(func(ctx context.Context) {
+	corev1.RegisterSettingsServiceServer(rpc, settingsrpc.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).WithUsages(usages).OnAPIAccessChanged(a.api.AccessChanged).OnGridsChanged(func(ctx context.Context) {
 		rows, err := a.pool.Query(ctx, `
 			SELECT user_id::text FROM students WHERE user_id IS NOT NULL UNION SELECT user_id::text FROM guardians WHERE user_id IS NOT NULL`)
 		if err != nil {

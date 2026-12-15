@@ -67,6 +67,8 @@ type Service struct {
 	// gridsChanged revises the live streams of the students and their families after a change of the
 	// time grids or levels (slice 2D.10).
 	gridsChanged func(ctx context.Context)
+	// apiAccessChanged runs after a save of the API access (OnAPIAccessChanged).
+	apiAccessChanged func()
 }
 
 // NewService returns the service. domain is SCHULKERN_DEMO_MAIL_DOMAIN ("" allows every https address).
@@ -139,6 +141,10 @@ func (s *Service) SaveSchoolSettings(ctx context.Context, req *corev1.SaveSchool
 	switch req.GetSection().(type) {
 	case *corev1.SaveSchoolSettingsRequest_Levels, *corev1.SaveSchoolSettingsRequest_Sites:
 		s.factsChanged(ctx) // the grid of a student follows her class's site and her level
+	case *corev1.SaveSchoolSettingsRequest_ApiAccess:
+		if s.apiAccessChanged != nil {
+			s.apiAccessChanged()
+		}
 	}
 	return out, nil
 }
@@ -291,6 +297,13 @@ func (s *Service) DeleteTimeGrid(ctx context.Context, req *corev1.DeleteTimeGrid
 	}
 	s.factsChanged(ctx)
 	return out, nil
+}
+
+// OnAPIAccessChanged sets what runs after a save of the API access committed (the JSON API forgets the setting it
+// keeps in memory, slice 1D.20).
+func (s *Service) OnAPIAccessChanged(fn func()) *Service {
+	s.apiAccessChanged = fn
+	return s
 }
 
 // OnGridsChanged sets what runs after a change of the grids or of the levels: the streams of the

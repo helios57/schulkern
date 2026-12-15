@@ -213,6 +213,9 @@ func TestAPIKey_refusesWhatIsNotValid(t *testing.T) {
 	if allowed, _, err := f.svc.APIAccess(ctx, authz.RoleSchoolAdmin); err != nil || !allowed {
 		t.Fatalf("APIAccess of the school admin: %v %v", allowed, err)
 	}
+	if v, err := f.svc.APIAccessSetting(ctx); err != nil || v != auth.APIAccessStaff {
+		t.Fatalf("APIAccessSetting: %q %v", v, err)
+	}
 	// A session that ended creates nothing.
 	if _, _, err := f.svc.CreateAPIKey(ctx, karin.id.UserID, "", key3, auth.NewAPIKey{Name: "x", Mode: auth.APIModeRead}); !errors.Is(err, auth.ErrStepUpRequired) {
 		t.Fatalf("without a session: %v", err)

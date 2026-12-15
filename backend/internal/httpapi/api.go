@@ -54,6 +54,36 @@ const (
 type APIKeys interface {
 	AuthenticateAPIKey(ctx context.Context, key, channel string) (auth.APIIdentity, error)
 	RecordAPICall(ctx context.Context, userID string, roles authz.Role, method, code string) error
+	APIAccessSetting(ctx context.Context) (string, error)
+}
+
+// accessCache keeps the school's API access in memory for accessFor; AccessChanged forgets it.
+type accessCache struct {
+	mu     sync.Mutex
+	value  string
+	readAt time.Time
+	fresh  bool
+}
+
+// AccessChanged forgets the kept API access: the settings call it after a change commits.
+func (a *API) AccessChanged() {
+	a.access.mu.Lock()
+	a.access.fresh = false
+	a.access.mu.Unlock()
+}
+
+// accessOff reports whether the school's API access is off, from memory or the database.
+func (a *API) accessOff(ctx context.Context, now time.Time) (bool, error) {
+	a.access.mu.Lock()
+	defer a.access.mu.Unlock()
+	if !a.access.fresh || now.Sub(a.access.readAt) >= accessFor || now.Before(a.access.readAt) {
+		v, err := a.keys.APIAccessSetting(ctx)
+		if err != nil {
+			return false, err
+		}
+		a.access.value, a.access.readAt, a.access.fresh = v, now, true
+	}
+	return a.access.value == auth.APIAccessOff, nil
 }
 
 type apiMethod struct {
@@ -73,6 +103,9 @@ type API struct {
 	inFlight callsInFlight
 	// timeout is the time limit of a call (APICallTimeout; a test sets a shorter one).
 	timeout time.Duration
+	// bodyReads counts the bodies read at once; access keeps the school's setting.
+	bodyReads callsInFlight
+	access    accessCache
 	// unknownKeys limits the authentications of keys the API has not seen succeed lately (known); rows collapses
 	// the fallback rows of the trail.
 	unknownKeys keyBuckets
@@ -91,7 +124,8 @@ func NewAPI(keys APIKeys, c clock.Clock, log *slog.Logger, off func(fullMethod s
 		off = func(string) bool { return false }
 	}
 	return &API{keys: keys, clock: c, log: log, off: off, methods: map[string]apiMethod{}, streams: map[string]bool{},
-		unknownKeys: keyBuckets{rate: unknownRate, burst: unknownBurst}, timeout: APICallTimeout}
+		unknownKeys: keyBuckets{rate: unknownRate, burst: unknownBurst}, timeout: APICallTimeout,
+		bodyReads: callsInFlight{maxTotal: APIBodyReads, maxKey: APIKeyBodyReads}}
 }
 
 // RegisterService records the unary methods of a service (a streaming one is not in the API).
@@ -304,8 +338,31 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 		writeAPIStatus(w, http.StatusTooManyRequests, codes.ResourceExhausted, "rate_limited", wait)
 		return
 	}
-	// The body, bounded and within the time limit, before the call takes a slot: a slow body holds no slot.
+	// The default installation reads no body at all: with the access off every key is refused (the setting is kept
+	// in memory, so this costs no database call).
+	off, err := a.accessOff(ctx, now)
+	if err != nil {
+		a.log.Error("api: reading the API access failed", "class", "database")
+		writeAPIStatus(w, http.StatusInternalServerError, codes.Internal, "internal", 0)
+		return
+	}
+	if off {
+		writeAPIStatus(w, http.StatusForbidden, codes.PermissionDenied, "api_disabled", 0)
+		return
+	}
+	// A body announced too large is refused unread; one without a length is cut at the same limit.
+	if r.ContentLength > APIMaxBody {
+		writeAPIStatus(w, http.StatusRequestEntityTooLarge, codes.ResourceExhausted, "body_too_large", 0)
+		return
+	}
+	// The body, bounded and within the time limit, before the call takes a slot: a slow body holds no slot of a
+	// call, only one of the few body reads (per key and in all), so slow bodies never fill the memory.
+	if !a.bodyReads.enter(hash) {
+		writeAPIStatus(w, http.StatusTooManyRequests, codes.ResourceExhausted, "busy", 1)
+		return
+	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, APIMaxBody))
+	a.bodyReads.leave(hash)
 	var tooLarge *http.MaxBytesError
 	switch {
 	case errors.As(err, &tooLarge):
@@ -321,6 +378,14 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 	// The answer is written after the slots are left, so a client that does not read it holds none.
 	out := &bufferedResponse{header: http.Header{}}
 	a.slotted(ctx, out, hash, known, secret, fullMethod, body, now)
+	if out.status == 0 || out.overflow {
+		// Nothing written, or an answer larger than APIMaxAnswer: never a half answer.
+		if out.overflow {
+			a.log.Error("api: an answer is too large", "method", fullMethod, "class", "size")
+		}
+		writeAPIStatus(w, http.StatusInternalServerError, codes.Internal, "internal", 0)
+		return
+	}
 	for k, v := range out.header {
 		w.Header()[k] = v
 	}
@@ -382,9 +447,10 @@ func (a *API) slotted(ctx context.Context, w *bufferedResponse, hash [32]byte, k
 
 // bufferedResponse holds an answer until the call left its slots.
 type bufferedResponse struct {
-	header http.Header
-	status int
-	body   bytes.Buffer
+	header   http.Header
+	status   int
+	body     bytes.Buffer
+	overflow bool
 }
 
 func (b *bufferedResponse) Header() http.Header { return b.header }
@@ -399,8 +465,14 @@ func (b *bufferedResponse) Write(p []byte) (int, error) {
 	if b.status == 0 {
 		b.status = http.StatusOK
 	}
+	if b.overflow || b.body.Len()+len(p) > APIMaxAnswer {
+		b.overflow = true
+		return 0, errAnswerTooLarge
+	}
 	return b.body.Write(p)
 }
+
+var errAnswerTooLarge = errors.New("httpapi: the answer is too large")
 
 // recordedCodes are the failures of a command made with a key that leave a row of the trail: a refusal of the rights,
 // a hard stop or a precondition (API-AND-MCP §5); with a success whose service wrote no row of its own, at most one
@@ -423,7 +495,9 @@ func (a *API) call(ctx context.Context, w http.ResponseWriter, id auth.APIIdenti
 		if !a.rows.due(id.UserID, fullMethod+" "+codeName(code), a.clock.Now()) {
 			return
 		}
-		if err := a.keys.RecordAPICall(context.WithoutCancel(ctx), id.UserID, id.Roles, fullMethod, codeName(code)); err != nil {
+		rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), recordTimeout)
+		defer cancel()
+		if err := a.keys.RecordAPICall(rctx, id.UserID, id.Roles, fullMethod, codeName(code)); err != nil {
 			a.log.Error("api: recording a call failed", "class", "database")
 		}
 	}
@@ -663,13 +737,24 @@ const (
 	APIMaxInFlight    = 6
 	// APICallTimeout is the time limit of a whole call: reading the body, the service and writing the answer.
 	APICallTimeout = 30 * time.Second
+	// APIBodyReads and APIKeyBodyReads bound the bodies read at once, in all and per key: at most 8 × 512 KiB.
+	APIBodyReads    = 8
+	APIKeyBodyReads = 2
+	// APIMaxAnswer is the largest answer the API buffers; a larger one is INTERNAL (logged).
+	APIMaxAnswer = 1 << 20
+	// recordTimeout is the time limit of writing the row of a call into the trail.
+	recordTimeout = 5 * time.Second
+	// accessFor is how long the school's API access is kept in memory (a change forgets it at once).
+	accessFor = time.Minute
 )
 
 // callsInFlight counts the calls under way per key (by its hash) and in all.
 type callsInFlight struct {
-	mu    sync.Mutex
-	total int
-	byKey map[[32]byte]int
+	// maxTotal and maxKey are the caps in all and per key; zero means APIMaxInFlight and APIKeyInFlight.
+	maxTotal, maxKey int
+	mu               sync.Mutex
+	total            int
+	byKey            map[[32]byte]int
 	// byPerson counts the calls of a person, her keys together (after the lookup).
 	byPerson map[string]int
 }
@@ -681,7 +766,10 @@ func (c *callsInFlight) enter(hash [32]byte) bool {
 	if c.byKey == nil {
 		c.byKey = map[[32]byte]int{}
 	}
-	if c.total >= APIMaxInFlight || c.byKey[hash] >= APIKeyInFlight {
+	if c.maxTotal == 0 {
+		c.maxTotal, c.maxKey = APIMaxInFlight, APIKeyInFlight
+	}
+	if c.total >= c.maxTotal || c.byKey[hash] >= c.maxKey {
 		return false
 	}
 	c.total++

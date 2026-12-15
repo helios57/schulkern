@@ -87,6 +87,7 @@ func (s *apiSite) access(a string) {
 	if err := settings.SaveAPIAccess(context.Background(), s.pool, s.clock.Now(), a); err != nil {
 		s.t.Fatal(err)
 	}
+	s.api.AccessChanged() // as the settings service does after the commit
 }
 
 func (s *apiSite) call(method, key, body string, headers ...string) (*http.Response, apiError, map[string]any) {
@@ -660,5 +661,97 @@ func TestAPI_theSlotsAreLeftBeforeTheAnswerIsWritten(t *testing.T) {
 	c.leavePerson("o")
 	if _, ok := c.byPerson["o"]; ok {
 		t.Fatal("an idle person stays")
+	}
+}
+
+// unreadable is a body that fails the test when it is read.
+type unreadable struct{ t *testing.T }
+
+func (u unreadable) Read([]byte) (int, error) {
+	u.t.Error("the body was read")
+	return 0, io.EOF
+}
+
+// No body is read with the access off (the default installation) or with a length over the limit.
+func TestAPI_noBodyIsReadWhenItNeedNotBe(t *testing.T) {
+	s := newAPISite(t, nil)
+	key := s.key(seed.Karin, auth.APIModeRead, authz.RoleSchoolAdmin)
+	send := func(length int64) (int, apiError) {
+		req := httptest.NewRequest("POST", APIPrefix+"schulkern.core.v1.SessionService/WhoAmI", unreadable{t})
+		req.ContentLength = length
+		req.Header.Set("Authorization", "Bearer "+key)
+		rec := httptest.NewRecorder()
+		s.handler.ServeHTTP(rec, req)
+		var e apiError
+		_ = json.Unmarshal(rec.Body.Bytes(), &e)
+		return rec.Code, e
+	}
+	if code, e := send(10); code != http.StatusForbidden || e.Reason != "api_disabled" {
+		t.Fatalf("the access off: %d %+v", code, e)
+	}
+	s.access(auth.APIAccessAll)
+	if code, e := send(APIMaxBody + 1); code != http.StatusRequestEntityTooLarge || e.Reason != "body_too_large" {
+		t.Fatalf("a length over the limit: %d %+v", code, e)
+	}
+	// The database decides on every call; the setting kept in memory spares the body read once it is seen off, at
+	// the latest a minute after a change the API was not told of.
+	if _, err := s.pool.Exec(context.Background(), `UPDATE school_settings SET api_access = 'off'`); err != nil {
+		t.Fatal(err)
+	}
+	if res, e, _ := s.call("schulkern.core.v1.SessionService/WhoAmI", key, "{}"); res.StatusCode != http.StatusForbidden || e.Reason != "api_disabled" {
+		t.Fatalf("within the minute: %d %+v", res.StatusCode, e)
+	}
+	s.clock.Advance(accessFor)
+	if code, e := send(10); code != http.StatusForbidden || e.Reason != "api_disabled" {
+		t.Fatalf("a minute later, unread: %d %+v", code, e)
+	}
+}
+
+// Slow bodies hold at most APIKeyBodyReads reads of a key and APIBodyReads in all; the next one waits (busy), and a
+// known key with a small body goes on once they end.
+func TestAPI_bodyReadsAtOnce(t *testing.T) {
+	s := newAPISite(t, nil)
+	s.access(auth.APIAccessAll)
+	key := s.key(seed.Karin, auth.APIModeRead, authz.RoleSchoolAdmin)
+	if res, _, _ := s.call("schulkern.core.v1.SessionService/WhoAmI", key, "{}"); res.StatusCode != http.StatusOK {
+		t.Fatalf("first: %d", res.StatusCode)
+	}
+	hash := sha256.Sum256([]byte(key))
+	for range APIKeyBodyReads {
+		s.api.bodyReads.enter(hash)
+	}
+	if res, e, _ := s.call("schulkern.core.v1.SessionService/WhoAmI", key, "{}"); res.StatusCode != http.StatusTooManyRequests || e.Reason != "busy" {
+		t.Fatalf("the key's reads full: %d %+v", res.StatusCode, e)
+	}
+	for range APIKeyBodyReads {
+		s.api.bodyReads.leave(hash)
+	}
+	for i := range APIBodyReads {
+		s.api.bodyReads.enter([32]byte{byte(i), 2})
+	}
+	if res, e, _ := s.call("schulkern.core.v1.SessionService/WhoAmI", key, "{}"); res.StatusCode != http.StatusTooManyRequests || e.Reason != "busy" {
+		t.Fatalf("all reads full: %d %+v", res.StatusCode, e)
+	}
+	for i := range APIBodyReads {
+		s.api.bodyReads.leave([32]byte{byte(i), 2})
+	}
+	if res, _, _ := s.call("schulkern.core.v1.SessionService/WhoAmI", key, "{}"); res.StatusCode != http.StatusOK {
+		t.Fatalf("after they ended: %d", res.StatusCode)
+	}
+}
+
+// A buffered answer: nothing written is INTERNAL, and so is one larger than APIMaxAnswer.
+func TestBufferedResponse(t *testing.T) {
+	var b bufferedResponse
+	b.header = http.Header{}
+	if _, err := b.Write(make([]byte, APIMaxAnswer)); err != nil || b.status != http.StatusOK {
+		t.Fatalf("up to the limit: %v %d", err, b.status)
+	}
+	if _, err := b.Write([]byte{1}); err == nil || !b.overflow {
+		t.Fatal("past the limit")
+	}
+	b.WriteHeader(http.StatusTeapot)
+	if b.status != http.StatusOK {
+		t.Fatal("a second status")
 	}
 }

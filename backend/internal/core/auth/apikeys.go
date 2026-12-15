@@ -187,6 +187,11 @@ func apiAccess(ctx context.Context, db dbtx) (string, error) {
 	return access, err
 }
 
+// APIAccessSetting is the school's API access as stored: "off", "staff" or "all".
+func (s *Service) APIAccessSetting(ctx context.Context) (string, error) {
+	return apiAccess(ctx, s.pool)
+}
+
 // APIAccess is the school's setting and whether it lets a person with these roles use keys (ListApiKeys).
 func (s *Service) APIAccess(ctx context.Context, roles authz.Role) (allowed bool, reason string, err error) {
 	access, err := apiAccess(ctx, s.pool)
