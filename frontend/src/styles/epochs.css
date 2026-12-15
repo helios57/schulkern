@@ -256,3 +256,73 @@
   padding-top: 12px;
   border-top: 1px solid var(--sk-border);
 }
+
+/* *Schülerinnen und Schüler hinzufügen* and *Ganze Klasse hinzufügen* (slice 2D.5; boards OfferingDetail and OfferingDetailPhone):
+   a panel in the page on a desktop, a sheet over the whole screen on a phone with the reason and the button fixed at its foot. */
+.sk-sv {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 2px 8px;
+}
+
+.sk-sv-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 360px;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-r);
+}
+
+.sk-sv-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--sk-border);
+}
+
+.sk-sv-row:last-child {
+  border-bottom: 0;
+}
+
+.sk-sv-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-left: 30px;
+}
+
+.sk-sv-chips:empty {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .sk-sv {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    padding: 16px;
+    gap: 8px;
+    background: var(--sk-surface);
+    overflow: hidden;
+  }
+
+  .sk-sv-list {
+    flex: 1;
+    max-height: none;
+    min-height: 0;
+  }
+
+  .sk-sv-foot {
+    padding-top: 8px;
+    border-top: 1px solid var(--sk-border);
+  }
+
+  .sk-sv-foot .sk-actions {
+    flex-direction: column;
+  }
+}

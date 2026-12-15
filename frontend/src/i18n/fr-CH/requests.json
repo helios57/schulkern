@@ -47,5 +47,8 @@
   "dashboard.oldest": "la plus ancienne attend chez {owner}",
   "dashboard.oldest.since": "la plus ancienne attend depuis le {when} chez {owner}",
   "nav": "Demandes",
-  "what.withdrawSelf": "{student} souhaite être désinscrit·e de « {module} »."
+  "what.withdrawSelf": "{student} souhaite être désinscrit·e de « {module} ».",
+  "kind.cancel": "Annuler une offre",
+  "what.cancel": "{requester} souhaite annuler « {module} », qui a des inscriptions.",
+  "warn.HAS_ENROLMENTS": "L'offre a des inscriptions"
 }

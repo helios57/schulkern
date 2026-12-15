@@ -48,7 +48,14 @@ func (s *Service) promoteBy(ctx context.Context, tx pgx.Tx, now time.Time, actor
 	if ran, err := decided(ctx, tx, offeringID, now); err != nil || !ran {
 		return err
 	}
-	for ; taken < max; taken++ {
+	for {
+		// Counted again each round: the promotion of the place she leaves can fill this offering in turn.
+		if err := tx.QueryRow(ctx, `SELECT count(*)::integer FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED' AND NOT trial`, offeringID).Scan(&taken); err != nil {
+			return err
+		}
+		if taken >= max {
+			break
+		}
 		var enrolment, plan, student, alternative string
 		err := tx.QueryRow(ctx, `
 			SELECT en.enrolment_id::text, pl.plan_id::text, pl.student_id::text, coalesce(en.alternative_offering_id::text, '')

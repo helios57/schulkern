@@ -102,7 +102,8 @@ type CatalogServiceClient interface {
 	// FAILED_PRECONDITION "cancelled" for a cancelled one and "draft" for a draft (a draft is changed, never
 	// cancelled: no family saw it); the rights and NOT_FOUND as for UpdateOffering. An offering that holds
 	// enrolments (pending, requested, confirmed or waitlisted) is cancelled only by the school admin
-	// (PERMISSION_DENIED "has_enrolments" for a teacher; her request to the school admin is UJ-14.E4): its
+	// (a teacher's cancel of such an offering is a request to the school admin with her override_reason, required: slice 2D.5,
+	// UJ-14.E4; nothing is cancelled until the school admin approves it in the list of requests): its
 	// enrolments become CANCELLED (OFFERING_CANCELLED), so the window is free again in those plans, and the
 	// families of the students, their coaches and its teachers are told once each (portal and neutral email,
 	// with the optional message). Once its epoch has started the soft rule EPOCH_STARTED holds such a cancel
@@ -388,7 +389,8 @@ type CatalogServiceServer interface {
 	// FAILED_PRECONDITION "cancelled" for a cancelled one and "draft" for a draft (a draft is changed, never
 	// cancelled: no family saw it); the rights and NOT_FOUND as for UpdateOffering. An offering that holds
 	// enrolments (pending, requested, confirmed or waitlisted) is cancelled only by the school admin
-	// (PERMISSION_DENIED "has_enrolments" for a teacher; her request to the school admin is UJ-14.E4): its
+	// (a teacher's cancel of such an offering is a request to the school admin with her override_reason, required: slice 2D.5,
+	// UJ-14.E4; nothing is cancelled until the school admin approves it in the list of requests): its
 	// enrolments become CANCELLED (OFFERING_CANCELLED), so the window is free again in those plans, and the
 	// families of the students, their coaches and its teachers are told once each (portal and neutral email,
 	// with the optional message). Once its epoch has started the soft rule EPOCH_STARTED holds such a cancel

@@ -47,5 +47,8 @@
   "dashboard.oldest": "die älteste wartet bei {owner}",
   "dashboard.oldest.since": "die älteste wartet seit {when} bei {owner}",
   "nav": "Anfragen",
-  "what.withdrawSelf": "{student} möchte aus «{module}» abgemeldet werden."
+  "what.withdrawSelf": "{student} möchte aus «{module}» abgemeldet werden.",
+  "kind.cancel": "Angebot absagen",
+  "what.cancel": "{requester} möchte «{module}» mit Einschreibungen absagen.",
+  "warn.HAS_ENROLMENTS": "Das Angebot hat Einschreibungen"
 }

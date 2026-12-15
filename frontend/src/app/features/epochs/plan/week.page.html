@@ -141,6 +141,11 @@
                   <span class="sk-xs sk-strong" data-e2e="week.cell.state">{{ stateText(c.state) }}</span>
                 }
               </div>
+              @if (doubled(c.cell); as titles) {
+                <span skChip tone="warn" class="sk-pl-chip" data-e2e="week.cell.doubled"
+                  ><sk-icon name="alert" />{{ i18n.t('plan.doubled', { titles }) }}</span
+                >
+              }
             } @else if (c.cell.selfs.length === 0) {
               <div class="sk-slot sk-slot--free sk-pl-slot" data-e2e="week.cell.free">
                 {{ i18n.t('plan.week.free') }}

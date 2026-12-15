@@ -289,8 +289,7 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 	if !out.CanAct {
 		return out, nil
 	}
-	// The students the school admin can add: no confirmed enrolment here (a personal offering names only
-	// its student).
+	// The students the school admin can add, with the state of each here (a personal offering names only its student).
 	rows, err = db.Query(ctx, `
 		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''), coalesce(en.status, '')
 		FROM students st
@@ -298,12 +297,14 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 		LEFT JOIN classes c ON c.class_id = se.class_id
 		LEFT JOIN epoch_plans pl ON pl.student_id = st.student_id AND pl.epoch_id = $3::uuid
 		LEFT JOIN enrolments en ON en.plan_id = pl.plan_id AND en.offering_id = $1::uuid AND en.status NOT IN ('CANCELLED', 'REJECTED')
-		WHERE coalesce(en.status, '') <> 'CONFIRMED' AND ($4 = '' OR st.student_id = $4::uuid)
+		WHERE ($4 = '' OR st.student_id = $4::uuid)
 		ORDER BY st.last_name, st.first_name, st.student_id`, offeringID, today, o.Fields.GetEpochId(), o.PersonalStudentId)
 	if err != nil {
 		return nil, err
 	}
-	out.Candidates, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.Candidate, error) {
+	// The pool is everyone enrolled today (the picker of several students and its whole-class panel); the candidates are those
+	// of them without a place here.
+	out.Pool, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.Candidate, error) {
 		var x epochsv1.Candidate
 		var state string
 		err := r.Scan(&x.StudentId, &x.Name, &x.ClassName, &state)
@@ -312,6 +313,11 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 	})
 	if err != nil {
 		return nil, err
+	}
+	for _, x := range out.Pool {
+		if x.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED {
+			out.Candidates = append(out.Candidates, x)
+		}
 	}
 	// Where a participant can be moved (slice 2D.3): the school admin moves, and only a released offering has participants to move.
 	if out.CanAct && o.Status == epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED {

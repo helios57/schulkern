@@ -39,6 +39,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/kinds"
@@ -112,6 +113,8 @@ type Service struct {
 	// Places reaches the enrolments of the feature's plans (package plans; the feature's wiring sets it): a
 	// cancel ends the enrolments of the offering, a raised maximum promotes its waitlist (slice 2D.3).
 	Places Places
+	// overrides holds the requests to the owners of soft rules (slice 2D.5: a teacher's cancel); UseOverrides sets it.
+	overrides *override.Registry
 }
 
 // Places is what an offering change needs from the enrolments (package plans implements it; plans imports
@@ -145,7 +148,7 @@ type Conn interface {
 
 // NewServiceOn returns the service on a pool or a transaction.
 func NewServiceOn(db Conn, c clock.Clock, log *slog.Logger) *Service {
-	return &Service{pool: db, clock: c, log: log}
+	return (&Service{pool: db, clock: c, log: log}).UseOverrides(override.NewRegistry())
 }
 
 func principal(ctx context.Context) (session.Principal, error) {

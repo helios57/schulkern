@@ -150,8 +150,9 @@ func TestCancelOfferingWithEnrolments(t *testing.T) {
 	teacher := s.as(s.id(`SELECT user_id::text FROM module_offering_teachers WHERE offering_id = $1::uuid AND lead`, toepfern))
 	notices := `SELECT count(*) FROM notifications WHERE related_id = $1::uuid`
 
-	// The teacher does not cancel an offering with enrolments (she asks the school admin, UJ-14.E4); the secretary never.
-	if _, err := cancel(teacher, toepfern, "", "", false); code(err) != codes.PermissionDenied {
+	// The teacher's cancel of an offering with enrolments is a request to the school admin (UJ-14.E4) and needs her reason; the
+	// secretary never cancels.
+	if _, err := cancel(teacher, toepfern, "", "", false); code(err) != codes.InvalidArgument {
 		t.Fatalf("the teacher: %v", err)
 	}
 	if _, err := cancel(s.staff(authz.RoleSecretary), toepfern, "", "", false); code(err) != codes.PermissionDenied {

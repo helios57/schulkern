@@ -53,75 +53,7 @@ func (s *Service) CancelOffering(ctx context.Context, req *epochsv1.CancelOfferi
 				return err
 			}
 		}
-		r, err := lockFor(ctx, tx, p, req.GetOfferingId())
-		if err != nil {
-			return err
-		}
-		// A draft was never seen by the families: it is changed, not cancelled.
-		if r.status == Draft {
-			return status.Error(codes.FailedPrecondition, "draft")
-		}
-		enrolled, _, err := counts(ctx, tx, r.offering.Id)
-		if err != nil {
-			return err
-		}
-		// The plain confirmation of an offering nobody held when the page opened: enrolments that came in since
-		// hold it back and are counted, for everyone who asks.
-		if req.GetOnlyIfEmpty() && enrolled > 0 {
-			out.Enrolments = int32(enrolled)
-			out.Offering = r.offering
-			return errHeld
-		}
-		// An offering with enrolments is the school admin's to cancel (a teacher asks her, UJ-14.E4).
-		if enrolled > 0 && !p.Roles.Has(authz.RoleSchoolAdmin) {
-			return status.Error(codes.PermissionDenied, "has_enrolments")
-		}
-		// Students lose a running module only when it holds enrolments: an empty offering is cancelled without a word.
-		var started bool
-		if err := tx.QueryRow(ctx, `SELECT $3 AND lower(active_period) <= $2::date FROM epochs WHERE epoch_id = $1::uuid`,
-			r.offering.Fields.EpochId, catalog.Day(now).Format(time.DateOnly), enrolled > 0).Scan(&started); err != nil {
-			return err
-		}
-		out.Enrolments = int32(enrolled)
-		if started {
-			out.Warnings = []string{WarningEpochStarted}
-		}
-		if req.GetPreview() || started && reason == "" {
-			// Only the warnings, or held back: the offering as it is, nothing written.
-			out.Offering = r.offering
-			return errHeld
-		}
-		if _, err := tx.Exec(ctx, `
-			UPDATE module_offerings SET status = $2, updated_at = $3, row_version = row_version + 1
-			WHERE offering_id = $1::uuid`, r.offering.Id, Cancelled, now); err != nil {
-			return err
-		}
-		var students []string
-		if enrolled > 0 {
-			if s.Places == nil {
-				return errors.New("offerings: no places to cancel the enrolments in")
-			}
-			if students, err = s.Places.CancelEnrolments(ctx, tx, now, r.offering.Id); err != nil {
-				return err
-			}
-		}
-		if err := tellCancelled(ctx, tx, p, now, r.offering, students, message); err != nil {
-			return err
-		}
-		// One audit row (UJ-14.S16): who cancelled which offering; after the start with the reason (UJ-17.E18).
-		if err := audit.Append(ctx, tx, now, audit.Entry{
-			ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.OfferingCancelled, SubjectKind: audit.KindSchool,
-			SubjectID: audit.SchoolID, RelatedID: r.offering.Id, Field: "offering", Before: Released, After: r.offering.ModuleTitle,
-			Reason: reason, Override: started,
-		}); err != nil {
-			return err
-		}
-		out.Warnings = nil
-		if r, err = one(ctx, tx, p, r.offering.Id); err != nil {
-			return err
-		}
-		out.Offering = r.offering
-		return changed(ctx, tx, now, r.offering)
+		return s.cancelIn(ctx, tx, now, p, req, reason, message, "", out)
 	})
 	if err != nil && !errors.Is(err, errHeld) {
 		return nil, s.done("cancelling an offering", err)
@@ -129,10 +61,85 @@ func (s *Service) CancelOffering(ctx context.Context, req *epochsv1.CancelOfferi
 	return out, nil
 }
 
+// cancelIn is the cancel in the transaction of the command or of the school admin's decision on a teacher's request (slice 2D.5);
+// the notices leave out `skip`, the requester, who gets the notice of the decision instead.
+func (s *Service) cancelIn(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, req *epochsv1.CancelOfferingRequest,
+	reason, message, skip string, out *epochsv1.CancelOfferingResponse) error {
+	r, err := lockFor(ctx, tx, p, req.GetOfferingId())
+	if err != nil {
+		return err
+	}
+	// A draft was never seen by the families: it is changed, not cancelled.
+	if r.status == Draft {
+		return status.Error(codes.FailedPrecondition, "draft")
+	}
+	enrolled, _, err := counts(ctx, tx, r.offering.Id)
+	if err != nil {
+		return err
+	}
+	// The plain confirmation of an offering nobody held when the page opened: enrolments that came in since
+	// hold it back and are counted, for everyone who asks.
+	if req.GetOnlyIfEmpty() && enrolled > 0 {
+		out.Enrolments = int32(enrolled)
+		out.Offering = r.offering
+		return errHeld
+	}
+	// An offering with enrolments is the school admin's to cancel: a teacher's cancel is a request to her (slice 2D.5, UJ-14.E4).
+	if enrolled > 0 && !p.Roles.Has(authz.RoleSchoolAdmin) {
+		return s.askToCancel(ctx, tx, now, p, r.offering, enrolled, reason, message, req.GetPreview(), out)
+	}
+	// Students lose a running module only when it holds enrolments: an empty offering is cancelled without a word.
+	var started bool
+	if err := tx.QueryRow(ctx, `SELECT $3 AND lower(active_period) <= $2::date FROM epochs WHERE epoch_id = $1::uuid`,
+		r.offering.Fields.EpochId, catalog.Day(now).Format(time.DateOnly), enrolled > 0).Scan(&started); err != nil {
+		return err
+	}
+	out.Enrolments = int32(enrolled)
+	if started {
+		out.Warnings = []string{WarningEpochStarted}
+	}
+	if req.GetPreview() || started && reason == "" {
+		// Only the warnings, or held back: the offering as it is, nothing written.
+		out.Offering = r.offering
+		return errHeld
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE module_offerings SET status = $2, updated_at = $3, row_version = row_version + 1
+		WHERE offering_id = $1::uuid`, r.offering.Id, Cancelled, now); err != nil {
+		return err
+	}
+	var students []string
+	if enrolled > 0 {
+		if s.Places == nil {
+			return errors.New("offerings: no places to cancel the enrolments in")
+		}
+		if students, err = s.Places.CancelEnrolments(ctx, tx, now, r.offering.Id); err != nil {
+			return err
+		}
+	}
+	if err := tellCancelled(ctx, tx, p, now, r.offering, students, message, skip); err != nil {
+		return err
+	}
+	// One audit row (UJ-14.S16): who cancelled which offering; after the start with the reason (UJ-17.E18).
+	if err := audit.Append(ctx, tx, now, audit.Entry{
+		ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.OfferingCancelled, SubjectKind: audit.KindSchool,
+		SubjectID: audit.SchoolID, RelatedID: r.offering.Id, Field: "offering", Before: Released, After: r.offering.ModuleTitle,
+		Reason: reason, Override: started,
+	}); err != nil {
+		return err
+	}
+	out.Warnings = nil
+	if r, err = one(ctx, tx, p, r.offering.Id); err != nil {
+		return err
+	}
+	out.Offering = r.offering
+	return changed(ctx, tx, now, r.offering)
+}
+
 // tellCancelled tells everyone concerned once (never the actor): the circles of the enrolled students (the student,
 // her guardians, her coach) that the offering is cancelled and its window free again, and its teachers that it is
 // cancelled; a teacher in such a circle gets the circle's notice only.
-func tellCancelled(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, o *epochsv1.Offering, students []string, message string) error {
+func tellCancelled(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, o *epochsv1.Offering, students []string, message, skip string) error {
 	family := map[string]bool{}
 	for _, st := range students {
 		circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), st)
@@ -145,7 +152,9 @@ func tellCancelled(ctx context.Context, tx pgx.Tx, p session.Principal, now time
 	}
 	people := make([]string, 0, len(family))
 	for u := range family {
-		people = append(people, u)
+		if u != skip {
+			people = append(people, u)
+		}
 	}
 	sort.Strings(people)
 	teachers, err := teacherIDs(ctx, tx, o.Id)
@@ -164,7 +173,7 @@ func tellCancelled(ctx context.Context, tx pgx.Tx, p session.Principal, now time
 		}
 	}
 	for _, t := range teachers {
-		if slices.Contains(people, t) {
+		if slices.Contains(people, t) || t == skip {
 			continue
 		}
 		if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindOfferingCancelled, SubjectKind: notify.SubjectAccount, SubjectID: t, RelatedID: o.Id,

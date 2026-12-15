@@ -33,6 +33,9 @@ service EnrolmentAdminService {
   // FAILED_PRECONDITION "not_limited" for an offering without a maximum; ALREADY_EXISTS when she holds
   // a confirmed enrolment. A waitlisted student leaves the waitlist.
   rpc EnrolOverMaximum(EnrolOverMaximumRequest) returns (EnrolOverMaximumResponse);
+  // Slice 2D.5 (UJ-17.S57, S66, E37, E29): the school admin enrols several students in one offering in one transaction, after
+  // the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing.
+  rpc EnrolStudents(EnrolStudentsRequest) returns (EnrolStudentsResponse);
   // The admin's reminder (slice 2C.5; UJ-02.S5): every student enrolled today whose plan for the epoch is
   // missing or a draft gets one neutral notice and email, her own account and her guardians with custody
   // or academic view (never an info-only one); for every coach with submitted plans one notice that plans
@@ -179,6 +182,9 @@ message GetOfferingEnrolmentsResponse {
   // For the school admin, the offerings a participant can be moved to (MoveEnrolment): the other released
   // groups of the module and the released offerings that overlap it on its weekday, in the same epoch.
   repeated MoveTarget move_targets = 10;
+  // For the school admin: every student enrolled today with her state here (UNSPECIFIED, or the one she holds, CONFIRMED
+  // too), by name: the picker of EnrolStudents and its whole-class panel; a personal offering lists only its student.
+  repeated Candidate pool = 11;
 }
 
 // An offering a participant can be moved to.
@@ -250,4 +256,51 @@ message EnrolOverMaximumResponse {
   // The enrolment was stored as a request (request_id), open until a teacher of the offering or the school admin decides.
   bool requested = 2;
   string request_id = 3;
+}
+
+message EnrolStudentsRequest {
+  string idempotency_key = 1;
+  string offering_id = 2;
+  // One to 300 students; a student twice counts once.
+  repeated string student_ids = 3;
+  // One reason for the whole run, at most 500 characters; required as soon as one student gets a warning (and no preview).
+  string override_reason = 4;
+  // Only the warnings per student: nothing is written.
+  bool preview = 5;
+}
+
+// What a student's enrolment in the run meets.
+message StudentEnrolResult {
+  string student_id = 1;
+  string name = 2;
+  string class_name = 3;
+  // "RULE_GRADE", "RULE_PREREQUISITE", "RULE_AGREEMENT", "CLASH", "WINDOW_CLOSED", "CAPACITY".
+  repeated string warnings = 4;
+  // The enrolment she holds that the offering overlaps (with CLASH).
+  OverlapInfo overlap = 5;
+  // Why she is left out: "enrolled" (a confirmed place here already), "other_grid" (her time grid does not show the
+  // offering and is not unlocked for her), "not_enrolled" (no school enrolment today); empty when she is enrolled.
+  string skipped = 6;
+  // The run saved her enrolment (never for a preview).
+  bool saved = 7;
+  // The rules of the module she does not meet (and the agreement rule), as the planner reads them: *Ab OS 8*.
+  repeated RuleCheck rules = 8;
+}
+
+// The offering that holds a student's window.
+message OverlapInfo {
+  string title = 1;
+  // 1 Monday ... 5 Friday, "HH:MM".
+  int32 weekday = 2;
+  string starts_at = 3;
+  string ends_at = 4;
+}
+
+message EnrolStudentsResponse {
+  // One row per student asked, in the order asked.
+  repeated StudentEnrolResult results = 1;
+  // The students saved (a preview counts those it would save).
+  int32 enrolled = 2;
+  // The roster after the run; unset for a preview.
+  GetOfferingEnrolmentsResponse offering = 3;
 }

@@ -2,8 +2,10 @@ package epochs_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -11,8 +13,11 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
@@ -88,5 +93,30 @@ func TestFeature_moduleService(t *testing.T) {
 	}
 	if !off.Unimplemented("/" + name + "/CreateModule") {
 		t.Error("disabled: CreateModule is not UNIMPLEMENTED")
+	}
+}
+
+// Given the registry of the requests to the owners of soft rules, the feature registers its three kinds there: a removal after
+// the window, a place over the maximum (package plans) and the cancel of an offering with enrolments (package offerings;
+// slice 2D.5).
+func TestFeature_registersItsKindsOfRequest(t *testing.T) {
+	on, err := feature.New([]feature.Feature{epochs.Feature()}, []string{epochs.Name})
+	if err != nil {
+		t.Fatal(err)
+	}
+	requests := override.NewRegistry()
+	if err := on.Start(feature.Deps{Notices: notify.NewRegistry(), Overrides: requests}, registrar{}, jobs.NewRunner(nil, nil, nil)); err != nil {
+		t.Fatal(err)
+	}
+	// A kind that is registered gets as far as the database, which refuses the request of nobody; one that is not stops before.
+	pool := testfx.NewPool(t)
+	for kind, registered := range map[string]bool{plans.KindWithdrawRequest: true, plans.KindOverMaximumRequest: true, offerings.KindCancelRequest: true, "later.kind": false} {
+		err := pgx.BeginFunc(context.Background(), pool, func(tx pgx.Tx) error {
+			_, err := requests.Create(context.Background(), tx, testfx.FixtureStart(), override.New{Kind: kind, Requester: "00000000-0000-4000-8000-000000000009"})
+			return err
+		})
+		if err == nil || strings.Contains(err.Error(), "no kind") == registered {
+			t.Errorf("%s (registered: %v): %v", kind, registered, err)
+		}
 	}
 }

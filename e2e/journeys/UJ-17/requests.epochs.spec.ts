@@ -5,7 +5,7 @@ import { EnrolmentStatus } from '../../../frontend/src/gen/schulkern/epochs/v1/p
 import { expect, test } from '../../fixtures';
 import { offerAll } from '../../fixtures/behalf';
 import { noticeTexts } from '../../fixtures/decide';
-import { windowCloses } from '../../fixtures/enrol-admin';
+import { askedForRobotik, windowCloses } from '../../fixtures/enrol-admin';
 import type { Server } from '../../fixtures/harness';
 import type { Mail } from '../../fixtures/mail';
 import { signIn, useSession } from '../../fixtures/login';
@@ -13,9 +13,10 @@ import { JOURNEY_DAY, searchWorld } from '../../fixtures/planner';
 import { askForPlace, askToRemove, decideRaw, enrolmentIn, requestsOf } from '../../fixtures/requests';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
-import { moveWindow } from '../../fixtures/warnings';
+import { moduleId, moveWindow, offer } from '../../fixtures/warnings';
 import { enrolAllFor, enrolFor, guardianAccepts, studentIds } from '../../fixtures/week';
 
+// UJ-17.S41 (slice 2D.5): a place freed by an approved removal goes to the first on the waitlist.
 // UJ-17.S45, S46, E21: the school admin decides the requests to the owners of soft rules (slice 2D.4, feature epochs, boards
 // Dashboard, Requests, TeacherModule, MyWeek and CoachPlans; ADR-23). Robotik-Labor (Simon Hunziker, max. 8) is full after the
 // draw; Lukas Meier (UP-04) asks to enrol his coachee Lara Wenger anyway, which Simon Hunziker owns. Reto Wyss asked to remove
@@ -283,5 +284,76 @@ test.describe('UJ-17 the school admin decides requests', () => {
     expect(await decideRaw(w.office, server, w.place, false, 'Es ist wirklich voll')).toBe('OK');
     expect(await decideRaw(w.office, server, w.place, true, 'Doch')).toBe(`${GrpcStatus.FAILED_PRECONDITION}:decided`);
     expect(await enrolmentIn(w.office, server, w.lara, w.robotik)).toBeUndefined();
+  });
+  test('a place freed by an approved removal promotes the first on the waitlist in the same step: she sees it live and leaves Töpfern, the waitlist moves up, the decider is not told @UJ-17.S41', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    let toepfern = '';
+    // Everyone signs in with the link alone before anything is sent that could land between a mail count and a link.
+    const { world, asked } = await askedForRobotik(
+      page,
+      newPage,
+      server,
+      mail,
+      async (admin, w) => {
+        toepfern = await offer(admin, await moduleId(admin, 'Töpfern'), 'Ruth Ammann', {
+          epochId: w.epoch,
+          weekday: 2,
+          firstWindow: 4,
+          lastWindow: 4,
+        });
+        return toepfern;
+      },
+      { byLink: true },
+    );
+    await windowCloses(server);
+    // Three days have passed since the sign-ins: a page load renews a session before a raw client asks for a ticket.
+    await useSession(page, 'karin');
+    const robotik = world.offerings['robotik']!;
+    await page.goto(`/modules/offerings/${robotik}`);
+    await expect(page.getByTestId('offeringDetail.confirmed')).toHaveText('8 / 8');
+    const waiting = (await page.getByTestId('offeringDetail.waitlist.name').allInnerTexts()).map((n) => n.trim());
+    expect(waiting).toHaveLength(3);
+    const first = asked.find((a) => a.student.name === waiting[0])!;
+    const leaving = asked.find((a) => !waiting.includes(a.student.name))!;
+    // The draw put the three into Töpfern, the alternative they named.
+    await first.page.goto('/plan');
+    const option = (title: string) =>
+      first.page
+        .locator('[data-e2e="plan.cell"][data-day="2"][data-window="4"]')
+        .getByTestId('plan.option')
+        .filter({ has: first.page.getByTestId('plan.option.title').getByText(title, { exact: true }) });
+    await expect(option('Töpfern')).toHaveAttribute('aria-checked', 'true');
+    await server.quiesce();
+    const draws = async () =>
+      (await mail.to(first.student.email)).filter((m) => m.text.includes('Ergebnis der Ziehung')).length;
+    const before = await draws();
+
+    // A confirmed student asks to leave after the window; the school admin approves with her reason.
+    await leaving.page.goto('/');
+    const held = (await enrolmentIn(leaving.page, server, '', robotik))!;
+    const request = await askToRemove(leaving.page, server, '', held.id, 'Passt nicht mehr');
+    expect(await decideRaw(page, server, request, true, 'Im Coaching besprochen')).toBe('OK');
+
+    // The first on the waitlist is confirmed and sees it live; she left Töpfern; the waitlist moves up by one.
+    await expect(option('Robotik-Labor').getByTestId('plan.option.chip')).toHaveText('Bestätigt');
+    await expect(option('Töpfern')).toHaveAttribute('aria-checked', 'false');
+    await shot('UJ-17.S41', 'MyWeek', first.page);
+    await page.goto(`/modules/offerings/${robotik}`);
+    await expect(page.getByTestId('offeringDetail.confirmed')).toHaveText('8 / 8');
+    await expect(page.getByTestId('offeringDetail.waitlist.name')).toHaveText(waiting.slice(1));
+    await shot('UJ-17.S41', 'OfferingDetail');
+    expect((await noticeTexts(first.page)).filter((t) => t.includes('nachgerückt'))).toEqual([
+      'Du bist von der Warteliste in «Robotik-Labor» nachgerückt.',
+    ]);
+    await server.quiesce();
+    expect(await draws()).toBe(before + 1);
+    // Karin Tobler decided: no promotion notice for her.
+    await page.goto('/notifications');
+    await expect(page.getByTestId('notifications.entry.what').filter({ hasText: 'nachgerückt' })).toHaveCount(0);
   });
 });

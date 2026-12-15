@@ -1,15 +1,22 @@
 <div class="sk-vstack sk-vstack--tight" data-e2e="cancel">
-  <button
-    skButton
-    variant="danger"
-    type="button"
-    [attr.aria-expanded]="open()"
-    [attr.aria-controls]="ids().panel"
-    (click)="toggle()"
-    data-e2e="cancel.open"
-  >
-    {{ i18n.t('epochs.cancel.open') }}
-  </button>
+  @if (sent()) {
+    <div class="sk-banner" role="status" data-e2e="cancel.requested">
+      <sk-icon name="check" />
+      <div class="sk-grow">{{ i18n.t('epochs.cancel.requested') }}</div>
+    </div>
+  } @else {
+    <button
+      skButton
+      variant="danger"
+      type="button"
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="ids().panel"
+      (click)="toggle()"
+      data-e2e="cancel.open"
+    >
+      {{ i18n.t('epochs.cancel.open') }}
+    </button>
+  }
   @if (open()) {
     <div class="sk-banner sk-banner--danger" role="alert" [id]="ids().panel" data-e2e="cancel.confirmation">
       <sk-icon name="alert" />
@@ -26,7 +33,28 @@
             <li data-e2e="cancel.consequence">{{ line }}</li>
           }
         </ul>
-        @if (started()) {
+        @if (asking()) {
+          <div class="sk-sm" data-e2e="cancel.requestInfo">{{ i18n.t('epochs.cancel.request.info') }}</div>
+          <div class="sk-field">
+            <label class="sk-label" [for]="ids().reason">{{ i18n.t('epochs.od.reason') }}</label>
+            <input
+              class="sk-input"
+              [id]="ids().reason"
+              type="text"
+              autocomplete="off"
+              maxlength="500"
+              [value]="reason()"
+              [attr.aria-invalid]="reasonMissing()"
+              (input)="reason.set(value($event)); reasonMissing.set(false)"
+              data-e2e="cancel.reason"
+            />
+            @if (reasonMissing()) {
+              <div class="sk-error" role="alert" data-e2e="cancel.reasonMissing">
+                <sk-icon name="alert" />{{ i18n.t('epochs.cancel.request.reason.required') }}
+              </div>
+            }
+          </div>
+        } @else if (started()) {
           <div class="sk-vstack sk-vstack--tight" data-e2e="cancel.started">
             <div class="sk-strong">{{ i18n.t('epochs.cancel.started') }}</div>
             <div class="sk-sm">{{ i18n.t('epochs.cancel.startedHelp') }}</div>
@@ -76,7 +104,7 @@
             (click)="confirm()"
             data-e2e="cancel.confirm"
           >
-            {{ i18n.t('epochs.cancel.confirm') }}
+            {{ i18n.t(asking() ? 'epochs.cancel.request' : 'epochs.cancel.confirm') }}
           </button>
           <button skButton type="button" (click)="open.set(false)" data-e2e="cancel.keep">
             {{ i18n.t('epochs.cancel.keep') }}

@@ -9,6 +9,8 @@ export function whatText(i18n: I18n, r: OverrideRequest): string {
       return i18n.t(r.self ? 'requests.what.withdrawSelf' : 'requests.what.withdraw', params);
     case 'epochs.enrol_over_maximum':
       return i18n.t('requests.what.over', params);
+    case 'epochs.cancel_offering':
+      return i18n.t('requests.what.cancel', params);
     default:
       return i18n.t('requests.what.unknown', params);
   }
@@ -16,7 +18,14 @@ export function whatText(i18n: I18n, r: OverrideRequest): string {
 
 /** The kind of request as a short title. */
 export function kindText(i18n: I18n, r: OverrideRequest): string {
-  return r.kind === 'epochs.enrol_over_maximum' ? i18n.t('requests.kind.over') : i18n.t('requests.kind.withdraw');
+  switch (r.kind) {
+    case 'epochs.enrol_over_maximum':
+      return i18n.t('requests.kind.over');
+    case 'epochs.cancel_offering':
+      return i18n.t('requests.kind.cancel');
+    default:
+      return i18n.t('requests.kind.withdraw');
+  }
 }
 
 /** The owner of the rule: "Coach Lukas Meier", "Lehrperson Simon Hunziker", else the school admin. */
@@ -34,11 +43,14 @@ export function ownerText(i18n: I18n, role: OwnerRole, names: readonly string[])
 
 /** The warning of a rule the command ran into, as the school names it. */
 export function warningText(i18n: I18n, code: string): string {
-  return code === 'WINDOW_CLOSED'
-    ? i18n.t('requests.warn.WINDOW_CLOSED')
-    : code === 'CAPACITY'
-      ? i18n.t('requests.warn.CAPACITY')
-      : code;
+  switch (code) {
+    case 'WINDOW_CLOSED':
+    case 'CAPACITY':
+    case 'HAS_ENROLMENTS':
+      return i18n.t(`requests.warn.${code}`);
+    default:
+      return code;
+  }
 }
 
 /** The effect of an open request: "Robotik-Labor: 9 statt 8 Teilnehmende"; empty for one that has no counts. */

@@ -55,6 +55,7 @@ func Feature() feature.Feature {
 			// The requests to the owners of soft rules: a removal after the window and a place over the maximum (slice 2D.4).
 			if r.Overrides != nil {
 				planner.UseOverrides(r.Overrides)
+				offeringsSvc.UseOverrides(r.Overrides)
 			}
 			r.Service(&epochsv1.PlanService_ServiceDesc, planner)
 			r.Service(&epochsv1.EnrolmentAdminService_ServiceDesc, plans.NewAdminService(planner))
@@ -101,6 +102,9 @@ func Feature() feature.Feature {
 					r.Notices.Register(kind, renderer)
 				}
 				for kind, renderer := range plans.RequestRenderers() {
+					r.Notices.Register(kind, renderer)
+				}
+				for kind, renderer := range offerings.RequestRenderers() {
 					r.Notices.Register(kind, renderer)
 				}
 			}

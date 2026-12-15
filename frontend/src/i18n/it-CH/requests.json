@@ -47,5 +47,8 @@
   "dashboard.oldest": "la più vecchia attende presso {owner}",
   "dashboard.oldest.since": "la più vecchia attende dal {when} presso {owner}",
   "nav": "Richieste",
-  "what.withdrawSelf": "{student} desidera essere cancellato/a da «{module}»."
+  "what.withdrawSelf": "{student} desidera essere cancellato/a da «{module}».",
+  "kind.cancel": "Annullare un'offerta",
+  "what.cancel": "{requester} vorrebbe annullare «{module}», che ha iscrizioni.",
+  "warn.HAS_ENROLMENTS": "L'offerta ha iscrizioni"
 }

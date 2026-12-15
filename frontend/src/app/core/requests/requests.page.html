@@ -53,9 +53,11 @@
             data-e2e="requests.row"
           >
             <span class="sk-strong" data-e2e="requests.row.what">{{ what(r) }}</span>
-            <span class="sk-sm sk-muted" data-e2e="requests.row.for">{{
-              i18n.t('requests.for', { student: r.studentName, class: r.className })
-            }}</span>
+            @if (r.studentName) {
+              <span class="sk-sm sk-muted" data-e2e="requests.row.for">{{
+                i18n.t('requests.for', { student: r.studentName, class: r.className })
+              }}</span>
+            }
             <span class="sk-rq-warns">
               @for (w of warnings(r); track w) {
                 <span skChip tone="warn" data-e2e="requests.row.warning">{{ w }}</span>

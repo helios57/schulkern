@@ -47,5 +47,8 @@
   "dashboard.oldest": "the oldest waits with {owner}",
   "dashboard.oldest.since": "the oldest has waited since {when} with {owner}",
   "nav": "Requests",
-  "what.withdrawSelf": "{student} would like to be removed from “{module}”."
+  "what.withdrawSelf": "{student} would like to be removed from “{module}”.",
+  "kind.cancel": "Cancel an offering",
+  "what.cancel": "{requester} would like to cancel “{module}”, which has enrolments.",
+  "warn.HAS_ENROLMENTS": "The offering has enrolments"
 }

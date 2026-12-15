@@ -47,6 +47,8 @@ func newSite(t *testing.T) *site {
 	svc, off := plans.NewService(pool, clk, log), offerings.NewService(pool, clk, log)
 	// The feature's wiring: a cancel ends the enrolments, a raised maximum promotes the waitlist (slice 2D.3).
 	off.Places = svc
+	// One registry holds the kinds of both services, as in the installation.
+	off.UseOverrides(svc.Overrides())
 	return &site{t: t, pool: pool, clock: clk, svc: svc, off: off}
 }
 

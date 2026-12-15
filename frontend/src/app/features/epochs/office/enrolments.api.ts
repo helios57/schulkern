@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import {
   EnrolmentAdminServiceDefinition,
   GetEnrolmentOverviewResponse,
+  EnrolStudentsResponse,
   GetOfferingEnrolmentsResponse,
   PlanReminder,
 } from '../../../../gen/schulkern/epochs/v1/enrolments';
@@ -85,5 +86,27 @@ export class EnrolmentsApi {
       }),
     );
     return answer.offering;
+  }
+
+  /**
+   * Several students in one offering with one reason (slice 2D.5, UJ-17.S57, S66, E37); `preview` only reads the warnings of
+   * each and writes nothing.
+   */
+  enrolStudents(
+    idempotencyKey: string,
+    offeringId: string,
+    studentIds: readonly string[],
+    overrideReason: string,
+    preview: boolean,
+  ): Promise<EnrolStudentsResponse> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.enrolStudents, {
+        idempotencyKey,
+        offeringId,
+        studentIds: [...studentIds],
+        overrideReason,
+        preview,
+      }),
+    );
   }
 }

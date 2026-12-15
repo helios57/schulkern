@@ -19,6 +19,7 @@ import { roomText, slotText } from '../teacher/offering-labels';
 import { enrolledText, placesText, stateLook, workloadText } from './catalog';
 import { EnrolmentsApi } from './enrolments.api';
 import { CancelPanel } from './cancel-panel';
+import { SeveralPanel } from './several-panel';
 import { candidateText, rulesText, targetFull, targetText } from './enrolments';
 
 /**
@@ -40,7 +41,7 @@ const ROLE_KEYS: Record<
 
 @Component({
   selector: 'sk-offering-detail-page',
-  imports: [RouterLink, Button, CancelPanel, Chip, DecisionCard, Icon],
+  imports: [RouterLink, Button, CancelPanel, Chip, DecisionCard, Icon, SeveralPanel],
   templateUrl: './offering-detail.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -264,6 +265,11 @@ export class OfferingDetailPage {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** Several students were enrolled in one step (slice 2D.5): the page shows the roster the run left. */
+  protected onSeveral(answer: GetOfferingEnrolmentsResponse): void {
+    this.roster.set(answer);
   }
 
   /** The offering is cancelled: the page reads it again (*Abgesagt*, no participants any more). */

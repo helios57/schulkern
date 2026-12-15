@@ -235,6 +235,10 @@
   @if (actions()) {
     <section class="sk-card sk-vstack" aria-labelledby="od-act-title" data-e2e="offeringDetail.actions">
       <h2 class="sk-h3" id="od-act-title">{{ i18n.t('epochs.od.actions') }}</h2>
+      @if (roster()!.canAct) {
+        <sk-several-panel mode="students" [offering]="o" [pool]="roster()!.pool" (saved)="onSeveral($event)" />
+        <sk-several-panel mode="class" [offering]="o" [pool]="roster()!.pool" (saved)="onSeveral($event)" />
+      }
       @if (movable().length > 0 && targets().length > 0) {
         <button
           type="button"

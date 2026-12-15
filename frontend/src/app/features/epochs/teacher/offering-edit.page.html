@@ -701,11 +701,7 @@
         data-e2e="offeringEdit.cancelOffering"
       >
         <h2 class="sk-h3 sk-m0" id="oe-cancel-title">{{ i18n.t('modules.offer.cancelOffering') }}</h2>
-        @if (cancelByOffice()) {
-          <div class="sk-sm sk-muted" data-e2e="offeringEdit.cancelOffering.office">
-            {{ i18n.t('modules.offer.cancelOffering.office') }}
-          </div>
-        } @else if (cancelEnrolments() > 0) {
+        @if (cancelEnrolments() > 0) {
           <sk-cancel-panel [offering]="offering()!" (cancelled)="cancelledWithEnrolments()" />
         } @else {
           <div class="sk-sm sk-muted">{{ i18n.t('modules.offer.cancelOffering.help') }}</div>

@@ -1,0 +1,150 @@
+<div class="sk-vstack sk-vstack--tight">
+  <button
+    skButton
+    type="button"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="`${id()}-panel`"
+    (click)="toggleOpen()"
+    [attr.data-e2e]="`${id()}.open`"
+  >
+    <sk-icon name="plus" />{{ title() }}
+  </button>
+  @if (note()) {
+    <div class="sk-xs sk-muted" role="status" [attr.data-e2e]="`${id()}.note`">{{ note() }}</div>
+  }
+  @if (open()) {
+    <div
+      class="sk-sv"
+      [id]="`${id()}-panel`"
+      role="dialog"
+      [attr.aria-label]="title()"
+      [attr.data-e2e]="`${id()}.panel`"
+    >
+      <div class="sk-sv-head sk-vstack sk-vstack--tight">
+        <h3 class="sk-label sk-m0">{{ title() }}</h3>
+        @if (mode() === 'class') {
+          <div class="sk-field">
+            <label class="sk-label" [for]="`${id()}-class`">{{ i18n.t('epochs.several.class.pick') }}</label>
+            <select
+              class="sk-input"
+              [id]="`${id()}-class`"
+              (change)="chooseClass(value($event))"
+              [attr.data-e2e]="`${id()}.class`"
+            >
+              <option value="" [selected]="klass() === ''"></option>
+              @for (c of classes(); track c) {
+                <option [value]="c" [selected]="klass() === c">{{ c }}</option>
+              }
+            </select>
+          </div>
+        } @else {
+          <div class="sk-field">
+            <label class="sk-label" [for]="`${id()}-search`">{{ i18n.t('epochs.several.search') }}</label>
+            <input
+              class="sk-input"
+              [id]="`${id()}-search`"
+              type="search"
+              autocomplete="off"
+              [value]="query()"
+              (input)="query.set(value($event))"
+              [attr.data-e2e]="`${id()}.search`"
+            />
+          </div>
+          <div class="sk-field">
+            <label class="sk-label" [for]="`${id()}-filter`">{{ i18n.t('epochs.several.class.filter') }}</label>
+            <select
+              class="sk-input"
+              [id]="`${id()}-filter`"
+              (change)="setClassFilter(value($event))"
+              [attr.data-e2e]="`${id()}.filter`"
+            >
+              <option value="" [selected]="klass() === ''">{{ i18n.t('epochs.several.class.all') }}</option>
+              @for (c of classes(); track c) {
+                <option [value]="c" [selected]="klass() === c">{{ c }}</option>
+              }
+            </select>
+          </div>
+        }
+      </div>
+      <ul class="sk-sv-list sk-list-plain" [attr.data-e2e]="`${id()}.list`">
+        @for (c of rows(); track c.studentId) {
+          <li class="sk-sv-row" [attr.data-e2e]="`${id()}.row`">
+            <label class="sk-check">
+              <input
+                type="checkbox"
+                [checked]="isPicked(c.studentId)"
+                (change)="toggle(c.studentId)"
+                [attr.data-e2e]="`${id()}.row.check`"
+              />
+              <span class="sk-grow">
+                <span class="sk-strong" [attr.data-e2e]="`${id()}.row.name`">{{ c.name }}</span>
+                <span class="sk-xs sk-muted"> · {{ c.className }}</span>
+              </span>
+            </label>
+            <span class="sk-sv-chips">
+              @if (holds(c) && !resultOf(c.studentId)) {
+                <span skChip [attr.data-e2e]="`${id()}.row.skipped`">{{ i18n.t('epochs.several.enrolled') }}</span>
+              }
+              @if (resultOf(c.studentId); as r) {
+                @if (r.skipped) {
+                  <span skChip [attr.data-e2e]="`${id()}.row.skipped`">{{ skippedLine(r.skipped) }}</span>
+                }
+                @for (w of r.warnings; track w) {
+                  <span skChip tone="warn" [attr.data-e2e]="`${id()}.row.warning`"
+                    ><sk-icon name="alert" />{{ warningLine(w, r) }}</span
+                  >
+                }
+              }
+            </span>
+          </li>
+        }
+      </ul>
+      <div class="sk-sv-foot sk-vstack sk-vstack--tight">
+        <div class="sk-field">
+          <label class="sk-label" [for]="`${id()}-reason`">{{ i18n.t('epochs.several.reason') }}</label>
+          <input
+            class="sk-input"
+            [id]="`${id()}-reason`"
+            type="text"
+            autocomplete="off"
+            maxlength="500"
+            [placeholder]="i18n.t('epochs.od.reason.hint')"
+            [value]="reason()"
+            [attr.aria-invalid]="reasonMissing()"
+            (input)="reason.set(value($event)); reasonMissing.set(false)"
+            [attr.data-e2e]="`${id()}.reason`"
+          />
+          @if (reasonMissing()) {
+            <div class="sk-error" role="alert" [attr.data-e2e]="`${id()}.reasonMissing`">
+              <sk-icon name="alert" />{{ i18n.t('epochs.several.reason.required') }}
+            </div>
+          }
+        </div>
+        <div class="sk-notice-line" role="note">
+          <sk-icon name="bell" /><span>{{ i18n.t('epochs.several.notice') }}</span>
+        </div>
+        @if (failed()) {
+          <p class="sk-error" role="alert" [attr.data-e2e]="`${id()}.failed`">
+            <sk-icon name="alert" />{{ i18n.t('epochs.od.failed.action') }}
+          </p>
+        }
+        <div class="sk-actions">
+          <button
+            skButton
+            variant="primary"
+            block
+            type="button"
+            [disabled]="busy() || savable().length === 0"
+            (click)="submit()"
+            [attr.data-e2e]="`${id()}.submit`"
+          >
+            {{ submitText() }}
+          </button>
+          <button skButton block type="button" (click)="toggleOpen()" [attr.data-e2e]="`${id()}.close`">
+            {{ i18n.t('epochs.several.close') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
