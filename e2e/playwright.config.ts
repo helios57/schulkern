@@ -26,11 +26,14 @@ export default defineConfig<HarnessOptions>({
   expect: { timeout: LIVE_MS },
 
   // The JSON report feeds the step gate (ci/steps.mjs): a finished step counts only when its test
-  // passed in the project core-only. ci/gates-inner.sh sets PLAYWRIGHT_JSON_OUTPUT_NAME.
+  // passed in the project core-only. ci/gates-inner.sh sets PLAYWRIGHT_JSON_OUTPUT_NAME, and for one
+  // shard of a sharded run PLAYWRIGHT_BLOB_OUTPUT_FILE: the gate journeys-report merges the blob
+  // reports of all shards into that JSON report.
   reporter: [
     ['list'],
     ['html', { open: 'never', outputFolder: 'playwright-report' }],
     ['json', { outputFile: process.env['PLAYWRIGHT_JSON_OUTPUT_NAME'] ?? 'test-results/report.json' }],
+    ...(process.env['PLAYWRIGHT_BLOB_OUTPUT_FILE'] ? [['blob'] as ['blob']] : []),
   ],
 
   use: {

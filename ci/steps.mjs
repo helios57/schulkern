@@ -16,6 +16,9 @@
 //        The one exception is a tagged test.fixme of a slice that is not finished.
 //        The source text cannot show that: a test inside test.describe.fixme, with test.fixme() in
 //        its body, commented out, or in a Go file behind an unused build tag reads like a test.
+//   --playwright-list=<list.json>   (`playwright test --list --reporter=json`) also:
+//     7. every test of the suite, in every project, is in the report: a merged report that lacks
+//        a shard, or a run cut short, fails.
 //   --root=<dir> judges another tree (ci/selftest.sh plants violations in a copy).
 //
 // A Playwright step is tagged in the title: test('… @UJ-01.S6', …) or test.fixme('… @UJ-01.S6', …).
@@ -487,6 +490,31 @@ function loadResults(phone) {
     for (const suite of JSON.parse(readFileSync(playwrightPath, 'utf8')).suites ?? []) walkSuite(suite);
   }
 
+  // The suite as `playwright test --list --reporter=json` collects it: every test of it in every
+  // project must be in the report, so a shard that did not report (or a report cut short) fails.
+  const listPath = option('playwright-list');
+  let unreported = null;
+  if (listPath !== undefined) {
+    unreported = [];
+    if (!existsSync(listPath)) unreported.push(`not measured: no list of the suite at ${listPath}`);
+    else {
+      const key = (spec, test) => `${spec.file}:${spec.line}:${spec.column} ${spec.title} [${test.projectName}]`;
+      const collect = (path) => {
+        const keys = new Set();
+        const walk = (suite) => {
+          for (const spec of suite.specs ?? []) for (const test of spec.tests ?? []) keys.add(key(spec, test));
+          for (const child of suite.suites ?? []) walk(child);
+        };
+        for (const suite of JSON.parse(readFileSync(path, 'utf8')).suites ?? []) walk(suite);
+        return keys;
+      };
+      const listed = collect(listPath);
+      const reported = specs && playwrightPath ? collect(playwrightPath) : new Set();
+      if (listed.size === 0) unreported.push('not measured: the list of the suite holds no test');
+      for (const k of listed) if (!reported.has(k)) unreported.push(k);
+    }
+  }
+
   // go test -json: one event per line; a test that ran and passed has an event with Action "pass".
   let goPassed = null;
   let goOther = null;
@@ -513,6 +541,7 @@ function loadResults(phone) {
 
   return {
     specs,
+    unreported,
     missingPlaywrightReport: playwrightPath !== undefined && !specs,
     verdict(row, tag) {
       if (row.kind === 'playwright') {
@@ -650,6 +679,15 @@ if (command === 'write') {
       }
     }
     if (ran === 0) fail('not measured: the Playwright report holds no test');
+  }
+  // 7. every test the suite holds is in the report (a shard that did not report fails here)
+  if (results?.unreported?.length) {
+    const [first] = results.unreported;
+    fail(
+      first.startsWith('not measured')
+        ? first
+        : `not measured: the Playwright report lacks ${results.unreported.length} test runs of the suite (a shard that did not report?), the first: ${first}`,
+    );
   }
 
   for (const line of open) console.log(`steps: open in milestone ${currentMilestone}: ${line}`);
