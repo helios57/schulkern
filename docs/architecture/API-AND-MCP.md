@@ -106,7 +106,7 @@ Mcp-Name: call
 | `tools/list` | the four tools below, always in this order |
 | `tools/call` | the tool's `CallToolResult`: `content` (the JSON as one text block), `structuredContent` (the same JSON) and `isError` |
 | `resources/list`, `resources/read` | the four guides below as `text/markdown` |
-| any other | `404` `-32601` |
+| any other | `200` with the JSON-RPC error `-32601` |
 
 | Tool | Input | Result |
 | :--- | :--- | :--- |
