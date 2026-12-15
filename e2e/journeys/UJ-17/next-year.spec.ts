@@ -150,7 +150,14 @@ test.describe('UJ-17 the next school year', () => {
     );
     await expect(card.getByTestId('settings.calendar.saved')).toHaveText('');
     await shot('UJ-17.E65', 'SettingsSchool');
+    // Nothing was saved: after a reload there is still no next year.
+    await page.reload();
+    await expect(card.getByTestId('settings.calendar.view.next')).toHaveCount(0);
+    await expect(card.getByTestId('settings.calendar.create')).toBeVisible();
+    await expect(dates(page)).toHaveText(`${swissDay(calendar.firstDay)}–${swissDay(calendar.lastDay)}`);
+    await card.getByTestId('settings.calendar.create').click();
     await card.getByTestId('settings.calendar.first').fill('16.08.2027');
+    await card.getByTestId('settings.calendar.last').fill('31.07.2028');
     await card.getByTestId('settings.calendar.save').click();
     await expect(card.getByTestId('settings.calendar.saved')).toHaveText('Gespeichert um 08:00');
     await expect(card.getByTestId('settings.calendar.view.next')).toHaveAttribute('aria-pressed', 'true');

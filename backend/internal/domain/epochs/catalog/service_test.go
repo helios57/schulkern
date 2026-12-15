@@ -392,3 +392,25 @@ func TestService_databaseFailures(t *testing.T) {
 		t.Error("YearOf on a closed pool")
 	}
 }
+
+// UJ-17.S84: a next school year next to the running one changes nothing for the year of today.
+func TestYearOf_aYearAheadDoesNotMoveTheRunningYear(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	today := time.Date(2027, 1, 11, 0, 0, 0, 0, time.UTC)
+	was, ok, err := catalog.YearOf(ctx, s.pool, today)
+	if err != nil || !ok {
+		t.Fatalf("%v %v", ok, err)
+	}
+	if _, err := s.pool.Exec(ctx, `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)')`); err != nil {
+		t.Fatal(err)
+	}
+	now, ok, err := catalog.YearOf(ctx, s.pool, today)
+	if err != nil || !ok || now != was {
+		t.Fatalf("with a year ahead: %+v %v, was %+v", now, err, was)
+	}
+	later, _, err := catalog.YearOf(ctx, s.pool, time.Date(2027, 8, 16, 0, 0, 0, 0, time.UTC))
+	if err != nil || later.First.Year() != 2027 || later.Last.Format(time.DateOnly) != "2028-07-31" {
+		t.Fatalf("on its first day: %+v %v", later, err)
+	}
+}

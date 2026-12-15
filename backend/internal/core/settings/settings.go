@@ -441,6 +441,20 @@ func SaveCalendar(ctx context.Context, tx DB, today time.Time, c Calendar) error
 	}
 	name := fmt.Sprintf("%d/%02d", c.First.Year(), c.Last.Year()%100)
 	first, end := c.First.Format(time.DateOnly), c.Last.AddDate(0, 0, 1).Format(time.DateOnly)
+	if id != "" {
+		// A year that begins after this one's first day and overlaps it is reached by the last day (the
+		// running year extended into the next one); a query after the failed write would find the
+		// transaction aborted, so it is asked first.
+		var reached bool
+		if err := tx.QueryRow(ctx, `
+			SELECT EXISTS (SELECT 1 FROM academic_years WHERE academic_year_id <> $1::uuid AND lower(period) > $2::date
+			               AND period && daterange($2::date, $3::date))`, id, first, end).Scan(&reached); err != nil {
+			return fmt.Errorf("settings: reading the school years: %w", err)
+		}
+		if reached {
+			return invalid("last_overlap")
+		}
+	}
 	if id == "" {
 		err = tx.QueryRow(ctx, `
 			INSERT INTO academic_years (name, period) VALUES ($1, daterange($2::date, $3::date))

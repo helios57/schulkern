@@ -120,6 +120,8 @@ export class SettingsPage {
   protected readonly shownYear = computed(() => yearLabel(this.shownCalendar()));
   protected readonly shownDates = computed(() => yearDates(this.shownCalendar()));
   /** The choice between the two years is offered once a next year exists. */
+  /** The form was opened by *Nächstes Schuljahr anlegen*, not for a school without any year. */
+  protected readonly creatingNext = signal(false);
   protected readonly hasNext = computed(() => !!this.settings()?.nextCalendar?.yearId);
   protected readonly canCreateNext = computed(() => !!this.settings()?.canCreateNextYear);
   /** The switchable sign-in methods and whether each is on (the sign-in link is always on). */
@@ -231,6 +233,10 @@ export class SettingsPage {
       console.warn('the settings did not load', error);
       this.failed.set(true);
     });
+    // The next year is gone (or none was made): the card shows the current year again.
+    effect(() => {
+      if (!this.hasNext() && !this.creatingNext()) untracked(() => this.yearView.set('current'));
+    });
     // The classes and their sites: again whenever the settings change (a site save moves classes).
     effect(() => {
       if (!this.settings()) return;
@@ -287,6 +293,7 @@ export class SettingsPage {
   /** Opens the calendar form empty for a new school year after the current one (slice 1D.19). */
   protected createNext(): void {
     this.open('calendar', true);
+    this.creatingNext.set(true);
     this.yearView.set('next');
   }
 
@@ -456,6 +463,8 @@ export class SettingsPage {
   }
 
   protected cancel(): void {
+    if (this.creatingNext() || !this.hasNext()) this.yearView.set('current');
+    this.creatingNext.set(false);
     this.editing.set(null);
     this.serverError.set(null);
   }
@@ -604,6 +613,7 @@ export class SettingsPage {
     try {
       const answer = await this.api.save(request);
       this.editing.set(null);
+      this.creatingNext.set(false);
       this.saved.set({ section, time: answer.savedAt ? zurichTime(answer.savedAt.toISOString()) : '' });
     } catch (error) {
       console.warn('saving the settings failed', error);
@@ -642,6 +652,7 @@ const FIELD_ERRORS: Readonly<Record<string, ServerError>> = {
   short_name: { key: 'settings.error.shortLong', field: 'shortName' },
   privacy_url: { key: 'settings.error.privacy', field: 'privacyUrl' },
   first_day: { key: 'settings.error.yearOverlap', field: 'from' },
+  last_overlap: { key: 'settings.error.lastOverlap', field: 'to' },
   next_year_exists: { key: 'settings.error.nextExists' },
   // The form checks the order itself; the server's refusal is then a last school day before today.
   last_day: { key: 'settings.error.lastPast', field: 'to' },
