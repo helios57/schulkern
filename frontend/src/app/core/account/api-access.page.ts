@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { ApiKey, ApiKeyMode } from '../../../gen/schulkern/core/v1/api_keys';
 import { Role } from '../../../gen/schulkern/core/v1/session';
@@ -30,7 +31,7 @@ import {
  */
 @Component({
   selector: 'sk-api-access-page',
-  imports: [Button, Card, Field, Icon, Input],
+  imports: [Button, Card, Field, Icon, Input, RouterLink],
   providers: [ApiKeysApi],
   templateUrl: './api-access.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

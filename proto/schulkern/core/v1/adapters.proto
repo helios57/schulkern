@@ -28,35 +28,48 @@ service AdapterService {
   rpc GetSyncRun(GetSyncRunRequest) returns (GetSyncRunResponse);
 }
 
+// Asks for a dry run of the roster sync with two uploaded CSV files.
 message DryRunRosterRequest {
   // The two files as uploaded: UTF-8 (a BOM is tolerated), ";" or "," as the separator.
   bytes students_csv = 1;
+  // Content of the staff file (staff.csv); required, at most 120 KiB.
   bytes staff_csv = 2;
 }
 
+// The stored dry run with its report.
 message DryRunRosterResponse {
+  // The dry run, with status DRY_RUN; nothing was changed yet.
   SyncRun run = 1;
 }
 
+// Asks to commit a stored dry run.
 message ApplyRosterRequest {
+  // UUID of the dry run; it doubles as the command's idempotency key, so committing it twice changes nothing
+  // twice.
   string run_id = 1;
 }
 
+// The committed run with its final report.
 message ApplyRosterResponse {
+  // The run, with status APPLIED.
   SyncRun run = 1;
 }
 
+// Asks for a stored sync run with its report.
 message GetSyncRunRequest {
   // Empty for the newest committed roster run.
   string run_id = 1;
 }
 
+// A stored sync run with its report.
 message GetSyncRunResponse {
   // Unset when no roster run was committed yet.
   SyncRun run = 1;
 }
 
+// Where a sync run stands.
 enum SyncRunStatus {
+  // Not set; never returned by the server.
   SYNC_RUN_STATUS_UNSPECIFIED = 0;
   // A dry run: nothing has been changed.
   SYNC_RUN_STATUS_DRY_RUN = 1;
@@ -66,20 +79,29 @@ enum SyncRunStatus {
 
 // A run of the roster sync and its report.
 message SyncRun {
+  // UUID of the run.
   string id = 1;
+  // Whether the run is a dry run or was committed.
   SyncRunStatus status = 2;
+  // When the dry run was made.
   google.protobuf.Timestamp created_at = 3;
   // Who started the dry run and who committed it ("" when the account no longer exists).
   string created_by_name = 4;
+  // When the run was committed; unset for a dry run.
   google.protobuf.Timestamp applied_at = 5;
+  // Name of the person who committed the run; empty for a dry run or when the account no longer exists.
   string applied_by_name = 6;
   // The files of the run (rows without the header line).
   int32 students_rows = 7;
+  // Number of data rows in the staff file, without the header line.
   int32 staff_rows = 8;
   // Rows per result: every row of both files is new, changed, unchanged or has an error.
   int32 new_count = 9;
+  // Number of rows that change an existing person.
   int32 changed_count = 10;
+  // Number of rows that match an existing person exactly.
   int32 unchanged_count = 11;
+  // Number of rows with an error; those rows are not applied.
   int32 error_count = 12;
   // People of the source that are missing from the files (students and staff).
   int32 missing_count = 13;
@@ -95,6 +117,7 @@ message SyncRun {
   repeated string ignored_columns = 18;
   // Guardians created and linked, and local corrections the sync kept.
   int32 guardians_created = 19;
+  // Number of local corrections the sync kept instead of the source's value.
   int32 overrides_kept = 20;
   // People the run creates (or created) who have no invitation yet.
   repeated RosterNewPerson not_invited = 21;
@@ -113,7 +136,9 @@ message SyncIssue {
   string file = 1;
   // The line in the file (the header is line 1); 0 for a problem of the whole file.
   int32 line = 2;
+  // Name of the column the problem concerns; empty for a problem of the whole file or row.
   string column = 3;
+  // Machine-readable kind of the problem, one of the codes listed above.
   string code = 4;
   // The row's external ID, "" when it has none.
   string external_id = 5;
@@ -121,6 +146,7 @@ message SyncIssue {
 
 // What happens to a field of a person.
 enum RosterResult {
+  // Not set; never returned by the server.
   ROSTER_RESULT_UNSPECIFIED = 0;
   // The source's value is taken over.
   ROSTER_RESULT_APPLY = 1;
@@ -134,9 +160,11 @@ enum RosterResult {
   ROSTER_RESULT_NOTE = 5;
 }
 
+// One change of the run to one field of one person.
 message RosterChange {
   // The person as she is called here, and her external ID (of the student for a guardian).
   string person_name = 1;
+  // External ID of the person in the source; for a guardian the one of her student.
   string external_id = 2;
   // first_name, last_name, birth_date, email, grade, class, guardian1, guardian2, person (a new
   // student or staff member) or missing.
@@ -144,24 +172,33 @@ message RosterChange {
   // The values as text ("" for none; a date as YYYY-MM-DD; a grade as its number; a guardian as
   // "name, email").
   string before = 4;
+  // The value after the run, as text; empty for none.
   string after = 5;
+  // What the run does with this field.
   RosterResult result = 6;
   // The reason of the local correction that stands.
   string note = 7;
 }
 
+// A person known from the source who is missing from the files.
 message RosterMissing {
+  // UUID of the person.
   string person_id = 1;
+  // Name of the person.
   string name = 2;
+  // External ID of the person in the source.
   string external_id = 3;
   // STUDENT or STAFF.
   string kind = 4;
   // Students: the grade (-1 without a current enrolment) and the class.
   int32 grade = 5;
+  // Name of the student's class; empty for staff.
   string class_name = 6;
 }
 
+// A person created by the run who has not been invited yet.
 message RosterNewPerson {
+  // Name of the person.
   string name = 1;
   // A guardian: the student she is linked to ("" for a student or staff member).
   string child_name = 2;

@@ -27,9 +27,11 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Asks for the students enrolled today whose name matches a text.
 type FindStudentsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Query         string                 `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Text to look for in the student's first and last name, case-insensitive; blank returns no students.
+	Query         string `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -71,6 +73,7 @@ func (x *FindStudentsRequest) GetQuery() string {
 	return ""
 }
 
+// The students that match, at most 20.
 type FindStudentsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// By last and first name.
@@ -116,10 +119,13 @@ func (x *FindStudentsResponse) GetStudents() []*StudentOption {
 	return nil
 }
 
+// Asks for the week plan of one student in one epoch.
 type GetStudentWeekPlanRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	StudentId     string                 `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	EpochId       string                 `protobuf:"bytes,2,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The id of the student (UUID); she must be enrolled today.
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The id of the epoch (UUID); empty means the epoch being planned.
+	EpochId       string `protobuf:"bytes,2,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -172,7 +178,8 @@ func (x *GetStudentWeekPlanRequest) GetEpochId() string {
 // state, band and totals, the student's grid, every choice with its state, note and decision, the self modules),
 // with read_only set.
 type StudentWeekPlan struct {
-	state         protoimpl.MessageState  `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The student's plan as her coach sees it, with read_only set.
 	View          *GetCoacheePlanResponse `protobuf:"bytes,1,opt,name=view,proto3" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -215,9 +222,11 @@ func (x *StudentWeekPlan) GetView() *GetCoacheePlanResponse {
 	return nil
 }
 
+// The week plan of the student.
 type GetStudentWeekPlanResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Plan          *StudentWeekPlan       `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The plan, read-only.
+	Plan          *StudentWeekPlan `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -259,9 +268,11 @@ func (x *GetStudentWeekPlanResponse) GetPlan() *StudentWeekPlan {
 	return nil
 }
 
+// Asks for the teacher's week of one epoch.
 type GetTeacherWeekRequest struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	EpochId string                 `protobuf:"bytes,1,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The id of the epoch (UUID); empty means the default described at GetTeacherWeek.
+	EpochId string `protobuf:"bytes,1,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
 	// The grid to draw (slice 2D.10); empty: the grid most of her offerings use (a tie: the default grid).
 	GridId        string `protobuf:"bytes,2,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -314,9 +325,11 @@ func (x *GetTeacherWeekRequest) GetGridId() string {
 
 // A plan waiting for the coach's confirmation.
 type PlanToConfirm struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	StudentId     string                 `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The id of the student (UUID).
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The student's display name.
+	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -365,22 +378,27 @@ func (x *PlanToConfirm) GetName() string {
 	return ""
 }
 
+// The teacher's week: her offerings by time window, her coachees and what waits for her.
 type GetTeacherWeekResponse struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	Epoch   *Epoch                 `protobuf:"bytes,1,opt,name=epoch,proto3" json:"epoch,omitempty"`
-	Windows []*GridWindow          `protobuf:"bytes,2,rep,name=windows,proto3" json:"windows,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The epoch the week belongs to.
+	Epoch *Epoch `protobuf:"bytes,1,opt,name=epoch,proto3" json:"epoch,omitempty"`
+	// The time windows of the drawn grid.
+	Windows []*GridWindow `protobuf:"bytes,2,rep,name=windows,proto3" json:"windows,omitempty"`
 	// The released offerings the caller teaches, by weekday and window; room_name, enrolled, requested and
 	// teacher_names are filled.
 	Offerings []*Offering `protobuf:"bytes,3,rep,name=offerings,proto3" json:"offerings,omitempty"`
 	// The students whose coach the caller is.
-	Coachees       int32            `protobuf:"varint,4,opt,name=coachees,proto3" json:"coachees,omitempty"`
+	Coachees int32 `protobuf:"varint,4,opt,name=coachees,proto3" json:"coachees,omitempty"`
+	// The coachees whose plan waits for her confirmation.
 	PlansToConfirm []*PlanToConfirm `protobuf:"bytes,5,rep,name=plans_to_confirm,json=plansToConfirm,proto3" json:"plans_to_confirm,omitempty"`
 	// The enrolments waiting for her decision (as a teacher of the offering and as the student's coach).
 	Pending []*PendingEnrolment `protobuf:"bytes,6,rep,name=pending,proto3" json:"pending,omitempty"`
 	// The self-module proposals of her coachees waiting for her decision (slice 2D.1; UJ-02.S3); the school admin: all.
 	SelfModules []*PendingSelfModule `protobuf:"bytes,7,rep,name=self_modules,json=selfModules,proto3" json:"self_modules,omitempty"`
 	// The grid drawn and, from two grids on, the grids to switch to (slice 2D.10).
-	GridId        string        `protobuf:"bytes,8,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
+	GridId string `protobuf:"bytes,8,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
+	// The grids the teacher can switch to; empty with only one grid.
 	Grids         []*GridOption `protobuf:"bytes,9,rep,name=grids,proto3" json:"grids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -479,9 +497,11 @@ func (x *GetTeacherWeekResponse) GetGrids() []*GridOption {
 	return nil
 }
 
+// Asks for one offering with its participants.
 type GetTeacherOfferingRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	OfferingId    string                 `protobuf:"bytes,1,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The id of the offering (UUID).
+	OfferingId    string `protobuf:"bytes,1,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -525,13 +545,19 @@ func (x *GetTeacherOfferingRequest) GetOfferingId() string {
 
 // A student who takes part: confirmed, or asking for a place, or on the waitlist.
 type OfferingParticipant struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	StudentId     string                 `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	ClassName     string                 `protobuf:"bytes,3,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
-	CoachName     string                 `protobuf:"bytes,4,opt,name=coach_name,json=coachName,proto3" json:"coach_name,omitempty"`
-	Status        EnrolmentStatus        `protobuf:"varint,5,opt,name=status,proto3,enum=schulkern.epochs.v1.EnrolmentStatus" json:"status,omitempty"`
-	Trial         bool                   `protobuf:"varint,6,opt,name=trial,proto3" json:"trial,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The id of the student (UUID).
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The student's display name.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// The name of the student's class; empty when she has none.
+	ClassName string `protobuf:"bytes,3,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
+	// The display name of the student's coach; empty when she has none.
+	CoachName string `protobuf:"bytes,4,opt,name=coach_name,json=coachName,proto3" json:"coach_name,omitempty"`
+	// The state of her enrolment: confirmed, asking for a place or on the waitlist.
+	Status EnrolmentStatus `protobuf:"varint,5,opt,name=status,proto3,enum=schulkern.epochs.v1.EnrolmentStatus" json:"status,omitempty"`
+	// Whether it is a trial enrolment (Schnuppern).
+	Trial         bool `protobuf:"varint,6,opt,name=trial,proto3" json:"trial,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -608,12 +634,17 @@ func (x *OfferingParticipant) GetTrial() bool {
 	return false
 }
 
+// One offering with its participants and the enrolments waiting for a decision.
 type GetTeacherOfferingResponse struct {
-	state        protoimpl.MessageState `protogen:"open.v1"`
-	Epoch        *Epoch                 `protobuf:"bytes,1,opt,name=epoch,proto3" json:"epoch,omitempty"`
-	Offering     *Offering              `protobuf:"bytes,2,opt,name=offering,proto3" json:"offering,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The epoch of the offering.
+	Epoch *Epoch `protobuf:"bytes,1,opt,name=epoch,proto3" json:"epoch,omitempty"`
+	// The offering.
+	Offering *Offering `protobuf:"bytes,2,opt,name=offering,proto3" json:"offering,omitempty"`
+	// The students who take part, confirmed, asking for a place or on the waitlist.
 	Participants []*OfferingParticipant `protobuf:"bytes,3,rep,name=participants,proto3" json:"participants,omitempty"`
-	Pending      []*PendingEnrolment    `protobuf:"bytes,4,rep,name=pending,proto3" json:"pending,omitempty"`
+	// The enrolments waiting for a decision.
+	Pending []*PendingEnrolment `protobuf:"bytes,4,rep,name=pending,proto3" json:"pending,omitempty"`
 	// True for an offering the caller does not teach and is no school admin of: every teacher reads it (slice 2D.12).
 	// Who may decide a waiting item is its can_decide (its teachers, the student's coach, the school admin); the
 	// server refuses every other decision as well.

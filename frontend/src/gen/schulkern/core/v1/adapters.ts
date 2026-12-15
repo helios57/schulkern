@@ -17,7 +17,9 @@ export const protobufFileName = "schulkern/core/v1/adapters.proto";
  * Roster files). REQ-CUST-GOV-009, REQ-TECH-SYS-011, REQ-TECH-SYS-005; UJ-17.S11–S13, E2–E4.
  */
 
+/** Where a sync run stands. */
 export enum SyncRunStatus {
+  /** SYNC_RUN_STATUS_UNSPECIFIED - Not set; never returned by the server. */
   SYNC_RUN_STATUS_UNSPECIFIED = 0,
   /** SYNC_RUN_STATUS_DRY_RUN - A dry run: nothing has been changed. */
   SYNC_RUN_STATUS_DRY_RUN = 1,
@@ -60,6 +62,7 @@ export function syncRunStatusToJSON(object: SyncRunStatus): string {
 
 /** What happens to a field of a person. */
 export enum RosterResult {
+  /** ROSTER_RESULT_UNSPECIFIED - Not set; never returned by the server. */
   ROSTER_RESULT_UNSPECIFIED = 0,
   /** ROSTER_RESULT_APPLY - The source's value is taken over. */
   ROSTER_RESULT_APPLY = 1,
@@ -121,29 +124,42 @@ export function rosterResultToJSON(object: RosterResult): string {
   }
 }
 
+/** Asks for a dry run of the roster sync with two uploaded CSV files. */
 export interface DryRunRosterRequest {
   /** The two files as uploaded: UTF-8 (a BOM is tolerated), ";" or "," as the separator. */
   studentsCsv: Uint8Array;
+  /** Content of the staff file (staff.csv); required, at most 120 KiB. */
   staffCsv: Uint8Array;
 }
 
+/** The stored dry run with its report. */
 export interface DryRunRosterResponse {
+  /** The dry run, with status DRY_RUN; nothing was changed yet. */
   run: SyncRun | undefined;
 }
 
+/** Asks to commit a stored dry run. */
 export interface ApplyRosterRequest {
+  /**
+   * UUID of the dry run; it doubles as the command's idempotency key, so committing it twice changes nothing
+   * twice.
+   */
   runId: string;
 }
 
+/** The committed run with its final report. */
 export interface ApplyRosterResponse {
+  /** The run, with status APPLIED. */
   run: SyncRun | undefined;
 }
 
+/** Asks for a stored sync run with its report. */
 export interface GetSyncRunRequest {
   /** Empty for the newest committed roster run. */
   runId: string;
 }
 
+/** A stored sync run with its report. */
 export interface GetSyncRunResponse {
   /** Unset when no roster run was committed yet. */
   run: SyncRun | undefined;
@@ -151,22 +167,33 @@ export interface GetSyncRunResponse {
 
 /** A run of the roster sync and its report. */
 export interface SyncRun {
+  /** UUID of the run. */
   id: string;
+  /** Whether the run is a dry run or was committed. */
   status: SyncRunStatus;
+  /** When the dry run was made. */
   createdAt:
     | Date
     | undefined;
   /** Who started the dry run and who committed it ("" when the account no longer exists). */
   createdByName: string;
-  appliedAt: Date | undefined;
+  /** When the run was committed; unset for a dry run. */
+  appliedAt:
+    | Date
+    | undefined;
+  /** Name of the person who committed the run; empty for a dry run or when the account no longer exists. */
   appliedByName: string;
   /** The files of the run (rows without the header line). */
   studentsRows: number;
+  /** Number of data rows in the staff file, without the header line. */
   staffRows: number;
   /** Rows per result: every row of both files is new, changed, unchanged or has an error. */
   newCount: number;
+  /** Number of rows that change an existing person. */
   changedCount: number;
+  /** Number of rows that match an existing person exactly. */
   unchangedCount: number;
+  /** Number of rows with an error; those rows are not applied. */
   errorCount: number;
   /** People of the source that are missing from the files (students and staff). */
   missingCount: number;
@@ -182,6 +209,7 @@ export interface SyncRun {
   ignoredColumns: string[];
   /** Guardians created and linked, and local corrections the sync kept. */
   guardiansCreated: number;
+  /** Number of local corrections the sync kept instead of the source's value. */
   overridesKept: number;
   /** People the run creates (or created) who have no invitation yet. */
   notInvited: RosterNewPerson[];
@@ -202,15 +230,19 @@ export interface SyncIssue {
   file: string;
   /** The line in the file (the header is line 1); 0 for a problem of the whole file. */
   line: number;
+  /** Name of the column the problem concerns; empty for a problem of the whole file or row. */
   column: string;
+  /** Machine-readable kind of the problem, one of the codes listed above. */
   code: string;
   /** The row's external ID, "" when it has none. */
   externalId: string;
 }
 
+/** One change of the run to one field of one person. */
 export interface RosterChange {
   /** The person as she is called here, and her external ID (of the student for a guardian). */
   personName: string;
+  /** External ID of the person in the source; for a guardian the one of her student. */
   externalId: string;
   /**
    * first_name, last_name, birth_date, email, grade, class, guardian1, guardian2, person (a new
@@ -222,24 +254,33 @@ export interface RosterChange {
    * "name, email").
    */
   before: string;
+  /** The value after the run, as text; empty for none. */
   after: string;
+  /** What the run does with this field. */
   result: RosterResult;
   /** The reason of the local correction that stands. */
   note: string;
 }
 
+/** A person known from the source who is missing from the files. */
 export interface RosterMissing {
+  /** UUID of the person. */
   personId: string;
+  /** Name of the person. */
   name: string;
+  /** External ID of the person in the source. */
   externalId: string;
   /** STUDENT or STAFF. */
   kind: string;
   /** Students: the grade (-1 without a current enrolment) and the class. */
   grade: number;
+  /** Name of the student's class; empty for staff. */
   className: string;
 }
 
+/** A person created by the run who has not been invited yet. */
 export interface RosterNewPerson {
+  /** Name of the person. */
   name: string;
   /** A guardian: the student she is linked to ("" for a student or staff member). */
   childName: string;

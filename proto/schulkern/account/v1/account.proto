@@ -63,6 +63,7 @@ service AccountService {
   rpc RevokeApiKey(RevokeApiKeyRequest) returns (RevokeApiKeyResponse);
 }
 
+// Asks to create a personal API key for the caller.
 message CreateApiKeyRequest {
   // A UUID per form: the retry after the step-up sends the same one.
   string idempotency_key = 1;
@@ -70,20 +71,26 @@ message CreateApiKeyRequest {
   string name = 2;
   // 1-90; 0 means the default of 30.
   int32 expires_in_days = 3;
+  // Whether the key may only read or also write; must not be API_KEY_MODE_UNSPECIFIED.
   schulkern.core.v1.ApiKeyMode mode = 4;
   // A part of the caller's roles; empty means all of them.
   repeated schulkern.core.v1.Role roles = 5;
 }
 
+// The created key and, once, its secret.
 message CreateApiKeyResponse {
+  // The key as the lists show it, without its value.
   schulkern.core.v1.ApiKey key = 1;
   // "skt_" and 52 characters; only in the first answer, never again.
   string secret = 2;
 }
 
+// Asks for the caller's own API keys; carries no fields.
 message ListApiKeysRequest {}
 
+// The caller's keys and whether the school's setting allows them now.
 message ListApiKeysResponse {
+  // The caller's keys, newest first, the revoked and expired ones of the last 30 days included.
   repeated schulkern.core.v1.ApiKey keys = 1;
   // The school's setting allows the caller's roles: she may create keys, and her keys work.
   bool allowed = 2;
@@ -93,20 +100,28 @@ message ListApiKeysResponse {
   repeated schulkern.core.v1.Role roles = 4;
 }
 
+// Asks to revoke one of the caller's own API keys.
 message RevokeApiKeyRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and revokes
+  // nothing twice.
   string idempotency_key = 1;
+  // The id of the key to revoke (UUID); it must be one of the caller's keys.
   string key_id = 2;
 }
 
+// Confirms the revocation; carries no fields.
 message RevokeApiKeyResponse {}
 
+// Asks for the caller's sign-in methods; carries no fields.
 message GetSignInMethodsRequest {}
 
+// The caller's sign-in methods as the account page lists them.
 message GetSignInMethodsResponse {
   // The address the sign-in link goes to (always active).
   string email = 1;
   // Whether a password is set, and since when.
   bool password = 2;
+  // When the password was set; unset when password is false.
   google.protobuf.Timestamp password_set_at = 3;
   // False for a demo session: its persona is shared by every visitor, so it cannot set a password.
   bool can_set_password = 4;
@@ -115,9 +130,12 @@ message GetSignInMethodsResponse {
   repeated string providers = 5;
 }
 
+// Asks for the caller's sessions; carries no fields.
 message ListSessionsRequest {}
 
+// The caller's sessions and whether her account has a second factor.
 message ListSessionsResponse {
+  // The caller's sessions, the current one first.
   repeated AccountSession sessions = 1;
   // Whether the account has an active second factor (Zweiter Faktor: Aktiv).
   bool second_factor = 2;
@@ -127,47 +145,67 @@ message ListSessionsResponse {
 // language: IPHONE, IPAD, ANDROID_PHONE, ANDROID_TABLET, MAC, WINDOWS, LINUX and SAFARI, CHROME,
 // FIREFOX, EDGE; empty when not recognised.
 message AccountSession {
+  // The id of the session (UUID).
   string id = 1;
+  // The device code, see the message comment; empty when not recognised.
   string device = 2;
+  // The browser code, see the message comment; empty when not recognised.
   string browser = 3;
+  // When the session was last active.
   google.protobuf.Timestamp last_seen_at = 4;
   // The session the list was read from (Dieses Gerät).
   bool current = 5;
 }
 
+// Asks to sign one of the caller's sessions out.
 message EndSessionRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and ends
+  // nothing twice.
   string idempotency_key = 1;
+  // The id of the session to end (UUID); it must be one of the caller's own open sessions.
   string session_id = 2;
 }
 
+// Confirms that the session ended; carries no fields.
 message EndSessionResponse {}
 
+// Asks to sign every session of the caller out, the current one included.
 message EndAllSessionsRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+  // nothing twice.
   string idempotency_key = 1;
 }
 
+// Confirms that every session ended; carries no fields.
 message EndAllSessionsResponse {}
 
+// Asks to store the caller's appearance and language.
 message SetAppearanceRequest {
+  // The personal appearance: colour scheme, contrast and text size.
   schulkern.core.v1.Appearance appearance = 1;
   // de-CH, fr-CH, it-CH or en.
   string locale = 2;
 }
 
+// The saved choice.
 message SetAppearanceResponse {
+  // The appearance and language as stored, with the version after the change.
   AppearanceChanged saved = 1;
 }
 
 // The event of a change (type "schulkern.account.v1.AppearanceChanged", entity the user, row_version
 // the version), and what was saved. Holds nothing but the person's own choices.
 message AppearanceChanged {
+  // The personal appearance: colour scheme, contrast and text size.
   schulkern.core.v1.Appearance appearance = 1;
+  // The preferred language: de-CH, fr-CH, it-CH or en.
   string locale = 2;
   // users.appearance_version after the change: a client drops an event that is not newer than the
   // version it holds (WhoAmIResponse.appearance_version).
   int64 version = 3;
 }
 
+// Asks for the caller's notification list.
 message ListNotificationsRequest {
   // At most this many entries; 0 for 50, at most 200.
   int32 limit = 1;
@@ -175,6 +213,7 @@ message ListNotificationsRequest {
   string locale = 2;
 }
 
+// The caller's notifications, newest first, with the unread count.
 message ListNotificationsResponse {
   // Newest first.
   repeated Notification notifications = 1;
@@ -184,7 +223,9 @@ message ListNotificationsResponse {
 
 // One entry of the list, rendered for the caller.
 message Notification {
+  // The id of the notification (UUID).
   string id = 1;
+  // When the notification was created.
   google.protobuf.Timestamp created_at = 2;
   // The topic of the change ("Coach-Wechsel").
   string topic = 3;
@@ -196,9 +237,11 @@ message Notification {
   string message = 6;
   // The app's path of the subject ("/", "/people/<id>").
   string link = 7;
+  // Whether the caller has read the entry.
   bool read = 8;
 }
 
+// Asks to mark some or all of the caller's notifications read.
 message MarkNotificationsReadRequest {
   // The entries; ignored with all.
   repeated string ids = 1;
@@ -208,6 +251,7 @@ message MarkNotificationsReadRequest {
   string locale = 3;
 }
 
+// The entries that were marked and the number still unread.
 message MarkNotificationsReadResponse {
   // The entries named by ids, now read (empty with all).
   repeated Notification marked = 1;

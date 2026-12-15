@@ -31,6 +31,7 @@ const (
 type OfferingStatus int32
 
 const (
+	// Not a valid status; never sent by the server.
 	OfferingStatus_OFFERING_STATUS_UNSPECIFIED OfferingStatus = 0
 	// *Entwurf*: only its teachers, the office and the school admin see it.
 	OfferingStatus_OFFERING_STATUS_DRAFT OfferingStatus = 1
@@ -85,15 +86,17 @@ func (OfferingStatus) EnumDescriptor() ([]byte, []int) {
 
 // When and where an offering takes place, and its places, as the form edits them.
 type OfferingFields struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	EpochId string                 `protobuf:"bytes,1,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The id of the epoch the offering takes place in (UUID).
+	EpochId string `protobuf:"bytes,1,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
 	// *Ohne feste Zeit*: weekday and windows stay 0.
 	NoFixedTime bool `protobuf:"varint,2,opt,name=no_fixed_time,json=noFixedTime,proto3" json:"no_fixed_time,omitempty"`
 	// 1 Monday … 5 Friday.
 	Weekday int32 `protobuf:"varint,3,opt,name=weekday,proto3" json:"weekday,omitempty"`
 	// The positions of the time windows of that weekday it takes, first to last (both the same for one).
 	FirstWindow int32 `protobuf:"varint,4,opt,name=first_window,json=firstWindow,proto3" json:"first_window,omitempty"`
-	LastWindow  int32 `protobuf:"varint,5,opt,name=last_window,json=lastWindow,proto3" json:"last_window,omitempty"`
+	// The position of the last time window it takes on that weekday; the same as first_window for one window.
+	LastWindow int32 `protobuf:"varint,5,opt,name=last_window,json=lastWindow,proto3" json:"last_window,omitempty"`
 	// Empty for *Kein Raum*.
 	RoomId string `protobuf:"bytes,6,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
 	// *Höchstens*: 0 for no maximum, else 1–999.
@@ -115,7 +118,8 @@ type OfferingFields struct {
 	// weekday and no windows; empty for windows or no fixed time. Windows and an own time together, or
 	// an end not after the start, is INVALID_ARGUMENT "time".
 	OwnStart string `protobuf:"bytes,14,opt,name=own_start,json=ownStart,proto3" json:"own_start,omitempty"`
-	OwnEnd   string `protobuf:"bytes,15,opt,name=own_end,json=ownEnd,proto3" json:"own_end,omitempty"`
+	// The own end time, "HH:MM"; see own_start.
+	OwnEnd string `protobuf:"bytes,15,opt,name=own_end,json=ownEnd,proto3" json:"own_end,omitempty"`
 	// A personal offering (slice 2B.4, UJ-14.S13): the student it is for; empty for everyone. It exists
 	// only for her, her guardians and her coach, its teachers, the office and the school admin
 	// (NOT_FOUND for everyone else), and cannot change once released (FAILED_PRECONDITION
@@ -292,48 +296,61 @@ func (x *OfferingFields) GetTypeId() string {
 
 // An offering as its teachers, the office and (when released) everyone see it.
 type Offering struct {
-	state       protoimpl.MessageState `protogen:"open.v1"`
-	Id          string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	ModuleId    string                 `protobuf:"bytes,2,opt,name=module_id,json=moduleId,proto3" json:"module_id,omitempty"`
-	ModuleTitle string                 `protobuf:"bytes,3,opt,name=module_title,json=moduleTitle,proto3" json:"module_title,omitempty"`
-	ModuleCode  string                 `protobuf:"bytes,4,opt,name=module_code,json=moduleCode,proto3" json:"module_code,omitempty"`
-	Fields      *OfferingFields        `protobuf:"bytes,5,opt,name=fields,proto3" json:"fields,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The id of the offering (UUID).
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The id of the module the offering gives (UUID).
+	ModuleId string `protobuf:"bytes,2,opt,name=module_id,json=moduleId,proto3" json:"module_id,omitempty"`
+	// The title of the module.
+	ModuleTitle string `protobuf:"bytes,3,opt,name=module_title,json=moduleTitle,proto3" json:"module_title,omitempty"`
+	// The code of the module, generated from its subject prefix.
+	ModuleCode string `protobuf:"bytes,4,opt,name=module_code,json=moduleCode,proto3" json:"module_code,omitempty"`
+	// When and where the offering takes place, and its places.
+	Fields *OfferingFields `protobuf:"bytes,5,opt,name=fields,proto3" json:"fields,omitempty"`
 	// The epoch's number in its school year.
 	EpochNumber int32 `protobuf:"varint,6,opt,name=epoch_number,json=epochNumber,proto3" json:"epoch_number,omitempty"`
 	// "HH:MM" from the start of the first to the end of the last window, or the own start and end time;
 	// empty without a fixed time.
 	StartsAt string `protobuf:"bytes,7,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
-	EndsAt   string `protobuf:"bytes,8,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
+	// The end time "HH:MM" of the last window or the own end time; empty without a fixed time.
+	EndsAt string `protobuf:"bytes,8,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
 	// Empty for *Kein Raum*.
-	RoomName string         `protobuf:"bytes,9,opt,name=room_name,json=roomName,proto3" json:"room_name,omitempty"`
-	Status   OfferingStatus `protobuf:"varint,10,opt,name=status,proto3,enum=schulkern.epochs.v1.OfferingStatus" json:"status,omitempty"`
+	RoomName string `protobuf:"bytes,9,opt,name=room_name,json=roomName,proto3" json:"room_name,omitempty"`
+	// Whether the offering is a draft, released or cancelled.
+	Status OfferingStatus `protobuf:"varint,10,opt,name=status,proto3,enum=schulkern.epochs.v1.OfferingStatus" json:"status,omitempty"`
 	// Weekly hours in tenths, taken from the module when it was created; 0 for STUDY_TIME.
 	WorkloadTenths int32 `protobuf:"varint,11,opt,name=workload_tenths,json=workloadTenths,proto3" json:"workload_tenths,omitempty"`
 	// "Lukas Meier".
 	TeacherNames []string `protobuf:"bytes,12,rep,name=teacher_names,json=teacherNames,proto3" json:"teacher_names,omitempty"`
 	// The caller may change and release it: one of its teachers, or the school admin.
-	Editable   bool  `protobuf:"varint,13,opt,name=editable,proto3" json:"editable,omitempty"`
+	Editable bool `protobuf:"varint,13,opt,name=editable,proto3" json:"editable,omitempty"`
+	// The version of the row; a client drops an event that is not newer than the version it holds.
 	RowVersion int64 `protobuf:"varint,14,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
 	// The Ausnahme chip: released over TEACHER_BUSY or ROOM_BUSY with a reason (slice 2A.6, UJ-14.E2), or a
 	// maximum lowered below the confirmed students with a reason while they are more than it (CAPACITY, slice
 	// 2D.2, UJ-14.E13).
 	Overridden bool `protobuf:"varint,15,opt,name=overridden,proto3" json:"overridden,omitempty"`
 	// The module's subject (empty for *ohne Fach*) and kind, for the catalog's rows (slice 2A.7).
-	SubjectName string     `protobuf:"bytes,16,opt,name=subject_name,json=subjectName,proto3" json:"subject_name,omitempty"`
-	ModuleKind  ModuleKind `protobuf:"varint,17,opt,name=module_kind,json=moduleKind,proto3,enum=schulkern.epochs.v1.ModuleKind" json:"module_kind,omitempty"`
+	SubjectName string `protobuf:"bytes,16,opt,name=subject_name,json=subjectName,proto3" json:"subject_name,omitempty"`
+	// The kind of the module.
+	ModuleKind ModuleKind `protobuf:"varint,17,opt,name=module_kind,json=moduleKind,proto3,enum=schulkern.epochs.v1.ModuleKind" json:"module_kind,omitempty"`
 	// Enrolled (confirmed) and requested students; 0 until the enrolments of milestone 2B.
-	Enrolled  int32 `protobuf:"varint,18,opt,name=enrolled,proto3" json:"enrolled,omitempty"`
+	Enrolled int32 `protobuf:"varint,18,opt,name=enrolled,proto3" json:"enrolled,omitempty"`
+	// The number of students whose enrolment is requested and not yet decided; 0 until the enrolments of
+	// milestone 2B.
 	Requested int32 `protobuf:"varint,19,opt,name=requested,proto3" json:"requested,omitempty"`
 	// The module subject's colour 1–12, 0 for none (slice 2B.1; only the planner's grid fills it).
 	SubjectColour int32 `protobuf:"varint,20,opt,name=subject_colour,json=subjectColour,proto3" json:"subject_colour,omitempty"`
 	// The student of a personal offering and her name, for the *persönlich* mark (slice 2B.4); empty for
 	// an offering for everyone. Only those who may see the offering get it.
-	PersonalStudentId   string `protobuf:"bytes,21,opt,name=personal_student_id,json=personalStudentId,proto3" json:"personal_student_id,omitempty"`
+	PersonalStudentId string `protobuf:"bytes,21,opt,name=personal_student_id,json=personalStudentId,proto3" json:"personal_student_id,omitempty"`
+	// The display name of the student of a personal offering; empty for an offering for everyone.
 	PersonalStudentName string `protobuf:"bytes,22,opt,name=personal_student_name,json=personalStudentName,proto3" json:"personal_student_name,omitempty"`
 	// The enrolments of the office's views (slice 2B.6; filled by ListEpochOfferings and the enrolment
 	// overview, 0 elsewhere): students on the waitlist, the module's rules, and whether the places are settled.
 	Waitlisted int32 `protobuf:"varint,23,opt,name=waitlisted,proto3" json:"waitlisted,omitempty"`
-	RuleCount  int32 `protobuf:"varint,24,opt,name=rule_count,json=ruleCount,proto3" json:"rule_count,omitempty"`
+	// The number of rules (grade range, prerequisite, agreement) the module has.
+	RuleCount int32 `protobuf:"varint,24,opt,name=rule_count,json=ruleCount,proto3" json:"rule_count,omitempty"`
 	// The places of a limited offering are settled (office and teachers only): its draw has run, or its
 	// enrolment window has closed with no request left to draw (everyone fits, no draw run). Free places are
 	// then taken directly. The time of a draw is `drawn_on` and `drawn_at` of the roster, set by a draw run only.
@@ -346,9 +363,11 @@ type Offering struct {
 	// all empty/0 when the grid has none of that kind (the built-in label of module_kind stands). type_label
 	// replaces the kind's built-in label wherever the kind shows; type_colour 1-12, when set, replaces the
 	// subject's colour; 0 for none.
-	TypeId        string `protobuf:"bytes,28,opt,name=type_id,json=typeId,proto3" json:"type_id,omitempty"`
-	TypeLabel     string `protobuf:"bytes,29,opt,name=type_label,json=typeLabel,proto3" json:"type_label,omitempty"`
-	TypeColour    int32  `protobuf:"varint,30,opt,name=type_colour,json=typeColour,proto3" json:"type_colour,omitempty"`
+	TypeId string `protobuf:"bytes,28,opt,name=type_id,json=typeId,proto3" json:"type_id,omitempty"`
+	// The label shown for the offering's Art; see type_id.
+	TypeLabel string `protobuf:"bytes,29,opt,name=type_label,json=typeLabel,proto3" json:"type_label,omitempty"`
+	// The colour 1-12 of the offering's Art, 0 for none; see type_id.
+	TypeColour    int32 `protobuf:"varint,30,opt,name=type_colour,json=typeColour,proto3" json:"type_colour,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -599,7 +618,8 @@ func (x *Offering) GetTypeColour() int32 {
 type OfferingType struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Empty for a new one when saving.
-	Id     string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The id of the time grid the Art belongs to (UUID).
 	GridId string `protobuf:"bytes,2,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
 	// At most 30 characters, unique in its grid (compared without regard to case).
 	Label string `protobuf:"bytes,3,opt,name=label,proto3" json:"label,omitempty"`
@@ -687,8 +707,9 @@ func (x *OfferingType) GetUses() int32 {
 
 // A teacher one can name as the second teacher of an offering.
 type TeacherOption struct {
-	state  protoimpl.MessageState `protogen:"open.v1"`
-	UserId string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The id of the teacher (UUID).
+	UserId string `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	// "Simon Hunziker".
 	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -742,11 +763,14 @@ func (x *TeacherOption) GetName() string {
 // Another released offering a teacher of the offering already teaches at the same time (the soft rule
 // TEACHER_BUSY of ReleaseOffering).
 type BusyOffering struct {
-	state       protoimpl.MessageState `protogen:"open.v1"`
-	ModuleTitle string                 `protobuf:"bytes,1,opt,name=module_title,json=moduleTitle,proto3" json:"module_title,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The title of the module of the other offering.
+	ModuleTitle string `protobuf:"bytes,1,opt,name=module_title,json=moduleTitle,proto3" json:"module_title,omitempty"`
 	// 1 Monday … 5 Friday, and "HH:MM" of the windows both take.
-	Weekday       int32  `protobuf:"varint,2,opt,name=weekday,proto3" json:"weekday,omitempty"`
-	StartsAt      string `protobuf:"bytes,3,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
+	Weekday int32 `protobuf:"varint,2,opt,name=weekday,proto3" json:"weekday,omitempty"`
+	// The start time "HH:MM" of the windows both offerings take.
+	StartsAt string `protobuf:"bytes,3,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
+	// The end time "HH:MM" of the windows both offerings take.
 	EndsAt        string `protobuf:"bytes,4,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -813,10 +837,13 @@ func (x *BusyOffering) GetEndsAt() string {
 // The live event of an offering that was created, changed or released: IDs only. A draft reaches its
 // teachers and the office, a released offering every signed-in person (scope school).
 type OfferingChanged struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	OfferingId    string                 `protobuf:"bytes,1,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
-	ModuleId      string                 `protobuf:"bytes,2,opt,name=module_id,json=moduleId,proto3" json:"module_id,omitempty"`
-	EpochId       string                 `protobuf:"bytes,3,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The id of the offering (UUID).
+	OfferingId string `protobuf:"bytes,1,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
+	// The id of the offering's module (UUID).
+	ModuleId string `protobuf:"bytes,2,opt,name=module_id,json=moduleId,proto3" json:"module_id,omitempty"`
+	// The id of the offering's epoch (UUID).
+	EpochId       string `protobuf:"bytes,3,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -876,9 +903,11 @@ func (x *OfferingChanged) GetEpochId() string {
 // UJ-14.S24), each at most 200 characters.
 type WeekTexts struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Topic string                 `protobuf:"bytes,1,opt,name=topic,proto3" json:"topic,omitempty"`
+	// The topic of the week.
+	Topic string `protobuf:"bytes,1,opt,name=topic,proto3" json:"topic,omitempty"`
 	// What is introduced.
 	Input string `protobuf:"bytes,2,opt,name=input,proto3" json:"input,omitempty"`
+	// The tasks of the week.
 	Tasks string `protobuf:"bytes,3,opt,name=tasks,proto3" json:"tasks,omitempty"`
 	// What to hand in or show.
 	HandIn string `protobuf:"bytes,4,opt,name=hand_in,json=handIn,proto3" json:"hand_in,omitempty"`
@@ -965,7 +994,8 @@ type ProgrammeWeek struct {
 	// The week overlaps the epoch's closing week (*Abschlusswoche*).
 	Closing bool `protobuf:"varint,4,opt,name=closing,proto3" json:"closing,omitempty"`
 	// Today (clock.Clock) lies in this week (*Diese Woche*).
-	Current       bool       `protobuf:"varint,5,opt,name=current,proto3" json:"current,omitempty"`
+	Current bool `protobuf:"varint,5,opt,name=current,proto3" json:"current,omitempty"`
+	// The texts of the week.
 	Texts         *WeekTexts `protobuf:"bytes,6,opt,name=texts,proto3" json:"texts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1045,8 +1075,9 @@ func (x *ProgrammeWeek) GetTexts() *WeekTexts {
 
 // A week of an earlier epoch's programme that a copy did not take over: the target epoch has fewer weeks.
 type DroppedWeek struct {
-	state    protoimpl.MessageState `protogen:"open.v1"`
-	Position int32                  `protobuf:"varint,1,opt,name=position,proto3" json:"position,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The position of the dropped week in the earlier epoch, starting at 1.
+	Position int32 `protobuf:"varint,1,opt,name=position,proto3" json:"position,omitempty"`
 	// The week's topic, empty when it had none.
 	Topic         string `protobuf:"bytes,2,opt,name=topic,proto3" json:"topic,omitempty"`
 	unknownFields protoimpl.UnknownFields

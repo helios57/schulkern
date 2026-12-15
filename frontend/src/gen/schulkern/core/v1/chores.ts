@@ -19,25 +19,37 @@ export const protobufFileName = "schulkern/core/v1/chores.proto";
  * own children's chores. Overlaps, holiday weeks and removal notices follow in slice 1D.8.
  */
 
+/** Asks for the classes whose chores the caller may read; carries no fields. */
 export interface ListChoreClassesRequest {
 }
 
+/** The classes whose chores the caller may read. */
 export interface ListChoreClassesResponse {
+  /** The readable classes, each flagged with whether the caller may change its chores. */
   classes: ChoreClass[];
 }
 
+/** A class whose chore list the caller may read. */
 export interface ChoreClass {
+  /** UUID of the class. */
   classId: string;
+  /** Display name of the class. */
   name: string;
+  /** True when the caller may change the class's chores (the class teacher, the school admin). */
   editable: boolean;
 }
 
+/** Asks for the chore view of one class. */
 export interface GetClassChoresRequest {
+  /** UUID of the class whose chores are requested. */
   classId: string;
 }
 
+/** The chore view of one class: its active chores and its students with their assignments. */
 export interface GetClassChoresResponse {
+  /** UUID of the class. */
   classId: string;
+  /** Display name of the class. */
   className: string;
   /** The active chores, by name. */
   chores: Chore[];
@@ -47,97 +59,177 @@ export interface GetClassChoresResponse {
   editable: boolean;
 }
 
+/** A chore of a class (*Ämtli*), for example watering the plants. */
 export interface Chore {
+  /** UUID of the chore. */
   id: string;
+  /** Name of the chore, unique within the class, at most 60 characters. */
   name: string;
+  /** Optional free-text note on the chore, at most 200 characters; empty when none. */
   note: string;
+  /** True when the chore was removed from the active list but is kept because it has checks. */
   archived: boolean;
 }
 
 /** A student with her chores and checks. */
 export interface ChoreStudent {
+  /** UUID of the student. */
   studentId: string;
+  /** First name of the student. */
   firstName: string;
+  /** Last name of the student. */
   lastName: string;
+  /** The student's chore assignments of the school year, archived chores included. */
   assignments: ChoreAssignment[];
   /** The number of checks nicht erledigt in the school year. */
   notDone: number;
 }
 
+/** The assignment of one chore to one student for a range of school weeks, with its weekly checks. */
 export interface ChoreAssignment {
+  /** UUID of the assignment. */
   id: string;
+  /** UUID of the assigned chore. */
   choreId: string;
+  /** Name of the assigned chore. */
   choreName: string;
+  /** Note of the assigned chore; empty when none. */
   note: string;
+  /** True when the assigned chore is archived. */
   choreArchived: boolean;
-  firstWeek: LocalDate | undefined;
-  lastWeek: LocalDate | undefined;
+  /** Monday of the first assigned week. */
+  firstWeek:
+    | LocalDate
+    | undefined;
+  /** Monday of the last assigned week (not before first_week). */
+  lastWeek:
+    | LocalDate
+    | undefined;
+  /** The weeks that were checked so far, with their result; unchecked weeks are absent. */
   checks: ChoreCheck[];
 }
 
+/** The check of one assigned week. */
 export interface ChoreCheck {
-  weekStart: LocalDate | undefined;
+  /** Monday of the checked week. */
+  weekStart:
+    | LocalDate
+    | undefined;
+  /** True when the chore was done that week (erledigt), false for nicht erledigt. */
   done: boolean;
 }
 
+/** Asks for the caller's own chores and those of her children; carries no fields. */
 export interface ListFamilyChoresRequest {
 }
 
+/** The chores of the caller's own children, or of the caller when she is a student. */
 export interface ListFamilyChoresResponse {
+  /** One entry per student the caller may see, with her assignments and checks. */
   students: ChoreStudent[];
 }
 
+/** Asks to add a chore to a class. */
 export interface AddChoreRequest {
+  /**
+   * UUID that makes the command repeatable: a repeat with the same key returns the same result and adds
+   * nothing twice.
+   */
   idempotencyKey: string;
+  /** UUID of the class that gets the chore. */
   classId: string;
+  /** Name of the chore; required, at most 60 characters, unique within the class. */
   name: string;
+  /** Optional note, at most 200 characters. */
   note: string;
 }
 
+/** The chore that was added. */
 export interface AddChoreResponse {
+  /** The new chore. */
   chore: Chore | undefined;
 }
 
+/** Asks to assign a student to a chore for a range of school weeks. */
 export interface AssignChoreRequest {
+  /**
+   * UUID that makes the command repeatable: a repeat with the same key returns the same result and assigns
+   * nothing twice.
+   */
   idempotencyKey: string;
+  /** UUID of the chore. */
   choreId: string;
+  /** UUID of the student; she must belong to the chore's class. */
   studentId: string;
-  firstWeek: LocalDate | undefined;
+  /** Monday of the first assigned week; must lie in the school year. */
+  firstWeek:
+    | LocalDate
+    | undefined;
+  /** Monday of the last assigned week; not before first_week and in the school year. */
   lastWeek: LocalDate | undefined;
 }
 
+/** The assignment that was created. */
 export interface AssignChoreResponse {
+  /** UUID of the new assignment. */
   assignmentId: string;
 }
 
+/** Asks to mark one week of an assignment as done or not done. */
 export interface SetChoreCheckRequest {
+  /**
+   * UUID that makes the command repeatable: a repeat with the same key returns the same result and changes
+   * nothing twice.
+   */
   idempotencyKey: string;
+  /** UUID of the assignment. */
   assignmentId: string;
-  weekStart: LocalDate | undefined;
+  /** Monday of the week to check; it must lie in the assignment and not after the current week. */
+  weekStart:
+    | LocalDate
+    | undefined;
+  /** True for erledigt, false for nicht erledigt; a later call for the same week replaces the earlier result. */
   done: boolean;
 }
 
+/** Confirms that the check was stored; carries no fields. */
 export interface SetChoreCheckResponse {
 }
 
+/** Asks to remove a chore from the active list. */
 export interface RemoveChoreRequest {
+  /**
+   * UUID that makes the command repeatable: a repeat with the same key returns the same result and removes
+   * nothing twice.
+   */
   idempotencyKey: string;
+  /** UUID of the chore to remove. */
   choreId: string;
 }
 
+/** The outcome of removing a chore. */
 export interface RemoveChoreResponse {
   /** The chore had checks and is kept as archived. */
   archived: boolean;
 }
 
+/** Asks for the weekly chore grid of a class as a PDF. */
 export interface ExportChoreGridRequest {
+  /** UUID of the class. */
   classId: string;
-  firstWeek: LocalDate | undefined;
+  /** Monday of the first week in the grid. */
+  firstWeek:
+    | LocalDate
+    | undefined;
+  /** Monday of the last week in the grid; at most 6 weeks from first_week. */
   lastWeek: LocalDate | undefined;
 }
 
+/** The weekly chore grid as a PDF file. */
 export interface ExportChoreGridResponse {
+  /** The PDF content, A4 portrait. */
   pdf: Uint8Array;
+  /** Suggested file name, for example chores-2027-w03-08.pdf (year, first and last ISO week). */
   fileName: string;
 }
 
@@ -146,6 +238,7 @@ export interface ExportChoreGridResponse {
  * assignment or a check, the student's family): the class view or the family view loads again.
  */
 export interface ChoresChanged {
+  /** UUID of the class whose chores changed; the receiver loads the view of that class again. */
   classId: string;
 }
 

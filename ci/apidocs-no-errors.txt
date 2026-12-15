@@ -1,0 +1,17 @@
+# RPCs whose comment names no gRPC error code: they only read and raise no error of their own beyond
+# authorization (REQ-TECH-RPC-015; backend/tools/apidocs fails when an RPC that names a code is listed, or when an RPC
+# that names none is missing). Keep sorted.
+/schulkern.account.v1.AccountService/GetSignInMethods
+/schulkern.account.v1.AccountService/ListApiKeys
+/schulkern.account.v1.AccountService/ListNotifications
+/schulkern.account.v1.AccountService/ListSessions
+/schulkern.core.v1.FamilyService/ListMyChildren
+/schulkern.core.v1.SettingsService/GetSchoolSettings
+/schulkern.epochs.v1.CatalogService/ListEpochs
+/schulkern.epochs.v1.CatalogService/ListMyOfferings
+/schulkern.epochs.v1.CatalogService/ListOfferingTypes
+/schulkern.epochs.v1.CatalogService/SearchStudents
+/schulkern.epochs.v1.EnrolmentAdminService/GetEnrolmentOverview
+/schulkern.epochs.v1.PlanService/GetPlan
+/schulkern.epochs.v1.PlanService/GetWeekGrid
+/schulkern.epochs.v1.PlanService/SearchOfferings

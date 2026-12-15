@@ -28,17 +28,28 @@ const (
 type Role int32
 
 const (
-	Role_ROLE_UNSPECIFIED   Role = 0
-	Role_ROLE_GUARDIAN      Role = 1
-	Role_ROLE_STUDENT_OS    Role = 2
-	Role_ROLE_TEACHER       Role = 3
-	Role_ROLE_SECRETARY     Role = 4
+	// Not a valid role; never sent by the server.
+	Role_ROLE_UNSPECIFIED Role = 0
+	// A guardian of one or more students.
+	Role_ROLE_GUARDIAN Role = 1
+	// A student with an account of her own (from the grade the school sets for logins, default OS).
+	Role_ROLE_STUDENT_OS Role = 2
+	// A teacher; the rights of a class teacher, coach or substitute follow from relationships.
+	Role_ROLE_TEACHER Role = 3
+	// The school office (Sekretariat).
+	Role_ROLE_SECRETARY Role = 4
+	// Kitchen staff.
 	Role_ROLE_KITCHEN_STAFF Role = 5
-	Role_ROLE_CARE_STAFF    Role = 6
-	Role_ROLE_BUS_DRIVER    Role = 7
+	// Care staff (Betreuung).
+	Role_ROLE_CARE_STAFF Role = 6
+	// A bus driver.
+	Role_ROLE_BUS_DRIVER Role = 7
+	// Finance administration of the school.
 	Role_ROLE_FINANCE_ADMIN Role = 8
-	Role_ROLE_SCHOOL_ADMIN  Role = 9
-	Role_ROLE_DPO_AUDITOR   Role = 10
+	// The school administrator, who has the school-wide settings.
+	Role_ROLE_SCHOOL_ADMIN Role = 9
+	// The data protection officer or auditor, who reads the audit trail.
+	Role_ROLE_DPO_AUDITOR Role = 10
 )
 
 // Enum value maps for Role.
@@ -98,14 +109,18 @@ func (Role) EnumDescriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_session_proto_rawDescGZIP(), []int{0}
 }
 
+// The colour scheme of the screens.
 type Scheme int32
 
 const (
+	// The scheme is not set; clients treat it as SCHEME_DEVICE.
 	Scheme_SCHEME_UNSPECIFIED Scheme = 0
 	// Follows prefers-color-scheme.
 	Scheme_SCHEME_DEVICE Scheme = 1
-	Scheme_SCHEME_LIGHT  Scheme = 2
-	Scheme_SCHEME_DARK   Scheme = 3
+	// Always the light scheme.
+	Scheme_SCHEME_LIGHT Scheme = 2
+	// Always the dark scheme.
+	Scheme_SCHEME_DARK Scheme = 3
 )
 
 // Enum value maps for Scheme.
@@ -151,12 +166,16 @@ func (Scheme) EnumDescriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_session_proto_rawDescGZIP(), []int{1}
 }
 
+// The contrast of the screens.
 type Contrast int32
 
 const (
+	// The contrast is not set; clients treat it as CONTRAST_NORMAL.
 	Contrast_CONTRAST_UNSPECIFIED Contrast = 0
-	Contrast_CONTRAST_NORMAL      Contrast = 1
-	Contrast_CONTRAST_HIGH        Contrast = 2
+	// The normal contrast.
+	Contrast_CONTRAST_NORMAL Contrast = 1
+	// The high contrast.
+	Contrast_CONTRAST_HIGH Contrast = 2
 )
 
 // Enum value maps for Contrast.
@@ -200,6 +219,7 @@ func (Contrast) EnumDescriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_session_proto_rawDescGZIP(), []int{2}
 }
 
+// Asks who is signed in on the socket the call arrives on; carries no fields.
 type WhoAmIRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -236,19 +256,25 @@ func (*WhoAmIRequest) Descriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_session_proto_rawDescGZIP(), []int{0}
 }
 
+// The signed-in person and what the client needs to start.
 type WhoAmIResponse struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	UserId    string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	FirstName string                 `protobuf:"bytes,2,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
-	LastName  string                 `protobuf:"bytes,3,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
-	Email     string                 `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The id of the person (UUID).
+	UserId string `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// The person's first name.
+	FirstName string `protobuf:"bytes,2,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
+	// The person's last name.
+	LastName string `protobuf:"bytes,3,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
+	// The person's email address.
+	Email string `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`
 	// In bit order of users.roles; a person may hold several (the role switcher).
 	Roles []Role `protobuf:"varint,5,rep,packed,name=roles,proto3,enum=schulkern.core.v1.Role" json:"roles,omitempty"`
 	// The features enabled in this installation (SCHULKERN_FEATURES, slice K7); empty in core.
 	Features []string `protobuf:"bytes,6,rep,name=features,proto3" json:"features,omitempty"`
 	// Today in Europe/Zurich on the server's clock: the UI never takes the date from the browser.
-	Today      *v1.LocalDate `protobuf:"bytes,7,opt,name=today,proto3" json:"today,omitempty"`
-	Appearance *Appearance   `protobuf:"bytes,8,opt,name=appearance,proto3" json:"appearance,omitempty"`
+	Today *v1.LocalDate `protobuf:"bytes,7,opt,name=today,proto3" json:"today,omitempty"`
+	// The personal appearance: colour scheme, contrast and text size.
+	Appearance *Appearance `protobuf:"bytes,8,opt,name=appearance,proto3" json:"appearance,omitempty"`
 	// de-CH, fr-CH, it-CH or en.
 	Locale string `protobuf:"bytes,9,opt,name=locale,proto3" json:"locale,omitempty"`
 	// SCHULKERN_ENV of the installation: production, test or development. The Feedback button
@@ -390,9 +416,11 @@ func (x *WhoAmIResponse) GetGradeLabels() []*GradeLabel {
 // Stored per person (users.appearance, slice 1C.2); a person who never chose has the defaults:
 // device, normal, 100.
 type Appearance struct {
-	state    protoimpl.MessageState `protogen:"open.v1"`
-	Scheme   Scheme                 `protobuf:"varint,1,opt,name=scheme,proto3,enum=schulkern.core.v1.Scheme" json:"scheme,omitempty"`
-	Contrast Contrast               `protobuf:"varint,2,opt,name=contrast,proto3,enum=schulkern.core.v1.Contrast" json:"contrast,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The colour scheme: device, light or dark.
+	Scheme Scheme `protobuf:"varint,1,opt,name=scheme,proto3,enum=schulkern.core.v1.Scheme" json:"scheme,omitempty"`
+	// The contrast: normal or high.
+	Contrast Contrast `protobuf:"varint,2,opt,name=contrast,proto3,enum=schulkern.core.v1.Contrast" json:"contrast,omitempty"`
 	// 100, 112 or 125 (percent).
 	TextSize      int32 `protobuf:"varint,3,opt,name=text_size,json=textSize,proto3" json:"text_size,omitempty"`
 	unknownFields protoimpl.UnknownFields

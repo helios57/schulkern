@@ -24,12 +24,16 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// The state of a feedback item.
 type FeedbackStatus int32
 
 const (
+	// Not a valid status; never sent by the server.
 	FeedbackStatus_FEEDBACK_STATUS_UNSPECIFIED FeedbackStatus = 0
-	FeedbackStatus_FEEDBACK_STATUS_OPEN        FeedbackStatus = 1
-	FeedbackStatus_FEEDBACK_STATUS_CLOSED      FeedbackStatus = 2
+	// Not yet settled by a change.
+	FeedbackStatus_FEEDBACK_STATUS_OPEN FeedbackStatus = 1
+	// Settled by a change; closed_ref names the commit.
+	FeedbackStatus_FEEDBACK_STATUS_CLOSED FeedbackStatus = 2
 )
 
 // Enum value maps for FeedbackStatus.
@@ -73,15 +77,18 @@ func (FeedbackStatus) EnumDescriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_feedback_proto_rawDescGZIP(), []int{0}
 }
 
+// Asks to store one feedback item of the signed-in person.
 type FeedbackServiceSendRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Note  string                 `protobuf:"bytes,1,opt,name=note,proto3" json:"note,omitempty"`
+	// The tester's text; required, at most 4000 characters.
+	Note string `protobuf:"bytes,1,opt,name=note,proto3" json:"note,omitempty"`
 	// The route of the page the person was on, e.g. "/epochs/2/enrolments".
 	Route string `protobuf:"bytes,2,opt,name=route,proto3" json:"route,omitempty"`
 	// de-CH, fr-CH, it-CH or en.
 	Locale string `protobuf:"bytes,3,opt,name=locale,proto3" json:"locale,omitempty"`
 	// "1280 × 800".
-	Viewport      string         `protobuf:"bytes,4,opt,name=viewport,proto3" json:"viewport,omitempty"`
+	Viewport string `protobuf:"bytes,4,opt,name=viewport,proto3" json:"viewport,omitempty"`
+	// An optional screenshot; at most one per item.
 	Image         *FeedbackImage `protobuf:"bytes,5,opt,name=image,proto3" json:"image,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -152,9 +159,11 @@ func (x *FeedbackServiceSendRequest) GetImage() *FeedbackImage {
 	return nil
 }
 
+// An image attached to a feedback item.
 type FeedbackImage struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Data  []byte                 `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// The image bytes; PNG, JPEG or WebP, at most 200 KiB.
+	Data []byte `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
 	// The file name the person picked; shown only to the person.
 	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -205,9 +214,11 @@ func (x *FeedbackImage) GetName() string {
 	return ""
 }
 
+// The stored item.
 type FeedbackServiceSendResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Item          *FeedbackItem          `protobuf:"bytes,1,opt,name=item,proto3" json:"item,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The item as stored, with its number and status.
+	Item          *FeedbackItem `protobuf:"bytes,1,opt,name=item,proto3" json:"item,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -249,6 +260,7 @@ func (x *FeedbackServiceSendResponse) GetItem() *FeedbackItem {
 	return nil
 }
 
+// Asks for the caller's own feedback items; carries no fields.
 type FeedbackServiceListMineRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -285,9 +297,11 @@ func (*FeedbackServiceListMineRequest) Descriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_feedback_proto_rawDescGZIP(), []int{3}
 }
 
+// The caller's own feedback items, newest first.
 type FeedbackServiceListMineResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Items         []*FeedbackItem        `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The items, newest first.
+	Items         []*FeedbackItem `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -332,21 +346,32 @@ func (x *FeedbackServiceListMineResponse) GetItems() []*FeedbackItem {
 // One item as its sender sees it; also the payload of its live event (scope user:<sender>).
 type FeedbackItem struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The id of the item (UUID).
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// The number shown to the person ("Feedback Nr. 27") and used by the export and the close route.
-	Number    int64                  `protobuf:"varint,2,opt,name=number,proto3" json:"number,omitempty"`
-	Note      string                 `protobuf:"bytes,3,opt,name=note,proto3" json:"note,omitempty"`
-	Route     string                 `protobuf:"bytes,4,opt,name=route,proto3" json:"route,omitempty"`
-	Build     string                 `protobuf:"bytes,5,opt,name=build,proto3" json:"build,omitempty"`
-	Locale    string                 `protobuf:"bytes,6,opt,name=locale,proto3" json:"locale,omitempty"`
-	Viewport  string                 `protobuf:"bytes,7,opt,name=viewport,proto3" json:"viewport,omitempty"`
-	HasImage  bool                   `protobuf:"varint,8,opt,name=has_image,json=hasImage,proto3" json:"has_image,omitempty"`
+	Number int64 `protobuf:"varint,2,opt,name=number,proto3" json:"number,omitempty"`
+	// The tester's text.
+	Note string `protobuf:"bytes,3,opt,name=note,proto3" json:"note,omitempty"`
+	// The route of the page the person was on.
+	Route string `protobuf:"bytes,4,opt,name=route,proto3" json:"route,omitempty"`
+	// The build the person was using (the short commit SHA).
+	Build string `protobuf:"bytes,5,opt,name=build,proto3" json:"build,omitempty"`
+	// The language of the screen: de-CH, fr-CH, it-CH or en.
+	Locale string `protobuf:"bytes,6,opt,name=locale,proto3" json:"locale,omitempty"`
+	// The size of the browser window, e.g. "1280 Ã— 800".
+	Viewport string `protobuf:"bytes,7,opt,name=viewport,proto3" json:"viewport,omitempty"`
+	// Whether an image is attached.
+	HasImage bool `protobuf:"varint,8,opt,name=has_image,json=hasImage,proto3" json:"has_image,omitempty"`
+	// When the item was sent.
 	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	Status    FeedbackStatus         `protobuf:"varint,10,opt,name=status,proto3,enum=schulkern.core.v1.FeedbackStatus" json:"status,omitempty"`
+	// Whether the item is open or closed.
+	Status FeedbackStatus `protobuf:"varint,10,opt,name=status,proto3,enum=schulkern.core.v1.FeedbackStatus" json:"status,omitempty"`
 	// The commit that settled the item (set when closed).
-	ClosedRef     string                 `protobuf:"bytes,11,opt,name=closed_ref,json=closedRef,proto3" json:"closed_ref,omitempty"`
-	ClosedAt      *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=closed_at,json=closedAt,proto3" json:"closed_at,omitempty"`
-	RowVersion    int64                  `protobuf:"varint,13,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
+	ClosedRef string `protobuf:"bytes,11,opt,name=closed_ref,json=closedRef,proto3" json:"closed_ref,omitempty"`
+	// When the item was closed; unset while it is open.
+	ClosedAt *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=closed_at,json=closedAt,proto3" json:"closed_at,omitempty"`
+	// The version of the row; a client drops an event that is not newer than the version it holds.
+	RowVersion    int64 `protobuf:"varint,13,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }

@@ -22,10 +22,15 @@ export const protobufFileName = "schulkern/epochs/v1/self_modules.proto";
  * hours and occupies its window (PlanService.GetPlan lists it in Plan.self_modules).
  */
 
+/** The approval state of a self module. */
 export enum SelfModuleState {
+  /** SELF_MODULE_STATE_UNSPECIFIED - Not set; never returned by the server. */
   SELF_MODULE_STATE_UNSPECIFIED = 0,
+  /** SELF_MODULE_STATE_PROPOSED - Sent and waiting for the coach or the school admin to decide. */
   SELF_MODULE_STATE_PROPOSED = 1,
+  /** SELF_MODULE_STATE_REVISION_REQUESTED - Sent back with a comment; the student revises and resubmits it. */
   SELF_MODULE_STATE_REVISION_REQUESTED = 2,
+  /** SELF_MODULE_STATE_APPROVED - Approved; it counts its weekly hours in the plan and occupies its window. */
   SELF_MODULE_STATE_APPROVED = 3,
   UNRECOGNIZED = -1,
 }
@@ -69,8 +74,14 @@ export function selfModuleStateToJSON(object: SelfModuleState): string {
 
 /** The fields of a proposal. */
 export interface SelfModuleFields {
+  /** Title of the self module; required, at most 120 characters (INVALID_ARGUMENT "title" otherwise). */
   title: string;
+  /** What the student wants to learn or reach; free text, at most 2000 characters. */
   goals: string;
+  /**
+   * What the student commits to do, for example material, meetings, results; free text, at most 2000
+   * characters.
+   */
   commitments: string;
   /** 10, 15, 20 or 30. */
   workloadTenths: number;
@@ -79,45 +90,77 @@ export interface SelfModuleFields {
    * window's position within the day.
    */
   weekday: number;
+  /**
+   * Position of the time window within the day, in the student's time grid; 0 when weekday is 0 (no fixed
+   * time).
+   */
   window: number;
 }
 
+/** A self module of a student for one epoch, with its fields, state and decision. */
 export interface SelfModule {
+  /** UUID of the self module. */
   id: string;
+  /** UUID of the student who proposed it. */
   studentId: string;
+  /** UUID of the epoch it belongs to. */
   epochId: string;
-  fields: SelfModuleFields | undefined;
+  /** The content of the proposal as last sent. */
+  fields:
+    | SelfModuleFields
+    | undefined;
+  /** Where the self module stands in the approval flow. */
   state: SelfModuleState;
   /** "HH:MM" of the window; empty without one. */
   startsAt: string;
+  /** "HH:MM" end of the window; empty without one. */
   endsAt: string;
   /** When the proposal (or the last resubmission) was sent. */
-  submittedOn: LocalDate | undefined;
+  submittedOn:
+    | LocalDate
+    | undefined;
+  /** Time of day ("HH:MM", Europe/Zurich) when the proposal or last resubmission was sent. */
   submittedAt: string;
   /** The decision: who, the day and time, the comment; empty while PROPOSED. */
   decidedByName: string;
-  decidedOn: LocalDate | undefined;
+  /** Day of the decision; unset while PROPOSED. */
+  decidedOn:
+    | LocalDate
+    | undefined;
+  /** Time of day ("HH:MM", Europe/Zurich) of the decision; empty while PROPOSED. */
   decidedAt: string;
+  /** The decider's comment; optional on approval, always set for a requested revision; empty while PROPOSED. */
   decisionComment: string;
   /**
    * The first Art of the kind SELF in the student's time grid (slice 2D.11; REQ-CUST-ACAD-039): its label and, when
    * set, its colour 1-12; empty and 0 when the grid has none (the built-in label *Selbstmodul* stands).
    */
   typeLabel: string;
+  /** Colour number 1-12 of that Art, or 0 when none is set. */
   typeColour: number;
 }
 
+/** Asks for one self module with the figures of the student's plan. */
 export interface GetSelfModuleRequest {
+  /** UUID of the self module. */
   id: string;
 }
 
+/** One self module with the student's plan figures and what the caller may do with it. */
 export interface GetSelfModuleResponse {
-  selfModule: SelfModule | undefined;
+  /** The self module. */
+  selfModule:
+    | SelfModule
+    | undefined;
+  /** Full name of the student. */
   studentName: string;
+  /** First name of the student, for addressing her. */
   firstName: string;
+  /** Name of the student's class. */
   className: string;
   /** The coach of the student ("" for none). */
   coachName: string;
+  /** The epoch the self module belongs to. */
   epoch:
     | Epoch
     | undefined;
@@ -126,8 +169,11 @@ export interface GetSelfModuleResponse {
    * school's minimum.
    */
   totalTenths: number;
+  /** Lower end of the workload band of the plan, in tenths of a WS. */
   targetMinTenths: number;
+  /** Upper end of the workload band of the plan, in tenths of a WS. */
   targetMaxTenths: number;
+  /** The school's minimum workload for a plan, in tenths of a WS. */
   minimumTenths: number;
   /**
    * The caller may change and resubmit a REVISION_REQUESTED self module: the student, a guardian of a child
@@ -145,44 +191,74 @@ export interface GetSelfModuleResponse {
 
 /** A choice of the plan that overlaps the window of a self module, with its real times. */
 export interface SelfClash {
+  /** Title of the overlapping choice. */
   title: string;
+  /** Weekday of the overlapping choice, 1 Monday to 5 Friday. */
   weekday: number;
+  /** "HH:MM" start of the overlapping choice. */
   startsAt: string;
+  /** "HH:MM" end of the overlapping choice. */
   endsAt: string;
 }
 
+/** Asks to propose a self module for an epoch. */
 export interface ProposeSelfModuleRequest {
+  /**
+   * UUID that makes the command repeatable: a repeat with the same key returns the same result and proposes
+   * nothing twice.
+   */
   idempotencyKey: string;
   /** Empty for the caller's own; a guardian names her child. */
   studentId: string;
   /** Empty for the epoch being planned. */
   epochId: string;
+  /** The content of the proposal. */
   fields: SelfModuleFields | undefined;
 }
 
+/** The self module that was proposed, in state PROPOSED. */
 export interface ProposeSelfModuleResponse {
+  /** The new self module. */
   selfModule: SelfModule | undefined;
 }
 
+/** Asks to change a self module that needs a revision and send it again. */
 export interface ResubmitSelfModuleRequest {
+  /**
+   * UUID that makes the command repeatable: a repeat with the same key returns the same result and resubmits
+   * nothing twice.
+   */
   idempotencyKey: string;
+  /** UUID of the self module, which must be in state REVISION_REQUESTED. */
   id: string;
+  /** The revised content, which replaces the earlier fields. */
   fields: SelfModuleFields | undefined;
 }
 
+/** The self module after the resubmission, in state PROPOSED. */
 export interface ResubmitSelfModuleResponse {
+  /** The resubmitted self module. */
   selfModule: SelfModule | undefined;
 }
 
+/** Asks to approve a proposed self module or to send it back for a revision. */
 export interface DecideSelfModuleRequest {
+  /**
+   * UUID that makes the command repeatable: a repeat with the same key returns the same result and decides
+   * nothing twice.
+   */
   idempotencyKey: string;
+  /** UUID of the self module, which must be in state PROPOSED. */
   id: string;
+  /** True to approve, false to request a revision (a comment is then required). */
   approve: boolean;
   /** Optional when approving, required for a revision; at most 500 characters. */
   comment: string;
 }
 
+/** The self module after the decision. */
 export interface DecideSelfModuleResponse {
+  /** The self module in its new state, APPROVED or REVISION_REQUESTED. */
   selfModule:
     | SelfModule
     | undefined;
@@ -192,8 +268,13 @@ export interface DecideSelfModuleResponse {
 
 /** A proposal waiting for the coach, in the teacher's week (TeacherService.GetTeacherWeek). */
 export interface PendingSelfModule {
-  selfModule: SelfModule | undefined;
+  /** The proposed self module that waits for a decision. */
+  selfModule:
+    | SelfModule
+    | undefined;
+  /** Full name of the student who proposed it. */
   studentName: string;
+  /** Name of the student's class. */
   className: string;
 }
 

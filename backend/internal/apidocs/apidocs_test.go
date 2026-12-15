@@ -1,0 +1,177 @@
+package apidocs_test
+
+import (
+	"encoding/json"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/helios57/schulkern/backend/internal/apidocs"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+)
+
+// The generated files (slice 1D.21; REQ-TECH-RPC-015): the OpenAPI document is valid OpenAPI 3.1 in structure and names
+// every RPC of the API; the data of the page and the guide agree with it. The drift check of ci/gates.sh holds the
+// files equal to what the generator writes from the proto.
+
+type op struct {
+	OperationID string `json:"operationId"`
+	Summary     string `json:"summary"`
+	RequestBody struct {
+		Content map[string]struct {
+			Schema map[string]any `json:"schema"`
+		} `json:"content"`
+	} `json:"requestBody"`
+	Responses map[string]struct {
+		Description string `json:"description"`
+	} `json:"responses"`
+	Security []map[string][]string `json:"security"`
+	Roles    []string              `json:"x-schulkern-roles"`
+}
+
+type document struct {
+	OpenAPI string `json:"openapi"`
+	Info    struct{ Title, Version string }
+	Paths   map[string]map[string]op `json:"paths"`
+	Comps   struct {
+		Schemes map[string]map[string]any `json:"securitySchemes"`
+		Schemas map[string]map[string]any `json:"schemas"`
+	} `json:"components"`
+}
+
+func TestOpenAPI_isValidAndNamesEveryRPC(t *testing.T) {
+	var doc document
+	if err := json.Unmarshal(apidocs.OpenAPI, &doc); err != nil {
+		t.Fatal(err)
+	}
+	if doc.OpenAPI != "3.1.0" || doc.Info.Title == "" || doc.Info.Version == "" || len(doc.Paths) == 0 {
+		t.Fatalf("the header of the document: %+v", doc)
+	}
+	if doc.Comps.Schemes["bearerKey"]["scheme"] != "bearer" {
+		t.Error("the bearer scheme is missing")
+	}
+	// Every $ref points at a schema the document holds.
+	var refs func(v any)
+	refs = func(v any) {
+		switch x := v.(type) {
+		case map[string]any:
+			if r, ok := x["$ref"].(string); ok {
+				name, found := strings.CutPrefix(r, "#/components/schemas/")
+				if !found || doc.Comps.Schemas[name] == nil {
+					t.Errorf("$ref %q points nowhere", r)
+				}
+			}
+			for _, e := range x {
+				refs(e)
+			}
+		case []any:
+			for _, e := range x {
+				refs(e)
+			}
+		}
+	}
+	for path, item := range doc.Paths {
+		post, ok := item["post"]
+		if !ok || len(item) != 1 {
+			t.Errorf("%s: exactly one POST operation expected: %v", path, item)
+			continue
+		}
+		if !strings.HasPrefix(path, "/api/v1/") || post.OperationID == "" || post.Summary == "" {
+			t.Errorf("%s: path, operationId or summary missing", path)
+		}
+		if post.RequestBody.Content["application/json"].Schema == nil || post.Responses["200"].Description == "" || post.Responses["default"].Description == "" {
+			t.Errorf("%s: request body or responses missing", path)
+		}
+		if len(post.Security) != 1 {
+			t.Errorf("%s: security missing", path)
+		}
+	}
+	var whole map[string]any
+	_ = json.Unmarshal(apidocs.OpenAPI, &whole)
+	refs(whole)
+	// Every RPC with a rule is in the document, but the stream.
+	for _, m := range authz.RPCs() {
+		path := "/api/v1/" + strings.TrimPrefix(m, "/")
+		if m == "/schulkern.events.v1.EventService/Subscribe" {
+			if _, ok := doc.Paths[path]; ok {
+				t.Errorf("%s streams and is not in the API", m)
+			}
+			continue
+		}
+		if _, ok := doc.Paths[path]; !ok {
+			t.Errorf("%s is not in openapi.json", m)
+		}
+	}
+	// The marks come from authz.
+	create := doc.Paths["/api/v1/schulkern.core.v1.MasterDataService/CreateStudent"]["post"]
+	if !slices.Equal(create.Roles, []string{"SECRETARY", "SCHOOL_ADMIN"}) {
+		t.Errorf("CreateStudent roles: %v", create.Roles)
+	}
+}
+
+func TestMethodsAndGuide_agreeWithTheDocument(t *testing.T) {
+	var data struct {
+		Version int `json:"version"`
+		Methods []struct {
+			Service string `json:"service"`
+			Name    string `json:"name"`
+			Path    string `json:"path"`
+			Rights  struct {
+				Row         string   `json:"row"`
+				Roles       []string `json:"roles"`
+				ReadOnly    bool     `json:"readOnly"`
+				BrowserOnly bool     `json:"browserOnly"`
+				StepUp      bool     `json:"stepUp"`
+			} `json:"rights"`
+			Description string `json:"description"`
+			Curl        string `json:"curl"`
+		} `json:"methods"`
+	}
+	if err := json.Unmarshal(apidocs.Methods, &data); err != nil {
+		t.Fatal(err)
+	}
+	var doc document
+	_ = json.Unmarshal(apidocs.OpenAPI, &doc)
+	if data.Version != 1 || len(data.Methods) != len(doc.Paths) {
+		t.Fatalf("methods.json holds %d methods (version %d), openapi.json %d", len(data.Methods), data.Version, len(doc.Paths))
+	}
+	found := map[string]bool{}
+	for _, m := range data.Methods {
+		found[m.Service+"/"+m.Name] = true
+		if _, ok := doc.Paths[m.Path]; !ok || m.Rights.Row == "" || m.Description == "" || !strings.Contains(m.Curl, m.Path) {
+			t.Errorf("%s: path, row, description or curl is missing", m.Path)
+		}
+	}
+	// What the story names.
+	for _, want := range []string{"MasterDataService/CreateStudent", "SettingsService/SetSubjectColour", "MasterDataService/SetRoles"} {
+		if !found[want] {
+			t.Errorf("%s is not documented", want)
+		}
+	}
+	for _, m := range data.Methods {
+		switch m.Service + "/" + m.Name {
+		case "SettingsService/SetSubjectColour":
+			if !slices.Equal(m.Rights.Roles, []string{"SCHOOL_ADMIN"}) {
+				t.Errorf("SetSubjectColour roles: %v", m.Rights.Roles)
+			}
+		case "MasterDataService/SetRoles":
+			if !m.Rights.StepUp {
+				t.Error("SetRoles is a step-up")
+			}
+		case "MasterDataService/ListPeople":
+			if !m.Rights.ReadOnly {
+				t.Error("ListPeople only reads")
+			}
+		case "AccountService/CreateApiKey":
+			if !m.Rights.BrowserOnly {
+				t.Error("CreateApiKey stays in the browser")
+			}
+		}
+	}
+	guide := string(apidocs.LLMS)
+	for _, want := range []string{"# Schulkern JSON API", "Authorization: Bearer", "/api/v1/openapi.json", "need a session or a key", "read only", "browser only", "step-up", "MasterDataService/CreateStudent"} {
+		if !strings.Contains(guide, want) {
+			t.Errorf("llms.txt lacks %q", want)
+		}
+	}
+}

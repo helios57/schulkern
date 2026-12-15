@@ -32,11 +32,16 @@ const (
 type ModuleKind int32
 
 const (
-	ModuleKind_MODULE_KIND_UNSPECIFIED  ModuleKind = 0
-	ModuleKind_MODULE_KIND_GUIDED       ModuleKind = 1
+	// Not set; refused as a module kind.
+	ModuleKind_MODULE_KIND_UNSPECIFIED ModuleKind = 0
+	// Guided meeting (*Treffpunkt*): a teacher leads the weekly hours.
+	ModuleKind_MODULE_KIND_GUIDED ModuleKind = 1
+	// Guided meeting with tasks (*Treffpunkt mit Aufträgen*).
 	ModuleKind_MODULE_KIND_GUIDED_TASKS ModuleKind = 2
-	ModuleKind_MODULE_KIND_TASKS        ModuleKind = 3
-	ModuleKind_MODULE_KIND_SELF         ModuleKind = 4
+	// Tasks only (*Selbstauftrag*): the student works on assigned tasks.
+	ModuleKind_MODULE_KIND_TASKS ModuleKind = 3
+	// Self module (*Selbstmodul*): the student works on her own.
+	ModuleKind_MODULE_KIND_SELF ModuleKind = 4
 	// No weekly hours.
 	ModuleKind_MODULE_KIND_STUDY_TIME ModuleKind = 5
 )
@@ -88,9 +93,11 @@ func (ModuleKind) EnumDescriptor() ([]byte, []int) {
 	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{0}
 }
 
+// The kind of a module rule. Every kind only warns, none blocks an enrolment.
 type RuleKind int32
 
 const (
+	// Not set; refused as a rule kind.
 	RuleKind_RULE_KIND_UNSPECIFIED RuleKind = 0
 	// *Klassenstufe von-bis*: grade_from and grade_to (HarmoS grades, 0 to 12).
 	RuleKind_RULE_KIND_GRADE_RANGE RuleKind = 1
@@ -146,14 +153,18 @@ func (RuleKind) EnumDescriptor() ([]byte, []int) {
 // A module of the catalog.
 type Module struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The ID of the module (UUID).
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// WER-002: the subject's prefix and a running number; fixed.
-	Code  string `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
+	Code string `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
+	// The title of the module, at most 120 characters.
 	Title string `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
 	// Empty for *ohne Fach*.
-	SubjectId   string     `protobuf:"bytes,4,opt,name=subject_id,json=subjectId,proto3" json:"subject_id,omitempty"`
-	SubjectName string     `protobuf:"bytes,5,opt,name=subject_name,json=subjectName,proto3" json:"subject_name,omitempty"`
-	Kind        ModuleKind `protobuf:"varint,6,opt,name=kind,proto3,enum=schulkern.epochs.v1.ModuleKind" json:"kind,omitempty"`
+	SubjectId string `protobuf:"bytes,4,opt,name=subject_id,json=subjectId,proto3" json:"subject_id,omitempty"`
+	// The name of the subject; empty for *ohne Fach*.
+	SubjectName string `protobuf:"bytes,5,opt,name=subject_name,json=subjectName,proto3" json:"subject_name,omitempty"`
+	// The kind of the module.
+	Kind ModuleKind `protobuf:"varint,6,opt,name=kind,proto3,enum=schulkern.epochs.v1.ModuleKind" json:"kind,omitempty"`
 	// Weekly hours in tenths (15 = 1.5 WS); 0 for STUDY_TIME.
 	WorkloadTenths int32 `protobuf:"varint,7,opt,name=workload_tenths,json=workloadTenths,proto3" json:"workload_tenths,omitempty"`
 	// The overview the families read in the planner.
@@ -167,8 +178,9 @@ type Module struct {
 	// *Mehr zum Modul* (slice 2A.6, UJ-14.E10): all optional, empty for none.
 	CompletionCriteria string `protobuf:"bytes,12,opt,name=completion_criteria,json=completionCriteria,proto3" json:"completion_criteria,omitempty"`
 	// At most 15, each at most 200 characters, in the author's order.
-	LearningGoals  []string `protobuf:"bytes,13,rep,name=learning_goals,json=learningGoals,proto3" json:"learning_goals,omitempty"`
-	AdditionalInfo string   `protobuf:"bytes,14,opt,name=additional_info,json=additionalInfo,proto3" json:"additional_info,omitempty"`
+	LearningGoals []string `protobuf:"bytes,13,rep,name=learning_goals,json=learningGoals,proto3" json:"learning_goals,omitempty"`
+	// Further information for the families, at most 2000 characters; empty for none.
+	AdditionalInfo string `protobuf:"bytes,14,opt,name=additional_info,json=additionalInfo,proto3" json:"additional_info,omitempty"`
 	// The account of the teacher who created it (slice 2A.7: the office offers it for her).
 	OwnerUserId string `protobuf:"bytes,15,opt,name=owner_user_id,json=ownerUserId,proto3" json:"owner_user_id,omitempty"`
 	// Its rules (slice 2A.3): the grade range, the modules to have attended, the agreement.
@@ -348,16 +360,21 @@ func (x *Module) GetSubjectColour() int32 {
 
 // A rule of a module; every rule only warns.
 type ModuleRule struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	Kind             RuleKind               `protobuf:"varint,1,opt,name=kind,proto3,enum=schulkern.epochs.v1.RuleKind" json:"kind,omitempty"`
-	GradeFrom        int32                  `protobuf:"varint,2,opt,name=grade_from,json=gradeFrom,proto3" json:"grade_from,omitempty"`
-	GradeTo          int32                  `protobuf:"varint,3,opt,name=grade_to,json=gradeTo,proto3" json:"grade_to,omitempty"`
-	RequiredModuleId string                 `protobuf:"bytes,4,opt,name=required_module_id,json=requiredModuleId,proto3" json:"required_module_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Which rule this is; it decides which of the other fields are read.
+	Kind RuleKind `protobuf:"varint,1,opt,name=kind,proto3,enum=schulkern.epochs.v1.RuleKind" json:"kind,omitempty"`
+	// GRADE_RANGE only: the lowest HarmoS grade the module is meant for (0 to 12).
+	GradeFrom int32 `protobuf:"varint,2,opt,name=grade_from,json=gradeFrom,proto3" json:"grade_from,omitempty"`
+	// GRADE_RANGE only: the highest HarmoS grade the module is meant for (0 to 12), not below grade_from.
+	GradeTo int32 `protobuf:"varint,3,opt,name=grade_to,json=gradeTo,proto3" json:"grade_to,omitempty"`
+	// PREREQUISITE only: the ID of the module a student should have attended (UUID).
+	RequiredModuleId string `protobuf:"bytes,4,opt,name=required_module_id,json=requiredModuleId,proto3" json:"required_module_id,omitempty"`
 	// The required module's title and code (answers only).
 	RequiredModuleTitle string `protobuf:"bytes,5,opt,name=required_module_title,json=requiredModuleTitle,proto3" json:"required_module_title,omitempty"`
-	RequiredModuleCode  string `protobuf:"bytes,6,opt,name=required_module_code,json=requiredModuleCode,proto3" json:"required_module_code,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// PREREQUISITE only, in answers: the code of the required module.
+	RequiredModuleCode string `protobuf:"bytes,6,opt,name=required_module_code,json=requiredModuleCode,proto3" json:"required_module_code,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *ModuleRule) Reset() {
@@ -432,6 +449,7 @@ func (x *ModuleRule) GetRequiredModuleCode() string {
 	return ""
 }
 
+// Asks for the caller's own modules.
 type ListMyModulesRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// false: the modules in use; true: the archived ones (slice 2A.9).
@@ -477,9 +495,11 @@ func (x *ListMyModulesRequest) GetArchived() bool {
 	return false
 }
 
+// The caller's own modules, by title.
 type ListMyModulesResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Modules       []*Module              `protobuf:"bytes,1,rep,name=modules,proto3" json:"modules,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The modules, by title.
+	Modules       []*Module `protobuf:"bytes,1,rep,name=modules,proto3" json:"modules,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -521,6 +541,7 @@ func (x *ListMyModulesResponse) GetModules() []*Module {
 	return nil
 }
 
+// Asks for every module of the school.
 type ListAllModulesRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// false: the modules in use; true: the archived ones (slice 2A.9).
@@ -566,9 +587,11 @@ func (x *ListAllModulesRequest) GetArchived() bool {
 	return false
 }
 
+// Every module of the school, by title.
 type ListAllModulesResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Modules       []*Module              `protobuf:"bytes,1,rep,name=modules,proto3" json:"modules,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The modules, by title, each with editable set for the caller.
+	Modules       []*Module `protobuf:"bytes,1,rep,name=modules,proto3" json:"modules,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -610,9 +633,11 @@ func (x *ListAllModulesResponse) GetModules() []*Module {
 	return nil
 }
 
+// Asks for one module.
 type GetModuleRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ModuleId      string                 `protobuf:"bytes,1,opt,name=module_id,json=moduleId,proto3" json:"module_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the module (UUID).
+	ModuleId      string `protobuf:"bytes,1,opt,name=module_id,json=moduleId,proto3" json:"module_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -654,9 +679,11 @@ func (x *GetModuleRequest) GetModuleId() string {
 	return ""
 }
 
+// The module asked for.
 type GetModuleResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Module        *Module                `protobuf:"bytes,1,opt,name=module,proto3" json:"module,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The module with its rules.
+	Module        *Module `protobuf:"bytes,1,opt,name=module,proto3" json:"module,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -701,19 +728,24 @@ func (x *GetModuleResponse) GetModule() *Module {
 // The fields of the form.
 type ModuleFields struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Title string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
+	// The title, required, at most 120 characters.
+	Title string `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
 	// Empty for *ohne Fach*.
-	SubjectId string     `protobuf:"bytes,2,opt,name=subject_id,json=subjectId,proto3" json:"subject_id,omitempty"`
-	Kind      ModuleKind `protobuf:"varint,3,opt,name=kind,proto3,enum=schulkern.epochs.v1.ModuleKind" json:"kind,omitempty"`
+	SubjectId string `protobuf:"bytes,2,opt,name=subject_id,json=subjectId,proto3" json:"subject_id,omitempty"`
+	// The kind of the module, required.
+	Kind ModuleKind `protobuf:"varint,3,opt,name=kind,proto3,enum=schulkern.epochs.v1.ModuleKind" json:"kind,omitempty"`
 	// Weekly hours in tenths, in halves (5, 10, 15, …); 0 for STUDY_TIME.
-	WorkloadTenths int32  `protobuf:"varint,4,opt,name=workload_tenths,json=workloadTenths,proto3" json:"workload_tenths,omitempty"`
-	Description    string `protobuf:"bytes,5,opt,name=description,proto3" json:"description,omitempty"`
+	WorkloadTenths int32 `protobuf:"varint,4,opt,name=workload_tenths,json=workloadTenths,proto3" json:"workload_tenths,omitempty"`
+	// The overview the families read, required, at most 4000 characters.
+	Description string `protobuf:"bytes,5,opt,name=description,proto3" json:"description,omitempty"`
 	// *Mehr zum Modul* (slice 2A.6): completion criteria (at most 2000 characters), learning goals (at
 	// most 15 lines of at most 200 characters; empty lines are dropped) and additional information (at
 	// most 2000), all optional.
-	CompletionCriteria string   `protobuf:"bytes,6,opt,name=completion_criteria,json=completionCriteria,proto3" json:"completion_criteria,omitempty"`
-	LearningGoals      []string `protobuf:"bytes,7,rep,name=learning_goals,json=learningGoals,proto3" json:"learning_goals,omitempty"`
-	AdditionalInfo     string   `protobuf:"bytes,8,opt,name=additional_info,json=additionalInfo,proto3" json:"additional_info,omitempty"`
+	CompletionCriteria string `protobuf:"bytes,6,opt,name=completion_criteria,json=completionCriteria,proto3" json:"completion_criteria,omitempty"`
+	// The learning goals, at most 15 lines of at most 200 characters; empty lines are dropped.
+	LearningGoals []string `protobuf:"bytes,7,rep,name=learning_goals,json=learningGoals,proto3" json:"learning_goals,omitempty"`
+	// Further information for the families, at most 2000 characters; optional.
+	AdditionalInfo string `protobuf:"bytes,8,opt,name=additional_info,json=additionalInfo,proto3" json:"additional_info,omitempty"`
 	// UpdateModule only: the code the form shows (read-only); a code other than the module's own is
 	// INVALID_ARGUMENT "code" (a code never changes, UJ-14.E8). Empty is accepted.
 	Code          string `protobuf:"bytes,9,opt,name=code,proto3" json:"code,omitempty"`
@@ -814,12 +846,16 @@ func (x *ModuleFields) GetCode() string {
 	return ""
 }
 
+// Creates a module owned by the caller.
 type CreateModuleRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	Fields         *ModuleFields          `protobuf:"bytes,2,opt,name=fields,proto3" json:"fields,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+	// does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The form fields of the new module.
+	Fields        *ModuleFields `protobuf:"bytes,2,opt,name=fields,proto3" json:"fields,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CreateModuleRequest) Reset() {
@@ -866,9 +902,11 @@ func (x *CreateModuleRequest) GetFields() *ModuleFields {
 	return nil
 }
 
+// The module as created, with its generated code.
 type CreateModuleResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Module        *Module                `protobuf:"bytes,1,opt,name=module,proto3" json:"module,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The new module.
+	Module        *Module `protobuf:"bytes,1,opt,name=module,proto3" json:"module,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -910,13 +948,18 @@ func (x *CreateModuleResponse) GetModule() *Module {
 	return nil
 }
 
+// Changes the fields of a module.
 type UpdateModuleRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	ModuleId       string                 `protobuf:"bytes,2,opt,name=module_id,json=moduleId,proto3" json:"module_id,omitempty"`
-	Fields         *ModuleFields          `protobuf:"bytes,3,opt,name=fields,proto3" json:"fields,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+	// does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The ID of the module to change (UUID).
+	ModuleId string `protobuf:"bytes,2,opt,name=module_id,json=moduleId,proto3" json:"module_id,omitempty"`
+	// The new form fields; every field is replaced.
+	Fields        *ModuleFields `protobuf:"bytes,3,opt,name=fields,proto3" json:"fields,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UpdateModuleRequest) Reset() {
@@ -970,9 +1013,11 @@ func (x *UpdateModuleRequest) GetFields() *ModuleFields {
 	return nil
 }
 
+// The module as saved.
 type UpdateModuleResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Module        *Module                `protobuf:"bytes,1,opt,name=module,proto3" json:"module,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The module after the change.
+	Module        *Module `protobuf:"bytes,1,opt,name=module,proto3" json:"module,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1014,13 +1059,19 @@ func (x *UpdateModuleResponse) GetModule() *Module {
 	return nil
 }
 
+// Replaces the rules of a module.
 type SetModuleRulesRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	ModuleId       string                 `protobuf:"bytes,2,opt,name=module_id,json=moduleId,proto3" json:"module_id,omitempty"`
-	Rules          []*ModuleRule          `protobuf:"bytes,3,rep,name=rules,proto3" json:"rules,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+	// does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The ID of the module whose rules are replaced (UUID).
+	ModuleId string `protobuf:"bytes,2,opt,name=module_id,json=moduleId,proto3" json:"module_id,omitempty"`
+	// The complete new set of rules; an empty list removes all of them. At most one GRADE_RANGE and one
+	// AGREEMENT rule.
+	Rules         []*ModuleRule `protobuf:"bytes,3,rep,name=rules,proto3" json:"rules,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SetModuleRulesRequest) Reset() {
@@ -1074,9 +1125,11 @@ func (x *SetModuleRulesRequest) GetRules() []*ModuleRule {
 	return nil
 }
 
+// The module with its new rules.
 type SetModuleRulesResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Module        *Module                `protobuf:"bytes,1,opt,name=module,proto3" json:"module,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The module with its new rules.
+	Module        *Module `protobuf:"bytes,1,opt,name=module,proto3" json:"module,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1118,12 +1171,16 @@ func (x *SetModuleRulesResponse) GetModule() *Module {
 	return nil
 }
 
+// Deletes a module that was never offered.
 type DeleteModuleRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	ModuleId       string                 `protobuf:"bytes,2,opt,name=module_id,json=moduleId,proto3" json:"module_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+	// does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The ID of the module to delete (UUID).
+	ModuleId      string `protobuf:"bytes,2,opt,name=module_id,json=moduleId,proto3" json:"module_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *DeleteModuleRequest) Reset() {
@@ -1170,6 +1227,7 @@ func (x *DeleteModuleRequest) GetModuleId() string {
 	return ""
 }
 
+// Empty: the module is gone.
 type DeleteModuleResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -1206,12 +1264,16 @@ func (*DeleteModuleResponse) Descriptor() ([]byte, []int) {
 	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{16}
 }
 
+// Archives a module.
 type ArchiveModuleRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	ModuleId       string                 `protobuf:"bytes,2,opt,name=module_id,json=moduleId,proto3" json:"module_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+	// does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The ID of the module to archive (UUID).
+	ModuleId      string `protobuf:"bytes,2,opt,name=module_id,json=moduleId,proto3" json:"module_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ArchiveModuleRequest) Reset() {
@@ -1258,9 +1320,11 @@ func (x *ArchiveModuleRequest) GetModuleId() string {
 	return ""
 }
 
+// The module as archived.
 type ArchiveModuleResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Module        *Module                `protobuf:"bytes,1,opt,name=module,proto3" json:"module,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The module with archived set.
+	Module        *Module `protobuf:"bytes,1,opt,name=module,proto3" json:"module,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1302,12 +1366,16 @@ func (x *ArchiveModuleResponse) GetModule() *Module {
 	return nil
 }
 
+// Brings an archived module back.
 type RestoreModuleRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	ModuleId       string                 `protobuf:"bytes,2,opt,name=module_id,json=moduleId,proto3" json:"module_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+	// does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The ID of the archived module to restore (UUID).
+	ModuleId      string `protobuf:"bytes,2,opt,name=module_id,json=moduleId,proto3" json:"module_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RestoreModuleRequest) Reset() {
@@ -1354,9 +1422,11 @@ func (x *RestoreModuleRequest) GetModuleId() string {
 	return ""
 }
 
+// The module as restored.
 type RestoreModuleResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Module        *Module                `protobuf:"bytes,1,opt,name=module,proto3" json:"module,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The module with archived cleared.
+	Module        *Module `protobuf:"bytes,1,opt,name=module,proto3" json:"module,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }

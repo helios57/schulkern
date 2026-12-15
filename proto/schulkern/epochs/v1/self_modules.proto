@@ -39,66 +39,100 @@ service SelfModuleService {
   rpc DecideSelfModule(DecideSelfModuleRequest) returns (DecideSelfModuleResponse);
 }
 
+// The approval state of a self module.
 enum SelfModuleState {
+  // Not set; never returned by the server.
   SELF_MODULE_STATE_UNSPECIFIED = 0;
+  // Sent and waiting for the coach or the school admin to decide.
   SELF_MODULE_STATE_PROPOSED = 1;
+  // Sent back with a comment; the student revises and resubmits it.
   SELF_MODULE_STATE_REVISION_REQUESTED = 2;
+  // Approved; it counts its weekly hours in the plan and occupies its window.
   SELF_MODULE_STATE_APPROVED = 3;
 }
 
 // The fields of a proposal.
 message SelfModuleFields {
+  // Title of the self module; required, at most 120 characters (INVALID_ARGUMENT "title" otherwise).
   string title = 1;
+  // What the student wants to learn or reach; free text, at most 2000 characters.
   string goals = 2;
+  // What the student commits to do, for example material, meetings, results; free text, at most 2000
+  // characters.
   string commitments = 3;
   // 10, 15, 20 or 30.
   int32 workload_tenths = 4;
   // 0 without a fixed time (*Ohne feste Zeit*), else a free window: weekday 1 Monday … 5 Friday and the
   // window's position within the day.
   int32 weekday = 5;
+  // Position of the time window within the day, in the student's time grid; 0 when weekday is 0 (no fixed
+  // time).
   int32 window = 6;
 }
 
+// A self module of a student for one epoch, with its fields, state and decision.
 message SelfModule {
+  // UUID of the self module.
   string id = 1;
+  // UUID of the student who proposed it.
   string student_id = 2;
+  // UUID of the epoch it belongs to.
   string epoch_id = 3;
+  // The content of the proposal as last sent.
   SelfModuleFields fields = 4;
+  // Where the self module stands in the approval flow.
   SelfModuleState state = 5;
   // "HH:MM" of the window; empty without one.
   string starts_at = 6;
+  // "HH:MM" end of the window; empty without one.
   string ends_at = 7;
   // When the proposal (or the last resubmission) was sent.
   schulkern.common.v1.LocalDate submitted_on = 8;
+  // Time of day ("HH:MM", Europe/Zurich) when the proposal or last resubmission was sent.
   string submitted_at = 9;
   // The decision: who, the day and time, the comment; empty while PROPOSED.
   string decided_by_name = 10;
+  // Day of the decision; unset while PROPOSED.
   schulkern.common.v1.LocalDate decided_on = 11;
+  // Time of day ("HH:MM", Europe/Zurich) of the decision; empty while PROPOSED.
   string decided_at = 12;
+  // The decider's comment; optional on approval, always set for a requested revision; empty while PROPOSED.
   string decision_comment = 13;
   // The first Art of the kind SELF in the student's time grid (slice 2D.11; REQ-CUST-ACAD-039): its label and, when
   // set, its colour 1-12; empty and 0 when the grid has none (the built-in label *Selbstmodul* stands).
   string type_label = 14;
+  // Colour number 1-12 of that Art, or 0 when none is set.
   int32 type_colour = 15;
 }
 
+// Asks for one self module with the figures of the student's plan.
 message GetSelfModuleRequest {
+  // UUID of the self module.
   string id = 1;
 }
 
+// One self module with the student's plan figures and what the caller may do with it.
 message GetSelfModuleResponse {
+  // The self module.
   SelfModule self_module = 1;
+  // Full name of the student.
   string student_name = 2;
+  // First name of the student, for addressing her.
   string first_name = 3;
+  // Name of the student's class.
   string class_name = 4;
   // The coach of the student ("" for none).
   string coach_name = 5;
+  // The epoch the self module belongs to.
   Epoch epoch = 6;
   // The plan's total in tenths of a WS, which holds the self module when it is approved; the band; the
   // school's minimum.
   int32 total_tenths = 7;
+  // Lower end of the workload band of the plan, in tenths of a WS.
   int32 target_min_tenths = 8;
+  // Upper end of the workload band of the plan, in tenths of a WS.
   int32 target_max_tenths = 9;
+  // The school's minimum workload for a plan, in tenths of a WS.
   int32 minimum_tenths = 10;
   // The caller may change and resubmit a REVISION_REQUESTED self module: the student, a guardian of a child
   // without a login, the school admin.
@@ -112,44 +146,68 @@ message GetSelfModuleResponse {
 
 // A choice of the plan that overlaps the window of a self module, with its real times.
 message SelfClash {
+  // Title of the overlapping choice.
   string title = 1;
+  // Weekday of the overlapping choice, 1 Monday to 5 Friday.
   int32 weekday = 2;
+  // "HH:MM" start of the overlapping choice.
   string starts_at = 3;
+  // "HH:MM" end of the overlapping choice.
   string ends_at = 4;
 }
 
+// Asks to propose a self module for an epoch.
 message ProposeSelfModuleRequest {
+  // UUID that makes the command repeatable: a repeat with the same key returns the same result and proposes
+  // nothing twice.
   string idempotency_key = 1;
   // Empty for the caller's own; a guardian names her child.
   string student_id = 2;
   // Empty for the epoch being planned.
   string epoch_id = 3;
+  // The content of the proposal.
   SelfModuleFields fields = 4;
 }
 
+// The self module that was proposed, in state PROPOSED.
 message ProposeSelfModuleResponse {
+  // The new self module.
   SelfModule self_module = 1;
 }
 
+// Asks to change a self module that needs a revision and send it again.
 message ResubmitSelfModuleRequest {
+  // UUID that makes the command repeatable: a repeat with the same key returns the same result and resubmits
+  // nothing twice.
   string idempotency_key = 1;
+  // UUID of the self module, which must be in state REVISION_REQUESTED.
   string id = 2;
+  // The revised content, which replaces the earlier fields.
   SelfModuleFields fields = 3;
 }
 
+// The self module after the resubmission, in state PROPOSED.
 message ResubmitSelfModuleResponse {
+  // The resubmitted self module.
   SelfModule self_module = 1;
 }
 
+// Asks to approve a proposed self module or to send it back for a revision.
 message DecideSelfModuleRequest {
+  // UUID that makes the command repeatable: a repeat with the same key returns the same result and decides
+  // nothing twice.
   string idempotency_key = 1;
+  // UUID of the self module, which must be in state PROPOSED.
   string id = 2;
+  // True to approve, false to request a revision (a comment is then required).
   bool approve = 3;
   // Optional when approving, required for a revision; at most 500 characters.
   string comment = 4;
 }
 
+// The self module after the decision.
 message DecideSelfModuleResponse {
+  // The self module in its new state, APPROVED or REVISION_REQUESTED.
   SelfModule self_module = 1;
   // The choices the approved self module now clashes with; the decision is made all the same (a warning, never a block).
   repeated SelfClash clash_with = 2;
@@ -157,7 +215,10 @@ message DecideSelfModuleResponse {
 
 // A proposal waiting for the coach, in the teacher's week (TeacherService.GetTeacherWeek).
 message PendingSelfModule {
+  // The proposed self module that waits for a decision.
   SelfModule self_module = 1;
+  // Full name of the student who proposed it.
   string student_name = 2;
+  // Name of the student's class.
   string class_name = 3;
 }

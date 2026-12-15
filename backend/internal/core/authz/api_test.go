@@ -1,6 +1,7 @@
 package authz_test
 
 import (
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -66,5 +67,46 @@ func TestAPIMarks_readsAreReadsAndNameRealRPCs(t *testing.T) {
 	}
 	if authz.ReadOnlyRPC("/schulkern.core.v1.MasterDataService/CreateStudent") || !authz.ReadOnlyRPC("/schulkern.core.v1.MasterDataService/ListPeople") {
 		t.Error("the read marks of CreateStudent and ListPeople")
+	}
+}
+
+// The documentation reads the rights from authz (slice 1D.21): every RPC with a rule has a row of PROFILES §3 that the
+// document holds, the step-up marks name real RPCs, and the allowed roles are what Allow decides.
+func TestDocs_rowsAreInProfilesAndMarksAreRealRPCs(t *testing.T) {
+	profiles, err := os.ReadFile("../../../../docs/user-profiles/PROFILES.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := strings.ReplaceAll(string(profiles), "*", "")
+	for _, row := range authz.ActionRows() {
+		if !strings.Contains(text, "| "+row) {
+			t.Errorf("PROFILES §3 has no row that starts with %q", row)
+		}
+	}
+	generated := generatedRPCs(t)
+	for _, m := range authz.RPCs() {
+		if authz.ActionRow(m) == "" {
+			t.Errorf("%s has no row of PROFILES §3 for the documentation", m)
+		}
+	}
+	for _, m := range authz.StepUpRPCs() {
+		if !slices.Contains(generated, m) {
+			t.Errorf("%s is marked as a step-up but is no RPC", m)
+		}
+	}
+	if got := authz.AllowedRoles("/schulkern.core.v1.MasterDataService/CreateStudent"); !slices.Equal(got, []string{"SECRETARY", "SCHOOL_ADMIN"}) {
+		t.Errorf("CreateStudent roles = %v", got)
+	}
+	if got := authz.AllowedRoles("/schulkern.core.v1.SettingsService/SetSubjectColour"); !slices.Equal(got, []string{"SCHOOL_ADMIN"}) {
+		t.Errorf("SetSubjectColour roles = %v", got)
+	}
+	if authz.AllowedRoles("/nothing/Here") != nil || authz.ActionRow("/nothing/Here") != "" {
+		t.Error("an RPC without a rule has no roles and no row")
+	}
+}
+
+func TestDocs_stepUpMarks(t *testing.T) {
+	if !authz.StepUpRPC("/schulkern.core.v1.MasterDataService/SetRoles") || authz.StepUpRPC("/schulkern.core.v1.MasterDataService/ListPeople") {
+		t.Error("SetRoles asks for a second factor, ListPeople does not")
 	}
 }

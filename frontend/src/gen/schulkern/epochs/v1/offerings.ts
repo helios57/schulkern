@@ -22,6 +22,7 @@ export const protobufFileName = "schulkern/epochs/v1/offerings.proto";
 
 /** The state of an offering: DRAFT → RELEASED → CANCELLED. */
 export enum OfferingStatus {
+  /** OFFERING_STATUS_UNSPECIFIED - Not a valid status; never sent by the server. */
   OFFERING_STATUS_UNSPECIFIED = 0,
   /** OFFERING_STATUS_DRAFT - Entwurf*: only its teachers, the office and the school admin see it. */
   OFFERING_STATUS_DRAFT = 1,
@@ -71,6 +72,7 @@ export function offeringStatusToJSON(object: OfferingStatus): string {
 
 /** When and where an offering takes place, and its places, as the form edits them. */
 export interface OfferingFields {
+  /** The id of the epoch the offering takes place in (UUID). */
   epochId: string;
   /** Ohne feste Zeit*: weekday and windows stay 0. */
   noFixedTime: boolean;
@@ -78,6 +80,7 @@ export interface OfferingFields {
   weekday: number;
   /** The positions of the time windows of that weekday it takes, first to last (both the same for one). */
   firstWindow: number;
+  /** The position of the last time window it takes on that weekday; the same as first_window for one window. */
   lastWindow: number;
   /** Empty for *Kein Raum*. */
   roomId: string;
@@ -104,6 +107,7 @@ export interface OfferingFields {
    * an end not after the start, is INVALID_ARGUMENT "time".
    */
   ownStart: string;
+  /** The own end time, "HH:MM"; see own_start. */
   ownEnd: string;
   /**
    * A personal offering (slice 2B.4, UJ-14.S13): the student it is for; empty for everyone. It exists
@@ -129,10 +133,15 @@ export interface OfferingFields {
 
 /** An offering as its teachers, the office and (when released) everyone see it. */
 export interface Offering {
+  /** The id of the offering (UUID). */
   id: string;
+  /** The id of the module the offering gives (UUID). */
   moduleId: string;
+  /** The title of the module. */
   moduleTitle: string;
+  /** The code of the module, generated from its subject prefix. */
   moduleCode: string;
+  /** When and where the offering takes place, and its places. */
   fields:
     | OfferingFields
     | undefined;
@@ -143,9 +152,11 @@ export interface Offering {
    * empty without a fixed time.
    */
   startsAt: string;
+  /** The end time "HH:MM" of the last window or the own end time; empty without a fixed time. */
   endsAt: string;
   /** Empty for *Kein Raum*. */
   roomName: string;
+  /** Whether the offering is a draft, released or cancelled. */
   status: OfferingStatus;
   /** Weekly hours in tenths, taken from the module when it was created; 0 for STUDY_TIME. */
   workloadTenths: number;
@@ -153,6 +164,7 @@ export interface Offering {
   teacherNames: string[];
   /** The caller may change and release it: one of its teachers, or the school admin. */
   editable: boolean;
+  /** The version of the row; a client drops an event that is not newer than the version it holds. */
   rowVersion: bigint;
   /**
    * The Ausnahme chip: released over TEACHER_BUSY or ROOM_BUSY with a reason (slice 2A.6, UJ-14.E2), or a
@@ -162,9 +174,14 @@ export interface Offering {
   overridden: boolean;
   /** The module's subject (empty for *ohne Fach*) and kind, for the catalog's rows (slice 2A.7). */
   subjectName: string;
+  /** The kind of the module. */
   moduleKind: ModuleKind;
   /** Enrolled (confirmed) and requested students; 0 until the enrolments of milestone 2B. */
   enrolled: number;
+  /**
+   * The number of students whose enrolment is requested and not yet decided; 0 until the enrolments of
+   * milestone 2B.
+   */
   requested: number;
   /** The module subject's colour 1–12, 0 for none (slice 2B.1; only the planner's grid fills it). */
   subjectColour: number;
@@ -173,12 +190,14 @@ export interface Offering {
    * an offering for everyone. Only those who may see the offering get it.
    */
   personalStudentId: string;
+  /** The display name of the student of a personal offering; empty for an offering for everyone. */
   personalStudentName: string;
   /**
    * The enrolments of the office's views (slice 2B.6; filled by ListEpochOfferings and the enrolment
    * overview, 0 elsewhere): students on the waitlist, the module's rules, and whether the places are settled.
    */
   waitlisted: number;
+  /** The number of rules (grade range, prerequisite, agreement) the module has. */
   ruleCount: number;
   /**
    * The places of a limited offering are settled (office and teachers only): its draw has run, or its
@@ -197,7 +216,9 @@ export interface Offering {
    * subject's colour; 0 for none.
    */
   typeId: string;
+  /** The label shown for the offering's Art; see type_id. */
   typeLabel: string;
+  /** The colour 1-12 of the offering's Art, 0 for none; see type_id. */
   typeColour: number;
 }
 
@@ -209,6 +230,7 @@ export interface Offering {
 export interface OfferingType {
   /** Empty for a new one when saving. */
   id: string;
+  /** The id of the time grid the Art belongs to (UUID). */
   gridId: string;
   /** At most 30 characters, unique in its grid (compared without regard to case). */
   label: string;
@@ -222,6 +244,7 @@ export interface OfferingType {
 
 /** A teacher one can name as the second teacher of an offering. */
 export interface TeacherOption {
+  /** The id of the teacher (UUID). */
   userId: string;
   /** "Simon Hunziker". */
   name: string;
@@ -232,10 +255,13 @@ export interface TeacherOption {
  * TEACHER_BUSY of ReleaseOffering).
  */
 export interface BusyOffering {
+  /** The title of the module of the other offering. */
   moduleTitle: string;
   /** 1 Monday … 5 Friday, and "HH:MM" of the windows both take. */
   weekday: number;
+  /** The start time "HH:MM" of the windows both offerings take. */
   startsAt: string;
+  /** The end time "HH:MM" of the windows both offerings take. */
   endsAt: string;
 }
 
@@ -244,8 +270,11 @@ export interface BusyOffering {
  * teachers and the office, a released offering every signed-in person (scope school).
  */
 export interface OfferingChanged {
+  /** The id of the offering (UUID). */
   offeringId: string;
+  /** The id of the offering's module (UUID). */
   moduleId: string;
+  /** The id of the offering's epoch (UUID). */
   epochId: string;
 }
 
@@ -254,9 +283,11 @@ export interface OfferingChanged {
  * UJ-14.S24), each at most 200 characters.
  */
 export interface WeekTexts {
+  /** The topic of the week. */
   topic: string;
   /** What is introduced. */
   input: string;
+  /** The tasks of the week. */
   tasks: string;
   /** What to hand in or show. */
   handIn: string;
@@ -276,11 +307,13 @@ export interface ProgrammeWeek {
   closing: boolean;
   /** Today (clock.Clock) lies in this week (*Diese Woche*). */
   current: boolean;
+  /** The texts of the week. */
   texts: WeekTexts | undefined;
 }
 
 /** A week of an earlier epoch's programme that a copy did not take over: the target epoch has fewer weeks. */
 export interface DroppedWeek {
+  /** The position of the dropped week in the earlier epoch, starting at 1. */
   position: number;
   /** The week's topic, empty when it had none. */
   topic: string;

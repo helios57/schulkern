@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
+import { accountDictionary } from '../account/account.i18n';
 import { auditOnly, officeOnly, teacherOnly } from '../people/office';
 import { adminOnly } from '../settings/admin';
 import { NotificationStore } from '../notifications/notifications.store';
@@ -85,6 +86,13 @@ export const shellRoutes: Routes = [
       {
         path: 'notifications',
         loadChildren: () => import('../notifications/notifications.routes').then((m) => m.notificationRoutes),
+      },
+      // The documentation of the JSON API (slice 1D.21, board ApiDocs): everyone signed in; the server serves its data
+      // to a session or a key only.
+      {
+        path: 'api/docs',
+        resolve: { texts: () => inject(I18n).register('account', accountDictionary) },
+        loadComponent: () => import('../account/api-docs.page').then((m) => m.ApiDocsPage),
       },
       // The own account (slice 1C.2: /account/appearance).
       { path: 'account', loadChildren: () => import('../account/account.routes').then((m) => m.accountRoutes) },

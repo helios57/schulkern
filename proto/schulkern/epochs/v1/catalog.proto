@@ -120,46 +120,66 @@ service CatalogService {
   rpc DeleteOfferingType(DeleteOfferingTypeRequest) returns (DeleteOfferingTypeResponse);
 }
 
+// Asks for the stored kinds (*Arten*) of a time grid.
 message ListOfferingTypesRequest {
+  // The ID of the time grid (UUID); empty for the Arten of every grid.
   string grid_id = 1;
 }
 
+// The stored kinds (*Arten*) asked for.
 message ListOfferingTypesResponse {
+  // The Arten, by grid and position.
   repeated OfferingType types = 1;
 }
 
+// Saves the given kinds (*Arten*) of one time grid.
 message SaveOfferingTypesRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+  // does nothing twice.
   string idempotency_key = 1;
+  // The ID of the time grid (UUID).
   string grid_id = 2;
+  // The Arten to save: with an id it changes label and colour, without one it is added.
   repeated OfferingType types = 3;
 }
 
+// The Arten of the grid after the save.
 message SaveOfferingTypesResponse {
   // The Arten of the grid after the save.
   repeated OfferingType types = 1;
 }
 
+// Removes an unused kind (*Art*).
 message DeleteOfferingTypeRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+  // does nothing twice.
   string idempotency_key = 1;
+  // The ID of the Art to remove (UUID).
   string id = 2;
 }
 
+// The remaining kinds of the grid.
 message DeleteOfferingTypeResponse {
+  // The Arten of the grid after the removal.
   repeated OfferingType types = 1;
 }
 
 // The live event of a change of the Arten of a grid (scope school): the grid's ID only. Open clients load the
 // offerings again.
 message OfferingTypesChanged {
+  // The ID of the time grid (UUID) whose Arten changed.
   string grid_id = 1;
 }
 
+// Searches the students enrolled today by name.
 message SearchStudentsRequest {
+  // The text the name contains, case ignored; empty finds none.
   string query = 1;
 }
 
 // A student one can name for a personal offering.
 message StudentOption {
+  // The ID of the student (UUID).
   string student_id = 1;
   // "Finn Gerber".
   string name = 2;
@@ -167,16 +187,20 @@ message StudentOption {
   string class_name = 3;
 }
 
+// The students found, by name.
 message SearchStudentsResponse {
+  // At most 20 students.
   repeated StudentOption students = 1;
 }
 
+// Asks for the offerings of one epoch.
 message ListEpochOfferingsRequest {
   // Empty: the epoch a teacher offers in next (its enrolment window open or still to come, else the
   // first that has not ended, else the last).
   string epoch_id = 1;
 }
 
+// The epochs of the school year and the offerings of the chosen one.
 message ListEpochOfferingsResponse {
   // The epochs of the school year that holds today, else of the next one, by number.
   repeated Epoch epochs = 1;
@@ -186,19 +210,27 @@ message ListEpochOfferingsResponse {
   repeated Offering offerings = 3;
 }
 
+// Copies every offering of one epoch that is not cancelled into another, as drafts.
 message CopyEpochOfferingsRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+  // does nothing twice.
   string idempotency_key = 1;
+  // The ID of the epoch to copy from (UUID).
   string source_epoch_id = 2;
+  // The ID of the epoch to copy into (UUID), another than the source.
   string target_epoch_id = 3;
 }
 
+// How many drafts the copy made.
 message CopyEpochOfferingsResponse {
   // The number of drafts made.
   int32 copied = 1;
 }
 
+// Asks for the offerings the caller teaches.
 message ListMyOfferingsRequest {}
 
+// The caller's offerings, the epochs to offer in and the teachers to choose from.
 message ListMyOfferingsResponse {
   // The offerings the caller teaches, every state, by epoch and module title.
   repeated Offering offerings = 1;
@@ -208,18 +240,25 @@ message ListMyOfferingsResponse {
   repeated TeacherOption teachers = 3;
 }
 
+// Asks for one offering.
 message GetOfferingRequest {
+  // The ID of the offering (UUID).
   string offering_id = 1;
 }
 
+// The offering asked for.
 message GetOfferingResponse {
+  // The offering.
   Offering offering = 1;
 }
 
+// Creates a draft offering of a module.
 message CreateOfferingRequest {
   // A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4).
   string idempotency_key = 1;
+  // The ID of the module to offer (UUID).
   string module_id = 2;
+  // The epoch, time, room, places and further fields of the offering.
   OfferingFields fields = 3;
   // The teacher it is for (slice 2A.7, UJ-14.S17): empty for the caller. Only the school admin names
   // another teacher (PERMISSION_DENIED "not_teacher" for anyone else); INVALID_ARGUMENT "teacher" for
@@ -227,7 +266,9 @@ message CreateOfferingRequest {
   string teacher_id = 4;
 }
 
+// The draft as created.
 message CreateOfferingResponse {
+  // The new draft offering.
   Offering offering = 1;
 }
 
@@ -238,8 +279,12 @@ message CreateOfferingResponse {
 // without override_reason nothing is saved and the answer names it; with one it is saved, marked as an
 // override and audited, and nobody loses a place.
 message UpdateOfferingRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+  // does nothing twice.
   string idempotency_key = 1;
+  // The ID of the offering to change (UUID).
   string offering_id = 2;
+  // The new time, room, places and further fields; every field is replaced.
   OfferingFields fields = 3;
   // The optional message of the notice, at most 200 characters (INVALID_ARGUMENT "message").
   string message = 4;
@@ -264,6 +309,7 @@ message OfferingEffect {
   int32 confirmed = 4;
 }
 
+// The result of a change: the offering, warnings that held it back and its effect.
 message UpdateOfferingResponse {
   // The offering as it is now; as it was when a warning held the change back or for a preview.
   Offering offering = 1;
@@ -273,13 +319,18 @@ message UpdateOfferingResponse {
   OfferingEffect effect = 3;
 }
 
+// Releases a draft offering so students and guardians see it.
 message ReleaseOfferingRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+  // does nothing twice.
   string idempotency_key = 1;
+  // The ID of the offering to release (UUID).
   string offering_id = 2;
   // The teacher's reason to release over TEACHER_BUSY or ROOM_BUSY; empty without one.
   string override_reason = 3;
 }
 
+// The offering after the release, or the warnings that held it back.
 message ReleaseOfferingResponse {
   // The offering as it is now: still a draft when a warning held the release back.
   Offering offering = 1;
@@ -292,7 +343,10 @@ message ReleaseOfferingResponse {
   repeated BusyOffering room_busy = 4;
 }
 
+// Copies an offering into another epoch as a draft.
 message CopyOfferingRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+  // does nothing twice.
   string idempotency_key = 1;
   // The offering to copy, of an earlier epoch.
   string offering_id = 2;
@@ -300,40 +354,60 @@ message CopyOfferingRequest {
   string epoch_id = 3;
 }
 
+// The new draft and the weeks of the programme that did not fit.
 message CopyOfferingResponse {
+  // The new draft offering.
   Offering offering = 1;
   // The weeks of the source programme beyond the target epoch's weeks, which were not copied
   // (UJ-14.E16), and the number of weeks the target epoch has.
   repeated DroppedWeek dropped_weeks = 2;
+  // The number of weeks the target epoch has.
   int32 target_weeks = 3;
 }
 
+// Asks for the week programme of an offering.
 message GetWeekProgrammeRequest {
+  // The ID of the offering (UUID).
   string offering_id = 1;
 }
 
+// The week programme: one entry per school week of the epoch.
 message GetWeekProgrammeResponse {
+  // One entry per school week, by date; a week without texts has empty texts.
   repeated ProgrammeWeek weeks = 1;
 }
 
+// Replaces the week programme of an offering.
 message SaveWeekProgrammeRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+  // does nothing twice.
   string idempotency_key = 1;
+  // The ID of the offering (UUID).
   string offering_id = 2;
   // The weeks to keep, by their Monday; a week not listed ends up empty.
   repeated SavedWeek weeks = 3;
 }
 
+// The texts of one week to save.
 message SavedWeek {
+  // The Monday of the week, as a date "YYYY-MM-DD"; it must be a week of the epoch.
   string week_start = 1;
+  // The texts of the week, each at most 200 characters.
   WeekTexts texts = 2;
 }
 
+// The week programme after the save.
 message SaveWeekProgrammeResponse {
+  // One entry per school week of the epoch.
   repeated ProgrammeWeek weeks = 1;
 }
 
+// Cancels a released offering, or previews what a cancel does.
 message CancelOfferingRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+  // does nothing twice.
   string idempotency_key = 1;
+  // The ID of the offering to cancel (UUID).
   string offering_id = 2;
   // The school admin's reason to cancel after the epoch started (EPOCH_STARTED); at most 500 characters.
   string override_reason = 3;
@@ -346,6 +420,7 @@ message CancelOfferingRequest {
   bool only_if_empty = 6;
 }
 
+// The offering after the cancel, the warnings and how many enrolments it ended.
 message CancelOfferingResponse {
   // The offering as it is now; as it was when a warning held the cancel back or for a preview.
   Offering offering = 1;
@@ -355,11 +430,13 @@ message CancelOfferingResponse {
   int32 enrolments = 3;
   // The cancel was stored as a request (request_id) to the school admin, whose reason is override_reason; the offering is unchanged.
   bool requested = 4;
+  // The ID of the request to the school admin (UUID); empty unless requested.
   string request_id = 5;
 }
 
 // The state of an epoch: it follows from the dates and the server's clock alone.
 enum EpochState {
+  // Not set.
   EPOCH_STATE_UNSPECIFIED = 0;
   // Before the enrolment window, or between its end and the start (then enrolment_closed is set).
   EPOCH_STATE_PLANNED = 1;
@@ -375,22 +452,29 @@ enum EpochState {
 message EpochDates {
   // The first and the last day of the epoch.
   schulkern.common.v1.LocalDate first_day = 1;
+  // The last day of the epoch.
   schulkern.common.v1.LocalDate last_day = 2;
   // The enrolment window opens at the start of its first day and closes on its last day at closes_at.
   schulkern.common.v1.LocalDate enrolment_first_day = 3;
+  // The last day of the enrolment window.
   schulkern.common.v1.LocalDate enrolment_last_day = 4;
   // "HH:MM" in Europe/Zurich.
   string enrolment_closes_at = 5;
   // The closing week (*Abschlusswoche*), inside the epoch.
   schulkern.common.v1.LocalDate closing_first_day = 6;
+  // The last day of the closing week.
   schulkern.common.v1.LocalDate closing_last_day = 7;
 }
 
+// An epoch of the school year with its dates, state and offering counts.
 message Epoch {
+  // The ID of the epoch (UUID).
   string id = 1;
   // 1, 2, … within the school year.
   int32 number = 2;
+  // The dates and windows of the epoch.
   EpochDates dates = 3;
+  // The state that follows from the dates and the server clock.
   EpochState state = 4;
   // Running and today lies in the closing week.
   bool closing_week_now = 5;
@@ -404,6 +488,7 @@ message Epoch {
   int32 released_count = 9;
 }
 
+// Asks for the epochs of a school year.
 message ListEpochsRequest {
   // The school year to list (slice 2D.26): the one that holds today or the one after it (`years`); empty for the
   // one that holds today. Any other year is INVALID_ARGUMENT "year_id".
@@ -412,18 +497,23 @@ message ListEpochsRequest {
 
 // A school year the epochs settings offer.
 message EpochYear {
+  // The ID of the school year (UUID).
   string id = 1;
+  // The first day of the school year.
   schulkern.common.v1.LocalDate first_day = 2;
+  // The last day of the school year.
   schulkern.common.v1.LocalDate last_day = 3;
   // The year after the one that holds today.
   bool next = 4;
 }
 
+// The epochs of a school year and the years to choose from.
 message ListEpochsResponse {
   // By number.
   repeated Epoch epochs = 1;
   // The school year they belong to; unset without one.
   schulkern.common.v1.LocalDate year_first_day = 2;
+  // The last day of the school year they belong to; unset without one.
   schulkern.common.v1.LocalDate year_last_day = 3;
   // The school year listed (slice 2D.26); empty without one.
   string year_id = 4;
@@ -431,11 +521,13 @@ message ListEpochsResponse {
   repeated EpochYear years = 5;
 }
 
+// Creates or changes an epoch.
 message SaveEpochRequest {
   // A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4).
   string idempotency_key = 1;
   // Empty for a new epoch.
   string id = 2;
+  // The dates and windows to save.
   EpochDates dates = 3;
   // The school admin's reason to save over an overlap; empty without one.
   string override_reason = 4;
@@ -449,12 +541,17 @@ message SaveEpochRequest {
 
 // The other epoch the dates overlap and the days both would run.
 message EpochOverlap {
+  // The number of the other epoch.
   int32 number = 1;
+  // The dates of the other epoch.
   EpochDates dates = 2;
+  // The first day both epochs would run.
   schulkern.common.v1.LocalDate first_day = 3;
+  // The last day both epochs would run.
   schulkern.common.v1.LocalDate last_day = 4;
 }
 
+// The saved epoch, or the soft-rule warnings that held the save back.
 message SaveEpochResponse {
   // Soft rules that held the save back ("EPOCHS_OVERLAP"); empty when it was saved.
   repeated string warnings = 1;

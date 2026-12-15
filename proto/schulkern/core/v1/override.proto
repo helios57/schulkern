@@ -29,24 +29,33 @@ service OverrideService {
   rpc DecideOverrideRequest(DecideOverrideRequestRequest) returns (DecideOverrideRequestResponse);
 }
 
+// The state of an override request.
 enum OverrideStatus {
+  // Not a valid status; never sent by the server.
   OVERRIDE_STATUS_UNSPECIFIED = 0;
+  // Open: waiting for the owner of the rule to decide.
   OVERRIDE_STATUS_PENDING = 1;
+  // Approved: the stored command was replayed with the decider's reason.
   OVERRIDE_STATUS_APPROVED = 2;
+  // Declined: nothing was changed.
   OVERRIDE_STATUS_DECLINED = 3;
 }
 
 // Who owns the rule of a request.
 enum OwnerRole {
+  // Not a valid owner role; never sent by the server.
   OWNER_ROLE_UNSPECIFIED = 0;
   // The coach of the day of the student.
   OWNER_ROLE_COACH = 1;
   // The teachers of the offering.
   OWNER_ROLE_TEACHER = 2;
+  // The school admin, who decides every request.
   OWNER_ROLE_SCHOOL_ADMIN = 3;
 }
 
+// Asks for the override requests the caller may decide or has decided.
 message ListOverrideRequestsRequest {
+  // False for the open requests, oldest first; true for the decided ones of the last 30 days, newest first.
   bool decided = 1;
   // Only the requests about this student; empty for all.
   string student_id = 2;
@@ -54,35 +63,51 @@ message ListOverrideRequestsRequest {
   string target_id = 3;
 }
 
+// The override requests that match the filters.
 message ListOverrideRequestsResponse {
+  // The requests, in the order described at ListOverrideRequests.
   repeated OverrideRequest requests = 1;
 }
 
+// A stored command that its requester may not override herself, waiting for the owner of the rule or decided.
 message OverrideRequest {
+  // The id of the request (UUID).
   string id = 1;
   // The registered kind, "epochs.withdraw" or "epochs.enrol_over_maximum".
   string kind = 2;
+  // Whether the request is open, approved or declined.
   OverrideStatus status = 3;
+  // The display name of the person who made the request.
   string requester_name = 4;
   // Empty for a request that concerns no single student (an offering with many enrolments).
   string student_id = 5;
+  // The display name of the student the request concerns; empty when student_id is empty.
   string student_name = 6;
+  // The name of the student's class; empty when student_id is empty or she has none.
   string class_name = 7;
   // The record the request is about (the offering's ID) and its title, with the group.
   string target_id = 8;
+  // The title of the offering the request is about, with its group.
   string subject = 9;
   // The soft rules the command ran into: "WINDOW_CLOSED", "CAPACITY".
   repeated string warnings = 10;
+  // Who owns the rule the command ran into.
   OwnerRole owner_role = 11;
+  // The display names of the people who may decide the request as owners of the rule.
   repeated string owner_names = 12;
+  // When the request was made.
   google.protobuf.Timestamp requested_at = 13;
   // The requester's reason; empty for none.
   string request_reason = 14;
   // What the request changes: the confirmed participants of the offering before and after.
   int32 count_before = 15;
+  // The number of confirmed participants after the command.
   int32 count_after = 16;
+  // The display name of the person who decided; empty while the request is open.
   string decider_name = 17;
+  // When the request was decided; unset while it is open.
   google.protobuf.Timestamp decided_at = 18;
+  // The reason the decider gave; empty while the request is open.
   string decision_reason = 19;
   // The caller may decide it: the owner of the rule or the school admin, and the feature of the kind is on.
   bool decidable = 20;
@@ -90,20 +115,28 @@ message OverrideRequest {
   bool self = 21;
 }
 
+// Asks to approve or decline one override request.
 message DecideOverrideRequestRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+  // nothing twice.
   string idempotency_key = 1;
+  // The id of the request to decide (UUID).
   string request_id = 2;
+  // True to approve and replay the command, false to decline it.
   bool approve = 3;
   // Required, also when declining; at most 500 characters.
   string reason = 4;
 }
 
+// The request after the decision.
 message DecideOverrideRequestResponse {
+  // The decided request, with its decider, time and reason.
   OverrideRequest request = 1;
 }
 
 // The live event of a request that was made or decided (scopes: the owners, the office, the requester; the
 // request's ID alone, a payload safe for all of them).
 message OverrideRequestsChanged {
+  // The id of the request that was made or decided (UUID).
   string request_id = 1;
 }

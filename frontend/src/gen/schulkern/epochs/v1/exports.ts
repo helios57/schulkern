@@ -21,9 +21,13 @@ export const protobufFileName = "schulkern/epochs/v1/exports.proto";
  * OfferingDetail, Exports).
  */
 
+/** The file format of a participant list. */
 export enum ExportFormat {
+  /** EXPORT_FORMAT_UNSPECIFIED - Not set; the request is refused. */
   EXPORT_FORMAT_UNSPECIFIED = 0,
+  /** EXPORT_FORMAT_CSV - Comma-separated values, UTF-8. */
   EXPORT_FORMAT_CSV = 1,
+  /** EXPORT_FORMAT_PDF - A4 portrait PDF in the caller's language. */
   EXPORT_FORMAT_PDF = 2,
   UNRECOGNIZED = -1,
 }
@@ -60,10 +64,15 @@ export function exportFormatToJSON(object: ExportFormat): string {
   }
 }
 
+/** What a download in the history contained. */
 export enum ExportKind {
+  /** EXPORT_KIND_UNSPECIFIED - Not set; never returned by the server. */
   EXPORT_KIND_UNSPECIFIED = 0,
+  /** EXPORT_KIND_PARTICIPANTS_CSV - The participant list of an offering as CSV. */
   EXPORT_KIND_PARTICIPANTS_CSV = 1,
+  /** EXPORT_KIND_PARTICIPANTS_PDF - The participant list of an offering as PDF. */
   EXPORT_KIND_PARTICIPANTS_PDF = 2,
+  /** EXPORT_KIND_ENROLMENTS_CSV - The enrolments of an epoch as CSV. */
   EXPORT_KIND_ENROLMENTS_CSV = 3,
   UNRECOGNIZED = -1,
 }
@@ -105,12 +114,15 @@ export function exportKindToJSON(object: ExportKind): string {
   }
 }
 
+/** Asks for the export overview of one epoch. */
 export interface GetExportsRequest {
+  /** UUID of the epoch; empty takes the epoch being planned, else the running one. */
   epochId: string;
 }
 
 /** A released offering of the epoch with the number of its participants. */
 export interface ExportOffering {
+  /** The released offering. */
   offering:
     | Offering
     | undefined;
@@ -120,24 +132,33 @@ export interface ExportOffering {
 
 /** One download. */
 export interface ExportRun {
+  /** UUID of the download. */
   id: string;
+  /** What the download contained. */
   kind: ExportKind;
   /** The title of the offering (with its group) or "Epoche n", as it was when exported. */
   subject: string;
   /** "" when the account no longer exists. */
   byName: string;
+  /** When the file was downloaded. */
   at:
     | Date
     | undefined;
   /** Participants or enrolments in the file. */
   rows: number;
+  /** True when the enrolments were exported with a reason although people lacked an external ID. */
   override: boolean;
 }
 
+/** The export overview of one epoch: its offerings, the size of the enrolments file and the download history. */
 export interface GetExportsResponse {
   /** The epochs of the year and the one the rest answers. */
   epochs: Epoch[];
-  epoch: Epoch | undefined;
+  /** The epoch the rest of the response is about. */
+  epoch:
+    | Epoch
+    | undefined;
+  /** The released offerings of the epoch with the number of their participants. */
   offerings: ExportOffering[];
   /** The rows of the enrolments CSV of the epoch. */
   enrolmentRows: number;
@@ -147,29 +168,43 @@ export interface GetExportsResponse {
   history: ExportRun[];
 }
 
+/** Asks for the participant list of one offering as a file. */
 export interface ExportParticipantsRequest {
+  /** UUID of the offering; it must be released. */
   offeringId: string;
+  /** CSV or PDF; the format must be set. */
   format: ExportFormat;
 }
 
+/** Asks for the enrolments of one epoch as a CSV file. */
 export interface ExportEnrolmentsRequest {
+  /** UUID of the epoch. */
   epochId: string;
   /** The reason for exporting although people lack an external ID (at most 500 characters). */
   overrideReason: string;
 }
 
+/** A generated file that the browser saves. */
 export interface ExportFile {
+  /** Suggested file name. */
   fileName: string;
+  /** Media type of the file, for example text/csv or application/pdf. */
   contentType: string;
+  /** The file content. */
   data: Uint8Array;
+  /** Number of participants or enrolments in the file. */
   rows: number;
 }
 
+/** The participant list as a file. */
 export interface ExportParticipantsResponse {
+  /** The generated file. */
   file: ExportFile | undefined;
 }
 
+/** The enrolments as a file. */
 export interface ExportEnrolmentsResponse {
+  /** The generated file. */
   file: ExportFile | undefined;
 }
 

@@ -32,6 +32,7 @@ export const protobufFileName = "schulkern/epochs/v1/catalog.proto";
 
 /** The state of an epoch: it follows from the dates and the server's clock alone. */
 export enum EpochState {
+  /** EPOCH_STATE_UNSPECIFIED - Not set. */
   EPOCH_STATE_UNSPECIFIED = 0,
   /** EPOCH_STATE_PLANNED - Before the enrolment window, or between its end and the start (then enrolment_closed is set). */
   EPOCH_STATE_PLANNED = 1,
@@ -86,31 +87,51 @@ export function epochStateToJSON(object: EpochState): string {
   }
 }
 
+/** Asks for the stored kinds (*Arten*) of a time grid. */
 export interface ListOfferingTypesRequest {
+  /** The ID of the time grid (UUID); empty for the Arten of every grid. */
   gridId: string;
 }
 
+/** The stored kinds (*Arten*) asked for. */
 export interface ListOfferingTypesResponse {
+  /** The Arten, by grid and position. */
   types: OfferingType[];
 }
 
+/** Saves the given kinds (*Arten*) of one time grid. */
 export interface SaveOfferingTypesRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+   * does nothing twice.
+   */
   idempotencyKey: string;
+  /** The ID of the time grid (UUID). */
   gridId: string;
+  /** The Arten to save: with an id it changes label and colour, without one it is added. */
   types: OfferingType[];
 }
 
+/** The Arten of the grid after the save. */
 export interface SaveOfferingTypesResponse {
   /** The Arten of the grid after the save. */
   types: OfferingType[];
 }
 
+/** Removes an unused kind (*Art*). */
 export interface DeleteOfferingTypeRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+   * does nothing twice.
+   */
   idempotencyKey: string;
+  /** The ID of the Art to remove (UUID). */
   id: string;
 }
 
+/** The remaining kinds of the grid. */
 export interface DeleteOfferingTypeResponse {
+  /** The Arten of the grid after the removal. */
   types: OfferingType[];
 }
 
@@ -119,15 +140,19 @@ export interface DeleteOfferingTypeResponse {
  * offerings again.
  */
 export interface OfferingTypesChanged {
+  /** The ID of the time grid (UUID) whose Arten changed. */
   gridId: string;
 }
 
+/** Searches the students enrolled today by name. */
 export interface SearchStudentsRequest {
+  /** The text the name contains, case ignored; empty finds none. */
   query: string;
 }
 
 /** A student one can name for a personal offering. */
 export interface StudentOption {
+  /** The ID of the student (UUID). */
   studentId: string;
   /** "Finn Gerber". */
   name: string;
@@ -135,10 +160,13 @@ export interface StudentOption {
   className: string;
 }
 
+/** The students found, by name. */
 export interface SearchStudentsResponse {
+  /** At most 20 students. */
   students: StudentOption[];
 }
 
+/** Asks for the offerings of one epoch. */
 export interface ListEpochOfferingsRequest {
   /**
    * Empty: the epoch a teacher offers in next (its enrolment window open or still to come, else the
@@ -147,6 +175,7 @@ export interface ListEpochOfferingsRequest {
   epochId: string;
 }
 
+/** The epochs of the school year and the offerings of the chosen one. */
 export interface ListEpochOfferingsResponse {
   /** The epochs of the school year that holds today, else of the next one, by number. */
   epochs: Epoch[];
@@ -156,20 +185,30 @@ export interface ListEpochOfferingsResponse {
   offerings: Offering[];
 }
 
+/** Copies every offering of one epoch that is not cancelled into another, as drafts. */
 export interface CopyEpochOfferingsRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+   * does nothing twice.
+   */
   idempotencyKey: string;
+  /** The ID of the epoch to copy from (UUID). */
   sourceEpochId: string;
+  /** The ID of the epoch to copy into (UUID), another than the source. */
   targetEpochId: string;
 }
 
+/** How many drafts the copy made. */
 export interface CopyEpochOfferingsResponse {
   /** The number of drafts made. */
   copied: number;
 }
 
+/** Asks for the offerings the caller teaches. */
 export interface ListMyOfferingsRequest {
 }
 
+/** The caller's offerings, the epochs to offer in and the teachers to choose from. */
 export interface ListMyOfferingsResponse {
   /** The offerings the caller teaches, every state, by epoch and module title. */
   offerings: Offering[];
@@ -179,18 +218,25 @@ export interface ListMyOfferingsResponse {
   teachers: TeacherOption[];
 }
 
+/** Asks for one offering. */
 export interface GetOfferingRequest {
+  /** The ID of the offering (UUID). */
   offeringId: string;
 }
 
+/** The offering asked for. */
 export interface GetOfferingResponse {
+  /** The offering. */
   offering: Offering | undefined;
 }
 
+/** Creates a draft offering of a module. */
 export interface CreateOfferingRequest {
   /** A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4). */
   idempotencyKey: string;
+  /** The ID of the module to offer (UUID). */
   moduleId: string;
+  /** The epoch, time, room, places and further fields of the offering. */
   fields:
     | OfferingFields
     | undefined;
@@ -202,7 +248,9 @@ export interface CreateOfferingRequest {
   teacherId: string;
 }
 
+/** The draft as created. */
 export interface CreateOfferingResponse {
+  /** The new draft offering. */
   offering: Offering | undefined;
 }
 
@@ -215,8 +263,14 @@ export interface CreateOfferingResponse {
  * override and audited, and nobody loses a place.
  */
 export interface UpdateOfferingRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+   * does nothing twice.
+   */
   idempotencyKey: string;
+  /** The ID of the offering to change (UUID). */
   offeringId: string;
+  /** The new time, room, places and further fields; every field is replaced. */
   fields:
     | OfferingFields
     | undefined;
@@ -245,6 +299,7 @@ export interface OfferingEffect {
   confirmed: number;
 }
 
+/** The result of a change: the offering, warnings that held it back and its effect. */
 export interface UpdateOfferingResponse {
   /** The offering as it is now; as it was when a warning held the change back or for a preview. */
   offering:
@@ -256,13 +311,20 @@ export interface UpdateOfferingResponse {
   effect: OfferingEffect | undefined;
 }
 
+/** Releases a draft offering so students and guardians see it. */
 export interface ReleaseOfferingRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+   * does nothing twice.
+   */
   idempotencyKey: string;
+  /** The ID of the offering to release (UUID). */
   offeringId: string;
   /** The teacher's reason to release over TEACHER_BUSY or ROOM_BUSY; empty without one. */
   overrideReason: string;
 }
 
+/** The offering after the release, or the warnings that held it back. */
 export interface ReleaseOfferingResponse {
   /** The offering as it is now: still a draft when a warning held the release back. */
   offering:
@@ -279,7 +341,12 @@ export interface ReleaseOfferingResponse {
   roomBusy: BusyOffering[];
 }
 
+/** Copies an offering into another epoch as a draft. */
 export interface CopyOfferingRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+   * does nothing twice.
+   */
   idempotencyKey: string;
   /** The offering to copy, of an earlier epoch. */
   offeringId: string;
@@ -287,7 +354,9 @@ export interface CopyOfferingRequest {
   epochId: string;
 }
 
+/** The new draft and the weeks of the programme that did not fit. */
 export interface CopyOfferingResponse {
+  /** The new draft offering. */
   offering:
     | Offering
     | undefined;
@@ -296,35 +365,57 @@ export interface CopyOfferingResponse {
    * (UJ-14.E16), and the number of weeks the target epoch has.
    */
   droppedWeeks: DroppedWeek[];
+  /** The number of weeks the target epoch has. */
   targetWeeks: number;
 }
 
+/** Asks for the week programme of an offering. */
 export interface GetWeekProgrammeRequest {
+  /** The ID of the offering (UUID). */
   offeringId: string;
 }
 
+/** The week programme: one entry per school week of the epoch. */
 export interface GetWeekProgrammeResponse {
+  /** One entry per school week, by date; a week without texts has empty texts. */
   weeks: ProgrammeWeek[];
 }
 
+/** Replaces the week programme of an offering. */
 export interface SaveWeekProgrammeRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+   * does nothing twice.
+   */
   idempotencyKey: string;
+  /** The ID of the offering (UUID). */
   offeringId: string;
   /** The weeks to keep, by their Monday; a week not listed ends up empty. */
   weeks: SavedWeek[];
 }
 
+/** The texts of one week to save. */
 export interface SavedWeek {
+  /** The Monday of the week, as a date "YYYY-MM-DD"; it must be a week of the epoch. */
   weekStart: string;
+  /** The texts of the week, each at most 200 characters. */
   texts: WeekTexts | undefined;
 }
 
+/** The week programme after the save. */
 export interface SaveWeekProgrammeResponse {
+  /** One entry per school week of the epoch. */
   weeks: ProgrammeWeek[];
 }
 
+/** Cancels a released offering, or previews what a cancel does. */
 export interface CancelOfferingRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+   * does nothing twice.
+   */
   idempotencyKey: string;
+  /** The ID of the offering to cancel (UUID). */
   offeringId: string;
   /** The school admin's reason to cancel after the epoch started (EPOCH_STARTED); at most 500 characters. */
   overrideReason: string;
@@ -339,6 +430,7 @@ export interface CancelOfferingRequest {
   onlyIfEmpty: boolean;
 }
 
+/** The offering after the cancel, the warnings and how many enrolments it ended. */
 export interface CancelOfferingResponse {
   /** The offering as it is now; as it was when a warning held the cancel back or for a preview. */
   offering:
@@ -350,33 +442,49 @@ export interface CancelOfferingResponse {
   enrolments: number;
   /** The cancel was stored as a request (request_id) to the school admin, whose reason is override_reason; the offering is unchanged. */
   requested: boolean;
+  /** The ID of the request to the school admin (UUID); empty unless requested. */
   requestId: string;
 }
 
 /** The days and the window of an epoch as the form edits them. */
 export interface EpochDates {
   /** The first and the last day of the epoch. */
-  firstDay: LocalDate | undefined;
+  firstDay:
+    | LocalDate
+    | undefined;
+  /** The last day of the epoch. */
   lastDay:
     | LocalDate
     | undefined;
   /** The enrolment window opens at the start of its first day and closes on its last day at closes_at. */
-  enrolmentFirstDay: LocalDate | undefined;
+  enrolmentFirstDay:
+    | LocalDate
+    | undefined;
+  /** The last day of the enrolment window. */
   enrolmentLastDay:
     | LocalDate
     | undefined;
   /** "HH:MM" in Europe/Zurich. */
   enrolmentClosesAt: string;
   /** The closing week (*Abschlusswoche*), inside the epoch. */
-  closingFirstDay: LocalDate | undefined;
+  closingFirstDay:
+    | LocalDate
+    | undefined;
+  /** The last day of the closing week. */
   closingLastDay: LocalDate | undefined;
 }
 
+/** An epoch of the school year with its dates, state and offering counts. */
 export interface Epoch {
+  /** The ID of the epoch (UUID). */
   id: string;
   /** 1, 2, … within the school year. */
   number: number;
-  dates: EpochDates | undefined;
+  /** The dates and windows of the epoch. */
+  dates:
+    | EpochDates
+    | undefined;
+  /** The state that follows from the dates and the server clock. */
   state: EpochState;
   /** Running and today lies in the closing week. */
   closingWeekNow: boolean;
@@ -390,6 +498,7 @@ export interface Epoch {
   releasedCount: number;
 }
 
+/** Asks for the epochs of a school year. */
 export interface ListEpochsRequest {
   /**
    * The school year to list (slice 2D.26): the one that holds today or the one after it (`years`); empty for the
@@ -400,8 +509,13 @@ export interface ListEpochsRequest {
 
 /** A school year the epochs settings offer. */
 export interface EpochYear {
+  /** The ID of the school year (UUID). */
   id: string;
-  firstDay: LocalDate | undefined;
+  /** The first day of the school year. */
+  firstDay:
+    | LocalDate
+    | undefined;
+  /** The last day of the school year. */
   lastDay:
     | LocalDate
     | undefined;
@@ -409,11 +523,15 @@ export interface EpochYear {
   next: boolean;
 }
 
+/** The epochs of a school year and the years to choose from. */
 export interface ListEpochsResponse {
   /** By number. */
   epochs: Epoch[];
   /** The school year they belong to; unset without one. */
-  yearFirstDay: LocalDate | undefined;
+  yearFirstDay:
+    | LocalDate
+    | undefined;
+  /** The last day of the school year they belong to; unset without one. */
   yearLastDay:
     | LocalDate
     | undefined;
@@ -423,11 +541,13 @@ export interface ListEpochsResponse {
   years: EpochYear[];
 }
 
+/** Creates or changes an epoch. */
 export interface SaveEpochRequest {
   /** A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4). */
   idempotencyKey: string;
   /** Empty for a new epoch. */
   id: string;
+  /** The dates and windows to save. */
   dates:
     | EpochDates
     | undefined;
@@ -447,12 +567,21 @@ export interface SaveEpochRequest {
 
 /** The other epoch the dates overlap and the days both would run. */
 export interface EpochOverlap {
+  /** The number of the other epoch. */
   number: number;
-  dates: EpochDates | undefined;
-  firstDay: LocalDate | undefined;
+  /** The dates of the other epoch. */
+  dates:
+    | EpochDates
+    | undefined;
+  /** The first day both epochs would run. */
+  firstDay:
+    | LocalDate
+    | undefined;
+  /** The last day both epochs would run. */
   lastDay: LocalDate | undefined;
 }
 
+/** The saved epoch, or the soft-rule warnings that held the save back. */
 export interface SaveEpochResponse {
   /** Soft rules that held the save back ("EPOCHS_OVERLAP"); empty when it was saved. */
   warnings: string[];

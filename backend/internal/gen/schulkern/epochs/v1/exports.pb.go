@@ -27,12 +27,16 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// The file format of a participant list.
 type ExportFormat int32
 
 const (
+	// Not set; the request is refused.
 	ExportFormat_EXPORT_FORMAT_UNSPECIFIED ExportFormat = 0
-	ExportFormat_EXPORT_FORMAT_CSV         ExportFormat = 1
-	ExportFormat_EXPORT_FORMAT_PDF         ExportFormat = 2
+	// Comma-separated values, UTF-8.
+	ExportFormat_EXPORT_FORMAT_CSV ExportFormat = 1
+	// A4 portrait PDF in the caller's language.
+	ExportFormat_EXPORT_FORMAT_PDF ExportFormat = 2
 )
 
 // Enum value maps for ExportFormat.
@@ -76,13 +80,18 @@ func (ExportFormat) EnumDescriptor() ([]byte, []int) {
 	return file_schulkern_epochs_v1_exports_proto_rawDescGZIP(), []int{0}
 }
 
+// What a download in the history contained.
 type ExportKind int32
 
 const (
-	ExportKind_EXPORT_KIND_UNSPECIFIED      ExportKind = 0
+	// Not set; never returned by the server.
+	ExportKind_EXPORT_KIND_UNSPECIFIED ExportKind = 0
+	// The participant list of an offering as CSV.
 	ExportKind_EXPORT_KIND_PARTICIPANTS_CSV ExportKind = 1
+	// The participant list of an offering as PDF.
 	ExportKind_EXPORT_KIND_PARTICIPANTS_PDF ExportKind = 2
-	ExportKind_EXPORT_KIND_ENROLMENTS_CSV   ExportKind = 3
+	// The enrolments of an epoch as CSV.
+	ExportKind_EXPORT_KIND_ENROLMENTS_CSV ExportKind = 3
 )
 
 // Enum value maps for ExportKind.
@@ -128,9 +137,11 @@ func (ExportKind) EnumDescriptor() ([]byte, []int) {
 	return file_schulkern_epochs_v1_exports_proto_rawDescGZIP(), []int{1}
 }
 
+// Asks for the export overview of one epoch.
 type GetExportsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	EpochId       string                 `protobuf:"bytes,1,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the epoch; empty takes the epoch being planned, else the running one.
+	EpochId       string `protobuf:"bytes,1,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -174,8 +185,9 @@ func (x *GetExportsRequest) GetEpochId() string {
 
 // A released offering of the epoch with the number of its participants.
 type ExportOffering struct {
-	state    protoimpl.MessageState `protogen:"open.v1"`
-	Offering *Offering              `protobuf:"bytes,1,opt,name=offering,proto3" json:"offering,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The released offering.
+	Offering *Offering `protobuf:"bytes,1,opt,name=offering,proto3" json:"offering,omitempty"`
 	// The confirmed enrolments the list holds.
 	Participants  int32 `protobuf:"varint,2,opt,name=participants,proto3" json:"participants,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -229,16 +241,20 @@ func (x *ExportOffering) GetParticipants() int32 {
 // One download.
 type ExportRun struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Kind  ExportKind             `protobuf:"varint,2,opt,name=kind,proto3,enum=schulkern.epochs.v1.ExportKind" json:"kind,omitempty"`
+	// UUID of the download.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// What the download contained.
+	Kind ExportKind `protobuf:"varint,2,opt,name=kind,proto3,enum=schulkern.epochs.v1.ExportKind" json:"kind,omitempty"`
 	// The title of the offering (with its group) or "Epoche n", as it was when exported.
 	Subject string `protobuf:"bytes,3,opt,name=subject,proto3" json:"subject,omitempty"`
 	// "" when the account no longer exists.
-	ByName string                 `protobuf:"bytes,4,opt,name=by_name,json=byName,proto3" json:"by_name,omitempty"`
-	At     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=at,proto3" json:"at,omitempty"`
+	ByName string `protobuf:"bytes,4,opt,name=by_name,json=byName,proto3" json:"by_name,omitempty"`
+	// When the file was downloaded.
+	At *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=at,proto3" json:"at,omitempty"`
 	// Participants or enrolments in the file.
-	Rows          int32 `protobuf:"varint,6,opt,name=rows,proto3" json:"rows,omitempty"`
-	Override      bool  `protobuf:"varint,7,opt,name=override,proto3" json:"override,omitempty"`
+	Rows int32 `protobuf:"varint,6,opt,name=rows,proto3" json:"rows,omitempty"`
+	// True when the enrolments were exported with a reason although people lacked an external ID.
+	Override      bool `protobuf:"varint,7,opt,name=override,proto3" json:"override,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -322,11 +338,14 @@ func (x *ExportRun) GetOverride() bool {
 	return false
 }
 
+// The export overview of one epoch: its offerings, the size of the enrolments file and the download history.
 type GetExportsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The epochs of the year and the one the rest answers.
-	Epochs    []*Epoch          `protobuf:"bytes,1,rep,name=epochs,proto3" json:"epochs,omitempty"`
-	Epoch     *Epoch            `protobuf:"bytes,2,opt,name=epoch,proto3" json:"epoch,omitempty"`
+	Epochs []*Epoch `protobuf:"bytes,1,rep,name=epochs,proto3" json:"epochs,omitempty"`
+	// The epoch the rest of the response is about.
+	Epoch *Epoch `protobuf:"bytes,2,opt,name=epoch,proto3" json:"epoch,omitempty"`
+	// The released offerings of the epoch with the number of their participants.
 	Offerings []*ExportOffering `protobuf:"bytes,3,rep,name=offerings,proto3" json:"offerings,omitempty"`
 	// The rows of the enrolments CSV of the epoch.
 	EnrolmentRows int32 `protobuf:"varint,4,opt,name=enrolment_rows,json=enrolmentRows,proto3" json:"enrolment_rows,omitempty"`
@@ -410,10 +429,13 @@ func (x *GetExportsResponse) GetHistory() []*ExportRun {
 	return nil
 }
 
+// Asks for the participant list of one offering as a file.
 type ExportParticipantsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	OfferingId    string                 `protobuf:"bytes,1,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
-	Format        ExportFormat           `protobuf:"varint,2,opt,name=format,proto3,enum=schulkern.epochs.v1.ExportFormat" json:"format,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the offering; it must be released.
+	OfferingId string `protobuf:"bytes,1,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
+	// CSV or PDF; the format must be set.
+	Format        ExportFormat `protobuf:"varint,2,opt,name=format,proto3,enum=schulkern.epochs.v1.ExportFormat" json:"format,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -462,9 +484,11 @@ func (x *ExportParticipantsRequest) GetFormat() ExportFormat {
 	return ExportFormat_EXPORT_FORMAT_UNSPECIFIED
 }
 
+// Asks for the enrolments of one epoch as a CSV file.
 type ExportEnrolmentsRequest struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	EpochId string                 `protobuf:"bytes,1,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the epoch.
+	EpochId string `protobuf:"bytes,1,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
 	// The reason for exporting although people lack an external ID (at most 500 characters).
 	OverrideReason string `protobuf:"bytes,2,opt,name=override_reason,json=overrideReason,proto3" json:"override_reason,omitempty"`
 	unknownFields  protoimpl.UnknownFields
@@ -515,12 +539,17 @@ func (x *ExportEnrolmentsRequest) GetOverrideReason() string {
 	return ""
 }
 
+// A generated file that the browser saves.
 type ExportFile struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	FileName      string                 `protobuf:"bytes,1,opt,name=file_name,json=fileName,proto3" json:"file_name,omitempty"`
-	ContentType   string                 `protobuf:"bytes,2,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
-	Data          []byte                 `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty"`
-	Rows          int32                  `protobuf:"varint,4,opt,name=rows,proto3" json:"rows,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Suggested file name.
+	FileName string `protobuf:"bytes,1,opt,name=file_name,json=fileName,proto3" json:"file_name,omitempty"`
+	// Media type of the file, for example text/csv or application/pdf.
+	ContentType string `protobuf:"bytes,2,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	// The file content.
+	Data []byte `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty"`
+	// Number of participants or enrolments in the file.
+	Rows          int32 `protobuf:"varint,4,opt,name=rows,proto3" json:"rows,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -583,9 +612,11 @@ func (x *ExportFile) GetRows() int32 {
 	return 0
 }
 
+// The participant list as a file.
 type ExportParticipantsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	File          *ExportFile            `protobuf:"bytes,1,opt,name=file,proto3" json:"file,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The generated file.
+	File          *ExportFile `protobuf:"bytes,1,opt,name=file,proto3" json:"file,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -627,9 +658,11 @@ func (x *ExportParticipantsResponse) GetFile() *ExportFile {
 	return nil
 }
 
+// The enrolments as a file.
 type ExportEnrolmentsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	File          *ExportFile            `protobuf:"bytes,1,opt,name=file,proto3" json:"file,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The generated file.
+	File          *ExportFile `protobuf:"bytes,1,opt,name=file,proto3" json:"file,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }

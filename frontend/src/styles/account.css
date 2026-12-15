@@ -266,3 +266,110 @@
   word-break: break-all;
   user-select: all;
 }
+
+/* The API documentation (slice 1D.21, board ApiDocs): the list and the detail side by side from 900 px, one under the
+   other on a phone; code never widens the page. */
+.sk-docs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.sk-docs-list {
+  flex: 1 1 280px;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sk-docs-detail {
+  flex: 2 1 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sk-docs-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sk-docs-method {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--sk-r);
+  background: transparent;
+  color: var(--sk-text);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.sk-docs-method:hover,
+.sk-docs-method[aria-current='true'] {
+  background: var(--sk-sunken);
+}
+
+.sk-docs-method[aria-current='true'] {
+  font-weight: 650;
+}
+
+.sk-docs-name,
+.sk-docs-code {
+  overflow-wrap: anywhere;
+}
+
+.sk-docs-kv {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 14px;
+  margin: 0;
+}
+
+.sk-docs-kv dt {
+  color: var(--sk-muted);
+}
+
+.sk-docs-kv dd {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sk-docs-list-plain {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.sk-docs-pre {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-r);
+  background: var(--sk-sunken);
+  font-size: var(--sk-fs-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-x: auto;
+}
+
+@media (max-width: 520px) {
+  .sk-docs-kv {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .sk-docs-kv dd {
+    margin-bottom: 8px;
+  }
+}

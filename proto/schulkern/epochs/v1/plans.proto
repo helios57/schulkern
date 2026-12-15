@@ -104,12 +104,15 @@ message GridWindow {
   int32 position = 2;
   // "HH:MM".
   string starts_at = 3;
+  // The end of the window, "HH:MM".
   string ends_at = 4;
   // A fixed block (*Coaching*) takes no offering; its label.
   bool fixed = 5;
+  // The label of a fixed block, for example "Coaching"; empty for a module window.
   string label = 6;
 }
 
+// Asks for the week grid of a student: the time windows and the released offerings of an epoch.
 message GetWeekGridRequest {
   // Empty for the caller's own.
   string student_id = 1;
@@ -117,9 +120,13 @@ message GetWeekGridRequest {
   string epoch_id = 2;
 }
 
+// The week grid of a student for one epoch.
 message GetWeekGridResponse {
+  // The student the grid was read for.
   string student_id = 1;
+  // The epoch the grid shows.
   Epoch epoch = 2;
+  // The windows of the drawn time grid, by weekday and position.
   repeated GridWindow windows = 3;
   // The released offerings, by weekday and window; enrolled and requested count the confirmed and the
   // requested students.
@@ -135,34 +142,50 @@ message GetWeekGridResponse {
   // another grid comes without windows but with its real times as an own time, so every view places it by
   // the one rule (an own time sits in each window of its weekday that it overlaps).
   string grid_id = 7;
+  // The name of the drawn time grid.
   string grid_name = 8;
 }
 
+// Where an epoch plan stands: draft, submitted to the coach, confirmed by the coach.
 enum PlanState {
+  // Not set.
   PLAN_STATE_UNSPECIFIED = 0;
+  // The student or a guardian is still editing; also a plan the coach sent back.
   PLAN_STATE_DRAFT = 1;
+  // Sent to the coach for confirmation.
   PLAN_STATE_SUBMITTED = 2;
+  // Confirmed by the coach; binding for the student and her guardians.
   PLAN_STATE_CONFIRMED = 3;
 }
 
+// The state of an enrolment in an offering.
 enum EnrolmentStatus {
+  // Not set.
   ENROLMENT_STATUS_UNSPECIFIED = 0;
   // With a warning (RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT, CLASH, WINDOW_CLOSED), waiting for a
   // decision (slice 2B.4).
   ENROLMENT_STATUS_PENDING = 1;
   // A place asked for in a limited offering, until the draw.
   ENROLMENT_STATUS_REQUESTED = 2;
+  // The student has a place.
   ENROLMENT_STATUS_CONFIRMED = 3;
+  // The draw left the student without a place; she is on the waitlist.
   ENROLMENT_STATUS_WAITLISTED = 4;
+  // A teacher, the coach or the school admin rejected the pending enrolment.
   ENROLMENT_STATUS_REJECTED = 5;
+  // Removed; a cancelled enrolment is not listed in the plan.
   ENROLMENT_STATUS_CANCELLED = 6;
 }
 
 // An active enrolment of the plan (a cancelled one is not listed).
 message Enrolment {
+  // The ID of the enrolment.
   string id = 1;
+  // The ID of the offering the student is enrolled in.
   string offering_id = 2;
+  // The state of the enrolment.
   EnrolmentStatus status = 3;
+  // The warnings the enrolment was saved with, for example RULE_GRADE, CLASH or TRIAL; empty for none.
   repeated string warnings = 4;
   // The note of the student on a pending enrolment (slice 2B.4); empty for none.
   string student_note = 5;
@@ -183,6 +206,7 @@ message Enrolment {
   // The decision on a pending enrolment that was accepted (slice 2C.2): the comment and who decided; empty
   // for an enrolment nobody decided.
   string decision_comment = 11;
+  // The name of the person who accepted the pending enrolment; empty when nobody decided it.
   string decided_by_name = 12;
   // Entered by staff on the student's behalf (slice 2C.3): the name of the person; empty when the student
   // or a guardian picked it.
@@ -191,23 +215,31 @@ message Enrolment {
   bool removal_requested = 14;
 }
 
+// The epoch plan of one student: its state, target band, total workload and enrolments.
 message Plan {
   // Empty while no enrolment was ever saved.
   string id = 1;
+  // The student the plan belongs to.
   string student_id = 2;
+  // The epoch the plan is for.
   string epoch_id = 3;
+  // Draft, submitted or confirmed; a plan without a saved row is a draft.
   PlanState state = 4;
   // The target band in tenths of a WS (22–24 WS is 220 and 240).
   int32 target_min_tenths = 5;
+  // The upper end of the target band in tenths of a WS.
   int32 target_max_tenths = 6;
   // The sum of the weekly hours of the confirmed and requested enrolments and the approved self modules, in tenths.
   int32 total_tenths = 7;
+  // The active enrolments of the plan; a cancelled or rejected one is not listed here.
   repeated Enrolment enrolments = 8;
   // The day and "HH:MM" the plan was submitted (slice 2B.7); unset unless SUBMITTED or CONFIRMED.
   schulkern.common.v1.LocalDate submitted_on = 9;
+  // The time of day ("HH:MM") the plan was submitted; empty unless submitted or confirmed.
   string submitted_at = 10;
   // The coach sent the plan back with this note and it is a draft again (slice 2C.1; UJ-16.S3); empty otherwise.
   string coach_note = 11;
+  // True when the coach sent the plan back and it is a draft again.
   bool returned = 12;
   // Confirmed although the workload was below the minimum (the *Ausnahme* chip, slice 2C.1; UJ-16.E4).
   bool override = 13;
@@ -223,12 +255,17 @@ message Plan {
   string confirmed_by_name = 17;
 }
 
+// Asks for the epoch plan of a student.
 message GetPlanRequest {
+  // The student; empty for the caller's own plan.
   string student_id = 1;
+  // The epoch; empty for the epoch being planned.
   string epoch_id = 2;
 }
 
+// The plan of a student with what the caller may do with it.
 message GetPlanResponse {
+  // The plan with its enrolments and self modules.
   Plan plan = 1;
   // The caller may change this plan: the student herself, or a guardian with custody or academic view
   // (not information only) of a child without a login. Otherwise the plan is read-only (slice 2B.7).
@@ -252,7 +289,9 @@ message GetPlanResponse {
 
 // A time grid to switch to or to unlock for a student.
 message GridOption {
+  // The ID of the time grid.
   string id = 1;
+  // The name of the time grid.
   string name = 2;
 }
 
@@ -270,17 +309,24 @@ message GridUnlocks {
   bool can_unlock = 4;
 }
 
+// Unlocks the offerings of another time grid for a student, or takes that back.
 message SetGridUnlockRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+  // nothing twice.
   string idempotency_key = 1;
+  // The student the grid is unlocked for.
   string student_id = 2;
   // The epoch of the plan the staff member works in: its school year is the year of the unlock. Empty: the epoch being planned.
   string epoch_id = 3;
+  // The ID of the time grid to unlock or to take back.
   string grid_id = 4;
   // True shows the grid's offerings; false takes the unlock back.
   bool unlock = 5;
 }
 
+// The answer to an unlock or its removal.
 message SetGridUnlockResponse {
+  // The grids unlocked for the student after the change.
   GridUnlocks grid_unlocks = 1;
 }
 
@@ -288,10 +334,14 @@ message SetGridUnlockResponse {
 // `teachers`, slice 2D.9; the type is schulkern.epochs.v1.PlanChanged): the open views load again. It carries
 // the student's ID only.
 message PlanChanged {
+  // The student whose plan changed.
   string student_id = 1;
 }
 
+// Submits a draft plan to the coach.
 message SubmitPlanRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+  // nothing twice.
   string idempotency_key = 1;
   // Empty for the caller's own.
   string student_id = 2;
@@ -299,15 +349,19 @@ message SubmitPlanRequest {
   string epoch_id = 3;
 }
 
+// The answer to a submit.
 message SubmitPlanResponse {
+  // The plan after the submit, in the state SUBMITTED.
   Plan plan = 1;
 }
 
+// Picks an offering for a student, optionally replacing an earlier choice.
 message EnrolRequest {
   // A UUID per tap: a retry saves once (PROTO-CONTRACTS §4).
   string idempotency_key = 1;
   // Empty for the caller's own.
   string student_id = 2;
+  // The ID of the released offering to pick.
   string offering_id = 3;
   // The enrolment this pick replaces; empty for none.
   string replace_enrolment_id = 4;
@@ -323,39 +377,62 @@ message EnrolRequest {
   bool trial = 7;
 }
 
+// The answer to an enrolment.
 message EnrolResponse {
+  // The new enrolment with its status and warnings.
   Enrolment enrolment = 1;
+  // The plan after the pick.
   Plan plan = 2;
 }
 
+// Names, changes or clears the alternative of a REQUESTED enrolment.
 message SetAlternativeRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+  // nothing twice.
   string idempotency_key = 1;
+  // The student; empty for the caller's own enrolment.
   string student_id = 2;
+  // The ID of the REQUESTED enrolment.
   string enrolment_id = 3;
   // Empty for no alternative.
   string alternative_offering_id = 4;
 }
 
+// The answer to a change of the alternative.
 message SetAlternativeResponse {
+  // The plan after the change.
   Plan plan = 1;
 }
 
+// Turns a trial enrolment into a regular one.
 message ConvertTrialRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+  // nothing twice.
   string idempotency_key = 1;
+  // The student; empty for the caller's own enrolment.
   string student_id = 2;
+  // The ID of the trial enrolment.
   string enrolment_id = 3;
   // An alternative to name when the conversion asks for a place in a limited offering; empty for none.
   string alternative_offering_id = 4;
 }
 
+// The answer to the conversion of a trial enrolment.
 message ConvertTrialResponse {
+  // The enrolment after the conversion, with its new status and warnings.
   Enrolment enrolment = 1;
+  // The plan after the conversion.
   Plan plan = 2;
 }
 
+// Removes an enrolment, or after the enrolment window asks for its removal.
 message WithdrawRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+  // nothing twice.
   string idempotency_key = 1;
+  // The student; empty for the caller's own enrolment.
   string student_id = 2;
+  // The ID of the enrolment to remove.
   string enrolment_id = 3;
   // After the enrolment window (slice 2D.4; UJ-15.E2): without send_request or override_reason nothing is removed and
   // the answer lists the warning WINDOW_CLOSED. send_request stores the removal as a request to the student's coach
@@ -363,19 +440,26 @@ message WithdrawRequest {
   // at most 500 characters) removes it at once for the owner of the rule, the student's coach or the school admin,
   // also from a plan the coach confirmed (it stays confirmed); PERMISSION_DENIED "override" for anyone else.
   bool send_request = 4;
+  // The optional reason sent with a removal request (send_request); at most 500 characters.
   string request_reason = 5;
+  // The reason a staff member gives to remove the enrolment after the window (ADR-23); required for that,
+  // at most 500 characters.
   string override_reason = 6;
 }
 
+// The answer to a removal.
 message WithdrawResponse {
+  // The plan after the removal.
   Plan plan = 1;
   // The warnings the removal ran into and that nothing was removed for: "WINDOW_CLOSED".
   repeated string warnings = 2;
   // The removal was stored as a request (request_id), which is open until the owner decides.
   bool requested = 3;
+  // The ID of the removal request; empty unless requested is true.
   string request_id = 4;
 }
 
+// Searches the released offerings of an epoch for a student by text and filters.
 message SearchOfferingsRequest {
   // Empty for the caller's own.
   string student_id = 1;
@@ -400,18 +484,22 @@ message SearchOfferingsRequest {
 
 // A choice of the plan that holds a window of an offering.
 message Clash {
+  // The ID of the enrolment of the plan that holds the window.
   string enrolment_id = 1;
   // The module title with its group: "Holzwerkstatt I · G2".
   string title = 2;
   // 1 Monday … 5 Friday, and the real times of the choice, "HH:MM" (slice 2B.4).
   int32 weekday = 3;
+  // The start of that choice, "HH:MM".
   string starts_at = 4;
+  // The end of that choice, "HH:MM".
   string ends_at = 5;
 }
 
 // An offering of the search list with the choices of the plan that hold one of its windows (the
 // offering itself aside).
 message SearchHit {
+  // The matching released offering.
   Offering offering = 1;
   // The choices of the plan whose real times overlap the offering's (touching ends are no clash).
   repeated Clash clash_with = 2;
@@ -422,28 +510,36 @@ message SearchHit {
   repeated RuleCheck rules = 4;
 }
 
+// The offerings that match, with the student's plan.
 message SearchOfferingsResponse {
+  // The epoch that was searched.
   Epoch epoch = 1;
+  // The matching offerings, all on one page.
   repeated SearchHit hits = 2;
   // The released offerings of the epoch, without the filters.
   int32 total = 3;
   // The names of the subjects of the released offerings, for the Fach filter.
   repeated string subjects = 4;
+  // The student's plan in this epoch.
   Plan plan = 5;
   // The Arten of the student's time grid, for the filter *Art* (slice 2D.11; REQ-CUST-ACAD-039): stored ones only,
   // by position; the built-in labels of the kinds without one are the client's.
   repeated OfferingType types = 6;
 }
 
+// Asks for the offering page of one released offering.
 message GetOfferingInfoRequest {
   // Empty for the caller's own.
   string student_id = 1;
+  // The ID of the offering.
   string offering_id = 2;
 }
 
 // A rule of the module and whether the student meets it (a hint only: no rule blocks an enrolment).
 message RuleCheck {
+  // The module rule that was evaluated.
   ModuleRule rule = 1;
+  // True when the student meets the rule; a rule never blocks an enrolment.
   bool met = 2;
   // The number of the earlier epoch in which the required module was attended, for a met prerequisite;
   // 0 otherwise (slice 2B.5, "In Epoche 1 besucht.").
@@ -453,31 +549,40 @@ message RuleCheck {
 // An offering that may stand in for a limited one: released, in the same epoch, at an overlapping real
 // time on the same weekday, not the offering itself and not one the plan already holds.
 message Alternative {
+  // The ID of the offering that may stand in.
   string offering_id = 1;
   // The module title with its group.
   string title = 2;
+  // The weekly hours of the alternative in tenths of a WS.
   int32 workload_tenths = 3;
   // 0 for none.
   int32 max_participants = 4;
 }
 
+// The offering page: the module's texts, rules and programme with the student's own enrolment and plan.
 message GetOfferingInfoResponse {
+  // The epoch of the offering.
   Epoch epoch = 1;
   // The released offering with its fields, teachers, subject, colour and the confirmed and requested
   // students; room_name is filled.
   Offering offering = 2;
   // The module's texts; the three optional ones are empty when the teacher wrote nothing.
   string description = 3;
+  // The module's completion criteria; empty when the teacher wrote none.
   string completion_criteria = 4;
+  // The module's learning goals, at most 15; empty when the teacher wrote none.
   repeated string learning_goals = 5;
+  // The module's additional information; empty when the teacher wrote none.
   string additional_info = 6;
   // The weeks of the week programme that have a text, in order; current marks the week of today.
   repeated ProgrammeWeek weeks = 7;
+  // The module's rules evaluated for the student.
   repeated RuleCheck rules = 8;
   // The student's active enrolment in this offering; unset without one.
   Enrolment enrolment = 9;
   // The choices of the plan whose real times overlap this offering's (the offering itself aside).
   repeated Clash clash_with = 10;
+  // The student's plan in the epoch of the offering.
   Plan plan = 11;
   // What a pick would be saved with, as in SearchHit.warnings (slice 2B.4).
   repeated string warnings = 12;
@@ -491,28 +596,41 @@ message GetOfferingInfoResponse {
 // An enrolment waiting for a decision, or just decided, with what the decider needs (slice 2C.2; board
 // decision card of TeacherWeek, TeacherModule and CoachPlans).
 message PendingEnrolment {
+  // The ID of the enrolment.
   string enrolment_id = 1;
+  // The ID of the student.
   string student_id = 2;
+  // The name of the student.
   string student_name = 3;
+  // The name of the student's class.
   string class_name = 4;
+  // The name of the student's coach; empty for none.
   string coach_name = 5;
+  // The ID of the offering.
   string offering_id = 6;
   // The module's title with the group label.
   string offering_title = 7;
+  // The code of the module, for example "WER-002".
   string module_code = 8;
   // 0 without a fixed time; "HH:MM" real times.
   int32 weekday = 9;
+  // The real start of the offering, "HH:MM"; empty without a fixed time.
   string starts_at = 10;
+  // The real end of the offering, "HH:MM"; empty without a fixed time.
   string ends_at = 11;
+  // The warnings the enrolment was saved with, for example RULE_GRADE, CLASH or TRIAL.
   repeated string warnings = 12;
   // The module's rules as they stand for the student.
   repeated RuleCheck rules = 13;
   // The student's note; empty for none.
   string student_note = 14;
+  // True for a trial enrolment (*Schnuppern*).
   bool trial = 15;
   // PENDING while waiting; after DecideEnrolment CONFIRMED, REQUESTED, WAITLISTED or REJECTED.
   EnrolmentStatus status = 16;
+  // The comment of the decision; empty while undecided or when none was given.
   string decision_comment = 17;
+  // The name of the person who decided; empty while undecided.
   string decided_by_name = 18;
   // The place on the waitlist when WAITLISTED.
   int32 waitlist_position = 19;
@@ -522,12 +640,14 @@ message PendingEnrolment {
   string entered_by_name = 21;
   // The day of the decision and the decider's role for this enrolment: "admin", "coach" or "teacher"; empty while undecided.
   schulkern.common.v1.LocalDate decided_on = 22;
+  // The role the decider acted in; see decided_on.
   string decided_by_role = 23;
   // The caller decides this enrolment: the student's coach, a teacher of the offering or the school admin (slice
   // 2D.12). False for a teacher who only reads it; the server refuses her decision as well.
   bool can_decide = 24;
 }
 
+// Asks for the pending enrolments the caller may decide.
 message ListPendingEnrolmentsRequest {
   // Empty for the epoch to plan.
   string epoch_id = 1;
@@ -537,18 +657,27 @@ message ListPendingEnrolmentsRequest {
   string student_id = 3;
 }
 
+// The pending enrolments the caller may decide.
 message ListPendingEnrolmentsResponse {
+  // The enrolments waiting for a decision, longest waiting first.
   repeated PendingEnrolment items = 1;
 }
 
+// Accepts or rejects a pending enrolment.
 message DecideEnrolmentRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+  // nothing twice.
   string idempotency_key = 1;
+  // The ID of the PENDING enrolment.
   string enrolment_id = 2;
+  // True accepts the enrolment, false rejects it.
   bool accept = 3;
   // Optional when accepting, required when rejecting; at most 500 characters.
   string comment = 4;
 }
 
+// The answer to a decision.
 message DecideEnrolmentResponse {
+  // The enrolment after the decision, with its new status.
   PendingEnrolment decided = 1;
 }

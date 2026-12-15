@@ -32,6 +32,7 @@ const (
 type EpochState int32
 
 const (
+	// Not set.
 	EpochState_EPOCH_STATE_UNSPECIFIED EpochState = 0
 	// Before the enrolment window, or between its end and the start (then enrolment_closed is set).
 	EpochState_EPOCH_STATE_PLANNED EpochState = 1
@@ -88,9 +89,11 @@ func (EpochState) EnumDescriptor() ([]byte, []int) {
 	return file_schulkern_epochs_v1_catalog_proto_rawDescGZIP(), []int{0}
 }
 
+// Asks for the stored kinds (*Arten*) of a time grid.
 type ListOfferingTypesRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	GridId        string                 `protobuf:"bytes,1,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the time grid (UUID); empty for the Arten of every grid.
+	GridId        string `protobuf:"bytes,1,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -132,9 +135,11 @@ func (x *ListOfferingTypesRequest) GetGridId() string {
 	return ""
 }
 
+// The stored kinds (*Arten*) asked for.
 type ListOfferingTypesResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Types         []*OfferingType        `protobuf:"bytes,1,rep,name=types,proto3" json:"types,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The Arten, by grid and position.
+	Types         []*OfferingType `protobuf:"bytes,1,rep,name=types,proto3" json:"types,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -176,13 +181,18 @@ func (x *ListOfferingTypesResponse) GetTypes() []*OfferingType {
 	return nil
 }
 
+// Saves the given kinds (*Arten*) of one time grid.
 type SaveOfferingTypesRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	GridId         string                 `protobuf:"bytes,2,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
-	Types          []*OfferingType        `protobuf:"bytes,3,rep,name=types,proto3" json:"types,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+	// does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The ID of the time grid (UUID).
+	GridId string `protobuf:"bytes,2,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
+	// The Arten to save: with an id it changes label and colour, without one it is added.
+	Types         []*OfferingType `protobuf:"bytes,3,rep,name=types,proto3" json:"types,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SaveOfferingTypesRequest) Reset() {
@@ -236,6 +246,7 @@ func (x *SaveOfferingTypesRequest) GetTypes() []*OfferingType {
 	return nil
 }
 
+// The Arten of the grid after the save.
 type SaveOfferingTypesResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The Arten of the grid after the save.
@@ -281,12 +292,16 @@ func (x *SaveOfferingTypesResponse) GetTypes() []*OfferingType {
 	return nil
 }
 
+// Removes an unused kind (*Art*).
 type DeleteOfferingTypeRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	Id             string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+	// does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The ID of the Art to remove (UUID).
+	Id            string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *DeleteOfferingTypeRequest) Reset() {
@@ -333,9 +348,11 @@ func (x *DeleteOfferingTypeRequest) GetId() string {
 	return ""
 }
 
+// The remaining kinds of the grid.
 type DeleteOfferingTypeResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Types         []*OfferingType        `protobuf:"bytes,1,rep,name=types,proto3" json:"types,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The Arten of the grid after the removal.
+	Types         []*OfferingType `protobuf:"bytes,1,rep,name=types,proto3" json:"types,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -380,8 +397,9 @@ func (x *DeleteOfferingTypeResponse) GetTypes() []*OfferingType {
 // The live event of a change of the Arten of a grid (scope school): the grid's ID only. Open clients load the
 // offerings again.
 type OfferingTypesChanged struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	GridId        string                 `protobuf:"bytes,1,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the time grid (UUID) whose Arten changed.
+	GridId        string `protobuf:"bytes,1,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -423,9 +441,11 @@ func (x *OfferingTypesChanged) GetGridId() string {
 	return ""
 }
 
+// Searches the students enrolled today by name.
 type SearchStudentsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Query         string                 `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The text the name contains, case ignored; empty finds none.
+	Query         string `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -469,8 +489,9 @@ func (x *SearchStudentsRequest) GetQuery() string {
 
 // A student one can name for a personal offering.
 type StudentOption struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	StudentId string                 `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the student (UUID).
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// "Finn Gerber".
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// The class, "3a"; empty without one.
@@ -530,9 +551,11 @@ func (x *StudentOption) GetClassName() string {
 	return ""
 }
 
+// The students found, by name.
 type SearchStudentsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Students      []*StudentOption       `protobuf:"bytes,1,rep,name=students,proto3" json:"students,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// At most 20 students.
+	Students      []*StudentOption `protobuf:"bytes,1,rep,name=students,proto3" json:"students,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -574,6 +597,7 @@ func (x *SearchStudentsResponse) GetStudents() []*StudentOption {
 	return nil
 }
 
+// Asks for the offerings of one epoch.
 type ListEpochOfferingsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Empty: the epoch a teacher offers in next (its enrolment window open or still to come, else the
@@ -620,6 +644,7 @@ func (x *ListEpochOfferingsRequest) GetEpochId() string {
 	return ""
 }
 
+// The epochs of the school year and the offerings of the chosen one.
 type ListEpochOfferingsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The epochs of the school year that holds today, else of the next one, by number.
@@ -683,13 +708,18 @@ func (x *ListEpochOfferingsResponse) GetOfferings() []*Offering {
 	return nil
 }
 
+// Copies every offering of one epoch that is not cancelled into another, as drafts.
 type CopyEpochOfferingsRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	SourceEpochId  string                 `protobuf:"bytes,2,opt,name=source_epoch_id,json=sourceEpochId,proto3" json:"source_epoch_id,omitempty"`
-	TargetEpochId  string                 `protobuf:"bytes,3,opt,name=target_epoch_id,json=targetEpochId,proto3" json:"target_epoch_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+	// does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The ID of the epoch to copy from (UUID).
+	SourceEpochId string `protobuf:"bytes,2,opt,name=source_epoch_id,json=sourceEpochId,proto3" json:"source_epoch_id,omitempty"`
+	// The ID of the epoch to copy into (UUID), another than the source.
+	TargetEpochId string `protobuf:"bytes,3,opt,name=target_epoch_id,json=targetEpochId,proto3" json:"target_epoch_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CopyEpochOfferingsRequest) Reset() {
@@ -743,6 +773,7 @@ func (x *CopyEpochOfferingsRequest) GetTargetEpochId() string {
 	return ""
 }
 
+// How many drafts the copy made.
 type CopyEpochOfferingsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The number of drafts made.
@@ -788,6 +819,7 @@ func (x *CopyEpochOfferingsResponse) GetCopied() int32 {
 	return 0
 }
 
+// Asks for the offerings the caller teaches.
 type ListMyOfferingsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -824,6 +856,7 @@ func (*ListMyOfferingsRequest) Descriptor() ([]byte, []int) {
 	return file_schulkern_epochs_v1_catalog_proto_rawDescGZIP(), []int{14}
 }
 
+// The caller's offerings, the epochs to offer in and the teachers to choose from.
 type ListMyOfferingsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The offerings the caller teaches, every state, by epoch and module title.
@@ -887,9 +920,11 @@ func (x *ListMyOfferingsResponse) GetTeachers() []*TeacherOption {
 	return nil
 }
 
+// Asks for one offering.
 type GetOfferingRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	OfferingId    string                 `protobuf:"bytes,1,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the offering (UUID).
+	OfferingId    string `protobuf:"bytes,1,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -931,9 +966,11 @@ func (x *GetOfferingRequest) GetOfferingId() string {
 	return ""
 }
 
+// The offering asked for.
 type GetOfferingResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Offering      *Offering              `protobuf:"bytes,1,opt,name=offering,proto3" json:"offering,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The offering.
+	Offering      *Offering `protobuf:"bytes,1,opt,name=offering,proto3" json:"offering,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -975,12 +1012,15 @@ func (x *GetOfferingResponse) GetOffering() *Offering {
 	return nil
 }
 
+// Creates a draft offering of a module.
 type CreateOfferingRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4).
-	IdempotencyKey string          `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	ModuleId       string          `protobuf:"bytes,2,opt,name=module_id,json=moduleId,proto3" json:"module_id,omitempty"`
-	Fields         *OfferingFields `protobuf:"bytes,3,opt,name=fields,proto3" json:"fields,omitempty"`
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The ID of the module to offer (UUID).
+	ModuleId string `protobuf:"bytes,2,opt,name=module_id,json=moduleId,proto3" json:"module_id,omitempty"`
+	// The epoch, time, room, places and further fields of the offering.
+	Fields *OfferingFields `protobuf:"bytes,3,opt,name=fields,proto3" json:"fields,omitempty"`
 	// The teacher it is for (slice 2A.7, UJ-14.S17): empty for the caller. Only the school admin names
 	// another teacher (PERMISSION_DENIED "not_teacher" for anyone else); INVALID_ARGUMENT "teacher" for
 	// an account that is not a teacher. That teacher gets a notice.
@@ -1047,9 +1087,11 @@ func (x *CreateOfferingRequest) GetTeacherId() string {
 	return ""
 }
 
+// The draft as created.
 type CreateOfferingResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Offering      *Offering              `protobuf:"bytes,1,opt,name=offering,proto3" json:"offering,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The new draft offering.
+	Offering      *Offering `protobuf:"bytes,1,opt,name=offering,proto3" json:"offering,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1098,10 +1140,14 @@ func (x *CreateOfferingResponse) GetOffering() *Offering {
 // without override_reason nothing is saved and the answer names it; with one it is saved, marked as an
 // override and audited, and nobody loses a place.
 type UpdateOfferingRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	OfferingId     string                 `protobuf:"bytes,2,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
-	Fields         *OfferingFields        `protobuf:"bytes,3,opt,name=fields,proto3" json:"fields,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+	// does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The ID of the offering to change (UUID).
+	OfferingId string `protobuf:"bytes,2,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
+	// The new time, room, places and further fields; every field is replaced.
+	Fields *OfferingFields `protobuf:"bytes,3,opt,name=fields,proto3" json:"fields,omitempty"`
 	// The optional message of the notice, at most 200 characters (INVALID_ARGUMENT "message").
 	Message string `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
 	// The reason to save over CAPACITY, at most 500 characters; empty without one.
@@ -1267,6 +1313,7 @@ func (x *OfferingEffect) GetConfirmed() int32 {
 	return 0
 }
 
+// The result of a change: the offering, warnings that held it back and its effect.
 type UpdateOfferingResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The offering as it is now; as it was when a warning held the change back or for a preview.
@@ -1330,10 +1377,14 @@ func (x *UpdateOfferingResponse) GetEffect() *OfferingEffect {
 	return nil
 }
 
+// Releases a draft offering so students and guardians see it.
 type ReleaseOfferingRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	OfferingId     string                 `protobuf:"bytes,2,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+	// does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The ID of the offering to release (UUID).
+	OfferingId string `protobuf:"bytes,2,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
 	// The teacher's reason to release over TEACHER_BUSY or ROOM_BUSY; empty without one.
 	OverrideReason string `protobuf:"bytes,3,opt,name=override_reason,json=overrideReason,proto3" json:"override_reason,omitempty"`
 	unknownFields  protoimpl.UnknownFields
@@ -1391,6 +1442,7 @@ func (x *ReleaseOfferingRequest) GetOverrideReason() string {
 	return ""
 }
 
+// The offering after the release, or the warnings that held it back.
 type ReleaseOfferingResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The offering as it is now: still a draft when a warning held the release back.
@@ -1464,9 +1516,12 @@ func (x *ReleaseOfferingResponse) GetRoomBusy() []*BusyOffering {
 	return nil
 }
 
+// Copies an offering into another epoch as a draft.
 type CopyOfferingRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+	// does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// The offering to copy, of an earlier epoch.
 	OfferingId string `protobuf:"bytes,2,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
 	// The epoch the draft is for.
@@ -1526,13 +1581,16 @@ func (x *CopyOfferingRequest) GetEpochId() string {
 	return ""
 }
 
+// The new draft and the weeks of the programme that did not fit.
 type CopyOfferingResponse struct {
-	state    protoimpl.MessageState `protogen:"open.v1"`
-	Offering *Offering              `protobuf:"bytes,1,opt,name=offering,proto3" json:"offering,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The new draft offering.
+	Offering *Offering `protobuf:"bytes,1,opt,name=offering,proto3" json:"offering,omitempty"`
 	// The weeks of the source programme beyond the target epoch's weeks, which were not copied
 	// (UJ-14.E16), and the number of weeks the target epoch has.
-	DroppedWeeks  []*DroppedWeek `protobuf:"bytes,2,rep,name=dropped_weeks,json=droppedWeeks,proto3" json:"dropped_weeks,omitempty"`
-	TargetWeeks   int32          `protobuf:"varint,3,opt,name=target_weeks,json=targetWeeks,proto3" json:"target_weeks,omitempty"`
+	DroppedWeeks []*DroppedWeek `protobuf:"bytes,2,rep,name=dropped_weeks,json=droppedWeeks,proto3" json:"dropped_weeks,omitempty"`
+	// The number of weeks the target epoch has.
+	TargetWeeks   int32 `protobuf:"varint,3,opt,name=target_weeks,json=targetWeeks,proto3" json:"target_weeks,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1588,9 +1646,11 @@ func (x *CopyOfferingResponse) GetTargetWeeks() int32 {
 	return 0
 }
 
+// Asks for the week programme of an offering.
 type GetWeekProgrammeRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	OfferingId    string                 `protobuf:"bytes,1,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the offering (UUID).
+	OfferingId    string `protobuf:"bytes,1,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1632,9 +1692,11 @@ func (x *GetWeekProgrammeRequest) GetOfferingId() string {
 	return ""
 }
 
+// The week programme: one entry per school week of the epoch.
 type GetWeekProgrammeResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Weeks         []*ProgrammeWeek       `protobuf:"bytes,1,rep,name=weeks,proto3" json:"weeks,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// One entry per school week, by date; a week without texts has empty texts.
+	Weeks         []*ProgrammeWeek `protobuf:"bytes,1,rep,name=weeks,proto3" json:"weeks,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1676,10 +1738,14 @@ func (x *GetWeekProgrammeResponse) GetWeeks() []*ProgrammeWeek {
 	return nil
 }
 
+// Replaces the week programme of an offering.
 type SaveWeekProgrammeRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	OfferingId     string                 `protobuf:"bytes,2,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+	// does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The ID of the offering (UUID).
+	OfferingId string `protobuf:"bytes,2,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
 	// The weeks to keep, by their Monday; a week not listed ends up empty.
 	Weeks         []*SavedWeek `protobuf:"bytes,3,rep,name=weeks,proto3" json:"weeks,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1737,10 +1803,13 @@ func (x *SaveWeekProgrammeRequest) GetWeeks() []*SavedWeek {
 	return nil
 }
 
+// The texts of one week to save.
 type SavedWeek struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	WeekStart     string                 `protobuf:"bytes,1,opt,name=week_start,json=weekStart,proto3" json:"week_start,omitempty"`
-	Texts         *WeekTexts             `protobuf:"bytes,2,opt,name=texts,proto3" json:"texts,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The Monday of the week, as a date "YYYY-MM-DD"; it must be a week of the epoch.
+	WeekStart string `protobuf:"bytes,1,opt,name=week_start,json=weekStart,proto3" json:"week_start,omitempty"`
+	// The texts of the week, each at most 200 characters.
+	Texts         *WeekTexts `protobuf:"bytes,2,opt,name=texts,proto3" json:"texts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1789,9 +1858,11 @@ func (x *SavedWeek) GetTexts() *WeekTexts {
 	return nil
 }
 
+// The week programme after the save.
 type SaveWeekProgrammeResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Weeks         []*ProgrammeWeek       `protobuf:"bytes,1,rep,name=weeks,proto3" json:"weeks,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// One entry per school week of the epoch.
+	Weeks         []*ProgrammeWeek `protobuf:"bytes,1,rep,name=weeks,proto3" json:"weeks,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1833,10 +1904,14 @@ func (x *SaveWeekProgrammeResponse) GetWeeks() []*ProgrammeWeek {
 	return nil
 }
 
+// Cancels a released offering, or previews what a cancel does.
 type CancelOfferingRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	OfferingId     string                 `protobuf:"bytes,2,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+	// does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The ID of the offering to cancel (UUID).
+	OfferingId string `protobuf:"bytes,2,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
 	// The school admin's reason to cancel after the epoch started (EPOCH_STARTED); at most 500 characters.
 	OverrideReason string `protobuf:"bytes,3,opt,name=override_reason,json=overrideReason,proto3" json:"override_reason,omitempty"`
 	// The optional message to the people told, at most 200 characters.
@@ -1922,6 +1997,7 @@ func (x *CancelOfferingRequest) GetOnlyIfEmpty() bool {
 	return false
 }
 
+// The offering after the cancel, the warnings and how many enrolments it ended.
 type CancelOfferingResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The offering as it is now; as it was when a warning held the cancel back or for a preview.
@@ -1931,7 +2007,8 @@ type CancelOfferingResponse struct {
 	// The enrolments the cancel ends (pending, requested, confirmed or waitlisted), counted before it.
 	Enrolments int32 `protobuf:"varint,3,opt,name=enrolments,proto3" json:"enrolments,omitempty"`
 	// The cancel was stored as a request (request_id) to the school admin, whose reason is override_reason; the offering is unchanged.
-	Requested     bool   `protobuf:"varint,4,opt,name=requested,proto3" json:"requested,omitempty"`
+	Requested bool `protobuf:"varint,4,opt,name=requested,proto3" json:"requested,omitempty"`
+	// The ID of the request to the school admin (UUID); empty unless requested.
 	RequestId     string `protobuf:"bytes,5,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2007,17 +2084,20 @@ type EpochDates struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The first and the last day of the epoch.
 	FirstDay *v1.LocalDate `protobuf:"bytes,1,opt,name=first_day,json=firstDay,proto3" json:"first_day,omitempty"`
-	LastDay  *v1.LocalDate `protobuf:"bytes,2,opt,name=last_day,json=lastDay,proto3" json:"last_day,omitempty"`
+	// The last day of the epoch.
+	LastDay *v1.LocalDate `protobuf:"bytes,2,opt,name=last_day,json=lastDay,proto3" json:"last_day,omitempty"`
 	// The enrolment window opens at the start of its first day and closes on its last day at closes_at.
 	EnrolmentFirstDay *v1.LocalDate `protobuf:"bytes,3,opt,name=enrolment_first_day,json=enrolmentFirstDay,proto3" json:"enrolment_first_day,omitempty"`
-	EnrolmentLastDay  *v1.LocalDate `protobuf:"bytes,4,opt,name=enrolment_last_day,json=enrolmentLastDay,proto3" json:"enrolment_last_day,omitempty"`
+	// The last day of the enrolment window.
+	EnrolmentLastDay *v1.LocalDate `protobuf:"bytes,4,opt,name=enrolment_last_day,json=enrolmentLastDay,proto3" json:"enrolment_last_day,omitempty"`
 	// "HH:MM" in Europe/Zurich.
 	EnrolmentClosesAt string `protobuf:"bytes,5,opt,name=enrolment_closes_at,json=enrolmentClosesAt,proto3" json:"enrolment_closes_at,omitempty"`
 	// The closing week (*Abschlusswoche*), inside the epoch.
 	ClosingFirstDay *v1.LocalDate `protobuf:"bytes,6,opt,name=closing_first_day,json=closingFirstDay,proto3" json:"closing_first_day,omitempty"`
-	ClosingLastDay  *v1.LocalDate `protobuf:"bytes,7,opt,name=closing_last_day,json=closingLastDay,proto3" json:"closing_last_day,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// The last day of the closing week.
+	ClosingLastDay *v1.LocalDate `protobuf:"bytes,7,opt,name=closing_last_day,json=closingLastDay,proto3" json:"closing_last_day,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *EpochDates) Reset() {
@@ -2099,13 +2179,17 @@ func (x *EpochDates) GetClosingLastDay() *v1.LocalDate {
 	return nil
 }
 
+// An epoch of the school year with its dates, state and offering counts.
 type Epoch struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The ID of the epoch (UUID).
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// 1, 2, … within the school year.
-	Number int32       `protobuf:"varint,2,opt,name=number,proto3" json:"number,omitempty"`
-	Dates  *EpochDates `protobuf:"bytes,3,opt,name=dates,proto3" json:"dates,omitempty"`
-	State  EpochState  `protobuf:"varint,4,opt,name=state,proto3,enum=schulkern.epochs.v1.EpochState" json:"state,omitempty"`
+	Number int32 `protobuf:"varint,2,opt,name=number,proto3" json:"number,omitempty"`
+	// The dates and windows of the epoch.
+	Dates *EpochDates `protobuf:"bytes,3,opt,name=dates,proto3" json:"dates,omitempty"`
+	// The state that follows from the dates and the server clock.
+	State EpochState `protobuf:"varint,4,opt,name=state,proto3,enum=schulkern.epochs.v1.EpochState" json:"state,omitempty"`
 	// Running and today lies in the closing week.
 	ClosingWeekNow bool `protobuf:"varint,5,opt,name=closing_week_now,json=closingWeekNow,proto3" json:"closing_week_now,omitempty"`
 	// Planned, after the enrolment window closed.
@@ -2213,6 +2297,7 @@ func (x *Epoch) GetReleasedCount() int32 {
 	return 0
 }
 
+// Asks for the epochs of a school year.
 type ListEpochsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The school year to list (slice 2D.26): the one that holds today or the one after it (`years`); empty for the
@@ -2261,10 +2346,13 @@ func (x *ListEpochsRequest) GetYearId() string {
 
 // A school year the epochs settings offer.
 type EpochYear struct {
-	state    protoimpl.MessageState `protogen:"open.v1"`
-	Id       string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	FirstDay *v1.LocalDate          `protobuf:"bytes,2,opt,name=first_day,json=firstDay,proto3" json:"first_day,omitempty"`
-	LastDay  *v1.LocalDate          `protobuf:"bytes,3,opt,name=last_day,json=lastDay,proto3" json:"last_day,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the school year (UUID).
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The first day of the school year.
+	FirstDay *v1.LocalDate `protobuf:"bytes,2,opt,name=first_day,json=firstDay,proto3" json:"first_day,omitempty"`
+	// The last day of the school year.
+	LastDay *v1.LocalDate `protobuf:"bytes,3,opt,name=last_day,json=lastDay,proto3" json:"last_day,omitempty"`
 	// The year after the one that holds today.
 	Next          bool `protobuf:"varint,4,opt,name=next,proto3" json:"next,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2329,13 +2417,15 @@ func (x *EpochYear) GetNext() bool {
 	return false
 }
 
+// The epochs of a school year and the years to choose from.
 type ListEpochsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// By number.
 	Epochs []*Epoch `protobuf:"bytes,1,rep,name=epochs,proto3" json:"epochs,omitempty"`
 	// The school year they belong to; unset without one.
 	YearFirstDay *v1.LocalDate `protobuf:"bytes,2,opt,name=year_first_day,json=yearFirstDay,proto3" json:"year_first_day,omitempty"`
-	YearLastDay  *v1.LocalDate `protobuf:"bytes,3,opt,name=year_last_day,json=yearLastDay,proto3" json:"year_last_day,omitempty"`
+	// The last day of the school year they belong to; unset without one.
+	YearLastDay *v1.LocalDate `protobuf:"bytes,3,opt,name=year_last_day,json=yearLastDay,proto3" json:"year_last_day,omitempty"`
 	// The school year listed (slice 2D.26); empty without one.
 	YearId string `protobuf:"bytes,4,opt,name=year_id,json=yearId,proto3" json:"year_id,omitempty"`
 	// The years to choose from: the one that holds today and, once it exists, the next one. Empty without a year.
@@ -2409,12 +2499,14 @@ func (x *ListEpochsResponse) GetYears() []*EpochYear {
 	return nil
 }
 
+// Creates or changes an epoch.
 type SaveEpochRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4).
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// Empty for a new epoch.
-	Id    string      `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	// The dates and windows to save.
 	Dates *EpochDates `protobuf:"bytes,3,opt,name=dates,proto3" json:"dates,omitempty"`
 	// The school admin's reason to save over an overlap; empty without one.
 	OverrideReason string `protobuf:"bytes,4,opt,name=override_reason,json=overrideReason,proto3" json:"override_reason,omitempty"`
@@ -2502,11 +2594,15 @@ func (x *SaveEpochRequest) GetYearId() string {
 
 // The other epoch the dates overlap and the days both would run.
 type EpochOverlap struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Number        int32                  `protobuf:"varint,1,opt,name=number,proto3" json:"number,omitempty"`
-	Dates         *EpochDates            `protobuf:"bytes,2,opt,name=dates,proto3" json:"dates,omitempty"`
-	FirstDay      *v1.LocalDate          `protobuf:"bytes,3,opt,name=first_day,json=firstDay,proto3" json:"first_day,omitempty"`
-	LastDay       *v1.LocalDate          `protobuf:"bytes,4,opt,name=last_day,json=lastDay,proto3" json:"last_day,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The number of the other epoch.
+	Number int32 `protobuf:"varint,1,opt,name=number,proto3" json:"number,omitempty"`
+	// The dates of the other epoch.
+	Dates *EpochDates `protobuf:"bytes,2,opt,name=dates,proto3" json:"dates,omitempty"`
+	// The first day both epochs would run.
+	FirstDay *v1.LocalDate `protobuf:"bytes,3,opt,name=first_day,json=firstDay,proto3" json:"first_day,omitempty"`
+	// The last day both epochs would run.
+	LastDay       *v1.LocalDate `protobuf:"bytes,4,opt,name=last_day,json=lastDay,proto3" json:"last_day,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2569,6 +2665,7 @@ func (x *EpochOverlap) GetLastDay() *v1.LocalDate {
 	return nil
 }
 
+// The saved epoch, or the soft-rule warnings that held the save back.
 type SaveEpochResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Soft rules that held the save back ("EPOCHS_OVERLAP"); empty when it was saved.

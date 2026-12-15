@@ -20,9 +20,13 @@ export const protobufFileName = "schulkern/core/v1/governance.proto";
  * documents, DSAR, retention, the health-data access log) join with their slices.
  */
 
+/** Asks for one page of the administrative audit trail, newest first, narrowed by the filters. */
 export interface ListAuditEntriesRequest {
   /** The first and the last day of the period, in Zurich; absent: open. */
-  from: LocalDate | undefined;
+  from:
+    | LocalDate
+    | undefined;
+  /** The last day of the period, in Zurich; absent: open. See from. */
   to:
     | LocalDate
     | undefined;
@@ -38,7 +42,9 @@ export interface ListAuditEntriesRequest {
   limit: number;
 }
 
+/** One page of the audit trail with the number of matching entries. */
 export interface ListAuditEntriesResponse {
+  /** The entries of this page, newest first. */
   entries: AuditEntry[];
   /** How many entries the filters match in all. */
   total: number;
@@ -48,23 +54,36 @@ export interface ListAuditEntriesResponse {
   actors: AuditActor[];
 }
 
+/** A person who acted in the audit trail, for the person filter. */
 export interface AuditActor {
+  /** The id of the person (UUID). */
   userId: string;
+  /** The display name of the person. */
   name: string;
 }
 
+/** Asks for every personal API key of the school; carries no fields. */
 export interface ListSchoolApiKeysRequest {
 }
 
+/** Every personal API key of the school, the valid ones first. */
 export interface ListSchoolApiKeysResponse {
+  /** The keys; never their values. */
   keys: ApiKey[];
 }
 
+/** Asks to revoke one personal API key of the school. */
 export interface RevokeSchoolApiKeyRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and revokes
+   * nothing twice.
+   */
   idempotencyKey: string;
+  /** The id of the key to revoke (UUID). */
   keyId: string;
 }
 
+/** Confirms the revocation; carries no fields. */
 export interface RevokeSchoolApiKeyResponse {
 }
 

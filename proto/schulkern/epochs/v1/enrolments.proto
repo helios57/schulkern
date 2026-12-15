@@ -35,6 +35,8 @@ service EnrolmentAdminService {
   rpc EnrolOverMaximum(EnrolOverMaximumRequest) returns (EnrolOverMaximumResponse);
   // Slice 2D.5 (UJ-17.S57, S66, E37, E29): the school admin enrols several students in one offering in one transaction, after
   // the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing.
+  // INVALID_ARGUMENT "offering_id", "student_ids" (none, not IDs or more than one run holds) or "override_reason" (too long);
+  // PERMISSION_DENIED for anyone but the school admin.
   rpc EnrolStudents(EnrolStudentsRequest) returns (EnrolStudentsResponse);
   // The admin's reminder (slice 2C.5; UJ-02.S5): every student enrolled today whose plan for the epoch is
   // missing or a draft gets one neutral notice and email, her own account and her guardians with custody
@@ -55,11 +57,15 @@ service EnrolmentAdminService {
   rpc MoveEnrolment(MoveEnrolmentRequest) returns (MoveEnrolmentResponse);
 }
 
+// Asks for the enrolment state of one epoch.
 message GetEnrolmentOverviewRequest {
+  // The ID of the epoch (UUID); empty for the epoch being planned.
   string epoch_id = 1;
 }
 
+// The enrolment state of an epoch: counts, limited offerings and plan state.
 message GetEnrolmentOverviewResponse {
+  // The epoch the overview is for.
   Epoch epoch = 1;
   // The students enrolled today.
   int32 student_count = 2;
@@ -69,7 +75,9 @@ message GetEnrolmentOverviewResponse {
   // The state of the plans of the students enrolled today (slice 2B.7; UJ-17.S32): confirmed and
   // submitted ones, and the students without a plan (none saved, or no active enrolment in it).
   int32 plans_confirmed = 4;
+  // The number of plans submitted and waiting for the coach.
   int32 plans_submitted = 5;
+  // The students without a plan, with class and coach.
   repeated StudentWithoutPlan without_plan = 6;
   // The limited offerings that ask for the draw (more requests than places, not drawn yet), of the
   // limited offerings listed.
@@ -81,6 +89,7 @@ message GetEnrolmentOverviewResponse {
   // What a reminder would reach today: the students with a missing or draft plan of whose family at least one has
   // an account, and the coaches whose coachees submitted plans (0 and 0: the reminder is refused as `nobody`).
   int32 remindable_students = 10;
+  // The number of coaches a plan reminder would reach today.
   int32 remindable_coaches = 11;
   // True unless the caller is the school admin: the reminder and the cancel are hers. Every teacher and the
   // secretary read only (slice 2D.12); the server refuses their writes as well.
@@ -91,7 +100,9 @@ message GetEnrolmentOverviewResponse {
 message PlanReminder {
   // The day and "HH:MM" in Europe/Zurich.
   schulkern.common.v1.LocalDate sent_on = 1;
+  // The time of day the reminder went out, "HH:MM" in Europe/Zurich.
   string sent_at = 2;
+  // The name of the person who sent the reminder.
   string sent_by_name = 3;
   // Students without a plan or with a draft, told through their own account and their guardians.
   int32 students = 4;
@@ -99,6 +110,7 @@ message PlanReminder {
   int32 coaches = 5;
 }
 
+// Sends the reminder for missing and unconfirmed plans of an epoch.
 message SendPlanReminderRequest {
   // A UUID per click: a repeated click or a retry sends once.
   string idempotency_key = 1;
@@ -107,30 +119,43 @@ message SendPlanReminderRequest {
   string epoch_id = 2;
 }
 
+// The reminder that went out.
 message SendPlanReminderResponse {
+  // The reminder with the number of people it reached.
   PlanReminder reminder = 1;
 }
 
 // A student without a plan, with class and coach.
 message StudentWithoutPlan {
+  // The ID of the student (UUID).
   string student_id = 1;
+  // The name of the student.
   string name = 2;
+  // The class of the student, for example "3a".
   string class_name = 3;
+  // The name of the student's coach.
   string coach_name = 4;
 }
 
+// Asks for the participants and the waitlist of one offering.
 message GetOfferingEnrolmentsRequest {
+  // The ID of the offering (UUID).
   string offering_id = 1;
 }
 
 // A student in the participant list or on the waitlist.
 message Participant {
+  // The ID of the enrolment (UUID).
   string enrolment_id = 1;
+  // The ID of the student (UUID).
   string student_id = 2;
   // "Selina Liechti".
   string name = 3;
+  // The class of the student, for example "3a".
   string class_name = 4;
+  // The name of the student's coach.
   string coach_name = 5;
+  // The state of the enrolment.
   EnrolmentStatus status = 6;
   // Confirmed over the maximum with a reason (the *Ausnahme* chip).
   bool over_maximum = 7;
@@ -140,6 +165,7 @@ message Participant {
   int32 waitlist_position = 9;
   // Put on the waitlist after the draw, by staff or by the decision on a late enrolment (*nach der Ziehung dazugekommen*).
   bool after_draw = 10;
+  // A trial enrolment (*Schnuppern*): no place, no draw, no completion.
   bool trial = 11;
   // The title of the alternative the draw moved a waitlisted student to; empty when she was not moved (then
   // the coach plans her window again).
@@ -151,14 +177,19 @@ message Participant {
 
 // A student the school admin can add: she holds no confirmed enrolment in the offering.
 message Candidate {
+  // The ID of the student (UUID).
   string student_id = 1;
+  // The name of the student.
   string name = 2;
+  // The class of the student, for example "3a".
   string class_name = 3;
   // UNSPECIFIED: no enrolment; WAITLISTED, PENDING or REQUESTED: the one she holds.
   EnrolmentStatus status = 4;
+  // The place on the waitlist, 1 for the first; 0 unless WAITLISTED.
   int32 waitlist_position = 5;
 }
 
+// One offering with its participants, waitlist, draw result and, for the school admin, pickers.
 message GetOfferingEnrolmentsResponse {
   // With enrolled, requested, waitlisted, rule_count and drawn (the places are settled).
   Offering offering = 1;
@@ -170,10 +201,12 @@ message GetOfferingEnrolmentsResponse {
   int32 pending = 4;
   // The day and "HH:MM" of the draw; unset until a draw ran (an offering settled without a draw has none).
   schulkern.common.v1.LocalDate drawn_on = 5;
+  // The time of day the draw ran, "HH:MM" in Europe/Zurich; empty until a draw ran.
   string drawn_at = 6;
   // The caller may add students (the school admin): the picker's students, by name. A personal
   // offering lists only its student.
   bool can_act = 7;
+  // The students the school admin can add, by name.
   repeated Candidate candidates = 8;
   // The result of the draw as it ran (unset until a draw ran): a snapshot kept in draw_runs (the requests, the
   // places, the moves and the titles they went to) that a later promotion, removal, new pick or staff addition
@@ -191,6 +224,7 @@ message GetOfferingEnrolmentsResponse {
 
 // An offering a participant can be moved to.
 message MoveTarget {
+  // The ID of the target offering (UUID).
   string offering_id = 1;
   // "Geografie: Alpen · G2".
   string title = 2;
@@ -198,17 +232,24 @@ message MoveTarget {
   int32 weekday = 3;
   // "HH:MM"; empty without a fixed time.
   string starts_at = 4;
+  // The end time, "HH:MM"; empty without a fixed time.
   string ends_at = 5;
   // The confirmed students (without trials) and the maximum (0 for none).
   int32 enrolled = 6;
+  // The maximum number of participants; 0 for none.
   int32 max_participants = 7;
 }
 
+// Moves a confirmed student to another offering of the same epoch.
 message MoveEnrolmentRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+  // does nothing twice.
   string idempotency_key = 1;
   // The offering she leaves and the student.
   string offering_id = 2;
+  // The ID of the student to move (UUID).
   string student_id = 3;
+  // The ID of the offering she moves to (UUID); one of move_targets.
   string target_offering_id = 4;
   // Required, at most 500 characters: kept in the audit row.
   string reason = 5;
@@ -216,6 +257,7 @@ message MoveEnrolmentRequest {
   string message = 6;
 }
 
+// The roster of the offering the student left.
 message MoveEnrolmentResponse {
   // The offering she left, as GetOfferingEnrolments reads it.
   GetOfferingEnrolmentsResponse offering = 1;
@@ -224,25 +266,41 @@ message MoveEnrolmentResponse {
 // The counts of one draw run: the confirmed and the waitlisted (from draw_runs), and of the waitlisted those
 // moved to the alternative they named, with the alternatives' titles; the rest are listed for their coach.
 message DrawResult {
+  // The number of students the draw confirmed.
   int32 confirmed = 1;
+  // The number of students the draw put on the waitlist.
   int32 waitlisted = 2;
+  // The number of waitlisted students moved to the alternative they named.
   int32 moved = 3;
+  // The titles of the alternatives they were moved to.
   repeated string moved_to = 4;
 }
 
+// Puts a student at the end of the waitlist of a full offering.
 message AddToWaitlistRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+  // does nothing twice.
   string idempotency_key = 1;
+  // The ID of the offering (UUID).
   string offering_id = 2;
+  // The ID of the student to put on the waitlist (UUID).
   string student_id = 3;
 }
 
+// The roster of the offering after the change.
 message AddToWaitlistResponse {
+  // The offering with its participants and waitlist.
   GetOfferingEnrolmentsResponse offering = 1;
 }
 
+// Enrols a student in a full offering over its maximum, with a reason.
 message EnrolOverMaximumRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+  // does nothing twice.
   string idempotency_key = 1;
+  // The ID of the offering (UUID).
   string offering_id = 2;
+  // The ID of the student to enrol (UUID).
   string student_id = 3;
   // Required, at most 500 characters.
   string reason = 4;
@@ -252,16 +310,22 @@ message EnrolOverMaximumRequest {
   bool send_request = 5;
 }
 
+// The roster after the enrolment, or the request that was sent instead.
 message EnrolOverMaximumResponse {
   // The roster after the enrolment; unset for a request.
   GetOfferingEnrolmentsResponse offering = 1;
   // The enrolment was stored as a request (request_id), open until a teacher of the offering or the school admin decides.
   bool requested = 2;
+  // The ID of the request (UUID); empty unless requested.
   string request_id = 3;
 }
 
+// Enrols several students in one offering in one transaction, or previews the warnings.
 message EnrolStudentsRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+  // does nothing twice.
   string idempotency_key = 1;
+  // The ID of the offering (UUID).
   string offering_id = 2;
   // One to 300 students; a student twice counts once.
   repeated string student_ids = 3;
@@ -273,8 +337,11 @@ message EnrolStudentsRequest {
 
 // What a student's enrolment in the run meets.
 message StudentEnrolResult {
+  // The ID of the student (UUID).
   string student_id = 1;
+  // The name of the student.
   string name = 2;
+  // The class of the student, for example "3a".
   string class_name = 3;
   // "RULE_GRADE", "RULE_PREREQUISITE", "RULE_AGREEMENT", "CLASH", "WINDOW_CLOSED", "CAPACITY".
   repeated string warnings = 4;
@@ -291,13 +358,17 @@ message StudentEnrolResult {
 
 // The offering that holds a student's window.
 message OverlapInfo {
+  // The title of the offering the student already holds.
   string title = 1;
   // 1 Monday ... 5 Friday, "HH:MM".
   int32 weekday = 2;
+  // The start time, "HH:MM".
   string starts_at = 3;
+  // The end time, "HH:MM".
   string ends_at = 4;
 }
 
+// The result of the run per student and the roster afterwards.
 message EnrolStudentsResponse {
   // One row per student asked, in the order asked.
   repeated StudentEnrolResult results = 1;

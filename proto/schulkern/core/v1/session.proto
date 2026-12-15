@@ -16,12 +16,18 @@ service SessionService {
   rpc WhoAmI(WhoAmIRequest) returns (WhoAmIResponse);
 }
 
+// Asks who is signed in on the socket the call arrives on; carries no fields.
 message WhoAmIRequest {}
 
+// The signed-in person and what the client needs to start.
 message WhoAmIResponse {
+  // The id of the person (UUID).
   string user_id = 1;
+  // The person's first name.
   string first_name = 2;
+  // The person's last name.
   string last_name = 3;
+  // The person's email address.
   string email = 4;
   // In bit order of users.roles; a person may hold several (the role switcher).
   repeated Role roles = 5;
@@ -29,6 +35,7 @@ message WhoAmIResponse {
   repeated string features = 6;
   // Today in Europe/Zurich on the server's clock: the UI never takes the date from the browser.
   schulkern.common.v1.LocalDate today = 7;
+  // The personal appearance: colour scheme, contrast and text size.
   Appearance appearance = 8;
   // de-CH, fr-CH, it-CH or en.
   string locale = 9;
@@ -46,16 +53,27 @@ message WhoAmIResponse {
 
 // The roles of AUTH-AND-SECURITY §3 (internal/core/authz).
 enum Role {
+  // Not a valid role; never sent by the server.
   ROLE_UNSPECIFIED = 0;
+  // A guardian of one or more students.
   ROLE_GUARDIAN = 1;
+  // A student with an account of her own (from the grade the school sets for logins, default OS).
   ROLE_STUDENT_OS = 2;
+  // A teacher; the rights of a class teacher, coach or substitute follow from relationships.
   ROLE_TEACHER = 3;
+  // The school office (Sekretariat).
   ROLE_SECRETARY = 4;
+  // Kitchen staff.
   ROLE_KITCHEN_STAFF = 5;
+  // Care staff (Betreuung).
   ROLE_CARE_STAFF = 6;
+  // A bus driver.
   ROLE_BUS_DRIVER = 7;
+  // Finance administration of the school.
   ROLE_FINANCE_ADMIN = 8;
+  // The school administrator, who has the school-wide settings.
   ROLE_SCHOOL_ADMIN = 9;
+  // The data protection officer or auditor, who reads the audit trail.
   ROLE_DPO_AUDITOR = 10;
 }
 
@@ -63,22 +81,32 @@ enum Role {
 // Stored per person (users.appearance, slice 1C.2); a person who never chose has the defaults:
 // device, normal, 100.
 message Appearance {
+  // The colour scheme: device, light or dark.
   Scheme scheme = 1;
+  // The contrast: normal or high.
   Contrast contrast = 2;
   // 100, 112 or 125 (percent).
   int32 text_size = 3;
 }
 
+// The colour scheme of the screens.
 enum Scheme {
+  // The scheme is not set; clients treat it as SCHEME_DEVICE.
   SCHEME_UNSPECIFIED = 0;
   // Follows prefers-color-scheme.
   SCHEME_DEVICE = 1;
+  // Always the light scheme.
   SCHEME_LIGHT = 2;
+  // Always the dark scheme.
   SCHEME_DARK = 3;
 }
 
+// The contrast of the screens.
 enum Contrast {
+  // The contrast is not set; clients treat it as CONTRAST_NORMAL.
   CONTRAST_UNSPECIFIED = 0;
+  // The normal contrast.
   CONTRAST_NORMAL = 1;
+  // The high contrast.
   CONTRAST_HIGH = 2;
 }

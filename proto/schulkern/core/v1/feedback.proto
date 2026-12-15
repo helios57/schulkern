@@ -18,7 +18,9 @@ service FeedbackService {
   rpc ListMine(FeedbackServiceListMineRequest) returns (FeedbackServiceListMineResponse);
 }
 
+// Asks to store one feedback item of the signed-in person.
 message FeedbackServiceSendRequest {
+  // The tester's text; required, at most 4000 characters.
   string note = 1;
   // The route of the page the person was on, e.g. "/epochs/2/enrolments".
   string route = 2;
@@ -26,46 +28,69 @@ message FeedbackServiceSendRequest {
   string locale = 3;
   // "1280 × 800".
   string viewport = 4;
+  // An optional screenshot; at most one per item.
   FeedbackImage image = 5;
 }
 
+// An image attached to a feedback item.
 message FeedbackImage {
+  // The image bytes; PNG, JPEG or WebP, at most 200 KiB.
   bytes data = 1;
   // The file name the person picked; shown only to the person.
   string name = 2;
 }
 
+// The stored item.
 message FeedbackServiceSendResponse {
+  // The item as stored, with its number and status.
   FeedbackItem item = 1;
 }
 
+// Asks for the caller's own feedback items; carries no fields.
 message FeedbackServiceListMineRequest {}
 
+// The caller's own feedback items, newest first.
 message FeedbackServiceListMineResponse {
+  // The items, newest first.
   repeated FeedbackItem items = 1;
 }
 
 // One item as its sender sees it; also the payload of its live event (scope user:<sender>).
 message FeedbackItem {
+  // The id of the item (UUID).
   string id = 1;
   // The number shown to the person ("Feedback Nr. 27") and used by the export and the close route.
   int64 number = 2;
+  // The tester's text.
   string note = 3;
+  // The route of the page the person was on.
   string route = 4;
+  // The build the person was using (the short commit SHA).
   string build = 5;
+  // The language of the screen: de-CH, fr-CH, it-CH or en.
   string locale = 6;
+  // The size of the browser window, e.g. "1280 Ã— 800".
   string viewport = 7;
+  // Whether an image is attached.
   bool has_image = 8;
+  // When the item was sent.
   google.protobuf.Timestamp created_at = 9;
+  // Whether the item is open or closed.
   FeedbackStatus status = 10;
   // The commit that settled the item (set when closed).
   string closed_ref = 11;
+  // When the item was closed; unset while it is open.
   google.protobuf.Timestamp closed_at = 12;
+  // The version of the row; a client drops an event that is not newer than the version it holds.
   int64 row_version = 13;
 }
 
+// The state of a feedback item.
 enum FeedbackStatus {
+  // Not a valid status; never sent by the server.
   FEEDBACK_STATUS_UNSPECIFIED = 0;
+  // Not yet settled by a change.
   FEEDBACK_STATUS_OPEN = 1;
+  // Settled by a change; closed_ref names the commit.
   FEEDBACK_STATUS_CLOSED = 2;
 }

@@ -15,6 +15,7 @@ export const protobufFileName = "schulkern/common/v1/types.proto";
 
 /** A calendar day in Europe/Zurich (DATE in PostgreSQL). */
 export interface LocalDate {
+  /** The year, for example 2027. */
   year: number;
   /** 1–12. */
   month: number;
@@ -28,13 +29,17 @@ export interface LocalDate {
  * has an empty level_id.
  */
 export interface StudentLevel {
+  /** The id of the level, empty when she has none. */
   levelId: string;
+  /** The display name of the level, empty when she has none. */
   name: string;
   /** Set by hand: valid until the end of the school year year_name. */
   byHand: boolean;
+  /** The name of the school year the manual level is valid for; empty when the level is not set by hand. */
   yearName: string;
   /** The level her grade gives (the target of the reset), empty when no level holds it. */
   gradeLevelId: string;
+  /** The display name of the level her grade gives, empty when no level holds it. */
   gradeLevelName: string;
 }
 

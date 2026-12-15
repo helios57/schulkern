@@ -17,16 +17,27 @@ export const protobufFileName = "schulkern/core/v1/session.proto";
 
 /** The roles of AUTH-AND-SECURITY §3 (internal/core/authz). */
 export enum Role {
+  /** ROLE_UNSPECIFIED - Not a valid role; never sent by the server. */
   ROLE_UNSPECIFIED = 0,
+  /** ROLE_GUARDIAN - A guardian of one or more students. */
   ROLE_GUARDIAN = 1,
+  /** ROLE_STUDENT_OS - A student with an account of her own (from the grade the school sets for logins, default OS). */
   ROLE_STUDENT_OS = 2,
+  /** ROLE_TEACHER - A teacher; the rights of a class teacher, coach or substitute follow from relationships. */
   ROLE_TEACHER = 3,
+  /** ROLE_SECRETARY - The school office (Sekretariat). */
   ROLE_SECRETARY = 4,
+  /** ROLE_KITCHEN_STAFF - Kitchen staff. */
   ROLE_KITCHEN_STAFF = 5,
+  /** ROLE_CARE_STAFF - Care staff (Betreuung). */
   ROLE_CARE_STAFF = 6,
+  /** ROLE_BUS_DRIVER - A bus driver. */
   ROLE_BUS_DRIVER = 7,
+  /** ROLE_FINANCE_ADMIN - Finance administration of the school. */
   ROLE_FINANCE_ADMIN = 8,
+  /** ROLE_SCHOOL_ADMIN - The school administrator, who has the school-wide settings. */
   ROLE_SCHOOL_ADMIN = 9,
+  /** ROLE_DPO_AUDITOR - The data protection officer or auditor, who reads the audit trail. */
   ROLE_DPO_AUDITOR = 10,
   UNRECOGNIZED = -1,
 }
@@ -103,11 +114,15 @@ export function roleToJSON(object: Role): string {
   }
 }
 
+/** The colour scheme of the screens. */
 export enum Scheme {
+  /** SCHEME_UNSPECIFIED - The scheme is not set; clients treat it as SCHEME_DEVICE. */
   SCHEME_UNSPECIFIED = 0,
   /** SCHEME_DEVICE - Follows prefers-color-scheme. */
   SCHEME_DEVICE = 1,
+  /** SCHEME_LIGHT - Always the light scheme. */
   SCHEME_LIGHT = 2,
+  /** SCHEME_DARK - Always the dark scheme. */
   SCHEME_DARK = 3,
   UNRECOGNIZED = -1,
 }
@@ -149,9 +164,13 @@ export function schemeToJSON(object: Scheme): string {
   }
 }
 
+/** The contrast of the screens. */
 export enum Contrast {
+  /** CONTRAST_UNSPECIFIED - The contrast is not set; clients treat it as CONTRAST_NORMAL. */
   CONTRAST_UNSPECIFIED = 0,
+  /** CONTRAST_NORMAL - The normal contrast. */
   CONTRAST_NORMAL = 1,
+  /** CONTRAST_HIGH - The high contrast. */
   CONTRAST_HIGH = 2,
   UNRECOGNIZED = -1,
 }
@@ -188,20 +207,29 @@ export function contrastToJSON(object: Contrast): string {
   }
 }
 
+/** Asks who is signed in on the socket the call arrives on; carries no fields. */
 export interface WhoAmIRequest {
 }
 
+/** The signed-in person and what the client needs to start. */
 export interface WhoAmIResponse {
+  /** The id of the person (UUID). */
   userId: string;
+  /** The person's first name. */
   firstName: string;
+  /** The person's last name. */
   lastName: string;
+  /** The person's email address. */
   email: string;
   /** In bit order of users.roles; a person may hold several (the role switcher). */
   roles: Role[];
   /** The features enabled in this installation (SCHULKERN_FEATURES, slice K7); empty in core. */
   features: string[];
   /** Today in Europe/Zurich on the server's clock: the UI never takes the date from the browser. */
-  today: LocalDate | undefined;
+  today:
+    | LocalDate
+    | undefined;
+  /** The personal appearance: colour scheme, contrast and text size. */
   appearance:
     | Appearance
     | undefined;
@@ -229,7 +257,9 @@ export interface WhoAmIResponse {
  * device, normal, 100.
  */
 export interface Appearance {
+  /** The colour scheme: device, light or dark. */
   scheme: Scheme;
+  /** The contrast: normal or high. */
   contrast: Contrast;
   /** 100, 112 or 125 (percent). */
   textSize: number;

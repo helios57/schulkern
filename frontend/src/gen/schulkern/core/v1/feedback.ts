@@ -14,9 +14,13 @@ export const protobufFileName = "schulkern/core/v1/feedback.proto";
 
 /** FeedbackService: feedback on a test build (PROTO-CONTRACTS §3, ADR-25). REQ-TECH-QA-011. */
 
+/** The state of a feedback item. */
 export enum FeedbackStatus {
+  /** FEEDBACK_STATUS_UNSPECIFIED - Not a valid status; never sent by the server. */
   FEEDBACK_STATUS_UNSPECIFIED = 0,
+  /** FEEDBACK_STATUS_OPEN - Not yet settled by a change. */
   FEEDBACK_STATUS_OPEN = 1,
+  /** FEEDBACK_STATUS_CLOSED - Settled by a change; closed_ref names the commit. */
   FEEDBACK_STATUS_CLOSED = 2,
   UNRECOGNIZED = -1,
 }
@@ -53,7 +57,9 @@ export function feedbackStatusToJSON(object: FeedbackStatus): string {
   }
 }
 
+/** Asks to store one feedback item of the signed-in person. */
 export interface FeedbackServiceSendRequest {
+  /** The tester's text; required, at most 4000 characters. */
   note: string;
   /** The route of the page the person was on, e.g. "/epochs/2/enrolments". */
   route: string;
@@ -61,42 +67,65 @@ export interface FeedbackServiceSendRequest {
   locale: string;
   /** "1280 × 800". */
   viewport: string;
+  /** An optional screenshot; at most one per item. */
   image: FeedbackImage | undefined;
 }
 
+/** An image attached to a feedback item. */
 export interface FeedbackImage {
+  /** The image bytes; PNG, JPEG or WebP, at most 200 KiB. */
   data: Uint8Array;
   /** The file name the person picked; shown only to the person. */
   name: string;
 }
 
+/** The stored item. */
 export interface FeedbackServiceSendResponse {
+  /** The item as stored, with its number and status. */
   item: FeedbackItem | undefined;
 }
 
+/** Asks for the caller's own feedback items; carries no fields. */
 export interface FeedbackServiceListMineRequest {
 }
 
+/** The caller's own feedback items, newest first. */
 export interface FeedbackServiceListMineResponse {
+  /** The items, newest first. */
   items: FeedbackItem[];
 }
 
 /** One item as its sender sees it; also the payload of its live event (scope user:<sender>). */
 export interface FeedbackItem {
+  /** The id of the item (UUID). */
   id: string;
   /** The number shown to the person ("Feedback Nr. 27") and used by the export and the close route. */
   number: bigint;
+  /** The tester's text. */
   note: string;
+  /** The route of the page the person was on. */
   route: string;
+  /** The build the person was using (the short commit SHA). */
   build: string;
+  /** The language of the screen: de-CH, fr-CH, it-CH or en. */
   locale: string;
+  /** The size of the browser window, e.g. "1280 Ã— 800". */
   viewport: string;
+  /** Whether an image is attached. */
   hasImage: boolean;
-  createdAt: Date | undefined;
+  /** When the item was sent. */
+  createdAt:
+    | Date
+    | undefined;
+  /** Whether the item is open or closed. */
   status: FeedbackStatus;
   /** The commit that settled the item (set when closed). */
   closedRef: string;
-  closedAt: Date | undefined;
+  /** When the item was closed; unset while it is open. */
+  closedAt:
+    | Date
+    | undefined;
+  /** The version of the row; a client drops an event that is not newer than the version it holds. */
   rowVersion: bigint;
 }
 

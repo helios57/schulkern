@@ -26,21 +26,32 @@ export const protobufFileName = "schulkern/epochs/v1/coach.proto";
 export interface Band {
   /** 1–3. */
   index: number;
+  /** Lower end of the band, in tenths of a WS. */
   minTenths: number;
+  /** Upper end of the band, in tenths of a WS. */
   maxTenths: number;
 }
 
 /** A coachee in the list. */
 export interface Coachee {
+  /** UUID of the student. */
   studentId: string;
+  /** Full name of the student. */
   name: string;
+  /** Name of the student's class. */
   className: string;
   /** The state of the plan; DRAFT also when there is none (see has_plan). */
   state: PlanState;
   /** The plan holds an active enrolment. "Ohne Plan" otherwise. */
   hasPlan: boolean;
+  /**
+   * Weekly workload of the plan in tenths of a WS (confirmed and requested enrolments and approved self
+   * modules).
+   */
   totalTenths: number;
+  /** Lower end of the plan's target band, in tenths of a WS. */
   targetMinTenths: number;
+  /** Upper end of the plan's target band, in tenths of a WS. */
   targetMaxTenths: number;
   /** The total is below the school's minimum (the lowest band value). */
   belowMinimum: boolean;
@@ -52,17 +63,23 @@ export interface Coachee {
   override: boolean;
 }
 
+/** Asks for the caller's coachees with the state of their plan for one epoch. */
 export interface ListCoacheesRequest {
+  /** UUID of the epoch; empty takes the epoch being planned. */
   epochId: string;
 }
 
+/** The caller's coachees for one epoch, with the school's bands and the epochs to choose from. */
 export interface ListCoacheesResponse {
+  /** The epoch the list is for. */
   epoch:
     | Epoch
     | undefined;
   /** The school's minimum in tenths of a WS (the lowest band value). */
   minimumTenths: number;
+  /** The school's three workload bands. */
   bands: Band[];
+  /** The caller's coachees, each with the state and workload of the plan. */
   coachees: Coachee[];
   /**
    * Every epoch of every school year for the epoch choice (slice 2D.9): the current school year first, then
@@ -73,11 +90,15 @@ export interface ListCoacheesResponse {
 
 /** One epoch of the epoch choice (slice 2D.9; board CoachPlans). */
 export interface EpochChoice {
+  /** The epoch. */
   epoch:
     | Epoch
     | undefined;
   /** The first and last day of its school year ("2026/27"). */
-  yearFirstDay: LocalDate | undefined;
+  yearFirstDay:
+    | LocalDate
+    | undefined;
+  /** The last day of the epoch's school year. */
   yearLastDay:
     | LocalDate
     | undefined;
@@ -85,19 +106,33 @@ export interface EpochChoice {
   currentYear: boolean;
 }
 
+/** Asks for one coachee's plan of an epoch as a week. */
 export interface GetCoacheePlanRequest {
+  /** UUID of the coachee. */
   studentId: string;
+  /** UUID of the epoch; empty takes the epoch being planned. */
   epochId: string;
 }
 
+/** One coachee's plan of an epoch with her week grid, workload figures and what the coach may do. */
 export interface GetCoacheePlanResponse {
+  /** UUID of the student. */
   studentId: string;
+  /** Full name of the student. */
   name: string;
+  /** Name of the student's class. */
   className: string;
   /** The student's own week: the time windows and the released offerings she may see. */
-  grid: GetWeekGridResponse | undefined;
-  plan: Plan | undefined;
+  grid:
+    | GetWeekGridResponse
+    | undefined;
+  /** The epoch plan with its enrolments, self modules and state. */
+  plan:
+    | Plan
+    | undefined;
+  /** The school's minimum workload, in tenths of a WS. */
   minimumTenths: number;
+  /** The school's three workload bands. */
   bands: Band[];
   /** The band the plan holds (1–3), 0 when its values match none of the school's bands. */
   band: number;
@@ -127,9 +162,16 @@ export interface GetCoacheePlanResponse {
   gridUnlocks: GridUnlocks | undefined;
 }
 
+/** Asks to confirm a submitted epoch plan. */
 export interface ConfirmPlanRequest {
+  /**
+   * UUID that makes the command repeatable: a repeat with the same key returns the same result and confirms
+   * nothing twice.
+   */
   idempotencyKey: string;
+  /** UUID of the student whose plan is confirmed. */
   studentId: string;
+  /** UUID of the epoch of the plan; it must belong to the current school year. */
   epochId: string;
   /** The reason for confirming a plan below the school's minimum, at most 500 characters. */
   overrideReason: string;
@@ -137,29 +179,51 @@ export interface ConfirmPlanRequest {
   note: string;
 }
 
+/** The plan after the confirmation. */
 export interface ConfirmPlanResponse {
+  /** The plan in state CONFIRMED. */
   plan: Plan | undefined;
 }
 
+/** Asks to send a submitted or confirmed plan back to the student as a draft. */
 export interface ReturnPlanRequest {
+  /**
+   * UUID that makes the command repeatable: a repeat with the same key returns the same result and returns
+   * nothing twice.
+   */
   idempotencyKey: string;
+  /** UUID of the student whose plan is sent back. */
   studentId: string;
+  /** UUID of the epoch of the plan; it must belong to the current school year. */
   epochId: string;
+  /** Required note telling the student what to change, at most 500 characters. */
   note: string;
 }
 
+/** The plan after it was sent back. */
 export interface ReturnPlanResponse {
+  /** The plan in state DRAFT, with the coach's note. */
   plan: Plan | undefined;
 }
 
+/** Asks to set the target workload band of a plan. */
 export interface SetTargetBandRequest {
+  /**
+   * UUID that makes the command repeatable: a repeat with the same key returns the same result and changes
+   * nothing twice.
+   */
   idempotencyKey: string;
+  /** UUID of the student whose plan changes. */
   studentId: string;
+  /** UUID of the epoch of the plan; it must belong to the current school year. */
   epochId: string;
+  /** Number of the school's band to set, 1 to 3; any other value is INVALID_ARGUMENT "band". */
   band: number;
 }
 
+/** The plan after the band was set. */
 export interface SetTargetBandResponse {
+  /** The plan with its new target band. */
   plan: Plan | undefined;
 }
 

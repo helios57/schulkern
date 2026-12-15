@@ -25,9 +25,11 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Where a sync run stands.
 type SyncRunStatus int32
 
 const (
+	// Not set; never returned by the server.
 	SyncRunStatus_SYNC_RUN_STATUS_UNSPECIFIED SyncRunStatus = 0
 	// A dry run: nothing has been changed.
 	SyncRunStatus_SYNC_RUN_STATUS_DRY_RUN SyncRunStatus = 1
@@ -80,6 +82,7 @@ func (SyncRunStatus) EnumDescriptor() ([]byte, []int) {
 type RosterResult int32
 
 const (
+	// Not set; never returned by the server.
 	RosterResult_ROSTER_RESULT_UNSPECIFIED RosterResult = 0
 	// The source's value is taken over.
 	RosterResult_ROSTER_RESULT_APPLY RosterResult = 1
@@ -140,10 +143,12 @@ func (RosterResult) EnumDescriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_adapters_proto_rawDescGZIP(), []int{1}
 }
 
+// Asks for a dry run of the roster sync with two uploaded CSV files.
 type DryRunRosterRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The two files as uploaded: UTF-8 (a BOM is tolerated), ";" or "," as the separator.
-	StudentsCsv   []byte `protobuf:"bytes,1,opt,name=students_csv,json=studentsCsv,proto3" json:"students_csv,omitempty"`
+	StudentsCsv []byte `protobuf:"bytes,1,opt,name=students_csv,json=studentsCsv,proto3" json:"students_csv,omitempty"`
+	// Content of the staff file (staff.csv); required, at most 120 KiB.
 	StaffCsv      []byte `protobuf:"bytes,2,opt,name=staff_csv,json=staffCsv,proto3" json:"staff_csv,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -193,9 +198,11 @@ func (x *DryRunRosterRequest) GetStaffCsv() []byte {
 	return nil
 }
 
+// The stored dry run with its report.
 type DryRunRosterResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Run           *SyncRun               `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The dry run, with status DRY_RUN; nothing was changed yet.
+	Run           *SyncRun `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -237,9 +244,12 @@ func (x *DryRunRosterResponse) GetRun() *SyncRun {
 	return nil
 }
 
+// Asks to commit a stored dry run.
 type ApplyRosterRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RunId         string                 `protobuf:"bytes,1,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the dry run; it doubles as the command's idempotency key, so committing it twice changes nothing
+	// twice.
+	RunId         string `protobuf:"bytes,1,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -281,9 +291,11 @@ func (x *ApplyRosterRequest) GetRunId() string {
 	return ""
 }
 
+// The committed run with its final report.
 type ApplyRosterResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Run           *SyncRun               `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The run, with status APPLIED.
+	Run           *SyncRun `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -325,6 +337,7 @@ func (x *ApplyRosterResponse) GetRun() *SyncRun {
 	return nil
 }
 
+// Asks for a stored sync run with its report.
 type GetSyncRunRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Empty for the newest committed roster run.
@@ -370,6 +383,7 @@ func (x *GetSyncRunRequest) GetRunId() string {
 	return ""
 }
 
+// A stored sync run with its report.
 type GetSyncRunResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Unset when no roster run was committed yet.
@@ -417,22 +431,31 @@ func (x *GetSyncRunResponse) GetRun() *SyncRun {
 
 // A run of the roster sync and its report.
 type SyncRun struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	Id        string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Status    SyncRunStatus          `protobuf:"varint,2,opt,name=status,proto3,enum=schulkern.core.v1.SyncRunStatus" json:"status,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the run.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Whether the run is a dry run or was committed.
+	Status SyncRunStatus `protobuf:"varint,2,opt,name=status,proto3,enum=schulkern.core.v1.SyncRunStatus" json:"status,omitempty"`
+	// When the dry run was made.
 	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	// Who started the dry run and who committed it ("" when the account no longer exists).
-	CreatedByName string                 `protobuf:"bytes,4,opt,name=created_by_name,json=createdByName,proto3" json:"created_by_name,omitempty"`
-	AppliedAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=applied_at,json=appliedAt,proto3" json:"applied_at,omitempty"`
-	AppliedByName string                 `protobuf:"bytes,6,opt,name=applied_by_name,json=appliedByName,proto3" json:"applied_by_name,omitempty"`
+	CreatedByName string `protobuf:"bytes,4,opt,name=created_by_name,json=createdByName,proto3" json:"created_by_name,omitempty"`
+	// When the run was committed; unset for a dry run.
+	AppliedAt *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=applied_at,json=appliedAt,proto3" json:"applied_at,omitempty"`
+	// Name of the person who committed the run; empty for a dry run or when the account no longer exists.
+	AppliedByName string `protobuf:"bytes,6,opt,name=applied_by_name,json=appliedByName,proto3" json:"applied_by_name,omitempty"`
 	// The files of the run (rows without the header line).
 	StudentsRows int32 `protobuf:"varint,7,opt,name=students_rows,json=studentsRows,proto3" json:"students_rows,omitempty"`
-	StaffRows    int32 `protobuf:"varint,8,opt,name=staff_rows,json=staffRows,proto3" json:"staff_rows,omitempty"`
+	// Number of data rows in the staff file, without the header line.
+	StaffRows int32 `protobuf:"varint,8,opt,name=staff_rows,json=staffRows,proto3" json:"staff_rows,omitempty"`
 	// Rows per result: every row of both files is new, changed, unchanged or has an error.
-	NewCount       int32 `protobuf:"varint,9,opt,name=new_count,json=newCount,proto3" json:"new_count,omitempty"`
-	ChangedCount   int32 `protobuf:"varint,10,opt,name=changed_count,json=changedCount,proto3" json:"changed_count,omitempty"`
+	NewCount int32 `protobuf:"varint,9,opt,name=new_count,json=newCount,proto3" json:"new_count,omitempty"`
+	// Number of rows that change an existing person.
+	ChangedCount int32 `protobuf:"varint,10,opt,name=changed_count,json=changedCount,proto3" json:"changed_count,omitempty"`
+	// Number of rows that match an existing person exactly.
 	UnchangedCount int32 `protobuf:"varint,11,opt,name=unchanged_count,json=unchangedCount,proto3" json:"unchanged_count,omitempty"`
-	ErrorCount     int32 `protobuf:"varint,12,opt,name=error_count,json=errorCount,proto3" json:"error_count,omitempty"`
+	// Number of rows with an error; those rows are not applied.
+	ErrorCount int32 `protobuf:"varint,12,opt,name=error_count,json=errorCount,proto3" json:"error_count,omitempty"`
 	// People of the source that are missing from the files (students and staff).
 	MissingCount int32 `protobuf:"varint,13,opt,name=missing_count,json=missingCount,proto3" json:"missing_count,omitempty"`
 	// False when a file cannot be read (encoding, a missing column): nothing can be committed.
@@ -447,7 +470,8 @@ type SyncRun struct {
 	IgnoredColumns []string `protobuf:"bytes,18,rep,name=ignored_columns,json=ignoredColumns,proto3" json:"ignored_columns,omitempty"`
 	// Guardians created and linked, and local corrections the sync kept.
 	GuardiansCreated int32 `protobuf:"varint,19,opt,name=guardians_created,json=guardiansCreated,proto3" json:"guardians_created,omitempty"`
-	OverridesKept    int32 `protobuf:"varint,20,opt,name=overrides_kept,json=overridesKept,proto3" json:"overrides_kept,omitempty"`
+	// Number of local corrections the sync kept instead of the source's value.
+	OverridesKept int32 `protobuf:"varint,20,opt,name=overrides_kept,json=overridesKept,proto3" json:"overrides_kept,omitempty"`
 	// People the run creates (or created) who have no invitation yet.
 	NotInvited    []*RosterNewPerson `protobuf:"bytes,21,rep,name=not_invited,json=notInvited,proto3" json:"not_invited,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -644,9 +668,11 @@ type SyncIssue struct {
 	// students.csv or staff.csv.
 	File string `protobuf:"bytes,1,opt,name=file,proto3" json:"file,omitempty"`
 	// The line in the file (the header is line 1); 0 for a problem of the whole file.
-	Line   int32  `protobuf:"varint,2,opt,name=line,proto3" json:"line,omitempty"`
+	Line int32 `protobuf:"varint,2,opt,name=line,proto3" json:"line,omitempty"`
+	// Name of the column the problem concerns; empty for a problem of the whole file or row.
 	Column string `protobuf:"bytes,3,opt,name=column,proto3" json:"column,omitempty"`
-	Code   string `protobuf:"bytes,4,opt,name=code,proto3" json:"code,omitempty"`
+	// Machine-readable kind of the problem, one of the codes listed above.
+	Code string `protobuf:"bytes,4,opt,name=code,proto3" json:"code,omitempty"`
 	// The row's external ID, "" when it has none.
 	ExternalId    string `protobuf:"bytes,5,opt,name=external_id,json=externalId,proto3" json:"external_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -718,18 +744,22 @@ func (x *SyncIssue) GetExternalId() string {
 	return ""
 }
 
+// One change of the run to one field of one person.
 type RosterChange struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The person as she is called here, and her external ID (of the student for a guardian).
 	PersonName string `protobuf:"bytes,1,opt,name=person_name,json=personName,proto3" json:"person_name,omitempty"`
+	// External ID of the person in the source; for a guardian the one of her student.
 	ExternalId string `protobuf:"bytes,2,opt,name=external_id,json=externalId,proto3" json:"external_id,omitempty"`
 	// first_name, last_name, birth_date, email, grade, class, guardian1, guardian2, person (a new
 	// student or staff member) or missing.
 	Field string `protobuf:"bytes,3,opt,name=field,proto3" json:"field,omitempty"`
 	// The values as text ("" for none; a date as YYYY-MM-DD; a grade as its number; a guardian as
 	// "name, email").
-	Before string       `protobuf:"bytes,4,opt,name=before,proto3" json:"before,omitempty"`
-	After  string       `protobuf:"bytes,5,opt,name=after,proto3" json:"after,omitempty"`
+	Before string `protobuf:"bytes,4,opt,name=before,proto3" json:"before,omitempty"`
+	// The value after the run, as text; empty for none.
+	After string `protobuf:"bytes,5,opt,name=after,proto3" json:"after,omitempty"`
+	// What the run does with this field.
 	Result RosterResult `protobuf:"varint,6,opt,name=result,proto3,enum=schulkern.core.v1.RosterResult" json:"result,omitempty"`
 	// The reason of the local correction that stands.
 	Note          string `protobuf:"bytes,7,opt,name=note,proto3" json:"note,omitempty"`
@@ -816,15 +846,20 @@ func (x *RosterChange) GetNote() string {
 	return ""
 }
 
+// A person known from the source who is missing from the files.
 type RosterMissing struct {
-	state      protoimpl.MessageState `protogen:"open.v1"`
-	PersonId   string                 `protobuf:"bytes,1,opt,name=person_id,json=personId,proto3" json:"person_id,omitempty"`
-	Name       string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	ExternalId string                 `protobuf:"bytes,3,opt,name=external_id,json=externalId,proto3" json:"external_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the person.
+	PersonId string `protobuf:"bytes,1,opt,name=person_id,json=personId,proto3" json:"person_id,omitempty"`
+	// Name of the person.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// External ID of the person in the source.
+	ExternalId string `protobuf:"bytes,3,opt,name=external_id,json=externalId,proto3" json:"external_id,omitempty"`
 	// STUDENT or STAFF.
 	Kind string `protobuf:"bytes,4,opt,name=kind,proto3" json:"kind,omitempty"`
 	// Students: the grade (-1 without a current enrolment) and the class.
-	Grade         int32  `protobuf:"varint,5,opt,name=grade,proto3" json:"grade,omitempty"`
+	Grade int32 `protobuf:"varint,5,opt,name=grade,proto3" json:"grade,omitempty"`
+	// Name of the student's class; empty for staff.
 	ClassName     string `protobuf:"bytes,6,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -902,9 +937,11 @@ func (x *RosterMissing) GetClassName() string {
 	return ""
 }
 
+// A person created by the run who has not been invited yet.
 type RosterNewPerson struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Name of the person.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// A guardian: the student she is linked to ("" for a student or staff member).
 	ChildName     string `protobuf:"bytes,2,opt,name=child_name,json=childName,proto3" json:"child_name,omitempty"`
 	unknownFields protoimpl.UnknownFields

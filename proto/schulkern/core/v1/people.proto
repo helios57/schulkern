@@ -53,7 +53,7 @@ service MasterDataService {
   rpc ArchiveClass(ArchiveClassRequest) returns (ArchiveClassResponse);
   // Brings an archived class back (INVALID_ARGUMENT "class_id" for an active one). Only the school admin.
   rpc RestoreClass(RestoreClassRequest) returns (RestoreClassResponse);
-  // Adds a student by hand, with guardians: a guardian whose email is known is linked, never
+  // Adds a student by hand as a new person, with guardians: a guardian whose email is known is linked, never
   // duplicated. No invitation is sent. INVALID_ARGUMENT for a missing name, grade or class or a bad
   // email; ALREADY_EXISTS when a guardian's email is the address of a student's own sign-in account
   // (a student's email may be shared with others: it is a contact address).
@@ -135,14 +135,19 @@ service MasterDataService {
   rpc SetStudentLevel(SetStudentLevelRequest) returns (SetStudentLevelResponse);
 }
 
+// Asks to set a student's level by hand for the current school year, or to reset it to the level of her grade.
 message SetStudentLevelRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
   string idempotency_key = 1;
+  // The ID of the student whose level is set.
   string student_id = 2;
   // A level of the school; empty resets to the level of her grade.
   string level_id = 3;
 }
 
+// The level the student holds after the change.
 message SetStudentLevelResponse {
+  // The student's level and how she has it (by grade or set by hand).
   schulkern.common.v1.StudentLevel level = 1;
 }
 
@@ -177,21 +182,30 @@ message Address {
   string country_code = 5;
 }
 
+// The kind of a phone number.
 enum PhoneKind {
+  // No kind given; not valid on input.
   PHONE_KIND_UNSPECIFIED = 0;
+  // A mobile number.
   PHONE_KIND_MOBILE = 1;
+  // A private landline number.
   PHONE_KIND_PRIVATE = 2;
+  // A number at work.
   PHONE_KIND_WORK = 3;
 }
 
 // A phone number: E.164 in answers ("+41790001122"); on input also the Swiss national form
 // ("079 000 11 22").
 message Phone {
+  // The kind of the number; at most one number per kind.
   PhoneKind kind = 1;
+  // The number: E.164 in answers; on input also the Swiss national form.
   string number = 2;
 }
 
+// Asks to set a guardian's household address and phone numbers.
 message UpdateGuardianContactRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
   string idempotency_key = 1;
   // The guardian.
   string id = 2;
@@ -201,56 +215,84 @@ message UpdateGuardianContactRequest {
   repeated Phone phones = 4;
 }
 
+// Empty answer: the contact data was saved.
 message UpdateGuardianContactResponse {}
 
+// Asks for the class list of the students the filter selects; empty filters select all students.
 message ExportClassListRequest {
   // The filters of the students tab (ListPeopleRequest): part of the name, a class, a status, a site.
   string query = 1;
+  // Only the students of this class of the current year; empty for all.
   string class_id = 2;
+  // Only students with this account status; UNSPECIFIED for all.
   PersonStatus status = 3;
+  // Only the students whose class is at this site; empty for all.
   string site_id = 4;
 }
 
+// The rows of the class list, sorted by last name.
 message ExportClassListResponse {
+  // One row per student.
   repeated ClassListRow rows = 1;
 }
 
 // One student of a class list.
 message ClassListRow {
+  // The first name.
   string first_name = 1;
+  // The last name.
   string last_name = 2;
+  // The student's birth date; unset when unknown.
   schulkern.common.v1.LocalDate birth_date = 3;
+  // The student's grade: 0 playgroup, 1-11 HarmoS, 12 voluntary 10th year.
   int32 grade = 4;
+  // The name of the class.
   string class_name = 5;
+  // The name of the coach.
   string coach_name = 6;
+  // The student's guardians with their rights and contact data.
   repeated ClassListGuardian guardians = 7;
 }
 
+// A guardian of a student on the class list, with rights and contact data.
 message ClassListGuardian {
+  // The guardian's full name.
   string name = 1;
+  // The rights of this guardian for the student.
   GuardianFlags flags = 2;
+  // The household address; unset when none is known.
   Address address = 3;
+  // The guardian's phone numbers.
   repeated Phone phones = 4;
+  // The guardian's email address.
   string email = 5;
 }
 
 // The three groups of the people list.
 enum PersonKind {
+  // No group given.
   PERSON_KIND_UNSPECIFIED = 0;
+  // A student.
   PERSON_KIND_STUDENT = 1;
+  // A guardian.
   PERSON_KIND_GUARDIAN = 2;
+  // A staff member.
   PERSON_KIND_STAFF = 3;
 }
 
 // The status of a person's account.
 enum PersonStatus {
+  // No status given; in a filter it means all statuses.
   PERSON_STATUS_UNSPECIFIED = 0;
+  // The person has signed in; the account works.
   PERSON_STATUS_ACTIVE = 1;
+  // An invitation was sent and is not yet accepted.
   PERSON_STATUS_INVITED = 2;
   // Known to the school, no invitation yet.
   PERSON_STATUS_NOT_INVITED = 3;
   // A student below the login grade: the guardians act for the child.
   PERSON_STATUS_NO_LOGIN = 4;
+  // The account is locked by the office; no sign-in is possible.
   PERSON_STATUS_LOCKED = 5;
   // Invited, and the mail server refused the address (slice 1A.7, UJ-17.S16).
   PERSON_STATUS_UNDELIVERABLE = 6;
@@ -258,16 +300,24 @@ enum PersonStatus {
 
 // The rights of a guardian for one child (AGENTS.md §5).
 message GuardianFlags {
+  // The guardian has custody of the child.
   bool custody = 1;
+  // The guardian may see the child's school work and results.
   bool academic_view = 2;
+  // The guardian receives and pays the school's invoices for the child.
   bool billing = 3;
+  // The guardian may pick the child up.
   bool pickup = 4;
+  // The guardian may give consents for the child.
   bool consent_authority = 5;
+  // The guardian is only informed: no custody rights and no notices about changes.
   bool info_only = 6;
 }
 
+// Asks for the dashboard of the office; it has no parameters.
 message GetDashboardRequest {}
 
+// What needs attention in the office, and the newest audit entries.
 message GetDashboardResponse {
   // Accounts invited and not yet signed in.
   int32 invitations_open = 1;
@@ -285,26 +335,37 @@ message GetDashboardResponse {
   // The open requests to the owners of soft rules (slice 2D.4; UJ-17.S45): their number and the oldest one; for
   // the school admin only, zero for everyone else.
   int32 open_requests = 7;
+  // The request that has waited longest; unset when there is none.
   OldestRequest oldest_request = 8;
 }
 
 // The request that has waited longest: since when, and who owns the rule.
 message OldestRequest {
+  // When the request was made.
   google.protobuf.Timestamp requested_at = 1;
+  // The role that owns the rule the request is about.
   OwnerRole owner_role = 2;
+  // The name of the person who owns the rule; empty when no one is set.
   string owner_name = 3;
 }
 
 // The state of the epoch the enrolment card shows (slice 2C.5; UJ-17.S26).
 message EnrolmentStanding {
+  // The number of the shown epoch in the school year.
   int32 epoch_number = 1;
+  // The first day of the epoch.
   schulkern.common.v1.LocalDate first_day = 2;
+  // The last day of the epoch.
   schulkern.common.v1.LocalDate last_day = 3;
+  // The first day on which students may enrol.
   schulkern.common.v1.LocalDate enrolment_first_day = 4;
+  // The last day on which students may enrol.
   schulkern.common.v1.LocalDate enrolment_last_day = 5;
   // "HH:MM" in Europe/Zurich.
   string enrolment_closes_at = 6;
+  // The first day of the epoch's closing week.
   schulkern.common.v1.LocalDate closing_first_day = 7;
+  // The last day of the epoch's closing week.
   schulkern.common.v1.LocalDate closing_last_day = 8;
   // The phase of the shown epoch now: 1 enrolment, 2 draw (the window has closed, the epoch has not started), 0 before
   // its window opens. 3 epoch running and 4 closing week only when no epoch is left to plan: while another epoch is
@@ -312,8 +373,11 @@ message EnrolmentStanding {
   int32 phase = 9;
   // The students enrolled today, and how many hold a confirmed plan, a submitted plan, and no plan (none saved or without an active enrolment).
   int32 students = 10;
+  // How many of them hold a plan the coach confirmed.
   int32 confirmed = 11;
+  // How many of them hold a submitted plan.
   int32 submitted = 12;
+  // How many of them have no plan (none saved, or none with an active enrolment).
   int32 without_plan = 13;
   // Plans that hold enrolments and are still a draft.
   int32 draft = 14;
@@ -323,8 +387,11 @@ message EnrolmentStanding {
 
 // The epoch that runs while the card shows the one being planned (slice 2C.5; UJ-17.S26).
 message RunningEpoch {
+  // The number of the running epoch in the school year.
   int32 epoch_number = 1;
+  // The first day of the running epoch.
   schulkern.common.v1.LocalDate first_day = 2;
+  // The last day of the running epoch.
   schulkern.common.v1.LocalDate last_day = 3;
   // Whether today is in its closing week.
   bool closing_week = 4;
@@ -333,37 +400,53 @@ message RunningEpoch {
 // A student's plan for the person page: the target band and the state of the plan of the current
 // epoch, with the epoch's number (UJ-17.S52).
 message PlanStanding {
+  // The number of the epoch the plan belongs to.
   int32 epoch_number = 1;
   // The state of the plan; UNSPECIFIED before one exists.
   PlanStandingState state = 2;
   // The target band in tenths of a WS (min = max for a fixed value); 0 without a plan.
   int32 target_min_tenths = 3;
+  // The upper end of the target band in tenths of a WS.
   int32 target_max_tenths = 4;
 }
 
+// The state of a student's epoch plan.
 enum PlanStandingState {
+  // No plan exists yet.
   PLAN_STANDING_STATE_UNSPECIFIED = 0;
+  // The plan is being edited.
   PLAN_STANDING_STATE_DRAFT = 1;
+  // The student or guardian submitted the plan to the coach.
   PLAN_STANDING_STATE_SUBMITTED = 2;
+  // The coach confirmed the plan; it is binding.
   PLAN_STANDING_STATE_CONFIRMED = 3;
 }
 
 // An entry of the administrative audit trail with the names as they are now.
 message AuditEntry {
+  // The ID of the audit entry.
   string id = 1;
+  // When the change was made.
   google.protobuf.Timestamp at = 2;
+  // The name of the person who made the change, as it is now.
   string actor_name = 3;
   // PERSON_CREATED, GUARDIAN_LINKED, …: the UI renders it in the reader's language.
   string action = 4;
+  // The group of the person the change is about.
   PersonKind subject_kind = 5;
+  // The name of the person the change is about, as it is now.
   string subject_name = 6;
   // The other record of a link (the student a guardian was linked to).
   string related_name = 7;
+  // The name of the changed field; empty when the action has no single field.
   string field = 8;
+  // The value before the change as text; empty when none.
   string before = 9;
+  // The value after the change as text; empty when none.
   string after = 10;
   // Empty when none was needed.
   string reason = 11;
+  // Whether the change overrode a rule with a reason (ADR-23).
   bool override = 12;
   // The roles the actor's session held (none for the operator's CLI and an import), slice 1B.3.
   repeated Role actor_roles = 13;
@@ -372,7 +455,9 @@ message AuditEntry {
   string via_api_key = 14;
 }
 
+// Asks for one group of people, filtered and sorted by last name.
 message ListPeopleRequest {
+  // The group to list: students, guardians or staff.
   PersonKind kind = 1;
   // Part of the name; empty for all.
   string query = 2;
@@ -386,29 +471,40 @@ message ListPeopleRequest {
   string site_id = 6;
 }
 
+// The matching rows of the people list and the sizes of the groups.
 message ListPeopleResponse {
+  // The matching people, sorted by last name, at most the requested limit.
   repeated PersonRow rows = 1;
   // How many people match the filters (all of them can be shown by raising the limit).
   int32 matched = 2;
   // The size of each group, without filters (the page header).
   int32 students = 3;
+  // The number of guardians in the school.
   int32 guardians = 4;
+  // The number of staff members in the school.
   int32 staff = 5;
 }
 
 // One row of the people list.
 message PersonRow {
+  // The ID of the person.
   string id = 1;
+  // The group of the person.
   PersonKind kind = 2;
+  // The first name.
   string first_name = 3;
+  // The last name.
   string last_name = 4;
+  // The status of the person's account.
   PersonStatus status = 5;
   // From the roster (Import) rather than added by hand (Manuell).
   bool imported = 6;
   // Students: the grade (0 playgroup, HarmoS 1–11, 12 voluntary 10th year; -1 without a current
   // enrolment), class and coach.
   int32 grade = 7;
+  // Students: the name of the class; empty without a current enrolment.
   string class_name = 8;
+  // Students: the name of the coach.
   string coach_name = 9;
   // Guardians and staff.
   string email = 10;
@@ -417,23 +513,35 @@ message PersonRow {
   // Staff: the roles, how many students they coach, the classes they teach as class teacher and
   // whether the second factor is set up.
   repeated Role roles = 12;
+  // Staff: how many students the person coaches.
   int32 coachees = 13;
+  // Staff: the names of the classes she teaches as class teacher.
   repeated string class_teacher_of = 14;
+  // Staff: whether the second factor is set up.
   bool second_factor = 15;
 }
 
+// A child of a guardian, with the rights the guardian holds for her.
 message ChildLink {
+  // The ID of the student.
   string student_id = 1;
+  // The student's name.
   string name = 2;
+  // The student's grade: 0 playgroup, 1-11 HarmoS, 12 voluntary 10th year.
   int32 grade = 3;
+  // The rights the guardian holds for this student.
   GuardianFlags flags = 4;
 }
 
+// Asks for one person's page.
 message GetPersonRequest {
+  // The ID of the person (student, guardian or staff member).
   string id = 1;
 }
 
+// The person's page, and for a student her plan.
 message GetPersonResponse {
+  // The person's page.
   Person person = 1;
   // A student's plan of the epoch for the office (feature epochs); unset otherwise and for a teacher, who reads the
   // person page without the plan (slice 2D.16: the answer leaves out the AHV number, the external ID, the corrections,
@@ -443,27 +551,39 @@ message GetPersonResponse {
 
 // A person's page.
 message Person {
+  // The ID of the person.
   string id = 1;
+  // The group of the person.
   PersonKind kind = 2;
+  // The first name.
   string first_name = 3;
+  // The last name.
   string last_name = 4;
   // Students.
   schulkern.common.v1.LocalDate birth_date = 5;
+  // Students: the grade (0 playgroup, 1-11 HarmoS, 12 voluntary 10th year; -1 without a current enrolment).
   int32 grade = 6;
+  // Students: the name of the class.
   string class_name = 7;
+  // Students: the name of the class teacher.
   string class_teacher_name = 8;
+  // Students: the name of the coach in effect.
   string coach_name = 9;
   // The coach is the class teacher (no own assignment).
   bool coach_is_class_teacher = 10;
+  // The contact email address; for a student it is a contact address that others may share.
   string email = 11;
   // de-CH, fr-CH, it-CH or en.
   string locale = 12;
   // Imported records: the roster's ID and when the roster last confirmed the record.
   string external_id = 13;
+  // When the roster last confirmed the record; unset for records added by hand.
   google.protobuf.Timestamp last_synced_at = 14;
   // Records added by hand: who added them and when.
   string created_by_name = 15;
+  // When the record was added by hand; unset for imported records.
   google.protobuf.Timestamp created_at = 16;
+  // The account behind the person.
   Account account = 17;
   // Students: the guardians with their rights.
   repeated GuardianLink guardians = 18;
@@ -471,7 +591,9 @@ message Person {
   repeated ChildLink children = 19;
   // Staff.
   repeated Role roles = 20;
+  // Staff: how many students the person coaches.
   int32 coachees = 21;
+  // Staff: the names of the classes she teaches as class teacher.
   repeated string class_teacher_of = 22;
   // The record comes from the roster.
   bool imported = 23;
@@ -489,6 +611,7 @@ message Person {
   StudentStatistics statistics = 28;
   // Guardians: the household's address (absent without one) and the phone numbers.
   Address address = 29;
+  // Guardians: the household's phone numbers.
   repeated Phone phones = 30;
   // Students: her level and how she has it (slice 2D.15), unset while she is not enrolled.
   schulkern.common.v1.StudentLevel level = 31;
@@ -500,21 +623,27 @@ message Correction {
   string field = 1;
   // The values as text ("" for none; a date as YYYY-MM-DD).
   string value = 2;
+  // The value the roster holds, as text.
   string source_value = 3;
+  // The reason the office gave for the correction.
   string reason = 4;
   // Who corrected it ("" when the account no longer exists) and when.
   string by_name = 5;
+  // When the correction was made.
   google.protobuf.Timestamp at = 6;
 }
 
 // The account behind a person.
 message Account {
+  // The status of the account.
   PersonStatus status = 1;
   // Staff must set up a second factor; for others it is voluntary.
   bool second_factor_required = 2;
+  // Whether the person has set up a second factor.
   bool second_factor = 3;
   // The person can sign in with a link by email (every active account).
   bool sign_in_link = 4;
+  // When the person last signed in; unset when never.
   google.protobuf.Timestamp last_sign_in_at = 5;
   // The person has an account that can be locked (a student below the login grade or before her
   // invitation has none).
@@ -522,24 +651,36 @@ message Account {
   // The wave that last invited the person (0 for none), when its link last left and when she
   // accepted it (slice 1A.7, UJ-17.S15).
   int32 wave = 7;
+  // When the link of the last invitation was sent; unset when not invited.
   google.protobuf.Timestamp invited_at = 8;
+  // When the person accepted the invitation; unset when not accepted.
   google.protobuf.Timestamp accepted_at = 9;
 }
 
+// A guardian of a student, with rights and contact data.
 message GuardianLink {
+  // The ID of the guardian.
   string guardian_id = 1;
+  // The guardian's name.
   string name = 2;
+  // The guardian's email address.
   string email = 3;
+  // The status of the guardian's account.
   PersonStatus status = 4;
+  // The rights of the guardian for this student.
   GuardianFlags flags = 5;
   // The household's address (absent without one) and the phone numbers (slice 1A.10).
   Address address = 6;
+  // The guardian's phone numbers.
   repeated Phone phones = 7;
 }
 
+// Asks for the classes of the current school year; it has no parameters.
 message ListClassesRequest {}
 
+// The classes, the possible coaches and the sites.
 message ListClassesResponse {
+  // The active classes of the current school year, by name.
   repeated SchoolClass classes = 1;
   // The teachers, by last name: the possible coaches.
   repeated StaffRef teachers = 2;
@@ -549,10 +690,15 @@ message ListClassesResponse {
   repeated SchoolClass archived = 4;
 }
 
+// A class of the current school year.
 message SchoolClass {
+  // The ID of the class.
   string id = 1;
+  // The name of the class.
   string name = 2;
+  // The user ID of the class teacher; empty when none is set.
   string class_teacher_id = 3;
+  // The name of the class teacher; empty when none is set.
   string class_teacher_name = 4;
   // Its site; empty while the school has no site (a class without one is at the first site).
   string site_id = 5;
@@ -560,24 +706,33 @@ message SchoolClass {
   string import_name = 6;
   // Its students today and the levels of their grades in grade order, each once (slice 1D.17).
   int32 students = 7;
+  // The levels of the grades, each once.
   repeated string levels = 8;
 }
 
+// A reference to a site of the school.
 message SiteRef {
+  // The ID of the site.
   string id = 1;
+  // The name of the site.
   string name = 2;
 }
 
+// A reference to a staff member.
 message StaffRef {
+  // The user ID of the staff member.
   string id = 1;
+  // The name of the staff member.
   string name = 2;
 }
 
+// Asks for the coaching overview of the current school year.
 message GetCoachingRequest {
   // A site; empty for all.
   string site_id = 1;
 }
 
+// The classes, coaches, coachees and the newest coach changes.
 message GetCoachingResponse {
   // By name.
   repeated ClassSummary classes = 1;
@@ -593,21 +748,30 @@ message GetCoachingResponse {
   int32 students = 6;
 }
 
+// A class with its grades, size and levels.
 message ClassSummary {
+  // The ID of the class.
   string id = 1;
+  // The name of the class.
   string name = 2;
+  // The name of the class teacher.
   string class_teacher_name = 3;
   // The grades of its students, ascending, each once.
   repeated int32 grades = 4;
+  // The number of its students today.
   int32 students = 5;
+  // The ID of its site; empty while the school has no site.
   string site_id = 6;
   // The levels of its students' grades in the order of the grades, each once; the empty name is
   // *Ohne Stufe* (slice 1D.16).
   repeated string levels = 7;
 }
 
+// A teacher with the classes she teaches and the number of her coachees.
 message CoachSummary {
+  // The user ID of the coach.
   string user_id = 1;
+  // The name of the coach.
   string name = 2;
   // The classes she teaches as class teacher (none: "ohne eigene Klasse").
   repeated string class_teacher_of = 3;
@@ -615,11 +779,17 @@ message CoachSummary {
   int32 coachees = 4;
 }
 
+// A student with her coach.
 message Coachee {
+  // The ID of the student.
   string student_id = 1;
+  // The student's first name.
   string first_name = 2;
+  // The student's last name.
   string last_name = 3;
+  // The student's grade: 0 playgroup, 1-11 HarmoS, 12 voluntary 10th year.
   int32 grade = 4;
+  // The name of the student's class.
   string class_name = 5;
   // The coach in effect: the own assignment, else the class teacher.
   string coach_user_id = 6;
@@ -627,15 +797,23 @@ message Coachee {
 
 // A coach change of the audit trail.
 message CoachChange {
+  // When the coach was changed.
   google.protobuf.Timestamp at = 1;
+  // The name of the student.
   string student_name = 2;
+  // The name of the previous coach.
   string before = 3;
+  // The name of the new coach.
   string after = 4;
+  // The name of the person who made the change.
   string actor_name = 5;
 }
 
+// Asks to move students to another coach.
 message MoveCoacheesRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
   string idempotency_key = 1;
+  // The IDs of the students to move: at least one, at most 100.
   repeated string student_ids = 2;
   // The new coach: a teacher.
   string coach_user_id = 3;
@@ -643,15 +821,19 @@ message MoveCoacheesRequest {
   string message = 4;
 }
 
+// The result of the move.
 message MoveCoacheesResponse {
   // How many students got the new coach (one that had her already is left as it is).
   int32 moved = 1;
 }
 
+// Asks to create or change a class of the school year.
 message SaveClassRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
   string idempotency_key = 1;
   // The class; empty creates a new one.
   string class_id = 2;
+  // The name of the class; required, and no other class of the year has it.
   string name = 3;
   // Empty: the first site (a school without a site has none).
   string site_id = 4;
@@ -661,28 +843,41 @@ message SaveClassRequest {
   bool confirm_no_coach = 6;
 }
 
+// The class as saved.
 message SaveClassResponse {
+  // The saved class.
   SchoolClass class = 1;
 }
 
+// Asks to archive a class without students.
 message ArchiveClassRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
   string idempotency_key = 1;
+  // The ID of the class to archive.
   string class_id = 2;
 }
 
+// Empty answer: the class is archived.
 message ArchiveClassResponse {}
 
+// Asks to bring an archived class back.
 message RestoreClassRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
   string idempotency_key = 1;
+  // The ID of the archived class.
   string class_id = 2;
 }
 
+// Empty answer: the class is active again.
 message RestoreClassResponse {}
 
+// Asks to add a student by hand, with guardians.
 message CreateStudentRequest {
   // A UUID the client makes once per form: a repeated request returns the first answer.
   string idempotency_key = 1;
+  // The student's first name; required.
   string first_name = 2;
+  // The student's last name; required.
   string last_name = 3;
   // Optional.
   schulkern.common.v1.LocalDate birth_date = 4;
@@ -692,6 +887,7 @@ message CreateStudentRequest {
   string email = 6;
   // The grade: 0 playgroup, HarmoS 1–11, 12 voluntary 10th year.
   int32 grade = 7;
+  // The ID of the student's class; required.
   string class_id = 8;
   // Empty: the class teacher is the coach.
   string coach_user_id = 9;
@@ -699,21 +895,31 @@ message CreateStudentRequest {
   repeated NewGuardian guardians = 10;
 }
 
+// A guardian to add together with a new student.
 message NewGuardian {
+  // The guardian's first name.
   string first_name = 1;
+  // The guardian's last name.
   string last_name = 2;
+  // The guardian's email address; a known address links the existing guardian.
   string email = 3;
 }
 
+// The student that was created.
 message CreateStudentResponse {
+  // The ID of the new student.
   string id = 1;
 }
 
+// Asks to add a staff member by hand with roles.
 message CreateStaffRequest {
   // A UUID the client makes once per form: a repeated request returns the first answer.
   string idempotency_key = 1;
+  // The staff member's first name.
   string first_name = 2;
+  // The staff member's last name.
   string last_name = 3;
+  // The staff member's email address; an address already in use is refused (ALREADY_EXISTS).
   string email = 4;
   // de-CH, fr-CH, it-CH or en.
   string locale = 5;
@@ -721,15 +927,21 @@ message CreateStaffRequest {
   repeated Role roles = 6;
 }
 
+// The staff member that was created.
 message CreateStaffResponse {
+  // The ID of the new staff member.
   string id = 1;
 }
 
+// Asks to change a student's master data.
 message UpdateStudentRequest {
   // A UUID the client makes once per form: a repeated request returns the first answer.
   string idempotency_key = 1;
+  // The ID of the student.
   string id = 2;
+  // The first name; an imported name that differs from the source needs a reason.
   string first_name = 3;
+  // The last name; an imported name that differs from the source needs a reason.
   string last_name = 4;
   // Absent: none.
   schulkern.common.v1.LocalDate birth_date = 5;
@@ -747,63 +959,97 @@ message UpdateStudentRequest {
   StudentStatistics statistics = 9;
 }
 
+// Empty answer: the changes were saved and audited.
 message UpdateStudentResponse {}
 
+// Asks to remove the local correction of an imported field.
 message RemoveCorrectionRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
   string idempotency_key = 1;
   // The student.
   string id = 2;
+  // The corrected field: first_name, last_name, birth_date or email.
   string field = 3;
 }
 
+// Empty answer: the field takes the source value again.
 message RemoveCorrectionResponse {}
 
+// Asks to link a guardian to a student with the given rights.
 message LinkGuardianRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
   string idempotency_key = 1;
+  // The ID of the student.
   string student_id = 2;
+  // The guardian's first name.
   string first_name = 3;
+  // The guardian's last name.
   string last_name = 4;
+  // The guardian's email address; a known address links the existing guardian.
   string email = 5;
+  // The rights the guardian gets for the student.
   GuardianFlags flags = 6;
 }
 
+// The guardian that was linked.
 message LinkGuardianResponse {
+  // The ID of the linked guardian, new or existing.
   string guardian_id = 1;
 }
 
+// Asks to set the six rights of a guardian for a student.
 message SetGuardianFlagsRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
   string idempotency_key = 1;
+  // The ID of the student.
   string student_id = 2;
+  // The ID of the guardian.
   string guardian_id = 3;
+  // The new rights; they replace all six.
   GuardianFlags flags = 4;
 }
 
+// Empty answer: the rights were saved.
 message SetGuardianFlagsResponse {}
 
+// Asks to end a guardian's link to a student from today on.
 message UnlinkGuardianRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
   string idempotency_key = 1;
+  // The ID of the student.
   string student_id = 2;
+  // The ID of the guardian.
   string guardian_id = 3;
 }
 
+// Empty answer: the link ended; the history keeps it.
 message UnlinkGuardianResponse {}
 
+// Asks to lock the account of a person.
 message LockAccountRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
   string idempotency_key = 1;
   // The person: a student's, a guardian's or a staff member's ID.
   string id = 2;
 }
 
+// Empty answer: the account is locked and its sessions ended.
 message LockAccountResponse {}
 
+// Asks to unlock the account of a person.
 message UnlockAccountRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
   string idempotency_key = 1;
+  // The person: a student's, a guardian's or a staff member's ID.
   string id = 2;
 }
 
+// Empty answer: the account is unlocked.
 message UnlockAccountResponse {}
 
+// Asks to set a staff member's roles among TEACHER, SECRETARY and SCHOOL_ADMIN.
 message SetRolesRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
   string idempotency_key = 1;
   // The staff member's ID.
   string id = 2;
@@ -811,21 +1057,26 @@ message SetRolesRequest {
   repeated Role roles = 3;
 }
 
+// Empty answer: the roles were saved and the person's sessions ended.
 message SetRolesResponse {}
 
 // The live event of a change to the people of the school (scope "office"): its entity is the
 // person; it carries nothing else, the office's pages load again.
 message PeopleChanged {}
 
+// Asks to send invitations to the given people as one new wave.
 message InvitePeopleRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
   string idempotency_key = 1;
   // The people: students', guardians' or staff members' IDs.
   repeated string ids = 2;
 }
 
+// How many invitations went out, and who was skipped.
 message InvitePeopleResponse {
   // How many invitations were sent.
   int32 sent = 1;
+  // The people who got no invitation, each with the reason.
   repeated InviteSkipped skipped = 2;
   // The number of the wave they went out with; 0 when none was sent.
   int32 wave = 3;
@@ -836,23 +1087,30 @@ message InvitePeopleResponse {
 // student whose address another account uses) or "undeliverable" (the mail server refused the
 // address; slice 1A.7).
 message InviteSkipped {
+  // The ID of the person who was skipped.
   string id = 1;
+  // Why: active, locked, no_login, no_email, shared_email or undeliverable.
   string reason = 2;
 }
 
 // The groups of the invitations page.
 enum InvitationGroup {
+  // No group given.
   INVITATION_GROUP_UNSPECIFIED = 0;
   // Students from the login grade on.
   INVITATION_GROUP_STUDENTS = 1;
+  // Guardians.
   INVITATION_GROUP_GUARDIANS = 2;
+  // Staff members with the teacher role.
   INVITATION_GROUP_TEACHERS = 3;
   // The other staff.
   INVITATION_GROUP_STAFF = 4;
 }
 
+// Asks for the invitations page; it has no parameters.
 message GetInvitationsRequest {}
 
+// Who waits for an invitation, the sent waves and the email previews.
 message GetInvitationsResponse {
   // Who waits for an invitation, by group and last name.
   repeated WaitingPerson waiting = 1;
@@ -868,8 +1126,11 @@ message GetInvitationsResponse {
 message WaitingPerson {
   // The student's, guardian's or staff member's ID.
   string id = 1;
+  // The group of the invitations page the person belongs to.
   InvitationGroup group = 2;
+  // The person's name.
   string name = 3;
+  // The address the invitation would go to.
   string email = 4;
   // de-CH, fr-CH, it-CH or en: the language of her email.
   string locale = 5;
@@ -878,15 +1139,21 @@ message WaitingPerson {
   bool no_own_address = 6;
 }
 
+// A sent invitation wave and what became of it.
 message InvitationWave {
+  // The ID of the wave.
   string id = 1;
+  // The number of the wave, counted from 1.
   int32 number = 2;
+  // When the wave was sent.
   google.protobuf.Timestamp sent_at = 3;
+  // The groups the wave covered.
   repeated InvitationGroup groups = 4;
   // How many invitations left with it.
   int32 sent = 5;
   // Its invitations as they are now.
   int32 accepted = 6;
+  // How many of its invitations are still open.
   int32 open = 7;
   // Refused by the mail server.
   int32 undeliverable = 8;
@@ -894,30 +1161,43 @@ message InvitationWave {
   bool resent = 9;
 }
 
+// The invitation email in one language.
 message InvitationPreview {
+  // The language: de-CH, fr-CH, it-CH or en.
   string locale = 1;
+  // The subject line of the email.
   string subject = 2;
+  // The body text of the email, with the link's secret left out.
   string text = 3;
 }
 
+// Asks to send the open invitations of a wave, or one person's, again.
 message ResendInvitationsRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
   string idempotency_key = 1;
   // One of them: a wave, or a person (a student's, guardian's or staff member's ID).
   string wave_id = 2;
+  // The person whose invitation is sent again; empty when wave_id is set.
   string person_id = 3;
 }
 
+// How many invitations were sent again.
 message ResendInvitationsResponse {
+  // How many invitations were sent again with a new link.
   int32 sent = 1;
   // Open invitations left out because the mail server refused their address.
   int32 undeliverable = 2;
 }
 
+// Asks to correct an address the mail server refused.
 message CorrectEmailRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
   string idempotency_key = 1;
   // The person: a student's, guardian's or staff member's ID.
   string id = 2;
+  // The corrected address.
   string email = 3;
 }
 
+// Empty answer: the address was corrected and the person can be invited again.
 message CorrectEmailResponse {}

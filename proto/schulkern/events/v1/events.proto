@@ -17,6 +17,7 @@ service EventService {
   rpc Subscribe(SubscribeRequest) returns (stream SubscribeResponse);
 }
 
+// Asks for the live stream of events, starting after the last position the client has seen.
 message SubscribeRequest {
   // The published_seq of the last event the client applied. 0 is a fresh start: nothing is replayed and the stores load
   // through their unary RPCs. -1 means "I was connected before and know no position" (it was connected to an empty log): the
@@ -25,7 +26,9 @@ message SubscribeRequest {
   int64 last_seen_pub_seq = 1;
 }
 
+// One batch of the stream: events in published order, or the instruction to reload.
 message SubscribeResponse {
+  // The events of this batch in ascending published_seq; empty for a keep-alive batch.
   repeated Event events = 1;
   // Set when the missed events cannot be replayed: reload, then continue from head.
   SnapshotRequired snapshot_required = 2;
@@ -33,15 +36,19 @@ message SubscribeResponse {
   int64 head = 3;
 }
 
+// Tells the client that missed events cannot be replayed: it reloads its stores through their unary RPCs.
 message SnapshotRequired {}
 
 // The envelope of every live update (REQ-TECH-RPC-001).
 message Event {
+  // The position of the event in the outbox; strictly increasing in commit order.
   int64 published_seq = 1;
   // The full name of the payload message, e.g. "schulkern.core.v1.FeedbackItem".
   string type = 2;
+  // The id of the entity the event is about; the payload message tells which kind of entity it is.
   string entity_id = 3;
   // A store drops an event whose row_version is not newer than the one it holds.
   int64 row_version = 4;
+  // The serialized protobuf message named by type.
   bytes payload = 5;
 }

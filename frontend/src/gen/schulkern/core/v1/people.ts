@@ -21,10 +21,15 @@ export const protobufFileName = "schulkern/core/v1/people.proto";
  * S17, S18, S49, S58–S60, E1, E8, E30.
  */
 
+/** The kind of a phone number. */
 export enum PhoneKind {
+  /** PHONE_KIND_UNSPECIFIED - No kind given; not valid on input. */
   PHONE_KIND_UNSPECIFIED = 0,
+  /** PHONE_KIND_MOBILE - A mobile number. */
   PHONE_KIND_MOBILE = 1,
+  /** PHONE_KIND_PRIVATE - A private landline number. */
   PHONE_KIND_PRIVATE = 2,
+  /** PHONE_KIND_WORK - A number at work. */
   PHONE_KIND_WORK = 3,
   UNRECOGNIZED = -1,
 }
@@ -68,9 +73,13 @@ export function phoneKindToJSON(object: PhoneKind): string {
 
 /** The three groups of the people list. */
 export enum PersonKind {
+  /** PERSON_KIND_UNSPECIFIED - No group given. */
   PERSON_KIND_UNSPECIFIED = 0,
+  /** PERSON_KIND_STUDENT - A student. */
   PERSON_KIND_STUDENT = 1,
+  /** PERSON_KIND_GUARDIAN - A guardian. */
   PERSON_KIND_GUARDIAN = 2,
+  /** PERSON_KIND_STAFF - A staff member. */
   PERSON_KIND_STAFF = 3,
   UNRECOGNIZED = -1,
 }
@@ -114,13 +123,17 @@ export function personKindToJSON(object: PersonKind): string {
 
 /** The status of a person's account. */
 export enum PersonStatus {
+  /** PERSON_STATUS_UNSPECIFIED - No status given; in a filter it means all statuses. */
   PERSON_STATUS_UNSPECIFIED = 0,
+  /** PERSON_STATUS_ACTIVE - The person has signed in; the account works. */
   PERSON_STATUS_ACTIVE = 1,
+  /** PERSON_STATUS_INVITED - An invitation was sent and is not yet accepted. */
   PERSON_STATUS_INVITED = 2,
   /** PERSON_STATUS_NOT_INVITED - Known to the school, no invitation yet. */
   PERSON_STATUS_NOT_INVITED = 3,
   /** PERSON_STATUS_NO_LOGIN - A student below the login grade: the guardians act for the child. */
   PERSON_STATUS_NO_LOGIN = 4,
+  /** PERSON_STATUS_LOCKED - The account is locked by the office; no sign-in is possible. */
   PERSON_STATUS_LOCKED = 5,
   /** PERSON_STATUS_UNDELIVERABLE - Invited, and the mail server refused the address (slice 1A.7, UJ-17.S16). */
   PERSON_STATUS_UNDELIVERABLE = 6,
@@ -179,10 +192,15 @@ export function personStatusToJSON(object: PersonStatus): string {
   }
 }
 
+/** The state of a student's epoch plan. */
 export enum PlanStandingState {
+  /** PLAN_STANDING_STATE_UNSPECIFIED - No plan exists yet. */
   PLAN_STANDING_STATE_UNSPECIFIED = 0,
+  /** PLAN_STANDING_STATE_DRAFT - The plan is being edited. */
   PLAN_STANDING_STATE_DRAFT = 1,
+  /** PLAN_STANDING_STATE_SUBMITTED - The student or guardian submitted the plan to the coach. */
   PLAN_STANDING_STATE_SUBMITTED = 2,
+  /** PLAN_STANDING_STATE_CONFIRMED - The coach confirmed the plan; it is binding. */
   PLAN_STANDING_STATE_CONFIRMED = 3,
   UNRECOGNIZED = -1,
 }
@@ -226,10 +244,13 @@ export function planStandingStateToJSON(object: PlanStandingState): string {
 
 /** The groups of the invitations page. */
 export enum InvitationGroup {
+  /** INVITATION_GROUP_UNSPECIFIED - No group given. */
   INVITATION_GROUP_UNSPECIFIED = 0,
   /** INVITATION_GROUP_STUDENTS - Students from the login grade on. */
   INVITATION_GROUP_STUDENTS = 1,
+  /** INVITATION_GROUP_GUARDIANS - Guardians. */
   INVITATION_GROUP_GUARDIANS = 2,
+  /** INVITATION_GROUP_TEACHERS - Staff members with the teacher role. */
   INVITATION_GROUP_TEACHERS = 3,
   /** INVITATION_GROUP_STAFF - The other staff. */
   INVITATION_GROUP_STAFF = 4,
@@ -278,14 +299,19 @@ export function invitationGroupToJSON(object: InvitationGroup): string {
   }
 }
 
+/** Asks to set a student's level by hand for the current school year, or to reset it to the level of her grade. */
 export interface SetStudentLevelRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
   idempotencyKey: string;
+  /** The ID of the student whose level is set. */
   studentId: string;
   /** A level of the school; empty resets to the level of her grade. */
   levelId: string;
 }
 
+/** The level the student holds after the change. */
 export interface SetStudentLevelResponse {
+  /** The student's level and how she has it (by grade or set by hand). */
   level: StudentLevel | undefined;
 }
 
@@ -329,11 +355,15 @@ export interface Address {
  * ("079 000 11 22").
  */
 export interface Phone {
+  /** The kind of the number; at most one number per kind. */
   kind: PhoneKind;
+  /** The number: E.164 in answers; on input also the Swiss national form. */
   number: string;
 }
 
+/** Asks to set a guardian's household address and phone numbers. */
 export interface UpdateGuardianContactRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
   idempotencyKey: string;
   /** The guardian. */
   id: string;
@@ -345,53 +375,87 @@ export interface UpdateGuardianContactRequest {
   phones: Phone[];
 }
 
+/** Empty answer: the contact data was saved. */
 export interface UpdateGuardianContactResponse {
 }
 
+/** Asks for the class list of the students the filter selects; empty filters select all students. */
 export interface ExportClassListRequest {
   /** The filters of the students tab (ListPeopleRequest): part of the name, a class, a status, a site. */
   query: string;
+  /** Only the students of this class of the current year; empty for all. */
   classId: string;
+  /** Only students with this account status; UNSPECIFIED for all. */
   status: PersonStatus;
+  /** Only the students whose class is at this site; empty for all. */
   siteId: string;
 }
 
+/** The rows of the class list, sorted by last name. */
 export interface ExportClassListResponse {
+  /** One row per student. */
   rows: ClassListRow[];
 }
 
 /** One student of a class list. */
 export interface ClassListRow {
+  /** The first name. */
   firstName: string;
+  /** The last name. */
   lastName: string;
-  birthDate: LocalDate | undefined;
+  /** The student's birth date; unset when unknown. */
+  birthDate:
+    | LocalDate
+    | undefined;
+  /** The student's grade: 0 playgroup, 1-11 HarmoS, 12 voluntary 10th year. */
   grade: number;
+  /** The name of the class. */
   className: string;
+  /** The name of the coach. */
   coachName: string;
+  /** The student's guardians with their rights and contact data. */
   guardians: ClassListGuardian[];
 }
 
+/** A guardian of a student on the class list, with rights and contact data. */
 export interface ClassListGuardian {
+  /** The guardian's full name. */
   name: string;
-  flags: GuardianFlags | undefined;
-  address: Address | undefined;
+  /** The rights of this guardian for the student. */
+  flags:
+    | GuardianFlags
+    | undefined;
+  /** The household address; unset when none is known. */
+  address:
+    | Address
+    | undefined;
+  /** The guardian's phone numbers. */
   phones: Phone[];
+  /** The guardian's email address. */
   email: string;
 }
 
 /** The rights of a guardian for one child (AGENTS.md §5). */
 export interface GuardianFlags {
+  /** The guardian has custody of the child. */
   custody: boolean;
+  /** The guardian may see the child's school work and results. */
   academicView: boolean;
+  /** The guardian receives and pays the school's invoices for the child. */
   billing: boolean;
+  /** The guardian may pick the child up. */
   pickup: boolean;
+  /** The guardian may give consents for the child. */
   consentAuthority: boolean;
+  /** The guardian is only informed: no custody rights and no notices about changes. */
   infoOnly: boolean;
 }
 
+/** Asks for the dashboard of the office; it has no parameters. */
 export interface GetDashboardRequest {
 }
 
+/** What needs attention in the office, and the newest audit entries. */
 export interface GetDashboardResponse {
   /** Accounts invited and not yet signed in. */
   invitationsOpen: number;
@@ -415,28 +479,49 @@ export interface GetDashboardResponse {
    * the school admin only, zero for everyone else.
    */
   openRequests: number;
+  /** The request that has waited longest; unset when there is none. */
   oldestRequest: OldestRequest | undefined;
 }
 
 /** The request that has waited longest: since when, and who owns the rule. */
 export interface OldestRequest {
-  requestedAt: Date | undefined;
+  /** When the request was made. */
+  requestedAt:
+    | Date
+    | undefined;
+  /** The role that owns the rule the request is about. */
   ownerRole: OwnerRole;
+  /** The name of the person who owns the rule; empty when no one is set. */
   ownerName: string;
 }
 
 /** The state of the epoch the enrolment card shows (slice 2C.5; UJ-17.S26). */
 export interface EnrolmentStanding {
+  /** The number of the shown epoch in the school year. */
   epochNumber: number;
-  firstDay: LocalDate | undefined;
-  lastDay: LocalDate | undefined;
-  enrolmentFirstDay: LocalDate | undefined;
+  /** The first day of the epoch. */
+  firstDay:
+    | LocalDate
+    | undefined;
+  /** The last day of the epoch. */
+  lastDay:
+    | LocalDate
+    | undefined;
+  /** The first day on which students may enrol. */
+  enrolmentFirstDay:
+    | LocalDate
+    | undefined;
+  /** The last day on which students may enrol. */
   enrolmentLastDay:
     | LocalDate
     | undefined;
   /** "HH:MM" in Europe/Zurich. */
   enrolmentClosesAt: string;
-  closingFirstDay: LocalDate | undefined;
+  /** The first day of the epoch's closing week. */
+  closingFirstDay:
+    | LocalDate
+    | undefined;
+  /** The last day of the epoch's closing week. */
   closingLastDay:
     | LocalDate
     | undefined;
@@ -448,8 +533,11 @@ export interface EnrolmentStanding {
   phase: number;
   /** The students enrolled today, and how many hold a confirmed plan, a submitted plan, and no plan (none saved or without an active enrolment). */
   students: number;
+  /** How many of them hold a plan the coach confirmed. */
   confirmed: number;
+  /** How many of them hold a submitted plan. */
   submitted: number;
+  /** How many of them have no plan (none saved, or none with an active enrolment). */
   withoutPlan: number;
   /** Plans that hold enrolments and are still a draft. */
   draft: number;
@@ -459,8 +547,13 @@ export interface EnrolmentStanding {
 
 /** The epoch that runs while the card shows the one being planned (slice 2C.5; UJ-17.S26). */
 export interface RunningEpoch {
+  /** The number of the running epoch in the school year. */
   epochNumber: number;
-  firstDay: LocalDate | undefined;
+  /** The first day of the running epoch. */
+  firstDay:
+    | LocalDate
+    | undefined;
+  /** The last day of the running epoch. */
   lastDay:
     | LocalDate
     | undefined;
@@ -473,30 +566,43 @@ export interface RunningEpoch {
  * epoch, with the epoch's number (UJ-17.S52).
  */
 export interface PlanStanding {
+  /** The number of the epoch the plan belongs to. */
   epochNumber: number;
   /** The state of the plan; UNSPECIFIED before one exists. */
   state: PlanStandingState;
   /** The target band in tenths of a WS (min = max for a fixed value); 0 without a plan. */
   targetMinTenths: number;
+  /** The upper end of the target band in tenths of a WS. */
   targetMaxTenths: number;
 }
 
 /** An entry of the administrative audit trail with the names as they are now. */
 export interface AuditEntry {
+  /** The ID of the audit entry. */
   id: string;
-  at: Date | undefined;
+  /** When the change was made. */
+  at:
+    | Date
+    | undefined;
+  /** The name of the person who made the change, as it is now. */
   actorName: string;
   /** PERSON_CREATED, GUARDIAN_LINKED, …: the UI renders it in the reader's language. */
   action: string;
+  /** The group of the person the change is about. */
   subjectKind: PersonKind;
+  /** The name of the person the change is about, as it is now. */
   subjectName: string;
   /** The other record of a link (the student a guardian was linked to). */
   relatedName: string;
+  /** The name of the changed field; empty when the action has no single field. */
   field: string;
+  /** The value before the change as text; empty when none. */
   before: string;
+  /** The value after the change as text; empty when none. */
   after: string;
   /** Empty when none was needed. */
   reason: string;
+  /** Whether the change overrode a rule with a reason (ADR-23). */
   override: boolean;
   /** The roles the actor's session held (none for the operator's CLI and an import), slice 1B.3. */
   actorRoles: Role[];
@@ -507,7 +613,9 @@ export interface AuditEntry {
   viaApiKey: string;
 }
 
+/** Asks for one group of people, filtered and sorted by last name. */
 export interface ListPeopleRequest {
+  /** The group to list: students, guardians or staff. */
   kind: PersonKind;
   /** Part of the name; empty for all. */
   query: string;
@@ -521,22 +629,31 @@ export interface ListPeopleRequest {
   siteId: string;
 }
 
+/** The matching rows of the people list and the sizes of the groups. */
 export interface ListPeopleResponse {
+  /** The matching people, sorted by last name, at most the requested limit. */
   rows: PersonRow[];
   /** How many people match the filters (all of them can be shown by raising the limit). */
   matched: number;
   /** The size of each group, without filters (the page header). */
   students: number;
+  /** The number of guardians in the school. */
   guardians: number;
+  /** The number of staff members in the school. */
   staff: number;
 }
 
 /** One row of the people list. */
 export interface PersonRow {
+  /** The ID of the person. */
   id: string;
+  /** The group of the person. */
   kind: PersonKind;
+  /** The first name. */
   firstName: string;
+  /** The last name. */
   lastName: string;
+  /** The status of the person's account. */
   status: PersonStatus;
   /** From the roster (Import) rather than added by hand (Manuell). */
   imported: boolean;
@@ -545,7 +662,9 @@ export interface PersonRow {
    * enrolment), class and coach.
    */
   grade: number;
+  /** Students: the name of the class; empty without a current enrolment. */
   className: string;
+  /** Students: the name of the coach. */
   coachName: string;
   /** Guardians and staff. */
   email: string;
@@ -556,23 +675,35 @@ export interface PersonRow {
    * whether the second factor is set up.
    */
   roles: Role[];
+  /** Staff: how many students the person coaches. */
   coachees: number;
+  /** Staff: the names of the classes she teaches as class teacher. */
   classTeacherOf: string[];
+  /** Staff: whether the second factor is set up. */
   secondFactor: boolean;
 }
 
+/** A child of a guardian, with the rights the guardian holds for her. */
 export interface ChildLink {
+  /** The ID of the student. */
   studentId: string;
+  /** The student's name. */
   name: string;
+  /** The student's grade: 0 playgroup, 1-11 HarmoS, 12 voluntary 10th year. */
   grade: number;
+  /** The rights the guardian holds for this student. */
   flags: GuardianFlags | undefined;
 }
 
+/** Asks for one person's page. */
 export interface GetPersonRequest {
+  /** The ID of the person (student, guardian or staff member). */
   id: string;
 }
 
+/** The person's page, and for a student her plan. */
 export interface GetPersonResponse {
+  /** The person's page. */
   person:
     | Person
     | undefined;
@@ -586,29 +717,45 @@ export interface GetPersonResponse {
 
 /** A person's page. */
 export interface Person {
+  /** The ID of the person. */
   id: string;
+  /** The group of the person. */
   kind: PersonKind;
+  /** The first name. */
   firstName: string;
+  /** The last name. */
   lastName: string;
   /** Students. */
-  birthDate: LocalDate | undefined;
+  birthDate:
+    | LocalDate
+    | undefined;
+  /** Students: the grade (0 playgroup, 1-11 HarmoS, 12 voluntary 10th year; -1 without a current enrolment). */
   grade: number;
+  /** Students: the name of the class. */
   className: string;
+  /** Students: the name of the class teacher. */
   classTeacherName: string;
+  /** Students: the name of the coach in effect. */
   coachName: string;
   /** The coach is the class teacher (no own assignment). */
   coachIsClassTeacher: boolean;
+  /** The contact email address; for a student it is a contact address that others may share. */
   email: string;
   /** de-CH, fr-CH, it-CH or en. */
   locale: string;
   /** Imported records: the roster's ID and when the roster last confirmed the record. */
   externalId: string;
+  /** When the roster last confirmed the record; unset for records added by hand. */
   lastSyncedAt:
     | Date
     | undefined;
   /** Records added by hand: who added them and when. */
   createdByName: string;
-  createdAt: Date | undefined;
+  /** When the record was added by hand; unset for imported records. */
+  createdAt:
+    | Date
+    | undefined;
+  /** The account behind the person. */
   account:
     | Account
     | undefined;
@@ -618,7 +765,9 @@ export interface Person {
   children: ChildLink[];
   /** Staff. */
   roles: Role[];
+  /** Staff: how many students the person coaches. */
   coachees: number;
+  /** Staff: the names of the classes she teaches as class teacher. */
   classTeacherOf: string[];
   /** The record comes from the roster. */
   imported: boolean;
@@ -643,7 +792,10 @@ export interface Person {
     | StudentStatistics
     | undefined;
   /** Guardians: the household's address (absent without one) and the phone numbers. */
-  address: Address | undefined;
+  address:
+    | Address
+    | undefined;
+  /** Guardians: the household's phone numbers. */
   phones: Phone[];
   /** Students: her level and how she has it (slice 2D.15), unset while she is not enrolled. */
   level: StudentLevel | undefined;
@@ -655,21 +807,27 @@ export interface Correction {
   field: string;
   /** The values as text ("" for none; a date as YYYY-MM-DD). */
   value: string;
+  /** The value the roster holds, as text. */
   sourceValue: string;
+  /** The reason the office gave for the correction. */
   reason: string;
   /** Who corrected it ("" when the account no longer exists) and when. */
   byName: string;
+  /** When the correction was made. */
   at: Date | undefined;
 }
 
 /** The account behind a person. */
 export interface Account {
+  /** The status of the account. */
   status: PersonStatus;
   /** Staff must set up a second factor; for others it is voluntary. */
   secondFactorRequired: boolean;
+  /** Whether the person has set up a second factor. */
   secondFactor: boolean;
   /** The person can sign in with a link by email (every active account). */
   signInLink: boolean;
+  /** When the person last signed in; unset when never. */
   lastSignInAt:
     | Date
     | undefined;
@@ -683,27 +841,43 @@ export interface Account {
    * accepted it (slice 1A.7, UJ-17.S15).
    */
   wave: number;
-  invitedAt: Date | undefined;
+  /** When the link of the last invitation was sent; unset when not invited. */
+  invitedAt:
+    | Date
+    | undefined;
+  /** When the person accepted the invitation; unset when not accepted. */
   acceptedAt: Date | undefined;
 }
 
+/** A guardian of a student, with rights and contact data. */
 export interface GuardianLink {
+  /** The ID of the guardian. */
   guardianId: string;
+  /** The guardian's name. */
   name: string;
+  /** The guardian's email address. */
   email: string;
+  /** The status of the guardian's account. */
   status: PersonStatus;
+  /** The rights of the guardian for this student. */
   flags:
     | GuardianFlags
     | undefined;
   /** The household's address (absent without one) and the phone numbers (slice 1A.10). */
-  address: Address | undefined;
+  address:
+    | Address
+    | undefined;
+  /** The guardian's phone numbers. */
   phones: Phone[];
 }
 
+/** Asks for the classes of the current school year; it has no parameters. */
 export interface ListClassesRequest {
 }
 
+/** The classes, the possible coaches and the sites. */
 export interface ListClassesResponse {
+  /** The active classes of the current school year, by name. */
   classes: SchoolClass[];
   /** The teachers, by last name: the possible coaches. */
   teachers: StaffRef[];
@@ -713,10 +887,15 @@ export interface ListClassesResponse {
   archived: SchoolClass[];
 }
 
+/** A class of the current school year. */
 export interface SchoolClass {
+  /** The ID of the class. */
   id: string;
+  /** The name of the class. */
   name: string;
+  /** The user ID of the class teacher; empty when none is set. */
   classTeacherId: string;
+  /** The name of the class teacher; empty when none is set. */
   classTeacherName: string;
   /** Its site; empty while the school has no site (a class without one is at the first site). */
   siteId: string;
@@ -724,24 +903,33 @@ export interface SchoolClass {
   importName: string;
   /** Its students today and the levels of their grades in grade order, each once (slice 1D.17). */
   students: number;
+  /** The levels of the grades, each once. */
   levels: string[];
 }
 
+/** A reference to a site of the school. */
 export interface SiteRef {
+  /** The ID of the site. */
   id: string;
+  /** The name of the site. */
   name: string;
 }
 
+/** A reference to a staff member. */
 export interface StaffRef {
+  /** The user ID of the staff member. */
   id: string;
+  /** The name of the staff member. */
   name: string;
 }
 
+/** Asks for the coaching overview of the current school year. */
 export interface GetCoachingRequest {
   /** A site; empty for all. */
   siteId: string;
 }
 
+/** The classes, coaches, coachees and the newest coach changes. */
 export interface GetCoachingResponse {
   /** By name. */
   classes: ClassSummary[];
@@ -757,13 +945,19 @@ export interface GetCoachingResponse {
   students: number;
 }
 
+/** A class with its grades, size and levels. */
 export interface ClassSummary {
+  /** The ID of the class. */
   id: string;
+  /** The name of the class. */
   name: string;
+  /** The name of the class teacher. */
   classTeacherName: string;
   /** The grades of its students, ascending, each once. */
   grades: number[];
+  /** The number of its students today. */
   students: number;
+  /** The ID of its site; empty while the school has no site. */
   siteId: string;
   /**
    * The levels of its students' grades in the order of the grades, each once; the empty name is
@@ -772,8 +966,11 @@ export interface ClassSummary {
   levels: string[];
 }
 
+/** A teacher with the classes she teaches and the number of her coachees. */
 export interface CoachSummary {
+  /** The user ID of the coach. */
   userId: string;
+  /** The name of the coach. */
   name: string;
   /** The classes she teaches as class teacher (none: "ohne eigene Klasse"). */
   classTeacherOf: string[];
@@ -781,11 +978,17 @@ export interface CoachSummary {
   coachees: number;
 }
 
+/** A student with her coach. */
 export interface Coachee {
+  /** The ID of the student. */
   studentId: string;
+  /** The student's first name. */
   firstName: string;
+  /** The student's last name. */
   lastName: string;
+  /** The student's grade: 0 playgroup, 1-11 HarmoS, 12 voluntary 10th year. */
   grade: number;
+  /** The name of the student's class. */
   className: string;
   /** The coach in effect: the own assignment, else the class teacher. */
   coachUserId: string;
@@ -793,15 +996,25 @@ export interface Coachee {
 
 /** A coach change of the audit trail. */
 export interface CoachChange {
-  at: Date | undefined;
+  /** When the coach was changed. */
+  at:
+    | Date
+    | undefined;
+  /** The name of the student. */
   studentName: string;
+  /** The name of the previous coach. */
   before: string;
+  /** The name of the new coach. */
   after: string;
+  /** The name of the person who made the change. */
   actorName: string;
 }
 
+/** Asks to move students to another coach. */
 export interface MoveCoacheesRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
   idempotencyKey: string;
+  /** The IDs of the students to move: at least one, at most 100. */
   studentIds: string[];
   /** The new coach: a teacher. */
   coachUserId: string;
@@ -809,15 +1022,19 @@ export interface MoveCoacheesRequest {
   message: string;
 }
 
+/** The result of the move. */
 export interface MoveCoacheesResponse {
   /** How many students got the new coach (one that had her already is left as it is). */
   moved: number;
 }
 
+/** Asks to create or change a class of the school year. */
 export interface SaveClassRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
   idempotencyKey: string;
   /** The class; empty creates a new one. */
   classId: string;
+  /** The name of the class; required, and no other class of the year has it. */
   name: string;
   /** Empty: the first site (a school without a site has none). */
   siteId: string;
@@ -827,30 +1044,43 @@ export interface SaveClassRequest {
   confirmNoCoach: boolean;
 }
 
+/** The class as saved. */
 export interface SaveClassResponse {
+  /** The saved class. */
   class: SchoolClass | undefined;
 }
 
+/** Asks to archive a class without students. */
 export interface ArchiveClassRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
   idempotencyKey: string;
+  /** The ID of the class to archive. */
   classId: string;
 }
 
+/** Empty answer: the class is archived. */
 export interface ArchiveClassResponse {
 }
 
+/** Asks to bring an archived class back. */
 export interface RestoreClassRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
   idempotencyKey: string;
+  /** The ID of the archived class. */
   classId: string;
 }
 
+/** Empty answer: the class is active again. */
 export interface RestoreClassResponse {
 }
 
+/** Asks to add a student by hand, with guardians. */
 export interface CreateStudentRequest {
   /** A UUID the client makes once per form: a repeated request returns the first answer. */
   idempotencyKey: string;
+  /** The student's first name; required. */
   firstName: string;
+  /** The student's last name; required. */
   lastName: string;
   /** Optional. */
   birthDate:
@@ -862,6 +1092,7 @@ export interface CreateStudentRequest {
   email: string;
   /** The grade: 0 playgroup, HarmoS 1–11, 12 voluntary 10th year. */
   grade: number;
+  /** The ID of the student's class; required. */
   classId: string;
   /** Empty: the class teacher is the coach. */
   coachUserId: string;
@@ -869,21 +1100,31 @@ export interface CreateStudentRequest {
   guardians: NewGuardian[];
 }
 
+/** A guardian to add together with a new student. */
 export interface NewGuardian {
+  /** The guardian's first name. */
   firstName: string;
+  /** The guardian's last name. */
   lastName: string;
+  /** The guardian's email address; a known address links the existing guardian. */
   email: string;
 }
 
+/** The student that was created. */
 export interface CreateStudentResponse {
+  /** The ID of the new student. */
   id: string;
 }
 
+/** Asks to add a staff member by hand with roles. */
 export interface CreateStaffRequest {
   /** A UUID the client makes once per form: a repeated request returns the first answer. */
   idempotencyKey: string;
+  /** The staff member's first name. */
   firstName: string;
+  /** The staff member's last name. */
   lastName: string;
+  /** The staff member's email address; an address already in use is refused (ALREADY_EXISTS). */
   email: string;
   /** de-CH, fr-CH, it-CH or en. */
   locale: string;
@@ -891,15 +1132,21 @@ export interface CreateStaffRequest {
   roles: Role[];
 }
 
+/** The staff member that was created. */
 export interface CreateStaffResponse {
+  /** The ID of the new staff member. */
   id: string;
 }
 
+/** Asks to change a student's master data. */
 export interface UpdateStudentRequest {
   /** A UUID the client makes once per form: a repeated request returns the first answer. */
   idempotencyKey: string;
+  /** The ID of the student. */
   id: string;
+  /** The first name; an imported name that differs from the source needs a reason. */
   firstName: string;
+  /** The last name; an imported name that differs from the source needs a reason. */
   lastName: string;
   /** Absent: none. */
   birthDate:
@@ -928,69 +1175,103 @@ export interface UpdateStudentRequest_ReasonsEntry {
   value: string;
 }
 
+/** Empty answer: the changes were saved and audited. */
 export interface UpdateStudentResponse {
 }
 
+/** Asks to remove the local correction of an imported field. */
 export interface RemoveCorrectionRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
   idempotencyKey: string;
   /** The student. */
   id: string;
+  /** The corrected field: first_name, last_name, birth_date or email. */
   field: string;
 }
 
+/** Empty answer: the field takes the source value again. */
 export interface RemoveCorrectionResponse {
 }
 
+/** Asks to link a guardian to a student with the given rights. */
 export interface LinkGuardianRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
   idempotencyKey: string;
+  /** The ID of the student. */
   studentId: string;
+  /** The guardian's first name. */
   firstName: string;
+  /** The guardian's last name. */
   lastName: string;
+  /** The guardian's email address; a known address links the existing guardian. */
   email: string;
+  /** The rights the guardian gets for the student. */
   flags: GuardianFlags | undefined;
 }
 
+/** The guardian that was linked. */
 export interface LinkGuardianResponse {
+  /** The ID of the linked guardian, new or existing. */
   guardianId: string;
 }
 
+/** Asks to set the six rights of a guardian for a student. */
 export interface SetGuardianFlagsRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
   idempotencyKey: string;
+  /** The ID of the student. */
   studentId: string;
+  /** The ID of the guardian. */
   guardianId: string;
+  /** The new rights; they replace all six. */
   flags: GuardianFlags | undefined;
 }
 
+/** Empty answer: the rights were saved. */
 export interface SetGuardianFlagsResponse {
 }
 
+/** Asks to end a guardian's link to a student from today on. */
 export interface UnlinkGuardianRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
   idempotencyKey: string;
+  /** The ID of the student. */
   studentId: string;
+  /** The ID of the guardian. */
   guardianId: string;
 }
 
+/** Empty answer: the link ended; the history keeps it. */
 export interface UnlinkGuardianResponse {
 }
 
+/** Asks to lock the account of a person. */
 export interface LockAccountRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
   idempotencyKey: string;
   /** The person: a student's, a guardian's or a staff member's ID. */
   id: string;
 }
 
+/** Empty answer: the account is locked and its sessions ended. */
 export interface LockAccountResponse {
 }
 
+/** Asks to unlock the account of a person. */
 export interface UnlockAccountRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
   idempotencyKey: string;
+  /** The person: a student's, a guardian's or a staff member's ID. */
   id: string;
 }
 
+/** Empty answer: the account is unlocked. */
 export interface UnlockAccountResponse {
 }
 
+/** Asks to set a staff member's roles among TEACHER, SECRETARY and SCHOOL_ADMIN. */
 export interface SetRolesRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
   idempotencyKey: string;
   /** The staff member's ID. */
   id: string;
@@ -998,6 +1279,7 @@ export interface SetRolesRequest {
   roles: Role[];
 }
 
+/** Empty answer: the roles were saved and the person's sessions ended. */
 export interface SetRolesResponse {
 }
 
@@ -1008,15 +1290,19 @@ export interface SetRolesResponse {
 export interface PeopleChanged {
 }
 
+/** Asks to send invitations to the given people as one new wave. */
 export interface InvitePeopleRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
   idempotencyKey: string;
   /** The people: students', guardians' or staff members' IDs. */
   ids: string[];
 }
 
+/** How many invitations went out, and who was skipped. */
 export interface InvitePeopleResponse {
   /** How many invitations were sent. */
   sent: number;
+  /** The people who got no invitation, each with the reason. */
   skipped: InviteSkipped[];
   /** The number of the wave they went out with; 0 when none was sent. */
   wave: number;
@@ -1029,13 +1315,17 @@ export interface InvitePeopleResponse {
  * address; slice 1A.7).
  */
 export interface InviteSkipped {
+  /** The ID of the person who was skipped. */
   id: string;
+  /** Why: active, locked, no_login, no_email, shared_email or undeliverable. */
   reason: string;
 }
 
+/** Asks for the invitations page; it has no parameters. */
 export interface GetInvitationsRequest {
 }
 
+/** Who waits for an invitation, the sent waves and the email previews. */
 export interface GetInvitationsResponse {
   /** Who waits for an invitation, by group and last name. */
   waiting: WaitingPerson[];
@@ -1051,8 +1341,11 @@ export interface GetInvitationsResponse {
 export interface WaitingPerson {
   /** The student's, guardian's or staff member's ID. */
   id: string;
+  /** The group of the invitations page the person belongs to. */
   group: InvitationGroup;
+  /** The person's name. */
   name: string;
+  /** The address the invitation would go to. */
   email: string;
   /** de-CH, fr-CH, it-CH or en: the language of her email. */
   locale: string;
@@ -1063,15 +1356,23 @@ export interface WaitingPerson {
   noOwnAddress: boolean;
 }
 
+/** A sent invitation wave and what became of it. */
 export interface InvitationWave {
+  /** The ID of the wave. */
   id: string;
+  /** The number of the wave, counted from 1. */
   number: number;
-  sentAt: Date | undefined;
+  /** When the wave was sent. */
+  sentAt:
+    | Date
+    | undefined;
+  /** The groups the wave covered. */
   groups: InvitationGroup[];
   /** How many invitations left with it. */
   sent: number;
   /** Its invitations as they are now. */
   accepted: number;
+  /** How many of its invitations are still open. */
   open: number;
   /** Refused by the mail server. */
   undeliverable: number;
@@ -1079,32 +1380,45 @@ export interface InvitationWave {
   resent: boolean;
 }
 
+/** The invitation email in one language. */
 export interface InvitationPreview {
+  /** The language: de-CH, fr-CH, it-CH or en. */
   locale: string;
+  /** The subject line of the email. */
   subject: string;
+  /** The body text of the email, with the link's secret left out. */
   text: string;
 }
 
+/** Asks to send the open invitations of a wave, or one person's, again. */
 export interface ResendInvitationsRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
   idempotencyKey: string;
   /** One of them: a wave, or a person (a student's, guardian's or staff member's ID). */
   waveId: string;
+  /** The person whose invitation is sent again; empty when wave_id is set. */
   personId: string;
 }
 
+/** How many invitations were sent again. */
 export interface ResendInvitationsResponse {
+  /** How many invitations were sent again with a new link. */
   sent: number;
   /** Open invitations left out because the mail server refused their address. */
   undeliverable: number;
 }
 
+/** Asks to correct an address the mail server refused. */
 export interface CorrectEmailRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
   idempotencyKey: string;
   /** The person: a student's, guardian's or staff member's ID. */
   id: string;
+  /** The corrected address. */
   email: string;
 }
 
+/** Empty answer: the address was corrected and the person can be invited again. */
 export interface CorrectEmailResponse {
 }
 
@@ -11868,7 +12182,7 @@ export const MasterDataServiceDefinition = {
       options: {},
     },
     /**
-     * Adds a student by hand, with guardians: a guardian whose email is known is linked, never
+     * Adds a student by hand as a new person, with guardians: a guardian whose email is known is linked, never
      * duplicated. No invitation is sent. INVALID_ARGUMENT for a missing name, grade or class or a bad
      * email; ALREADY_EXISTS when a guardian's email is the address of a student's own sign-in account
      * (a student's email may be shared with others: it is a contact address).

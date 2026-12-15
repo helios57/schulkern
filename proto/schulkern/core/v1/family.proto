@@ -13,19 +13,28 @@ service FamilyService {
   rpc ListMyChildren(ListMyChildrenRequest) returns (ListMyChildrenResponse);
 }
 
+// Asks for the caller's own children; carries no fields.
 message ListMyChildrenRequest {}
 
+// The caller's children, sorted by first name.
 message ListMyChildrenResponse {
+  // The children the caller is a guardian of today; empty when the caller is no guardian.
   repeated MyChild children = 1;
 }
 
 // A child of the caller as the start page shows it.
 message MyChild {
+  // The id of the child (UUID).
   string student_id = 1;
+  // The child's first name.
   string first_name = 2;
+  // The child's last name.
   string last_name = 3;
+  // The name of the child's class, empty when she has none.
   string class_name = 4;
+  // The display name of the class teacher, empty when the class has none.
   string class_teacher_name = 5;
+  // The display name of the child's coach, empty when she has none.
   string coach_name = 6;
   // The caller's link is information only (PROFILES §3, "Info-only guardian").
   bool info_only = 7;

@@ -25,6 +25,7 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Asks for the live stream of events, starting after the last position the client has seen.
 type SubscribeRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The published_seq of the last event the client applied. 0 is a fresh start: nothing is replayed and the stores load
@@ -73,9 +74,11 @@ func (x *SubscribeRequest) GetLastSeenPubSeq() int64 {
 	return 0
 }
 
+// One batch of the stream: events in published order, or the instruction to reload.
 type SubscribeResponse struct {
-	state  protoimpl.MessageState `protogen:"open.v1"`
-	Events []*Event               `protobuf:"bytes,1,rep,name=events,proto3" json:"events,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The events of this batch in ascending published_seq; empty for a keep-alive batch.
+	Events []*Event `protobuf:"bytes,1,rep,name=events,proto3" json:"events,omitempty"`
 	// Set when the missed events cannot be replayed: reload, then continue from head.
 	SnapshotRequired *SnapshotRequired `protobuf:"bytes,2,opt,name=snapshot_required,json=snapshotRequired,proto3" json:"snapshot_required,omitempty"`
 	// The latest published_seq the server had when it sent this batch; a client resumes from it.
@@ -135,6 +138,7 @@ func (x *SubscribeResponse) GetHead() int64 {
 	return 0
 }
 
+// Tells the client that missed events cannot be replayed: it reloads its stores through their unary RPCs.
 type SnapshotRequired struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -173,13 +177,16 @@ func (*SnapshotRequired) Descriptor() ([]byte, []int) {
 
 // The envelope of every live update (REQ-TECH-RPC-001).
 type Event struct {
-	state        protoimpl.MessageState `protogen:"open.v1"`
-	PublishedSeq int64                  `protobuf:"varint,1,opt,name=published_seq,json=publishedSeq,proto3" json:"published_seq,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The position of the event in the outbox; strictly increasing in commit order.
+	PublishedSeq int64 `protobuf:"varint,1,opt,name=published_seq,json=publishedSeq,proto3" json:"published_seq,omitempty"`
 	// The full name of the payload message, e.g. "schulkern.core.v1.FeedbackItem".
-	Type     string `protobuf:"bytes,2,opt,name=type,proto3" json:"type,omitempty"`
+	Type string `protobuf:"bytes,2,opt,name=type,proto3" json:"type,omitempty"`
+	// The id of the entity the event is about; the payload message tells which kind of entity it is.
 	EntityId string `protobuf:"bytes,3,opt,name=entity_id,json=entityId,proto3" json:"entity_id,omitempty"`
 	// A store drops an event whose row_version is not newer than the one it holds.
-	RowVersion    int64  `protobuf:"varint,4,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
+	RowVersion int64 `protobuf:"varint,4,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
+	// The serialized protobuf message named by type.
 	Payload       []byte `protobuf:"bytes,5,opt,name=payload,proto3" json:"payload,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

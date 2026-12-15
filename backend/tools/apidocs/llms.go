@@ -1,0 +1,87 @@
+package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+// llmsText is /llms.txt: the short guide an AI tool reads first, then one line per method.
+func llmsText(d *Docs) []byte {
+	var b strings.Builder
+	b.WriteString(`# Schulkern JSON API
+
+> Every unary RPC of Schulkern is also a JSON call: POST /api/v1/{package.Service}/{Method}. A call runs as the person who owns the key, with her rights of that moment, and never with more. This file is generated from the proto comments and from the rules of authz.
+
+## Access
+
+- Send "Authorization: Bearer skt_..." with a personal API key (a person creates it under Konto > API-Zugang; it is shown once).
+- The school switches the API on (off by default), for the staff only or for all roles. With it off every call is 403 api_disabled.
+- This file, /api/v1/openapi.json and /api/v1/methods.json need a session or a key: without one the answer is 401. Nothing here is public.
+- A key of the mode "read only" calls only the methods marked "read only"; every other is 403 read_only_key.
+- Marked "browser only" is never done through a key (403 browser_only): the keys themselves, the live stream, sign-in methods and sessions, the school's API and sign-in settings, health data and payroll fields. Marked "step-up" asks for a second factor, which a key does not have (412 step_up_required): do it in the browser.
+
+## Where to read
+
+- /api/v1/openapi.json: OpenAPI 3.1 of every method, with request and response schemas, rights and example.
+- /api/docs: the same for people, with search.
+- /api/v1/methods.json: one entry per method: purpose, rights, fields, error codes and reasons, example, curl.
+
+## How to work
+
+1. Read first: call the methods marked "read only" (List..., Get...) to see what exists. Never guess an ID.
+2. Dry run: a method that supports it answers what it would change without changing it; where there is none, test on a copy of the data.
+3. Write: send a command (a request with an idempotency_key) with an Idempotency-Key header or the field; the same key never does a command twice, so a retry after a timeout is safe. A new attempt needs a new UUID.
+4. Check: read again and compare with what you meant to do. Every command with a key shows in the audit trail as "ueber API: <name of the key>".
+
+## Errors and warnings
+
+- An error is JSON {code, reason, message, next_step, fields}; the HTTP status follows the code (INVALID_ARGUMENT 400, UNAUTHENTICATED 401, PERMISSION_DENIED 403, NOT_FOUND 404, ABORTED and ALREADY_EXISTS 409, FAILED_PRECONDITION 412, RESOURCE_EXHAUSTED 429, 413 for a body that is too large).
+- A warning is no error: the response lists warnings[], and the same call again with override_reason (staff who own the rule) or send_request (everyone else) goes through. Read the warning to the person before you override.
+- 429 rate_limited carries retry_after (seconds). Limits: 20 calls a second per key (burst 40), 4 calls at once per key, a body of at most 512 KiB.
+
+## Methods
+
+`)
+	svc := ""
+	for _, m := range d.Methods {
+		if m.Service != svc {
+			svc = m.Service
+			fmt.Fprintf(&b, "\n### %s\n\n", svc)
+		}
+		marks := marksOf(m.Rights)
+		fmt.Fprintf(&b, "- %s %s%s: %s\n", m.Path, "", marks, oneLine(m.Summary))
+	}
+	return []byte(b.String())
+}
+
+func marksOf(r Rights) string {
+	var marks []string
+	if r.BrowserOnly {
+		marks = append(marks, "browser only")
+	} else {
+		if r.ReadOnly {
+			marks = append(marks, "read only")
+		}
+		if r.StepUp {
+			marks = append(marks, "step-up")
+		}
+		switch {
+		case len(r.Roles) == 10:
+			marks = append(marks, "every role")
+		case len(r.Roles) > 0:
+			marks = append(marks, "roles "+strings.Join(r.Roles, ","))
+		}
+	}
+	if len(marks) == 0 {
+		return ""
+	}
+	return " [" + strings.Join(marks, "; ") + "]"
+}
+
+func oneLine(s string) string {
+	s = strings.ReplaceAll(s, "\n", " ")
+	if len(s) > 220 {
+		s = s[:217] + "..."
+	}
+	return s
+}
