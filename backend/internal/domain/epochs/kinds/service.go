@@ -157,7 +157,7 @@ func (s *Service) SaveOfferingTypes(ctx context.Context, req *epochsv1.SaveOffer
 		label := strings.TrimSpace(t.GetLabel())
 		n := utf8.RuneCountInString(label)
 		switch {
-		case n == 0 || n > MaxLabel:
+		case n > MaxLabel:
 			return nil, status.Error(codes.InvalidArgument, "label")
 		case t.GetColour() < 0 || t.GetColour() > MaxColour:
 			return nil, status.Error(codes.InvalidArgument, "colour")
@@ -166,7 +166,7 @@ func (s *Service) SaveOfferingTypes(ctx context.Context, req *epochsv1.SaveOffer
 		case t.GetId() != "" && !isUUID(t.GetId()):
 			return nil, status.Error(codes.InvalidArgument, "type")
 		}
-		if low := strings.ToLower(label); seen[low] {
+		if low := strings.ToLower(label); label != "" && seen[low] {
 			return nil, status.Error(codes.InvalidArgument, "label_taken:"+label)
 		} else {
 			seen[low] = true
@@ -192,7 +192,9 @@ func (s *Service) SaveOfferingTypes(ctx context.Context, req *epochsv1.SaveOffer
 		for i, t := range before {
 			byID[t.Id] = t
 			next = int32(i) + 1
-			final[strings.ToLower(t.Label)] = t.Id
+			if t.Label != "" {
+				final[strings.ToLower(t.Label)] = t.Id
+			}
 		}
 		// The labels after the save: a changed one gives its old label up first.
 		for _, t := range items {
@@ -212,7 +214,7 @@ func (s *Service) SaveOfferingTypes(ctx context.Context, req *epochsv1.SaveOffer
 		for _, t := range items {
 			label := strings.TrimSpace(t.GetLabel())
 			low := strings.ToLower(label)
-			if other, taken := final[low]; taken && other != t.GetId() {
+			if other, taken := final[low]; label != "" && taken && other != t.GetId() {
 				return status.Error(codes.InvalidArgument, "label_taken:"+label)
 			}
 			if t.GetId() == "" {
@@ -229,7 +231,9 @@ func (s *Service) SaveOfferingTypes(ctx context.Context, req *epochsv1.SaveOffer
 			if old.Kind != t.GetKind() {
 				return status.Error(codes.InvalidArgument, "kind")
 			}
-			final[low] = old.Id
+			if label != "" {
+				final[low] = old.Id
+			}
 			if old.Label == label && old.Colour == t.GetColour() {
 				continue
 			}
@@ -243,10 +247,10 @@ func (s *Service) SaveOfferingTypes(ctx context.Context, req *epochsv1.SaveOffer
 		}
 		for _, w := range writes {
 			if w.add {
-				_, err = tx.Exec(ctx, `INSERT INTO offering_types (grid_id, label, kind, colour, position) VALUES ($1::uuid, $2, $3, nullif($4, 0), $5)`,
+				_, err = tx.Exec(ctx, `INSERT INTO offering_types (grid_id, label, kind, colour, position) VALUES ($1::uuid, nullif($2, ''), $3, nullif($4, 0), $5)`,
 					grid, w.label, w.kind, w.colour, w.position)
 			} else {
-				_, err = tx.Exec(ctx, `UPDATE offering_types SET label = $2, colour = nullif($3, 0) WHERE type_id = $1::uuid`, w.id, w.label, w.colour)
+				_, err = tx.Exec(ctx, `UPDATE offering_types SET label = nullif($2, ''), colour = nullif($3, 0) WHERE type_id = $1::uuid`, w.id, w.label, w.colour)
 			}
 			if err != nil {
 				return err
@@ -261,6 +265,10 @@ func (s *Service) SaveOfferingTypes(ctx context.Context, req *epochsv1.SaveOffer
 		return told(ctx, tx, p, now, grid, changes)
 	})
 	if err != nil {
+		var pg *pgconn.PgError
+		if errors.As(err, &pg) && pg.Code == "23505" && pg.ConstraintName == "offering_types_builtin_key" {
+			return nil, status.Error(codes.InvalidArgument, "label_taken:")
+		}
 		return nil, s.internal("saving the kinds", err)
 	}
 	return out, nil

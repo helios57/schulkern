@@ -4,7 +4,8 @@ import { OfferingType } from '../../../../gen/schulkern/epochs/v1/offerings';
 /**
  * The kinds (*Arten*) of a time grid as the school admin edits them (slice 2D.11; REQ-CUST-ACAD-039; UJ-17.S70, E45): the
  * stored ones by position, then one row with the built-in label for each kind that has none. A row that is unchanged
- * and has no ID is not sent: the built-in labels are never stored.
+ * and has no ID is not sent. A built-in label is never stored as text (it would stay in the admin's language): such a
+ * row is sent, and stored, with an empty label, which every reader sees as the built-in label of the kind in her language.
  */
 export interface KindRow {
   /** A key of the page; stable while the row is edited. */
@@ -41,7 +42,7 @@ export function rowsOf(types: readonly OfferingType[], builtin: (kind: ModuleKin
     key: nextKey(),
     id: t.id,
     kind: t.kind,
-    label: t.label,
+    label: t.label || builtin(t.kind),
     colour: t.colour,
     uses: t.uses,
     added: false,
@@ -87,12 +88,14 @@ export function toSave(
   for (const r of rows) {
     const was = saved.find((t) => t.id === r.id && r.id !== '');
     const edited = was
-      ? was.label !== r.label.trim() || was.colour !== r.colour
+      ? (was.label || builtin(was.kind)) !== r.label.trim() || was.colour !== r.colour
       : r.added || r.label.trim() !== builtin(r.kind) || r.colour !== 0;
     if (edited) {
-      if (r.added && !stored.has(r.kind)) out.push({ id: '', label: builtin(r.kind), kind: r.kind, colour: 0 });
+      if (r.added && !stored.has(r.kind)) out.push({ id: '', label: '', kind: r.kind, colour: 0 });
       stored.add(r.kind);
-      out.push({ id: r.id, label: r.label.trim(), kind: r.kind, colour: r.colour });
+      // The built-in label stays unstored.
+      const label = r.label.trim();
+      out.push({ id: r.id, label: label === builtin(r.kind) && !r.added ? '' : label, kind: r.kind, colour: r.colour });
     }
   }
   return out;

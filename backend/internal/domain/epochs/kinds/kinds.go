@@ -41,7 +41,7 @@ type Querier interface {
 // one counts the offerings that name it (the school admin's list), else uses is 0.
 func List(ctx context.Context, db Querier, gridID string, withUses bool) ([]*epochsv1.OfferingType, error) {
 	rows, err := db.Query(ctx, `
-		SELECT t.type_id::text, t.grid_id::text, t.label, t.kind, coalesce(t.colour, 0),
+		SELECT t.type_id::text, t.grid_id::text, coalesce(t.label, ''), t.kind, coalesce(t.colour, 0),
 		       CASE WHEN $2 THEN (SELECT count(*) FROM module_offerings o WHERE o.type_id = t.type_id)::integer ELSE 0 END
 		FROM offering_types t WHERE $1 = '' OR t.grid_id::text = $1
 		ORDER BY t.grid_id, t.position, t.type_id`, gridID, withUses)
@@ -106,6 +106,9 @@ func Fill(ctx context.Context, db Querier, offerings ...*epochsv1.Offering) erro
 	}
 	return nil
 }
+
+// A stored Art may have no label (empty here, NULL in offering_types): it stands for the built-in label of its kind, which
+// each reader sees in her own language, so a built-in label is never stored as text.
 
 // shown is what one offering shows for its Art.
 type shown struct {

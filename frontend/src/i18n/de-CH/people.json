@@ -789,5 +789,6 @@
   "audit.gridUnlockRemoved": "Freischaltung von «{grid}» für {name} aufgehoben",
   "audit.offeringType.added": "Art «{name}» hinzugefügt ({colour})",
   "audit.offeringType.removed": "Art «{name}» entfernt",
-  "audit.offeringType.changed": "Art «{before}» → «{after}» ({colour})"
+  "audit.offeringType.changed": "Art «{before}» → «{after}» ({colour})",
+  "audit.offeringType.builtin": "Standardbezeichnung"
 }

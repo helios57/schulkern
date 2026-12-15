@@ -152,7 +152,6 @@ func TestKinds_aGridKeepsItsArten(t *testing.T) {
 		"twice in one save": {def, []*epochsv1.OfferingType{{Label: "Neu", Kind: guided}, {Label: "NEU", Kind: tasks}}, "label_taken:NEU"},
 		"a taken rename":    {def, []*epochsv1.OfferingType{{Id: input.Id, Label: "Werkstatt", Kind: guided}}, "label_taken:Werkstatt"},
 		"a label too long":  {def, []*epochsv1.OfferingType{{Label: strings.Repeat("x", 31), Kind: guided}}, "label"},
-		"an empty label":    {def, []*epochsv1.OfferingType{{Label: "  ", Kind: guided}}, "label"},
 		"a colour of 13":    {def, []*epochsv1.OfferingType{{Label: "Neu", Kind: guided, Colour: 13}}, "colour"},
 		"no kind":           {def, []*epochsv1.OfferingType{{Label: "Neu"}}, "kind"},
 		"another kind":      {def, []*epochsv1.OfferingType{{Id: input.Id, Label: "Input", Kind: tasks}}, "kind"},
@@ -540,5 +539,52 @@ func TestKinds_aChangedGridClearsTheChoice(t *testing.T) {
 	moved, err := s.off.UpdateOffering(admin, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: made.Offering.Id, Fields: fields})
 	if err != nil || moved.Offering.Fields.GridId != other || moved.Offering.Fields.TypeId != "" {
 		t.Fatalf("the grid changed: %v %v", moved, err)
+	}
+}
+
+// A stored Art may have no label: it stands for the built-in label of its kind in each reader's language, so it is never
+// stored as text. Such an Art projects as an empty label, takes no part in the uniqueness of labels and exists once per
+// grid and kind.
+func TestKinds_anArtWithoutALabel(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	admin := s.as(s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin)))
+	svc := kinds.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	def := s.id(`SELECT time_grid_id::text FROM time_grids WHERE is_default`)
+	guided, tasks := epochsv1.ModuleKind_MODULE_KIND_GUIDED, epochsv1.ModuleKind_MODULE_KIND_GUIDED_TASKS
+	save := func(types ...*epochsv1.OfferingType) (*epochsv1.SaveOfferingTypesResponse, error) {
+		return svc.SaveOfferingTypes(admin, &epochsv1.SaveOfferingTypesRequest{IdempotencyKey: key(), GridId: def, Types: types})
+	}
+	// Two label-less Arten of different kinds and a named one: no label_taken among the empty labels.
+	saved, err := save(&epochsv1.OfferingType{Kind: guided}, &epochsv1.OfferingType{Kind: tasks, Colour: 3}, &epochsv1.OfferingType{Label: "Werkstatt", Kind: guided, Colour: 5})
+	if err != nil || len(saved.Types) != 3 || saved.Types[0].Label != "" || saved.Types[1].Label != "" || saved.Types[2].Label != "Werkstatt" {
+		t.Fatalf("saved: %v %v", saved, err)
+	}
+	if n := s.id(`SELECT count(*)::text FROM offering_types WHERE label IS NULL`); n != "2" {
+		t.Errorf("stored without a label: %s", n)
+	}
+	// A second one of the same kind is label_taken.
+	if _, err := save(&epochsv1.OfferingType{Kind: guided}); status.Convert(err).Message() != "label_taken:" {
+		t.Errorf("a second label-less Art of one kind: %v", err)
+	}
+	// It projects as an empty label with its id (the built-in label is the reader's).
+	module := s.id(`SELECT module_id::text FROM modules WHERE title = 'Holzwerkstatt III'`)
+	made, err := s.off.CreateOffering(admin, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), ModuleId: module,
+		TeacherId: s.id(`SELECT owner_user_id::text FROM modules WHERE module_id = $1::uuid`, module),
+		Fields:    &epochsv1.OfferingFields{EpochId: s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`), NoFixedTime: true}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	o := &epochsv1.Offering{Id: made.Offering.Id, Fields: &epochsv1.OfferingFields{}}
+	if err := kinds.Fill(ctx, s.pool, o); err != nil || o.TypeId != saved.Types[0].Id || o.TypeLabel != "" || o.TypeColour != 0 {
+		t.Errorf("projection: %v %v", o, err)
+	}
+	// Renaming it gives it a stored label; it then takes part in the uniqueness.
+	named, err := save(&epochsv1.OfferingType{Id: saved.Types[0].Id, Label: "Input", Kind: guided})
+	if err != nil || named.Types[0].Label != "Input" {
+		t.Fatalf("renamed: %v %v", named, err)
+	}
+	if _, err := save(&epochsv1.OfferingType{Label: "input", Kind: tasks}); status.Convert(err).Message() != "label_taken:input" {
+		t.Errorf("a taken label: %v", err)
 	}
 }

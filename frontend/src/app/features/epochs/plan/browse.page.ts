@@ -205,7 +205,7 @@ export class BrowsePage {
       {
         drop: 'kind' as const,
         name: this.i18n.t('plan.search.f.kind'),
-        value: this.answer()?.types.find((t) => t.id === f.type)?.label ?? (f.kind ? kindName(this.i18n, f.kind) : ''),
+        value: this.typeName(f.type) ?? (f.kind ? kindName(this.i18n, f.kind) : ''),
       },
     ];
   });
@@ -231,7 +231,11 @@ export class BrowsePage {
         const stored = new Set(types.map((t) => t.kind));
         return [
           { ...all, on: !f.kind && !f.type },
-          ...types.map((t) => ({ label: t.label, on: f.type === t.id, value: `t:${t.id}` })),
+          ...types.map((t) => ({
+            label: t.label || kindName(this.i18n, t.kind),
+            on: f.type === t.id,
+            value: `t:${t.id}`,
+          })),
           ...KINDS_FILTER.filter((k) => !stored.has(k)).map((k) => ({
             label: kindName(this.i18n, k),
             on: f.kind === k,
@@ -263,6 +267,12 @@ export class BrowsePage {
       const f = this.filters();
       untracked(() => (this.api.lastSearch = setParams(f)));
     });
+  }
+
+  /** The label of an Art of her grid; an Art without one shows the built-in label of its kind. */
+  private typeName(id: string): string | undefined {
+    const t = this.answer()?.types.find((x) => x.id === id);
+    return t ? t.label || kindName(this.i18n, t.kind) : undefined;
   }
 
   private dayName(day: Day): string {

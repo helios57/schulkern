@@ -53,7 +53,7 @@ describe('the kinds of a grid', () => {
       r.added ? { ...r, label: 'Werkstatt', colour: 5 } : r,
     );
     expect(toSave(rows, [], builtin)).toEqual([
-      { id: '', label: `built-in ${guided}`, kind: guided, colour: 0 },
+      { id: '', label: '', kind: guided, colour: 0 },
       { id: '', label: 'Werkstatt', kind: guided, colour: 5 },
     ]);
     // A renamed built-in row is the first Art of its kind already: nothing is added before it.

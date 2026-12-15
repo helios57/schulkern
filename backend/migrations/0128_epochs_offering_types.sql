@@ -8,13 +8,16 @@
 CREATE TABLE offering_types (
     type_id  uuid     PRIMARY KEY DEFAULT uuidv7(),
     grid_id  uuid     NOT NULL REFERENCES time_grids (time_grid_id) ON DELETE CASCADE,
-    label    text     NOT NULL CHECK (btrim(label) <> '' AND char_length(label) <= 30),
+    -- NULL: the built-in label of the kind, in each reader's language (never stored as text)
+    label    text     CHECK (btrim(label) <> '' AND char_length(label) <= 30),
     kind     text     NOT NULL CHECK (kind IN ('GUIDED', 'GUIDED_TASKS', 'TASKS', 'SELF', 'STUDY_TIME')),
     colour   smallint CHECK (colour BETWEEN 1 AND 12),
     position integer  NOT NULL,
     CONSTRAINT offering_types_label_key UNIQUE (grid_id, label) DEFERRABLE INITIALLY DEFERRED,
     CONSTRAINT offering_types_grid_key UNIQUE (type_id, grid_id)
 );
+-- At most one Art without a label per grid and kind.
+CREATE UNIQUE INDEX offering_types_builtin_key ON offering_types (grid_id, kind) WHERE label IS NULL;
 COMMENT ON TABLE offering_types IS 'retention: OPERATIONAL';
 
 ALTER TABLE module_offerings ADD COLUMN type_id uuid;
