@@ -1074,9 +1074,13 @@ type SchoolSettings struct {
 	Levels      []*Level      `protobuf:"bytes,10,rep,name=levels,proto3" json:"levels,omitempty"`
 	GradeLabels []*GradeLabel `protobuf:"bytes,11,rep,name=grade_labels,json=gradeLabels,proto3" json:"grade_labels,omitempty"`
 	// The time grids, the default grid first (slice 2D.10); the windows of every grid are in time_windows.
-	TimeGrids     []*TimeGrid `protobuf:"bytes,12,rep,name=time_grids,json=timeGrids,proto3" json:"time_grids,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	TimeGrids []*TimeGrid `protobuf:"bytes,12,rep,name=time_grids,json=timeGrids,proto3" json:"time_grids,omitempty"`
+	// The school year after the one in `calendar` (slice 1D.19); unset (no year_id) while there is none.
+	NextCalendar *SchoolCalendar `protobuf:"bytes,13,opt,name=next_calendar,json=nextCalendar,proto3" json:"next_calendar,omitempty"`
+	// True while the school admin may create the next school year: a year holds today and none follows it.
+	CanCreateNextYear bool `protobuf:"varint,14,opt,name=can_create_next_year,json=canCreateNextYear,proto3" json:"can_create_next_year,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *SchoolSettings) Reset() {
@@ -1191,6 +1195,20 @@ func (x *SchoolSettings) GetTimeGrids() []*TimeGrid {
 		return x.TimeGrids
 	}
 	return nil
+}
+
+func (x *SchoolSettings) GetNextCalendar() *SchoolCalendar {
+	if x != nil {
+		return x.NextCalendar
+	}
+	return nil
+}
+
+func (x *SchoolSettings) GetCanCreateNextYear() bool {
+	if x != nil {
+		return x.CanCreateNextYear
+	}
+	return false
 }
 
 // A band of weekly hours (WS) a coach sets as a student's target (DATA-MODEL §4, workload). The values
@@ -2617,7 +2635,7 @@ const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	"\n" +
 	"GradeCount\x12\x14\n" +
 	"\x05grade\x18\x01 \x01(\x05R\x05grade\x12\x1a\n" +
-	"\bstudents\x18\x02 \x01(\x05R\bstudents\"\xb0\x05\n" +
+	"\bstudents\x18\x02 \x01(\x05R\bstudents\"\xa9\x06\n" +
 	"\x0eSchoolSettings\x129\n" +
 	"\x06school\x18\x01 \x01(\v2!.schulkern.core.v1.SchoolIdentityR\x06school\x12=\n" +
 	"\bcalendar\x18\x02 \x01(\v2!.schulkern.core.v1.SchoolCalendarR\bcalendar\x12:\n" +
@@ -2632,7 +2650,9 @@ const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	" \x03(\v2\x18.schulkern.core.v1.LevelR\x06levels\x12@\n" +
 	"\fgrade_labels\x18\v \x03(\v2\x1d.schulkern.core.v1.GradeLabelR\vgradeLabels\x12:\n" +
 	"\n" +
-	"time_grids\x18\f \x03(\v2\x1b.schulkern.core.v1.TimeGridR\ttimeGrids\"L\n" +
+	"time_grids\x18\f \x03(\v2\x1b.schulkern.core.v1.TimeGridR\ttimeGrids\x12F\n" +
+	"\rnext_calendar\x18\r \x01(\v2!.schulkern.core.v1.SchoolCalendarR\fnextCalendar\x12/\n" +
+	"\x14can_create_next_year\x18\x0e \x01(\bR\x11canCreateNextYear\"L\n" +
 	"\fWorkloadBand\x12\x1f\n" +
 	"\vfrom_tenths\x18\x01 \x01(\x05R\n" +
 	"fromTenths\x12\x1b\n" +
@@ -2806,52 +2826,53 @@ var file_schulkern_core_v1_settings_proto_depIdxs = []int32{
 	10, // 16: schulkern.core.v1.SchoolSettings.levels:type_name -> schulkern.core.v1.Level
 	11, // 17: schulkern.core.v1.SchoolSettings.grade_labels:type_name -> schulkern.core.v1.GradeLabel
 	9,  // 18: schulkern.core.v1.SchoolSettings.time_grids:type_name -> schulkern.core.v1.TimeGrid
-	15, // 19: schulkern.core.v1.WorkloadBandList.bands:type_name -> schulkern.core.v1.WorkloadBand
-	6,  // 20: schulkern.core.v1.RoomList.rooms:type_name -> schulkern.core.v1.Room
-	7,  // 21: schulkern.core.v1.SubjectList.subjects:type_name -> schulkern.core.v1.Subject
-	5,  // 22: schulkern.core.v1.SiteList.sites:type_name -> schulkern.core.v1.Site
-	19, // 23: schulkern.core.v1.SiteList.classes:type_name -> schulkern.core.v1.SiteAssignment
-	19, // 24: schulkern.core.v1.SiteList.rooms:type_name -> schulkern.core.v1.SiteAssignment
-	14, // 25: schulkern.core.v1.GetSchoolSettingsResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
-	1,  // 26: schulkern.core.v1.SaveSchoolSettingsRequest.school:type_name -> schulkern.core.v1.SchoolIdentity
-	3,  // 27: schulkern.core.v1.SaveSchoolSettingsRequest.calendar:type_name -> schulkern.core.v1.SchoolCalendar
-	4,  // 28: schulkern.core.v1.SaveSchoolSettingsRequest.sign_in:type_name -> schulkern.core.v1.SignInSettings
-	17, // 29: schulkern.core.v1.SaveSchoolSettingsRequest.rooms:type_name -> schulkern.core.v1.RoomList
-	18, // 30: schulkern.core.v1.SaveSchoolSettingsRequest.subjects:type_name -> schulkern.core.v1.SubjectList
-	20, // 31: schulkern.core.v1.SaveSchoolSettingsRequest.sites:type_name -> schulkern.core.v1.SiteList
-	16, // 32: schulkern.core.v1.SaveSchoolSettingsRequest.workload_bands:type_name -> schulkern.core.v1.WorkloadBandList
-	12, // 33: schulkern.core.v1.SaveSchoolSettingsRequest.levels:type_name -> schulkern.core.v1.LevelList
-	14, // 34: schulkern.core.v1.SaveSchoolSettingsResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
-	36, // 35: schulkern.core.v1.SaveSchoolSettingsResponse.saved_at:type_name -> google.protobuf.Timestamp
-	13, // 36: schulkern.core.v1.SaveSchoolSettingsResponse.without_level:type_name -> schulkern.core.v1.GradeCount
-	14, // 37: schulkern.core.v1.SetSubjectColourResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
-	36, // 38: schulkern.core.v1.SetSubjectColourResponse.saved_at:type_name -> google.protobuf.Timestamp
-	8,  // 39: schulkern.core.v1.SaveTimeWindowsRequest.time_windows:type_name -> schulkern.core.v1.TimeWindow
-	14, // 40: schulkern.core.v1.SaveTimeGridResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
-	36, // 41: schulkern.core.v1.SaveTimeGridResponse.saved_at:type_name -> google.protobuf.Timestamp
-	14, // 42: schulkern.core.v1.DeleteTimeGridResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
-	36, // 43: schulkern.core.v1.DeleteTimeGridResponse.saved_at:type_name -> google.protobuf.Timestamp
-	14, // 44: schulkern.core.v1.SaveTimeWindowsResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
-	36, // 45: schulkern.core.v1.SaveTimeWindowsResponse.saved_at:type_name -> google.protobuf.Timestamp
-	32, // 46: schulkern.core.v1.SaveTimeWindowsResponse.in_use:type_name -> schulkern.core.v1.TimeWindowImpact
-	14, // 47: schulkern.core.v1.SchoolSettingsChanged.settings:type_name -> schulkern.core.v1.SchoolSettings
-	21, // 48: schulkern.core.v1.SettingsService.GetSchoolSettings:input_type -> schulkern.core.v1.GetSchoolSettingsRequest
-	23, // 49: schulkern.core.v1.SettingsService.SaveSchoolSettings:input_type -> schulkern.core.v1.SaveSchoolSettingsRequest
-	27, // 50: schulkern.core.v1.SettingsService.SaveTimeWindows:input_type -> schulkern.core.v1.SaveTimeWindowsRequest
-	28, // 51: schulkern.core.v1.SettingsService.SaveTimeGrid:input_type -> schulkern.core.v1.SaveTimeGridRequest
-	30, // 52: schulkern.core.v1.SettingsService.DeleteTimeGrid:input_type -> schulkern.core.v1.DeleteTimeGridRequest
-	25, // 53: schulkern.core.v1.SettingsService.SetSubjectColour:input_type -> schulkern.core.v1.SetSubjectColourRequest
-	22, // 54: schulkern.core.v1.SettingsService.GetSchoolSettings:output_type -> schulkern.core.v1.GetSchoolSettingsResponse
-	24, // 55: schulkern.core.v1.SettingsService.SaveSchoolSettings:output_type -> schulkern.core.v1.SaveSchoolSettingsResponse
-	33, // 56: schulkern.core.v1.SettingsService.SaveTimeWindows:output_type -> schulkern.core.v1.SaveTimeWindowsResponse
-	29, // 57: schulkern.core.v1.SettingsService.SaveTimeGrid:output_type -> schulkern.core.v1.SaveTimeGridResponse
-	31, // 58: schulkern.core.v1.SettingsService.DeleteTimeGrid:output_type -> schulkern.core.v1.DeleteTimeGridResponse
-	26, // 59: schulkern.core.v1.SettingsService.SetSubjectColour:output_type -> schulkern.core.v1.SetSubjectColourResponse
-	54, // [54:60] is the sub-list for method output_type
-	48, // [48:54] is the sub-list for method input_type
-	48, // [48:48] is the sub-list for extension type_name
-	48, // [48:48] is the sub-list for extension extendee
-	0,  // [0:48] is the sub-list for field type_name
+	3,  // 19: schulkern.core.v1.SchoolSettings.next_calendar:type_name -> schulkern.core.v1.SchoolCalendar
+	15, // 20: schulkern.core.v1.WorkloadBandList.bands:type_name -> schulkern.core.v1.WorkloadBand
+	6,  // 21: schulkern.core.v1.RoomList.rooms:type_name -> schulkern.core.v1.Room
+	7,  // 22: schulkern.core.v1.SubjectList.subjects:type_name -> schulkern.core.v1.Subject
+	5,  // 23: schulkern.core.v1.SiteList.sites:type_name -> schulkern.core.v1.Site
+	19, // 24: schulkern.core.v1.SiteList.classes:type_name -> schulkern.core.v1.SiteAssignment
+	19, // 25: schulkern.core.v1.SiteList.rooms:type_name -> schulkern.core.v1.SiteAssignment
+	14, // 26: schulkern.core.v1.GetSchoolSettingsResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
+	1,  // 27: schulkern.core.v1.SaveSchoolSettingsRequest.school:type_name -> schulkern.core.v1.SchoolIdentity
+	3,  // 28: schulkern.core.v1.SaveSchoolSettingsRequest.calendar:type_name -> schulkern.core.v1.SchoolCalendar
+	4,  // 29: schulkern.core.v1.SaveSchoolSettingsRequest.sign_in:type_name -> schulkern.core.v1.SignInSettings
+	17, // 30: schulkern.core.v1.SaveSchoolSettingsRequest.rooms:type_name -> schulkern.core.v1.RoomList
+	18, // 31: schulkern.core.v1.SaveSchoolSettingsRequest.subjects:type_name -> schulkern.core.v1.SubjectList
+	20, // 32: schulkern.core.v1.SaveSchoolSettingsRequest.sites:type_name -> schulkern.core.v1.SiteList
+	16, // 33: schulkern.core.v1.SaveSchoolSettingsRequest.workload_bands:type_name -> schulkern.core.v1.WorkloadBandList
+	12, // 34: schulkern.core.v1.SaveSchoolSettingsRequest.levels:type_name -> schulkern.core.v1.LevelList
+	14, // 35: schulkern.core.v1.SaveSchoolSettingsResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
+	36, // 36: schulkern.core.v1.SaveSchoolSettingsResponse.saved_at:type_name -> google.protobuf.Timestamp
+	13, // 37: schulkern.core.v1.SaveSchoolSettingsResponse.without_level:type_name -> schulkern.core.v1.GradeCount
+	14, // 38: schulkern.core.v1.SetSubjectColourResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
+	36, // 39: schulkern.core.v1.SetSubjectColourResponse.saved_at:type_name -> google.protobuf.Timestamp
+	8,  // 40: schulkern.core.v1.SaveTimeWindowsRequest.time_windows:type_name -> schulkern.core.v1.TimeWindow
+	14, // 41: schulkern.core.v1.SaveTimeGridResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
+	36, // 42: schulkern.core.v1.SaveTimeGridResponse.saved_at:type_name -> google.protobuf.Timestamp
+	14, // 43: schulkern.core.v1.DeleteTimeGridResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
+	36, // 44: schulkern.core.v1.DeleteTimeGridResponse.saved_at:type_name -> google.protobuf.Timestamp
+	14, // 45: schulkern.core.v1.SaveTimeWindowsResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
+	36, // 46: schulkern.core.v1.SaveTimeWindowsResponse.saved_at:type_name -> google.protobuf.Timestamp
+	32, // 47: schulkern.core.v1.SaveTimeWindowsResponse.in_use:type_name -> schulkern.core.v1.TimeWindowImpact
+	14, // 48: schulkern.core.v1.SchoolSettingsChanged.settings:type_name -> schulkern.core.v1.SchoolSettings
+	21, // 49: schulkern.core.v1.SettingsService.GetSchoolSettings:input_type -> schulkern.core.v1.GetSchoolSettingsRequest
+	23, // 50: schulkern.core.v1.SettingsService.SaveSchoolSettings:input_type -> schulkern.core.v1.SaveSchoolSettingsRequest
+	27, // 51: schulkern.core.v1.SettingsService.SaveTimeWindows:input_type -> schulkern.core.v1.SaveTimeWindowsRequest
+	28, // 52: schulkern.core.v1.SettingsService.SaveTimeGrid:input_type -> schulkern.core.v1.SaveTimeGridRequest
+	30, // 53: schulkern.core.v1.SettingsService.DeleteTimeGrid:input_type -> schulkern.core.v1.DeleteTimeGridRequest
+	25, // 54: schulkern.core.v1.SettingsService.SetSubjectColour:input_type -> schulkern.core.v1.SetSubjectColourRequest
+	22, // 55: schulkern.core.v1.SettingsService.GetSchoolSettings:output_type -> schulkern.core.v1.GetSchoolSettingsResponse
+	24, // 56: schulkern.core.v1.SettingsService.SaveSchoolSettings:output_type -> schulkern.core.v1.SaveSchoolSettingsResponse
+	33, // 57: schulkern.core.v1.SettingsService.SaveTimeWindows:output_type -> schulkern.core.v1.SaveTimeWindowsResponse
+	29, // 58: schulkern.core.v1.SettingsService.SaveTimeGrid:output_type -> schulkern.core.v1.SaveTimeGridResponse
+	31, // 59: schulkern.core.v1.SettingsService.DeleteTimeGrid:output_type -> schulkern.core.v1.DeleteTimeGridResponse
+	26, // 60: schulkern.core.v1.SettingsService.SetSubjectColour:output_type -> schulkern.core.v1.SetSubjectColourResponse
+	55, // [55:61] is the sub-list for method output_type
+	49, // [49:55] is the sub-list for method input_type
+	49, // [49:49] is the sub-list for extension type_name
+	49, // [49:49] is the sub-list for extension extendee
+	0,  // [0:49] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_core_v1_settings_proto_init() }

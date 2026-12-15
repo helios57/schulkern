@@ -14,6 +14,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
@@ -542,5 +543,109 @@ func TestSaveSchoolSettings_workloadBands(t *testing.T) {
 	}
 	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE field = 'workload_bands' AND after_value = '[["15.0","18.0"],["22.0","24.0"],["28.0","28.0"]]'`); n != 1 {
 		t.Errorf("%d audit rows", n)
+	}
+}
+
+// UJ-17.S84, UJ-17.E65: on 2027-01-11 the school admin creates the next school year while 2026/27
+// runs, changes it, and is refused a second one or one that begins before the current year ends.
+func TestSaveCalendar_theNextYearWhileTheCurrentOneRuns(t *testing.T) {
+	s := newSite(t, "")
+	ctx := s.as(seed.Karin.Persona)
+	before := s.get()
+	current := before.GetCalendar()
+	if !before.GetCanCreateNextYear() || before.GetNextCalendar() != nil {
+		t.Fatalf("before: can create %v, next %v", before.GetCanCreateNextYear(), before.GetNextCalendar())
+	}
+	rows := s.audits()
+
+	// The first day must come after the last day of the current year; the last day after the first.
+	for what, req := range map[string]*corev1.SaveSchoolSettingsRequest{
+		"first_day": calendar("", d(2027, 7, 2), d(2028, 7, 31)),
+		"last_day":  calendar("", d(2027, 8, 16), d(2027, 8, 16)),
+	} {
+		if _, err := s.save(ctx, req); code(err) != codes.InvalidArgument || status.Convert(err).Message() != what {
+			t.Errorf("%s: %v", what, err)
+		}
+	}
+	if s.audits() != rows {
+		t.Fatalf("a refused year was audited")
+	}
+
+	holiday := &corev1.Holiday{Name: "Herbstferien", FirstDay: d(2027, 10, 11), LastDay: d(2027, 10, 22)}
+	out, err := s.save(ctx, calendar("", d(2027, 8, 16), d(2028, 7, 31), holiday))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, next := out.GetSettings().GetCalendar(), out.GetSettings().GetNextCalendar()
+	if !proto.Equal(got, current) || next.GetYearId() == "" || next.GetYearId() == current.GetYearId() ||
+		!proto.Equal(next.GetFirstDay(), d(2027, 8, 16)) || !proto.Equal(next.GetLastDay(), d(2028, 7, 31)) ||
+		len(next.GetHolidays()) != 1 || out.GetSettings().GetCanCreateNextYear() || s.audits() != rows+1 {
+		t.Fatalf("created: %v next %v", got, next)
+	}
+	var name string
+	if err := s.pool.QueryRow(context.Background(), `SELECT name FROM academic_years WHERE academic_year_id = $1::uuid`, next.GetYearId()).Scan(&name); err != nil || name != "2027/28" {
+		t.Fatalf("name %q %v", name, err)
+	}
+
+	// At most one year lies ahead.
+	if _, err := s.save(ctx, calendar("", d(2028, 8, 14), d(2029, 7, 31))); code(err) != codes.InvalidArgument || status.Convert(err).Message() != "next_year_exists" {
+		t.Fatalf("a second year ahead: %v", err)
+	}
+	// The next year changes until it begins; the current one is not touched, and the next one cannot reach into it.
+	out, err = s.save(ctx, calendar(next.GetYearId(), d(2027, 8, 17), d(2028, 7, 28), holiday, &corev1.Holiday{Name: "Sportferien", FirstDay: d(2028, 2, 7), LastDay: d(2028, 2, 18)}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := out.GetSettings().GetNextCalendar(); !proto.Equal(n.GetFirstDay(), d(2027, 8, 17)) || len(n.GetHolidays()) != 2 ||
+		!proto.Equal(out.GetSettings().GetCalendar(), current) || s.audits() != rows+2 {
+		t.Fatalf("changed: %v", out.GetSettings().GetNextCalendar())
+	}
+	if _, err := s.save(ctx, calendar(next.GetYearId(), d(2027, 7, 1), d(2028, 7, 28))); code(err) != codes.InvalidArgument || status.Convert(err).Message() != "first_day" {
+		t.Fatalf("into the current year: %v", err)
+	}
+	// Saving the same values again changes nothing.
+	if _, err := s.save(ctx, calendar(next.GetYearId(), d(2027, 8, 17), d(2028, 7, 28), holiday, &corev1.Holiday{Name: "Sportferien", FirstDay: d(2028, 2, 7), LastDay: d(2028, 2, 18)})); err != nil || s.audits() != rows+2 {
+		t.Fatalf("same values: %v, %d rows", err, s.audits())
+	}
+	// The audit rows of the creation and of the change carry the next year.
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE field = 'calendar' AND after_value LIKE '%"next":%'`); n != 2 {
+		t.Fatalf("%d audit rows with the next year", n)
+	}
+}
+
+// The next year acts only from its first day: before it every reader keeps the year that holds today,
+// from it the new year is the one that holds today (UJ-17.S84).
+func TestRead_theNextYearActsFromItsFirstDay(t *testing.T) {
+	s := newSite(t, "")
+	ctx := s.as(seed.Karin.Persona)
+	out, err := s.save(ctx, calendar("", d(2027, 8, 16), d(2028, 7, 31)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	next, current := out.GetSettings().GetNextCalendar().GetYearId(), out.GetSettings().GetCalendar().GetYearId()
+	for _, c := range []struct {
+		now          time.Time
+		shown, ahead string
+		can          bool
+	}{
+		{time.Date(2027, 7, 2, 12, 0, 0, 0, clock.Zurich), current, next, false}, // the last day of 2026/27
+		{time.Date(2027, 7, 20, 12, 0, 0, 0, clock.Zurich), next, "", false},     // summer: the next year is shown, none follows
+		{time.Date(2027, 8, 16, 8, 0, 0, 0, clock.Zurich), next, "", true},       // its first day: it holds today
+	} {
+		s.clock.Set(c.now)
+		got := s.get()
+		if got.GetCalendar().GetYearId() != c.shown || got.GetNextCalendar().GetYearId() != c.ahead || got.GetCanCreateNextYear() != c.can {
+			t.Errorf("on %s: shown %s next %s can %v, want %s %s %v", c.now.Format(time.DateOnly), got.GetCalendar().GetYearId(),
+				got.GetNextCalendar().GetYearId(), got.GetCanCreateNextYear(), c.shown, c.ahead, c.can)
+		}
+	}
+	// In the summer, with the next year shown and ahead, another year is refused; on the first day it may follow.
+	s.clock.Set(time.Date(2027, 7, 20, 12, 0, 0, 0, clock.Zurich))
+	if _, err := s.save(ctx, calendar("", d(2028, 8, 14), d(2029, 7, 31))); code(err) != codes.InvalidArgument {
+		t.Fatalf("a year after the next one in the summer: %v", err)
+	}
+	s.clock.Set(time.Date(2027, 8, 16, 8, 0, 0, 0, clock.Zurich))
+	if _, err := s.save(ctx, calendar("", d(2028, 8, 14), d(2029, 7, 31))); err != nil {
+		t.Fatalf("the year after the one that runs: %v", err)
 	}
 }

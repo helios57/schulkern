@@ -170,6 +170,11 @@ type All struct {
 	Levels      []Level
 	GradeLabels []GradeLabel
 	Version     int64
+	// NextCalendar is the school year after Calendar's (slice 1D.19); its YearID is "" while there is none.
+	NextCalendar Calendar
+	// CanCreateNext is true while a year holds today and none follows it: the school admin may create the
+	// next year then.
+	CanCreateNext bool
 }
 
 // ErrNotInitialised means the installation has no school yet (before `schulkern init`).
@@ -220,7 +225,38 @@ func Read(ctx context.Context, db Querier, today time.Time) (All, error) {
 	if err != nil {
 		return All{}, fmt.Errorf("settings: reading the holidays: %w", err)
 	}
+	if a.NextCalendar, err = nextYear(ctx, db, a.Calendar.Last); err != nil {
+		return All{}, err
+	}
+	a.CanCreateNext = a.NextCalendar.YearID == "" && !a.Calendar.First.After(today)
 	return a, nil
+}
+
+// nextYear reads the first school year that begins after the day after, with its holidays; a zero
+// Calendar when there is none (slice 1D.19).
+func nextYear(ctx context.Context, db Querier, after time.Time) (Calendar, error) {
+	var c Calendar
+	err := db.QueryRow(ctx, `
+		SELECT academic_year_id::text, lower(period), upper(period) - 1 FROM academic_years
+		WHERE lower(period) > $1::date
+		ORDER BY lower(period)
+		LIMIT 1`, after.Format(time.DateOnly)).Scan(&c.YearID, &c.First, &c.Last)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Calendar{}, nil
+	}
+	if err != nil {
+		return Calendar{}, fmt.Errorf("settings: reading the next school year: %w", err)
+	}
+	rows, err := db.Query(ctx, `
+		SELECT name, first_day, last_day FROM school_holidays
+		WHERE academic_year_id = $1::uuid ORDER BY first_day, last_day, name`, c.YearID)
+	if err != nil {
+		return Calendar{}, fmt.Errorf("settings: reading the holidays: %w", err)
+	}
+	if c.Holidays, err = pgx.CollectRows(rows, pgx.RowToStructByPos[Holiday]); err != nil {
+		return Calendar{}, fmt.Errorf("settings: reading the holidays: %w", err)
+	}
+	return c, nil
 }
 
 // yearOf finds the school year that holds today, else the next one, and fills its days; "" when
@@ -375,6 +411,23 @@ func SaveCalendar(ctx context.Context, tx DB, today time.Time, c Calendar) error
 		return invalid("last_day")
 	}
 	id := c.YearID
+	if id == "" {
+		// A new year: when one holds today or lies ahead, it is the next one (slice 1D.19). It begins after
+		// the last day of the year that holds today, and only one lies ahead.
+		var ahead int
+		var lastDay *time.Time
+		if err := tx.QueryRow(ctx, `
+			SELECT count(*) FILTER (WHERE lower(period) > $1::date), max(upper(period) - 1)
+			FROM academic_years WHERE upper(period) > $1::date`, today.Format(time.DateOnly)).Scan(&ahead, &lastDay); err != nil {
+			return fmt.Errorf("settings: reading the school years: %w", err)
+		}
+		if ahead > 0 {
+			return invalid("next_year_exists")
+		}
+		if lastDay != nil && !c.First.After(*lastDay) {
+			return invalid("first_day")
+		}
+	}
 	if id != "" {
 		var open bool
 		err := tx.QueryRow(ctx, `SELECT upper(period) > $2::date FROM academic_years WHERE academic_year_id = $1::uuid`,

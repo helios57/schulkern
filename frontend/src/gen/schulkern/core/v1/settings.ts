@@ -242,6 +242,12 @@ export interface SchoolSettings {
   gradeLabels: GradeLabel[];
   /** The time grids, the default grid first (slice 2D.10); the windows of every grid are in time_windows. */
   timeGrids: TimeGrid[];
+  /** The school year after the one in `calendar` (slice 1D.19); unset (no year_id) while there is none. */
+  nextCalendar:
+    | SchoolCalendar
+    | undefined;
+  /** True while the school admin may create the next school year: a year holds today and none follows it. */
+  canCreateNextYear: boolean;
 }
 
 /**
@@ -2176,6 +2182,8 @@ function createBaseSchoolSettings(): SchoolSettings {
     levels: [],
     gradeLabels: [],
     timeGrids: [],
+    nextCalendar: undefined,
+    canCreateNextYear: false,
   };
 }
 
@@ -2219,6 +2227,12 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     }
     for (const v of message.timeGrids) {
       TimeGrid.encode(v!, writer.uint32(98).fork()).join();
+    }
+    if (message.nextCalendar !== undefined) {
+      SchoolCalendar.encode(message.nextCalendar, writer.uint32(106).fork()).join();
+    }
+    if (message.canCreateNextYear !== false) {
+      writer.uint32(112).bool(message.canCreateNextYear);
     }
     return writer;
   },
@@ -2332,6 +2346,22 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
             message.timeGrids.push(TimeGrid.decode(reader, reader.uint32()));
             continue;
           }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.nextCalendar = SchoolCalendar.decode(reader, reader.uint32());
+            continue;
+          }
+          case 14: {
+            if (tag !== 112) {
+              break;
+            }
+
+            message.canCreateNextYear = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2378,6 +2408,16 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
         : globalThis.Array.isArray(object?.time_grids)
         ? object.time_grids.map((e: any) => TimeGrid.fromJSON(e))
         : [],
+      nextCalendar: isSet(object.nextCalendar)
+        ? SchoolCalendar.fromJSON(object.nextCalendar)
+        : isSet(object.next_calendar)
+        ? SchoolCalendar.fromJSON(object.next_calendar)
+        : undefined,
+      canCreateNextYear: isSet(object.canCreateNextYear)
+        ? globalThis.Boolean(object.canCreateNextYear)
+        : isSet(object.can_create_next_year)
+        ? globalThis.Boolean(object.can_create_next_year)
+        : false,
     };
   },
 
@@ -2419,6 +2459,12 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     if (message.timeGrids?.length) {
       obj.timeGrids = message.timeGrids.map((e) => TimeGrid.toJSON(e));
     }
+    if (message.nextCalendar !== undefined) {
+      obj.nextCalendar = SchoolCalendar.toJSON(message.nextCalendar);
+    }
+    if (message.canCreateNextYear !== false) {
+      obj.canCreateNextYear = message.canCreateNextYear;
+    }
     return obj;
   },
 
@@ -2445,6 +2491,10 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     message.levels = object.levels?.map((e) => Level.fromPartial(e)) || [];
     message.gradeLabels = object.gradeLabels?.map((e) => GradeLabel.fromPartial(e)) || [];
     message.timeGrids = object.timeGrids?.map((e) => TimeGrid.fromPartial(e)) || [];
+    message.nextCalendar = (object.nextCalendar !== undefined && object.nextCalendar !== null)
+      ? SchoolCalendar.fromPartial(object.nextCalendar)
+      : undefined;
+    message.canCreateNextYear = object.canCreateNextYear ?? false;
     return message;
   },
 };
