@@ -118,6 +118,14 @@ func (s *Service) SaveSchoolSettings(ctx context.Context, req *corev1.SaveSchool
 	if !ok {
 		return nil, status.Error(codes.Unauthenticated, "no session")
 	}
+	// Who may use the API and how people sign in stay in the browser (slice 1D.20, REQ-TECH-SEC-014): a key never
+	// widens its own access or the sign-in.
+	switch req.GetSection().(type) {
+	case *corev1.SaveSchoolSettingsRequest_ApiAccess, *corev1.SaveSchoolSettingsRequest_SignIn:
+		if p.ViaAPIKey() {
+			return nil, status.Error(codes.PermissionDenied, "browser_only")
+		}
+	}
 	out := &corev1.SaveSchoolSettingsResponse{}
 	w, err := s.section(req, out)
 	if err != nil {

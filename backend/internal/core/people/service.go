@@ -245,7 +245,12 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 	if err := s.invitationProto(ctx, p.ID, out.Account); err != nil {
 		return nil, s.internal("the invitation")
 	}
-	if p.Kind == KindStudent {
+	if p.Kind == KindStudent && pr.ViaAPIKey() {
+		// A sealed field never leaves the school through a personal API key (slice 1D.20, ADR-29).
+		st := p.Statistics
+		st.AHV = ""
+		out.Statistics = statisticsProto(st)
+	} else if p.Kind == KindStudent {
 		ahv, err := OpenAHV(s.keys, p.ID, p.AHVSealed)
 		if err != nil {
 			// A ciphertext that does not open (another row's, a lost key) is never shown as a number.

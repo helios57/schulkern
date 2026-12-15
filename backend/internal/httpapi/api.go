@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"math"
+	"net"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -65,6 +66,9 @@ type API struct {
 	log     *slog.Logger
 	off     func(fullMethod string) bool
 	limiter keyBuckets
+	// failures limits failed authentications per client address and globalFailures for everyone.
+	failures, globalFailures keyBuckets
+	refusals                 refusalRows
 
 	mu      sync.RWMutex
 	methods map[string]apiMethod
@@ -77,7 +81,8 @@ func NewAPI(keys APIKeys, c clock.Clock, log *slog.Logger, off func(fullMethod s
 	if off == nil {
 		off = func(string) bool { return false }
 	}
-	return &API{keys: keys, clock: c, log: log, off: off, methods: map[string]apiMethod{}, streams: map[string]bool{}}
+	return &API{keys: keys, clock: c, log: log, off: off, methods: map[string]apiMethod{}, streams: map[string]bool{},
+		failures: keyBuckets{rate: failRate, burst: failBurst}, globalFailures: keyBuckets{rate: globalFailRate, burst: globalFailBurst}}
 }
 
 // RegisterService records the unary methods of a service (a streaming one is not in the API).
@@ -265,10 +270,22 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 		writeAPIStatus(w, http.StatusUnauthorized, codes.Unauthenticated, "invalid_key", 0)
 		return
 	}
+	// Too many failed authentications from this address or in all: 429 before the database is asked.
+	client, _, splitErr := net.SplitHostPort(r.RemoteAddr)
+	if splitErr != nil {
+		client = r.RemoteAddr
+	}
+	now := a.clock.Now()
+	if wait := max(a.failures.empty(client, now), a.globalFailures.empty(globalFailKey, now)); wait > 0 {
+		writeAPIStatus(w, http.StatusTooManyRequests, codes.ResourceExhausted, "rate_limited", wait)
+		return
+	}
 	id, err := a.keys.AuthenticateAPIKey(r.Context(), secret, apiChannel)
 	var disabled *auth.APIDisabledError
 	switch {
 	case errors.Is(err, auth.ErrAPIKeyInvalid):
+		a.failures.take(client, now)
+		a.globalFailures.take(globalFailKey, now)
 		writeAPIStatus(w, http.StatusUnauthorized, codes.Unauthenticated, "invalid_key", 0)
 		return
 	case errors.As(err, &disabled):
@@ -307,8 +324,9 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 }
 
 // recordedCodes are the failures of a command made with a key that leave a row of the trail: a refusal of the rights,
-// a hard stop or a precondition (API-AND-MCP §5). A malformed request (INVALID_ARGUMENT, NOT_FOUND) or a limit
-// (RESOURCE_EXHAUSTED) leaves none, so a tool that loops on a bad request cannot flood the trail.
+// a hard stop or a precondition (API-AND-MCP §5), at most one row a minute per key, method and code (refusalRows). A
+// malformed request (INVALID_ARGUMENT, NOT_FOUND), a disabled feature or a limit (RESOURCE_EXHAUSTED) leaves none, so a
+// tool that loops on a request cannot flood the trail.
 var recordedCodes = map[codes.Code]bool{codes.PermissionDenied: true, codes.FailedPrecondition: true}
 
 // call runs one method for the key's person and writes the answer; it returns the code of the answer.
@@ -320,6 +338,9 @@ func (a *API) call(ctx context.Context, w http.ResponseWriter, id auth.APIIdenti
 	// went with its rollback), a success only when its service wrote none.
 	record := func(code codes.Code) {
 		if read || (code == codes.OK && trace.Appended()) || (code != codes.OK && !recordedCodes[code]) {
+			return
+		}
+		if code != codes.OK && !a.refusals.due(id.KeyID+" "+fullMethod+" "+codeName(code), a.clock.Now()) {
 			return
 		}
 		if err := a.keys.RecordAPICall(context.WithoutCancel(ctx), id.UserID, id.Roles, fullMethod, codeName(code)); err != nil {
@@ -432,12 +453,13 @@ func (a *API) route(mux *http.ServeMux) {
 	})
 }
 
-// keyBuckets is the rate limit per key: a token bucket of APIBurst tokens that fills with APIRate per second, in
-// memory (like the Limiter, per process). The instant is the injected clock's.
+// keyBuckets is a token bucket per key, in memory (like the Limiter, per process): burst tokens that fill with rate
+// per second; the zero value is the rate limit per API key (APIRate, APIBurst). The instant is the injected clock's.
 type keyBuckets struct {
-	mu        sync.Mutex
-	buckets   map[string]*bucket
-	lastSweep time.Time
+	rate, burst float64
+	mu          sync.Mutex
+	buckets     map[string]*bucket
+	lastSweep   time.Time
 }
 
 type bucket struct {
@@ -445,13 +467,14 @@ type bucket struct {
 	at     time.Time
 }
 
-// bucketIdle is how long an unused full bucket is kept.
+// bucketIdle is how long an unused bucket is kept; a bucket left alone that long is full again.
 const bucketIdle = time.Minute
 
-// take spends a token of the key at now; it returns 0 when the call may go, else the seconds to wait.
-func (k *keyBuckets) take(key string, now time.Time) int {
-	k.mu.Lock()
-	defer k.mu.Unlock()
+// bucketLocked returns the key's bucket filled up to now, sweeping the idle ones at most once a minute.
+func (k *keyBuckets) bucketLocked(key string, now time.Time) *bucket {
+	if k.rate == 0 {
+		k.rate, k.burst = APIRate, APIBurst
+	}
 	if k.buckets == nil {
 		k.buckets = map[string]*bucket{}
 	}
@@ -465,16 +488,80 @@ func (k *keyBuckets) take(key string, now time.Time) int {
 	}
 	b, ok := k.buckets[key]
 	if !ok {
-		b = &bucket{tokens: APIBurst, at: now}
+		b = &bucket{tokens: k.burst, at: now}
 		k.buckets[key] = b
 	}
 	if now.After(b.at) {
-		b.tokens = math.Min(APIBurst, b.tokens+now.Sub(b.at).Seconds()*APIRate)
+		b.tokens = math.Min(k.burst, b.tokens+now.Sub(b.at).Seconds()*k.rate)
 		b.at = now
 	}
+	return b
+}
+
+// wait is the seconds until the bucket holds a token again.
+func (k *keyBuckets) wait(b *bucket) int {
+	return max(1, int(math.Ceil((1-b.tokens)/k.rate)))
+}
+
+// take spends a token of the key at now; it returns 0 when the call may go, else the seconds to wait.
+func (k *keyBuckets) take(key string, now time.Time) int {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	b := k.bucketLocked(key, now)
 	if b.tokens >= 1 {
 		b.tokens--
 		return 0
 	}
-	return max(1, int(math.Ceil((1-b.tokens)/APIRate)))
+	return k.wait(b)
+}
+
+// empty returns the seconds to wait while the key's bucket holds no token, 0 when it holds one; it spends nothing.
+func (k *keyBuckets) empty(key string, now time.Time) int {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if b := k.bucketLocked(key, now); b.tokens < 1 {
+		return k.wait(b)
+	}
+	return 0
+}
+
+// The failed authentications (an unknown, revoked or expired key) a client address may cause, and the whole
+// installation, before the API answers 429 without asking the database: someone who guesses keys cannot load it.
+// Behind a TLS proxy every call has the proxy's address, so the bucket per address is then the global one.
+const (
+	failRate, failBurst             = 1, 20
+	globalFailRate, globalFailBurst = 20, 200
+	// globalFailKey is the one key of the global bucket.
+	globalFailKey = "*"
+)
+
+// rowWindow is how long a refusal of the same key, method and code leaves no further row of the trail.
+const rowWindow = time.Minute
+
+// refusalRows remembers when a refusal of a key, method and code last left a row of the trail (in memory, per
+// process): a tool that repeats a refused command leaves one row a minute for it.
+type refusalRows struct {
+	mu   sync.Mutex
+	last map[string]time.Time
+}
+
+// due reports whether the refusal leaves a row at now, and remembers it when it does.
+func (r *refusalRows) due(key string, now time.Time) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.last == nil {
+		r.last = map[string]time.Time{}
+	}
+	if at, ok := r.last[key]; ok && now.Sub(at) < rowWindow && !now.Before(at) {
+		return false
+	}
+	if len(r.last) > 10_000 {
+		for k, at := range r.last {
+			if now.Sub(at) >= rowWindow {
+				delete(r.last, k)
+			}
+		}
+	}
+	r.last[key] = now
+	return true
 }

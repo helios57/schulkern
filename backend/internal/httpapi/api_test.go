@@ -192,6 +192,76 @@ func TestAPI_refusals(t *testing.T) {
 	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE after_value IN ('INVALID_ARGUMENT', 'NOT_FOUND', 'UNIMPLEMENTED')`); n != 0 {
 		t.Fatalf("%d rows of malformed requests", n)
 	}
+	// A refusal repeated within the minute leaves no further row; after the minute it leaves one again.
+	for range 5 {
+		s.call("schulkern.core.v1.ChoreService/AddChore", read, "{}")
+	}
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE after_value = 'PERMISSION_DENIED'`); n != 4 {
+		t.Fatalf("%d rows after the repeats, want 4", n)
+	}
+	s.clock.Advance(time.Minute)
+	s.call("schulkern.core.v1.ChoreService/AddChore", read, "{}")
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE after_value = 'PERMISSION_DENIED'`); n != 5 {
+		t.Fatalf("%d rows a minute later, want 5", n)
+	}
+}
+
+// Failed authentications: 20 from one address, then 429 before the database is asked, also for a valid key from it;
+// another address goes on; the bucket fills again with time.
+func TestAPI_failedAuthenticationsPerAddress(t *testing.T) {
+	s := newAPISite(t, nil)
+	s.access(auth.APIAccessAll)
+	key := s.key(seed.Karin, auth.APIModeRead, authz.RoleSchoolAdmin)
+	from := func(addr, k string) int {
+		req := httptest.NewRequest("POST", APIPrefix+"schulkern.core.v1.SessionService/WhoAmI", strings.NewReader("{}"))
+		req.RemoteAddr = addr
+		req.Header.Set("Authorization", "Bearer "+k)
+		rec := httptest.NewRecorder()
+		s.handler.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	guess := "skt_" + strings.Repeat("Z", 52)
+	for i := range failBurst {
+		if code := from("192.0.2.1:4000", guess); code != http.StatusUnauthorized {
+			t.Fatalf("guess %d: %d", i+1, code)
+		}
+	}
+	if code := from("192.0.2.1:4001", guess); code != http.StatusTooManyRequests {
+		t.Fatalf("the guess after the burst: %d", code)
+	}
+	if code := from("192.0.2.1:4002", key); code != http.StatusTooManyRequests {
+		t.Fatalf("a valid key from the same address: %d", code)
+	}
+	if code := from("198.51.100.7:4000", key); code != http.StatusOK {
+		t.Fatalf("another address: %d", code)
+	}
+	s.clock.Advance(2 * time.Second)
+	if code := from("192.0.2.1:4003", key); code != http.StatusOK {
+		t.Fatalf("after the bucket filled: %d", code)
+	}
+	if code := from("no-port", guess); code != http.StatusUnauthorized {
+		t.Fatalf("an address without a port: %d", code)
+	}
+}
+
+func TestBuckets_theGlobalBucketAndEmpty(t *testing.T) {
+	k := keyBuckets{rate: globalFailRate, burst: globalFailBurst}
+	now := time.Date(2027, 1, 11, 7, 0, 0, 0, time.UTC)
+	for range globalFailBurst {
+		if k.empty(globalFailKey, now) != 0 || k.take(globalFailKey, now) != 0 {
+			t.Fatal("within the burst")
+		}
+	}
+	if w := k.empty(globalFailKey, now); w != 1 {
+		t.Fatalf("past the burst: wait %d", w)
+	}
+	if w := k.empty(globalFailKey, now.Add(time.Second)); w != 0 {
+		t.Fatalf("a second later: wait %d", w)
+	}
+	var r refusalRows
+	if !r.due("a", now) || r.due("a", now.Add(30*time.Second)) || !r.due("b", now) || !r.due("a", now.Add(time.Minute)) {
+		t.Fatal("refusalRows")
+	}
 }
 
 // The scheme of the header in any case; a header of another shape is no key, before anything else is read.

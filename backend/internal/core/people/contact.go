@@ -63,6 +63,9 @@ type Phone struct{ Kind, Number string }
 // digits (never logged, never audited).
 type Statistics struct {
 	Sex, Nationality, FirstLanguage, CurriculumStatus, AHV string
+	// KeepAHV keeps the stored AHV number whatever AHV says: a call with a personal API key neither reads nor
+	// writes it (slice 1D.20, REQ-TECH-SEC-014), so a tool that sends back what it read clears nothing.
+	KeepAHV bool
 }
 
 var (
@@ -304,6 +307,7 @@ func storedStatistics(ctx context.Context, db rowReader, id string, lock bool) (
 // audit values of what changed: the changed fields "key=value" joined by "; ", the AHV number only
 // as "ahv_number=CHANGED" (its value is never in the trail). changed is false when nothing changed.
 func SetStatistics(ctx context.Context, db DB, keys *crypto.Keys, id string, next Statistics) (before, after string, changed bool, err error) {
+	keep := next.KeepAHV
 	next, err = CheckStatistics(next)
 	if err != nil {
 		return "", "", false, err
@@ -317,6 +321,9 @@ func SetStatistics(ctx context.Context, db DB, keys *crypto.Keys, id string, nex
 		return "", "", false, fmt.Errorf("people: opening an AHV number: %w", err)
 	}
 	cur.AHV = curAHV
+	if keep {
+		next.AHV = cur.AHV
+	}
 	have := map[string]string{"sex": cur.Sex, "nationality": cur.Nationality, "first_language": cur.FirstLanguage, FieldAHV: cur.AHV, "curriculum_status": cur.CurriculumStatus}
 	want := map[string]string{"sex": next.Sex, "nationality": next.Nationality, "first_language": next.FirstLanguage, FieldAHV: next.AHV, "curriculum_status": next.CurriculumStatus}
 	var b, a []string
