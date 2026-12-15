@@ -563,7 +563,7 @@ func TestStatistics_theAHVNumberStaysOutOfTheAPI(t *testing.T) {
 	if err != nil || got.GetPerson().GetStatistics().GetAhvNumber() != "" || got.GetPerson().GetStatistics().GetSex() != "F" {
 		t.Fatalf("GetPerson with a key: %v %v", got.GetPerson().GetStatistics(), err)
 	}
-	req := noraStatistics(2, nora, "")
+	req := noraStatistics(2, nora, "756.xxxx.xxxx.xx") // a masked number sent back is replaced, never refused
 	req.Statistics.Sex = "M"
 	if _, err := s.svc.UpdateStudent(viaKey, req); err != nil {
 		t.Fatal(err)

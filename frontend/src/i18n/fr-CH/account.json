@@ -132,5 +132,6 @@
   "api.created": "créée le {date}",
   "api.expires": "expire le {date}",
   "api.used": "utilisée le {when}",
-  "api.used.never": "jamais utilisée"
+  "api.used.never": "jamais utilisée",
+  "api.error.tooMany": "Tu as déjà 10 clés valables. Révoque d’abord une clé."
 }
