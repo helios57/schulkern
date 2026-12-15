@@ -363,7 +363,7 @@ journeys() {
 # not finished may be skipped), and every step of a finished slice has a test that ran and passed.
 judge_journeys() {
   # The suite as Playwright collects it, every test in every project, without running it.
-  (cd e2e && PLAYWRIGHT_JSON_OUTPUT_FILE="$OUT/playwright-list.json" npx playwright test --list --reporter=json > /dev/null)
+  (cd e2e && PLAYWRIGHT_JSON_OUTPUT_FILE="$OUT/playwright-list.json" npx --no-install playwright test --list --reporter=json > /dev/null)
   rc=0
   node ci/steps.mjs check --playwright="$OUT/playwright.json" --playwright-list="$OUT/playwright-list.json" --go="$OUT/go-test.json" > "$OUT/steps.txt" 2>&1 || rc=$?
   if [ "$rc" -ne 0 ]; then
@@ -397,7 +397,7 @@ journeys_report() {
     return 1
   fi
   cp "$in/go-test.json" "$OUT/go-test.json"
-  (cd e2e && PLAYWRIGHT_JSON_OUTPUT_FILE="$OUT/playwright.json" npx playwright merge-reports --reporter=json "$in/blob" > /dev/null)
+  (cd e2e && PLAYWRIGHT_JSON_OUTPUT_FILE="$OUT/playwright.json" npx --no-install playwright merge-reports --reporter=json "$in/blob" > /dev/null)
   echo "journeys-report: merged the reports of $shards shards"
   judge_journeys
 }

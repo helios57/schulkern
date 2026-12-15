@@ -20,7 +20,7 @@ concurrency:
 
 env:
   # The number of journey parts; the matrix of the job "journeys" lists 1 … JOURNEY_SHARDS.
-  JOURNEY_SHARDS: "6"
+  JOURNEY_SHARDS: "8"
   # Two journey workers per job: with four, the race-enabled servers and browsers overload the 4-core runner.
   SCHULKERN_E2E_WORKERS: "2"
   # The base the step gate compares PLAN's Finished slices with (it may only grow): the commit
@@ -74,7 +74,7 @@ jobs:
       # Every part runs to its end, so one red part does not hide the results of the others.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -136,7 +136,7 @@ jobs:
           merge-multiple: true
           path: ci/.out/shards/blob
       - name: Merge the journey parts and judge them with the go test report (step gate)
-        run: sh ci/gates.sh --only journeys-report
+        run: sh ci/gates.sh --only "install journeys-report"
         env:
           SCHULKERN_E2E_SHARDS: ${{ env.JOURNEY_SHARDS }}
       # The journey screenshots of this build: the workflow "image" adds them to the test image.
