@@ -46,7 +46,7 @@ The reasons of the API itself: `UNAUTHENTICATED` (no key, an unknown, expired or
 ## 3. Keys
 
 - **Form:** `skt_` + 32 bytes of `crypto/rand` in base32 without padding (52 characters, upper case). Stored: `api_keys.key_hash` = SHA-256 of the whole text, `UNIQUE`; the key itself is in the answer of `CreateApiKey` once and nowhere else. `.gitleaks.toml` has a rule for the prefix.
-- **Table `api_keys`** (core, migration 0131, retention `OPERATIONAL`: deleted with the account): ID, `user_id`, name (1–60 characters), `key_hash`, mode (`READ`, `WRITE`), `roles` (the role mask the key holds, a part of the person's roles when it was created), `created_at`, `expires_at` (1–90 days later), `last_used_at` and `last_used_channel` (`api`; written at most once a minute), `revoked_at` and `revoked_by`. `school_settings.api_access` is `off` (the default), `staff` or `all`.
+- **Table `api_keys`** (core, migration 0131, retention `OPERATIONAL`: deleted with the account): ID, `user_id`, name (1–60 characters), `key_hash`, mode (`READ`, `WRITE`), `roles` (the role mask the key holds, a part of the person's roles when it was created), `created_at`, `expires_at` (1–90 days later), `last_used_at` and `last_used_channel` (`api` or `mcp`, the transport of the call; written at most once a minute; `ApiKey.last_used_channel`, and *Konto › API-Zugang* shows *zuletzt … · API* or *· MCP*), `revoked_at` and `revoked_by`. `school_settings.api_access` is `off` (the default), `staff` or `all`.
 - **Every call:** the hash is looked up together with the person, her status, her roles of now and the school's setting, in one query. The key works when it is neither revoked nor expired at the clock's instant and the account is active. Its roles are the person's roles of now ∩ the key's roles, with the setting `staff` also ∩ the staff roles; none left, or the setting `off`, is `403` `api_disabled`. The call then runs as `authz.Subject{UserID, those roles}`.
 - **Ends at once:** *Widerrufen* (the person or the school admin), the expiry, a lock of the account, *Alle Sitzungen abmelden* and the operator's `recover-admin` (all three revoke every key of the person in their transaction, so an unlock brings none back; a new password ends the sessions only, deliberately) and a setting that no longer allows the roles (only while it does not: the key works again when the setting allows it before the expiry).
 - **Management:** `AccountService.CreateApiKey` (step-up, `REQ-TECH-SEC-010`; email to the person; `FAILED_PRECONDITION` `demo` in a demo session, whose persona every visitor shares), `ListApiKeys`, `RevokeApiKey`; `GovernanceService.ListSchoolApiKeys` and `RevokeSchoolApiKey` for the school admin (notice and email to the person); the setting is the section `api_access` of `SaveSchoolSettings` (`SchoolSettings.api_access`). The message `ApiKey` is in `core.v1` (`api_keys.proto`). All five are `browser_only`.
@@ -74,5 +74,48 @@ The reasons of the API itself: `UNAUTHENTICATED` (no key, an unknown, expired or
   - **Served** by `internal/httpapi`, the same for everyone: `GET /api/v1/openapi.json` and `GET /llms.txt` take a session or a key (`401` without; a key that the school's access setting does not allow is `403` `api_disabled` like every API call), the page `/api/docs` is the Angular route `ApiDocs` for signed-in people only and reads the methods through `GET /api/v1/methods.json` (the same rule); the page filters by the roles of `WhoAmI` and shows all on request.
   - **Gates:** `buf lint` with the comment rules (`proto/buf.yaml`); the error check of `ci/gen.sh` (the comment of every RPC itself names a gRPC code, not only its service's, or the RPC is on `ci/apidocs-no-errors.txt`, which the check also keeps free of stale entries); every RPC of the image has a rule in `authz` (else the generator fails). The selftest plants an RPC without a comment and one without a rule.
   - **Hand-written guide:** [`docs/api/README.md`](../api/README.md) (set-up in Claude Code in three steps, the order *read → dry run → write → check*, errors and warnings, limits, a worked example).
-- **MCP** (slice 1D.22): to be written with its slice ([ADR-29](../DECISIONS.md): `POST /mcp`, *Streamable HTTP* of the specification `2026-07-28`, stateless).
+- **MCP** (slice 1D.22): §7.
 - **Dry run and imports** (slice 1D.23): to be written with its slice.
+
+## 7. MCP
+
+`POST /mcp` (`internal/httpapi/mcp.go`, `REQ-TECH-RPC-016`) is the JSON API for an AI tool that speaks the Model Context Protocol, revision `2026-07-28` (*Streamable HTTP*, stateless, JSON-RPC 2.0; [ADR-29](../DECISIONS.md)). It is a second door to §1, not a second API: on the standard library, no SDK.
+
+```
+POST /mcp
+Authorization: Bearer skt_…
+MCP-Protocol-Version: 2026-07-28
+Mcp-Method: tools/call
+Mcp-Name: call
+
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"call",
+  "arguments":{"method":"schulkern.core.v1.MasterDataService/ListClasses","input":{}},
+  "_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}
+```
+
+- **The same path:** a request first goes through what every call of §5 goes through (the access *Aus*, the announced length, the key, the buckets, the lookup, the body read and its limits, the person's rate; `API.begin`), with the channel `mcp` for the key's last use. A `call` then runs the method exactly as `POST /api/v1/{method}` (`API.slotted`: the slots, the feature switch, `authz`, the hard stops of §4, the read-only mode, the idempotency key, the service with its audit rows and notices, the fallback row of the trail, the log line); the trail reads *über API: <name>* as for the API. Each MCP request counts once against the rates; the answer of a `call` is buffered up to 1 MiB as in §5. A key that fails answers as the API does (`401` with `WWW-Authenticate: Bearer`, `403` `api_disabled`, `429`, `413`) with the API's error JSON.
+- **Origin:** a request with an `Origin` header that is not the installation's (`SCHULKERN_BASE_URL`) is `403` (DNS rebinding); Claude Code sends none.
+- **Messages:** one JSON-RPC message per POST, answered as `application/json` (never an SSE stream). A notification (no `id`) is `202` without a body. `GET`, `PUT`, `PATCH`, `DELETE` and `OPTIONS` are `405` (`Allow: POST`): there is no GET stream and no `subscriptions/listen`; a tool asks again instead.
+- **Version:** a request of the revision carries `io.modelcontextprotocol/protocolVersion` and `io.modelcontextprotocol/clientCapabilities` in `params._meta`; another version is `400` `-32022` *Unsupported protocol version* with `data.supported = ["2026-07-28"]` and `data.requested`; a missing capability field (or a header `2026-07-28` without `_meta`) is `400` `-32602`. Its headers must match the body: `MCP-Protocol-Version` = the version, `Mcp-Method` = `method`, and for `tools/call` and `resources/read` `Mcp-Name` = `params.name` or `params.uri` (plain ASCII or `=?base64?…?=`); a missing or different one is `400` `-32020` *Header mismatch*.
+- **Older clients:** a client of `2025-11-25`, `2025-06-18` or `2025-03-26` opens with `initialize`; it is answered with the asked version (else `2025-11-25`), the same capabilities and `serverInfo`, and no `Mcp-Session-Id`. Its later requests carry no `_meta` and are served with the same tools whatever connection they come on; a header `MCP-Protocol-Version` with an unknown version is `400` `-32022`. `ping` answers `{}`.
+- **Results:** every result has `resultType: "complete"` and `_meta["io.modelcontextprotocol/serverInfo"] = {name: "Schulkern", version: <build>}`; `server/discover`, `tools/list`, `resources/list` and `resources/read` have `ttlMs` 3,600,000 and `cacheScope` `private` (the tools change only with a build; the answers are per key).
+
+| Method | Result |
+| :--- | :--- |
+| `server/discover` | `supportedVersions ["2026-07-28"]`, `capabilities {tools, resources}`, `instructions` (start with `whoami`, read before writing, one `idempotency_key` per change) |
+| `tools/list` | the four tools below, always in this order |
+| `tools/call` | the tool's `CallToolResult`: `content` (the JSON as one text block), `structuredContent` (the same JSON) and `isError` |
+| `resources/list`, `resources/read` | the four guides below as `text/markdown` |
+| any other | `404` `-32601` |
+
+| Tool | Input | Result |
+| :--- | :--- | :--- |
+| `whoami` | none | `WhoAmI` through the API with the key: `person` (`name`, `firstName`, `lastName`, `email`, `locale`), `roles` (the roles the key acts with), `key` (`name`, `mode` `READ`/`WRITE`, `modeLabel` *Nur lesen*/*Lesen und ändern*), `today` (the school's date, `YYYY-MM-DD`), `schoolYear` (`name`, `firstDay`, `lastDay`, from `academic_years`; absent outside a school year), `features` |
+| `find_methods` | `query` (words, all of which must occur in the name or summary; empty lists all) | `methods` (`method` `package.Service/Method`, `summary`, `changes`), `total`, at most 60 listed; only the methods this key may call: registered, feature on, `authz.AllowRPC` with the key's roles, not `browser_only`, and a read for a *Nur lesen* key |
+| `describe_method` | `name` (`package.Service/Method`, or `Service/Method` when unique) | the entry of `methods.json` (§6) without `curl`, `mayCall` for this key, and `requestSchema` and `responseSchema`: JSON Schema 2020-12 built from `openapi.json` (the message with every message it refers to in `$defs`) |
+| `call` | `method`, `input` (object, default `{}`), `idempotency_key` (the header `Idempotency-Key`) | `200` of the API: the response as JSON; any other answer of the API (a refusal, a precondition, `step_up_required` with `next_step`, `429` `busy`): `isError: true` with the API's error JSON (`code`, `reason`, `message`, `next_step`, `fields`) |
+
+- **Protocol errors:** `400` `-32700` for a body that is not JSON, `400` `-32600` for a batch, a missing `jsonrpc: "2.0"` or method, or an `id` that is neither a string nor an integer; `-32602` (`200`) for an unknown tool, an unknown method in `describe_method` or `call`, arguments of the wrong type and an unknown resource.
+- **Resources** (copies made by `backend/tools/apidocs` with the rest of `backend/internal/apidocs`, so the *generated code* gate fails when they drift): `schulkern://guide/start` ([`docs/api/README.md`](../api/README.md)), `schulkern://guide/warnings` (its section *Errors and Warnings*), `schulkern://guide/glossary` ([GLOSSARY](../GLOSSARY.md)) and `schulkern://personas` (the table of [PROFILES §1](../user-profiles/PROFILES.md)). Tool texts and guides are English, for the tool.
+- **Log:** one line per request with the JSON-RPC method (only one the server knows, else `other`), the key's ID and the HTTP status, plus the line of §5 per method called; never the key, a body, an argument or a name.
+- **Not built:** OAuth of the MCP specification for the connectors of claude.ai, `subscriptions/listen`, the tasks extension, SSE answers; `import_file` and `dry_run` come with slice 1D.23.
