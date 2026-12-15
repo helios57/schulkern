@@ -53,7 +53,7 @@ flowchart LR
     P0["0 skeleton<br/>K1–K10"] --> P1["1 core<br/>1A · 1B · 1C · 1D"] --> P2["2 epochs<br/>2A–2G<br/>first test version<br/>(2H waits with 1D)"] --> P3["3 finance<br/>and meals"] --> P4["4 payroll"] --> P510["5–10 features<br/>in the owner's order"] --> P11["11 v1.0"]
 ```
 
-Phases 0–2 hold 502 steps (34 · 136 · 332) in 120 slices. They are planned in full below; phases 3–11 get their slice plan when Phase 2 is accepted, which happens at the exit of milestone 2G, while 2H waits with milestone 1D (owner, 2026-12-12) (Phase 3, finance and meals, is planned in slices at that exit, so its first slice can start right after that roll-out; Phase 4, payroll, is planned in slices when Phase 3 ends).
+Phases 0–2 hold 504 steps (34 · 138 · 332) in 120 slices. They are planned in full below; phases 3–11 get their slice plan when Phase 2 is accepted, which happens at the exit of milestone 2G, while 2H waits with milestone 1D (owner, 2026-12-12) (Phase 3, finance and meals, is planned in slices at that exit, so its first slice can start right after that roll-out; Phase 4, payroll, is planned in slices when Phase 3 ends).
 
 ## 1. How We Build
 
@@ -131,6 +131,7 @@ Each design board is built by exactly one slice, the one that first creates the 
 | 1D.4 | `LetterComposer` |
 | 1D.5 | `LetterPdf` |
 | 1D.20 | `ApiAccess` |
+| 1D.21 | `ApiDocs` |
 | 2A.1 | `Epochs` |
 | 2A.2 | `ModuleEdit`, `Modules` |
 | 2A.4 | `OfferingEdit` |
@@ -229,7 +230,7 @@ Order: what `epochs` needs comes first (1A people, 1B settings), then the remain
 | **1A.9** Notification list | Everyone sees what changed and who did it | `UJ-11.S17`, `E13`, `E14`, `E15` (`go`), `E18` | `ListNotifications` (server-rendered text through the renderer registry, filtered by `authz` on the subject), `MarkNotificationsRead`, scope `user:<id>` | Bell with count in the shell, `/notifications` (`Notifications`) | Vitest for the notification store | 1A.8 |
 | **1A.10** Contact and statistics data | The office keeps addresses, phone numbers and the statistics data, and exports a class list (the partner school's current practice, database design, 2026-12-08) | `UJ-17.S58`, `S59`, `S60`, `E30`, `S61` | `guardian_phones` (E.164), household address editing (Type S), student statistics fields with `ahv_number_sealed` (EAN-13 check digit, `internal/crypto`), the optional roster columns ([DATA-MODEL](architecture/DATA-MODEL.md), *Roster files*), class list CSV with an audit row; the print block `@media print` of the global stylesheet (`REQ-TECH-RPC-013`); `0024_people_contact_statistics` | `PersonEdit` sections *Adresse und Telefon*, *Angaben für die Statistik*; `PersonDetail`; *Liste exportieren* on `People` (boards extended in the slice) | Go tests: AHV check digit, a transplanted ciphertext fails, the audit row holds no AHV value | 1A.2, 1A.4 |
 
-**Exit of 1A:** 45 of 142 steps green in `core-only`; security review of people and adapters. **Owner can test:** upload the demo roster, correct a name with a reason, invite people in a wave, move a child to another coach and see the notice arrive for the coach and the guardian.
+**Exit of 1A:** 45 of 144 steps green in `core-only`; security review of people and adapters. **Owner can test:** upload the demo roster, correct a name with a reason, invite people in a wave, move a child to another coach and see the notice arrive for the coach and the guardian.
 
 ### Milestone 1B: Settings and Audit Trail (10 Steps)
 
@@ -239,7 +240,7 @@ Order: what `epochs` needs comes first (1A people, 1B settings), then the remain
 | **1B.2** Time windows, sites, rooms, subjects | The admin defines the week grid and the lists modules use | `UJ-17.S24`, `S50`, `S51`, `S62`, `E10` | `time_windows` (weekday, position, start, end, kind `MODULE`/`FIXED`, label), `sites` (`classes.site_id`, `rooms.site_id`, the *Standort* filter of the people list), `rooms`, `subjects` (name, three-letter prefix); `SaveTimeWindows`; `0032_time_windows_rooms_subjects` | `/settings/time-windows` (`TimeWindows`), lists in `SettingsSchool`; `ui/` week grid (preview variant) | Seed v3: the windows of AUTHORING §6 with the fixed *Coaching* block, rooms, subjects | 1B.1 |
 | **1B.3** Audit trail | The admin and the DPO read what was changed | `UJ-17.S25`, `E12` | Audit trail query (filters, paging); DPO read-only role; app role has `INSERT` only on `admin_audit_log` (Go test) | `/audit` (`AuditTrail`) | — | 1A.2 |
 
-**Exit of 1B:** 55 of 142 steps green. **Owner can test:** set the school year and holidays, build the week grid with a fixed coaching block, add rooms and subjects, read the audit trail.
+**Exit of 1B:** 55 of 144 steps green. **Owner can test:** set the school year and holidays, build the week grid with a fixed coaching block, add rooms and subjects, read the audit trail.
 
 ### Milestone 1C: Sign-In Methods, Account, Appearance (17 Steps)
 
@@ -250,7 +251,7 @@ Order: what `epochs` needs comes first (1A people, 1B settings), then the remain
 | **1C.3** Account security | People manage devices and the second factor; a locked-out admin recovers | `UJ-11.S1`, `S9`, `S12`, `S2`, `E12`, `S16` (`go`) | Session list and remote sign-out, sign out everywhere, optional TOTP for guardians, step-up (second factor ≤ 10 min) with retry on the same `idempotency_key`, `schulkern recover-admin` | `/account` (`Account`), step-up prompt (`Totp`) | Go tests for step-up expiry through the clock; extends the `UJ-11.S13` test: dates `dd.MM.yyyy` on the session list in Italian | K5, 1A.3 |
 | **1C.4** Google and Microsoft | Invited people sign in with a school or Google account | `UJ-01.S2`, `S7`, `E1`, `E10` | OAuth with server-side PKCE and state in PostgreSQL, stdlib ID-token verification (JWKS), tenant check, `auth_oauth_links`; `0041_auth_oauth` | Provider buttons on `Login` and `Invite` | Local `httptest` OIDC providers in the harness (two tenants) | 1C.1 |
 
-**Exit of 1C:** 72 of 142 steps green in `core-only`. **Owner can test:** sign in with a password, then with Google or the school account (once registered), switch language and dark mode, sign out another device.
+**Exit of 1C:** 72 of 144 steps green in `core-only`. **Owner can test:** sign in with a password, then with Google or the school account (once registered), switch language and dark mode, sign out another device.
 
 ### Milestone 1D: School Life — Chore Lists, Pass Lists, School Checks, Serial Letters, Class List, Levels and Classes (62 Steps)
 
@@ -280,7 +281,7 @@ Owner, 2026-12-08: these functions of the partner school's current system are `M
 | **1D.22** MCP server | Story, acceptance criteria, tests and definition of done: [#100](https://github.com/helios57/schulkern/issues/100) | `UJ-13.S15`, `E11` | — | — | — | 1D.21 |
 | **1D.23** Imports and dry run through the API and MCP | Story, acceptance criteria, tests and definition of done: [#101](https://github.com/helios57/schulkern/issues/101) | `UJ-13.S16`, `E12` | — | — | — | 1D.22, 1A.4 |
 
-**Exit of Phase 1 (milestone 1D):** all 142 steps green in `core-only`; authorization matrix covers every core RPC; security review of the letters (merge fields, recipients, the info-only choice), of the check entries and of the further sign-in addresses and linked accounts; phase review done. **Owner can test:** assign a chore and check it, enter a pass and print the list for an excursion day, plan a dentist round and mark the class, send a letter to the two Primary classes and print it two-sided, add a second sign-in address and a Google account with another address and sign in with each.
+**Exit of Phase 1 (milestone 1D):** all 144 steps green in `core-only`; authorization matrix covers every core RPC; security review of the letters (merge fields, recipients, the info-only choice), of the check entries and of the further sign-in addresses and linked accounts; phase review done. **Owner can test:** assign a chore and check it, enter a pass and print the list for an excursion day, plan a dentist round and mark the class, send a letter to the two Primary classes and print it two-sided, add a second sign-in address and a Google account with another address and sign in with each.
 
 ## 6. Phase 2: Epoch Modules (332 Steps)
 
@@ -422,7 +423,7 @@ Owner, 2026-12-08 (`MUST`, [AGENTS §9](../AGENTS.md)). Proto `epochs.v1` (`Surv
 
 ## 7. Step → Slice Table (Source of `e2e/steps.tsv`)
 
-Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`, `E11`; `UJ-11.S16`, `E3`, `E15`, `E24`, `E25`; all of `UJ-12`; `UJ-13.S5`, `S6`, `S7`, `E2`, `E3`, `E5`, `E7`, `E8`; `UJ-14.E7`, `E22`; `UJ-15.E7`, `E9`, `E16`, `E17`, `S43`; `UJ-16.E1`, `E8`, `E13`, `E14`, `E15`, `E26`; `UJ-17.E62`; `UJ-19.S1`–`S13`, `S19`, `S20`, `E1`–`E4`, `E6`–`E8`, `E11`, `E12`, `E19`–`E24`, `E27`–`E30`, `E32`–`E34`, `E36`, `S14`–`S18`, `E13`–`E15`, `E17`, `E18`, `E31`, `E35` (until its boards exist, then the steps with a screen become `playwright`; the five UJ-19 steps named in the header of that journey (four raw-RPC steps and the bounce step) are `playwright` from the start, the other raw-RPC denials stay `go`); `UJ-17.S64`, `S65`, `E32`, `E33`, `E34` (until the boards `DaySheet` and `DaySheetPdf` exist).
+Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`, `E11`; `UJ-11.S16`, `E3`, `E15`, `E24`, `E25`; all of `UJ-12`; `UJ-13.S5`, `S6`, `S7`, `E2`, `E3`, `E5`, `E7`, `E8`, `E10`; `UJ-14.E7`, `E22`; `UJ-15.E7`, `E9`, `E16`, `E17`, `S43`; `UJ-16.E1`, `E8`, `E13`, `E14`, `E15`, `E26`; `UJ-17.E62`; `UJ-19.S1`–`S13`, `S19`, `S20`, `E1`–`E4`, `E6`–`E8`, `E11`, `E12`, `E19`–`E24`, `E27`–`E30`, `E32`–`E34`, `E36`, `S14`–`S18`, `E13`–`E15`, `E17`, `E18`, `E31`, `E35` (until its boards exist, then the steps with a screen become `playwright`; the five UJ-19 steps named in the header of that journey (four raw-RPC steps and the bounce step) are `playwright` from the start, the other raw-RPC denials stay `go`); `UJ-17.S64`, `S65`, `E32`, `E33`, `E34` (until the boards `DaySheet` and `DaySheetPdf` exist).
 
 | Slice | Steps |
 | :--- | :--- |
@@ -471,6 +472,7 @@ Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`,
 | 1D.18 | UJ-17.E51 |
 | 1D.19 | UJ-17.S84, UJ-17.E65 |
 | 1D.20 | UJ-11.S22, UJ-11.E23, UJ-11.E24, UJ-11.E25, UJ-17.S86, UJ-13.S13 |
+| 1D.21 | UJ-13.S14, UJ-13.E10 |
 | 2A.1 | UJ-17.S29, UJ-17.E14, UJ-17.E15, UJ-17.E26 |
 | 2A.2 | UJ-14.S1, UJ-14.S14, UJ-14.E1, UJ-14.E6, UJ-14.E21 |
 | 2A.4 | UJ-14.S15, UJ-14.E5, UJ-14.E7 |
