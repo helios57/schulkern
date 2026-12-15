@@ -57,6 +57,7 @@
   "error.yearOrder": "Le dernier jour d’école doit suivre le premier.",
   "error.lastPast": "Le dernier jour d’école est antérieur à aujourd’hui. Vérifier la date.",
   "error.yearOverlap": "L’année scolaire chevauche une autre année scolaire. Le premier jour d’école de l’année suivante doit être après le dernier jour d’école de l’année en cours.",
+  "error.lastOverlap": "Le dernier jour d’école empiète sur l’année scolaire suivante. Veuillez choisir une date avant son premier jour d’école.",
   "error.nextExists": "Il existe déjà une année scolaire suivante. Veuillez la choisir ci-dessus et la modifier là.",
   "error.holiday": "Une entrée est trop longue ou il y en a trop.",
   "error.grade": "Cette année n’est pas possible. Choisir une année de la liste.",

@@ -311,15 +311,15 @@ func TestSaveCalendar_sortedSingleDaysAndIncompleteEntries(t *testing.T) {
 		t.Fatalf("holidays %v, %d audit rows", names, s.audits())
 	}
 
-	// A year into the next one, a year of one day and an impossible holiday are refused.
+	// A year into the next one (reported on its last day), a year of one day and an impossible holiday are refused.
 	if _, err := s.pool.Exec(context.Background(), `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-01)')`); err != nil {
 		t.Fatal(err)
 	}
 	for what, req := range map[string]*corev1.SaveSchoolSettingsRequest{
-		"first_day": calendar(year, d(2026, 8, 17), d(2027, 8, 20)),
-		"last_day":  calendar(year, d(2026, 8, 17), d(2026, 8, 17)),
-		"holiday":   calendar(year, d(2026, 8, 17), d(2027, 7, 2), &corev1.Holiday{Name: "X", FirstDay: d(2027, 2, 30)}),
-		"year_id":   calendar("nope", d(2026, 8, 17), d(2027, 7, 2)),
+		"last_overlap": calendar(year, d(2026, 8, 17), d(2027, 8, 20)),
+		"last_day":     calendar(year, d(2026, 8, 17), d(2026, 8, 17)),
+		"holiday":      calendar(year, d(2026, 8, 17), d(2027, 7, 2), &corev1.Holiday{Name: "X", FirstDay: d(2027, 2, 30)}),
+		"year_id":      calendar("nope", d(2026, 8, 17), d(2027, 7, 2)),
 	} {
 		if _, err := s.save(ctx, req); code(err) != codes.InvalidArgument || status.Convert(err).Message() != what {
 			t.Errorf("%s: %v", what, err)
@@ -602,6 +602,10 @@ func TestSaveCalendar_theNextYearWhileTheCurrentOneRuns(t *testing.T) {
 	}
 	if _, err := s.save(ctx, calendar(next.GetYearId(), d(2027, 7, 1), d(2028, 7, 28))); code(err) != codes.InvalidArgument || status.Convert(err).Message() != "first_day" {
 		t.Fatalf("into the current year: %v", err)
+	}
+	// The running year extended into the next one is reported on its last day.
+	if _, err := s.save(ctx, calendar(current.GetYearId(), d(2026, 8, 17), d(2027, 8, 20))); code(err) != codes.InvalidArgument || status.Convert(err).Message() != "last_overlap" {
+		t.Fatalf("the current year into the next: %v", err)
 	}
 	// Saving the same values again changes nothing.
 	if _, err := s.save(ctx, calendar(next.GetYearId(), d(2027, 8, 17), d(2028, 7, 28), holiday, &corev1.Holiday{Name: "Sportferien", FirstDay: d(2028, 2, 7), LastDay: d(2028, 2, 18)})); err != nil || s.audits() != rows+2 {

@@ -564,3 +564,16 @@ func TestMoveCoachees_concurrent(t *testing.T) {
 		t.Fatalf("%d coach changes, want 3", n)
 	}
 }
+
+// UJ-17.S84: a next school year next to the running one does not change the class list of today.
+func TestReadCoaching_aYearAheadIsNotShown(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	if _, err := s.pool.Exec(context.Background(), `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)')`); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.svc.GetCoaching(ctx, &corev1.GetCoachingRequest{})
+	if err != nil || len(got.GetClasses()) != 5 || got.GetStudents() != 55 {
+		t.Fatalf("%d classes, %d students, %v", len(got.GetClasses()), got.GetStudents(), err)
+	}
+}

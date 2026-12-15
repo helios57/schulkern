@@ -57,6 +57,7 @@
   "error.yearOrder": "The last school day must come after the first.",
   "error.lastPast": "The last school day is before today. Please check the date.",
   "error.yearOverlap": "The school year overlaps another school year. The first school day of the next year must be after the last school day of the current one.",
+  "error.lastOverlap": "The last school day reaches into the next school year. Please pick a date before its first school day.",
   "error.nextExists": "There is already a next school year. Please pick it above and change it there.",
   "error.holiday": "An entry is too long, or there are too many.",
   "error.grade": "This grade is not possible. Please choose one from the list.",

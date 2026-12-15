@@ -154,7 +154,7 @@
         </div>
         @if (editing() === 'calendar') {
           <form class="sk-form" novalidate (submit)="$event.preventDefault(); save('calendar')">
-            @if (calendar().yearId === '') {
+            @if (creatingNext()) {
               <p class="sk-help sk-m0" data-e2e="settings.calendar.creating">
                 {{ i18n.t('settings.calendar.creating') }}
               </p>

@@ -57,6 +57,7 @@
   "error.yearOrder": "Der letzte Schultag muss nach dem ersten liegen.",
   "error.lastPast": "Der letzte Schultag liegt vor heute. Bitte das Datum prüfen.",
   "error.yearOverlap": "Das Schuljahr überschneidet sich mit einem anderen Schuljahr. Der erste Schultag des nächsten Schuljahrs muss nach dem letzten Schultag des laufenden liegen.",
+  "error.lastOverlap": "Der letzte Schultag reicht in das nächste Schuljahr. Bitte ein Datum vor dessen erstem Schultag wählen.",
   "error.nextExists": "Es gibt schon ein nächstes Schuljahr. Bitte wählen Sie es oben aus und ändern Sie es dort.",
   "error.holiday": "Ein Eintrag ist zu lang oder es sind zu viele.",
   "error.grade": "Diese Klasse ist nicht möglich. Bitte eine aus der Liste wählen.",
