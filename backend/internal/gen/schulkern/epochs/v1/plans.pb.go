@@ -104,8 +104,8 @@ type EnrolmentStatus int32
 const (
 	// Not set.
 	EnrolmentStatus_ENROLMENT_STATUS_UNSPECIFIED EnrolmentStatus = 0
-	// With a warning (RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT, CLASH, WINDOW_CLOSED), waiting for a
-	// decision (slice 2B.4).
+	// With a warning (RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT, CLASH, WINDOW_CLOSED, TRIAL), waiting
+	// for a decision (slice 2B.4).
 	EnrolmentStatus_ENROLMENT_STATUS_PENDING EnrolmentStatus = 1
 	// A place asked for in a limited offering, until the draw.
 	EnrolmentStatus_ENROLMENT_STATUS_REQUESTED EnrolmentStatus = 2
@@ -326,7 +326,7 @@ type GetWeekGridResponse struct {
 	// The released offerings, by weekday and window; enrolled and requested count the confirmed and the
 	// requested students.
 	Offerings []*Offering `protobuf:"bytes,4,rep,name=offerings,proto3" json:"offerings,omitempty"`
-	// The epochs of the school year that holds today, by number (slice 2C.4; board MyWeek): *Meine Woche*
+	// The epochs of the school year of the epoch shown, by number (slice 2C.4; board MyWeek): *Meine Woche*
 	// takes the running one and offers the others to look at.
 	Epochs []*Epoch `protobuf:"bytes,5,rep,name=epochs,proto3" json:"epochs,omitempty"`
 	// The time of day on the server's clock ("HH:MM", Europe/Zurich) when the grid was read: *Als Nächstes* of
@@ -850,8 +850,9 @@ type GetPlanResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The plan with its enrolments and self modules.
 	Plan *Plan `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
-	// The caller may change this plan: the student herself, or a guardian with custody or academic view
-	// (not information only) of a child without a login. Otherwise the plan is read-only (slice 2B.7).
+	// The caller may change this plan: the student herself, a guardian with custody or academic view
+	// (not information only) of a child without a login, or staff who may act on her behalf (then
+	// on_behalf is true). Otherwise the plan is read-only (slice 2B.7).
 	CanAct bool `protobuf:"varint,2,opt,name=can_act,json=canAct,proto3" json:"can_act,omitempty"`
 	// The coach of the student ("" for none), who confirms the plan.
 	CoachName string `protobuf:"bytes,3,opt,name=coach_name,json=coachName,proto3" json:"coach_name,omitempty"`
@@ -1391,11 +1392,13 @@ type EnrolRequest struct {
 	// a warning and is saved as PENDING (slice 2B.4; INVALID_ARGUMENT "student_note" when longer).
 	StudentNote string `protobuf:"bytes,5,opt,name=student_note,json=studentNote,proto3" json:"student_note,omitempty"`
 	// The alternative to move to when the draw leaves the student without a place (slice 2B.5); empty for
-	// none; kept only on a REQUESTED enrolment. INVALID_ARGUMENT when it is not one of the offering's
-	// alternatives.
+	// none; kept only on a REQUESTED or WAITLISTED enrolment. INVALID_ARGUMENT when it is not one of the
+	// offering's alternatives. Staff acting on the student's behalf may not set it (PERMISSION_DENIED
+	// "on_behalf").
 	AlternativeOfferingId string `protobuf:"bytes,6,opt,name=alternative_offering_id,json=alternativeOfferingId,proto3" json:"alternative_offering_id,omitempty"`
 	// Takes part on trial (slice 2B.8): saved as PENDING with the warning TRIAL (and the other warnings the
-	// pick has), whatever the offering's places; the note is kept.
+	// pick has), whatever the offering's places; the note is kept. Staff acting on the student's behalf may
+	// not set it (PERMISSION_DENIED "on_behalf").
 	Trial         bool `protobuf:"varint,7,opt,name=trial,proto3" json:"trial,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1961,7 +1964,8 @@ type SearchOfferingsRequest struct {
 	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// Empty for the epoch to plan.
 	EpochId string `protobuf:"bytes,2,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
-	// Text in the module title, the topic, the subject or a teacher's name; case does not matter.
+	// Text in the module title, the group label, the topic, the subject or a teacher's name; case does
+	// not matter. Empty for no text filter.
 	Query string `protobuf:"bytes,3,opt,name=query,proto3" json:"query,omitempty"`
 	// The name of a subject; empty for all.
 	Subject string `protobuf:"bytes,4,opt,name=subject,proto3" json:"subject,omitempty"`
@@ -2237,7 +2241,7 @@ type SearchOfferingsResponse struct {
 	Epoch *Epoch `protobuf:"bytes,1,opt,name=epoch,proto3" json:"epoch,omitempty"`
 	// The matching offerings, all on one page.
 	Hits []*SearchHit `protobuf:"bytes,2,rep,name=hits,proto3" json:"hits,omitempty"`
-	// The released offerings of the epoch, without the filters.
+	// The released offerings of the epoch the student may see, without the filters.
 	Total int32 `protobuf:"varint,3,opt,name=total,proto3" json:"total,omitempty"`
 	// The names of the subjects of the released offerings, for the Fach filter.
 	Subjects []string `protobuf:"bytes,4,rep,name=subjects,proto3" json:"subjects,omitempty"`
@@ -2727,9 +2731,9 @@ type PendingEnrolment struct {
 	WaitingSince *v1.LocalDate `protobuf:"bytes,20,opt,name=waiting_since,json=waitingSince,proto3" json:"waiting_since,omitempty"`
 	// Entered by staff on the student's behalf; empty when the student or a guardian picked it.
 	EnteredByName string `protobuf:"bytes,21,opt,name=entered_by_name,json=enteredByName,proto3" json:"entered_by_name,omitempty"`
-	// The day of the decision and the decider's role for this enrolment: "admin", "coach" or "teacher"; empty while undecided.
+	// The day of the decision; unset while undecided.
 	DecidedOn *v1.LocalDate `protobuf:"bytes,22,opt,name=decided_on,json=decidedOn,proto3" json:"decided_on,omitempty"`
-	// The role the decider acted in; see decided_on.
+	// The role the decider acted in: "admin", "coach" or "teacher"; empty while undecided.
 	DecidedByRole string `protobuf:"bytes,23,opt,name=decided_by_role,json=decidedByRole,proto3" json:"decided_by_role,omitempty"`
 	// The caller decides this enrolment: the student's coach, a teacher of the offering or the school admin (slice
 	// 2D.12). False for a teacher who only reads it; the server refuses her decision as well.
@@ -2939,7 +2943,7 @@ func (x *PendingEnrolment) GetCanDecide() bool {
 // Asks for the pending enrolments the caller may decide.
 type ListPendingEnrolmentsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Empty for the epoch to plan.
+	// Empty for every epoch of the school year that has not ended.
 	EpochId string `protobuf:"bytes,1,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
 	// Only this offering's (a teacher of it, or the school admin).
 	OfferingId string `protobuf:"bytes,2,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`

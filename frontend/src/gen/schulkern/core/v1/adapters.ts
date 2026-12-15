@@ -126,7 +126,10 @@ export function rosterResultToJSON(object: RosterResult): string {
 
 /** Asks for a dry run of the roster sync with two uploaded CSV files. */
 export interface DryRunRosterRequest {
-  /** The two files as uploaded: UTF-8 (a BOM is tolerated), ";" or "," as the separator. */
+  /**
+   * Content of the students file (students.csv); required, at most 120 KiB. UTF-8 (a BOM is tolerated),
+   * ";" or "," as the separator.
+   */
   studentsCsv: Uint8Array;
   /** Content of the staff file (staff.csv); required, at most 120 KiB. */
   staffCsv: Uint8Array;
@@ -175,7 +178,7 @@ export interface SyncRun {
   createdAt:
     | Date
     | undefined;
-  /** Who started the dry run and who committed it ("" when the account no longer exists). */
+  /** Name of the person who started the dry run; "" when the account no longer exists. */
   createdByName: string;
   /** When the run was committed; unset for a dry run. */
   appliedAt:
@@ -183,11 +186,11 @@ export interface SyncRun {
     | undefined;
   /** Name of the person who committed the run; empty for a dry run or when the account no longer exists. */
   appliedByName: string;
-  /** The files of the run (rows without the header line). */
+  /** Number of data rows in the students file, without the header line. */
   studentsRows: number;
   /** Number of data rows in the staff file, without the header line. */
   staffRows: number;
-  /** Rows per result: every row of both files is new, changed, unchanged or has an error. */
+  /** Number of rows that create a person. Every row of both files is new, changed, unchanged or has an error. */
   newCount: number;
   /** Number of rows that change an existing person. */
   changedCount: number;
@@ -207,7 +210,7 @@ export interface SyncRun {
   missing: RosterMissing[];
   /** Columns the runner does not know and skips ("students.csv:password"). */
   ignoredColumns: string[];
-  /** Guardians created and linked, and local corrections the sync kept. */
+  /** Number of guardians the run created and linked to their students. */
   guardiansCreated: number;
   /** Number of local corrections the sync kept instead of the source's value. */
   overridesKept: number;
@@ -272,7 +275,7 @@ export interface RosterMissing {
   externalId: string;
   /** STUDENT or STAFF. */
   kind: string;
-  /** Students: the grade (-1 without a current enrolment) and the class. */
+  /** The student's grade; -1 without a current enrolment and for staff. */
   grade: number;
   /** Name of the student's class; empty for staff. */
   className: string;
@@ -1775,9 +1778,12 @@ export const AdapterServiceDefinition = {
   methods: {
     /**
      * Reads both roster files, compares them with the school's people and stores the run with the
-     * files and its report. Nothing else changes. INVALID_ARGUMENT "files" unless both files are
-     * there, "too_large" for a file over 120 KiB. A file the runner cannot read (encoding, a missing
-     * column) is no error: the report names the problem and the run cannot be committed.
+     * files and its report. Nothing else changes; the caller's earlier dry runs are replaced, so only her
+     * newest one can be committed, and the files are removed after 24 hours unless it is committed first.
+     * INVALID_ARGUMENT "files" unless both files are there, "too_large" for a file over 120 KiB.
+     * FAILED_PRECONDITION "no_field_keys" while the installation has no SCHULKERN_FIELD_KEYS (the files are
+     * stored sealed). A file the runner cannot read (encoding, a missing column) is no error: the report
+     * names the problem and the run cannot be committed.
      */
     dryRunRoster: {
       name: "DryRunRoster",
@@ -1791,8 +1797,11 @@ export const AdapterServiceDefinition = {
      * Commits a dry run in one transaction: compared again with the people as they are now, valid
      * rows applied, invalid rows not, missing records flagged and never deleted, local corrections
      * kept. The run's ID is the command's idempotency key: committing a committed run answers with
-     * its report and changes nothing. NOT_FOUND for an unknown run, FAILED_PRECONDITION
-     * "not_committable" for a run whose files cannot be read.
+     * its report and changes nothing. A sensitive action: with a second factor older than 10 minutes it
+     * answers FAILED_PRECONDITION "STEP_UP_REQUIRED" and changes nothing; the page asks for the code and
+     * sends the same request again. NOT_FOUND "no such run" for an unknown run or an ID that is not a UUID,
+     * FAILED_PRECONDITION "not_committable" for a run whose files cannot be read, are gone (24 hours) or
+     * do not open. ABORTED "conflict" when a concurrent change touched the same people: send it again.
      */
     applyRoster: {
       name: "ApplyRoster",
@@ -1804,7 +1813,7 @@ export const AdapterServiceDefinition = {
     },
     /**
      * A stored run with its report; without an ID the newest committed roster run (run unset when
-     * there is none). NOT_FOUND for an unknown ID.
+     * there is none). NOT_FOUND "no such run" for an unknown ID or one that is not a UUID.
      */
     getSyncRun: {
       name: "GetSyncRun",

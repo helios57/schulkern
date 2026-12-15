@@ -59,13 +59,16 @@ export function feedbackStatusToJSON(object: FeedbackStatus): string {
 
 /** Asks to store one feedback item of the signed-in person. */
 export interface FeedbackServiceSendRequest {
-  /** The tester's text; required, at most 4000 characters. */
+  /** The tester's text; required, at most 4000 characters after trimming spaces. */
   note: string;
-  /** The route of the page the person was on, e.g. "/epochs/2/enrolments". */
+  /**
+   * The route of the page the person was on, e.g. "/epochs/2/enrolments"; required, starts with "/", at most
+   * 500 bytes.
+   */
   route: string;
-  /** de-CH, fr-CH, it-CH or en. */
+  /** The language of the screen; required, one of de-CH, fr-CH, it-CH or en. */
   locale: string;
-  /** "1280 × 800". */
+  /** The size of the browser window, e.g. "1280 × 800"; optional, at most 32 bytes. */
   viewport: string;
   /** An optional screenshot; at most one per item. */
   image: FeedbackImage | undefined;
@@ -75,7 +78,7 @@ export interface FeedbackServiceSendRequest {
 export interface FeedbackImage {
   /** The image bytes; PNG, JPEG or WebP, at most 200 KiB. */
   data: Uint8Array;
-  /** The file name the person picked; shown only to the person. */
+  /** The file name the person picked; the server does not store it. */
   name: string;
 }
 
@@ -109,7 +112,7 @@ export interface FeedbackItem {
   build: string;
   /** The language of the screen: de-CH, fr-CH, it-CH or en. */
   locale: string;
-  /** The size of the browser window, e.g. "1280 Ã— 800". */
+  /** The size of the browser window, e.g. "1280 × 800". */
   viewport: string;
   /** Whether an image is attached. */
   hasImage: boolean;
@@ -853,8 +856,12 @@ export const FeedbackServiceDefinition = {
   fullName: "schulkern.core.v1.FeedbackService",
   methods: {
     /**
-     * Stores one item with at most one image. INVALID_ARGUMENT for an empty note, an image that is not
-     * PNG, JPEG or WebP, or an image over 200 KiB.
+     * Stores one item with at most one image. INVALID_ARGUMENT (the message names the field) for a note that is
+     * empty after trimming spaces or longer than 4000 characters, a route that does not start with "/" or is
+     * longer than 500 bytes, a locale other than de-CH, fr-CH, it-CH or en, a viewport longer than 32 bytes,
+     * an image over 200 KiB, or an image that is not PNG, JPEG or WebP. RESOURCE_EXHAUSTED when the sender
+     * reached the limit of the last hour (a demo session 5 items, any other account 30, all demo visitors
+     * together 50) or when the image volume is full.
      */
     send: {
       name: "Send",
@@ -864,7 +871,10 @@ export const FeedbackServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** The caller's own items, newest first. Changes arrive live as FeedbackItem events. */
+    /**
+     * The caller's own items, newest first (a demo visitor sees the items of her session only). Changes arrive
+     * live as FeedbackItem events. It has no error of its own beyond authorization: no items is an empty list.
+     */
     listMine: {
       name: "ListMine",
       requestType: FeedbackServiceListMineRequest as typeof FeedbackServiceListMineRequest,

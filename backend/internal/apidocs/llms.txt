@@ -21,7 +21,7 @@
 1. Read first: call the methods marked "read only" (List..., Get...) to see what exists. Never guess an ID.
 2. Dry run: a method that supports it answers what it would change without changing it; where there is none, test on a copy of the data.
 3. Write: send a command (a request with an idempotency_key) with an Idempotency-Key header or the field; the same key never does a command twice, so a retry after a timeout is safe. A new attempt needs a new UUID.
-4. Check: read again and compare with what you meant to do. Every command with a key shows in the audit trail as "ueber API: <name of the key>".
+4. Check: read again and compare with what you meant to do. Every command with a key shows in the audit trail as "über API: <name of the key>".
 
 ## Errors and warnings
 
@@ -57,9 +57,9 @@
 - /api/v1/schulkern.core.v1.ChoreService/AssignChore  [roles TEACHER,SCHOOL_ADMIN]: Assigns a student of the chore's class for the weeks first_week to last_week (Mondays).
 - /api/v1/schulkern.core.v1.ChoreService/ExportChoreGrid  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The weekly grid of a class as an A4 portrait PDF: the students in rows, the weeks in columns, each cell the chores with their check.
 - /api/v1/schulkern.core.v1.ChoreService/GetClassChores  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The class view: the active chores and, per student of the class, the assignments of the school year (archived chores included) with their checks and the count of nicht erledigt.
-- /api/v1/schulkern.core.v1.ChoreService/ListChoreClasses  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The classes whose chores the caller may read: the class teacher's own, every class for the office.
-- /api/v1/schulkern.core.v1.ChoreService/ListFamilyChores  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The family view: the caller's own chores and those of her children (custody or academic view).
-- /api/v1/schulkern.core.v1.ChoreService/RemoveChore  [roles TEACHER,SCHOOL_ADMIN]: Removes a chore from the active list: archived when it has checks, deleted otherwise.
+- /api/v1/schulkern.core.v1.ChoreService/ListChoreClasses  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The active classes of the current school year whose chores the caller may read: every class for any teacher and the office, none for a student or a guardian.
+- /api/v1/schulkern.core.v1.ChoreService/ListFamilyChores  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The family view: the caller's own chores (a student) and those of her children (custody or academic view, not information only) in the current school year, children by first name.
+- /api/v1/schulkern.core.v1.ChoreService/RemoveChore  [roles TEACHER,SCHOOL_ADMIN]: Removes a chore from the active list: archived when it has checks, deleted otherwise; a chore that is archived already stays so (archived = true).
 - /api/v1/schulkern.core.v1.ChoreService/SetChoreCheck  [roles TEACHER,SCHOOL_ADMIN]: Marks the week of an assignment erledigt (done) or nicht erledigt; live only, no notice.
 
 ### FamilyService
@@ -68,7 +68,7 @@
 
 ### FeedbackService
 
-- /api/v1/schulkern.core.v1.FeedbackService/ListMine  [browser only]: The caller's own items, newest first.
+- /api/v1/schulkern.core.v1.FeedbackService/ListMine  [browser only]: The caller's own items, newest first (a demo visitor sees the items of her session only).
 - /api/v1/schulkern.core.v1.FeedbackService/Send  [browser only]: Stores one item with at most one image.
 
 ### GovernanceService
@@ -85,24 +85,24 @@
 - /api/v1/schulkern.core.v1.MasterDataService/CreateStudent  [roles SECRETARY,SCHOOL_ADMIN]: Adds a student by hand as a new person, with guardians: a guardian whose email is known is linked, never duplicated.
 - /api/v1/schulkern.core.v1.MasterDataService/ExportClassList  [roles SECRETARY,SCHOOL_ADMIN]: The class list of the students the filter selects, sorted by last name, with each guardian's rights, address, phone numbers and email; never the AHV number or the statistics data.
 - /api/v1/schulkern.core.v1.MasterDataService/GetCoaching  [read only; roles SECRETARY,SCHOOL_ADMIN]: Klassen und Coaches: the classes of the current year with grades, class teacher and size, every teacher with the number of coachees, the students with their coach, and the newest coach changes.
-- /api/v1/schulkern.core.v1.MasterDataService/GetDashboard  [read only; roles SECRETARY,SCHOOL_ADMIN]: What needs attention, and the newest entries of the audit trail.
+- /api/v1/schulkern.core.v1.MasterDataService/GetDashboard  [read only; roles SECRETARY,SCHOOL_ADMIN]: What needs attention (open and missing invitations, refused addresses, the enrolment card, the open requests to the owners of soft rules) and the newest 5 entries of the audit trail.
 - /api/v1/schulkern.core.v1.MasterDataService/GetInvitations  [read only; roles SECRETARY,SCHOOL_ADMIN]: The invitations page: who waits for an invitation, by group, the invitation email in each language of them, and the sent waves with what became of them.
 - /api/v1/schulkern.core.v1.MasterDataService/GetPerson  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: One person.
 - /api/v1/schulkern.core.v1.MasterDataService/InvitePeople  [roles SECRETARY,SCHOOL_ADMIN]: Sends each person her invitation: an account that is not yet invited or invited becomes INVITED, and a job mails a new link valid for 7 days (an earlier link stops working).
 - /api/v1/schulkern.core.v1.MasterDataService/LinkGuardian  [roles SCHOOL_ADMIN]: Links a guardian to a student with the given rights: a known email is linked, never duplicated.
-- /api/v1/schulkern.core.v1.MasterDataService/ListClasses  [read only; roles SECRETARY,SCHOOL_ADMIN]: The classes of the current school year and the teachers who can be coaches (form choices).
-- /api/v1/schulkern.core.v1.MasterDataService/ListPeople  [read only; roles SECRETARY,SCHOOL_ADMIN]: One group of people, filtered, sorted by last name, at most limit rows.
-- /api/v1/schulkern.core.v1.MasterDataService/LockAccount  [roles SCHOOL_ADMIN]: Locks the account of a person (student, guardian or staff): every session ends, nothing is sent to the person but the neutral email "Konto gesperrt".
+- /api/v1/schulkern.core.v1.MasterDataService/ListClasses  [read only; roles SECRETARY,SCHOOL_ADMIN]: The classes of the current school year (active and archived), the teachers who can be coaches (not locked) and the sites (form choices).
+- /api/v1/schulkern.core.v1.MasterDataService/ListPeople  [read only; roles SECRETARY,SCHOOL_ADMIN]: One group of people, filtered, sorted by last name, at most limit rows (0, a negative value or more than 500 means 500).
+- /api/v1/schulkern.core.v1.MasterDataService/LockAccount  [roles SCHOOL_ADMIN]: Locks the account of a person (student, guardian or staff): every session ends, nothing is sent to the person but the neutral email "Konto gesperrt"; her open invitation and her personal API keys end too.
 - /api/v1/schulkern.core.v1.MasterDataService/MoveCoachees  [roles SECRETARY,SCHOOL_ADMIN]: Moves students to another coach: one audit row per student, and a notice for each student with an own login, her guardians with custody or academic view (never an info-only one), the old and the new coach, with the op...
 - /api/v1/schulkern.core.v1.MasterDataService/RemoveCorrection  [roles SECRETARY,SCHOOL_ADMIN]: Removes the local correction of a field: the field takes the source value again.
 - /api/v1/schulkern.core.v1.MasterDataService/ResendInvitations  [roles SECRETARY,SCHOOL_ADMIN]: Sends the open invitations of a wave again, or one person's: a new link valid 7 days, the old one stops working; accepted invitations and addresses the mail server refused are left out.
-- /api/v1/schulkern.core.v1.MasterDataService/RestoreClass  [roles SCHOOL_ADMIN]: Brings an archived class back (INVALID_ARGUMENT "class_id" for an active one).
+- /api/v1/schulkern.core.v1.MasterDataService/RestoreClass  [roles SCHOOL_ADMIN]: Brings an archived class back (INVALID_ARGUMENT "class_id" for an active or unknown one).
 - /api/v1/schulkern.core.v1.MasterDataService/SaveClass  [roles SCHOOL_ADMIN]: Creates or changes a class of the school year in the settings: name, site and class teacher; one audit row per changed field.
 - /api/v1/schulkern.core.v1.MasterDataService/SetGuardianFlags  [roles SCHOOL_ADMIN]: Sets the six rights of a guardian for a student.
 - /api/v1/schulkern.core.v1.MasterDataService/SetRoles  [step-up; roles SCHOOL_ADMIN]: Sets a staff member's roles among TEACHER, SECRETARY and SCHOOL_ADMIN; her other roles stay.
 - /api/v1/schulkern.core.v1.MasterDataService/SetStudentLevel  [roles TEACHER,SCHOOL_ADMIN]: Sets a student's level by hand for the current school year, or, with an empty level_id, resets it to the level of her grade.
 - /api/v1/schulkern.core.v1.MasterDataService/UnlinkGuardian  [roles SCHOOL_ADMIN]: Ends a guardian's link to a student from today on; the history keeps it.
-- /api/v1/schulkern.core.v1.MasterDataService/UnlockAccount  [roles SCHOOL_ADMIN]: Unlocks it: the account gets back the state it had, and the person the neutral email "Konto entsperrt".
+- /api/v1/schulkern.core.v1.MasterDataService/UnlockAccount  [roles SCHOOL_ADMIN]: Unlocks it: the account gets back the state it had, and the person the neutral email "Konto entsperrt"; an account that is not locked stays as it is, with no email.
 - /api/v1/schulkern.core.v1.MasterDataService/UpdateGuardianContact  [roles SECRETARY,SCHOOL_ADMIN]: Sets a guardian's household address and phone numbers: the address of her household (when another guardian shares the household, she gets one of her own and the other keeps the old address), Type S (postal code, town ...
 - /api/v1/schulkern.core.v1.MasterDataService/UpdateStudent  [roles SECRETARY,SCHOOL_ADMIN]: Changes a student's master data.
 
@@ -127,27 +127,27 @@
 ### CatalogService
 
 - /api/v1/schulkern.epochs.v1.CatalogService/CancelOffering  [roles TEACHER,SCHOOL_ADMIN]: Cancels a released offering.
-- /api/v1/schulkern.epochs.v1.CatalogService/CopyEpochOfferings  [roles SCHOOL_ADMIN]: Copies every offering of one epoch that is not cancelled into another as DRAFTs, as CopyOffering copies one: no topic, no enrolments.
-- /api/v1/schulkern.epochs.v1.CatalogService/CopyOffering  [roles TEACHER,SCHOOL_ADMIN]: Copies an offering into another epoch as a DRAFT: group, time, room, teachers, weekly hours, pass mark and places; not the topic and no enrolments.
-- /api/v1/schulkern.epochs.v1.CatalogService/CreateOffering  [roles TEACHER,SCHOOL_ADMIN]: Creates a DRAFT of a module with the caller as its teacher and the module's weekly hours.
+- /api/v1/schulkern.epochs.v1.CatalogService/CopyEpochOfferings  [roles SCHOOL_ADMIN]: Copies every offering of one epoch that is not cancelled and whose module is not archived into another as DRAFTs, as CopyOffering copies one: no topic, no enrolments.
+- /api/v1/schulkern.epochs.v1.CatalogService/CopyOffering  [roles TEACHER,SCHOOL_ADMIN]: Copies an offering into another epoch as a DRAFT: group, time, room, teachers (with the lead), time grid and Art, weekly hours, pass mark, places and the week programme (weeks beyond the target epoch are dropped and n...
+- /api/v1/schulkern.epochs.v1.CatalogService/CreateOffering  [roles TEACHER,SCHOOL_ADMIN]: Creates a DRAFT of a module with the caller as its teacher (or, for the school admin, the teacher named), with the module's weekly hours unless the fields give others.
 - /api/v1/schulkern.epochs.v1.CatalogService/DeleteOfferingType  [roles SCHOOL_ADMIN]: Removes an unused Art at once (the kind then shows its built-in label again).
 - /api/v1/schulkern.epochs.v1.CatalogService/GetOffering  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: One offering.
 - /api/v1/schulkern.epochs.v1.CatalogService/GetWeekProgramme  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The week programme of an offering: one entry per school week of its epoch with the texts (empty for a week without any).
-- /api/v1/schulkern.epochs.v1.CatalogService/ListEpochOfferings  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The offering catalog of an epoch: the epochs of the school year with their number of offerings, and every offering of the chosen epoch the caller may see (a draft only for its teachers and the office), by weekday and ...
-- /api/v1/schulkern.epochs.v1.CatalogService/ListEpochs  [read only; roles SCHOOL_ADMIN]: The epochs of the school year that holds today, else of the next one, by number.
+- /api/v1/schulkern.epochs.v1.CatalogService/ListEpochOfferings  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The offering catalog of an epoch: the epochs of the school year that holds today with their number of offerings, and every offering of the chosen epoch the caller may see (a draft only for its teachers and the office)...
+- /api/v1/schulkern.epochs.v1.CatalogService/ListEpochs  [read only; roles SCHOOL_ADMIN]: The epochs of a school year by number, and the years to choose from: the one that holds today (the default) or the one after it (year_id).
 - /api/v1/schulkern.epochs.v1.CatalogService/ListMyOfferings  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The offerings.
 - /api/v1/schulkern.epochs.v1.CatalogService/ListOfferingTypes  [read only; every role]: The kinds (*Arten*) of the time grids: every signed-in role reads them, the school admin alone saves and removes them.
 - /api/v1/schulkern.epochs.v1.CatalogService/ReleaseOffering  [roles TEACHER,SCHOOL_ADMIN]: Releases a draft: students and guardians see it from now on.
-- /api/v1/schulkern.epochs.v1.CatalogService/SaveEpoch  [roles SCHOOL_ADMIN]: Creates an epoch (no id; it gets the next number of the year) or changes one.
+- /api/v1/schulkern.epochs.v1.CatalogService/SaveEpoch  [roles SCHOOL_ADMIN]: Creates an epoch (no id; it gets the next number of the school year) or changes one.
 - /api/v1/schulkern.epochs.v1.CatalogService/SaveOfferingTypes  [roles SCHOOL_ADMIN]: Saves the given Arten of a grid: one with an id changes its label and colour (its kind stays), one without is added after the others of the grid.
 - /api/v1/schulkern.epochs.v1.CatalogService/SaveWeekProgramme  [roles TEACHER,SCHOOL_ADMIN]: Replaces the week programme in every state, also with enrolments, and tells nobody (live only: the event OfferingChanged).
-- /api/v1/schulkern.epochs.v1.CatalogService/SearchStudents  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The person picker of OfferingEdit: the students enrolled today whose name contains the text (case does not matter), by name, at most 20; an empty text lists none.
-- /api/v1/schulkern.epochs.v1.CatalogService/UpdateOffering  [roles TEACHER,SCHOOL_ADMIN]: Changes time, room and places, in every state.
+- /api/v1/schulkern.epochs.v1.CatalogService/SearchStudents  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The person picker of OfferingEdit: the students enrolled today whose first and last name together contain the text (case does not matter, the text is trimmed), by name, at most 20; an empty text lists none.
+- /api/v1/schulkern.epochs.v1.CatalogService/UpdateOffering  [roles TEACHER,SCHOOL_ADMIN]: Changes time, room, places and the other fields in every state; every field is replaced.
 
 ### CoachService
 
 - /api/v1/schulkern.epochs.v1.CoachService/ConfirmPlan  [roles TEACHER,SCHOOL_ADMIN]: Confirms a SUBMITTED plan (CONFIRMED).
-- /api/v1/schulkern.epochs.v1.CoachService/GetCoacheePlan  [read only; roles TEACHER,SCHOOL_ADMIN]: One coachee's plan as a week (the grid, the plan, the hint's figures and the coach's note).
+- /api/v1/schulkern.epochs.v1.CoachService/GetCoacheePlan  [read only; roles TEACHER,SCHOOL_ADMIN]: One coachee's plan as a week (the grid, the plan, the hint's figures and the coach's note), for an epoch of any school year; one of another school year than the current one is read_only.
 - /api/v1/schulkern.epochs.v1.CoachService/ListCoachees  [read only; roles TEACHER,SCHOOL_ADMIN]: The coachees of the caller with the state of their plan for an epoch of any school year, and the school's bands.
 - /api/v1/schulkern.epochs.v1.CoachService/ReturnPlan  [roles TEACHER,SCHOOL_ADMIN]: Sends a SUBMITTED or CONFIRMED plan back (DRAFT with the note; the enrolments are untouched).
 - /api/v1/schulkern.epochs.v1.CoachService/SetTargetBand  [roles TEACHER,SCHOOL_ADMIN]: Sets the target band of a plan to one of the school's three bands (1–3).
@@ -164,19 +164,19 @@
 
 ### ExportService
 
-- /api/v1/schulkern.epochs.v1.ExportService/ExportEnrolments  [roles SECRETARY,SCHOOL_ADMIN]: The enrolments of an epoch as `einschreibungen-epoche-<n>.csv`.
-- /api/v1/schulkern.epochs.v1.ExportService/ExportParticipants  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The participants of an offering (the confirmed enrolments; class and coach as on the epoch's first day while it lies ahead, else today) as a CSV (`external_id,name,class,coach,module_code,status`, UTF-8) or an A4 port...
-- /api/v1/schulkern.epochs.v1.ExportService/GetExports  [read only; roles SECRETARY,SCHOOL_ADMIN]: The epochs of the year, the released offerings of one epoch with the number of their participants, the enrolments the CSV of the epoch holds, how many of its people lack an external ID and the history.
+- /api/v1/schulkern.epochs.v1.ExportService/ExportEnrolments  [roles SECRETARY,SCHOOL_ADMIN]: The enrolments of an epoch (pending, requested, confirmed and waitlisted ones) as `einschreibungen-epoche-<n>.csv` (`external_id,module_code,group,weekday,time_window,status,trial`).
+- /api/v1/schulkern.epochs.v1.ExportService/ExportParticipants  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The participants of an offering (its confirmed enrolments, trial ones too; class and coach as on today's date, clamped into the epoch: its first day while it lies ahead, its last day once it is over) as a CSV (`extern...
+- /api/v1/schulkern.epochs.v1.ExportService/GetExports  [read only; roles SECRETARY,SCHOOL_ADMIN]: The epochs of the year, the released offerings of one epoch with the number of their participants, the enrolments the CSV of the epoch holds, how many of its students lack an external ID and the history.
 
 ### ModuleService
 
 - /api/v1/schulkern.epochs.v1.ModuleService/ArchiveModule  [roles TEACHER,SCHOOL_ADMIN]: Archives a module: it leaves the module lists (ListMyModules and ListAllModules with archived = true show it) and new or copied offerings of it are refused; everything that exists stays.
-- /api/v1/schulkern.epochs.v1.ModuleService/CreateModule  [roles TEACHER,SCHOOL_ADMIN]: Creates a module of the caller.
+- /api/v1/schulkern.epochs.v1.ModuleService/CreateModule  [roles TEACHER,SCHOOL_ADMIN]: Creates a module owned by the caller; the code is the subject's prefix (MOD without a subject) and the next running number.
 - /api/v1/schulkern.epochs.v1.ModuleService/DeleteModule  [roles TEACHER,SCHOOL_ADMIN]: Deletes a module for good: only while none of its offerings was ever released; its drafts and the prerequisite rules naming it go with it; its code is never given again.
-- /api/v1/schulkern.epochs.v1.ModuleService/GetModule  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: One module, for its form.
-- /api/v1/schulkern.epochs.v1.ModuleService/ListAllModules  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Every module of the school, by title, with whether the caller may edit it and its author.
-- /api/v1/schulkern.epochs.v1.ModuleService/ListMyModules  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The caller's own modules (modules.owner_user_id), by title.
-- /api/v1/schulkern.epochs.v1.ModuleService/RestoreModule  [roles TEACHER,SCHOOL_ADMIN]: Brings an archived module back.
+- /api/v1/schulkern.epochs.v1.ModuleService/GetModule  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: One module with its rules, for its form, also an archived one.
+- /api/v1/schulkern.epochs.v1.ModuleService/ListAllModules  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Every module of the school in use (archived = true: the archived ones), by title, each with whether the caller may edit it and its author.
+- /api/v1/schulkern.epochs.v1.ModuleService/ListMyModules  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The modules the caller owns plus those with a not cancelled offering she teaches, by title (the modules in use, or the archived ones with archived = true).
+- /api/v1/schulkern.epochs.v1.ModuleService/RestoreModule  [roles TEACHER,SCHOOL_ADMIN]: Brings an archived module back; restoring a module in use changes nothing and writes no audit row.
 - /api/v1/schulkern.epochs.v1.ModuleService/SetModuleRules  [roles TEACHER,SCHOOL_ADMIN]: Replaces the rules of a module; a rule never blocks an enrolment.
 - /api/v1/schulkern.epochs.v1.ModuleService/UpdateModule  [roles TEACHER,SCHOOL_ADMIN]: Changes a module's fields; the code stays.
 
@@ -187,25 +187,25 @@
 - /api/v1/schulkern.epochs.v1.PlanService/Enrol  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Picks an offering.
 - /api/v1/schulkern.epochs.v1.PlanService/GetOfferingInfo  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The offering page (board OfferingInfo): the module's texts, the topic, the week programme (only weeks with a text), the module's rules evaluated for the student and her own enrolment and plan.
 - /api/v1/schulkern.epochs.v1.PlanService/GetPlan  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The student's plan for an epoch with its enrolments, the band and the total in WS; without a saved plan the answer is a draft with the band a new plan would get.
-- /api/v1/schulkern.epochs.v1.PlanService/GetWeekGrid  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The time windows of the school and the released offerings of an epoch the student may see.
-- /api/v1/schulkern.epochs.v1.PlanService/ListPendingEnrolments  [read only; roles TEACHER,SCHOOL_ADMIN]: The PENDING enrolments the caller may decide: those in offerings she teaches and those of her coachees (the school admin: all), of an epoch (empty: the first that has not ended), optionally of one offering or one stud...
+- /api/v1/schulkern.epochs.v1.PlanService/GetWeekGrid  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The windows of the student's time grid and the released offerings of an epoch she may see.
+- /api/v1/schulkern.epochs.v1.PlanService/ListPendingEnrolments  [read only; roles TEACHER,SCHOOL_ADMIN]: The PENDING enrolments the caller may decide: those in offerings she teaches and those of her coachees (the school admin: all), of an epoch (empty: every epoch of the school year that has not ended), optionally of one...
 - /api/v1/schulkern.epochs.v1.PlanService/SearchOfferings  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The search list (board Browse): every released offering of the epoch that matches the text and the filters, all on one page, with the student's plan.
 - /api/v1/schulkern.epochs.v1.PlanService/SetAlternative  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Names, changes or clears (empty alternative_offering_id) the alternative of a REQUESTED enrolment inside the enrolment window.
 - /api/v1/schulkern.epochs.v1.PlanService/SetGridUnlock  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Shows the offerings of another time grid to one student for the school year of the epoch, or takes that back (unlock false): her enrolments stay.
 - /api/v1/schulkern.epochs.v1.PlanService/SubmitPlan  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Submits a DRAFT plan to the coach (SUBMITTED, the coach is told).
-- /api/v1/schulkern.epochs.v1.PlanService/Withdraw  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED).
+- /api/v1/schulkern.epochs.v1.PlanService/Withdraw  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED); a PENDING one at any time.
 
 ### SelfModuleService
 
-- /api/v1/schulkern.epochs.v1.SelfModuleService/DecideSelfModule  [roles TEACHER,SCHOOL_ADMIN]: Approves a PROPOSED self module (the comment is optional) or sends it back for a revision (the comment is required: INVALID_ARGUMENT "comment").
-- /api/v1/schulkern.epochs.v1.SelfModuleService/GetSelfModule  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: One self module with the plan's figures: the student's name and coach, the plan's total in WS, the band, and what the caller may do (change and resubmit it, decide it).
-- /api/v1/schulkern.epochs.v1.SelfModuleService/ProposeSelfModule  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Proposes a self module for the epoch (empty epoch_id: the epoch being planned), PROPOSED, the coach is told.
-- /api/v1/schulkern.epochs.v1.SelfModuleService/ResubmitSelfModule  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Changes a REVISION_REQUESTED self module and resubmits it (PROPOSED), the coach is told again.
+- /api/v1/schulkern.epochs.v1.SelfModuleService/DecideSelfModule  [roles TEACHER,SCHOOL_ADMIN]: Approves a PROPOSED self module (the comment is optional) or sends it back for a revision (the comment is required).
+- /api/v1/schulkern.epochs.v1.SelfModuleService/GetSelfModule  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: One self module with the plan's figures: the student's name and coach, the plan's total in tenths of a WS, the band, the clashes of its window, and what the caller may do (can_act, can_decide).
+- /api/v1/schulkern.epochs.v1.SelfModuleService/ProposeSelfModule  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Proposes a self module for the epoch (empty epoch_id: the epoch being planned) in state PROPOSED.
+- /api/v1/schulkern.epochs.v1.SelfModuleService/ResubmitSelfModule  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Changes a REVISION_REQUESTED self module and resubmits it (PROPOSED); the decision is cleared and the coach is told again (the student's circle too when the school admin acts).
 
 ### TeacherService
 
-- /api/v1/schulkern.epochs.v1.TeacherService/FindStudents  [read only; roles TEACHER,SCHOOL_ADMIN]: A name search over the students enrolled today: name and class only, at most 20 hits (*Wochenplan ansehen*).
+- /api/v1/schulkern.epochs.v1.TeacherService/FindStudents  [read only; roles TEACHER,SCHOOL_ADMIN]: A name search over the students enrolled today: name and class only, at most 20 hits, by last and first name (*Wochenplan ansehen*).
 - /api/v1/schulkern.epochs.v1.TeacherService/GetStudentWeekPlan  [read only; roles TEACHER,SCHOOL_ADMIN]: The week plan of any student enrolled today for an epoch of any school year (empty: the epoch being planned), as her coach sees it, without actions; personal offerings included.
-- /api/v1/schulkern.epochs.v1.TeacherService/GetTeacherOffering  [read only; roles TEACHER,SCHOOL_ADMIN]: One offering with its participants and the enrolments waiting for a decision.
-- /api/v1/schulkern.epochs.v1.TeacherService/GetTeacherWeek  [read only; roles TEACHER,SCHOOL_ADMIN]: The teacher's week for an epoch (empty epoch_id: the first epoch that has not ended; an epoch in its closing week yields to the next while the next one's enrolment window is open; `pending` lists every epoch that has ...
+- /api/v1/schulkern.epochs.v1.TeacherService/GetTeacherOffering  [read only; roles TEACHER,SCHOOL_ADMIN]: One released offering with its participants and its enrolments.
+- /api/v1/schulkern.epochs.v1.TeacherService/GetTeacherWeek  [read only; roles TEACHER,SCHOOL_ADMIN]: The teacher's week for an epoch (empty epoch_id: the first epoch of the school year that has not ended, else the last of the year; an epoch in its closing week yields to the next while the next one's enrolment window ...
 

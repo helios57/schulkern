@@ -30,7 +30,8 @@ const (
 // Asks for the students enrolled today whose name matches a text.
 type FindStudentsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Text to look for in the student's first and last name, case-insensitive; blank returns no students.
+	// Text to look for in "first last" name, case-insensitive, matched anywhere in it; blank (after trimming)
+	// returns no students.
 	Query         string `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -273,7 +274,8 @@ type GetTeacherWeekRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The id of the epoch (UUID); empty means the default described at GetTeacherWeek.
 	EpochId string `protobuf:"bytes,1,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
-	// The grid to draw (slice 2D.10); empty: the grid most of her offerings use (a tie: the default grid).
+	// The grid to draw (slice 2D.10); empty or unknown: the grid most of her offerings use (a tie: the default
+	// grid; none at all: the default grid).
 	GridId        string `protobuf:"bytes,2,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -385,20 +387,23 @@ type GetTeacherWeekResponse struct {
 	Epoch *Epoch `protobuf:"bytes,1,opt,name=epoch,proto3" json:"epoch,omitempty"`
 	// The time windows of the drawn grid.
 	Windows []*GridWindow `protobuf:"bytes,2,rep,name=windows,proto3" json:"windows,omitempty"`
-	// The released offerings the caller teaches, by weekday and window; room_name, enrolled, requested and
-	// teacher_names are filled.
+	// The released offerings the caller teaches (also for the school admin: only hers) of the epoch, by weekday
+	// and window, those without a fixed time last; room_name, enrolled, requested and teacher_names are filled.
 	Offerings []*Offering `protobuf:"bytes,3,rep,name=offerings,proto3" json:"offerings,omitempty"`
-	// The students whose coach the caller is.
+	// The number of students enrolled today whose coach is the caller (the class teacher when she has no
+	// own coach).
 	Coachees int32 `protobuf:"varint,4,opt,name=coachees,proto3" json:"coachees,omitempty"`
-	// The coachees whose plan waits for her confirmation.
+	// The coachees whose plan of this epoch is SUBMITTED, waiting for her confirmation.
 	PlansToConfirm []*PlanToConfirm `protobuf:"bytes,5,rep,name=plans_to_confirm,json=plansToConfirm,proto3" json:"plans_to_confirm,omitempty"`
-	// The enrolments waiting for her decision (as a teacher of the offering and as the student's coach).
+	// The PENDING enrolments of every epoch that has not ended waiting for her decision (as a teacher of the
+	// offering and as the student's coach); the school admin: all.
 	Pending []*PendingEnrolment `protobuf:"bytes,6,rep,name=pending,proto3" json:"pending,omitempty"`
-	// The self-module proposals of her coachees waiting for her decision (slice 2D.1; UJ-02.S3); the school admin: all.
+	// The PROPOSED self modules of her coachees in every epoch that has not ended waiting for her decision
+	// (slice 2D.1; UJ-02.S3); the school admin: all.
 	SelfModules []*PendingSelfModule `protobuf:"bytes,7,rep,name=self_modules,json=selfModules,proto3" json:"self_modules,omitempty"`
-	// The grid drawn and, from two grids on, the grids to switch to (slice 2D.10).
+	// The id of the grid drawn (slice 2D.10).
 	GridId string `protobuf:"bytes,8,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
-	// The grids the teacher can switch to; empty with only one grid.
+	// The grids to switch to, the default grid first; empty when the school has only one grid.
 	Grids         []*GridOption `protobuf:"bytes,9,rep,name=grids,proto3" json:"grids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -641,9 +646,11 @@ type GetTeacherOfferingResponse struct {
 	Epoch *Epoch `protobuf:"bytes,1,opt,name=epoch,proto3" json:"epoch,omitempty"`
 	// The offering.
 	Offering *Offering `protobuf:"bytes,2,opt,name=offering,proto3" json:"offering,omitempty"`
-	// The students who take part, confirmed, asking for a place or on the waitlist.
+	// The students who take part (CONFIRMED, REQUESTED or WAITLISTED; trial enrolments included), confirmed first,
+	// then by class and name.
 	Participants []*OfferingParticipant `protobuf:"bytes,3,rep,name=participants,proto3" json:"participants,omitempty"`
-	// The enrolments waiting for a decision.
+	// The PENDING enrolments of this offering, all of them, not only those the caller may decide (can_decide
+	// tells which).
 	Pending []*PendingEnrolment `protobuf:"bytes,4,rep,name=pending,proto3" json:"pending,omitempty"`
 	// True for an offering the caller does not teach and is no school admin of: every teacher reads it (slice 2D.12).
 	// Who may decide a waiting item is its can_decide (its teachers, the student's coach, the school admin); the

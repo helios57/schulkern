@@ -267,7 +267,8 @@ type WhoAmIResponse struct {
 	LastName string `protobuf:"bytes,3,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
 	// The person's email address.
 	Email string `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`
-	// In bit order of users.roles; a person may hold several (the role switcher).
+	// In bit order of users.roles; a person may hold several (the role switcher). For a call with an API key
+	// only the roles the key acts with.
 	Roles []Role `protobuf:"varint,5,rep,packed,name=roles,proto3,enum=schulkern.core.v1.Role" json:"roles,omitempty"`
 	// The features enabled in this installation (SCHULKERN_FEATURES, slice K7); empty in core.
 	Features []string `protobuf:"bytes,6,rep,name=features,proto3" json:"features,omitempty"`

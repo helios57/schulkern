@@ -43,30 +43,48 @@ const (
 // for the secretary, ✓ for the school admin. The RPC rule lets the roles in; the service decides on
 // the class (PERMISSION_DENIED for a teacher of another class) and on the family (own children only).
 type ChoreServiceClient interface {
-	// The classes whose chores the caller may read: the class teacher's own, every class for the
-	// office. editable is set where she may change them.
+	// The active classes of the current school year whose chores the caller may read: every class for any teacher and
+	// the office, none for a student or a guardian. editable is set where she may change them: every class for the
+	// school admin, the own class for its class teacher.
 	ListChoreClasses(ctx context.Context, in *ListChoreClassesRequest, opts ...grpc.CallOption) (*ListChoreClassesResponse, error)
 	// The class view: the active chores and, per student of the class, the assignments of the school
-	// year (archived chores included) with their checks and the count of nicht erledigt.
+	// year (archived chores included) with their checks and the count of nicht erledigt. Read by the school
+	// admin, every teacher and the secretary. INVALID_ARGUMENT "class_id" for an ID that is no UUID; NOT_FOUND
+	// "class" for a class that is unknown or not of the current school year; PERMISSION_DENIED "class" for any
+	// other role (the RPC rule normally stops these first).
 	GetClassChores(ctx context.Context, in *GetClassChoresRequest, opts ...grpc.CallOption) (*GetClassChoresResponse, error)
-	// The family view: the caller's own chores and those of her children (custody or academic view).
+	// The family view: the caller's own chores (a student) and those of her children (custody or academic view,
+	// not information only) in the current school year, children by first name. It has no error of its own
+	// beyond authorization: a caller without children or chores gets an empty list.
 	ListFamilyChores(ctx context.Context, in *ListFamilyChoresRequest, opts ...grpc.CallOption) (*ListFamilyChoresResponse, error)
 	// Adds a chore to a class of the current school year. INVALID_ARGUMENT "name" (empty or more than
-	// 60 characters), "note" (more than 200); ALREADY_EXISTS "name" for a name the class has.
+	// 60 characters), "note" (more than 200), both counted after trimming spaces, "class_id" (no UUID),
+	// "idempotency_key" (no UUID, or used before by another person or for another call); NOT_FOUND "class" for a
+	// class that is unknown or not of the current school year; PERMISSION_DENIED "class" unless the caller is the
+	// school admin or the class teacher; ALREADY_EXISTS "name" for a name the class has (archived chores count).
 	AddChore(ctx context.Context, in *AddChoreRequest, opts ...grpc.CallOption) (*AddChoreResponse, error)
 	// Assigns a student of the chore's class for the weeks first_week to last_week (Mondays). The
 	// family and, when the school admin assigns, the class teacher get a notice (PROFILES §3).
-	// FAILED_PRECONDITION "not_in_class" for a student of another class; INVALID_ARGUMENT "weeks".
+	// INVALID_ARGUMENT "weeks" for a date that is no Monday, a last_week before first_week or weeks outside
+	// the school year, "student_id", "chore_id" or "idempotency_key" (no UUID); NOT_FOUND "chore"; PERMISSION_DENIED
+	// "class" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION "archived" for an
+	// archived chore, "not_in_class" for a student who is not in the class today.
 	AssignChore(ctx context.Context, in *AssignChoreRequest, opts ...grpc.CallOption) (*AssignChoreResponse, error)
-	// Marks the week of an assignment erledigt (done) or nicht erledigt; live only, no notice.
-	// FAILED_PRECONDITION "outside_assignment" for a week outside the assignment's weeks,
-	// "week_not_started" for a week after the current one.
+	// Marks the week of an assignment erledigt (done) or nicht erledigt; live only, no notice. INVALID_ARGUMENT
+	// "assignment_id" or "idempotency_key" (no UUID), "week_start" (no Monday); NOT_FOUND "assignment" or "chore";
+	// PERMISSION_DENIED "class" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION
+	// "outside_assignment" for a week outside the assignment's weeks, "week_not_started" for a week after the
+	// current one.
 	SetChoreCheck(ctx context.Context, in *SetChoreCheckRequest, opts ...grpc.CallOption) (*SetChoreCheckResponse, error)
-	// Removes a chore from the active list: archived when it has checks, deleted otherwise. Nobody is
-	// told.
+	// Removes a chore from the active list: archived when it has checks, deleted otherwise; a chore that is
+	// archived already stays so (archived = true). Nobody is told. INVALID_ARGUMENT "chore_id" or
+	// "idempotency_key" (no UUID); NOT_FOUND "chore"; PERMISSION_DENIED "class" unless the caller is the school
+	// admin or the class teacher.
 	RemoveChore(ctx context.Context, in *RemoveChoreRequest, opts ...grpc.CallOption) (*RemoveChoreResponse, error)
 	// The weekly grid of a class as an A4 portrait PDF: the students in rows, the weeks in columns,
-	// each cell the chores with their check. INVALID_ARGUMENT "weeks" for more than 6 weeks.
+	// each cell the chores with their check. INVALID_ARGUMENT "weeks" for a date that is no Monday, a last_week
+	// before first_week or more than 6 weeks, "class_id" (no UUID); NOT_FOUND "class" for a class that is unknown
+	// or not of the current school year; PERMISSION_DENIED "class" for any role that may not read the class.
 	ExportChoreGrid(ctx context.Context, in *ExportChoreGridRequest, opts ...grpc.CallOption) (*ExportChoreGridResponse, error)
 }
 
@@ -167,30 +185,48 @@ func (c *choreServiceClient) ExportChoreGrid(ctx context.Context, in *ExportChor
 // for the secretary, ✓ for the school admin. The RPC rule lets the roles in; the service decides on
 // the class (PERMISSION_DENIED for a teacher of another class) and on the family (own children only).
 type ChoreServiceServer interface {
-	// The classes whose chores the caller may read: the class teacher's own, every class for the
-	// office. editable is set where she may change them.
+	// The active classes of the current school year whose chores the caller may read: every class for any teacher and
+	// the office, none for a student or a guardian. editable is set where she may change them: every class for the
+	// school admin, the own class for its class teacher.
 	ListChoreClasses(context.Context, *ListChoreClassesRequest) (*ListChoreClassesResponse, error)
 	// The class view: the active chores and, per student of the class, the assignments of the school
-	// year (archived chores included) with their checks and the count of nicht erledigt.
+	// year (archived chores included) with their checks and the count of nicht erledigt. Read by the school
+	// admin, every teacher and the secretary. INVALID_ARGUMENT "class_id" for an ID that is no UUID; NOT_FOUND
+	// "class" for a class that is unknown or not of the current school year; PERMISSION_DENIED "class" for any
+	// other role (the RPC rule normally stops these first).
 	GetClassChores(context.Context, *GetClassChoresRequest) (*GetClassChoresResponse, error)
-	// The family view: the caller's own chores and those of her children (custody or academic view).
+	// The family view: the caller's own chores (a student) and those of her children (custody or academic view,
+	// not information only) in the current school year, children by first name. It has no error of its own
+	// beyond authorization: a caller without children or chores gets an empty list.
 	ListFamilyChores(context.Context, *ListFamilyChoresRequest) (*ListFamilyChoresResponse, error)
 	// Adds a chore to a class of the current school year. INVALID_ARGUMENT "name" (empty or more than
-	// 60 characters), "note" (more than 200); ALREADY_EXISTS "name" for a name the class has.
+	// 60 characters), "note" (more than 200), both counted after trimming spaces, "class_id" (no UUID),
+	// "idempotency_key" (no UUID, or used before by another person or for another call); NOT_FOUND "class" for a
+	// class that is unknown or not of the current school year; PERMISSION_DENIED "class" unless the caller is the
+	// school admin or the class teacher; ALREADY_EXISTS "name" for a name the class has (archived chores count).
 	AddChore(context.Context, *AddChoreRequest) (*AddChoreResponse, error)
 	// Assigns a student of the chore's class for the weeks first_week to last_week (Mondays). The
 	// family and, when the school admin assigns, the class teacher get a notice (PROFILES §3).
-	// FAILED_PRECONDITION "not_in_class" for a student of another class; INVALID_ARGUMENT "weeks".
+	// INVALID_ARGUMENT "weeks" for a date that is no Monday, a last_week before first_week or weeks outside
+	// the school year, "student_id", "chore_id" or "idempotency_key" (no UUID); NOT_FOUND "chore"; PERMISSION_DENIED
+	// "class" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION "archived" for an
+	// archived chore, "not_in_class" for a student who is not in the class today.
 	AssignChore(context.Context, *AssignChoreRequest) (*AssignChoreResponse, error)
-	// Marks the week of an assignment erledigt (done) or nicht erledigt; live only, no notice.
-	// FAILED_PRECONDITION "outside_assignment" for a week outside the assignment's weeks,
-	// "week_not_started" for a week after the current one.
+	// Marks the week of an assignment erledigt (done) or nicht erledigt; live only, no notice. INVALID_ARGUMENT
+	// "assignment_id" or "idempotency_key" (no UUID), "week_start" (no Monday); NOT_FOUND "assignment" or "chore";
+	// PERMISSION_DENIED "class" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION
+	// "outside_assignment" for a week outside the assignment's weeks, "week_not_started" for a week after the
+	// current one.
 	SetChoreCheck(context.Context, *SetChoreCheckRequest) (*SetChoreCheckResponse, error)
-	// Removes a chore from the active list: archived when it has checks, deleted otherwise. Nobody is
-	// told.
+	// Removes a chore from the active list: archived when it has checks, deleted otherwise; a chore that is
+	// archived already stays so (archived = true). Nobody is told. INVALID_ARGUMENT "chore_id" or
+	// "idempotency_key" (no UUID); NOT_FOUND "chore"; PERMISSION_DENIED "class" unless the caller is the school
+	// admin or the class teacher.
 	RemoveChore(context.Context, *RemoveChoreRequest) (*RemoveChoreResponse, error)
 	// The weekly grid of a class as an A4 portrait PDF: the students in rows, the weeks in columns,
-	// each cell the chores with their check. INVALID_ARGUMENT "weeks" for more than 6 weeks.
+	// each cell the chores with their check. INVALID_ARGUMENT "weeks" for a date that is no Monday, a last_week
+	// before first_week or more than 6 weeks, "class_id" (no UUID); NOT_FOUND "class" for a class that is unknown
+	// or not of the current school year; PERMISSION_DENIED "class" for any role that may not read the class.
 	ExportChoreGrid(context.Context, *ExportChoreGridRequest) (*ExportChoreGridResponse, error)
 	mustEmbedUnimplementedChoreServiceServer()
 }

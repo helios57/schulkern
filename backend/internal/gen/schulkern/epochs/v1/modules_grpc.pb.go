@@ -40,40 +40,61 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// Authorization (PROFILES §3, "Epochs: catalog and offerings"): ◐ own for a teacher (create, edit),
-// R others; R secretary; ✓ school admin. The RPC rule lets the roles in; the service decides on the
-// module's owner (PERMISSION_DENIED for a teacher who did not create it).
+// Authorization (PROFILES §3, "Epochs: catalog and offerings"): the three reads (ListMyModules,
+// ListAllModules, GetModule) are open to teachers, the secretary and the school admin; every change
+// (create, update, rules, delete, archive, restore) to teachers and the school admin, so the secretary
+// reads only. The RPC rule lets the roles in; the service then decides on the module's owner: a teacher
+// changes only a module she created, the school admin every one (PERMISSION_DENIED "not_owner" for
+// another teacher's module). Every change takes an idempotency_key (a UUID): a malformed key, or one
+// already used by another person or for another RPC, is INVALID_ARGUMENT "idempotency_key"; a repeat
+// with the same key returns the first answer. A module_id that is not a UUID is INVALID_ARGUMENT
+// "module_id" wherever an RPC takes one.
 type ModuleServiceClient interface {
-	// The caller's own modules (modules.owner_user_id), by title.
+	// The modules the caller owns plus those with a not cancelled offering she teaches, by title (the
+	// modules in use, or the archived ones with archived = true). No error of its own beyond authorization.
 	ListMyModules(ctx context.Context, in *ListMyModulesRequest, opts ...grpc.CallOption) (*ListMyModulesResponse, error)
-	// Every module of the school, by title, with whether the caller may edit it and its author.
+	// Every module of the school in use (archived = true: the archived ones), by title, each with whether
+	// the caller may edit it and its author. No error of its own beyond authorization.
 	ListAllModules(ctx context.Context, in *ListAllModulesRequest, opts ...grpc.CallOption) (*ListAllModulesResponse, error)
-	// One module, for its form. NOT_FOUND for no such module.
+	// One module with its rules, for its form, also an archived one. INVALID_ARGUMENT "module_id" for an
+	// ID that is not a UUID; NOT_FOUND "module" for no such module.
 	GetModule(ctx context.Context, in *GetModuleRequest, opts ...grpc.CallOption) (*GetModuleResponse, error)
-	// Creates a module of the caller. INVALID_ARGUMENT "title" (empty or more than 120 characters),
-	// "description" (empty or more than 4000), "kind", "subject" (no such subject), "workload" (none or
-	// not 0.5 to 99.5 WS in halves; none for STUDY_TIME), "completion_criteria" and "additional_info"
-	// (more than 2000), "learning_goals" (more than 15, or a line of more than 200 characters).
+	// Creates a module owned by the caller; the code is the subject's prefix (MOD without a subject) and
+	// the next running number. Text fields are trimmed and empty learning goals dropped. INVALID_ARGUMENT
+	// "title" (empty or more than 120 characters), "description" (empty or more than 4000), "kind" (not
+	// set), "subject" (not a UUID or no such subject), "completion_criteria" and "additional_info" (more
+	// than 2000), "learning_goals" (more than 15, or a line of more than 200 characters), "workload"
+	// (not 0.5 to 99.5 WS in halves; for STUDY_TIME anything but 0), "idempotency_key".
 	CreateModule(ctx context.Context, in *CreateModuleRequest, opts ...grpc.CallOption) (*CreateModuleResponse, error)
-	// Changes a module's fields; the code stays. The same INVALID_ARGUMENT as CreateModule;
-	// PERMISSION_DENIED for a teacher who did not create it; NOT_FOUND for no such module.
+	// Changes a module's fields; the code stays. A changed kind clears the offerings' chosen Art of
+	// another kind, and the screens showing its released offerings are told (no notice). The same
+	// INVALID_ARGUMENT as CreateModule, plus "module_id" and "code" (a code other than the module's own);
+	// NOT_FOUND "module" for no such module; PERMISSION_DENIED "not_owner" for a teacher who did not
+	// create it.
 	UpdateModule(ctx context.Context, in *UpdateModuleRequest, opts ...grpc.CallOption) (*UpdateModuleResponse, error)
 	// Replaces the rules of a module (slice 2A.3, UJ-14.S3, S4, UJ-02.E3); a rule never blocks an
-	// enrolment. INVALID_ARGUMENT "rules" (a grade bound outside 0 to 12 or from above to, a second grade
-	// or agreement rule, a module twice, no such module, an unknown kind); FAILED_PRECONDITION
-	// "prerequisite_cycle" when the prerequisites would lead back to the module (or to itself);
-	// PERMISSION_DENIED for a teacher who did not create it; NOT_FOUND for no such module.
+	// enrolment. The screens showing its released offerings are told (no notice). INVALID_ARGUMENT "rules"
+	// (a grade bound outside 0 to 12 or grade_from above grade_to, a second grade or agreement rule, a
+	// prerequisite whose module ID is not a UUID or that names a module twice or no existing module, an
+	// unknown kind), "module_id", "idempotency_key"; FAILED_PRECONDITION "prerequisite_cycle" when the
+	// prerequisites would lead back to the module (or name the module itself); NOT_FOUND "module" for no
+	// such module; PERMISSION_DENIED "not_owner" for a teacher who did not create it.
 	SetModuleRules(ctx context.Context, in *SetModuleRulesRequest, opts ...grpc.CallOption) (*SetModuleRulesResponse, error)
 	// Deletes a module for good (slice 2A.9, UJ-14.S23): only while none of its offerings was ever
 	// released; its drafts and the prerequisite rules naming it go with it; its code is never given again.
-	// FAILED_PRECONDITION "offered" for a module that was offered (archive it instead); PERMISSION_DENIED
-	// for a teacher who did not create it; NOT_FOUND for no such module. One audit row, nobody is told.
+	// FAILED_PRECONDITION "offered" for a module that was offered (archive it instead); INVALID_ARGUMENT
+	// "module_id", "idempotency_key"; NOT_FOUND "module" for no such module; PERMISSION_DENIED "not_owner"
+	// for a teacher who did not create it. One audit row, nobody is told.
 	DeleteModule(ctx context.Context, in *DeleteModuleRequest, opts ...grpc.CallOption) (*DeleteModuleResponse, error)
 	// Archives a module (UJ-14.E14): it leaves the module lists (ListMyModules and ListAllModules with
 	// archived = true show it) and new or copied offerings of it are refused; everything that exists stays.
-	// Archiving an archived module changes nothing. Errors as DeleteModule; one audit row.
+	// Archiving an archived module changes nothing and writes no audit row; one audit row when the state changes.
+	// INVALID_ARGUMENT "module_id" or "idempotency_key"; NOT_FOUND "module" for no such module; PERMISSION_DENIED
+	// "not_owner" for a teacher who did not create it. An offered module can be archived.
 	ArchiveModule(ctx context.Context, in *ArchiveModuleRequest, opts ...grpc.CallOption) (*ArchiveModuleResponse, error)
-	// Brings an archived module back. Errors as DeleteModule; one audit row.
+	// Brings an archived module back; restoring a module in use changes nothing and writes no audit row.
+	// INVALID_ARGUMENT "module_id" or "idempotency_key"; NOT_FOUND "module" for no such module; PERMISSION_DENIED
+	// "not_owner" for a teacher who did not create it. One audit row when the state changes.
 	RestoreModule(ctx context.Context, in *RestoreModuleRequest, opts ...grpc.CallOption) (*RestoreModuleResponse, error)
 }
 
@@ -179,40 +200,61 @@ func (c *moduleServiceClient) RestoreModule(ctx context.Context, in *RestoreModu
 // All implementations must embed UnimplementedModuleServiceServer
 // for forward compatibility.
 //
-// Authorization (PROFILES §3, "Epochs: catalog and offerings"): ◐ own for a teacher (create, edit),
-// R others; R secretary; ✓ school admin. The RPC rule lets the roles in; the service decides on the
-// module's owner (PERMISSION_DENIED for a teacher who did not create it).
+// Authorization (PROFILES §3, "Epochs: catalog and offerings"): the three reads (ListMyModules,
+// ListAllModules, GetModule) are open to teachers, the secretary and the school admin; every change
+// (create, update, rules, delete, archive, restore) to teachers and the school admin, so the secretary
+// reads only. The RPC rule lets the roles in; the service then decides on the module's owner: a teacher
+// changes only a module she created, the school admin every one (PERMISSION_DENIED "not_owner" for
+// another teacher's module). Every change takes an idempotency_key (a UUID): a malformed key, or one
+// already used by another person or for another RPC, is INVALID_ARGUMENT "idempotency_key"; a repeat
+// with the same key returns the first answer. A module_id that is not a UUID is INVALID_ARGUMENT
+// "module_id" wherever an RPC takes one.
 type ModuleServiceServer interface {
-	// The caller's own modules (modules.owner_user_id), by title.
+	// The modules the caller owns plus those with a not cancelled offering she teaches, by title (the
+	// modules in use, or the archived ones with archived = true). No error of its own beyond authorization.
 	ListMyModules(context.Context, *ListMyModulesRequest) (*ListMyModulesResponse, error)
-	// Every module of the school, by title, with whether the caller may edit it and its author.
+	// Every module of the school in use (archived = true: the archived ones), by title, each with whether
+	// the caller may edit it and its author. No error of its own beyond authorization.
 	ListAllModules(context.Context, *ListAllModulesRequest) (*ListAllModulesResponse, error)
-	// One module, for its form. NOT_FOUND for no such module.
+	// One module with its rules, for its form, also an archived one. INVALID_ARGUMENT "module_id" for an
+	// ID that is not a UUID; NOT_FOUND "module" for no such module.
 	GetModule(context.Context, *GetModuleRequest) (*GetModuleResponse, error)
-	// Creates a module of the caller. INVALID_ARGUMENT "title" (empty or more than 120 characters),
-	// "description" (empty or more than 4000), "kind", "subject" (no such subject), "workload" (none or
-	// not 0.5 to 99.5 WS in halves; none for STUDY_TIME), "completion_criteria" and "additional_info"
-	// (more than 2000), "learning_goals" (more than 15, or a line of more than 200 characters).
+	// Creates a module owned by the caller; the code is the subject's prefix (MOD without a subject) and
+	// the next running number. Text fields are trimmed and empty learning goals dropped. INVALID_ARGUMENT
+	// "title" (empty or more than 120 characters), "description" (empty or more than 4000), "kind" (not
+	// set), "subject" (not a UUID or no such subject), "completion_criteria" and "additional_info" (more
+	// than 2000), "learning_goals" (more than 15, or a line of more than 200 characters), "workload"
+	// (not 0.5 to 99.5 WS in halves; for STUDY_TIME anything but 0), "idempotency_key".
 	CreateModule(context.Context, *CreateModuleRequest) (*CreateModuleResponse, error)
-	// Changes a module's fields; the code stays. The same INVALID_ARGUMENT as CreateModule;
-	// PERMISSION_DENIED for a teacher who did not create it; NOT_FOUND for no such module.
+	// Changes a module's fields; the code stays. A changed kind clears the offerings' chosen Art of
+	// another kind, and the screens showing its released offerings are told (no notice). The same
+	// INVALID_ARGUMENT as CreateModule, plus "module_id" and "code" (a code other than the module's own);
+	// NOT_FOUND "module" for no such module; PERMISSION_DENIED "not_owner" for a teacher who did not
+	// create it.
 	UpdateModule(context.Context, *UpdateModuleRequest) (*UpdateModuleResponse, error)
 	// Replaces the rules of a module (slice 2A.3, UJ-14.S3, S4, UJ-02.E3); a rule never blocks an
-	// enrolment. INVALID_ARGUMENT "rules" (a grade bound outside 0 to 12 or from above to, a second grade
-	// or agreement rule, a module twice, no such module, an unknown kind); FAILED_PRECONDITION
-	// "prerequisite_cycle" when the prerequisites would lead back to the module (or to itself);
-	// PERMISSION_DENIED for a teacher who did not create it; NOT_FOUND for no such module.
+	// enrolment. The screens showing its released offerings are told (no notice). INVALID_ARGUMENT "rules"
+	// (a grade bound outside 0 to 12 or grade_from above grade_to, a second grade or agreement rule, a
+	// prerequisite whose module ID is not a UUID or that names a module twice or no existing module, an
+	// unknown kind), "module_id", "idempotency_key"; FAILED_PRECONDITION "prerequisite_cycle" when the
+	// prerequisites would lead back to the module (or name the module itself); NOT_FOUND "module" for no
+	// such module; PERMISSION_DENIED "not_owner" for a teacher who did not create it.
 	SetModuleRules(context.Context, *SetModuleRulesRequest) (*SetModuleRulesResponse, error)
 	// Deletes a module for good (slice 2A.9, UJ-14.S23): only while none of its offerings was ever
 	// released; its drafts and the prerequisite rules naming it go with it; its code is never given again.
-	// FAILED_PRECONDITION "offered" for a module that was offered (archive it instead); PERMISSION_DENIED
-	// for a teacher who did not create it; NOT_FOUND for no such module. One audit row, nobody is told.
+	// FAILED_PRECONDITION "offered" for a module that was offered (archive it instead); INVALID_ARGUMENT
+	// "module_id", "idempotency_key"; NOT_FOUND "module" for no such module; PERMISSION_DENIED "not_owner"
+	// for a teacher who did not create it. One audit row, nobody is told.
 	DeleteModule(context.Context, *DeleteModuleRequest) (*DeleteModuleResponse, error)
 	// Archives a module (UJ-14.E14): it leaves the module lists (ListMyModules and ListAllModules with
 	// archived = true show it) and new or copied offerings of it are refused; everything that exists stays.
-	// Archiving an archived module changes nothing. Errors as DeleteModule; one audit row.
+	// Archiving an archived module changes nothing and writes no audit row; one audit row when the state changes.
+	// INVALID_ARGUMENT "module_id" or "idempotency_key"; NOT_FOUND "module" for no such module; PERMISSION_DENIED
+	// "not_owner" for a teacher who did not create it. An offered module can be archived.
 	ArchiveModule(context.Context, *ArchiveModuleRequest) (*ArchiveModuleResponse, error)
-	// Brings an archived module back. Errors as DeleteModule; one audit row.
+	// Brings an archived module back; restoring a module in use changes nothing and writes no audit row.
+	// INVALID_ARGUMENT "module_id" or "idempotency_key"; NOT_FOUND "module" for no such module; PERMISSION_DENIED
+	// "not_owner" for a teacher who did not create it. One audit row when the state changes.
 	RestoreModule(context.Context, *RestoreModuleRequest) (*RestoreModuleResponse, error)
 	mustEmbedUnimplementedModuleServiceServer()
 }

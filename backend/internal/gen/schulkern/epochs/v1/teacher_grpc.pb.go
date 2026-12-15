@@ -35,21 +35,34 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// Authorization: a teacher reads her own offerings (an offering of another teacher is PERMISSION_DENIED);
-// the school admin reads every offering. Every teacher and the school admin find any student enrolled today and
-// read her week plan of any epoch, read-only (slice 2D.9; REQ-CUST-ACAD-041; ADR-27, *Every teacher reads every
-// student's school data*); students, guardians and the secretary are PERMISSION_DENIED. Reading tells nobody and
-// writes no audit row.
+// Authorization: only teachers and the school admin may call it; every other role is PERMISSION_DENIED
+// "permission denied", and a call without a session is UNAUTHENTICATED "no session". A teacher's week lists
+// her own offerings; every teacher and the school admin read any released offering and its participants (the
+// ones a teacher does not teach come with read_only), find any student enrolled today and read her week plan of
+// any epoch, read-only (slice 2D.9, 2D.12; REQ-CUST-ACAD-041; ADR-27, *Every teacher reads every student's
+// school data*). Reading tells nobody and writes no audit row.
 type TeacherServiceClient interface {
-	// The teacher's week for an epoch (empty epoch_id: the first epoch that has not ended; an epoch in its closing week yields to the next while the next one's enrolment window is open; `pending` lists every epoch that has not ended).
+	// The teacher's week for an epoch (empty epoch_id: the first epoch of the school year that has not ended,
+	// else the last of the year; an epoch in its closing week yields to the next while the next one's enrolment
+	// window is open; `pending` and `self_modules` cover every epoch that has not ended). Errors:
+	// INVALID_ARGUMENT "epoch_id" for a malformed epoch_id; NOT_FOUND "epoch" for an unknown epoch_id, or when no
+	// school year holds today or the year has no epoch. An unknown grid_id is no error: the grid is chosen as
+	// described at the field.
 	GetTeacherWeek(ctx context.Context, in *GetTeacherWeekRequest, opts ...grpc.CallOption) (*GetTeacherWeekResponse, error)
-	// One offering with its participants and the enrolments waiting for a decision.
+	// One released offering with its participants and its enrolments. Errors: INVALID_ARGUMENT "offering_id" for
+	// a malformed id; NOT_FOUND "offering" for an offering that does not exist or is not RELEASED (a draft or
+	// cancelled one). A teacher who does not teach the offering gets it with read_only set; no
+	// PERMISSION_DENIED of its own.
 	GetTeacherOffering(ctx context.Context, in *GetTeacherOfferingRequest, opts ...grpc.CallOption) (*GetTeacherOfferingResponse, error)
-	// A name search over the students enrolled today: name and class only, at most 20 hits (*Wochenplan ansehen*).
+	// A name search over the students enrolled today: name and class only, at most 20 hits, by last and first
+	// name (*Wochenplan ansehen*). It returns no error of its own beyond the authorization of the service; a
+	// blank query returns an empty list.
 	FindStudents(ctx context.Context, in *FindStudentsRequest, opts ...grpc.CallOption) (*FindStudentsResponse, error)
 	// The week plan of any student enrolled today for an epoch of any school year (empty: the epoch being planned),
-	// as her coach sees it, without actions; personal offerings included. PERMISSION_DENIED for a student who is
-	// not enrolled today or does not exist; NOT_FOUND "epoch" for an unknown epoch.
+	// as her coach sees it, without actions; personal offerings included. Errors: INVALID_ARGUMENT "student_id"
+	// or "epoch_id" for a malformed id; PERMISSION_DENIED "student" for a student who is not enrolled today or
+	// does not exist; NOT_FOUND "epoch" for an unknown epoch (or, with an empty epoch_id, when no school year
+	// holds today or it has no epoch).
 	GetStudentWeekPlan(ctx context.Context, in *GetStudentWeekPlanRequest, opts ...grpc.CallOption) (*GetStudentWeekPlanResponse, error)
 }
 
@@ -105,21 +118,34 @@ func (c *teacherServiceClient) GetStudentWeekPlan(ctx context.Context, in *GetSt
 // All implementations must embed UnimplementedTeacherServiceServer
 // for forward compatibility.
 //
-// Authorization: a teacher reads her own offerings (an offering of another teacher is PERMISSION_DENIED);
-// the school admin reads every offering. Every teacher and the school admin find any student enrolled today and
-// read her week plan of any epoch, read-only (slice 2D.9; REQ-CUST-ACAD-041; ADR-27, *Every teacher reads every
-// student's school data*); students, guardians and the secretary are PERMISSION_DENIED. Reading tells nobody and
-// writes no audit row.
+// Authorization: only teachers and the school admin may call it; every other role is PERMISSION_DENIED
+// "permission denied", and a call without a session is UNAUTHENTICATED "no session". A teacher's week lists
+// her own offerings; every teacher and the school admin read any released offering and its participants (the
+// ones a teacher does not teach come with read_only), find any student enrolled today and read her week plan of
+// any epoch, read-only (slice 2D.9, 2D.12; REQ-CUST-ACAD-041; ADR-27, *Every teacher reads every student's
+// school data*). Reading tells nobody and writes no audit row.
 type TeacherServiceServer interface {
-	// The teacher's week for an epoch (empty epoch_id: the first epoch that has not ended; an epoch in its closing week yields to the next while the next one's enrolment window is open; `pending` lists every epoch that has not ended).
+	// The teacher's week for an epoch (empty epoch_id: the first epoch of the school year that has not ended,
+	// else the last of the year; an epoch in its closing week yields to the next while the next one's enrolment
+	// window is open; `pending` and `self_modules` cover every epoch that has not ended). Errors:
+	// INVALID_ARGUMENT "epoch_id" for a malformed epoch_id; NOT_FOUND "epoch" for an unknown epoch_id, or when no
+	// school year holds today or the year has no epoch. An unknown grid_id is no error: the grid is chosen as
+	// described at the field.
 	GetTeacherWeek(context.Context, *GetTeacherWeekRequest) (*GetTeacherWeekResponse, error)
-	// One offering with its participants and the enrolments waiting for a decision.
+	// One released offering with its participants and its enrolments. Errors: INVALID_ARGUMENT "offering_id" for
+	// a malformed id; NOT_FOUND "offering" for an offering that does not exist or is not RELEASED (a draft or
+	// cancelled one). A teacher who does not teach the offering gets it with read_only set; no
+	// PERMISSION_DENIED of its own.
 	GetTeacherOffering(context.Context, *GetTeacherOfferingRequest) (*GetTeacherOfferingResponse, error)
-	// A name search over the students enrolled today: name and class only, at most 20 hits (*Wochenplan ansehen*).
+	// A name search over the students enrolled today: name and class only, at most 20 hits, by last and first
+	// name (*Wochenplan ansehen*). It returns no error of its own beyond the authorization of the service; a
+	// blank query returns an empty list.
 	FindStudents(context.Context, *FindStudentsRequest) (*FindStudentsResponse, error)
 	// The week plan of any student enrolled today for an epoch of any school year (empty: the epoch being planned),
-	// as her coach sees it, without actions; personal offerings included. PERMISSION_DENIED for a student who is
-	// not enrolled today or does not exist; NOT_FOUND "epoch" for an unknown epoch.
+	// as her coach sees it, without actions; personal offerings included. Errors: INVALID_ARGUMENT "student_id"
+	// or "epoch_id" for a malformed id; PERMISSION_DENIED "student" for a student who is not enrolled today or
+	// does not exist; NOT_FOUND "epoch" for an unknown epoch (or, with an empty epoch_id, when no school year
+	// holds today or it has no epoch).
 	GetStudentWeekPlan(context.Context, *GetStudentWeekPlanRequest) (*GetStudentWeekPlanResponse, error)
 	mustEmbedUnimplementedTeacherServiceServer()
 }

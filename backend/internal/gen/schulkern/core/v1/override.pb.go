@@ -96,7 +96,7 @@ const (
 	OwnerRole_OWNER_ROLE_COACH OwnerRole = 1
 	// The teachers of the offering.
 	OwnerRole_OWNER_ROLE_TEACHER OwnerRole = 2
-	// The school admin, who decides every request.
+	// The school admin: the owner of the rule of a cancellation request, who decides every request besides the owners.
 	OwnerRole_OWNER_ROLE_SCHOOL_ADMIN OwnerRole = 3
 )
 
@@ -148,9 +148,9 @@ type ListOverrideRequestsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// False for the open requests, oldest first; true for the decided ones of the last 30 days, newest first.
 	Decided bool `protobuf:"varint,1,opt,name=decided,proto3" json:"decided,omitempty"`
-	// Only the requests about this student; empty for all.
+	// Only the requests about this student (UUID); empty for all.
 	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	// Only the requests about this record (the offering); empty for all.
+	// Only the requests about this record, the offering (UUID); empty for all.
 	TargetId      string `protobuf:"bytes,3,opt,name=target_id,json=targetId,proto3" json:"target_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -270,23 +270,25 @@ type OverrideRequest struct {
 	StudentName string `protobuf:"bytes,6,opt,name=student_name,json=studentName,proto3" json:"student_name,omitempty"`
 	// The name of the student's class; empty when student_id is empty or she has none.
 	ClassName string `protobuf:"bytes,7,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
-	// The record the request is about (the offering's ID) and its title, with the group.
+	// The record the request is about (the offering's ID); its title is subject.
 	TargetId string `protobuf:"bytes,8,opt,name=target_id,json=targetId,proto3" json:"target_id,omitempty"`
-	// The title of the offering the request is about, with its group.
+	// The title of the offering the request is about, with its group; empty for a kind whose feature is off.
 	Subject string `protobuf:"bytes,9,opt,name=subject,proto3" json:"subject,omitempty"`
 	// The soft rules the command ran into: "WINDOW_CLOSED", "CAPACITY".
 	Warnings []string `protobuf:"bytes,10,rep,name=warnings,proto3" json:"warnings,omitempty"`
-	// Who owns the rule the command ran into.
+	// Who owns the rule the command ran into; unspecified for a kind whose feature is off.
 	OwnerRole OwnerRole `protobuf:"varint,11,opt,name=owner_role,json=ownerRole,proto3,enum=schulkern.core.v1.OwnerRole" json:"owner_role,omitempty"`
-	// The display names of the people who may decide the request as owners of the rule.
+	// The display names of the people who may decide the request as owners of the rule; empty for a kind whose
+	// feature is off.
 	OwnerNames []string `protobuf:"bytes,12,rep,name=owner_names,json=ownerNames,proto3" json:"owner_names,omitempty"`
 	// When the request was made.
 	RequestedAt *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=requested_at,json=requestedAt,proto3" json:"requested_at,omitempty"`
 	// The requester's reason; empty for none.
 	RequestReason string `protobuf:"bytes,14,opt,name=request_reason,json=requestReason,proto3" json:"request_reason,omitempty"`
-	// What the request changes: the confirmed participants of the offering before and after.
+	// What the request changes: the confirmed participants of the offering before the command; set while the
+	// request is open, 0 once it is decided.
 	CountBefore int32 `protobuf:"varint,15,opt,name=count_before,json=countBefore,proto3" json:"count_before,omitempty"`
-	// The number of confirmed participants after the command.
+	// The number of confirmed participants after the command; set while the request is open, 0 once decided.
 	CountAfter int32 `protobuf:"varint,16,opt,name=count_after,json=countAfter,proto3" json:"count_after,omitempty"`
 	// The display name of the person who decided; empty while the request is open.
 	DeciderName string `protobuf:"bytes,17,opt,name=decider_name,json=deciderName,proto3" json:"decider_name,omitempty"`
@@ -294,7 +296,8 @@ type OverrideRequest struct {
 	DecidedAt *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=decided_at,json=decidedAt,proto3" json:"decided_at,omitempty"`
 	// The reason the decider gave; empty while the request is open.
 	DecisionReason string `protobuf:"bytes,19,opt,name=decision_reason,json=decisionReason,proto3" json:"decision_reason,omitempty"`
-	// The caller may decide it: the owner of the rule or the school admin, and the feature of the kind is on.
+	// The caller may decide it: the request is open, its kind is registered (the feature is on), and the caller
+	// is the owner of the rule or the school admin; false for a decided request.
 	Decidable bool `protobuf:"varint,20,opt,name=decidable,proto3" json:"decidable,omitempty"`
 	// The requester is the student herself (her own account asks).
 	Self          bool `protobuf:"varint,21,opt,name=self,proto3" json:"self,omitempty"`
@@ -489,7 +492,7 @@ type DecideOverrideRequestRequest struct {
 	RequestId string `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	// True to approve and replay the command, false to decline it.
 	Approve bool `protobuf:"varint,3,opt,name=approve,proto3" json:"approve,omitempty"`
-	// Required, also when declining; at most 500 characters.
+	// Required, also when declining; at most 500 characters after trimming spaces.
 	Reason        string `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

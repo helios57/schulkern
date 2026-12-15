@@ -115,11 +115,17 @@ export function timeWindowKindToJSON(object: TimeWindowKind): string {
 
 /** The school as every page, email and printout names it. */
 export interface SchoolIdentity {
-  /** The full name of the school, for example "Spiel-Schule"; shown on pages, in emails and on printouts. */
+  /**
+   * The full name of the school, for example "Spiel-Schule"; shown on pages, in emails and on printouts.
+   * Not empty, at most 100 characters.
+   */
   name: string;
-  /** In the header, on the login page, in emails and on printouts. */
+  /** In the header, on the login page, in emails and on printouts. Not empty, at most 40 characters. */
   shortName: string;
-  /** The address of the privacy notice, linked from the login page; empty for none. Starts with https://. */
+  /**
+   * The address of the privacy notice, linked from the login page; empty for none. Starts with https://;
+   * at most 500 characters.
+   */
   privacyUrl: string;
 }
 
@@ -161,7 +167,7 @@ export interface SignInSettings {
   microsoft: boolean;
   /** True when signing in with a Google account is on (off by default). */
   google: boolean;
-  /** The HarmoS grade from which students get their own login (9 is OS 7). */
+  /** The HarmoS grade from which students get their own login, 1-12 (9 is OS 7). */
   loginGrade: number;
 }
 
@@ -171,7 +177,7 @@ export interface Site {
   id: string;
   /** The name of the site, unique among the sites of the school. */
   name: string;
-  /** A class or a room belongs to it: it cannot be removed. */
+  /** A class, a room or a time grid belongs to it: it cannot be removed. */
   inUse: boolean;
 }
 
@@ -181,7 +187,10 @@ export interface Room {
   id: string;
   /** The name of the room, unique among the rooms of the school. */
   name: string;
-  /** Its site; empty while the school has no site. A new room belongs to the first site. */
+  /**
+   * Its site; empty while the school has no site. A new room belongs to the first site. Read only: a save
+   * ignores it, and SiteList.rooms moves a room.
+   */
   siteId: string;
   /** An offering uses it: it can be renamed, not removed. */
   inUse: boolean;
@@ -201,7 +210,10 @@ export interface Subject {
   inUse: boolean;
   /** The number of modules of it (slice 2A.8; 0 while the feature epochs is off). */
   uses: number;
-  /** The number 1-12 of the palette (the tokens --sk-subject-1 … -12); 0 for none (neutral). */
+  /**
+   * The number 1-12 of the palette (the tokens --sk-subject-1 … -12); 0 for none (neutral). Read only: a
+   * save of the subjects ignores it, and SetSubjectColour sets it.
+   */
   colour: number;
 }
 
@@ -272,7 +284,10 @@ export interface TimeGrid {
 export interface Level {
   /** Empty for a new one. */
   id: string;
-  /** The name of the level, for example "Orientierungsstufe"; unique among the levels. */
+  /**
+   * The name of the level, for example "Orientierungsstufe"; not empty, at most 40 characters, unique among
+   * the levels (ignoring case).
+   */
   name: string;
   /** The lowest grade of the level, 0-12, included. */
   gradeFrom: number;
@@ -284,7 +299,10 @@ export interface Level {
 export interface GradeLabel {
   /** The grade the label is for, 0-12. */
   grade: number;
-  /** The school's own label for the grade, for example "7. Klasse"; not empty and unique among the grades. */
+  /**
+   * The school's own label for the grade, for example "7. Klasse"; not empty, at most 30 characters, and
+   * different from the label every other grade shows (own or built-in), ignoring case.
+   */
   label: string;
 }
 
@@ -333,7 +351,7 @@ export interface SchoolSettings {
   timeWindows: TimeWindow[];
   /** The three workload bands, in order (slice 2A.1; shown while the epochs feature is on). */
   workloadBands: WorkloadBand[];
-  /** The levels in the order of their grades and the own grade labels by grade (slice 1D.16). */
+  /** The levels in the order of their grades (slice 1D.16). */
   levels: Level[];
   /** The own grade labels, by grade; a grade without an entry uses the built-in label. */
   gradeLabels: GradeLabel[];
@@ -369,13 +387,16 @@ export interface WorkloadBandList {
 
 /** The whole list of rooms to save. */
 export interface RoomList {
-  /** Every room of the school; a saved room missing from the list is removed unless it is in use. */
+  /** Every room of the school; a saved room missing from the list is removed; a room in use cannot be removed (INVALID_ARGUMENT "room_in_use:<name>"). */
   rooms: Room[];
 }
 
 /** The whole list of subjects to save. */
 export interface SubjectList {
-  /** Every subject of the school; a saved subject missing from the list is removed unless it is in use. */
+  /**
+   * Every subject of the school; a saved subject missing from the list is removed; a subject in use cannot be removed (INVALID_ARGUMENT
+   * "subject_in_use:<name>").
+   */
   subjects: Subject[];
 }
 
@@ -389,7 +410,10 @@ export interface SiteAssignment {
 
 /** The sites, and the classes and rooms that move to another (saved) site. */
 export interface SiteList {
-  /** Every site of the school; a saved site missing from the list is removed unless it is in use. */
+  /**
+   * Every site of the school; a saved site missing from the list is removed; a site in use cannot be removed (INVALID_ARGUMENT
+   * "site_in_use:<name>").
+   */
   sites: Site[];
   /** The classes of the current school year that move to another saved site. */
   classes: SiteAssignment[];
@@ -412,8 +436,8 @@ export interface SaveSchoolSettingsRequest {
   /** A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4). */
   idempotencyKey: string;
   /**
-   * The version the form opened with (SchoolSettings.version): a save over a newer one is ABORTED
-   * (DATA-MODEL §1.6).
+   * The version the form opened with (SchoolSettings.version): a save over any other version is ABORTED
+   * "stale" (DATA-MODEL §1.6).
    */
   expectedVersion: bigint;
   /** The section to save; the others stay as they are. */
@@ -422,7 +446,10 @@ export interface SaveSchoolSettingsRequest {
     /** The school's name, short name and privacy notice. */
     { $case: "school"; school: SchoolIdentity }
     | //
-    /** Entries without a name or a first day are left out; a last day before the first is the first. */
+    /**
+     * The year needs a first day and a later last day. Holidays without a name or a first day are left out;
+     * a holiday's last day before its first is the first.
+     */
     { $case: "calendar"; calendar: SchoolCalendar }
     | //
     /** The sign-in methods and the login grade. */
@@ -450,7 +477,9 @@ export interface SaveSchoolSettingsRequest {
      * the entry in the request: level_name:<i>, level_range:<i>, level_duplicate:<i>,
      * level_overlap:<i>:<other i>:<first shared grade>, level_unknown:<i>, levels; and by grade:
      * grade_label_empty:<grade>, grade_label_long:<grade>, grade_label_taken:<grade>:<other grade>,
-     * grade_label_grade. Grades that no level holds are only a warning (without_level).
+     * grade_label_grade (a grade outside 0-12, or named twice), level_in_use:<name>:<grids>:<students> (a
+     * removed level that a time grid names or a student holds by hand), levels (over 13 levels), id (an ID
+     * that is not a UUID). Grades that no level holds are only a warning (without_level).
      */
     { $case: "levels"; levels: LevelList }
     | //
@@ -484,7 +513,7 @@ export interface SaveSchoolSettingsResponse {
 export interface SetSubjectColourRequest {
   /** As in SaveSchoolSettingsRequest. */
   idempotencyKey: string;
-  /** The version the form opened with; a save over a newer one is ABORTED "stale". */
+  /** The version the form opened with; a save over any other version is ABORTED "stale". */
   expectedVersion: bigint;
   /** The ID (UUID) of the saved subject. */
   subjectId: string;
@@ -506,7 +535,7 @@ export interface SetSubjectColourResponse {
 export interface SaveTimeWindowsRequest {
   /** As in SaveSchoolSettingsRequest. */
   idempotencyKey: string;
-  /** The version the form opened with; a save over a newer one is ABORTED "stale". */
+  /** The version the form opened with; a save over any other version is ABORTED "stale". */
   expectedVersion: bigint;
   /** The whole grid. */
   timeWindows: TimeWindow[];
@@ -518,7 +547,7 @@ export interface SaveTimeWindowsRequest {
   overrideReason: string;
   /**
    * The grid whose windows these are (slice 2D.10); empty is the default grid, so an older client saves
-   * the default grid as before.
+   * the default grid as before. A grid that is not saved is ABORTED "stale".
    */
   gridId: string;
 }
@@ -527,11 +556,11 @@ export interface SaveTimeWindowsRequest {
 export interface SaveTimeGridRequest {
   /** A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4). */
   idempotencyKey: string;
-  /** The version the form opened with; a save over a newer one is ABORTED "stale". */
+  /** The version the form opened with; a save over any other version is ABORTED "stale". */
   expectedVersion: bigint;
   /** Empty creates a grid. */
   gridId: string;
-  /** The name of the grid; not empty (INVALID_ARGUMENT "grid_name"). */
+  /** The name of the grid; not empty, at most 60 characters (INVALID_ARGUMENT "grid_name"). */
   name: string;
   /** The site the grid covers; empty for all sites. A grid other than the default needs a site or a level. */
   siteId: string;
@@ -557,7 +586,7 @@ export interface SaveTimeGridResponse {
 export interface DeleteTimeGridRequest {
   /** A UUID per form: a repeated click or a retry removes once (PROTO-CONTRACTS §4). */
   idempotencyKey: string;
-  /** The version the form opened with; a save over a newer one is ABORTED "stale". */
+  /** The version the form opened with; a save over any other version is ABORTED "stale". */
   expectedVersion: bigint;
   /** The ID of the grid to remove; the default grid is refused. */
   gridId: string;
@@ -5011,7 +5040,11 @@ export const SettingsServiceDefinition = {
   name: "SettingsService",
   fullName: "schulkern.core.v1.SettingsService",
   methods: {
-    /** The school's settings as they are now. */
+    /**
+     * The school's settings as they are now. The usage counts of rooms, subjects, time windows and time
+     * grids are filled for the school admin only. FAILED_PRECONDITION "not initialised" while the
+     * installation has no school yet (before `schulkern init`).
+     */
     getSchoolSettings: {
       name: "GetSchoolSettings",
       requestType: GetSchoolSettingsRequest as typeof GetSchoolSettingsRequest,
@@ -5025,11 +5058,18 @@ export const SettingsServiceDefinition = {
      * (SchoolSettingsChanged, scope school); nobody gets a notice: PROFILES §3, "Changes and who is
      * informed", the row of the school name, short name, privacy notice, school year and holidays,
      * sign-in methods and login grade ("live only"; students the login grade reaches are invited by a
-     * wave, slice 1A.7). ABORTED "stale" when the settings changed since the form opened
-     * (expected_version) or the school year being edited has ended: the form reloads.
-     * INVALID_ARGUMENT names the field: name, short_name, privacy_url, first_day, last_day, holiday,
-     * login_grade. FAILED_PRECONDITION "link_domain:<domain>" on the public demo for a privacy notice
-     * outside the demo's domain.
+     * wave, slice 1A.7). ABORTED "stale" when the settings are not at the version the form opened with
+     * (expected_version), the school year being edited has ended, or a saved entry the request names (a
+     * subject, class or room) is gone: the form reloads.
+     * INVALID_ARGUMENT names the field: name (empty or over 100 characters), short_name (empty or over 40),
+     * privacy_url (not an https address, or over 500 characters), first_day, last_day (not after first_day,
+     * or before today), year_id (not a UUID), holiday (a name over 100 characters, or over 100 holidays),
+     * next_year_exists (a new year while one already lies ahead), last_overlap (the last day reaches the
+     * next year), login_grade (outside 1-12), api_access, id (an entry ID that is not a UUID), section (none
+     * set), idempotency_key (not a UUID, or used for another command). FAILED_PRECONDITION
+     * "link_domain:<domain>" on the public demo for a privacy notice outside the demo's domain, and
+     * "not initialised" while the installation has no school yet. PERMISSION_DENIED "browser_only" for the
+     * sections sign_in and api_access in a call with an API key.
      * The workload bands (slice 2A.1) are one audit row; nobody gets a notice (PROFILES §3, the row of the
      * workload bands, "live only").
      * The lists (rooms, subjects, sites) are saved whole: one audit row per added, renamed, removed or
@@ -5037,7 +5077,8 @@ export const SettingsServiceDefinition = {
      * "<what>:<name>" names the entry: room_duplicate, subject_duplicate, subject_prefix (not three
      * letters), subject_prefix_duplicate, subject_prefix_fixed (a saved prefix never changes),
      * site_duplicate, site_in_use, room_in_use and subject_in_use (an entry in use is kept, slice 2A.8);
-     * room_name, subject_name, site_name and site_unknown without a name.
+     * room_name, subject_name and site_name (empty or over 60 characters); site_unknown (a class or room
+     * assignment names a site that is not in the list); rooms, subjects and sites (over 200 entries).
      */
     saveSchoolSettings: {
       name: "SaveSchoolSettings",
@@ -5055,7 +5096,12 @@ export const SettingsServiceDefinition = {
      * that ends before it begins or overlaps another of its day, or a fixed block without a label.
      * INVALID_ARGUMENT "time_window_in_use:<weekday>.<position>" for a window in use that the save would
      * remove, renumber or turn into a fixed block (slice 2A.8). A new start or end of a window in use is a
-     * warning, never a refusal (slice 2C.4; ADR-23): see SaveTimeWindowsRequest.override_reason. ABORTED "stale" as for SaveSchoolSettings.
+     * warning, never a refusal (slice 2C.4; ADR-23): see SaveTimeWindowsRequest.override_reason. "time_windows"
+     * alone names a weekday outside 1-5 or an unset kind; "id" a window ID that is not a UUID; "override_reason"
+     * one over 500 characters; "idempotency_key" one that is not a UUID or was used for another command. A
+     * day with a module window that has a label, a label over 40 characters or more than 20 windows is
+     * named in "time_windows:<weekdays>" too. ABORTED "stale" as for SaveSchoolSettings, also for a window
+     * ID or a grid_id that is not saved. FAILED_PRECONDITION "not initialised" as for GetSchoolSettings.
      */
     saveTimeWindows: {
       name: "SaveTimeWindows",
@@ -5069,8 +5115,10 @@ export const SettingsServiceDefinition = {
      * Creates or changes a time grid (slice 2D.10; REQ-CUST-ACAD-038; UJ-17.S69, E44): its name and, for a
      * grid other than the default, its site and level (at least one). One audit row, live like the other
      * settings, nobody gets a notice (PROFILES §3); the families of the students whose grid changes get
-     * AuthzFactsChanged. INVALID_ARGUMENT "grid_name", "grid_scope", "grid_unknown", "grid_duplicate:<name>"
-     * and "grid_overlap:<name of the grid with this site and level>". ABORTED "stale" as for SaveSchoolSettings.
+     * AuthzFactsChanged. INVALID_ARGUMENT "grid_name" (empty or over 60 characters), "grid_scope" (neither
+     * site nor level), "grid_unknown" (a site or level that does not exist), "grid_duplicate:<name>",
+     * "grid_overlap:<name of the grid with this site and level>", "id" (an ID that is not a UUID) and
+     * "idempotency_key". ABORTED "stale" as for SaveSchoolSettings, also for a grid_id that is not saved.
      */
     saveTimeGrid: {
       name: "SaveTimeGrid",
@@ -5082,8 +5130,10 @@ export const SettingsServiceDefinition = {
     },
     /**
      * Removes a time grid and its windows (slice 2D.10; UJ-17.E44). INVALID_ARGUMENT "grid_default" for the
-     * default grid, which never goes; FAILED_PRECONDITION "grid_in_use:<count>" while offerings or self
-     * modules name it, also while the feature epochs is off (its data stays).
+     * default grid, which never goes; "grid_id" (not a UUID) and "idempotency_key" as for the other saves;
+     * FAILED_PRECONDITION "grid_in_use:<count>" while offerings or self modules name it, also while the
+     * feature epochs is off (its data stays). ABORTED "stale" as for SaveSchoolSettings, also for a grid
+     * that is already gone.
      */
     deleteTimeGrid: {
       name: "DeleteTimeGrid",
@@ -5097,8 +5147,8 @@ export const SettingsServiceDefinition = {
      * Gives a saved subject one of the 12 colours of the palette, or none (slice 2A.11, REQ-CUST-ACAD-036,
      * UJ-17.S63, E31); the school admin alone (the row "Subject colours (settings)" of PROFILES §3). One
      * audit row per change (field subject_colour), live like the other settings, nobody gets a notice.
-     * INVALID_ARGUMENT "colour" outside 0..12 or "subject_id" not a UUID; ABORTED "stale" as for
-     * SaveSchoolSettings, also for a subject removed meanwhile.
+     * INVALID_ARGUMENT "colour" outside 0..12, "subject_id" not a UUID or "idempotency_key" as for the other
+     * saves; ABORTED "stale" as for SaveSchoolSettings, also for a subject removed meanwhile.
      */
     setSubjectColour: {
       name: "SetSubjectColour",

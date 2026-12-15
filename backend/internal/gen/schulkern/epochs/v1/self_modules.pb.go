@@ -91,18 +91,20 @@ type SelfModuleFields struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Title of the self module; required, at most 120 characters (INVALID_ARGUMENT "title" otherwise).
 	Title string `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
-	// What the student wants to learn or reach; free text, at most 2000 characters.
+	// What the student wants to learn or reach; free text, at most 2000 characters (INVALID_ARGUMENT "goals"
+	// otherwise); optional.
 	Goals string `protobuf:"bytes,2,opt,name=goals,proto3" json:"goals,omitempty"`
 	// What the student commits to do, for example material, meetings, results; free text, at most 2000
-	// characters.
+	// characters (INVALID_ARGUMENT "commitments" otherwise); optional.
 	Commitments string `protobuf:"bytes,3,opt,name=commitments,proto3" json:"commitments,omitempty"`
-	// 10, 15, 20 or 30.
+	// Weekly hours in tenths of a WS: 10, 15, 20 or 30 (INVALID_ARGUMENT "workload" otherwise).
 	WorkloadTenths int32 `protobuf:"varint,4,opt,name=workload_tenths,json=workloadTenths,proto3" json:"workload_tenths,omitempty"`
-	// 0 without a fixed time (*Ohne feste Zeit*), else a free window: weekday 1 Monday … 5 Friday and the
-	// window's position within the day.
+	// 0 without a fixed time (*Ohne feste Zeit*), else the weekday of a free window of the student's time
+	// grid, 1 Monday … 5 Friday; weekday and window are both 0 or both name a window the grid has, otherwise
+	// INVALID_ARGUMENT "window".
 	Weekday int32 `protobuf:"varint,5,opt,name=weekday,proto3" json:"weekday,omitempty"`
 	// Position of the time window within the day, in the student's time grid; 0 when weekday is 0 (no fixed
-	// time).
+	// time). A fixed block (not a free window) is refused with INVALID_ARGUMENT "window".
 	Window        int32 `protobuf:"varint,6,opt,name=window,proto3" json:"window,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -201,7 +203,7 @@ type SelfModule struct {
 	SubmittedOn *v1.LocalDate `protobuf:"bytes,8,opt,name=submitted_on,json=submittedOn,proto3" json:"submitted_on,omitempty"`
 	// Time of day ("HH:MM", Europe/Zurich) when the proposal or last resubmission was sent.
 	SubmittedAt string `protobuf:"bytes,9,opt,name=submitted_at,json=submittedAt,proto3" json:"submitted_at,omitempty"`
-	// The decision: who, the day and time, the comment; empty while PROPOSED.
+	// The full name of whoever decided; empty while PROPOSED (a resubmission clears the decision).
 	DecidedByName string `protobuf:"bytes,10,opt,name=decided_by_name,json=decidedByName,proto3" json:"decided_by_name,omitempty"`
 	// Day of the decision; unset while PROPOSED.
 	DecidedOn *v1.LocalDate `protobuf:"bytes,11,opt,name=decided_on,json=decidedOn,proto3" json:"decided_on,omitempty"`
@@ -209,10 +211,10 @@ type SelfModule struct {
 	DecidedAt string `protobuf:"bytes,12,opt,name=decided_at,json=decidedAt,proto3" json:"decided_at,omitempty"`
 	// The decider's comment; optional on approval, always set for a requested revision; empty while PROPOSED.
 	DecisionComment string `protobuf:"bytes,13,opt,name=decision_comment,json=decisionComment,proto3" json:"decision_comment,omitempty"`
-	// The first Art of the kind SELF in the student's time grid (slice 2D.11; REQ-CUST-ACAD-039): its label and, when
-	// set, its colour 1-12; empty and 0 when the grid has none (the built-in label *Selbstmodul* stands).
+	// The label of the first Art of the kind SELF in the student's time grid (slice 2D.11; REQ-CUST-ACAD-039);
+	// empty when the grid has none (the built-in label *Selbstmodul* stands).
 	TypeLabel string `protobuf:"bytes,14,opt,name=type_label,json=typeLabel,proto3" json:"type_label,omitempty"`
-	// Colour number 1-12 of that Art, or 0 when none is set.
+	// Colour number 1-12 of that Art, or 0 when it has none or the grid has no such Art.
 	TypeColour    int32 `protobuf:"varint,15,opt,name=type_colour,json=typeColour,proto3" json:"type_colour,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -356,7 +358,7 @@ func (x *SelfModule) GetTypeColour() int32 {
 // Asks for one self module with the figures of the student's plan.
 type GetSelfModuleRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// UUID of the self module.
+	// UUID of the self module; INVALID_ARGUMENT "id" otherwise.
 	Id            string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -410,12 +412,12 @@ type GetSelfModuleResponse struct {
 	FirstName string `protobuf:"bytes,3,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
 	// Name of the student's class.
 	ClassName string `protobuf:"bytes,4,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
-	// The coach of the student ("" for none).
+	// The full name of the student's coach of the day; empty for none.
 	CoachName string `protobuf:"bytes,5,opt,name=coach_name,json=coachName,proto3" json:"coach_name,omitempty"`
 	// The epoch the self module belongs to.
 	Epoch *Epoch `protobuf:"bytes,6,opt,name=epoch,proto3" json:"epoch,omitempty"`
-	// The plan's total in tenths of a WS, which holds the self module when it is approved; the band; the
-	// school's minimum.
+	// The plan's total in tenths of a WS (enrolments and approved self modules); it holds this self module
+	// only when it is approved.
 	TotalTenths int32 `protobuf:"varint,7,opt,name=total_tenths,json=totalTenths,proto3" json:"total_tenths,omitempty"`
 	// Lower end of the workload band of the plan, in tenths of a WS.
 	TargetMinTenths int32 `protobuf:"varint,8,opt,name=target_min_tenths,json=targetMinTenths,proto3" json:"target_min_tenths,omitempty"`
@@ -423,13 +425,15 @@ type GetSelfModuleResponse struct {
 	TargetMaxTenths int32 `protobuf:"varint,9,opt,name=target_max_tenths,json=targetMaxTenths,proto3" json:"target_max_tenths,omitempty"`
 	// The school's minimum workload for a plan, in tenths of a WS.
 	MinimumTenths int32 `protobuf:"varint,10,opt,name=minimum_tenths,json=minimumTenths,proto3" json:"minimum_tenths,omitempty"`
-	// The caller may change and resubmit a REVISION_REQUESTED self module: the student, a guardian of a child
-	// without a login, the school admin.
+	// The caller may change the student's plan: the student, a guardian of a child without a login, the
+	// school admin; it does not look at the state, so use it with state REVISION_REQUESTED for resubmitting.
 	CanAct bool `protobuf:"varint,11,opt,name=can_act,json=canAct,proto3" json:"can_act,omitempty"`
-	// The caller may decide a PROPOSED self module: the coach of the day, the school admin.
+	// The caller may decide this student's self modules: the coach of the day, the school admin; it does not
+	// look at the state, so use it with state PROPOSED.
 	CanDecide bool `protobuf:"varint,12,opt,name=can_decide,json=canDecide,proto3" json:"can_decide,omitempty"`
-	// The student's choices (pending, requested or confirmed) that overlap the window of the self module: the
-	// warning CLASH (ADR-23), shown to the coach before and after the approval. Empty without a window.
+	// The student's choices (pending, requested or confirmed enrolments) and her other approved self modules
+	// that overlap the window of the self module: the warning CLASH (ADR-23), shown to the coach before and
+	// after the approval. Empty without a window.
 	ClashWith     []*SelfClash `protobuf:"bytes,13,rep,name=clash_with,json=clashWith,proto3" json:"clash_with,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -559,7 +563,7 @@ func (x *GetSelfModuleResponse) GetClashWith() []*SelfClash {
 // A choice of the plan that overlaps the window of a self module, with its real times.
 type SelfClash struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Title of the overlapping choice.
+	// Title of the overlapping choice, with the offering's group label after a dot when it has one.
 	Title string `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
 	// Weekday of the overlapping choice, 1 Monday to 5 Friday.
 	Weekday int32 `protobuf:"varint,2,opt,name=weekday,proto3" json:"weekday,omitempty"`
@@ -635,9 +639,11 @@ type ProposeSelfModuleRequest struct {
 	// UUID that makes the command repeatable: a repeat with the same key returns the same result and proposes
 	// nothing twice.
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	// Empty for the caller's own; a guardian names her child.
+	// Empty for the caller's own; a guardian or the school admin names the student (INVALID_ARGUMENT
+	// "student_id" when not a UUID, PERMISSION_DENIED "student" when the caller may not act for her).
 	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	// Empty for the epoch being planned.
+	// Empty for the epoch being planned; otherwise the UUID of an epoch (INVALID_ARGUMENT "epoch_id", NOT_FOUND
+	// "epoch").
 	EpochId string `protobuf:"bytes,3,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
 	// The content of the proposal.
 	Fields        *SelfModuleFields `protobuf:"bytes,4,opt,name=fields,proto3" json:"fields,omitempty"`
@@ -706,7 +712,7 @@ func (x *ProposeSelfModuleRequest) GetFields() *SelfModuleFields {
 // The self module that was proposed, in state PROPOSED.
 type ProposeSelfModuleResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The new self module.
+	// The new self module, state PROPOSED.
 	SelfModule    *SelfModule `protobuf:"bytes,1,opt,name=self_module,json=selfModule,proto3" json:"self_module,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -755,9 +761,10 @@ type ResubmitSelfModuleRequest struct {
 	// UUID that makes the command repeatable: a repeat with the same key returns the same result and resubmits
 	// nothing twice.
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	// UUID of the self module, which must be in state REVISION_REQUESTED.
+	// UUID of the self module, which must be in state REVISION_REQUESTED (FAILED_PRECONDITION
+	// "not_revision" otherwise).
 	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
-	// The revised content, which replaces the earlier fields.
+	// The revised content, which replaces all earlier fields; the same limits as in a proposal.
 	Fields        *SelfModuleFields `protobuf:"bytes,3,opt,name=fields,proto3" json:"fields,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -866,11 +873,13 @@ type DecideSelfModuleRequest struct {
 	// UUID that makes the command repeatable: a repeat with the same key returns the same result and decides
 	// nothing twice.
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	// UUID of the self module, which must be in state PROPOSED.
+	// UUID of the self module, which must be in state PROPOSED (FAILED_PRECONDITION "not_proposed"
+	// otherwise).
 	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
-	// True to approve, false to request a revision (a comment is then required).
+	// True to approve, false to request a revision (a comment is then required: INVALID_ARGUMENT "comment").
 	Approve bool `protobuf:"varint,3,opt,name=approve,proto3" json:"approve,omitempty"`
-	// Optional when approving, required for a revision; at most 500 characters.
+	// Optional when approving, required for a revision; at most 500 characters after trimming
+	// (INVALID_ARGUMENT "comment" otherwise).
 	Comment       string `protobuf:"bytes,4,opt,name=comment,proto3" json:"comment,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -939,7 +948,8 @@ type DecideSelfModuleResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The self module in its new state, APPROVED or REVISION_REQUESTED.
 	SelfModule *SelfModule `protobuf:"bytes,1,opt,name=self_module,json=selfModule,proto3" json:"self_module,omitempty"`
-	// The choices the approved self module now clashes with; the decision is made all the same (a warning, never a block).
+	// The choices the approved self module now clashes with, as in GetSelfModuleResponse.clash_with; the
+	// decision is made all the same (a warning, never a block). Empty for a revision request.
 	ClashWith     []*SelfClash `protobuf:"bytes,2,rep,name=clash_with,json=clashWith,proto3" json:"clash_with,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

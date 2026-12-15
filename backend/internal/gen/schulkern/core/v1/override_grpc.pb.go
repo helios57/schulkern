@@ -40,13 +40,19 @@ const (
 type OverrideServiceClient interface {
 	// The open requests the caller owns (the school admin: all), oldest first; with decided = true the decided
 	// ones of the last 30 days, newest first. student_id and target_id narrow the list to one student's plan or
-	// one offering's participant list. Each request carries `decidable`.
+	// one offering's participant list. Each request carries `decidable` (true only for an open request whose kind
+	// is registered, that is whose feature is on). INVALID_ARGUMENT "student_id" or "target_id" for a filter that is
+	// no UUID. A request whose record can no longer be read is left out of the list instead of failing it.
 	ListOverrideRequests(ctx context.Context, in *ListOverrideRequestsRequest, opts ...grpc.CallOption) (*ListOverrideRequestsResponse, error)
 	// Approves or declines a request. The reason is required for both (INVALID_ARGUMENT "reason", at most 500
-	// characters); NOT_FOUND for an unknown request, PERMISSION_DENIED for one the caller does not own; FAILED_PRECONDITION "decided" for a request someone decided already (reload
-	// the list). Approving replays the stored command as the caller, with the reason, in the same transaction; when
+	// characters), "request_id" or "idempotency_key" (no UUID, or a key used before by another person or for another
+	// call); PERMISSION_DENIED "owner" for a request the caller does not own, an unknown ID included (so no ID can
+	// be probed); NOT_FOUND "request" for an unknown ID, the school admin only; FAILED_PRECONDITION "decided" for a
+	// request someone decided already (reload the list), "unavailable" for a request whose kind's feature is off.
+	// Approving replays the stored command as the caller, with the reason, in the same transaction; when
 	// the situation changed so that the command cannot run any more, the call fails with the command's own
-	// error, nothing changes and the request stays open. The requester is told the decision; an approved command
+	// error (INTERNAL "replay_failed" when it has none), nothing changes and the request stays open. The
+	// requester is told the decision; an approved command
 	// then tells whom it affects like any such command (PROFILES §3, *Changes and who is informed*).
 	DecideOverrideRequest(ctx context.Context, in *DecideOverrideRequestRequest, opts ...grpc.CallOption) (*DecideOverrideRequestResponse, error)
 }
@@ -89,13 +95,19 @@ func (c *overrideServiceClient) DecideOverrideRequest(ctx context.Context, in *D
 type OverrideServiceServer interface {
 	// The open requests the caller owns (the school admin: all), oldest first; with decided = true the decided
 	// ones of the last 30 days, newest first. student_id and target_id narrow the list to one student's plan or
-	// one offering's participant list. Each request carries `decidable`.
+	// one offering's participant list. Each request carries `decidable` (true only for an open request whose kind
+	// is registered, that is whose feature is on). INVALID_ARGUMENT "student_id" or "target_id" for a filter that is
+	// no UUID. A request whose record can no longer be read is left out of the list instead of failing it.
 	ListOverrideRequests(context.Context, *ListOverrideRequestsRequest) (*ListOverrideRequestsResponse, error)
 	// Approves or declines a request. The reason is required for both (INVALID_ARGUMENT "reason", at most 500
-	// characters); NOT_FOUND for an unknown request, PERMISSION_DENIED for one the caller does not own; FAILED_PRECONDITION "decided" for a request someone decided already (reload
-	// the list). Approving replays the stored command as the caller, with the reason, in the same transaction; when
+	// characters), "request_id" or "idempotency_key" (no UUID, or a key used before by another person or for another
+	// call); PERMISSION_DENIED "owner" for a request the caller does not own, an unknown ID included (so no ID can
+	// be probed); NOT_FOUND "request" for an unknown ID, the school admin only; FAILED_PRECONDITION "decided" for a
+	// request someone decided already (reload the list), "unavailable" for a request whose kind's feature is off.
+	// Approving replays the stored command as the caller, with the reason, in the same transaction; when
 	// the situation changed so that the command cannot run any more, the call fails with the command's own
-	// error, nothing changes and the request stays open. The requester is told the decision; an approved command
+	// error (INTERNAL "replay_failed" when it has none), nothing changes and the request stays open. The
+	// requester is told the decision; an approved command
 	// then tells whom it affects like any such command (PROFILES §3, *Changes and who is informed*).
 	DecideOverrideRequest(context.Context, *DecideOverrideRequestRequest) (*DecideOverrideRequestResponse, error)
 	mustEmbedUnimplementedOverrideServiceServer()

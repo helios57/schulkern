@@ -32,9 +32,9 @@ type CreateApiKeyRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A UUID per form: the retry after the step-up sends the same one.
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	// At most 60 characters.
+	// At most 60 characters after trimming; must not be empty.
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// 1-90; 0 means the default of 30.
+	// 1-90; 0 means the default of 30; a negative value or one above 90 is refused.
 	ExpiresInDays int32 `protobuf:"varint,3,opt,name=expires_in_days,json=expiresInDays,proto3" json:"expires_in_days,omitempty"`
 	// Whether the key may only read or also write; must not be API_KEY_MODE_UNSPECIFIED.
 	Mode v1.ApiKeyMode `protobuf:"varint,4,opt,name=mode,proto3,enum=schulkern.core.v1.ApiKeyMode" json:"mode,omitempty"`
@@ -1010,7 +1010,7 @@ func (x *AppearanceChanged) GetVersion() int64 {
 // Asks for the caller's notification list.
 type ListNotificationsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// At most this many entries; 0 for 50, at most 200.
+	// At most this many entries; 0 for 50; above 200 it is cut to 200; negative is refused.
 	Limit int32 `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
 	// The language of the texts: de-CH, fr-CH, it-CH or en; empty for the account's.
 	Locale        string `protobuf:"bytes,2,opt,name=locale,proto3" json:"locale,omitempty"`
@@ -1229,7 +1229,7 @@ func (x *Notification) GetRead() bool {
 // Asks to mark some or all of the caller's notifications read.
 type MarkNotificationsReadRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The entries; ignored with all.
+	// The entries (UUIDs, 1-200); ignored with all.
 	Ids []string `protobuf:"bytes,1,rep,name=ids,proto3" json:"ids,omitempty"`
 	// Every listed entry.
 	All bool `protobuf:"varint,2,opt,name=all,proto3" json:"all,omitempty"`

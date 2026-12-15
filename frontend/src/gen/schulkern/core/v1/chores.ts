@@ -53,9 +53,12 @@ export interface GetClassChoresResponse {
   className: string;
   /** The active chores, by name. */
   chores: Chore[];
-  /** The students of the class, by last and first name. */
+  /** The students of the class today, by last and first name. */
   students: ChoreStudent[];
-  /** The caller may change the chores (class teacher, school admin); false for the secretary. */
+  /**
+   * The caller may change the chores (the class teacher, the school admin); false for the secretary and for a
+   * teacher of another class.
+   */
   editable: boolean;
 }
 
@@ -138,9 +141,9 @@ export interface AddChoreRequest {
   idempotencyKey: string;
   /** UUID of the class that gets the chore. */
   classId: string;
-  /** Name of the chore; required, at most 60 characters, unique within the class. */
+  /** Name of the chore; required, at most 60 characters after trimming spaces, unique within the class. */
   name: string;
-  /** Optional note, at most 200 characters. */
+  /** Optional note, at most 200 characters after trimming spaces. */
   note: string;
 }
 
@@ -217,11 +220,11 @@ export interface RemoveChoreResponse {
 export interface ExportChoreGridRequest {
   /** UUID of the class. */
   classId: string;
-  /** Monday of the first week in the grid. */
+  /** Monday of the first week in the grid; any other weekday is INVALID_ARGUMENT "weeks". */
   firstWeek:
     | LocalDate
     | undefined;
-  /** Monday of the last week in the grid; at most 6 weeks from first_week. */
+  /** Monday of the last week in the grid, not before first_week; at most 6 weeks counting both ends. */
   lastWeek: LocalDate | undefined;
 }
 
@@ -2438,8 +2441,9 @@ export const ChoreServiceDefinition = {
   fullName: "schulkern.core.v1.ChoreService",
   methods: {
     /**
-     * The classes whose chores the caller may read: the class teacher's own, every class for the
-     * office. editable is set where she may change them.
+     * The active classes of the current school year whose chores the caller may read: every class for any teacher and
+     * the office, none for a student or a guardian. editable is set where she may change them: every class for the
+     * school admin, the own class for its class teacher.
      */
     listChoreClasses: {
       name: "ListChoreClasses",
@@ -2451,7 +2455,10 @@ export const ChoreServiceDefinition = {
     },
     /**
      * The class view: the active chores and, per student of the class, the assignments of the school
-     * year (archived chores included) with their checks and the count of nicht erledigt.
+     * year (archived chores included) with their checks and the count of nicht erledigt. Read by the school
+     * admin, every teacher and the secretary. INVALID_ARGUMENT "class_id" for an ID that is no UUID; NOT_FOUND
+     * "class" for a class that is unknown or not of the current school year; PERMISSION_DENIED "class" for any
+     * other role (the RPC rule normally stops these first).
      */
     getClassChores: {
       name: "GetClassChores",
@@ -2461,7 +2468,11 @@ export const ChoreServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** The family view: the caller's own chores and those of her children (custody or academic view). */
+    /**
+     * The family view: the caller's own chores (a student) and those of her children (custody or academic view,
+     * not information only) in the current school year, children by first name. It has no error of its own
+     * beyond authorization: a caller without children or chores gets an empty list.
+     */
     listFamilyChores: {
       name: "ListFamilyChores",
       requestType: ListFamilyChoresRequest as typeof ListFamilyChoresRequest,
@@ -2472,7 +2483,10 @@ export const ChoreServiceDefinition = {
     },
     /**
      * Adds a chore to a class of the current school year. INVALID_ARGUMENT "name" (empty or more than
-     * 60 characters), "note" (more than 200); ALREADY_EXISTS "name" for a name the class has.
+     * 60 characters), "note" (more than 200), both counted after trimming spaces, "class_id" (no UUID),
+     * "idempotency_key" (no UUID, or used before by another person or for another call); NOT_FOUND "class" for a
+     * class that is unknown or not of the current school year; PERMISSION_DENIED "class" unless the caller is the
+     * school admin or the class teacher; ALREADY_EXISTS "name" for a name the class has (archived chores count).
      */
     addChore: {
       name: "AddChore",
@@ -2485,7 +2499,10 @@ export const ChoreServiceDefinition = {
     /**
      * Assigns a student of the chore's class for the weeks first_week to last_week (Mondays). The
      * family and, when the school admin assigns, the class teacher get a notice (PROFILES §3).
-     * FAILED_PRECONDITION "not_in_class" for a student of another class; INVALID_ARGUMENT "weeks".
+     * INVALID_ARGUMENT "weeks" for a date that is no Monday, a last_week before first_week or weeks outside
+     * the school year, "student_id", "chore_id" or "idempotency_key" (no UUID); NOT_FOUND "chore"; PERMISSION_DENIED
+     * "class" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION "archived" for an
+     * archived chore, "not_in_class" for a student who is not in the class today.
      */
     assignChore: {
       name: "AssignChore",
@@ -2496,9 +2513,11 @@ export const ChoreServiceDefinition = {
       options: {},
     },
     /**
-     * Marks the week of an assignment erledigt (done) or nicht erledigt; live only, no notice.
-     * FAILED_PRECONDITION "outside_assignment" for a week outside the assignment's weeks,
-     * "week_not_started" for a week after the current one.
+     * Marks the week of an assignment erledigt (done) or nicht erledigt; live only, no notice. INVALID_ARGUMENT
+     * "assignment_id" or "idempotency_key" (no UUID), "week_start" (no Monday); NOT_FOUND "assignment" or "chore";
+     * PERMISSION_DENIED "class" unless the caller is the school admin or the class teacher; FAILED_PRECONDITION
+     * "outside_assignment" for a week outside the assignment's weeks, "week_not_started" for a week after the
+     * current one.
      */
     setChoreCheck: {
       name: "SetChoreCheck",
@@ -2509,8 +2528,10 @@ export const ChoreServiceDefinition = {
       options: {},
     },
     /**
-     * Removes a chore from the active list: archived when it has checks, deleted otherwise. Nobody is
-     * told.
+     * Removes a chore from the active list: archived when it has checks, deleted otherwise; a chore that is
+     * archived already stays so (archived = true). Nobody is told. INVALID_ARGUMENT "chore_id" or
+     * "idempotency_key" (no UUID); NOT_FOUND "chore"; PERMISSION_DENIED "class" unless the caller is the school
+     * admin or the class teacher.
      */
     removeChore: {
       name: "RemoveChore",
@@ -2522,7 +2543,9 @@ export const ChoreServiceDefinition = {
     },
     /**
      * The weekly grid of a class as an A4 portrait PDF: the students in rows, the weeks in columns,
-     * each cell the chores with their check. INVALID_ARGUMENT "weeks" for more than 6 weeks.
+     * each cell the chores with their check. INVALID_ARGUMENT "weeks" for a date that is no Monday, a last_week
+     * before first_week or more than 6 weeks, "class_id" (no UUID); NOT_FOUND "class" for a class that is unknown
+     * or not of the current school year; PERMISSION_DENIED "class" for any role that may not read the class.
      */
     exportChoreGrid: {
       name: "ExportChoreGrid",

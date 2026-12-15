@@ -76,23 +76,27 @@ export function selfModuleStateToJSON(object: SelfModuleState): string {
 export interface SelfModuleFields {
   /** Title of the self module; required, at most 120 characters (INVALID_ARGUMENT "title" otherwise). */
   title: string;
-  /** What the student wants to learn or reach; free text, at most 2000 characters. */
+  /**
+   * What the student wants to learn or reach; free text, at most 2000 characters (INVALID_ARGUMENT "goals"
+   * otherwise); optional.
+   */
   goals: string;
   /**
    * What the student commits to do, for example material, meetings, results; free text, at most 2000
-   * characters.
+   * characters (INVALID_ARGUMENT "commitments" otherwise); optional.
    */
   commitments: string;
-  /** 10, 15, 20 or 30. */
+  /** Weekly hours in tenths of a WS: 10, 15, 20 or 30 (INVALID_ARGUMENT "workload" otherwise). */
   workloadTenths: number;
   /**
-   * 0 without a fixed time (*Ohne feste Zeit*), else a free window: weekday 1 Monday … 5 Friday and the
-   * window's position within the day.
+   * 0 without a fixed time (*Ohne feste Zeit*), else the weekday of a free window of the student's time
+   * grid, 1 Monday … 5 Friday; weekday and window are both 0 or both name a window the grid has, otherwise
+   * INVALID_ARGUMENT "window".
    */
   weekday: number;
   /**
    * Position of the time window within the day, in the student's time grid; 0 when weekday is 0 (no fixed
-   * time).
+   * time). A fixed block (not a free window) is refused with INVALID_ARGUMENT "window".
    */
   window: number;
 }
@@ -121,7 +125,7 @@ export interface SelfModule {
     | undefined;
   /** Time of day ("HH:MM", Europe/Zurich) when the proposal or last resubmission was sent. */
   submittedAt: string;
-  /** The decision: who, the day and time, the comment; empty while PROPOSED. */
+  /** The full name of whoever decided; empty while PROPOSED (a resubmission clears the decision). */
   decidedByName: string;
   /** Day of the decision; unset while PROPOSED. */
   decidedOn:
@@ -132,17 +136,17 @@ export interface SelfModule {
   /** The decider's comment; optional on approval, always set for a requested revision; empty while PROPOSED. */
   decisionComment: string;
   /**
-   * The first Art of the kind SELF in the student's time grid (slice 2D.11; REQ-CUST-ACAD-039): its label and, when
-   * set, its colour 1-12; empty and 0 when the grid has none (the built-in label *Selbstmodul* stands).
+   * The label of the first Art of the kind SELF in the student's time grid (slice 2D.11; REQ-CUST-ACAD-039);
+   * empty when the grid has none (the built-in label *Selbstmodul* stands).
    */
   typeLabel: string;
-  /** Colour number 1-12 of that Art, or 0 when none is set. */
+  /** Colour number 1-12 of that Art, or 0 when it has none or the grid has no such Art. */
   typeColour: number;
 }
 
 /** Asks for one self module with the figures of the student's plan. */
 export interface GetSelfModuleRequest {
-  /** UUID of the self module. */
+  /** UUID of the self module; INVALID_ARGUMENT "id" otherwise. */
   id: string;
 }
 
@@ -158,15 +162,15 @@ export interface GetSelfModuleResponse {
   firstName: string;
   /** Name of the student's class. */
   className: string;
-  /** The coach of the student ("" for none). */
+  /** The full name of the student's coach of the day; empty for none. */
   coachName: string;
   /** The epoch the self module belongs to. */
   epoch:
     | Epoch
     | undefined;
   /**
-   * The plan's total in tenths of a WS, which holds the self module when it is approved; the band; the
-   * school's minimum.
+   * The plan's total in tenths of a WS (enrolments and approved self modules); it holds this self module
+   * only when it is approved.
    */
   totalTenths: number;
   /** Lower end of the workload band of the plan, in tenths of a WS. */
@@ -176,22 +180,26 @@ export interface GetSelfModuleResponse {
   /** The school's minimum workload for a plan, in tenths of a WS. */
   minimumTenths: number;
   /**
-   * The caller may change and resubmit a REVISION_REQUESTED self module: the student, a guardian of a child
-   * without a login, the school admin.
+   * The caller may change the student's plan: the student, a guardian of a child without a login, the
+   * school admin; it does not look at the state, so use it with state REVISION_REQUESTED for resubmitting.
    */
   canAct: boolean;
-  /** The caller may decide a PROPOSED self module: the coach of the day, the school admin. */
+  /**
+   * The caller may decide this student's self modules: the coach of the day, the school admin; it does not
+   * look at the state, so use it with state PROPOSED.
+   */
   canDecide: boolean;
   /**
-   * The student's choices (pending, requested or confirmed) that overlap the window of the self module: the
-   * warning CLASH (ADR-23), shown to the coach before and after the approval. Empty without a window.
+   * The student's choices (pending, requested or confirmed enrolments) and her other approved self modules
+   * that overlap the window of the self module: the warning CLASH (ADR-23), shown to the coach before and
+   * after the approval. Empty without a window.
    */
   clashWith: SelfClash[];
 }
 
 /** A choice of the plan that overlaps the window of a self module, with its real times. */
 export interface SelfClash {
-  /** Title of the overlapping choice. */
+  /** Title of the overlapping choice, with the offering's group label after a dot when it has one. */
   title: string;
   /** Weekday of the overlapping choice, 1 Monday to 5 Friday. */
   weekday: number;
@@ -208,9 +216,15 @@ export interface ProposeSelfModuleRequest {
    * nothing twice.
    */
   idempotencyKey: string;
-  /** Empty for the caller's own; a guardian names her child. */
+  /**
+   * Empty for the caller's own; a guardian or the school admin names the student (INVALID_ARGUMENT
+   * "student_id" when not a UUID, PERMISSION_DENIED "student" when the caller may not act for her).
+   */
   studentId: string;
-  /** Empty for the epoch being planned. */
+  /**
+   * Empty for the epoch being planned; otherwise the UUID of an epoch (INVALID_ARGUMENT "epoch_id", NOT_FOUND
+   * "epoch").
+   */
   epochId: string;
   /** The content of the proposal. */
   fields: SelfModuleFields | undefined;
@@ -218,7 +232,7 @@ export interface ProposeSelfModuleRequest {
 
 /** The self module that was proposed, in state PROPOSED. */
 export interface ProposeSelfModuleResponse {
-  /** The new self module. */
+  /** The new self module, state PROPOSED. */
   selfModule: SelfModule | undefined;
 }
 
@@ -229,9 +243,12 @@ export interface ResubmitSelfModuleRequest {
    * nothing twice.
    */
   idempotencyKey: string;
-  /** UUID of the self module, which must be in state REVISION_REQUESTED. */
+  /**
+   * UUID of the self module, which must be in state REVISION_REQUESTED (FAILED_PRECONDITION
+   * "not_revision" otherwise).
+   */
   id: string;
-  /** The revised content, which replaces the earlier fields. */
+  /** The revised content, which replaces all earlier fields; the same limits as in a proposal. */
   fields: SelfModuleFields | undefined;
 }
 
@@ -248,11 +265,17 @@ export interface DecideSelfModuleRequest {
    * nothing twice.
    */
   idempotencyKey: string;
-  /** UUID of the self module, which must be in state PROPOSED. */
+  /**
+   * UUID of the self module, which must be in state PROPOSED (FAILED_PRECONDITION "not_proposed"
+   * otherwise).
+   */
   id: string;
-  /** True to approve, false to request a revision (a comment is then required). */
+  /** True to approve, false to request a revision (a comment is then required: INVALID_ARGUMENT "comment"). */
   approve: boolean;
-  /** Optional when approving, required for a revision; at most 500 characters. */
+  /**
+   * Optional when approving, required for a revision; at most 500 characters after trimming
+   * (INVALID_ARGUMENT "comment" otherwise).
+   */
   comment: string;
 }
 
@@ -262,7 +285,10 @@ export interface DecideSelfModuleResponse {
   selfModule:
     | SelfModule
     | undefined;
-  /** The choices the approved self module now clashes with; the decision is made all the same (a warning, never a block). */
+  /**
+   * The choices the approved self module now clashes with, as in GetSelfModuleResponse.clash_with; the
+   * decision is made all the same (a warning, never a block). Empty for a revision request.
+   */
   clashWith: SelfClash[];
 }
 
@@ -2032,8 +2058,13 @@ export const PendingSelfModule: MessageFns<PendingSelfModule> = {
 
 /**
  * Authorization row (PROFILES §3): "Self modules: propose / decide". Propose and resubmit: the student, a
- * guardian with custody or academic view of a child without a login, the school admin; decide: the student's
- * coach (the coach of the day) and the school admin. Anyone else is PERMISSION_DENIED.
+ * guardian with custody or academic view of a child without a login (the link not information only), the
+ * school admin on the student's behalf; the coach and the secretary only read. Decide: the student's coach
+ * (the coach of the day) and the school admin. Read: whoever may read the student's plan (the student, her
+ * guardians, her coach, the office). Anyone else is PERMISSION_DENIED "student" (propose, resubmit, read) or
+ * "self_module" (decide). Every change takes an idempotency_key (a UUID): a malformed key, or one already
+ * used by another person or for another RPC, is INVALID_ARGUMENT "idempotency_key"; a repeat with the same
+ * key returns the first answer. An id that is not a UUID is INVALID_ARGUMENT "id".
  */
 export type SelfModuleServiceDefinition = typeof SelfModuleServiceDefinition;
 export const SelfModuleServiceDefinition = {
@@ -2041,10 +2072,11 @@ export const SelfModuleServiceDefinition = {
   fullName: "schulkern.epochs.v1.SelfModuleService",
   methods: {
     /**
-     * One self module with the plan's figures: the student's name and coach, the plan's total in WS, the band,
-     * and what the caller may do (change and resubmit it, decide it). PERMISSION_DENIED for a self module the
-     * caller may not see (the student herself, her guardians with custody or academic view, her coach, the
-     * office), also for an ID that does not exist.
+     * One self module with the plan's figures: the student's name and coach, the plan's total in tenths of a
+     * WS, the band, the clashes of its window, and what the caller may do (can_act, can_decide).
+     * PERMISSION_DENIED "self_module" for an ID that does not exist, PERMISSION_DENIED "student" for a self
+     * module of a student whose plan the caller may not read (read: the student herself, her guardians, her
+     * coach, the secretary and the school admin).
      */
     getSelfModule: {
       name: "GetSelfModule",
@@ -2055,11 +2087,15 @@ export const SelfModuleServiceDefinition = {
       options: {},
     },
     /**
-     * Proposes a self module for the epoch (empty epoch_id: the epoch being planned), PROPOSED, the coach is
-     * told. INVALID_ARGUMENT "title" for an empty or too long title, "goals" / "commitments" for more than
-     * 2000 characters, "workload" for a value other than 1, 1.5, 2 or 3 WS, "window" for a window that does not
-     * exist or is a fixed block. FAILED_PRECONDITION "plan_confirmed" when the student or a guardian proposes for a
-     * plan the coach confirmed (slice 2D.6); the school admin on her behalf is not refused.
+     * Proposes a self module for the epoch (empty epoch_id: the epoch being planned) in state PROPOSED. The
+     * coach is told; when the school admin proposes on the student's behalf, the student's circle is told too.
+     * INVALID_ARGUMENT "title" (empty or more than 120 characters), "goals" / "commitments" (more than 2000
+     * characters), "workload" (a value other than 1, 1.5, 2 or 3 WS), "window" (a weekday and position the
+     * student's time grid does not have, or a fixed block), "student_id" (not a UUID), "epoch_id" (not a UUID),
+     * "idempotency_key"; NOT_FOUND "epoch" (no epoch with that ID, or none to plan); PERMISSION_DENIED
+     * "student" (the caller may not propose for that student); FAILED_PRECONDITION "plan_confirmed" when the
+     * student or a guardian proposes for a plan the coach confirmed (slice 2D.6; the school admin on her
+     * behalf is not refused), "epoch_over" for an epoch that has ended.
      */
     proposeSelfModule: {
       name: "ProposeSelfModule",
@@ -2070,9 +2106,13 @@ export const SelfModuleServiceDefinition = {
       options: {},
     },
     /**
-     * Changes a REVISION_REQUESTED self module and resubmits it (PROPOSED), the coach is told again.
-     * FAILED_PRECONDITION "not_revision" for a self module in another state and "plan_confirmed" for the student
-     * or a guardian when the coach confirmed the plan of its epoch.
+     * Changes a REVISION_REQUESTED self module and resubmits it (PROPOSED); the decision is cleared and the
+     * coach is told again (the student's circle too when the school admin acts). INVALID_ARGUMENT "id", the
+     * same field errors as ProposeSelfModule ("title", "goals", "commitments", "workload", "window", checked
+     * before the state); PERMISSION_DENIED "self_module" for an ID that does not exist and "student" when the
+     * caller may not act for the student; FAILED_PRECONDITION "plan_confirmed" for the student or a guardian
+     * when the coach confirmed the plan of its epoch, "epoch_over" for an epoch that has ended, "not_revision"
+     * for a self module in another state.
      */
     resubmitSelfModule: {
       name: "ResubmitSelfModule",
@@ -2084,9 +2124,11 @@ export const SelfModuleServiceDefinition = {
     },
     /**
      * Approves a PROPOSED self module (the comment is optional) or sends it back for a revision (the comment is
-     * required: INVALID_ARGUMENT "comment"). The student and her guardians are told in the same transaction.
-     * FAILED_PRECONDITION "not_proposed" for a self module that is no longer waiting. A resubmission and a decision
-     * for an epoch that is over are FAILED_PRECONDITION "epoch_over", like a proposal.
+     * required). The student's circle (herself, her guardians with custody or academic view, her coach) is told
+     * in the same transaction. An approval returns the choices it clashes with, a warning that never blocks.
+     * INVALID_ARGUMENT "id", "comment" (more than 500 characters, or empty for a revision); PERMISSION_DENIED
+     * "self_module" for an ID that does not exist or a student the caller may not decide for; FAILED_PRECONDITION
+     * "epoch_over" for an epoch that has ended, "not_proposed" for a self module that is no longer waiting.
      */
     decideSelfModule: {
       name: "DecideSelfModule",

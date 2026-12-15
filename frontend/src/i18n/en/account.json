@@ -172,7 +172,7 @@
   "api.docs.description": "Description",
   "api.docs.errors": "Errors and warnings",
   "api.docs.errors.codes": "Error codes: {codes}",
-  "api.docs.errors.reasons": "Reasons: {reasons}",
+  "api.docs.errors.reasons": "Reasons and fields: {reasons}",
   "api.docs.errors.warnings": "The response can hold warnings. With override_reason (staff) or send_request the same call goes through anyway.",
   "api.docs.errors.common": "Always possible: UNAUTHENTICATED (no valid key), PERMISSION_DENIED, RESOURCE_EXHAUSTED (too many calls, retry_after).",
   "api.docs.example": "Example",

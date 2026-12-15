@@ -36,18 +36,24 @@ const (
 // and the office reads the stored report (PROFILES §3, Changes and who is informed).
 type AdapterServiceClient interface {
 	// Reads both roster files, compares them with the school's people and stores the run with the
-	// files and its report. Nothing else changes. INVALID_ARGUMENT "files" unless both files are
-	// there, "too_large" for a file over 120 KiB. A file the runner cannot read (encoding, a missing
-	// column) is no error: the report names the problem and the run cannot be committed.
+	// files and its report. Nothing else changes; the caller's earlier dry runs are replaced, so only her
+	// newest one can be committed, and the files are removed after 24 hours unless it is committed first.
+	// INVALID_ARGUMENT "files" unless both files are there, "too_large" for a file over 120 KiB.
+	// FAILED_PRECONDITION "no_field_keys" while the installation has no SCHULKERN_FIELD_KEYS (the files are
+	// stored sealed). A file the runner cannot read (encoding, a missing column) is no error: the report
+	// names the problem and the run cannot be committed.
 	DryRunRoster(ctx context.Context, in *DryRunRosterRequest, opts ...grpc.CallOption) (*DryRunRosterResponse, error)
 	// Commits a dry run in one transaction: compared again with the people as they are now, valid
 	// rows applied, invalid rows not, missing records flagged and never deleted, local corrections
 	// kept. The run's ID is the command's idempotency key: committing a committed run answers with
-	// its report and changes nothing. NOT_FOUND for an unknown run, FAILED_PRECONDITION
-	// "not_committable" for a run whose files cannot be read.
+	// its report and changes nothing. A sensitive action: with a second factor older than 10 minutes it
+	// answers FAILED_PRECONDITION "STEP_UP_REQUIRED" and changes nothing; the page asks for the code and
+	// sends the same request again. NOT_FOUND "no such run" for an unknown run or an ID that is not a UUID,
+	// FAILED_PRECONDITION "not_committable" for a run whose files cannot be read, are gone (24 hours) or
+	// do not open. ABORTED "conflict" when a concurrent change touched the same people: send it again.
 	ApplyRoster(ctx context.Context, in *ApplyRosterRequest, opts ...grpc.CallOption) (*ApplyRosterResponse, error)
 	// A stored run with its report; without an ID the newest committed roster run (run unset when
-	// there is none). NOT_FOUND for an unknown ID.
+	// there is none). NOT_FOUND "no such run" for an unknown ID or one that is not a UUID.
 	GetSyncRun(ctx context.Context, in *GetSyncRunRequest, opts ...grpc.CallOption) (*GetSyncRunResponse, error)
 }
 
@@ -98,18 +104,24 @@ func (c *adapterServiceClient) GetSyncRun(ctx context.Context, in *GetSyncRunReq
 // and the office reads the stored report (PROFILES §3, Changes and who is informed).
 type AdapterServiceServer interface {
 	// Reads both roster files, compares them with the school's people and stores the run with the
-	// files and its report. Nothing else changes. INVALID_ARGUMENT "files" unless both files are
-	// there, "too_large" for a file over 120 KiB. A file the runner cannot read (encoding, a missing
-	// column) is no error: the report names the problem and the run cannot be committed.
+	// files and its report. Nothing else changes; the caller's earlier dry runs are replaced, so only her
+	// newest one can be committed, and the files are removed after 24 hours unless it is committed first.
+	// INVALID_ARGUMENT "files" unless both files are there, "too_large" for a file over 120 KiB.
+	// FAILED_PRECONDITION "no_field_keys" while the installation has no SCHULKERN_FIELD_KEYS (the files are
+	// stored sealed). A file the runner cannot read (encoding, a missing column) is no error: the report
+	// names the problem and the run cannot be committed.
 	DryRunRoster(context.Context, *DryRunRosterRequest) (*DryRunRosterResponse, error)
 	// Commits a dry run in one transaction: compared again with the people as they are now, valid
 	// rows applied, invalid rows not, missing records flagged and never deleted, local corrections
 	// kept. The run's ID is the command's idempotency key: committing a committed run answers with
-	// its report and changes nothing. NOT_FOUND for an unknown run, FAILED_PRECONDITION
-	// "not_committable" for a run whose files cannot be read.
+	// its report and changes nothing. A sensitive action: with a second factor older than 10 minutes it
+	// answers FAILED_PRECONDITION "STEP_UP_REQUIRED" and changes nothing; the page asks for the code and
+	// sends the same request again. NOT_FOUND "no such run" for an unknown run or an ID that is not a UUID,
+	// FAILED_PRECONDITION "not_committable" for a run whose files cannot be read, are gone (24 hours) or
+	// do not open. ABORTED "conflict" when a concurrent change touched the same people: send it again.
 	ApplyRoster(context.Context, *ApplyRosterRequest) (*ApplyRosterResponse, error)
 	// A stored run with its report; without an ID the newest committed roster run (run unset when
-	// there is none). NOT_FOUND for an unknown ID.
+	// there is none). NOT_FOUND "no such run" for an unknown ID or one that is not a UUID.
 	GetSyncRun(context.Context, *GetSyncRunRequest) (*GetSyncRunResponse, error)
 	mustEmbedUnimplementedAdapterServiceServer()
 }

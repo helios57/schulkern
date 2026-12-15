@@ -229,9 +229,10 @@ type GetClassChoresResponse struct {
 	ClassName string `protobuf:"bytes,2,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
 	// The active chores, by name.
 	Chores []*Chore `protobuf:"bytes,3,rep,name=chores,proto3" json:"chores,omitempty"`
-	// The students of the class, by last and first name.
+	// The students of the class today, by last and first name.
 	Students []*ChoreStudent `protobuf:"bytes,4,rep,name=students,proto3" json:"students,omitempty"`
-	// The caller may change the chores (class teacher, school admin); false for the secretary.
+	// The caller may change the chores (the class teacher, the school admin); false for the secretary and for a
+	// teacher of another class.
 	Editable      bool `protobuf:"varint,5,opt,name=editable,proto3" json:"editable,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -712,9 +713,9 @@ type AddChoreRequest struct {
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// UUID of the class that gets the chore.
 	ClassId string `protobuf:"bytes,2,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
-	// Name of the chore; required, at most 60 characters, unique within the class.
+	// Name of the chore; required, at most 60 characters after trimming spaces, unique within the class.
 	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	// Optional note, at most 200 characters.
+	// Optional note, at most 200 characters after trimming spaces.
 	Note          string `protobuf:"bytes,4,opt,name=note,proto3" json:"note,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1171,9 +1172,9 @@ type ExportChoreGridRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// UUID of the class.
 	ClassId string `protobuf:"bytes,1,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
-	// Monday of the first week in the grid.
+	// Monday of the first week in the grid; any other weekday is INVALID_ARGUMENT "weeks".
 	FirstWeek *v1.LocalDate `protobuf:"bytes,2,opt,name=first_week,json=firstWeek,proto3" json:"first_week,omitempty"`
-	// Monday of the last week in the grid; at most 6 weeks from first_week.
+	// Monday of the last week in the grid, not before first_week; at most 6 weeks counting both ends.
 	LastWeek      *v1.LocalDate `protobuf:"bytes,3,opt,name=last_week,json=lastWeek,proto3" json:"last_week,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

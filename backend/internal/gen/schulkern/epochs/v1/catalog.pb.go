@@ -600,8 +600,8 @@ func (x *SearchStudentsResponse) GetStudents() []*StudentOption {
 // Asks for the offerings of one epoch.
 type ListEpochOfferingsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Empty: the epoch a teacher offers in next (its enrolment window open or still to come, else the
-	// first that has not ended, else the last).
+	// Empty: the epoch being planned: the one whose enrolment window is open, else the first planned one
+	// whose window has closed, else the next planned one, else the running one, else the last.
 	EpochId       string `protobuf:"bytes,1,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -647,7 +647,7 @@ func (x *ListEpochOfferingsRequest) GetEpochId() string {
 // The epochs of the school year and the offerings of the chosen one.
 type ListEpochOfferingsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The epochs of the school year that holds today, else of the next one, by number.
+	// The epochs of the school year that holds today, by number.
 	Epochs []*Epoch `protobuf:"bytes,1,rep,name=epochs,proto3" json:"epochs,omitempty"`
 	// The epoch listed; empty without epochs.
 	EpochId string `protobuf:"bytes,2,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
@@ -861,9 +861,10 @@ type ListMyOfferingsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The offerings the caller teaches, every state, by epoch and module title.
 	Offerings []*Offering `protobuf:"bytes,1,rep,name=offerings,proto3" json:"offerings,omitempty"`
-	// The epochs of the school year that holds today, else of the next one, by number.
+	// The epochs of the school year that holds today, by number; empty without a school year.
 	Epochs []*Epoch `protobuf:"bytes,2,rep,name=epochs,proto3" json:"epochs,omitempty"`
-	// The school's teachers but the caller, by name: the choice of a second teacher (slice 2A.6).
+	// The school's accounts with the teacher role but the caller, by name: the choice of a second teacher
+	// (slice 2A.6).
 	Teachers      []*TeacherOption `protobuf:"bytes,3,rep,name=teachers,proto3" json:"teachers,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1385,7 +1386,7 @@ type ReleaseOfferingRequest struct {
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// The ID of the offering to release (UUID).
 	OfferingId string `protobuf:"bytes,2,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
-	// The teacher's reason to release over TEACHER_BUSY or ROOM_BUSY; empty without one.
+	// The reason to release over TEACHER_BUSY or ROOM_BUSY, at most 500 characters; empty without one.
 	OverrideReason string `protobuf:"bytes,3,opt,name=override_reason,json=overrideReason,proto3" json:"override_reason,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
@@ -1522,9 +1523,9 @@ type CopyOfferingRequest struct {
 	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and
 	// does nothing twice.
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	// The offering to copy, of an earlier epoch.
+	// The offering to copy (UUID); it may be of any epoch.
 	OfferingId string `protobuf:"bytes,2,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
-	// The epoch the draft is for.
+	// The epoch the draft is for (UUID); it must exist (INVALID_ARGUMENT "epoch").
 	EpochId       string `protobuf:"bytes,3,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1587,7 +1588,7 @@ type CopyOfferingResponse struct {
 	// The new draft offering.
 	Offering *Offering `protobuf:"bytes,1,opt,name=offering,proto3" json:"offering,omitempty"`
 	// The weeks of the source programme beyond the target epoch's weeks, which were not copied
-	// (UJ-14.E16), and the number of weeks the target epoch has.
+	// (UJ-14.E16); weeks without any text are not listed.
 	DroppedWeeks []*DroppedWeek `protobuf:"bytes,2,rep,name=dropped_weeks,json=droppedWeeks,proto3" json:"dropped_weeks,omitempty"`
 	// The number of weeks the target epoch has.
 	TargetWeeks   int32 `protobuf:"varint,3,opt,name=target_weeks,json=targetWeeks,proto3" json:"target_weeks,omitempty"`
@@ -1912,7 +1913,9 @@ type CancelOfferingRequest struct {
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// The ID of the offering to cancel (UUID).
 	OfferingId string `protobuf:"bytes,2,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
-	// The school admin's reason to cancel after the epoch started (EPOCH_STARTED); at most 500 characters.
+	// The reason: the school admin's to cancel an offering with enrolments after its epoch started
+	// (EPOCH_STARTED), or a teacher's, required, to ask the school admin to cancel an offering with
+	// enrolments; at most 500 characters.
 	OverrideReason string `protobuf:"bytes,3,opt,name=override_reason,json=overrideReason,proto3" json:"override_reason,omitempty"`
 	// The optional message to the people told, at most 200 characters.
 	Message string `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
@@ -2082,7 +2085,7 @@ func (x *CancelOfferingResponse) GetRequestId() string {
 // The days and the window of an epoch as the form edits them.
 type EpochDates struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The first and the last day of the epoch.
+	// The first day of the epoch.
 	FirstDay *v1.LocalDate `protobuf:"bytes,1,opt,name=first_day,json=firstDay,proto3" json:"first_day,omitempty"`
 	// The last day of the epoch.
 	LastDay *v1.LocalDate `protobuf:"bytes,2,opt,name=last_day,json=lastDay,proto3" json:"last_day,omitempty"`
@@ -2508,13 +2511,14 @@ type SaveEpochRequest struct {
 	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
 	// The dates and windows to save.
 	Dates *EpochDates `protobuf:"bytes,3,opt,name=dates,proto3" json:"dates,omitempty"`
-	// The school admin's reason to save over an overlap; empty without one.
+	// The school admin's reason to save over an overlap, at most 500 characters; empty without one.
 	OverrideReason string `protobuf:"bytes,4,opt,name=override_reason,json=overrideReason,proto3" json:"override_reason,omitempty"`
 	// The optional message of the notice when dates of an epoch with released offerings change (slice 2D.2,
 	// UJ-17.S55), at most 200 characters (INVALID_ARGUMENT "message").
 	Message string `protobuf:"bytes,5,opt,name=message,proto3" json:"message,omitempty"`
 	// The school year of a new epoch (slice 2D.26): the one that holds today or the one after it; empty for the one
-	// that holds today. An epoch outside the days of its year is INVALID_ARGUMENT "outside_year".
+	// that holds today. For an existing epoch it must be empty or the epoch's own year (INVALID_ARGUMENT
+	// "year_id" otherwise). An epoch outside the days of its year is INVALID_ARGUMENT "outside_year".
 	YearId        string `protobuf:"bytes,6,opt,name=year_id,json=yearId,proto3" json:"year_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

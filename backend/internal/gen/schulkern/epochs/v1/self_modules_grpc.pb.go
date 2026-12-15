@@ -37,28 +37,44 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // Authorization row (PROFILES §3): "Self modules: propose / decide". Propose and resubmit: the student, a
-// guardian with custody or academic view of a child without a login, the school admin; decide: the student's
-// coach (the coach of the day) and the school admin. Anyone else is PERMISSION_DENIED.
+// guardian with custody or academic view of a child without a login (the link not information only), the
+// school admin on the student's behalf; the coach and the secretary only read. Decide: the student's coach
+// (the coach of the day) and the school admin. Read: whoever may read the student's plan (the student, her
+// guardians, her coach, the office). Anyone else is PERMISSION_DENIED "student" (propose, resubmit, read) or
+// "self_module" (decide). Every change takes an idempotency_key (a UUID): a malformed key, or one already
+// used by another person or for another RPC, is INVALID_ARGUMENT "idempotency_key"; a repeat with the same
+// key returns the first answer. An id that is not a UUID is INVALID_ARGUMENT "id".
 type SelfModuleServiceClient interface {
-	// One self module with the plan's figures: the student's name and coach, the plan's total in WS, the band,
-	// and what the caller may do (change and resubmit it, decide it). PERMISSION_DENIED for a self module the
-	// caller may not see (the student herself, her guardians with custody or academic view, her coach, the
-	// office), also for an ID that does not exist.
+	// One self module with the plan's figures: the student's name and coach, the plan's total in tenths of a
+	// WS, the band, the clashes of its window, and what the caller may do (can_act, can_decide).
+	// PERMISSION_DENIED "self_module" for an ID that does not exist, PERMISSION_DENIED "student" for a self
+	// module of a student whose plan the caller may not read (read: the student herself, her guardians, her
+	// coach, the secretary and the school admin).
 	GetSelfModule(ctx context.Context, in *GetSelfModuleRequest, opts ...grpc.CallOption) (*GetSelfModuleResponse, error)
-	// Proposes a self module for the epoch (empty epoch_id: the epoch being planned), PROPOSED, the coach is
-	// told. INVALID_ARGUMENT "title" for an empty or too long title, "goals" / "commitments" for more than
-	// 2000 characters, "workload" for a value other than 1, 1.5, 2 or 3 WS, "window" for a window that does not
-	// exist or is a fixed block. FAILED_PRECONDITION "plan_confirmed" when the student or a guardian proposes for a
-	// plan the coach confirmed (slice 2D.6); the school admin on her behalf is not refused.
+	// Proposes a self module for the epoch (empty epoch_id: the epoch being planned) in state PROPOSED. The
+	// coach is told; when the school admin proposes on the student's behalf, the student's circle is told too.
+	// INVALID_ARGUMENT "title" (empty or more than 120 characters), "goals" / "commitments" (more than 2000
+	// characters), "workload" (a value other than 1, 1.5, 2 or 3 WS), "window" (a weekday and position the
+	// student's time grid does not have, or a fixed block), "student_id" (not a UUID), "epoch_id" (not a UUID),
+	// "idempotency_key"; NOT_FOUND "epoch" (no epoch with that ID, or none to plan); PERMISSION_DENIED
+	// "student" (the caller may not propose for that student); FAILED_PRECONDITION "plan_confirmed" when the
+	// student or a guardian proposes for a plan the coach confirmed (slice 2D.6; the school admin on her
+	// behalf is not refused), "epoch_over" for an epoch that has ended.
 	ProposeSelfModule(ctx context.Context, in *ProposeSelfModuleRequest, opts ...grpc.CallOption) (*ProposeSelfModuleResponse, error)
-	// Changes a REVISION_REQUESTED self module and resubmits it (PROPOSED), the coach is told again.
-	// FAILED_PRECONDITION "not_revision" for a self module in another state and "plan_confirmed" for the student
-	// or a guardian when the coach confirmed the plan of its epoch.
+	// Changes a REVISION_REQUESTED self module and resubmits it (PROPOSED); the decision is cleared and the
+	// coach is told again (the student's circle too when the school admin acts). INVALID_ARGUMENT "id", the
+	// same field errors as ProposeSelfModule ("title", "goals", "commitments", "workload", "window", checked
+	// before the state); PERMISSION_DENIED "self_module" for an ID that does not exist and "student" when the
+	// caller may not act for the student; FAILED_PRECONDITION "plan_confirmed" for the student or a guardian
+	// when the coach confirmed the plan of its epoch, "epoch_over" for an epoch that has ended, "not_revision"
+	// for a self module in another state.
 	ResubmitSelfModule(ctx context.Context, in *ResubmitSelfModuleRequest, opts ...grpc.CallOption) (*ResubmitSelfModuleResponse, error)
 	// Approves a PROPOSED self module (the comment is optional) or sends it back for a revision (the comment is
-	// required: INVALID_ARGUMENT "comment"). The student and her guardians are told in the same transaction.
-	// FAILED_PRECONDITION "not_proposed" for a self module that is no longer waiting. A resubmission and a decision
-	// for an epoch that is over are FAILED_PRECONDITION "epoch_over", like a proposal.
+	// required). The student's circle (herself, her guardians with custody or academic view, her coach) is told
+	// in the same transaction. An approval returns the choices it clashes with, a warning that never blocks.
+	// INVALID_ARGUMENT "id", "comment" (more than 500 characters, or empty for a revision); PERMISSION_DENIED
+	// "self_module" for an ID that does not exist or a student the caller may not decide for; FAILED_PRECONDITION
+	// "epoch_over" for an epoch that has ended, "not_proposed" for a self module that is no longer waiting.
 	DecideSelfModule(ctx context.Context, in *DecideSelfModuleRequest, opts ...grpc.CallOption) (*DecideSelfModuleResponse, error)
 }
 
@@ -115,28 +131,44 @@ func (c *selfModuleServiceClient) DecideSelfModule(ctx context.Context, in *Deci
 // for forward compatibility.
 //
 // Authorization row (PROFILES §3): "Self modules: propose / decide". Propose and resubmit: the student, a
-// guardian with custody or academic view of a child without a login, the school admin; decide: the student's
-// coach (the coach of the day) and the school admin. Anyone else is PERMISSION_DENIED.
+// guardian with custody or academic view of a child without a login (the link not information only), the
+// school admin on the student's behalf; the coach and the secretary only read. Decide: the student's coach
+// (the coach of the day) and the school admin. Read: whoever may read the student's plan (the student, her
+// guardians, her coach, the office). Anyone else is PERMISSION_DENIED "student" (propose, resubmit, read) or
+// "self_module" (decide). Every change takes an idempotency_key (a UUID): a malformed key, or one already
+// used by another person or for another RPC, is INVALID_ARGUMENT "idempotency_key"; a repeat with the same
+// key returns the first answer. An id that is not a UUID is INVALID_ARGUMENT "id".
 type SelfModuleServiceServer interface {
-	// One self module with the plan's figures: the student's name and coach, the plan's total in WS, the band,
-	// and what the caller may do (change and resubmit it, decide it). PERMISSION_DENIED for a self module the
-	// caller may not see (the student herself, her guardians with custody or academic view, her coach, the
-	// office), also for an ID that does not exist.
+	// One self module with the plan's figures: the student's name and coach, the plan's total in tenths of a
+	// WS, the band, the clashes of its window, and what the caller may do (can_act, can_decide).
+	// PERMISSION_DENIED "self_module" for an ID that does not exist, PERMISSION_DENIED "student" for a self
+	// module of a student whose plan the caller may not read (read: the student herself, her guardians, her
+	// coach, the secretary and the school admin).
 	GetSelfModule(context.Context, *GetSelfModuleRequest) (*GetSelfModuleResponse, error)
-	// Proposes a self module for the epoch (empty epoch_id: the epoch being planned), PROPOSED, the coach is
-	// told. INVALID_ARGUMENT "title" for an empty or too long title, "goals" / "commitments" for more than
-	// 2000 characters, "workload" for a value other than 1, 1.5, 2 or 3 WS, "window" for a window that does not
-	// exist or is a fixed block. FAILED_PRECONDITION "plan_confirmed" when the student or a guardian proposes for a
-	// plan the coach confirmed (slice 2D.6); the school admin on her behalf is not refused.
+	// Proposes a self module for the epoch (empty epoch_id: the epoch being planned) in state PROPOSED. The
+	// coach is told; when the school admin proposes on the student's behalf, the student's circle is told too.
+	// INVALID_ARGUMENT "title" (empty or more than 120 characters), "goals" / "commitments" (more than 2000
+	// characters), "workload" (a value other than 1, 1.5, 2 or 3 WS), "window" (a weekday and position the
+	// student's time grid does not have, or a fixed block), "student_id" (not a UUID), "epoch_id" (not a UUID),
+	// "idempotency_key"; NOT_FOUND "epoch" (no epoch with that ID, or none to plan); PERMISSION_DENIED
+	// "student" (the caller may not propose for that student); FAILED_PRECONDITION "plan_confirmed" when the
+	// student or a guardian proposes for a plan the coach confirmed (slice 2D.6; the school admin on her
+	// behalf is not refused), "epoch_over" for an epoch that has ended.
 	ProposeSelfModule(context.Context, *ProposeSelfModuleRequest) (*ProposeSelfModuleResponse, error)
-	// Changes a REVISION_REQUESTED self module and resubmits it (PROPOSED), the coach is told again.
-	// FAILED_PRECONDITION "not_revision" for a self module in another state and "plan_confirmed" for the student
-	// or a guardian when the coach confirmed the plan of its epoch.
+	// Changes a REVISION_REQUESTED self module and resubmits it (PROPOSED); the decision is cleared and the
+	// coach is told again (the student's circle too when the school admin acts). INVALID_ARGUMENT "id", the
+	// same field errors as ProposeSelfModule ("title", "goals", "commitments", "workload", "window", checked
+	// before the state); PERMISSION_DENIED "self_module" for an ID that does not exist and "student" when the
+	// caller may not act for the student; FAILED_PRECONDITION "plan_confirmed" for the student or a guardian
+	// when the coach confirmed the plan of its epoch, "epoch_over" for an epoch that has ended, "not_revision"
+	// for a self module in another state.
 	ResubmitSelfModule(context.Context, *ResubmitSelfModuleRequest) (*ResubmitSelfModuleResponse, error)
 	// Approves a PROPOSED self module (the comment is optional) or sends it back for a revision (the comment is
-	// required: INVALID_ARGUMENT "comment"). The student and her guardians are told in the same transaction.
-	// FAILED_PRECONDITION "not_proposed" for a self module that is no longer waiting. A resubmission and a decision
-	// for an epoch that is over are FAILED_PRECONDITION "epoch_over", like a proposal.
+	// required). The student's circle (herself, her guardians with custody or academic view, her coach) is told
+	// in the same transaction. An approval returns the choices it clashes with, a warning that never blocks.
+	// INVALID_ARGUMENT "id", "comment" (more than 500 characters, or empty for a revision); PERMISSION_DENIED
+	// "self_module" for an ID that does not exist or a student the caller may not decide for; FAILED_PRECONDITION
+	// "epoch_over" for an epoch that has ended, "not_proposed" for a self module that is no longer waiting.
 	DecideSelfModule(context.Context, *DecideSelfModuleRequest) (*DecideSelfModuleResponse, error)
 	mustEmbedUnimplementedSelfModuleServiceServer()
 }

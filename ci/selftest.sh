@@ -1594,6 +1594,12 @@ must_fail "apidocs: an RPC without an error code in its comment, not on the list
 must_fail "apidocs: an RPC that names an error code, on the list" 'CreateStudent: the comment names an error code but the RPC is on' apidocs_run "$APIDOCS_IMAGE" "$TMP/no-errors-wrong.txt"
 { cat "$ROOT/ci/apidocs-no-errors.txt"; echo '/schulkern.core.v1.GoneService/Gone'; } > "$TMP/no-errors-stale.txt"
 must_fail "apidocs: an entry of the list that is no RPC" 'GoneService/Gone: on ci/apidocs-no-errors.txt but no RPC' apidocs_run "$APIDOCS_IMAGE" "$TMP/no-errors-stale.txt"
+# The codes named by the service do not count for its RPCs: CreateStudent without its own codes fails although
+# MasterDataService names some.
+cp -r "$ROOT/proto" "$TMP/proto-copy"
+sed -i -e 's/INVALID_ARGUMENT for a missing name, grade or class or a bad/a failure for a missing name, grade or class or a bad/' -e "s/ALREADY_EXISTS when a guardian's email is the address/a failure when a guardian's email is the address/" "$TMP/proto-copy/schulkern/core/v1/people.proto"
+(cd "$TMP/proto-copy" && "$ROOT/node_modules/.bin/buf" build -o "$TMP/proto-copy.binpb")
+must_fail "apidocs: an RPC whose service names a code but whose own comment names none" 'CreateStudent: the comment names no error code' apidocs_run "$TMP/proto-copy.binpb" "$ROOT/ci/apidocs-no-errors.txt"
 PLANT="$TMP/plant"
 mkdir -p "$PLANT/schulkern/plant/v1"
 cp "$ROOT/proto/buf.yaml" "$PLANT/buf.yaml"

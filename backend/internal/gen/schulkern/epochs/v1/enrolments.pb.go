@@ -29,7 +29,7 @@ const (
 // Asks for the enrolment state of one epoch.
 type GetEnrolmentOverviewRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The ID of the epoch (UUID); empty for the epoch being planned.
+	// The ID of the epoch (UUID) in the school year that holds today; empty for the epoch being planned.
 	EpochId       string `protobuf:"bytes,1,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -310,7 +310,8 @@ type SendPlanReminderRequest struct {
 	// A UUID per click: a repeated click or a retry sends once.
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// Empty: the epoch being planned. FAILED_PRECONDITION `epoch_done` or `window_not_open` for an epoch that
-	// cannot be planned any more or yet, `nobody` when no one can be told.
+	// cannot be planned any more or yet, `nobody` when no one can be told, `recently_sent` within 10 minutes of
+	// the epoch's last reminder.
 	EpochId       string `protobuf:"bytes,2,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -681,7 +682,8 @@ func (x *Participant) GetDrawn() bool {
 	return false
 }
 
-// A student the school admin can add: she holds no confirmed enrolment in the offering.
+// A student the school admin can add (candidates: no confirmed enrolment in the offering), or any student
+// enrolled today with her state here (pool).
 type Candidate struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The ID of the student (UUID).
@@ -690,7 +692,7 @@ type Candidate struct {
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// The class of the student, for example "3a".
 	ClassName string `protobuf:"bytes,3,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
-	// UNSPECIFIED: no enrolment; WAITLISTED, PENDING or REQUESTED: the one she holds.
+	// UNSPECIFIED: no enrolment; WAITLISTED, PENDING or REQUESTED: the one she holds; CONFIRMED only in pool.
 	Status EnrolmentStatus `protobuf:"varint,4,opt,name=status,proto3,enum=schulkern.epochs.v1.EnrolmentStatus" json:"status,omitempty"`
 	// The place on the waitlist, 1 for the first; 0 unless WAITLISTED.
 	WaitlistPosition int32 `protobuf:"varint,5,opt,name=waitlist_position,json=waitlistPosition,proto3" json:"waitlist_position,omitempty"`

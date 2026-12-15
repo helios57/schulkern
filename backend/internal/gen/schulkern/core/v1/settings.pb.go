@@ -142,10 +142,12 @@ func (TimeWindowKind) EnumDescriptor() ([]byte, []int) {
 type SchoolIdentity struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The full name of the school, for example "Spiel-Schule"; shown on pages, in emails and on printouts.
+	// Not empty, at most 100 characters.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// In the header, on the login page, in emails and on printouts.
+	// In the header, on the login page, in emails and on printouts. Not empty, at most 40 characters.
 	ShortName string `protobuf:"bytes,2,opt,name=short_name,json=shortName,proto3" json:"short_name,omitempty"`
-	// The address of the privacy notice, linked from the login page; empty for none. Starts with https://.
+	// The address of the privacy notice, linked from the login page; empty for none. Starts with https://;
+	// at most 500 characters.
 	PrivacyUrl    string `protobuf:"bytes,3,opt,name=privacy_url,json=privacyUrl,proto3" json:"privacy_url,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -348,7 +350,7 @@ type SignInSettings struct {
 	Microsoft bool `protobuf:"varint,1,opt,name=microsoft,proto3" json:"microsoft,omitempty"`
 	// True when signing in with a Google account is on (off by default).
 	Google bool `protobuf:"varint,2,opt,name=google,proto3" json:"google,omitempty"`
-	// The HarmoS grade from which students get their own login (9 is OS 7).
+	// The HarmoS grade from which students get their own login, 1-12 (9 is OS 7).
 	LoginGrade    int32 `protobuf:"varint,3,opt,name=login_grade,json=loginGrade,proto3" json:"login_grade,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -412,7 +414,7 @@ type Site struct {
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// The name of the site, unique among the sites of the school.
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// A class or a room belongs to it: it cannot be removed.
+	// A class, a room or a time grid belongs to it: it cannot be removed.
 	InUse         bool `protobuf:"varint,3,opt,name=in_use,json=inUse,proto3" json:"in_use,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -476,7 +478,8 @@ type Room struct {
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// The name of the room, unique among the rooms of the school.
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// Its site; empty while the school has no site. A new room belongs to the first site.
+	// Its site; empty while the school has no site. A new room belongs to the first site. Read only: a save
+	// ignores it, and SiteList.rooms moves a room.
 	SiteId string `protobuf:"bytes,3,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
 	// An offering uses it: it can be renamed, not removed.
 	InUse bool `protobuf:"varint,4,opt,name=in_use,json=inUse,proto3" json:"in_use,omitempty"`
@@ -564,7 +567,8 @@ type Subject struct {
 	InUse bool `protobuf:"varint,4,opt,name=in_use,json=inUse,proto3" json:"in_use,omitempty"`
 	// The number of modules of it (slice 2A.8; 0 while the feature epochs is off).
 	Uses int32 `protobuf:"varint,5,opt,name=uses,proto3" json:"uses,omitempty"`
-	// The number 1-12 of the palette (the tokens --sk-subject-1 … -12); 0 for none (neutral).
+	// The number 1-12 of the palette (the tokens --sk-subject-1 … -12); 0 for none (neutral). Read only: a
+	// save of the subjects ignores it, and SetSubjectColour sets it.
 	Colour        int32 `protobuf:"varint,6,opt,name=colour,proto3" json:"colour,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -906,7 +910,8 @@ type Level struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Empty for a new one.
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// The name of the level, for example "Orientierungsstufe"; unique among the levels.
+	// The name of the level, for example "Orientierungsstufe"; not empty, at most 40 characters, unique among
+	// the levels (ignoring case).
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// The lowest grade of the level, 0-12, included.
 	GradeFrom int32 `protobuf:"varint,3,opt,name=grade_from,json=gradeFrom,proto3" json:"grade_from,omitempty"`
@@ -979,7 +984,8 @@ type GradeLabel struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The grade the label is for, 0-12.
 	Grade int32 `protobuf:"varint,1,opt,name=grade,proto3" json:"grade,omitempty"`
-	// The school's own label for the grade, for example "7. Klasse"; not empty and unique among the grades.
+	// The school's own label for the grade, for example "7. Klasse"; not empty, at most 30 characters, and
+	// different from the label every other grade shows (own or built-in), ignoring case.
 	Label         string `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1161,7 +1167,7 @@ type SchoolSettings struct {
 	TimeWindows []*TimeWindow `protobuf:"bytes,8,rep,name=time_windows,json=timeWindows,proto3" json:"time_windows,omitempty"`
 	// The three workload bands, in order (slice 2A.1; shown while the epochs feature is on).
 	WorkloadBands []*WorkloadBand `protobuf:"bytes,9,rep,name=workload_bands,json=workloadBands,proto3" json:"workload_bands,omitempty"`
-	// The levels in the order of their grades and the own grade labels by grade (slice 1D.16).
+	// The levels in the order of their grades (slice 1D.16).
 	Levels []*Level `protobuf:"bytes,10,rep,name=levels,proto3" json:"levels,omitempty"`
 	// The own grade labels, by grade; a grade without an entry uses the built-in label.
 	GradeLabels []*GradeLabel `protobuf:"bytes,11,rep,name=grade_labels,json=gradeLabels,proto3" json:"grade_labels,omitempty"`
@@ -1418,7 +1424,7 @@ func (x *WorkloadBandList) GetBands() []*WorkloadBand {
 // The whole list of rooms to save.
 type RoomList struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Every room of the school; a saved room missing from the list is removed unless it is in use.
+	// Every room of the school; a saved room missing from the list is removed; a room in use cannot be removed (INVALID_ARGUMENT "room_in_use:<name>").
 	Rooms         []*Room `protobuf:"bytes,1,rep,name=rooms,proto3" json:"rooms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1464,7 +1470,8 @@ func (x *RoomList) GetRooms() []*Room {
 // The whole list of subjects to save.
 type SubjectList struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Every subject of the school; a saved subject missing from the list is removed unless it is in use.
+	// Every subject of the school; a saved subject missing from the list is removed; a subject in use cannot be removed (INVALID_ARGUMENT
+	// "subject_in_use:<name>").
 	Subjects      []*Subject `protobuf:"bytes,1,rep,name=subjects,proto3" json:"subjects,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1565,7 +1572,8 @@ func (x *SiteAssignment) GetSiteId() string {
 // The sites, and the classes and rooms that move to another (saved) site.
 type SiteList struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Every site of the school; a saved site missing from the list is removed unless it is in use.
+	// Every site of the school; a saved site missing from the list is removed; a site in use cannot be removed (INVALID_ARGUMENT
+	// "site_in_use:<name>").
 	Sites []*Site `protobuf:"bytes,1,rep,name=sites,proto3" json:"sites,omitempty"`
 	// The classes of the current school year that move to another saved site.
 	Classes []*SiteAssignment `protobuf:"bytes,2,rep,name=classes,proto3" json:"classes,omitempty"`
@@ -1714,8 +1722,8 @@ type SaveSchoolSettingsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4).
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	// The version the form opened with (SchoolSettings.version): a save over a newer one is ABORTED
-	// (DATA-MODEL §1.6).
+	// The version the form opened with (SchoolSettings.version): a save over any other version is ABORTED
+	// "stale" (DATA-MODEL §1.6).
 	ExpectedVersion int64 `protobuf:"varint,5,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
 	// The section to save; the others stay as they are.
 	//
@@ -1877,7 +1885,8 @@ type SaveSchoolSettingsRequest_School struct {
 }
 
 type SaveSchoolSettingsRequest_Calendar struct {
-	// Entries without a name or a first day are left out; a last day before the first is the first.
+	// The year needs a first day and a later last day. Holidays without a name or a first day are left out;
+	// a holiday's last day before its first is the first.
 	Calendar *SchoolCalendar `protobuf:"bytes,3,opt,name=calendar,proto3,oneof"`
 }
 
@@ -1914,7 +1923,9 @@ type SaveSchoolSettingsRequest_Levels struct {
 	// the entry in the request: level_name:<i>, level_range:<i>, level_duplicate:<i>,
 	// level_overlap:<i>:<other i>:<first shared grade>, level_unknown:<i>, levels; and by grade:
 	// grade_label_empty:<grade>, grade_label_long:<grade>, grade_label_taken:<grade>:<other grade>,
-	// grade_label_grade. Grades that no level holds are only a warning (without_level).
+	// grade_label_grade (a grade outside 0-12, or named twice), level_in_use:<name>:<grids>:<students> (a
+	// removed level that a time grid names or a student holds by hand), levels (over 13 levels), id (an ID
+	// that is not a UUID). Grades that no level holds are only a warning (without_level).
 	Levels *LevelList `protobuf:"bytes,10,opt,name=levels,proto3,oneof"`
 }
 
@@ -2013,7 +2024,7 @@ type SetSubjectColourRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// As in SaveSchoolSettingsRequest.
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	// The version the form opened with; a save over a newer one is ABORTED "stale".
+	// The version the form opened with; a save over any other version is ABORTED "stale".
 	ExpectedVersion int64 `protobuf:"varint,2,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
 	// The ID (UUID) of the saved subject.
 	SubjectId string `protobuf:"bytes,3,opt,name=subject_id,json=subjectId,proto3" json:"subject_id,omitempty"`
@@ -2141,7 +2152,7 @@ type SaveTimeWindowsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// As in SaveSchoolSettingsRequest.
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	// The version the form opened with; a save over a newer one is ABORTED "stale".
+	// The version the form opened with; a save over any other version is ABORTED "stale".
 	ExpectedVersion int64 `protobuf:"varint,2,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
 	// The whole grid.
 	TimeWindows []*TimeWindow `protobuf:"bytes,3,rep,name=time_windows,json=timeWindows,proto3" json:"time_windows,omitempty"`
@@ -2150,7 +2161,7 @@ type SaveTimeWindowsRequest struct {
 	// grid is saved, the reason is audited (badged as an override) and the families concerned are told.
 	OverrideReason string `protobuf:"bytes,4,opt,name=override_reason,json=overrideReason,proto3" json:"override_reason,omitempty"`
 	// The grid whose windows these are (slice 2D.10); empty is the default grid, so an older client saves
-	// the default grid as before.
+	// the default grid as before. A grid that is not saved is ABORTED "stale".
 	GridId        string `protobuf:"bytes,5,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2226,11 +2237,11 @@ type SaveTimeGridRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4).
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	// The version the form opened with; a save over a newer one is ABORTED "stale".
+	// The version the form opened with; a save over any other version is ABORTED "stale".
 	ExpectedVersion int64 `protobuf:"varint,2,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
 	// Empty creates a grid.
 	GridId string `protobuf:"bytes,3,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
-	// The name of the grid; not empty (INVALID_ARGUMENT "grid_name").
+	// The name of the grid; not empty, at most 60 characters (INVALID_ARGUMENT "grid_name").
 	Name string `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
 	// The site the grid covers; empty for all sites. A grid other than the default needs a site or a level.
 	SiteId string `protobuf:"bytes,5,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
@@ -2381,7 +2392,7 @@ type DeleteTimeGridRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A UUID per form: a repeated click or a retry removes once (PROTO-CONTRACTS §4).
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	// The version the form opened with; a save over a newer one is ABORTED "stale".
+	// The version the form opened with; a save over any other version is ABORTED "stale".
 	ExpectedVersion int64 `protobuf:"varint,2,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
 	// The ID of the grid to remove; the default grid is refused.
 	GridId        string `protobuf:"bytes,3,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`

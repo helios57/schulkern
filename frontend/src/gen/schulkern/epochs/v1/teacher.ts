@@ -33,7 +33,10 @@ export const protobufFileName = "schulkern/epochs/v1/teacher.proto";
 
 /** Asks for the students enrolled today whose name matches a text. */
 export interface FindStudentsRequest {
-  /** Text to look for in the student's first and last name, case-insensitive; blank returns no students. */
+  /**
+   * Text to look for in "first last" name, case-insensitive, matched anywhere in it; blank (after trimming)
+   * returns no students.
+   */
   query: string;
 }
 
@@ -71,7 +74,10 @@ export interface GetStudentWeekPlanResponse {
 export interface GetTeacherWeekRequest {
   /** The id of the epoch (UUID); empty means the default described at GetTeacherWeek. */
   epochId: string;
-  /** The grid to draw (slice 2D.10); empty: the grid most of her offerings use (a tie: the default grid). */
+  /**
+   * The grid to draw (slice 2D.10); empty or unknown: the grid most of her offerings use (a tie: the default
+   * grid; none at all: the default grid).
+   */
   gridId: string;
 }
 
@@ -92,21 +98,30 @@ export interface GetTeacherWeekResponse {
   /** The time windows of the drawn grid. */
   windows: GridWindow[];
   /**
-   * The released offerings the caller teaches, by weekday and window; room_name, enrolled, requested and
-   * teacher_names are filled.
+   * The released offerings the caller teaches (also for the school admin: only hers) of the epoch, by weekday
+   * and window, those without a fixed time last; room_name, enrolled, requested and teacher_names are filled.
    */
   offerings: Offering[];
-  /** The students whose coach the caller is. */
+  /**
+   * The number of students enrolled today whose coach is the caller (the class teacher when she has no
+   * own coach).
+   */
   coachees: number;
-  /** The coachees whose plan waits for her confirmation. */
+  /** The coachees whose plan of this epoch is SUBMITTED, waiting for her confirmation. */
   plansToConfirm: PlanToConfirm[];
-  /** The enrolments waiting for her decision (as a teacher of the offering and as the student's coach). */
+  /**
+   * The PENDING enrolments of every epoch that has not ended waiting for her decision (as a teacher of the
+   * offering and as the student's coach); the school admin: all.
+   */
   pending: PendingEnrolment[];
-  /** The self-module proposals of her coachees waiting for her decision (slice 2D.1; UJ-02.S3); the school admin: all. */
+  /**
+   * The PROPOSED self modules of her coachees in every epoch that has not ended waiting for her decision
+   * (slice 2D.1; UJ-02.S3); the school admin: all.
+   */
   selfModules: PendingSelfModule[];
-  /** The grid drawn and, from two grids on, the grids to switch to (slice 2D.10). */
+  /** The id of the grid drawn (slice 2D.10). */
   gridId: string;
-  /** The grids the teacher can switch to; empty with only one grid. */
+  /** The grids to switch to, the default grid first; empty when the school has only one grid. */
   grids: GridOption[];
 }
 
@@ -142,9 +157,15 @@ export interface GetTeacherOfferingResponse {
   offering:
     | Offering
     | undefined;
-  /** The students who take part, confirmed, asking for a place or on the waitlist. */
+  /**
+   * The students who take part (CONFIRMED, REQUESTED or WAITLISTED; trial enrolments included), confirmed first,
+   * then by class and name.
+   */
   participants: OfferingParticipant[];
-  /** The enrolments waiting for a decision. */
+  /**
+   * The PENDING enrolments of this offering, all of them, not only those the caller may decide (can_decide
+   * tells which).
+   */
   pending: PendingEnrolment[];
   /**
    * True for an offering the caller does not teach and is no school admin of: every teacher reads it (slice 2D.12).
@@ -1308,18 +1329,26 @@ export const GetTeacherOfferingResponse: MessageFns<GetTeacherOfferingResponse> 
 };
 
 /**
- * Authorization: a teacher reads her own offerings (an offering of another teacher is PERMISSION_DENIED);
- * the school admin reads every offering. Every teacher and the school admin find any student enrolled today and
- * read her week plan of any epoch, read-only (slice 2D.9; REQ-CUST-ACAD-041; ADR-27, *Every teacher reads every
- * student's school data*); students, guardians and the secretary are PERMISSION_DENIED. Reading tells nobody and
- * writes no audit row.
+ * Authorization: only teachers and the school admin may call it; every other role is PERMISSION_DENIED
+ * "permission denied", and a call without a session is UNAUTHENTICATED "no session". A teacher's week lists
+ * her own offerings; every teacher and the school admin read any released offering and its participants (the
+ * ones a teacher does not teach come with read_only), find any student enrolled today and read her week plan of
+ * any epoch, read-only (slice 2D.9, 2D.12; REQ-CUST-ACAD-041; ADR-27, *Every teacher reads every student's
+ * school data*). Reading tells nobody and writes no audit row.
  */
 export type TeacherServiceDefinition = typeof TeacherServiceDefinition;
 export const TeacherServiceDefinition = {
   name: "TeacherService",
   fullName: "schulkern.epochs.v1.TeacherService",
   methods: {
-    /** The teacher's week for an epoch (empty epoch_id: the first epoch that has not ended; an epoch in its closing week yields to the next while the next one's enrolment window is open; `pending` lists every epoch that has not ended). */
+    /**
+     * The teacher's week for an epoch (empty epoch_id: the first epoch of the school year that has not ended,
+     * else the last of the year; an epoch in its closing week yields to the next while the next one's enrolment
+     * window is open; `pending` and `self_modules` cover every epoch that has not ended). Errors:
+     * INVALID_ARGUMENT "epoch_id" for a malformed epoch_id; NOT_FOUND "epoch" for an unknown epoch_id, or when no
+     * school year holds today or the year has no epoch. An unknown grid_id is no error: the grid is chosen as
+     * described at the field.
+     */
     getTeacherWeek: {
       name: "GetTeacherWeek",
       requestType: GetTeacherWeekRequest as typeof GetTeacherWeekRequest,
@@ -1328,7 +1357,12 @@ export const TeacherServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** One offering with its participants and the enrolments waiting for a decision. */
+    /**
+     * One released offering with its participants and its enrolments. Errors: INVALID_ARGUMENT "offering_id" for
+     * a malformed id; NOT_FOUND "offering" for an offering that does not exist or is not RELEASED (a draft or
+     * cancelled one). A teacher who does not teach the offering gets it with read_only set; no
+     * PERMISSION_DENIED of its own.
+     */
     getTeacherOffering: {
       name: "GetTeacherOffering",
       requestType: GetTeacherOfferingRequest as typeof GetTeacherOfferingRequest,
@@ -1337,7 +1371,11 @@ export const TeacherServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** A name search over the students enrolled today: name and class only, at most 20 hits (*Wochenplan ansehen*). */
+    /**
+     * A name search over the students enrolled today: name and class only, at most 20 hits, by last and first
+     * name (*Wochenplan ansehen*). It returns no error of its own beyond the authorization of the service; a
+     * blank query returns an empty list.
+     */
     findStudents: {
       name: "FindStudents",
       requestType: FindStudentsRequest as typeof FindStudentsRequest,
@@ -1348,8 +1386,10 @@ export const TeacherServiceDefinition = {
     },
     /**
      * The week plan of any student enrolled today for an epoch of any school year (empty: the epoch being planned),
-     * as her coach sees it, without actions; personal offerings included. PERMISSION_DENIED for a student who is
-     * not enrolled today or does not exist; NOT_FOUND "epoch" for an unknown epoch.
+     * as her coach sees it, without actions; personal offerings included. Errors: INVALID_ARGUMENT "student_id"
+     * or "epoch_id" for a malformed id; PERMISSION_DENIED "student" for a student who is not enrolled today or
+     * does not exist; NOT_FOUND "epoch" for an unknown epoch (or, with an empty epoch_id, when no school year
+     * holds today or it has no epoch).
      */
     getStudentWeekPlan: {
       name: "GetStudentWeekPlan",

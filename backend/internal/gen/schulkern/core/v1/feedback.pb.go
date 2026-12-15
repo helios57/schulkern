@@ -80,13 +80,14 @@ func (FeedbackStatus) EnumDescriptor() ([]byte, []int) {
 // Asks to store one feedback item of the signed-in person.
 type FeedbackServiceSendRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The tester's text; required, at most 4000 characters.
+	// The tester's text; required, at most 4000 characters after trimming spaces.
 	Note string `protobuf:"bytes,1,opt,name=note,proto3" json:"note,omitempty"`
-	// The route of the page the person was on, e.g. "/epochs/2/enrolments".
+	// The route of the page the person was on, e.g. "/epochs/2/enrolments"; required, starts with "/", at most
+	// 500 bytes.
 	Route string `protobuf:"bytes,2,opt,name=route,proto3" json:"route,omitempty"`
-	// de-CH, fr-CH, it-CH or en.
+	// The language of the screen; required, one of de-CH, fr-CH, it-CH or en.
 	Locale string `protobuf:"bytes,3,opt,name=locale,proto3" json:"locale,omitempty"`
-	// "1280 × 800".
+	// The size of the browser window, e.g. "1280 × 800"; optional, at most 32 bytes.
 	Viewport string `protobuf:"bytes,4,opt,name=viewport,proto3" json:"viewport,omitempty"`
 	// An optional screenshot; at most one per item.
 	Image         *FeedbackImage `protobuf:"bytes,5,opt,name=image,proto3" json:"image,omitempty"`
@@ -164,7 +165,7 @@ type FeedbackImage struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The image bytes; PNG, JPEG or WebP, at most 200 KiB.
 	Data []byte `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
-	// The file name the person picked; shown only to the person.
+	// The file name the person picked; the server does not store it.
 	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -358,7 +359,7 @@ type FeedbackItem struct {
 	Build string `protobuf:"bytes,5,opt,name=build,proto3" json:"build,omitempty"`
 	// The language of the screen: de-CH, fr-CH, it-CH or en.
 	Locale string `protobuf:"bytes,6,opt,name=locale,proto3" json:"locale,omitempty"`
-	// The size of the browser window, e.g. "1280 Ã— 800".
+	// The size of the browser window, e.g. "1280 × 800".
 	Viewport string `protobuf:"bytes,7,opt,name=viewport,proto3" json:"viewport,omitempty"`
 	// Whether an image is attached.
 	HasImage bool `protobuf:"varint,8,opt,name=has_image,json=hasImage,proto3" json:"has_image,omitempty"`

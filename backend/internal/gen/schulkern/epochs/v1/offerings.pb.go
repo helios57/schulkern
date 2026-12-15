@@ -87,43 +87,53 @@ func (OfferingStatus) EnumDescriptor() ([]byte, []int) {
 // When and where an offering takes place, and its places, as the form edits them.
 type OfferingFields struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The id of the epoch the offering takes place in (UUID).
+	// The id of the epoch the offering takes place in (UUID). A malformed or unknown id is INVALID_ARGUMENT
+	// "epoch"; once the offering is released, a change of it is FAILED_PRECONDITION "epoch_fixed".
 	EpochId string `protobuf:"bytes,1,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
-	// *Ohne feste Zeit*: weekday and windows stay 0.
+	// *Ohne feste Zeit*: weekday and windows must stay 0, else INVALID_ARGUMENT "time".
 	NoFixedTime bool `protobuf:"varint,2,opt,name=no_fixed_time,json=noFixedTime,proto3" json:"no_fixed_time,omitempty"`
-	// 1 Monday … 5 Friday.
+	// 1 Monday … 5 Friday; 0 only with no_fixed_time. Any other value is INVALID_ARGUMENT "time".
 	Weekday int32 `protobuf:"varint,3,opt,name=weekday,proto3" json:"weekday,omitempty"`
-	// The positions of the time windows of that weekday it takes, first to last (both the same for one).
+	// The position (from 1) of the first time window it takes on that weekday. A position that is not a MODULE
+	// window of that weekday in the offering's grid is INVALID_ARGUMENT "time".
 	FirstWindow int32 `protobuf:"varint,4,opt,name=first_window,json=firstWindow,proto3" json:"first_window,omitempty"`
-	// The position of the last time window it takes on that weekday; the same as first_window for one window.
+	// The position of the last time window it takes: the same as first_window for one window, or first_window + 1
+	// for two consecutive windows; a longer span is INVALID_ARGUMENT "time".
 	LastWindow int32 `protobuf:"varint,5,opt,name=last_window,json=lastWindow,proto3" json:"last_window,omitempty"`
-	// Empty for *Kein Raum*.
+	// Empty for *Kein Raum*; a malformed or unknown room is INVALID_ARGUMENT "room".
 	RoomId string `protobuf:"bytes,6,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
-	// *Höchstens*: 0 for no maximum, else 1–999.
+	// *Höchstens*: 0 for no maximum, else 1–999; anything else is INVALID_ARGUMENT "max_participants".
 	MaxParticipants int32 `protobuf:"varint,7,opt,name=max_participants,json=maxParticipants,proto3" json:"max_participants,omitempty"`
-	// *Mindestens*: 0 for no minimum, else 1–999 and not above the maximum (slice 2A.5, UJ-14.E9).
+	// *Mindestens*: 0 for no minimum, else 1–999 and, when a maximum is set, not above it; anything else is
+	// INVALID_ARGUMENT "min_participants" (slice 2A.5, UJ-14.E9).
 	MinParticipants int32 `protobuf:"varint,8,opt,name=min_participants,json=minParticipants,proto3" json:"min_participants,omitempty"`
-	// The further fields (slice 2A.6), all optional and changeable in every state. The group ("G1"),
-	// at most 20 characters; empty for none.
+	// The further fields (slice 2A.6), all optional; they stay changeable after the release (the epoch and the
+	// student of a personal offering do not). The group ("G1"), trimmed, at most 20 characters; empty for none;
+	// longer is INVALID_ARGUMENT "group_label".
 	GroupLabel string `protobuf:"bytes,9,opt,name=group_label,json=groupLabel,proto3" json:"group_label,omitempty"`
-	// The epoch's topic, at most 120 characters; empty for none. CopyOffering leaves it empty.
+	// The epoch's topic, trimmed, at most 120 characters; empty for none (longer is INVALID_ARGUMENT "topic").
+	// CopyOffering leaves it empty.
 	Topic string `protobuf:"bytes,10,opt,name=topic,proto3" json:"topic,omitempty"`
-	// The percent required for the completion (*Verlangt für den Abschluss*): 0 for none, else 1–100.
+	// The percent required for the completion (*Verlangt für den Abschluss*): 0 for none, else 1–100; anything
+	// else is INVALID_ARGUMENT "pass_percent".
 	PassPercent int32 `protobuf:"varint,11,opt,name=pass_percent,json=passPercent,proto3" json:"pass_percent,omitempty"`
-	// Weekly hours in tenths, in halves: 0 takes the module's (and is the only value for STUDY_TIME).
+	// Weekly hours in tenths, in steps of 5 (halves), 0–995: 0 takes the module's (and is the only value for
+	// STUDY_TIME); anything else is INVALID_ARGUMENT "workload".
 	WorkloadTenths int32 `protobuf:"varint,12,opt,name=workload_tenths,json=workloadTenths,proto3" json:"workload_tenths,omitempty"`
-	// The second teacher (a teacher's user ID); empty for none. A teacher added or removed is told.
+	// The second teacher (the user ID of a user with the teacher role); empty for none; anything else is
+	// INVALID_ARGUMENT "second_teacher". A teacher added or removed is told.
 	SecondTeacherId string `protobuf:"bytes,13,opt,name=second_teacher_id,json=secondTeacherId,proto3" json:"second_teacher_id,omitempty"`
 	// An own start and end time instead of windows (slice 2A.12, UJ-14.S25): "HH:MM" both, with the
-	// weekday and no windows; empty for windows or no fixed time. Windows and an own time together, or
-	// an end not after the start, is INVALID_ARGUMENT "time".
+	// weekday 1–5 and no windows; empty for windows or no fixed time. Only one of the two, a malformed time,
+	// windows together with an own time, no_fixed_time with an own time, or an end not after the start is
+	// INVALID_ARGUMENT "time".
 	OwnStart string `protobuf:"bytes,14,opt,name=own_start,json=ownStart,proto3" json:"own_start,omitempty"`
 	// The own end time, "HH:MM"; see own_start.
 	OwnEnd string `protobuf:"bytes,15,opt,name=own_end,json=ownEnd,proto3" json:"own_end,omitempty"`
 	// A personal offering (slice 2B.4, UJ-14.S13): the student it is for; empty for everyone. It exists
 	// only for her, her guardians and her coach, its teachers, the office and the school admin
 	// (NOT_FOUND for everyone else), and cannot change once released (FAILED_PRECONDITION
-	// "personal_fixed"). INVALID_ARGUMENT "personal_for_student_id" for an unknown student.
+	// "personal_fixed"). INVALID_ARGUMENT "personal_for_student_id" for a malformed or unknown student.
 	PersonalForStudentId string `protobuf:"bytes,16,opt,name=personal_for_student_id,json=personalForStudentId,proto3" json:"personal_for_student_id,omitempty"`
 	// The time grid whose windows it takes or whose real times it shares (slice 2D.10; REQ-CUST-ACAD-038):
 	// empty on a save is the default grid; always set on a read. A copy keeps it; an unknown grid is
@@ -334,10 +344,11 @@ type Offering struct {
 	SubjectName string `protobuf:"bytes,16,opt,name=subject_name,json=subjectName,proto3" json:"subject_name,omitempty"`
 	// The kind of the module.
 	ModuleKind ModuleKind `protobuf:"varint,17,opt,name=module_kind,json=moduleKind,proto3,enum=schulkern.epochs.v1.ModuleKind" json:"module_kind,omitempty"`
-	// Enrolled (confirmed) and requested students; 0 until the enrolments of milestone 2B.
+	// The confirmed students, trial enrolments not counted; filled only in the views of the office and the
+	// teachers (and the teacher's week), 0 elsewhere.
 	Enrolled int32 `protobuf:"varint,18,opt,name=enrolled,proto3" json:"enrolled,omitempty"`
-	// The number of students whose enrolment is requested and not yet decided; 0 until the enrolments of
-	// milestone 2B.
+	// The number of students whose enrolment is REQUESTED, waiting for the draw; filled where enrolled is, 0
+	// elsewhere.
 	Requested int32 `protobuf:"varint,19,opt,name=requested,proto3" json:"requested,omitempty"`
 	// The module subject's colour 1–12, 0 for none (slice 2B.1; only the planner's grid fills it).
 	SubjectColour int32 `protobuf:"varint,20,opt,name=subject_colour,json=subjectColour,proto3" json:"subject_colour,omitempty"`
@@ -346,8 +357,9 @@ type Offering struct {
 	PersonalStudentId string `protobuf:"bytes,21,opt,name=personal_student_id,json=personalStudentId,proto3" json:"personal_student_id,omitempty"`
 	// The display name of the student of a personal offering; empty for an offering for everyone.
 	PersonalStudentName string `protobuf:"bytes,22,opt,name=personal_student_name,json=personalStudentName,proto3" json:"personal_student_name,omitempty"`
-	// The enrolments of the office's views (slice 2B.6; filled by ListEpochOfferings and the enrolment
-	// overview, 0 elsewhere): students on the waitlist, the module's rules, and whether the places are settled.
+	// The counts of the office's and the teachers' views (slice 2B.6; filled by ListEpochOfferings and the
+	// enrolment overview, 0 elsewhere; never for families): students on the waitlist, the module's rules, and
+	// whether the places are settled.
 	Waitlisted int32 `protobuf:"varint,23,opt,name=waitlisted,proto3" json:"waitlisted,omitempty"`
 	// The number of rules (grade range, prerequisite, agreement) the module has.
 	RuleCount int32 `protobuf:"varint,24,opt,name=rule_count,json=ruleCount,proto3" json:"rule_count,omitempty"`
@@ -621,11 +633,13 @@ type OfferingType struct {
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// The id of the time grid the Art belongs to (UUID).
 	GridId string `protobuf:"bytes,2,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
-	// At most 30 characters, unique in its grid (compared without regard to case).
+	// Trimmed, at most 30 characters (longer is INVALID_ARGUMENT "label"); may be empty, which keeps the kind's
+	// built-in label and only sets the colour. A non-empty label is unique in its grid, compared without regard
+	// to case (else INVALID_ARGUMENT "label_taken:<label>").
 	Label string `protobuf:"bytes,3,opt,name=label,proto3" json:"label,omitempty"`
-	// Fixed once saved.
+	// Fixed once saved: a different kind for an existing Art is INVALID_ARGUMENT "kind".
 	Kind ModuleKind `protobuf:"varint,4,opt,name=kind,proto3,enum=schulkern.epochs.v1.ModuleKind" json:"kind,omitempty"`
-	// 1-12 of the palette, 0 for none.
+	// 1-12 of the palette, 0 for none; anything else is INVALID_ARGUMENT "colour".
 	Colour int32 `protobuf:"varint,5,opt,name=colour,proto3" json:"colour,omitempty"`
 	// The offerings that name it (read-only; the school admin's list only).
 	Uses          int32 `protobuf:"varint,6,opt,name=uses,proto3" json:"uses,omitempty"`
@@ -900,7 +914,8 @@ func (x *OfferingChanged) GetEpochId() string {
 }
 
 // The five optional texts of one school week of the week programme (*Wochenprogramm*, slice 2A.10,
-// UJ-14.S24), each at most 200 characters.
+// UJ-14.S24), each trimmed and at most 200 characters; a longer text is INVALID_ARGUMENT
+// "week:<position>:<field>".
 type WeekTexts struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The topic of the week.

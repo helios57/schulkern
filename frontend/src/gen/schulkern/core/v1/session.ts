@@ -221,7 +221,10 @@ export interface WhoAmIResponse {
   lastName: string;
   /** The person's email address. */
   email: string;
-  /** In bit order of users.roles; a person may hold several (the role switcher). */
+  /**
+   * In bit order of users.roles; a person may hold several (the role switcher). For a call with an API key
+   * only the roles the key acts with.
+   */
   roles: Role[];
   /** The features enabled in this installation (SCHULKERN_FEATURES, slice K7); empty in core. */
   features: string[];
@@ -751,7 +754,8 @@ export const SessionServiceDefinition = {
   methods: {
     /**
      * The signed-in person, the roles, the enabled features, today on the server's clock and the
-     * personal appearance. UNAUTHENTICATED when the session has ended.
+     * personal appearance. UNAUTHENTICATED when the session has ended. A call with an API key answers for
+     * the key's person with the roles the key acts with.
      */
     whoAmI: {
       name: "WhoAmI",

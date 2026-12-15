@@ -13,24 +13,31 @@ option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulker
 // and the office reads the stored report (PROFILES §3, Changes and who is informed).
 service AdapterService {
   // Reads both roster files, compares them with the school's people and stores the run with the
-  // files and its report. Nothing else changes. INVALID_ARGUMENT "files" unless both files are
-  // there, "too_large" for a file over 120 KiB. A file the runner cannot read (encoding, a missing
-  // column) is no error: the report names the problem and the run cannot be committed.
+  // files and its report. Nothing else changes; the caller's earlier dry runs are replaced, so only her
+  // newest one can be committed, and the files are removed after 24 hours unless it is committed first.
+  // INVALID_ARGUMENT "files" unless both files are there, "too_large" for a file over 120 KiB.
+  // FAILED_PRECONDITION "no_field_keys" while the installation has no SCHULKERN_FIELD_KEYS (the files are
+  // stored sealed). A file the runner cannot read (encoding, a missing column) is no error: the report
+  // names the problem and the run cannot be committed.
   rpc DryRunRoster(DryRunRosterRequest) returns (DryRunRosterResponse);
   // Commits a dry run in one transaction: compared again with the people as they are now, valid
   // rows applied, invalid rows not, missing records flagged and never deleted, local corrections
   // kept. The run's ID is the command's idempotency key: committing a committed run answers with
-  // its report and changes nothing. NOT_FOUND for an unknown run, FAILED_PRECONDITION
-  // "not_committable" for a run whose files cannot be read.
+  // its report and changes nothing. A sensitive action: with a second factor older than 10 minutes it
+  // answers FAILED_PRECONDITION "STEP_UP_REQUIRED" and changes nothing; the page asks for the code and
+  // sends the same request again. NOT_FOUND "no such run" for an unknown run or an ID that is not a UUID,
+  // FAILED_PRECONDITION "not_committable" for a run whose files cannot be read, are gone (24 hours) or
+  // do not open. ABORTED "conflict" when a concurrent change touched the same people: send it again.
   rpc ApplyRoster(ApplyRosterRequest) returns (ApplyRosterResponse);
   // A stored run with its report; without an ID the newest committed roster run (run unset when
-  // there is none). NOT_FOUND for an unknown ID.
+  // there is none). NOT_FOUND "no such run" for an unknown ID or one that is not a UUID.
   rpc GetSyncRun(GetSyncRunRequest) returns (GetSyncRunResponse);
 }
 
 // Asks for a dry run of the roster sync with two uploaded CSV files.
 message DryRunRosterRequest {
-  // The two files as uploaded: UTF-8 (a BOM is tolerated), ";" or "," as the separator.
+  // Content of the students file (students.csv); required, at most 120 KiB. UTF-8 (a BOM is tolerated),
+  // ";" or "," as the separator.
   bytes students_csv = 1;
   // Content of the staff file (staff.csv); required, at most 120 KiB.
   bytes staff_csv = 2;
@@ -85,17 +92,17 @@ message SyncRun {
   SyncRunStatus status = 2;
   // When the dry run was made.
   google.protobuf.Timestamp created_at = 3;
-  // Who started the dry run and who committed it ("" when the account no longer exists).
+  // Name of the person who started the dry run; "" when the account no longer exists.
   string created_by_name = 4;
   // When the run was committed; unset for a dry run.
   google.protobuf.Timestamp applied_at = 5;
   // Name of the person who committed the run; empty for a dry run or when the account no longer exists.
   string applied_by_name = 6;
-  // The files of the run (rows without the header line).
+  // Number of data rows in the students file, without the header line.
   int32 students_rows = 7;
   // Number of data rows in the staff file, without the header line.
   int32 staff_rows = 8;
-  // Rows per result: every row of both files is new, changed, unchanged or has an error.
+  // Number of rows that create a person. Every row of both files is new, changed, unchanged or has an error.
   int32 new_count = 9;
   // Number of rows that change an existing person.
   int32 changed_count = 10;
@@ -115,7 +122,7 @@ message SyncRun {
   repeated RosterMissing missing = 17;
   // Columns the runner does not know and skips ("students.csv:password").
   repeated string ignored_columns = 18;
-  // Guardians created and linked, and local corrections the sync kept.
+  // Number of guardians the run created and linked to their students.
   int32 guardians_created = 19;
   // Number of local corrections the sync kept instead of the source's value.
   int32 overrides_kept = 20;
@@ -190,7 +197,7 @@ message RosterMissing {
   string external_id = 3;
   // STUDENT or STAFF.
   string kind = 4;
-  // Students: the grade (-1 without a current enrolment) and the class.
+  // The student's grade; -1 without a current enrolment and for staff.
   int32 grade = 5;
   // Name of the student's class; empty for staff.
   string class_name = 6;

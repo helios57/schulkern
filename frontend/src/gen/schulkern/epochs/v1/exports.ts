@@ -126,7 +126,7 @@ export interface ExportOffering {
   offering:
     | Offering
     | undefined;
-  /** The confirmed enrolments the list holds. */
+  /** The confirmed enrolments of the offering (trial ones included). */
   participants: number;
 }
 
@@ -162,15 +162,15 @@ export interface GetExportsResponse {
   offerings: ExportOffering[];
   /** The rows of the enrolments CSV of the epoch. */
   enrolmentRows: number;
-  /** The students in that file without an external ID: the office exports anyway with a reason. */
+  /** The students in that file without an external ID (each counted once): the export then needs a reason. */
   missingExternalIds: number;
-  /** The newest 100 downloads, newest first. */
+  /** The newest 100 downloads, newest first (all epochs, not only the one above). */
   history: ExportRun[];
 }
 
 /** Asks for the participant list of one offering as a file. */
 export interface ExportParticipantsRequest {
-  /** UUID of the offering; it must be released. */
+  /** UUID of the offering; required, and it must be released. */
   offeringId: string;
   /** CSV or PDF; the format must be set. */
   format: ExportFormat;
@@ -178,9 +178,12 @@ export interface ExportParticipantsRequest {
 
 /** Asks for the enrolments of one epoch as a CSV file. */
 export interface ExportEnrolmentsRequest {
-  /** UUID of the epoch. */
+  /** UUID of the epoch; required. */
   epochId: string;
-  /** The reason for exporting although people lack an external ID (at most 500 characters). */
+  /**
+   * The reason for exporting although people lack an external ID (at most 500 characters after trimming;
+   * ignored when nobody lacks one).
+   */
   overrideReason: string;
 }
 
@@ -1154,8 +1157,10 @@ export const ExportServiceDefinition = {
   methods: {
     /**
      * The epochs of the year, the released offerings of one epoch with the number of their participants, the
-     * enrolments the CSV of the epoch holds, how many of its people lack an external ID and the history. Empty
-     * epoch_id: the epoch being planned, else the running one. NOT_FOUND "epoch" for an unknown ID.
+     * enrolments the CSV of the epoch holds, how many of its students lack an external ID and the history. Empty
+     * epoch_id: the epoch being planned, else the running one; when the school has no school year for today,
+     * only the history is filled. Office only: PERMISSION_DENIED "office". INVALID_ARGUMENT "epoch_id" for an ID
+     * that is no UUID; NOT_FOUND "epoch" for an unknown ID.
      */
     getExports: {
       name: "GetExports",
@@ -1166,8 +1171,12 @@ export const ExportServiceDefinition = {
       options: {},
     },
     /**
-     * The participants of an offering (the confirmed enrolments; class and coach as on the epoch's first day while it lies ahead, else today) as a CSV (`external_id,name,class,coach,module_code,status`,
-     * UTF-8) or an A4 portrait PDF in the caller's language. NOT_FOUND "offering" for an offering that is not released;
+     * The participants of an offering (its confirmed enrolments, trial ones too; class and coach as on today's
+     * date, clamped into the epoch: its first day while it lies ahead, its last day once it is over) as a CSV
+     * (`external_id,name,class,coach,module_code,status,trial`, UTF-8) or an A4 portrait PDF in the caller's
+     * language. Every download writes one row of the history. Office and teachers; others get PERMISSION_DENIED
+     * "participants". INVALID_ARGUMENT "offering_id" for an ID that is no UUID; INVALID_ARGUMENT "format" when
+     * the format is not CSV or PDF; NOT_FOUND "offering" for an offering that is unknown or not released;
      * FAILED_PRECONDITION "too_large" for a file over 240 KiB.
      */
     exportParticipants: {
@@ -1179,10 +1188,14 @@ export const ExportServiceDefinition = {
       options: {},
     },
     /**
-     * The enrolments of an epoch as `einschreibungen-epoche-<n>.csv`. FAILED_PRECONDITION "missing_external_id" while
-     * students in the file have no external ID and no reason is given; the office (secretary and school admin, the rule is
-     * theirs, PROFILES §3) exports with a reason (an override: audit row, *Override* in the history).
-     * INVALID_ARGUMENT "reason" over 500 characters; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
+     * The enrolments of an epoch (pending, requested, confirmed and waitlisted ones) as
+     * `einschreibungen-epoche-<n>.csv` (`external_id,module_code,group,weekday,time_window,status,trial`).
+     * Office only: PERMISSION_DENIED "office". INVALID_ARGUMENT "epoch_id" for an ID that is no UUID;
+     * INVALID_ARGUMENT "reason" over 500 characters (after trimming); NOT_FOUND "epoch" for an unknown ID.
+     * FAILED_PRECONDITION "missing_external_id" while students in the file have no external ID and no reason
+     * is given; with a reason the export goes through as an override (audit row, *Override* in the history).
+     * A reason is ignored when every student has an external ID. FAILED_PRECONDITION "too_large" for a file
+     * over 240 KiB.
      */
     exportEnrolments: {
       name: "ExportEnrolments",

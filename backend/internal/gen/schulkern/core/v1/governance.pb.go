@@ -29,19 +29,20 @@ const (
 // Asks for one page of the administrative audit trail, newest first, narrowed by the filters.
 type ListAuditEntriesRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The first and the last day of the period, in Zurich; absent: open.
+	// The first day of the period, in Zurich; absent: open. Not a real date is INVALID_ARGUMENT "from".
 	From *v1.LocalDate `protobuf:"bytes,1,opt,name=from,proto3" json:"from,omitempty"`
-	// The last day of the period, in Zurich; absent: open. See from.
+	// The last day of the period, in Zurich, included; absent: open. Not a real date is INVALID_ARGUMENT "to".
 	To *v1.LocalDate `protobuf:"bytes,2,opt,name=to,proto3" json:"to,omitempty"`
 	// The person who acted; "" for everyone.
 	ActorUserId string `protobuf:"bytes,3,opt,name=actor_user_id,json=actorUserId,proto3" json:"actor_user_id,omitempty"`
-	// The actions (PERSON_CREATED, ROLES_CHANGED, …); empty for all.
+	// The actions (PERSON_CREATED, ROLES_CHANGED, …); empty for all; at most 32, each at most 64 bytes.
 	Actions []string `protobuf:"bytes,4,rep,name=actions,proto3" json:"actions,omitempty"`
 	// Only the entries of an override (a rule set aside with a reason).
 	OverridesOnly bool `protobuf:"varint,5,opt,name=overrides_only,json=overridesOnly,proto3" json:"overrides_only,omitempty"`
 	// "" for the first page; else the next_page_token of the page before, with the same filters.
 	PageToken string `protobuf:"bytes,6,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
-	// At most this many entries (1–50, 0 means 50); fewer when the page would grow too large for one frame.
+	// At most this many entries (1–50); 0, a negative value or more than 50 means 50; fewer when the page would
+	// grow too large for one frame.
 	Limit         int32 `protobuf:"varint,7,opt,name=limit,proto3" json:"limit,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
