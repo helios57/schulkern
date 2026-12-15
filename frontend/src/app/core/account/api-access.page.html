@@ -145,6 +145,11 @@
           </fieldset>
         }
         <p class="sk-note sk-sm sk-m0" data-e2e="api.form.privacy">{{ i18n.t('account.api.privacy') }}</p>
+        @if (serverProblem() === 'tooMany') {
+          <p class="sk-error sk-m0" role="alert" data-e2e="api.form.tooMany">
+            {{ i18n.t('account.api.error.tooMany') }}
+          </p>
+        }
         @if (serverProblem() === 'failed') {
           <p class="sk-error sk-m0" role="alert" data-e2e="api.form.failed">{{ i18n.t('account.api.failed') }}</p>
         }

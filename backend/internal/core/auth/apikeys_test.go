@@ -3,6 +3,7 @@ package auth_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -542,5 +543,30 @@ func TestAPIKey_recoverAdminRevokesTheKeys(t *testing.T) {
 	}
 	if n := f.count(t, `SELECT count(*) FROM api_keys WHERE user_id = $1::uuid AND revoked_at IS NULL`, karin.id.UserID); n != 0 {
 		t.Fatalf("%d keys left", n)
+	}
+}
+
+// At most ten valid keys per person: the eleventh is refused; a revoked one makes room.
+func TestAPIKey_atMostTenValidKeys(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	f.access(t, auth.APIAccessAll)
+	mirjam, _ := f.identity(t, seed.Mirjam)
+	var last auth.APIKey
+	for i := range auth.APIKeyMax {
+		_, k, err := f.svc.CreateAPIKey(ctx, mirjam.UserID, mirjam.SessionID, fmt.Sprintf("0194a000-0000-7000-8000-0000000001%02d", i), auth.NewAPIKey{Name: "k", Mode: auth.APIModeRead})
+		if err != nil {
+			t.Fatal(err)
+		}
+		last = k
+	}
+	if _, _, err := f.svc.CreateAPIKey(ctx, mirjam.UserID, mirjam.SessionID, key2, auth.NewAPIKey{Name: "k", Mode: auth.APIModeRead}); !errors.Is(err, auth.ErrTooManyAPIKeys) {
+		t.Fatalf("the eleventh: %v", err)
+	}
+	if err := f.svc.RevokeAPIKey(ctx, mirjam.UserID, key3, last.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := f.svc.CreateAPIKey(ctx, mirjam.UserID, mirjam.SessionID, key2, auth.NewAPIKey{Name: "k", Mode: auth.APIModeRead}); err != nil {
+		t.Fatalf("after a revocation: %v", err)
 	}
 }

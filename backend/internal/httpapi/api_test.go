@@ -206,57 +206,86 @@ func TestAPI_refusals(t *testing.T) {
 	}
 }
 
-// Failed authentications: 20 from one address, then 429 before the database is asked, also for a valid key from it;
-// another address goes on; the bucket fills again with time.
-func TestAPI_failedAuthenticationsPerAddress(t *testing.T) {
+// Guessed keys never lock out a key in use: after 30 and then 200 failures, a key that authenticated lately still
+// gets 200 (and is checked in the database); only a real key the API has not seen yet waits; a real key gives its
+// token back.
+func TestAPI_guessedKeysLockOutNoKeyInUse(t *testing.T) {
 	s := newAPISite(t, nil)
 	s.access(auth.APIAccessAll)
-	key := s.key(seed.Karin, auth.APIModeRead, authz.RoleSchoolAdmin)
-	from := func(addr, k string) int {
+	inUse := s.key(seed.Karin, auth.APIModeRead, authz.RoleSchoolAdmin)
+	fresh := s.key(seed.Andrea, auth.APIModeRead, authz.RoleSecretary)
+	call := func(k string) int {
 		req := httptest.NewRequest("POST", APIPrefix+"schulkern.core.v1.SessionService/WhoAmI", strings.NewReader("{}"))
-		req.RemoteAddr = addr
 		req.Header.Set("Authorization", "Bearer "+k)
 		rec := httptest.NewRecorder()
 		s.handler.ServeHTTP(rec, req)
 		return rec.Code
 	}
+	if code := call(inUse); code != http.StatusOK {
+		t.Fatalf("the key in use: %d", code)
+	}
 	guess := "skt_" + strings.Repeat("Z", 52)
-	for i := range failBurst {
-		if code := from("192.0.2.1:4000", guess); code != http.StatusUnauthorized {
-			t.Fatalf("guess %d: %d", i+1, code)
+	for range 30 {
+		if code := call(guess); code != http.StatusUnauthorized {
+			t.Fatalf("a guess: %d", code)
 		}
 	}
-	if code := from("192.0.2.1:4001", guess); code != http.StatusTooManyRequests {
-		t.Fatalf("the guess after the burst: %d", code)
+	if code := call(inUse); code != http.StatusOK {
+		t.Fatalf("after 30 guesses: %d", code)
 	}
-	if code := from("192.0.2.1:4002", key); code != http.StatusTooManyRequests {
-		t.Fatalf("a valid key from the same address: %d", code)
+	for range unknownBurst - 30 {
+		call(guess)
 	}
-	if code := from("198.51.100.7:4000", key); code != http.StatusOK {
-		t.Fatalf("another address: %d", code)
+	if code := call(guess); code != http.StatusTooManyRequests {
+		t.Fatalf("a guess past the bucket: %d", code)
 	}
-	s.clock.Advance(2 * time.Second)
-	if code := from("192.0.2.1:4003", key); code != http.StatusOK {
-		t.Fatalf("after the bucket filled: %d", code)
+	if code := call(inUse); code != http.StatusOK {
+		t.Fatalf("the key in use past the bucket: %d", code)
 	}
-	if code := from("no-port", guess); code != http.StatusUnauthorized {
-		t.Fatalf("an address without a port: %d", code)
+	if code := call(fresh); code != http.StatusTooManyRequests {
+		t.Fatalf("a real key not seen yet: %d", code)
+	}
+	// Revoked meanwhile: known, but the database refuses it.
+	if _, err := s.pool.Exec(context.Background(), `UPDATE api_keys SET revoked_at = $1`, s.clock.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if code := call(inUse); code != http.StatusUnauthorized {
+		t.Fatalf("a known key revoked: %d", code)
+	}
+	if _, err := s.pool.Exec(context.Background(), `UPDATE api_keys SET revoked_at = NULL`); err != nil {
+		t.Fatal(err)
+	}
+	s.clock.Advance(time.Second)
+	if code := call(fresh); code != http.StatusOK {
+		t.Fatalf("a real key a second later: %d", code)
+	}
+	// It gave its token back: the bucket holds what a second refilled.
+	s.api.unknownKeys.mu.Lock()
+	left := s.api.unknownKeys.buckets[unknownBucket].tokens
+	s.api.unknownKeys.mu.Unlock()
+	if left < unknownRate-0.5 {
+		t.Fatalf("%v tokens left, want %d", left, unknownRate)
 	}
 }
 
-func TestBuckets_theGlobalBucketAndEmpty(t *testing.T) {
-	k := keyBuckets{rate: globalFailRate, burst: globalFailBurst}
+func TestKnownKeys_forgetAfterFiveMinutesAndStayBounded(t *testing.T) {
+	var k knownKeys
 	now := time.Date(2027, 1, 11, 7, 0, 0, 0, time.UTC)
-	for range globalFailBurst {
-		if k.empty(globalFailKey, now) != 0 || k.take(globalFailKey, now) != 0 {
-			t.Fatal("within the burst")
-		}
+	h := [32]byte{1}
+	k.add(h, now)
+	if !k.has(h, now.Add(4*time.Minute)) || k.has(h, now.Add(knownFor)) || k.has([32]byte{2}, now) {
+		t.Fatal("has")
 	}
-	if w := k.empty(globalFailKey, now); w != 1 {
-		t.Fatalf("past the burst: wait %d", w)
+	for i := range knownMax {
+		k.add([32]byte{byte(i), byte(i >> 8), 9}, now)
 	}
-	if w := k.empty(globalFailKey, now.Add(time.Second)); w != 0 {
-		t.Fatalf("a second later: wait %d", w)
+	k.add([32]byte{7, 7, 7}, now)
+	if k.has([32]byte{7, 7, 7}, now) || len(k.seen) > knownMax {
+		t.Fatalf("a full set grew to %d", len(k.seen))
+	}
+	k.add([32]byte{7, 7, 7}, now.Add(knownFor))
+	if !k.has([32]byte{7, 7, 7}, now.Add(knownFor)) {
+		t.Fatal("after the sweep the new key is known")
 	}
 	var r refusalRows
 	if !r.due("a", now) || r.due("a", now.Add(30*time.Second)) || !r.due("b", now) || !r.due("a", now.Add(time.Minute)) {
@@ -298,6 +327,21 @@ func TestAPI_aSuccessfulCommandWithoutARowOfItsOwn(t *testing.T) {
 	}
 	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'API_CALL' AND after_value = 'OK' AND via_api_key = 'Claude Datenübernahme'`); n != 1 {
 		t.Fatalf("%d rows of the successful command", n)
+	}
+	// Its replay within the minute, and another chore: no further row; a minute later one again.
+	for i, idem := range []string{"0194a000-0000-7000-8000-0000000000c1", "0194a000-0000-7000-8000-0000000000c2"} {
+		if res, e, _ := s.call("schulkern.core.v1.ChoreService/AddChore", key, `{"classId":"`+classID+`","name":"Tafel `+string(rune('a'+i))+`"}`,
+			"Idempotency-Key", idem); res.StatusCode != http.StatusOK {
+			t.Fatalf("AddChore %d: %d %+v", i, res.StatusCode, e)
+		}
+	}
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'API_CALL' AND after_value = 'OK'`); n != 1 {
+		t.Fatalf("%d rows after the replay, want 1", n)
+	}
+	s.clock.Advance(time.Minute)
+	s.call("schulkern.core.v1.ChoreService/AddChore", key, `{"classId":"`+classID+`","name":"Tafel z"}`, "Idempotency-Key", "0194a000-0000-7000-8000-0000000000c3")
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'API_CALL' AND after_value = 'OK'`); n != 2 {
+		t.Fatalf("%d rows a minute later, want 2", n)
 	}
 }
 

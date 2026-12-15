@@ -2482,6 +2482,7 @@ export const AccountServiceDefinition = {
      * factor older than 10 minutes it answers FAILED_PRECONDITION "STEP_UP_REQUIRED" and creates nothing; the
      * page asks for the code and sends the same request again. INVALID_ARGUMENT "name" (empty or longer than 60
      * characters), "expires_in_days" (outside 1-90), "roles" (a role the caller does not hold), "idempotency_key".
+     * FAILED_PRECONDITION "too_many_keys" while she holds 10 valid keys, "demo" in a demo session.
      * The answer holds the key once; a repeated idempotency key answers the key's data without it. The person
      * gets the email "Ein API-Schlüssel wurde erstellt". A call with an API key answers PERMISSION_DENIED
      * "browser_only" (as every RPC of the keys).

@@ -92,6 +92,8 @@ func (s *Service) CreateApiKey(ctx context.Context, req *accountv1.CreateApiKeyR
 		return nil, status.Error(codes.InvalidArgument, "idempotency_key")
 	case errors.Is(err, auth.ErrAPIKeyDemo):
 		return nil, status.Error(codes.FailedPrecondition, "demo")
+	case errors.Is(err, auth.ErrTooManyAPIKeys):
+		return nil, status.Error(codes.FailedPrecondition, "too_many_keys")
 	case err != nil:
 		s.log.Error("account: creating an API key failed", "class", "database")
 		return nil, status.Error(codes.Internal, "internal")

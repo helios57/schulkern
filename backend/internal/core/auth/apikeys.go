@@ -40,6 +40,8 @@ const (
 	// APIKeyDefaultDays and APIKeyMaxDays bound the life of a key.
 	APIKeyDefaultDays = 30
 	APIKeyMaxDays     = 90
+	// APIKeyMax is how many valid keys a person may hold at once.
+	APIKeyMax = 10
 	// APIKeyListDays is how long a revoked or expired key stays in the lists.
 	APIKeyListDays = 30
 	// apiKeyUsedEvery is how often the last use of a key is written at most.
@@ -72,6 +74,8 @@ var keyEncoding = base32.StdEncoding.WithPadding(base32.NoPadding)
 var (
 	// ErrAPIKeyInvalid means the key is unknown, revoked or expired, or its account is not active (401).
 	ErrAPIKeyInvalid = errors.New("auth: the API key is not valid")
+	// ErrTooManyAPIKeys means the person holds APIKeyMax valid keys already.
+	ErrTooManyAPIKeys = errors.New("auth: too many API keys")
 	// ErrAPIKeyDemo means a demo session asked for a key: the demo's personas are shared by every visitor.
 	ErrAPIKeyDemo = errors.New("auth: a demo session creates no API key")
 	// ErrAPIKeyNotFound means the person has no such key (or it is another person's: which is not told).
@@ -262,6 +266,13 @@ func (s *Service) CreateAPIKey(ctx context.Context, userID, sessionID, key strin
 		if err != nil {
 			return err
 		}
+		var held int
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM api_keys WHERE user_id = $1::uuid AND revoked_at IS NULL AND expires_at > $2`, userID, now).Scan(&held); err != nil {
+			return err
+		}
+		if held >= APIKeyMax {
+			return ErrTooManyAPIKeys
+		}
 		secret = newAPIKey()
 		// The key and the command in one statement: a repeated idempotency key finds the key's ID as the response.
 		if err := tx.QueryRow(ctx, `
@@ -285,7 +296,7 @@ func (s *Service) CreateAPIKey(ctx context.Context, userID, sessionID, key strin
 	var input *APIKeyInputError
 	switch {
 	case errors.As(err, &disabled), errors.As(err, &input), errors.Is(err, ErrStepUpRequired), errors.Is(err, ErrNoSession),
-		errors.Is(err, ErrKeyReused), errors.Is(err, ErrAPIKeyDemo):
+		errors.Is(err, ErrKeyReused), errors.Is(err, ErrAPIKeyDemo), errors.Is(err, ErrTooManyAPIKeys):
 		return "", APIKey{}, err
 	case err != nil:
 		return "", APIKey{}, fmt.Errorf("auth: creating an API key: %w", err)

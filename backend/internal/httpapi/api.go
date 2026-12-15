@@ -2,11 +2,11 @@ package httpapi
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"io"
 	"log/slog"
 	"math"
-	"net"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -66,9 +66,11 @@ type API struct {
 	log     *slog.Logger
 	off     func(fullMethod string) bool
 	limiter keyBuckets
-	// failures limits failed authentications per client address and globalFailures for everyone.
-	failures, globalFailures keyBuckets
-	refusals                 refusalRows
+	// unknownKeys limits the authentications of keys the API has not seen succeed lately (known); rows collapses
+	// the fallback rows of the trail.
+	unknownKeys keyBuckets
+	known       knownKeys
+	rows        refusalRows
 
 	mu      sync.RWMutex
 	methods map[string]apiMethod
@@ -82,7 +84,7 @@ func NewAPI(keys APIKeys, c clock.Clock, log *slog.Logger, off func(fullMethod s
 		off = func(string) bool { return false }
 	}
 	return &API{keys: keys, clock: c, log: log, off: off, methods: map[string]apiMethod{}, streams: map[string]bool{},
-		failures: keyBuckets{rate: failRate, burst: failBurst}, globalFailures: keyBuckets{rate: globalFailRate, burst: globalFailBurst}}
+		unknownKeys: keyBuckets{rate: unknownRate, burst: unknownBurst}}
 }
 
 // RegisterService records the unary methods of a service (a streaming one is not in the API).
@@ -270,22 +272,25 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 		writeAPIStatus(w, http.StatusUnauthorized, codes.Unauthenticated, "invalid_key", 0)
 		return
 	}
-	// Too many failed authentications from this address or in all: 429 before the database is asked.
-	client, _, splitErr := net.SplitHostPort(r.RemoteAddr)
-	if splitErr != nil {
-		client = r.RemoteAddr
-	}
+	// A key that has not authenticated lately spends a token of the bucket of unknown keys before the database is
+	// asked, and gets it back when it turns out to be real: someone who guesses keys is held back, a key in use is
+	// not (it is still checked in the database on every call).
 	now := a.clock.Now()
-	if wait := max(a.failures.empty(client, now), a.globalFailures.empty(globalFailKey, now)); wait > 0 {
-		writeAPIStatus(w, http.StatusTooManyRequests, codes.ResourceExhausted, "rate_limited", wait)
-		return
+	hash := sha256.Sum256([]byte(secret))
+	known := a.known.has(hash, now)
+	if !known {
+		if wait := a.unknownKeys.take(unknownBucket, now); wait > 0 {
+			writeAPIStatus(w, http.StatusTooManyRequests, codes.ResourceExhausted, "rate_limited", wait)
+			return
+		}
 	}
 	id, err := a.keys.AuthenticateAPIKey(r.Context(), secret, apiChannel)
+	if !known && !errors.Is(err, auth.ErrAPIKeyInvalid) {
+		a.unknownKeys.refund(unknownBucket, now)
+	}
 	var disabled *auth.APIDisabledError
 	switch {
 	case errors.Is(err, auth.ErrAPIKeyInvalid):
-		a.failures.take(client, now)
-		a.globalFailures.take(globalFailKey, now)
 		writeAPIStatus(w, http.StatusUnauthorized, codes.Unauthenticated, "invalid_key", 0)
 		return
 	case errors.As(err, &disabled):
@@ -296,6 +301,7 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 		writeAPIStatus(w, http.StatusInternalServerError, codes.Internal, "internal", 0)
 		return
 	}
+	a.known.add(hash, now)
 	if wait := a.limiter.take(id.KeyID, a.clock.Now()); wait > 0 {
 		writeAPIStatus(w, http.StatusTooManyRequests, codes.ResourceExhausted, "rate_limited", wait)
 		return
@@ -324,7 +330,8 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 }
 
 // recordedCodes are the failures of a command made with a key that leave a row of the trail: a refusal of the rights,
-// a hard stop or a precondition (API-AND-MCP §5), at most one row a minute per key, method and code (refusalRows). A
+// a hard stop or a precondition (API-AND-MCP §5); with a success whose service wrote no row of its own, at most one
+// row a minute per key, method and code (refusalRows). A
 // malformed request (INVALID_ARGUMENT, NOT_FOUND), a disabled feature or a limit (RESOURCE_EXHAUSTED) leaves none, so a
 // tool that loops on a request cannot flood the trail.
 var recordedCodes = map[codes.Code]bool{codes.PermissionDenied: true, codes.FailedPrecondition: true}
@@ -340,7 +347,7 @@ func (a *API) call(ctx context.Context, w http.ResponseWriter, id auth.APIIdenti
 		if read || (code == codes.OK && trace.Appended()) || (code != codes.OK && !recordedCodes[code]) {
 			return
 		}
-		if code != codes.OK && !a.refusals.due(id.KeyID+" "+fullMethod+" "+codeName(code), a.clock.Now()) {
+		if !a.rows.due(id.KeyID+" "+fullMethod+" "+codeName(code), a.clock.Now()) {
 			return
 		}
 		if err := a.keys.RecordAPICall(context.WithoutCancel(ctx), id.UserID, id.Roles, fullMethod, codeName(code)); err != nil {
@@ -515,31 +522,61 @@ func (k *keyBuckets) take(key string, now time.Time) int {
 	return k.wait(b)
 }
 
-// empty returns the seconds to wait while the key's bucket holds no token, 0 when it holds one; it spends nothing.
-func (k *keyBuckets) empty(key string, now time.Time) int {
+// refund gives a spent token back (a key that turned out to be real), never above the burst.
+func (k *keyBuckets) refund(key string, now time.Time) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	if b := k.bucketLocked(key, now); b.tokens < 1 {
-		return k.wait(b)
-	}
-	return 0
+	b := k.bucketLocked(key, now)
+	b.tokens = math.Min(k.burst, b.tokens+1)
 }
 
-// The failed authentications (an unknown, revoked or expired key) a client address may cause, and the whole
-// installation, before the API answers 429 without asking the database: someone who guesses keys cannot load it.
-// Behind a TLS proxy every call has the proxy's address, so the bucket per address is then the global one.
+// The authentications of keys that have not succeeded lately, for the whole installation, before the API answers 429
+// without asking the database: 200 at once and 20 a second. A key that authenticated within knownFor skips it, so
+// guessed keys never lock out the keys in use (also behind a TLS proxy, where every call has one address).
 const (
-	failRate, failBurst             = 1, 20
-	globalFailRate, globalFailBurst = 20, 200
-	// globalFailKey is the one key of the global bucket.
-	globalFailKey = "*"
+	unknownRate, unknownBurst = 20, 200
+	unknownBucket             = "*"
+	knownFor                  = 5 * time.Minute
+	knownMax                  = 10_000
 )
 
-// rowWindow is how long a refusal of the same key, method and code leaves no further row of the trail.
+// knownKeys are the SHA-256 of the keys that authenticated within knownFor (in memory, per process, at most knownMax).
+type knownKeys struct {
+	mu   sync.Mutex
+	seen map[[32]byte]time.Time
+}
+
+func (k *knownKeys) has(hash [32]byte, now time.Time) bool {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	at, ok := k.seen[hash]
+	return ok && now.Sub(at) < knownFor && !now.Before(at)
+}
+
+func (k *knownKeys) add(hash [32]byte, now time.Time) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if k.seen == nil {
+		k.seen = map[[32]byte]time.Time{}
+	}
+	if _, ok := k.seen[hash]; !ok && len(k.seen) >= knownMax {
+		for h, at := range k.seen {
+			if now.Sub(at) >= knownFor {
+				delete(k.seen, h)
+			}
+		}
+		if len(k.seen) >= knownMax {
+			return // full of keys in use: this one is checked like an unknown one
+		}
+	}
+	k.seen[hash] = now
+}
+
+// rowWindow is how long a fallback row of the same key, method and code leaves no further row of the trail.
 const rowWindow = time.Minute
 
-// refusalRows remembers when a refusal of a key, method and code last left a row of the trail (in memory, per
-// process): a tool that repeats a refused command leaves one row a minute for it.
+// refusalRows remembers when a fallback row of a key, method and code (a refusal, or a success whose service wrote
+// no row) was last written (in memory, per process, bounded): a tool that repeats a command leaves one row a minute.
 type refusalRows struct {
 	mu   sync.Mutex
 	last map[string]time.Time

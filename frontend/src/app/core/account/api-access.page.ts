@@ -54,7 +54,7 @@ export class ApiAccessPage {
   protected readonly draft = signal<ApiKeyDraft | null>(null);
   protected readonly tried = signal(false);
   protected readonly busy = signal(false);
-  protected readonly serverProblem = signal<ApiKeyProblem | 'failed' | null>(null);
+  protected readonly serverProblem = signal<ApiKeyProblem | 'failed' | 'tooMany' | null>(null);
   /** The new key, shown once. */
   protected readonly secret = signal('');
   protected readonly copied = signal('');
@@ -65,7 +65,8 @@ export class ApiAccessPage {
   protected readonly valid = computed(() => this.keys().filter((k) => k.valid));
   protected readonly problem = computed(() => {
     const d = this.draft();
-    if (this.serverProblem() && this.serverProblem() !== 'failed') return this.serverProblem();
+    const server = this.serverProblem();
+    if (server && server !== 'failed' && server !== 'tooMany') return server;
     return d && this.tried() ? apiKeyProblem(d) : null;
   });
   protected readonly nameError = computed(() => {
@@ -229,7 +230,14 @@ export class ApiAccessPage {
 }
 
 /** The field a refusal of the server names. */
-function refusal(error: unknown): ApiKeyProblem | 'failed' {
+function refusal(error: unknown): ApiKeyProblem | 'failed' | 'tooMany' {
+  if (
+    error instanceof GrpcError &&
+    error.code === GrpcStatus.FAILED_PRECONDITION &&
+    error.message === 'too_many_keys'
+  ) {
+    return 'tooMany';
+  }
   if (error instanceof GrpcError && error.code === GrpcStatus.INVALID_ARGUMENT) {
     if (error.message === 'name') return 'name';
     if (error.message === 'expires_in_days') return 'days';
