@@ -1,0 +1,95 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { OverrideRequest, OverrideStatus } from '../../../gen/schulkern/core/v1/override';
+import { Chip } from '../../ui/chip';
+import { Icon } from '../../ui/icon';
+import { I18n } from '../i18n/i18n';
+import { kindText, ownerText, warningText, whatText } from './request';
+import { RequestCard } from './request-card';
+import { RequestsApi } from './requests.api';
+
+/**
+ * The school admin's requests (board Requests, RequestsPhone; slice 2D.4; UJ-17.S45, S46, E21): every open request of
+ * the school with who asks, for whom, what, the warnings and the owner of the rule, and *Entschieden* with the result.
+ * A request opens in the detail, where the school admin decides it; on a phone the detail takes the place of the list.
+ * Live.
+ */
+@Component({
+  selector: 'sk-requests-page',
+  imports: [Chip, Icon, RequestCard],
+  templateUrl: './requests.page.html',
+  host: { class: 'sk-page' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class RequestsPage {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(RequestsApi);
+
+  protected readonly decided = signal(false);
+  protected readonly items = signal<OverrideRequest[]>([]);
+  protected readonly loaded = signal(false);
+  protected readonly failed = signal(false);
+  protected readonly selectedId = signal('');
+  protected readonly approvedStatus = OverrideStatus.OVERRIDE_STATUS_APPROVED;
+
+  /** The selected request while it is still in the list. */
+  protected readonly current = computed(() => this.items().find((r) => r.id === this.selectedId()));
+  protected readonly selected = computed(() => this.current() !== undefined);
+  protected readonly count = computed(
+    () => this.i18n.t(this.decided() ? 'requests.tab.decided' : 'requests.tab.open') + ` · ${this.items().length}`,
+  );
+
+  constructor() {
+    let latest = 0;
+    effect(() => {
+      this.api.changes();
+      const decided = this.decided();
+      const call = ++latest;
+      untracked(() =>
+        this.api.list({ decided }).then(
+          (list) => {
+            if (call !== latest) return;
+            this.items.set(list);
+            this.loaded.set(true);
+            this.failed.set(false);
+          },
+          (error: unknown) => {
+            console.warn('the requests did not load', error);
+            if (call === latest) this.failed.set(true);
+          },
+        ),
+      );
+    });
+  }
+
+  protected what(r: OverrideRequest): string {
+    return whatText(this.i18n, r);
+  }
+  protected kind(r: OverrideRequest): string {
+    return kindText(this.i18n, r);
+  }
+  protected owner(r: OverrideRequest): string {
+    return ownerText(this.i18n, r.ownerRole, r.ownerNames);
+  }
+  protected warnings(r: OverrideRequest): string[] {
+    return r.warnings.map((w) => warningText(this.i18n, w));
+  }
+
+  protected show(decided: boolean): void {
+    this.selectedId.set('');
+    this.decided.set(decided);
+  }
+
+  protected open(id: string): void {
+    this.selectedId.set(id);
+  }
+
+  protected close(): void {
+    this.selectedId.set('');
+  }
+
+  /** The request was decided: the list reloads with the event, the detail leaves with the request. */
+  protected done(r: OverrideRequest): void {
+    this.selectedId.set('');
+    void r;
+  }
+}

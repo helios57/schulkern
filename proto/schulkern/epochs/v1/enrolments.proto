@@ -29,7 +29,7 @@ service EnrolmentAdminService {
   // a student the offering does not exist for (a personal offering of another student).
   rpc AddToWaitlist(AddToWaitlistRequest) returns (AddToWaitlistResponse);
   // Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason
-  // stored and audited, the Override chip). The reason is required (INVALID_ARGUMENT "reason").
+  // stored and audited, the *Ausnahme* chip). The reason is required (INVALID_ARGUMENT "reason").
   // FAILED_PRECONDITION "not_limited" for an offering without a maximum; ALREADY_EXISTS when she holds
   // a confirmed enrolment. A waitlisted student leaves the waitlist.
   rpc EnrolOverMaximum(EnrolOverMaximumRequest) returns (EnrolOverMaximumResponse);
@@ -129,7 +129,7 @@ message Participant {
   string class_name = 4;
   string coach_name = 5;
   EnrolmentStatus status = 6;
-  // Confirmed over the maximum with a reason (the Override chip).
+  // Confirmed over the maximum with a reason (the *Ausnahme* chip).
   bool over_maximum = 7;
   // Entered by staff: the name of the person; empty when the student or the draw did it.
   string entered_by_name = 8;
@@ -238,8 +238,16 @@ message EnrolOverMaximumRequest {
   string student_id = 3;
   // Required, at most 500 characters.
   string reason = 4;
+  // Slice 2D.4 (UJ-16.S24): the caller owns the rule when she is the school admin or a teacher of the offering; anyone
+  // else who acts for the student (her coach) sends the request to the offering's teachers instead with send_request
+  // (the reason is theirs to read), otherwise PERMISSION_DENIED "override".
+  bool send_request = 5;
 }
 
 message EnrolOverMaximumResponse {
+  // The roster after the enrolment; unset for a request.
   GetOfferingEnrolmentsResponse offering = 1;
+  // The enrolment was stored as a request (request_id), open until a teacher of the offering or the school admin decides.
+  bool requested = 2;
+  string request_id = 3;
 }

@@ -239,6 +239,8 @@ export interface Enrolment {
    * or a guardian picked it.
    */
   enteredByName: string;
+  /** A request to remove this enrolment after the window is open (slice 2D.4; UJ-15.E2): *Anfrage gesendet*. */
+  removalRequested: boolean;
 }
 
 export interface Plan {
@@ -259,7 +261,7 @@ export interface Plan {
   /** The coach sent the plan back with this note and it is a draft again (slice 2C.1; UJ-16.S3); empty otherwise. */
   coachNote: string;
   returned: boolean;
-  /** Confirmed although the workload was below the minimum (the Override chip, slice 2C.1; UJ-16.E4). */
+  /** Confirmed although the workload was below the minimum (the *Ausnahme* chip, slice 2C.1; UJ-16.E4). */
   override: boolean;
   /** Who sent the plan back (the coach or the school admin); empty unless `returned`. */
   returnedByName: string;
@@ -435,10 +437,27 @@ export interface WithdrawRequest {
   idempotencyKey: string;
   studentId: string;
   enrolmentId: string;
+  /**
+   * After the enrolment window (slice 2D.4; UJ-15.E2): without send_request or override_reason nothing is removed and
+   * the answer lists the warning WINDOW_CLOSED. send_request stores the removal as a request to the student's coach
+   * (and the school admin), with the optional request_reason (at most 500 characters). override_reason (required,
+   * at most 500 characters) removes it at once for the owner of the rule, the student's coach or the school admin,
+   * also from a plan the coach confirmed (it stays confirmed); PERMISSION_DENIED "override" for anyone else.
+   */
+  sendRequest: boolean;
+  requestReason: string;
+  overrideReason: string;
 }
 
 export interface WithdrawResponse {
-  plan: Plan | undefined;
+  plan:
+    | Plan
+    | undefined;
+  /** The warnings the removal ran into and that nothing was removed for: "WINDOW_CLOSED". */
+  warnings: string[];
+  /** The removal was stored as a request (request_id), which is open until the owner decides. */
+  requested: boolean;
+  requestId: string;
 }
 
 export interface SearchOfferingsRequest {
@@ -1112,6 +1131,7 @@ function createBaseEnrolment(): Enrolment {
     decisionComment: "",
     decidedByName: "",
     enteredByName: "",
+    removalRequested: false,
   };
 }
 
@@ -1155,6 +1175,9 @@ export const Enrolment: MessageFns<Enrolment> = {
     }
     if (message.enteredByName !== "") {
       writer.uint32(106).string(message.enteredByName);
+    }
+    if (message.removalRequested !== false) {
+      writer.uint32(112).bool(message.removalRequested);
     }
     return writer;
   },
@@ -1276,6 +1299,14 @@ export const Enrolment: MessageFns<Enrolment> = {
             message.enteredByName = reader.string();
             continue;
           }
+          case 14: {
+            if (tag !== 112) {
+              break;
+            }
+
+            message.removalRequested = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1335,6 +1366,11 @@ export const Enrolment: MessageFns<Enrolment> = {
         : isSet(object.entered_by_name)
         ? globalThis.String(object.entered_by_name)
         : "",
+      removalRequested: isSet(object.removalRequested)
+        ? globalThis.Boolean(object.removalRequested)
+        : isSet(object.removal_requested)
+        ? globalThis.Boolean(object.removal_requested)
+        : false,
     };
   },
 
@@ -1379,6 +1415,9 @@ export const Enrolment: MessageFns<Enrolment> = {
     if (message.enteredByName !== "") {
       obj.enteredByName = message.enteredByName;
     }
+    if (message.removalRequested !== false) {
+      obj.removalRequested = message.removalRequested;
+    }
     return obj;
   },
 
@@ -1400,6 +1439,7 @@ export const Enrolment: MessageFns<Enrolment> = {
     message.decisionComment = object.decisionComment ?? "";
     message.decidedByName = object.decidedByName ?? "";
     message.enteredByName = object.enteredByName ?? "";
+    message.removalRequested = object.removalRequested ?? false;
     return message;
   },
 };
@@ -3500,7 +3540,14 @@ export const ConvertTrialResponse: MessageFns<ConvertTrialResponse> = {
 };
 
 function createBaseWithdrawRequest(): WithdrawRequest {
-  return { idempotencyKey: "", studentId: "", enrolmentId: "" };
+  return {
+    idempotencyKey: "",
+    studentId: "",
+    enrolmentId: "",
+    sendRequest: false,
+    requestReason: "",
+    overrideReason: "",
+  };
 }
 
 export const WithdrawRequest: MessageFns<WithdrawRequest> = {
@@ -3513,6 +3560,15 @@ export const WithdrawRequest: MessageFns<WithdrawRequest> = {
     }
     if (message.enrolmentId !== "") {
       writer.uint32(26).string(message.enrolmentId);
+    }
+    if (message.sendRequest !== false) {
+      writer.uint32(32).bool(message.sendRequest);
+    }
+    if (message.requestReason !== "") {
+      writer.uint32(42).string(message.requestReason);
+    }
+    if (message.overrideReason !== "") {
+      writer.uint32(50).string(message.overrideReason);
     }
     return writer;
   },
@@ -3554,6 +3610,30 @@ export const WithdrawRequest: MessageFns<WithdrawRequest> = {
             message.enrolmentId = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.sendRequest = reader.bool();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.requestReason = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.overrideReason = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3583,6 +3663,21 @@ export const WithdrawRequest: MessageFns<WithdrawRequest> = {
         : isSet(object.enrolment_id)
         ? globalThis.String(object.enrolment_id)
         : "",
+      sendRequest: isSet(object.sendRequest)
+        ? globalThis.Boolean(object.sendRequest)
+        : isSet(object.send_request)
+        ? globalThis.Boolean(object.send_request)
+        : false,
+      requestReason: isSet(object.requestReason)
+        ? globalThis.String(object.requestReason)
+        : isSet(object.request_reason)
+        ? globalThis.String(object.request_reason)
+        : "",
+      overrideReason: isSet(object.overrideReason)
+        ? globalThis.String(object.overrideReason)
+        : isSet(object.override_reason)
+        ? globalThis.String(object.override_reason)
+        : "",
     };
   },
 
@@ -3597,6 +3692,15 @@ export const WithdrawRequest: MessageFns<WithdrawRequest> = {
     if (message.enrolmentId !== "") {
       obj.enrolmentId = message.enrolmentId;
     }
+    if (message.sendRequest !== false) {
+      obj.sendRequest = message.sendRequest;
+    }
+    if (message.requestReason !== "") {
+      obj.requestReason = message.requestReason;
+    }
+    if (message.overrideReason !== "") {
+      obj.overrideReason = message.overrideReason;
+    }
     return obj;
   },
 
@@ -3608,18 +3712,30 @@ export const WithdrawRequest: MessageFns<WithdrawRequest> = {
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.studentId = object.studentId ?? "";
     message.enrolmentId = object.enrolmentId ?? "";
+    message.sendRequest = object.sendRequest ?? false;
+    message.requestReason = object.requestReason ?? "";
+    message.overrideReason = object.overrideReason ?? "";
     return message;
   },
 };
 
 function createBaseWithdrawResponse(): WithdrawResponse {
-  return { plan: undefined };
+  return { plan: undefined, warnings: [], requested: false, requestId: "" };
 }
 
 export const WithdrawResponse: MessageFns<WithdrawResponse> = {
   encode(message: WithdrawResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.plan !== undefined) {
       Plan.encode(message.plan, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.warnings) {
+      writer.uint32(18).string(v!);
+    }
+    if (message.requested !== false) {
+      writer.uint32(24).bool(message.requested);
+    }
+    if (message.requestId !== "") {
+      writer.uint32(34).string(message.requestId);
     }
     return writer;
   },
@@ -3645,6 +3761,30 @@ export const WithdrawResponse: MessageFns<WithdrawResponse> = {
             message.plan = Plan.decode(reader, reader.uint32());
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.warnings.push(reader.string());
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.requested = reader.bool();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.requestId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3658,13 +3798,31 @@ export const WithdrawResponse: MessageFns<WithdrawResponse> = {
   },
 
   fromJSON(object: any): WithdrawResponse {
-    return { plan: isSet(object.plan) ? Plan.fromJSON(object.plan) : undefined };
+    return {
+      plan: isSet(object.plan) ? Plan.fromJSON(object.plan) : undefined,
+      warnings: globalThis.Array.isArray(object?.warnings) ? object.warnings.map((e: any) => globalThis.String(e)) : [],
+      requested: isSet(object.requested) ? globalThis.Boolean(object.requested) : false,
+      requestId: isSet(object.requestId)
+        ? globalThis.String(object.requestId)
+        : isSet(object.request_id)
+        ? globalThis.String(object.request_id)
+        : "",
+    };
   },
 
   toJSON(message: WithdrawResponse): unknown {
     const obj: any = {};
     if (message.plan !== undefined) {
       obj.plan = Plan.toJSON(message.plan);
+    }
+    if (message.warnings?.length) {
+      obj.warnings = message.warnings;
+    }
+    if (message.requested !== false) {
+      obj.requested = message.requested;
+    }
+    if (message.requestId !== "") {
+      obj.requestId = message.requestId;
     }
     return obj;
   },
@@ -3675,6 +3833,9 @@ export const WithdrawResponse: MessageFns<WithdrawResponse> = {
   fromPartial(object: DeepPartial<WithdrawResponse>): WithdrawResponse {
     const message = createBaseWithdrawResponse();
     message.plan = (object.plan !== undefined && object.plan !== null) ? Plan.fromPartial(object.plan) : undefined;
+    message.warnings = object.warnings?.map((e) => e) || [];
+    message.requested = object.requested ?? false;
+    message.requestId = object.requestId ?? "";
     return message;
   },
 };

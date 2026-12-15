@@ -8,6 +8,7 @@
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../google/protobuf/timestamp";
 import { LocalDate, StudentLevel } from "../../common/v1/types";
+import { OwnerRole, ownerRoleFromJSON, ownerRoleToJSON } from "./override";
 import { Role, roleFromJSON, roleToJSON } from "./session";
 
 export const protobufPackage = "schulkern.core.v1";
@@ -406,7 +407,22 @@ export interface GetDashboardResponse {
    * The epoch of the enrolment card; unset without the feature epochs or an epoch of the school year
    * (ADR-24: the feature fills it through a core interface).
    */
-  enrolment: EnrolmentStanding | undefined;
+  enrolment:
+    | EnrolmentStanding
+    | undefined;
+  /**
+   * The open requests to the owners of soft rules (slice 2D.4; UJ-17.S45): their number and the oldest one; for
+   * the school admin only, zero for everyone else.
+   */
+  openRequests: number;
+  oldestRequest: OldestRequest | undefined;
+}
+
+/** The request that has waited longest: since when, and who owns the rule. */
+export interface OldestRequest {
+  requestedAt: Date | undefined;
+  ownerRole: OwnerRole;
+  ownerName: string;
 }
 
 /** The state of the epoch the enrolment card shows (slice 2C.5; UJ-17.S26). */
@@ -2567,6 +2583,8 @@ function createBaseGetDashboardResponse(): GetDashboardResponse {
     auditVisible: false,
     undeliverable: 0,
     enrolment: undefined,
+    openRequests: 0,
+    oldestRequest: undefined,
   };
 }
 
@@ -2589,6 +2607,12 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
     }
     if (message.enrolment !== undefined) {
       EnrolmentStanding.encode(message.enrolment, writer.uint32(50).fork()).join();
+    }
+    if (message.openRequests !== 0) {
+      writer.uint32(56).int32(message.openRequests);
+    }
+    if (message.oldestRequest !== undefined) {
+      OldestRequest.encode(message.oldestRequest, writer.uint32(66).fork()).join();
     }
     return writer;
   },
@@ -2654,6 +2678,22 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
             message.enrolment = EnrolmentStanding.decode(reader, reader.uint32());
             continue;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.openRequests = reader.int32();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.oldestRequest = OldestRequest.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2690,6 +2730,16 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
         : false,
       undeliverable: isSet(object.undeliverable) ? globalThis.Number(object.undeliverable) : 0,
       enrolment: isSet(object.enrolment) ? EnrolmentStanding.fromJSON(object.enrolment) : undefined,
+      openRequests: isSet(object.openRequests)
+        ? globalThis.Number(object.openRequests)
+        : isSet(object.open_requests)
+        ? globalThis.Number(object.open_requests)
+        : 0,
+      oldestRequest: isSet(object.oldestRequest)
+        ? OldestRequest.fromJSON(object.oldestRequest)
+        : isSet(object.oldest_request)
+        ? OldestRequest.fromJSON(object.oldest_request)
+        : undefined,
     };
   },
 
@@ -2713,6 +2763,12 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
     if (message.enrolment !== undefined) {
       obj.enrolment = EnrolmentStanding.toJSON(message.enrolment);
     }
+    if (message.openRequests !== 0) {
+      obj.openRequests = Math.round(message.openRequests);
+    }
+    if (message.oldestRequest !== undefined) {
+      obj.oldestRequest = OldestRequest.toJSON(message.oldestRequest);
+    }
     return obj;
   },
 
@@ -2729,6 +2785,123 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
     message.enrolment = (object.enrolment !== undefined && object.enrolment !== null)
       ? EnrolmentStanding.fromPartial(object.enrolment)
       : undefined;
+    message.openRequests = object.openRequests ?? 0;
+    message.oldestRequest = (object.oldestRequest !== undefined && object.oldestRequest !== null)
+      ? OldestRequest.fromPartial(object.oldestRequest)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseOldestRequest(): OldestRequest {
+  return { requestedAt: undefined, ownerRole: 0, ownerName: "" };
+}
+
+export const OldestRequest: MessageFns<OldestRequest> = {
+  encode(message: OldestRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.requestedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.requestedAt), writer.uint32(10).fork()).join();
+    }
+    if (message.ownerRole !== 0) {
+      writer.uint32(16).int32(message.ownerRole);
+    }
+    if (message.ownerName !== "") {
+      writer.uint32(26).string(message.ownerName);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): OldestRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseOldestRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.requestedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.ownerRole = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.ownerName = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): OldestRequest {
+    return {
+      requestedAt: isSet(object.requestedAt)
+        ? fromJsonTimestamp(object.requestedAt)
+        : isSet(object.requested_at)
+        ? fromJsonTimestamp(object.requested_at)
+        : undefined,
+      ownerRole: isSet(object.ownerRole)
+        ? ownerRoleFromJSON(object.ownerRole)
+        : isSet(object.owner_role)
+        ? ownerRoleFromJSON(object.owner_role)
+        : 0,
+      ownerName: isSet(object.ownerName)
+        ? globalThis.String(object.ownerName)
+        : isSet(object.owner_name)
+        ? globalThis.String(object.owner_name)
+        : "",
+    };
+  },
+
+  toJSON(message: OldestRequest): unknown {
+    const obj: any = {};
+    if (message.requestedAt !== undefined) {
+      obj.requestedAt = message.requestedAt.toISOString();
+    }
+    if (message.ownerRole !== 0) {
+      obj.ownerRole = ownerRoleToJSON(message.ownerRole);
+    }
+    if (message.ownerName !== "") {
+      obj.ownerName = message.ownerName;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<OldestRequest>): OldestRequest {
+    return OldestRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<OldestRequest>): OldestRequest {
+    const message = createBaseOldestRequest();
+    message.requestedAt = object.requestedAt ?? undefined;
+    message.ownerRole = object.ownerRole ?? 0;
+    message.ownerName = object.ownerName ?? "";
     return message;
   },
 };

@@ -4,6 +4,9 @@ import { auditOnly, officeOnly, teacherOnly } from '../people/office';
 import { adminOnly } from '../settings/admin';
 import { NotificationStore } from '../notifications/notifications.store';
 import { EventStream } from '../rpc/events';
+import { I18n } from '../i18n/i18n';
+import { RequestsApi } from '../requests/requests.api';
+import { requestsDictionary } from '../requests/requests.i18n';
 import { provideRpc } from '../rpc/rpc';
 import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
@@ -22,15 +25,18 @@ export const shellRoutes: Routes = [
   {
     path: '',
     component: Shell,
-    providers: [provideRpc(), SessionStore, EventStream, NotificationStore],
+    providers: [provideRpc(), SessionStore, EventStream, NotificationStore, RequestsApi],
     resolve: {
       me: async () => {
         const session = inject(SessionStore);
         const stream = inject(EventStream);
         const router = inject(Router);
+        const i18n = inject(I18n);
         const demo = inject(School).testing()?.demo;
         if (!(await session.start())) return router.createUrlTree([demo ? '/demo' : '/login']);
         stream.start();
+        // The texts of the requests (slice 2D.4): the dashboard, the coach's and the teacher's pages show them.
+        await i18n.register('requests', requestsDictionary);
         return true;
       },
     },
@@ -68,6 +74,12 @@ export const shellRoutes: Routes = [
         path: 'audit',
         canMatch: [auditOnly],
         loadChildren: () => import('../people/people.routes').then((m) => m.auditRoutes),
+      },
+      // The requests to the owners of soft rules (slice 2D.4, board Requests): only for the school admin's view.
+      {
+        path: 'requests',
+        canMatch: [adminOnly],
+        loadChildren: () => import('../requests/requests.routes').then((m) => m.requestsRoutes),
       },
       // The notification list of everyone signed in (slice 1A.9, board Notifications).
       {

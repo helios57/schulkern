@@ -2093,7 +2093,7 @@ type Epoch struct {
 	ClosingWeekNow bool `protobuf:"varint,5,opt,name=closing_week_now,json=closingWeekNow,proto3" json:"closing_week_now,omitempty"`
 	// Planned, after the enrolment window closed.
 	EnrolmentClosed bool `protobuf:"varint,6,opt,name=enrolment_closed,json=enrolmentClosed,proto3" json:"enrolment_closed,omitempty"`
-	// Saved over an overlap with a reason (the Override chip).
+	// Saved over an overlap with a reason (the *Ausnahme* chip).
 	Overridden bool `protobuf:"varint,7,opt,name=overridden,proto3" json:"overridden,omitempty"`
 	// Its offerings that are not cancelled (slice 2A.7; *noch keine* for 0).
 	OfferingCount int32 `protobuf:"varint,8,opt,name=offering_count,json=offeringCount,proto3" json:"offering_count,omitempty"`

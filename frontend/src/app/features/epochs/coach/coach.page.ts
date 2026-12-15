@@ -23,6 +23,8 @@ import { PlanModel, WEEKDAYS, offeringTitle, tenths } from '../plan/plan';
 import { DecideApi } from '../decide/decide.api';
 import { DecisionCard } from '../decide/decision-card';
 import { DecisionList } from '../decide/decisions';
+import { RequestList } from '../../../core/requests/request-list';
+import { RequestsApi } from '../../../core/requests/requests.api';
 import { CoachApi } from './coach.api';
 import {
   RowState,
@@ -54,7 +56,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
  */
 @Component({
   selector: 'sk-coach-page',
-  imports: [Chip, DecisionCard, GridUnlockPanel, Icon, RouterLink, StudentLevelPanel],
+  imports: [Chip, DecisionCard, GridUnlockPanel, Icon, RequestList, RouterLink, StudentLevelPanel],
   templateUrl: './coach.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,6 +71,9 @@ export class CoachPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(CoachApi);
   private readonly decide = inject(DecideApi);
+  private readonly requests = inject(RequestsApi);
+  /** The open requests to the coach per student (slice 2D.4): *1 Anfrage offen* in the list. */
+  private readonly asked = signal<ReadonlyMap<string, number>>(new Map());
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   /** The epoch named in the address (`?epoch=`): the epoch choice writes it, so a reload keeps it. */
@@ -223,6 +228,25 @@ export class CoachPage {
       this.api.changes();
       void untracked(() => this.load());
     });
+    // A request was made or decided: the counts of the list follow.
+    effect(() => {
+      this.requests.changes();
+      untracked(() =>
+        this.requests.list().then(
+          (open) => {
+            const counts = new Map<string, number>();
+            for (const r of open) counts.set(r.studentId, (counts.get(r.studentId) ?? 0) + 1);
+            this.asked.set(counts);
+          },
+          (error: unknown) => console.warn('the requests did not load', error),
+        ),
+      );
+    });
+  }
+
+  /** The open requests about a coachee that her coach decides. */
+  protected requestsOf(c: Coachee): number {
+    return this.asked().get(c.studentId) ?? 0;
   }
 
   private async load(): Promise<void> {

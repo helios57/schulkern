@@ -3,6 +3,10 @@ import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { FamilyServiceDefinition, MyChild } from '../../../../gen/schulkern/core/v1/family';
 import {
+  EnrolOverMaximumResponse,
+  EnrolmentAdminServiceDefinition,
+} from '../../../../gen/schulkern/epochs/v1/enrolments';
+import {
   EnrolResponse,
   GetOfferingInfoResponse,
   GetPlanResponse,
@@ -224,12 +228,40 @@ export class PlanApi {
     );
   }
 
-  withdraw(idempotencyKey: string, enrolmentId: string): Promise<WithdrawResponse> {
+  /**
+   * Removes an enrolment. After the window nothing is removed and the answer lists the warning WINDOW_CLOSED (slice 2D.4;
+   * UJ-15.E2); `sendRequest` stores the removal as a request to the coach, `overrideReason` removes it for the coach.
+   */
+  withdraw(
+    idempotencyKey: string,
+    enrolmentId: string,
+    after: { sendRequest?: boolean; requestReason?: string; overrideReason?: string } = {},
+  ): Promise<WithdrawResponse> {
     return firstValueFrom(
       this.transport.request(this.service, this.service.methods.withdraw, {
         idempotencyKey,
         studentId: this.child(),
         enrolmentId,
+        sendRequest: after.sendRequest ?? false,
+        requestReason: after.requestReason ?? '',
+        overrideReason: after.overrideReason ?? '',
+      }),
+    );
+  }
+
+  /**
+   * A place over the maximum for the student staff act for (slice 2D.4; UJ-16.S24): the coach sends it to the offering's
+   * teachers, the school admin and the offering's teachers enrol at once.
+   */
+  enrolOverMaximum(idempotencyKey: string, offeringId: string, reason: string): Promise<EnrolOverMaximumResponse> {
+    const admin = EnrolmentAdminServiceDefinition;
+    return firstValueFrom(
+      this.transport.request(admin, admin.methods.enrolOverMaximum, {
+        idempotencyKey,
+        offeringId,
+        studentId: this.behalf(),
+        reason,
+        sendRequest: true,
       }),
     );
   }

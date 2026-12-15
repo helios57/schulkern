@@ -114,7 +114,7 @@ export interface Participant {
   className: string;
   coachName: string;
   status: EnrolmentStatus;
-  /** Confirmed over the maximum with a reason (the Override chip). */
+  /** Confirmed over the maximum with a reason (the *Ausnahme* chip). */
   overMaximum: boolean;
   /** Entered by staff: the name of the person; empty when the student or the draw did it. */
   enteredByName: string;
@@ -239,10 +239,22 @@ export interface EnrolOverMaximumRequest {
   studentId: string;
   /** Required, at most 500 characters. */
   reason: string;
+  /**
+   * Slice 2D.4 (UJ-16.S24): the caller owns the rule when she is the school admin or a teacher of the offering; anyone
+   * else who acts for the student (her coach) sends the request to the offering's teachers instead with send_request
+   * (the reason is theirs to read), otherwise PERMISSION_DENIED "override".
+   */
+  sendRequest: boolean;
 }
 
 export interface EnrolOverMaximumResponse {
-  offering: GetOfferingEnrolmentsResponse | undefined;
+  /** The roster after the enrolment; unset for a request. */
+  offering:
+    | GetOfferingEnrolmentsResponse
+    | undefined;
+  /** The enrolment was stored as a request (request_id), open until a teacher of the offering or the school admin decides. */
+  requested: boolean;
+  requestId: string;
 }
 
 function createBaseGetEnrolmentOverviewRequest(): GetEnrolmentOverviewRequest {
@@ -2554,7 +2566,7 @@ export const AddToWaitlistResponse: MessageFns<AddToWaitlistResponse> = {
 };
 
 function createBaseEnrolOverMaximumRequest(): EnrolOverMaximumRequest {
-  return { idempotencyKey: "", offeringId: "", studentId: "", reason: "" };
+  return { idempotencyKey: "", offeringId: "", studentId: "", reason: "", sendRequest: false };
 }
 
 export const EnrolOverMaximumRequest: MessageFns<EnrolOverMaximumRequest> = {
@@ -2570,6 +2582,9 @@ export const EnrolOverMaximumRequest: MessageFns<EnrolOverMaximumRequest> = {
     }
     if (message.reason !== "") {
       writer.uint32(34).string(message.reason);
+    }
+    if (message.sendRequest !== false) {
+      writer.uint32(40).bool(message.sendRequest);
     }
     return writer;
   },
@@ -2619,6 +2634,14 @@ export const EnrolOverMaximumRequest: MessageFns<EnrolOverMaximumRequest> = {
             message.reason = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.sendRequest = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2649,6 +2672,11 @@ export const EnrolOverMaximumRequest: MessageFns<EnrolOverMaximumRequest> = {
         ? globalThis.String(object.student_id)
         : "",
       reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
+      sendRequest: isSet(object.sendRequest)
+        ? globalThis.Boolean(object.sendRequest)
+        : isSet(object.send_request)
+        ? globalThis.Boolean(object.send_request)
+        : false,
     };
   },
 
@@ -2666,6 +2694,9 @@ export const EnrolOverMaximumRequest: MessageFns<EnrolOverMaximumRequest> = {
     if (message.reason !== "") {
       obj.reason = message.reason;
     }
+    if (message.sendRequest !== false) {
+      obj.sendRequest = message.sendRequest;
+    }
     return obj;
   },
 
@@ -2678,18 +2709,25 @@ export const EnrolOverMaximumRequest: MessageFns<EnrolOverMaximumRequest> = {
     message.offeringId = object.offeringId ?? "";
     message.studentId = object.studentId ?? "";
     message.reason = object.reason ?? "";
+    message.sendRequest = object.sendRequest ?? false;
     return message;
   },
 };
 
 function createBaseEnrolOverMaximumResponse(): EnrolOverMaximumResponse {
-  return { offering: undefined };
+  return { offering: undefined, requested: false, requestId: "" };
 }
 
 export const EnrolOverMaximumResponse: MessageFns<EnrolOverMaximumResponse> = {
   encode(message: EnrolOverMaximumResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.offering !== undefined) {
       GetOfferingEnrolmentsResponse.encode(message.offering, writer.uint32(10).fork()).join();
+    }
+    if (message.requested !== false) {
+      writer.uint32(16).bool(message.requested);
+    }
+    if (message.requestId !== "") {
+      writer.uint32(26).string(message.requestId);
     }
     return writer;
   },
@@ -2715,6 +2753,22 @@ export const EnrolOverMaximumResponse: MessageFns<EnrolOverMaximumResponse> = {
             message.offering = GetOfferingEnrolmentsResponse.decode(reader, reader.uint32());
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.requested = reader.bool();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.requestId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2728,13 +2782,27 @@ export const EnrolOverMaximumResponse: MessageFns<EnrolOverMaximumResponse> = {
   },
 
   fromJSON(object: any): EnrolOverMaximumResponse {
-    return { offering: isSet(object.offering) ? GetOfferingEnrolmentsResponse.fromJSON(object.offering) : undefined };
+    return {
+      offering: isSet(object.offering) ? GetOfferingEnrolmentsResponse.fromJSON(object.offering) : undefined,
+      requested: isSet(object.requested) ? globalThis.Boolean(object.requested) : false,
+      requestId: isSet(object.requestId)
+        ? globalThis.String(object.requestId)
+        : isSet(object.request_id)
+        ? globalThis.String(object.request_id)
+        : "",
+    };
   },
 
   toJSON(message: EnrolOverMaximumResponse): unknown {
     const obj: any = {};
     if (message.offering !== undefined) {
       obj.offering = GetOfferingEnrolmentsResponse.toJSON(message.offering);
+    }
+    if (message.requested !== false) {
+      obj.requested = message.requested;
+    }
+    if (message.requestId !== "") {
+      obj.requestId = message.requestId;
     }
     return obj;
   },
@@ -2747,6 +2815,8 @@ export const EnrolOverMaximumResponse: MessageFns<EnrolOverMaximumResponse> = {
     message.offering = (object.offering !== undefined && object.offering !== null)
       ? GetOfferingEnrolmentsResponse.fromPartial(object.offering)
       : undefined;
+    message.requested = object.requested ?? false;
+    message.requestId = object.requestId ?? "";
     return message;
   },
 };
@@ -2802,7 +2872,7 @@ export const EnrolmentAdminServiceDefinition = {
     },
     /**
      * Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason
-     * stored and audited, the Override chip). The reason is required (INVALID_ARGUMENT "reason").
+     * stored and audited, the *Ausnahme* chip). The reason is required (INVALID_ARGUMENT "reason").
      * FAILED_PRECONDITION "not_limited" for an offering without a maximum; ALREADY_EXISTS when she holds
      * a confirmed enrolment. A waitlisted student leaves the waitlist.
      */

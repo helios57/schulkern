@@ -106,6 +106,15 @@
                         ><sk-icon name="alert" />{{ i18n.t('epochs.coach.row.override') }}</span
                       >
                     }
+                    @if (requestsOf(c) > 0) {
+                      <span skChip tone="accent" data-e2e="coach.row.requests"
+                        ><sk-icon name="bell" />{{
+                          i18n.t(requestsOf(c) === 1 ? 'requests.coach.one' : 'requests.coach.other', {
+                            n: requestsOf(c),
+                          })
+                        }}</span
+                      >
+                    }
                     @if (c.openDecisions > 0) {
                       <span skChip tone="accent" data-e2e="coach.row.decisions"
                         ><sk-icon name="clock" />{{ decisions(c) }}</span
@@ -265,6 +274,8 @@
               }
             </section>
           }
+
+          <sk-request-list [studentId]="d.studentId" />
 
           @if (model(); as m) {
             @if (d.hasPlan) {

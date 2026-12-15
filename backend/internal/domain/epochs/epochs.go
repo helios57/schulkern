@@ -52,6 +52,10 @@ func Feature() feature.Feature {
 				planner.OnFactsChanged(func(ctx context.Context, ids []string) { r.Events.FactsChanged(ctx, ids) })
 				r.Events.AddGridSource(plans.UnlockedGrids)
 			}
+			// The requests to the owners of soft rules: a removal after the window and a place over the maximum (slice 2D.4).
+			if r.Overrides != nil {
+				planner.UseOverrides(r.Overrides)
+			}
 			r.Service(&epochsv1.PlanService_ServiceDesc, planner)
 			r.Service(&epochsv1.EnrolmentAdminService_ServiceDesc, plans.NewAdminService(planner))
 			r.Service(&epochsv1.CoachService_ServiceDesc, plans.NewCoachService(planner))
@@ -62,6 +66,7 @@ func Feature() feature.Feature {
 			// The draw at the close of the window (slice 2B.5).
 			r.Job(catalog.JobDraw, planner.DrawJob)
 			plans.RegisterTopic()
+			plans.RegisterRequestTopics()
 			offerings.RegisterTopics()
 			catalog.RegisterTopic()
 			// The notices of an offering in the notification list (slice 2A.6).
@@ -93,6 +98,9 @@ func Feature() feature.Feature {
 					r.Notices.Register(kind, renderer)
 				}
 				for kind, renderer := range plans.ReminderRenderers() {
+					r.Notices.Register(kind, renderer)
+				}
+				for kind, renderer := range plans.RequestRenderers() {
 					r.Notices.Register(kind, renderer)
 				}
 			}

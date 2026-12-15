@@ -34,7 +34,7 @@ The source of truth is [`design/project/sk.css`](../../design/project/sk.css) (t
 
 ## 5. Warnings & Overrides ([ADR-23](../DECISIONS.md))
 
-`warnings[]` render as an inline banner in the form or card that caused them (no dialog, no shared sheet): the rule's owner sees a required reason field and a *Trotzdem …* button that resends the same command (same `idempotency_key`); others see the action that sends the request to the rule's owner (the office; in `epochs` the student's coach or the offering's teacher), which stores an override request ([PROTO §4](PROTO-CONTRACTS.md)). Overridden records show an *Override* badge with the reason on hover/tap. Enrolment warnings in `epochs` need no override: the warning is shown on the offering before the tap, the sheet takes an optional note, and the enrolment is saved as *wartet auf Entscheid* (§7).
+`warnings[]` render as an inline banner in the form or card that caused them (no dialog, no shared sheet): the rule's owner sees a required reason field and a *Trotzdem …* button that resends the same command (same `idempotency_key`); others see the action that sends the request to the rule's owner (the office; in `epochs` the student's coach or the offering's teacher), which stores an override request ([PROTO §4](PROTO-CONTRACTS.md)). Overridden records show an *Ausnahme* badge with the reason on hover/tap. Enrolment warnings in `epochs` need no override: the warning is shown on the offering before the tap, the sheet takes an optional note, and the enrolment is saved as *wartet auf Entscheid* (§7).
 
 ## 6. PWA & Caching
 

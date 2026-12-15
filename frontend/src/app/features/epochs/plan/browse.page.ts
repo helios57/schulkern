@@ -17,7 +17,9 @@ import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { OfferingStatus } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { EnrolmentStatus, SearchHit, SearchOfferingsResponse } from '../../../../gen/schulkern/epochs/v1/plans';
+import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { SessionStore } from '../../../core/rpc/session.store';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { kindName } from '../teacher/labels';
@@ -38,6 +40,7 @@ import {
   toRequest,
 } from './search';
 import { EnrolSheet } from './enrol-sheet';
+import { RequestSheet } from './request-sheet';
 import {
   Restore,
   bound,
@@ -88,6 +91,12 @@ interface Card {
   act: string;
   enrolled: { key: I18nKey; tone: 'ok' | 'accent' | 'warn' } | undefined;
   enrolmentId: string;
+  /** A request to remove the enrolment after the window is open (slice 2D.4; UJ-15.E2). */
+  removalRequested: boolean;
+  /** The offering is full: the coach cannot enrol over the maximum herself, she sends a request (slice 2D.4; UJ-16.S24). */
+  full: boolean;
+  /** The coach's request for a place over the maximum was sent. */
+  asked: boolean;
   /** What undo of a removal brings back: the trial flag, the note and the alternative. */
   restore: Restore;
   /** The enrolment was rejected (slice 2C.2): who decided and the comment, "Lukas Meier: «nächstes Jahr»". */
@@ -104,7 +113,7 @@ interface Card {
  */
 @Component({
   selector: 'sk-browse-page',
-  imports: [Chip, EnrolSheet, Icon, RouterLink, UndoToast],
+  imports: [Chip, EnrolSheet, Icon, RequestSheet, RouterLink, UndoToast],
   templateUrl: './browse.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -147,6 +156,28 @@ export class BrowsePage {
   protected readonly canPick = computed(
     () => this.epoch()?.state === EpochState.EPOCH_STATE_ENROLMENT_OPEN && !this.binding(),
   );
+  /**
+   * The window is closed and the coach has not confirmed the plan: *Entfernen* shows the warning, and the removal is a
+   * request to the coach (slice 2D.4; UJ-15.E2). A confirmed plan stays as it is (UJ-15.E27).
+   */
+  protected readonly afterWindow = computed(() => {
+    const e = this.epoch();
+    return (
+      !!e &&
+      !this.binding() &&
+      (e.state === EpochState.EPOCH_STATE_RUNNING || (e.state === EpochState.EPOCH_STATE_PLANNED && e.enrolmentClosed))
+    );
+  });
+  protected readonly canRemove = computed(() => this.canPick() || this.afterWindow());
+  /** The card whose removal after the window waits for the request, and the coach's request for a full offering. */
+  protected readonly closing = signal<Card | undefined>(undefined);
+  protected readonly overFull = signal<Card | undefined>(undefined);
+  protected readonly sheetError = signal(false);
+  /** The offerings the coach sent a request for a place over the maximum for, in this visit. */
+  protected readonly sentOver = signal<ReadonlySet<string>>(new Set());
+  /** The school admin owns the rule of a place over the maximum herself: the sheet enrols at once. */
+  private readonly session = inject(SessionStore);
+  protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
   private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
   protected readonly over = computed(() => {
     const e = this.epoch();
@@ -325,8 +356,19 @@ export class BrowsePage {
     const ask = max > 0;
     const warned = hit.warnings.length > 0;
     let act = '';
+    const full = max > 0 && o.enrolled >= max;
     if (!en && !no && this.canPick() && o.status === OfferingStatus.OFFERING_STATUS_RELEASED) {
       act = this.i18n.t(warned ? 'plan.search.act.warn' : ask ? 'plan.search.act.ask' : 'plan.search.act.enrol');
+    } else if (
+      !en &&
+      !no &&
+      full &&
+      this.api.behalf() &&
+      !this.binding() &&
+      o.status === OfferingStatus.OFFERING_STATUS_RELEASED
+    ) {
+      // Staff who act for a student can ask for a place in a full offering, also after the draw (slice 2D.4; UJ-16.S24).
+      act = this.i18n.t('plan.search.act.over');
     }
     const e = this.epoch();
     const opens =
@@ -371,6 +413,9 @@ export class BrowsePage {
                 : { key: 'plan.search.state.in', tone: 'ok' }))
         : undefined,
       enrolmentId: en?.id ?? '',
+      removalRequested: en?.removalRequested ?? false,
+      full,
+      asked: this.sentOver().has(o.id),
       restore: restoreOf(en),
       rejected: no ? rejectedBy(this.i18n, no) : undefined,
     };
@@ -427,6 +472,12 @@ export class BrowsePage {
   /** The action of a card: a pick without a warning is saved; one with a warning opens the sheet. */
   protected async act(c: Card): Promise<void> {
     if (this.busy()) return;
+    // Staff who act for a student cannot override a full offering: they ask its teachers (slice 2D.4; UJ-16.S24).
+    if (this.api.behalf() && c.full) {
+      this.sheetError.set(false);
+      this.overFull.set(c);
+      return;
+    }
     if (c.hit.warnings.length > 0) {
       this.sheet.set(c);
       return;
@@ -450,13 +501,74 @@ export class BrowsePage {
   }
 
   protected async remove(c: Card): Promise<void> {
-    if (this.busy() || !this.canPick()) return;
+    if (this.busy() || !this.canRemove()) return;
     await this.change(async () => {
-      await this.api.withdraw(crypto.randomUUID(), c.enrolmentId);
+      const got = await this.api.withdraw(crypto.randomUUID(), c.enrolmentId);
+      // After the window nothing is removed: the warning and the way to the owner of the rule (slice 2D.4).
+      if (got.warnings.length > 0) {
+        this.sheetError.set(false);
+        this.closing.set(c);
+        return;
+      }
       this.removed.set(
         undoable(this.api.behalf(), c.restore) ? { id: c.hit.offering!.id, title: c.title, ...c.restore } : undefined,
       );
     });
+  }
+
+  /** *Anfrage senden* after the window: the student's removal goes to the coach; the coach removes it with her reason. */
+  protected async sendRemoval(reason: string): Promise<void> {
+    const c = this.closing();
+    if (!c || this.busy()) return;
+    await this.ask(async () => {
+      const staff = this.api.behalf() !== '';
+      await this.api.withdraw(
+        crypto.randomUUID(),
+        c.enrolmentId,
+        staff ? { overrideReason: reason } : { sendRequest: true, requestReason: reason },
+      );
+      this.closing.set(undefined);
+    });
+  }
+
+  /** *An die Lehrperson senden*: the coach's request for a place in a full offering. */
+  protected async sendOver(reason: string): Promise<void> {
+    const c = this.overFull();
+    if (!c || this.busy()) return;
+    await this.ask(async () => {
+      await this.api.enrolOverMaximum(crypto.randomUUID(), c.hit.offering!.id, reason);
+      this.sentOver.update((set) => new Set(set).add(c.hit.offering!.id));
+      this.overFull.set(undefined);
+    });
+  }
+
+  private async ask(call: () => Promise<void>): Promise<void> {
+    this.busy.set(true);
+    try {
+      await call();
+      this.sheetError.set(false);
+    } catch {
+      this.sheetError.set(true);
+    } finally {
+      this.busy.set(false);
+    }
+    await this.load(toRequest(this.filters()));
+  }
+
+  /** The lines of the sheet of a removal after the window and the words of what it does. */
+  protected closedLines(): string[] {
+    return [this.i18n.t('plan.request.line.window')];
+  }
+
+  protected closedIntro(c: Card): string {
+    return this.i18n.t(this.api.behalf() ? 'plan.request.intro.override' : 'plan.request.intro.window', {
+      title: c.title,
+    });
+  }
+
+  protected overLines(c: Card): string[] {
+    const o = c.hit.offering!;
+    return [this.i18n.t('plan.request.line.over', { n: o.enrolled, max: o.fields?.maxParticipants ?? 0 })];
   }
 
   /** *Rückgängig*: picks the removed offering again. */

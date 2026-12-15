@@ -517,7 +517,7 @@ type Participant struct {
 	ClassName string          `protobuf:"bytes,4,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
 	CoachName string          `protobuf:"bytes,5,opt,name=coach_name,json=coachName,proto3" json:"coach_name,omitempty"`
 	Status    EnrolmentStatus `protobuf:"varint,6,opt,name=status,proto3,enum=schulkern.epochs.v1.EnrolmentStatus" json:"status,omitempty"`
-	// Confirmed over the maximum with a reason (the Override chip).
+	// Confirmed over the maximum with a reason (the *Ausnahme* chip).
 	OverMaximum bool `protobuf:"varint,7,opt,name=over_maximum,json=overMaximum,proto3" json:"over_maximum,omitempty"`
 	// Entered by staff: the name of the person; empty when the student or the draw did it.
 	EnteredByName string `protobuf:"bytes,8,opt,name=entered_by_name,json=enteredByName,proto3" json:"entered_by_name,omitempty"`
@@ -1272,7 +1272,11 @@ type EnrolOverMaximumRequest struct {
 	OfferingId     string                 `protobuf:"bytes,2,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
 	StudentId      string                 `protobuf:"bytes,3,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// Required, at most 500 characters.
-	Reason        string `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
+	Reason string `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
+	// Slice 2D.4 (UJ-16.S24): the caller owns the rule when she is the school admin or a teacher of the offering; anyone
+	// else who acts for the student (her coach) sends the request to the offering's teachers instead with send_request
+	// (the reason is theirs to read), otherwise PERMISSION_DENIED "override".
+	SendRequest   bool `protobuf:"varint,5,opt,name=send_request,json=sendRequest,proto3" json:"send_request,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1335,9 +1339,20 @@ func (x *EnrolOverMaximumRequest) GetReason() string {
 	return ""
 }
 
+func (x *EnrolOverMaximumRequest) GetSendRequest() bool {
+	if x != nil {
+		return x.SendRequest
+	}
+	return false
+}
+
 type EnrolOverMaximumResponse struct {
-	state         protoimpl.MessageState         `protogen:"open.v1"`
-	Offering      *GetOfferingEnrolmentsResponse `protobuf:"bytes,1,opt,name=offering,proto3" json:"offering,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The roster after the enrolment; unset for a request.
+	Offering *GetOfferingEnrolmentsResponse `protobuf:"bytes,1,opt,name=offering,proto3" json:"offering,omitempty"`
+	// The enrolment was stored as a request (request_id), open until a teacher of the offering or the school admin decides.
+	Requested     bool   `protobuf:"varint,2,opt,name=requested,proto3" json:"requested,omitempty"`
+	RequestId     string `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1377,6 +1392,20 @@ func (x *EnrolOverMaximumResponse) GetOffering() *GetOfferingEnrolmentsResponse 
 		return x.Offering
 	}
 	return nil
+}
+
+func (x *EnrolOverMaximumResponse) GetRequested() bool {
+	if x != nil {
+		return x.Requested
+	}
+	return false
+}
+
+func (x *EnrolOverMaximumResponse) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
 }
 
 var File_schulkern_epochs_v1_enrolments_proto protoreflect.FileDescriptor
@@ -1504,16 +1533,20 @@ const file_schulkern_epochs_v1_enrolments_proto_rawDesc = "" +
 	"\n" +
 	"student_id\x18\x03 \x01(\tR\tstudentId\"g\n" +
 	"\x15AddToWaitlistResponse\x12N\n" +
-	"\boffering\x18\x01 \x01(\v22.schulkern.epochs.v1.GetOfferingEnrolmentsResponseR\boffering\"\x9a\x01\n" +
+	"\boffering\x18\x01 \x01(\v22.schulkern.epochs.v1.GetOfferingEnrolmentsResponseR\boffering\"\xbd\x01\n" +
 	"\x17EnrolOverMaximumRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1f\n" +
 	"\voffering_id\x18\x02 \x01(\tR\n" +
 	"offeringId\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x03 \x01(\tR\tstudentId\x12\x16\n" +
-	"\x06reason\x18\x04 \x01(\tR\x06reason\"j\n" +
+	"\x06reason\x18\x04 \x01(\tR\x06reason\x12!\n" +
+	"\fsend_request\x18\x05 \x01(\bR\vsendRequest\"\xa7\x01\n" +
 	"\x18EnrolOverMaximumResponse\x12N\n" +
-	"\boffering\x18\x01 \x01(\v22.schulkern.epochs.v1.GetOfferingEnrolmentsResponseR\boffering2\xc6\x05\n" +
+	"\boffering\x18\x01 \x01(\v22.schulkern.epochs.v1.GetOfferingEnrolmentsResponseR\boffering\x12\x1c\n" +
+	"\trequested\x18\x02 \x01(\bR\trequested\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x03 \x01(\tR\trequestId2\xc6\x05\n" +
 	"\x15EnrolmentAdminService\x12{\n" +
 	"\x14GetEnrolmentOverview\x120.schulkern.epochs.v1.GetEnrolmentOverviewRequest\x1a1.schulkern.epochs.v1.GetEnrolmentOverviewResponse\x12~\n" +
 	"\x15GetOfferingEnrolments\x121.schulkern.epochs.v1.GetOfferingEnrolmentsRequest\x1a2.schulkern.epochs.v1.GetOfferingEnrolmentsResponse\x12f\n" +

@@ -52,7 +52,7 @@ type EnrolmentAdminServiceClient interface {
 	// a student the offering does not exist for (a personal offering of another student).
 	AddToWaitlist(ctx context.Context, in *AddToWaitlistRequest, opts ...grpc.CallOption) (*AddToWaitlistResponse, error)
 	// Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason
-	// stored and audited, the Override chip). The reason is required (INVALID_ARGUMENT "reason").
+	// stored and audited, the *Ausnahme* chip). The reason is required (INVALID_ARGUMENT "reason").
 	// FAILED_PRECONDITION "not_limited" for an offering without a maximum; ALREADY_EXISTS when she holds
 	// a confirmed enrolment. A waitlisted student leaves the waitlist.
 	EnrolOverMaximum(ctx context.Context, in *EnrolOverMaximumRequest, opts ...grpc.CallOption) (*EnrolOverMaximumResponse, error)
@@ -164,7 +164,7 @@ type EnrolmentAdminServiceServer interface {
 	// a student the offering does not exist for (a personal offering of another student).
 	AddToWaitlist(context.Context, *AddToWaitlistRequest) (*AddToWaitlistResponse, error)
 	// Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason
-	// stored and audited, the Override chip). The reason is required (INVALID_ARGUMENT "reason").
+	// stored and audited, the *Ausnahme* chip). The reason is required (INVALID_ARGUMENT "reason").
 	// FAILED_PRECONDITION "not_limited" for an offering without a maximum; ALREADY_EXISTS when she holds
 	// a confirmed enrolment. A waitlisted student leaves the waitlist.
 	EnrolOverMaximum(context.Context, *EnrolOverMaximumRequest) (*EnrolOverMaximumResponse, error)

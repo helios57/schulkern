@@ -1974,7 +1974,7 @@ export const CoachServiceDefinition = {
     /**
      * Confirms a SUBMITTED plan (CONFIRMED). A total below the school's minimum is the soft rule
      * WORKLOAD_LOW: without override_reason FAILED_PRECONDITION "workload_low"; with one the plan is
-     * confirmed with the Override chip and one audit row. The student and her guardians are told.
+     * confirmed with the *Ausnahme* chip and one audit row. The student and her guardians are told.
      * FAILED_PRECONDITION "not_submitted" for a plan in another state.
      */
     confirmPlan: {

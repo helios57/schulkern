@@ -197,7 +197,11 @@
             }
 
             <div class="sk-br-act">
-              @if (c.act) {
+              @if (c.asked) {
+                <span skChip tone="accent" data-e2e="browse.card.asked"
+                  ><sk-icon name="send" />{{ i18n.t('plan.request.sent') }}</span
+                >
+              } @else if (c.act) {
                 <button
                   type="button"
                   class="sk-btn sk-btn--block sk-btn--soft"
@@ -221,7 +225,11 @@
                   <span skChip [tone]="state.tone" data-e2e="browse.card.state"
                     ><sk-icon [name]="state.tone === 'ok' ? 'check' : 'clock'" />{{ i18n.t(state.key) }}</span
                   >
-                  @if (canPick()) {
+                  @if (c.removalRequested) {
+                    <span skChip tone="accent" data-e2e="browse.card.requested"
+                      ><sk-icon name="send" />{{ i18n.t('plan.request.sent') }}</span
+                    >
+                  } @else if (canRemove()) {
                     <button
                       type="button"
                       class="sk-btn sk-btn--ghost"
@@ -254,6 +262,38 @@
 
 @if (canPick() && removed(); as r) {
   <sk-undo-toast [title]="r.title" [busy]="busy()" (undone)="undo()" />
+}
+
+@if (closing(); as c) {
+  <sk-request-sheet
+    [heading]="i18n.t('plan.request.heading.window')"
+    [title]="c.title"
+    [lines]="closedLines()"
+    [intro]="closedIntro(c)"
+    [reasonLabel]="i18n.t(api.behalf() ? 'plan.request.reason.required' : 'plan.request.reason.optional')"
+    [confirm]="i18n.t(api.behalf() ? 'plan.request.remove' : 'plan.request.send')"
+    [required]="api.behalf() !== ''"
+    [busy]="busy()"
+    [error]="sheetError()"
+    (confirmed)="sendRemoval($event)"
+    (cancelled)="closing.set(undefined)"
+  />
+}
+
+@if (overFull(); as c) {
+  <sk-request-sheet
+    [heading]="i18n.t('plan.request.heading.over')"
+    [title]="c.title"
+    [lines]="overLines(c)"
+    [intro]="i18n.t(admin() ? 'plan.request.intro.overOwn' : 'plan.request.intro.over', { title: c.title })"
+    [reasonLabel]="i18n.t('plan.request.reason.required')"
+    [confirm]="i18n.t(admin() ? 'plan.request.enrol' : 'plan.request.sendTeacher')"
+    [required]="true"
+    [busy]="busy()"
+    [error]="sheetError()"
+    (confirmed)="sendOver($event)"
+    (cancelled)="overFull.set(undefined)"
+  />
 }
 
 @if (sheet(); as c) {

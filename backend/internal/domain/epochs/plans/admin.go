@@ -12,11 +12,13 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
@@ -406,13 +408,13 @@ func confirmed(ctx context.Context, tx pgx.Tx, offeringID string) (n int, err er
 	return n, err
 }
 
-// EnrolOverMaximum enrols a student in a full offering with the school admin's reason.
+// EnrolOverMaximum enrols a student in a full offering with a reason. The school admin and the offering's teachers own
+// the rule and enrol at once (UJ-17.S45); the student's coach, who may not override it, sends the same call as a request
+// to the offering's teachers (send_request, slice 2D.4; UJ-16.S24), who approve it in the participant list or decline it,
+// and the school admin decides it as well.
 func (a *AdminService) EnrolOverMaximum(ctx context.Context, req *epochsv1.EnrolOverMaximumRequest) (*epochsv1.EnrolOverMaximumResponse, error) {
 	p, err := principal(ctx)
 	if err != nil {
-		return nil, err
-	}
-	if err := forAdmin(p); err != nil {
 		return nil, err
 	}
 	if !isUUID(req.GetOfferingId()) || !isUUID(req.GetStudentId()) {
@@ -428,6 +430,25 @@ func (a *AdminService) EnrolOverMaximum(ctx context.Context, req *epochsv1.Enrol
 		if err != nil {
 			return err
 		}
+		owner := p.Roles.Has(authz.RoleSchoolAdmin)
+		if !owner && p.Roles.Has(authz.RoleTeacher) {
+			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM module_offering_teachers WHERE offering_id = $1::uuid AND user_id = $2::uuid)`,
+				l.id, p.UserID).Scan(&owner); err != nil {
+				return err
+			}
+		}
+		if !owner {
+			// Not the owner of the rule: her coach's request goes to the owner; anyone else is refused.
+			if !req.GetSendRequest() {
+				return status.Error(codes.PermissionDenied, "override")
+			}
+			if ok, err := actsForStudent(ctx, tx, now, p, req.GetStudentId(), true); err != nil || !ok {
+				if err == nil {
+					err = status.Error(codes.PermissionDenied, "student")
+				}
+				return err
+			}
+		}
 		taken, err := confirmed(ctx, tx, l.id)
 		if err != nil {
 			return err
@@ -442,51 +463,93 @@ func (a *AdminService) EnrolOverMaximum(ctx context.Context, req *epochsv1.Enrol
 		if state == Confirmed {
 			return status.Error(codes.AlreadyExists, "enrolled")
 		}
-		// The warnings of the pick are kept as the badge: the school admin accepts them in the same step.
-		e, err := epochOf(ctx, tx, now, l.epoch)
+		if owner {
+			if err := a.enrolOver(ctx, tx, p, now, l, planID, enrolment, req.GetStudentId(), reason, "", taken); err != nil {
+				return err
+			}
+			out.Offering, err = a.roster(ctx, tx, p, now, l.id)
+			return err
+		}
+		// A message of two strings always marshals.
+		payload, _ := proto.Marshal(&epochsv1.EnrolOverMaximumRequest{OfferingId: l.id, StudentId: req.GetStudentId()})
+		id, _, err := a.s.overrides.Ask(ctx, tx, now, override.New{Kind: KindOverMaximumRequest, Payload: payload, Warnings: []string{WarnCapacity},
+			StudentID: req.GetStudentId(), TargetID: l.id, Requester: p.UserID, Reason: reason})
 		if err != nil {
 			return err
 		}
-		rules, err := rulesFor(ctx, tx, req.GetStudentId(), l.module, e, catalog.Day(now))
-		if err != nil {
-			return err
-		}
-		clash, err := clashes(ctx, tx, planID, l.id)
-		if err != nil {
-			return err
-		}
-		warnings := append(warningsOf(rules, clash, false), WarnCapacity)
-		if enrolment == "" {
-			_, err = tx.Exec(ctx, `
-				INSERT INTO enrolments (plan_id, offering_id, status, warnings, entered_by, override_reason, override_by, override_at, created_at, updated_at)
-				VALUES ($1::uuid, $2::uuid, 'CONFIRMED', $3, $4::uuid, $5, $4::uuid, $6, $6, $6)`, planID, l.id, warnings, p.UserID, reason, now)
-		} else {
-			_, err = tx.Exec(ctx, `
-				UPDATE enrolments SET status = 'CONFIRMED', warnings = $2, trial = false, student_note = NULL, alternative_offering_id = NULL,
-				       draw_position = NULL, cancelled_at = NULL, cancel_reason = NULL, decided_by = NULL, decided_at = NULL,
-				       decision_comment = NULL, entered_by = $3::uuid, override_reason = $4,
-				       override_by = $3::uuid, override_at = $5, updated_at = $5, row_version = row_version + 1
-				WHERE enrolment_id = $1::uuid`, enrolment, warnings, p.UserID, reason, now)
-		}
-		if err != nil {
-			return err
-		}
-		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.EnrolledOverMaximum,
-			SubjectKind: audit.KindStudent, SubjectID: req.GetStudentId(), RelatedID: l.id, Field: "offering",
-			Before: fmt.Sprintf("%d / %d", taken, l.max), After: fmt.Sprintf("%s (%d / %d)", l.title, taken+1, l.max),
-			Reason: reason, Override: true}); err != nil {
-			return err
-		}
-		if err := a.tell(ctx, tx, p, now, req.GetStudentId(), outcomeOver, l); err != nil {
-			return err
-		}
-		out.Offering, err = a.roster(ctx, tx, p, now, l.id)
-		return err
+		out.Requested, out.RequestId = true, id
+		return nil
 	})
 	if err != nil {
 		return nil, a.s.done("enrolling over the maximum", err)
 	}
 	return out, nil
+}
+
+// replayOverMaximum runs the stored enrolment as the decider, with her reason (slice 2D.4): the school admin or a teacher
+// of the offering.
+func (a *AdminService) replayOverMaximum(ctx context.Context, tx pgx.Tx, now time.Time, decider session.Principal, r override.Request, reason, skip string) error {
+	l, planID, err := lockForOffice(ctx, tx, now, r.TargetID, r.StudentID)
+	if err != nil {
+		return err
+	}
+	taken, err := confirmed(ctx, tx, l.id)
+	if err != nil {
+		return err
+	}
+	if taken < l.max {
+		// A place was freed meanwhile: the enrolment needs no exception any more, so it is not replayed as one.
+		return status.Error(codes.FailedPrecondition, "not_full")
+	}
+	enrolment, state, err := held(ctx, tx, planID, l.id)
+	if err != nil {
+		return err
+	}
+	if state == Confirmed {
+		return status.Error(codes.AlreadyExists, "enrolled")
+	}
+	return a.enrolOver(ctx, tx, decider, now, l, planID, enrolment, r.StudentID, reason, skip, taken)
+}
+
+// enrolOver enrols the student in the full offering over its maximum with the reason, audits and tells everyone
+// concerned except `skip`.
+func (a *AdminService) enrolOver(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, l offeringLock, planID, enrolment, student, reason, skip string, taken int) error {
+	// The warnings of the pick are kept as the badge: the decider accepts them in the same step.
+	e, err := epochOf(ctx, tx, now, l.epoch)
+	if err != nil {
+		return err
+	}
+	rules, err := rulesFor(ctx, tx, student, l.module, e, catalog.Day(now))
+	if err != nil {
+		return err
+	}
+	clash, err := clashes(ctx, tx, planID, l.id)
+	if err != nil {
+		return err
+	}
+	warnings := append(warningsOf(rules, clash, false), WarnCapacity)
+	if enrolment == "" {
+		_, err = tx.Exec(ctx, `
+			INSERT INTO enrolments (plan_id, offering_id, status, warnings, entered_by, override_reason, override_by, override_at, created_at, updated_at)
+			VALUES ($1::uuid, $2::uuid, 'CONFIRMED', $3, $4::uuid, $5, $4::uuid, $6, $6, $6)`, planID, l.id, warnings, p.UserID, reason, now)
+	} else {
+		_, err = tx.Exec(ctx, `
+			UPDATE enrolments SET status = 'CONFIRMED', warnings = $2, trial = false, student_note = NULL, alternative_offering_id = NULL,
+			       draw_position = NULL, cancelled_at = NULL, cancel_reason = NULL, decided_by = NULL, decided_at = NULL,
+			       decision_comment = NULL, entered_by = $3::uuid, override_reason = $4,
+			       override_by = $3::uuid, override_at = $5, updated_at = $5, row_version = row_version + 1
+			WHERE enrolment_id = $1::uuid`, enrolment, warnings, p.UserID, reason, now)
+	}
+	if err != nil {
+		return err
+	}
+	if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.EnrolledOverMaximum,
+		SubjectKind: audit.KindStudent, SubjectID: student, RelatedID: l.id, Field: "offering",
+		Before: fmt.Sprintf("%d / %d", taken, l.max), After: fmt.Sprintf("%s (%d / %d)", l.title, taken+1, l.max),
+		Reason: reason, Override: true}); err != nil {
+		return err
+	}
+	return a.tell(ctx, tx, p, now, student, outcomeOver, l, skip)
 }
 
 // clashes tells whether another active enrolment of the plan overlaps the offering in real time.
@@ -587,7 +650,7 @@ func (a *AdminService) AddToWaitlist(ctx context.Context, req *epochsv1.AddToWai
 // tell writes the notice of the office's enrolment to everyone concerned (the student, her guardians
 // with custody or academic view, her coach, the offering's teachers; never the actor) and sends the
 // offering's live event to everyone who sees it.
-func (a *AdminService) tell(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, outcome string, l offeringLock) error {
+func (a *AdminService) tell(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, outcome string, l offeringLock, skip ...string) error {
 	circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), student)
 	if err != nil {
 		return err
@@ -602,7 +665,7 @@ func (a *AdminService) tell(ctx context.Context, tx pgx.Tx, p session.Principal,
 	}
 	b := notify.NewBatch(p.UserID, now)
 	if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindStaffEnrolment, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: l.id,
-		Params: notify.Params{Before: outcome, After: l.title}}, append(circle, teachers...)...); err != nil {
+		Params: notify.Params{Before: outcome, After: l.title}}, slices.DeleteFunc(append(circle, teachers...), func(u string) bool { return slices.Contains(skip, u) })...); err != nil {
 		return err
 	}
 	if err := b.Close(ctx, tx); err != nil {

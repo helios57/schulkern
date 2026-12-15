@@ -1,0 +1,400 @@
+package override
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+	"uuid"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/session"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+)
+
+// DecidedDays is how long the decided requests stay in the list.
+const DecidedDays = 30
+
+// Service implements OverrideService.
+type Service struct {
+	corev1.UnimplementedOverrideServiceServer
+	pool  *pgxpool.Pool
+	clock clock.Clock
+	log   *slog.Logger
+	reg   *Registry
+	// wake starts the job runner after a commit that queued the neutral emails of notices.
+	wake func()
+}
+
+// NewService returns the service. wake is the job runner's Wake (nil for none).
+func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, reg *Registry, wake func()) *Service {
+	return &Service{pool: pool, clock: c, log: log, reg: reg, wake: wake}
+}
+
+func principal(ctx context.Context) (session.Principal, error) {
+	p, ok := session.PrincipalFrom(ctx)
+	if !ok {
+		return session.Principal{}, status.Error(codes.Unauthenticated, "no session")
+	}
+	return p, nil
+}
+
+func isUUID(s string) bool {
+	_, err := uuid.Parse(s)
+	return err == nil
+}
+
+func (s *Service) done(what string, err error) error {
+	if err == nil {
+		return nil
+	}
+	if st, ok := status.FromError(err); ok {
+		return st.Err()
+	}
+	s.log.Error("override: "+what+" failed", "class", "database")
+	return status.Error(codes.Internal, "internal")
+}
+
+const selectRequest = `
+	SELECT r.request_id::text, r.kind, r.payload, r.warnings, r.status, r.student_id::text, coalesce(r.target_id::text, ''),
+	       r.requested_by::text, r.requested_at, coalesce(r.request_reason, ''),
+	       s.first_name || ' ' || s.last_name, coalesce(c.name, ''), ru.first_name || ' ' || ru.last_name,
+	       coalesce(du.first_name || ' ' || du.last_name, ''), r.decided_at, coalesce(r.decision_reason, '')
+	FROM override_requests r
+	JOIN students s ON s.student_id = r.student_id
+	JOIN users ru ON ru.user_id = r.requested_by
+	LEFT JOIN users du ON du.user_id = r.decided_by
+	LEFT JOIN student_enrollments e ON e.student_id = r.student_id AND e.active_period @> $1::date
+	LEFT JOIN classes c ON c.class_id = e.class_id`
+
+// row is a request with the names the list shows.
+type row struct {
+	Request
+	student, class, requester, decider, decision string
+	decidedAt                                    *time.Time
+}
+
+func scanRow(r pgx.CollectableRow) (x row, err error) {
+	err = r.Scan(&x.ID, &x.Kind, &x.Payload, &x.Warnings, &x.Status, &x.StudentID, &x.TargetID, &x.RequestedBy, &x.RequestedAt, &x.Reason,
+		&x.student, &x.class, &x.requester, &x.decider, &x.decidedAt, &x.decision)
+	return x, err
+}
+
+// owners reads who owns the rule of a request now: nobody for a kind that is not registered (its feature is off).
+func (r *Registry) owners(ctx context.Context, db Querier, now time.Time, x Request) (Kind, []string, bool, error) {
+	k, ok := r.kind(x.Kind)
+	if !ok {
+		return Kind{}, nil, false, nil
+	}
+	ids, err := k.Owners(ctx, db, now, x)
+	return k, ids, true, err
+}
+
+// ownerNames are the names of the accounts.
+func ownerNames(ctx context.Context, db Querier, ids []string) ([]string, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	rows, err := db.Query(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = ANY($1::uuid[]) ORDER BY last_name, first_name, user_id`, ids)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
+func day(now time.Time) string { return now.In(clock.Zurich).Format(time.DateOnly) }
+
+// ListOverrideRequests lists the open requests the caller owns, or all for the school admin; with decided the
+// decided ones of the last DecidedDays.
+func (s *Service) ListOverrideRequests(ctx context.Context, req *corev1.ListOverrideRequestsRequest) (*corev1.ListOverrideRequestsResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if req.GetStudentId() != "" && !isUUID(req.GetStudentId()) {
+		return nil, status.Error(codes.InvalidArgument, "student_id")
+	}
+	if req.GetTargetId() != "" && !isUUID(req.GetTargetId()) {
+		return nil, status.Error(codes.InvalidArgument, "target_id")
+	}
+	now := s.clock.Now()
+	out := &corev1.ListOverrideRequestsResponse{}
+	where, order := `r.status = 'PENDING' AND $4::timestamptz IS NOT NULL`, `r.requested_at, r.request_id`
+	if req.GetDecided() {
+		where, order = `r.status <> 'PENDING' AND r.decided_at > $4::timestamptz - make_interval(days => `+strconv.Itoa(DecidedDays)+`)`, `r.decided_at DESC, r.request_id`
+	}
+	rows, err := s.pool.Query(ctx, selectRequest+` WHERE `+where+`
+		  AND ($2 = '' OR r.student_id = NULLIF($2, '')::uuid) AND ($3 = '' OR r.target_id = NULLIF($3, '')::uuid)
+		ORDER BY `+order, day(now), req.GetStudentId(), req.GetTargetId(), now)
+	if err != nil {
+		return nil, s.done("listing", err)
+	}
+	all, err := pgx.CollectRows(rows, scanRow)
+	if err != nil {
+		return nil, s.done("listing", err)
+	}
+	admin := p.Roles.Has(authz.RoleSchoolAdmin)
+	for _, x := range all {
+		k, ids, known, err := s.reg.owners(ctx, s.pool, now, x.Request)
+		if err != nil {
+			return nil, s.done("reading the owners", err)
+		}
+		mine := admin || containsID(ids, p.UserID)
+		if !mine {
+			continue
+		}
+		m, err := s.message(ctx, s.pool, now, x, k, ids, known, nil)
+		if err != nil {
+			return nil, s.done("describing", err)
+		}
+		m.Decidable = known && x.Status == Pending
+		out.Requests = append(out.Requests, m)
+	}
+	return out, nil
+}
+
+func containsID(ids []string, id string) bool {
+	for _, x := range ids {
+		if x == id {
+			return true
+		}
+	}
+	return false
+}
+
+// message is a request as the list shows it.
+func (s *Service) message(ctx context.Context, db Querier, now time.Time, x row, k Kind, owners []string, known bool, detail *Detail) (*corev1.OverrideRequest, error) {
+	m := &corev1.OverrideRequest{
+		Id: x.ID, Kind: x.Kind, Status: statusOf(x.Status), RequesterName: x.requester, StudentId: x.StudentID, StudentName: x.student,
+		ClassName: x.class, TargetId: x.TargetID, Warnings: x.Warnings, RequestedAt: timestamppb.New(x.RequestedAt), RequestReason: x.Reason,
+		DeciderName: x.decider, DecisionReason: x.decision,
+	}
+	if x.decidedAt != nil {
+		m.DecidedAt = timestamppb.New(*x.decidedAt)
+	}
+	if !known {
+		return m, nil
+	}
+	m.OwnerRole = k.Owner
+	var err error
+	if m.OwnerNames, err = ownerNames(ctx, db, owners); err != nil {
+		return nil, err
+	}
+	d := detail
+	if d == nil {
+		got, err := k.Describe(ctx, db, now, x.Request)
+		if err != nil {
+			return nil, err
+		}
+		d = &got
+	}
+	m.Subject = d.Subject
+	// What a request changes is read while it is open; a decided one has changed it already.
+	if x.Status == Pending {
+		m.CountBefore, m.CountAfter = d.Before, d.After
+	}
+	return m, nil
+}
+
+func statusOf(s string) corev1.OverrideStatus {
+	switch s {
+	case Approved:
+		return corev1.OverrideStatus_OVERRIDE_STATUS_APPROVED
+	case Declined:
+		return corev1.OverrideStatus_OVERRIDE_STATUS_DECLINED
+	}
+	return corev1.OverrideStatus_OVERRIDE_STATUS_PENDING
+}
+
+// DecideOverrideRequest approves or declines a request.
+func (s *Service) DecideOverrideRequest(ctx context.Context, req *corev1.DecideOverrideRequestRequest) (*corev1.DecideOverrideRequestResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !isUUID(req.GetIdempotencyKey()) {
+		return nil, status.Error(codes.InvalidArgument, "idempotency_key")
+	}
+	if !isUUID(req.GetRequestId()) {
+		return nil, status.Error(codes.InvalidArgument, "request_id")
+	}
+	reason := strings.TrimSpace(req.GetReason())
+	if reason == "" || utf8.RuneCountInString(reason) > MaxReason {
+		return nil, status.Error(codes.InvalidArgument, "reason")
+	}
+	out := &corev1.DecideOverrideRequestResponse{}
+	now := s.clock.Now()
+	err = retried(func() error {
+		proto.Reset(out)
+		return s.once(ctx, p, req, reason, out, now)
+	})
+	if err != nil {
+		return nil, s.done("deciding", err)
+	}
+	if s.wake != nil {
+		s.wake()
+	}
+	return out, nil
+}
+
+func (s *Service) once(ctx context.Context, p session.Principal, req *corev1.DecideOverrideRequestRequest, reason string,
+	out *corev1.DecideOverrideRequestResponse, now time.Time) error {
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		key := req.GetIdempotencyKey()
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('command:' || $1))`, key); err != nil {
+			return err
+		}
+		var stored []byte
+		var owner, method string
+		err := tx.QueryRow(ctx, `SELECT response, user_id::text, method FROM processed_commands WHERE idempotency_key = $1::uuid`, key).Scan(&stored, &owner, &method)
+		if err == nil {
+			if owner != p.UserID || method != "DecideOverrideRequest" {
+				return status.Error(codes.InvalidArgument, "idempotency_key")
+			}
+			return proto.Unmarshal(stored, out)
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if err := s.decide(ctx, tx, p, req, reason, out, now); err != nil {
+			return err
+		}
+		response, err := proto.Marshal(out)
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `
+			INSERT INTO processed_commands (idempotency_key, user_id, method, response, created_at)
+			VALUES ($1::uuid, $2::uuid, 'DecideOverrideRequest', $3, $4)`, key, p.UserID, response, now)
+		return err
+	})
+}
+
+// decide locks the request, checks that the caller owns the rule, replays the command when approved and settles
+// the request, in one transaction.
+func (s *Service) decide(ctx context.Context, tx pgx.Tx, p session.Principal, req *corev1.DecideOverrideRequestRequest, reason string,
+	out *corev1.DecideOverrideRequestResponse, now time.Time) error {
+	var state string
+	err := tx.QueryRow(ctx, `SELECT status FROM override_requests WHERE request_id = $1::uuid FOR UPDATE`, req.GetRequestId()).Scan(&state)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return status.Error(codes.NotFound, "request")
+	}
+	if err != nil {
+		return err
+	}
+	rows, err := tx.Query(ctx, selectRequest+` WHERE r.request_id = $2::uuid`, day(now), req.GetRequestId())
+	if err != nil {
+		return err
+	}
+	x, err := pgx.CollectOneRow(rows, scanRow)
+	if err != nil {
+		return err
+	}
+	k, ids, known, err := s.reg.owners(ctx, tx, now, x.Request)
+	if err != nil {
+		return err
+	}
+	if !p.Roles.Has(authz.RoleSchoolAdmin) && !containsID(ids, p.UserID) {
+		return status.Error(codes.PermissionDenied, "owner")
+	}
+	if state != Pending {
+		return status.Error(codes.FailedPrecondition, "decided")
+	}
+	if !known {
+		return status.Error(codes.FailedPrecondition, "unavailable")
+	}
+	d, err := k.Describe(ctx, tx, now, x.Request)
+	if err != nil {
+		return err
+	}
+	next := Declined
+	if req.GetApprove() {
+		next = Approved
+		if err := k.Replay(ctx, tx, now, p, x.Request, reason, x.RequestedBy); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE override_requests SET status = $2, decided_by = $3::uuid, decided_at = $4, decision_reason = $5, row_version = row_version + 1
+		WHERE request_id = $1::uuid`, x.ID, next, p.UserID, now, reason); err != nil {
+		return err
+	}
+	var who string
+	if err := tx.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, p.UserID).Scan(&who); err != nil {
+		return err
+	}
+	outcome := "declined"
+	if req.GetApprove() {
+		outcome = "approved"
+	}
+	if k.Decided != "" {
+		b := notify.NewBatch(p.UserID, now)
+		if _, err := b.Add(ctx, tx, notify.Notice{Kind: k.Decided, SubjectKind: notify.SubjectStudent, SubjectID: x.StudentID, RelatedID: x.TargetID,
+			Params: notify.Params{Before: outcome, After: d.Subject, Message: who, Subject: reason}}, x.RequestedBy); err != nil {
+			return err
+		}
+		if err := b.Close(ctx, tx); err != nil {
+			return err
+		}
+	}
+	if !req.GetApprove() {
+		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.OverrideDeclined,
+			SubjectKind: audit.KindStudent, SubjectID: x.StudentID, RelatedID: x.TargetID, Field: "request", Before: x.Kind, After: d.Subject, Reason: reason}); err != nil {
+			return err
+		}
+	}
+	if err := changed(ctx, tx, now, x.ID, append(ids, x.RequestedBy, p.UserID)...); err != nil {
+		return err
+	}
+	x.Status, x.decider, x.decision = next, who, reason
+	x.decidedAt = &now
+	m, err := s.message(ctx, tx, now, x, k, ids, true, &d)
+	if err != nil {
+		return err
+	}
+	out.Request = m
+	return nil
+}
+
+// Summary is the dashboard's line (slice 2D.4; UJ-17.S45): how many requests are open and who holds the oldest.
+func (r *Registry) Summary(ctx context.Context, db Querier, now time.Time) (int, *corev1.OldestRequest, error) {
+	rows, err := db.Query(ctx, `
+		SELECT request_id::text, kind, payload, warnings, status, student_id::text, coalesce(target_id::text, ''), requested_by::text, requested_at,
+		       coalesce(request_reason, '')
+		FROM override_requests WHERE status = 'PENDING' ORDER BY requested_at, request_id`)
+	if err != nil {
+		return 0, nil, err
+	}
+	open, err := pgx.CollectRows(rows, func(x pgx.CollectableRow) (q Request, err error) {
+		err = x.Scan(&q.ID, &q.Kind, &q.Payload, &q.Warnings, &q.Status, &q.StudentID, &q.TargetID, &q.RequestedBy, &q.RequestedAt, &q.Reason)
+		return q, err
+	})
+	if err != nil || len(open) == 0 {
+		return 0, nil, err
+	}
+	oldest := &corev1.OldestRequest{RequestedAt: timestamppb.New(open[0].RequestedAt), OwnerRole: corev1.OwnerRole_OWNER_ROLE_SCHOOL_ADMIN}
+	if k, ids, known, err := r.owners(ctx, db, now, open[0]); err != nil {
+		return 0, nil, err
+	} else if known {
+		oldest.OwnerRole = k.Owner
+		if names, err := ownerNames(ctx, db, ids); err != nil {
+			return 0, nil, err
+		} else if len(names) > 0 {
+			oldest.OwnerName = strings.Join(names, ", ")
+		}
+	}
+	return len(open), oldest, nil
+}

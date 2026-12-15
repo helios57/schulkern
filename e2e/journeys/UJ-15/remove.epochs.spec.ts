@@ -3,8 +3,13 @@ import { firstValueFrom } from 'rxjs';
 import { CoachServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/coach';
 import { CatalogServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/catalog';
 import { EnrolmentStatus, PlanServiceDefinition, PlanState } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
+import { GrpcStatus } from 'nggorpc';
+import { OverrideStatus, OwnerRole } from '../../../frontend/src/gen/schulkern/core/v1/override';
 import { expect, test } from '../../fixtures';
-import { NORA, coacheeId } from '../../fixtures/coach';
+import { noticeTexts } from '../../fixtures/decide';
+import { outcome, requestsOf } from '../../fixtures/requests';
+import { seed } from '../../fixtures/seed';
+import { NORA, coachWorld, coacheeId } from '../../fixtures/coach';
 import { planFor } from '../../fixtures/behalf';
 import { askFor, bandOf22 } from '../../fixtures/places';
 import { useSession } from '../../fixtures/login';
@@ -82,6 +87,9 @@ async function coachConfirms(newPage: () => Promise<Page>, server: { url: string
     rpc.close();
   }
 }
+
+/** Monday 2026-10-12: the Epoch 2 window closed on Friday at 18:00 and the epoch has not started. */
+const AFTER_WINDOW = '2026-10-12T09:00:00+02:00';
 
 test.describe('UJ-15 remove and undo', () => {
   test('Entfernen on Theater in the search list: Thu W4-W5 are free, the meter drops by 2 WS, the teacher has one participant fewer, no email @UJ-15.S11', async ({
@@ -522,5 +530,179 @@ test.describe('UJ-15 remove and undo', () => {
     const back = (await planOf(page, server)).byOffering.get(robotik)!;
     expect(back.status).toBe(2);
     expect(back.alternativeOfferingId).toBe('');
+  });
+
+  test('Entfernen of Chor after the window is a request: the warning, nothing removed, Lukas approves with a reason, Chor leaves the plan live, the family is told @UJ-15.E2 @phone', async ({
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    const w = await coachWorld(server, mail, newPage, { mirjam: true });
+    const chor = w.world.offerings['chor']!;
+    const mirjam = w.mirjam!;
+    // Monday after the close of the window (Fri 09.10., 18:00); the plan is submitted, not confirmed.
+    await server.clock.set(AFTER_WINDOW);
+    await server.quiesce();
+    const planChanged = async (email: string) =>
+      (await mail.to(email)).filter((m) => m.text.includes('Plan geändert')).length;
+    await w.office.goto('/requests');
+    await expect(w.office.getByTestId('requests.empty')).toHaveText('Keine offenen Anfragen.');
+    await w.lukas.goto('/coachees');
+    const row = w.lukas.getByTestId('coach.row').filter({ hasText: NORA.name });
+    await expect(row).toHaveCount(1);
+
+    // Nora's search list: Chor with Entfernen; the tap shows the warning and removes nothing.
+    await w.nora.goto('/plan/search');
+    if ((await w.nora.getByTestId('browse.chip.free').getAttribute('aria-pressed')) === 'true') {
+      await w.nora.getByTestId('browse.chip.free').click();
+    }
+    const chorCard = card(w.nora, 'Chor');
+    await expect(chorCard.getByTestId('browse.card.state')).toHaveText('Eingeschrieben');
+    await chorCard.getByTestId('browse.card.remove').click();
+    await expect(w.nora.getByTestId('plan.request.warning')).toHaveText(['Einschreibefenster geschlossen']);
+    await expect(w.nora.getByTestId('plan.request.intro')).toContainText('Nichts wird entfernt.');
+    await shot('UJ-15.E2', 'Browse', w.nora);
+    expect((await planOf(w.nora, server)).byOffering.get(chor)!.status).toBe(3);
+    expect(await requestsOf(w.office, server)).toHaveLength(0);
+
+    // Anfrage senden: one request for the coach, Chor stays and says so.
+    await w.nora.getByTestId('plan.request.confirm').click();
+    await expect(w.nora.getByTestId('plan.request.sheet')).toHaveCount(0);
+    await expect(chorCard.getByTestId('browse.card.requested')).toHaveText('Anfrage gesendet');
+    await expect(chorCard.getByTestId('browse.card.remove')).toHaveCount(0);
+    await expect(chorCard.getByTestId('browse.card.state')).toHaveText('Eingeschrieben');
+    const [stored] = await requestsOf(w.office, server);
+    expect(stored).toMatchObject({
+      kind: 'epochs.withdraw',
+      status: OverrideStatus.OVERRIDE_STATUS_PENDING,
+      studentName: NORA.name,
+      subject: 'Chor',
+      warnings: ['WINDOW_CLOSED'],
+      ownerRole: OwnerRole.OWNER_ROLE_COACH,
+      ownerNames: ['Lukas Meier'],
+    });
+    expect(await requestsOf(w.office, server)).toHaveLength(1);
+
+    // It reaches Lukas live: *1 Anfrage offen* in the coach list, the request in Nora's plan; the office has it too.
+    await expect(row.getByTestId('coach.row.requests')).toHaveText('1 Anfrage offen');
+    await row.click();
+    const asked = w.lukas.getByTestId('request.card');
+    await expect(asked).toHaveCount(1);
+    await expect(asked.getByTestId('request.what')).toHaveText(`Nora Keller möchte ${NORA.name} aus «Chor» abmelden.`);
+    await expect(asked.getByTestId('request.warning')).toHaveText(['Einschreibefenster geschlossen']);
+    await expect(asked.getByTestId('request.owner')).toHaveText('Besitzer: Coach Lukas Meier');
+    await shot('UJ-15.E2', 'CoachPlans', w.lukas);
+    await expect(w.office.getByTestId('requests.row')).toHaveCount(1);
+    await expect(w.office.getByTestId('requests.row.owner')).toHaveText('Coach Lukas Meier');
+    expect(await noticeTexts(w.lukas)).toContain(
+      `Nora Keller bittet darum, ${NORA.name} nach Fensterschluss aus «Chor» abzumelden.`,
+    );
+    await w.lukas.goto('/coachees');
+    await row.click();
+    await server.quiesce();
+    const before = { nora: await planChanged(NORA.email), mirjam: await planChanged(seed.people.mirjam.email) };
+
+    // Lukas approves with a reason: the request leaves both lists, Chor leaves Nora's plan live.
+    await asked.getByTestId('request.reason').fill('Im Coaching besprochen.');
+    await asked.getByTestId('request.approve').click();
+    await expect(w.lukas.getByTestId('request.card')).toHaveCount(0);
+    await expect(row.getByTestId('coach.row.requests')).toHaveCount(0);
+    await expect(w.office.getByTestId('requests.empty')).toHaveText('Keine offenen Anfragen.');
+    await expect(chorCard.getByTestId('browse.card.state')).toHaveCount(0);
+    await expect(chorCard.getByTestId('browse.card.requested')).toHaveCount(0);
+    expect((await planOf(w.nora, server)).byOffering.has(chor)).toBe(false);
+    await w.nora.goto('/');
+    await expect(w.nora.getByTestId('week.title')).toBeVisible();
+    await shot('UJ-15.E2', 'MyWeek', w.nora);
+
+    // Nora and her mother are told who decided and why, with the neutral email Plan geändert; Lukas is not told.
+    const reason = 'Begründung: «Im Coaching besprochen.»';
+    expect(await noticeTexts(w.nora)).toContain(
+      `Lukas Meier hat deine Anfrage angenommen: ${NORA.name} ist aus «Chor» abgemeldet. ${reason}`,
+    );
+    expect(await noticeTexts(mirjam)).toContain(`Lukas Meier hat ${NORA.firstName} aus «Chor» abgemeldet. ${reason}`);
+    await server.quiesce();
+    expect(await planChanged(NORA.email)).toBe(before.nora + 1);
+    expect(await planChanged(seed.people.mirjam.email)).toBe(before.mirjam + 1);
+    expect((await noticeTexts(w.lukas)).filter((t) => t.includes('abgemeldet'))).toEqual([]);
+
+    // One audit row names the removal with its reason; the request is listed as decided.
+    await w.office.goto('/audit');
+    const audit = w.office
+      .getByTestId('audit.row')
+      .filter({ has: w.office.getByTestId('audit.reason').getByText('Im Coaching besprochen.', { exact: true }) });
+    await expect(audit).toHaveCount(1);
+    await expect(audit.getByTestId('audit.action.chip')).toHaveText('Ausnahme');
+    await expect(audit.getByTestId('audit.actor')).toHaveText('Lukas Meier');
+    await expect(audit.getByTestId('audit.change')).toHaveText('Abmeldung im Namen: Chor');
+    const [done] = await requestsOf(w.office, server, { decided: true });
+    expect(done).toMatchObject({
+      status: OverrideStatus.OVERRIDE_STATUS_APPROVED,
+      deciderName: 'Lukas Meier',
+      decisionReason: 'Im Coaching besprochen.',
+    });
+  });
+
+  test('On a plan the coach confirmed there is no Entfernen after the window: the hint, a raw Withdraw answers plan_confirmed, no request, nobody told @UJ-15.E27', async ({
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    const w = await coachWorld(server, mail, newPage);
+    const chor = w.world.offerings['chor']!;
+    await coachConfirms(newPage, server);
+    await server.clock.set(AFTER_WINDOW);
+    await server.quiesce();
+    const before = await mail.recipients();
+
+    // Nora's search list: Chor is hers, there is no Entfernen, and the hint names the way to the coach.
+    await w.nora.goto('/plan/search');
+    if ((await w.nora.getByTestId('browse.chip.free').getAttribute('aria-pressed')) === 'true') {
+      await w.nora.getByTestId('browse.chip.free').click();
+    }
+    const chorCard = card(w.nora, 'Chor');
+    await expect(chorCard.getByTestId('browse.card.state')).toHaveText('Eingeschrieben');
+    await expect(w.nora.getByTestId('browse.confirmed.hint')).toHaveText(
+      'Dein Plan ist von deinem Coach bestätigt. Für eine Änderung wende dich an deinen Coach.',
+    );
+    await expect(chorCard.getByTestId('browse.card.remove')).toHaveCount(0);
+    await expect(chorCard.getByTestId('browse.card.requested')).toHaveCount(0);
+    await w.nora.goto('/');
+    await expect(w.nora.getByTestId('week.state')).toHaveText('Bestätigt von Lukas Meier');
+    await shot('UJ-15.E27', 'MyWeek', w.nora);
+
+    // The raw Withdraw: plan_confirmed, not window_closed; nothing changes and no request exists.
+    const held = (await planOf(w.nora, server)).byOffering.get(chor)!;
+    const rpc = await rawRpc(w.nora.request, server.url);
+    try {
+      const answer = await outcome(
+        firstValueFrom(
+          rpc.transport.request(PlanServiceDefinition, PlanServiceDefinition.methods.withdraw, {
+            idempotencyKey: crypto.randomUUID(),
+            studentId: '',
+            enrolmentId: held.id,
+            sendRequest: true,
+            requestReason: '',
+            overrideReason: '',
+          }),
+        ),
+      );
+      expect(answer).toBe(`${GrpcStatus.FAILED_PRECONDITION}:plan_confirmed`);
+    } finally {
+      rpc.close();
+    }
+    await server.quiesce();
+    expect((await planOf(w.nora, server)).byOffering.get(chor)).toEqual(held);
+    expect(await requestsOf(w.office, server)).toEqual([]);
+    expect(await requestsOf(w.lukas, server)).toEqual([]);
+    await w.office.goto('/requests');
+    await expect(w.office.getByTestId('requests.empty')).toHaveText('Keine offenen Anfragen.');
+    await w.lukas.goto('/coachees');
+    await expect(
+      w.lukas.getByTestId('coach.row').filter({ hasText: NORA.name }).getByTestId('coach.row.requests'),
+    ).toHaveCount(0);
+    expect(await mail.recipients()).toEqual(before);
   });
 });

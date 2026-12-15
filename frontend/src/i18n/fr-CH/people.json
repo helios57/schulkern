@@ -790,5 +790,7 @@
   "audit.offeringType.added": "Type « {name} » ajouté ({colour})",
   "audit.offeringType.removed": "Type « {name} » retiré",
   "audit.offeringType.changed": "Type « {before} » → « {after} » ({colour})",
-  "audit.offeringType.builtin": "nom standard"
+  "audit.offeringType.builtin": "nom standard",
+  "trail.action.OVERRIDE_DECLINED": "Demande refusée",
+  "trail.change.overrideDeclined": "Demande refusée : {offering}"
 }

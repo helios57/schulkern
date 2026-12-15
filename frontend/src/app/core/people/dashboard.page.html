@@ -41,6 +41,19 @@
               </a>
             </li>
           }
+          @if (requests(); as row) {
+            <li>
+              <a class="sk-row sk-db-row" routerLink="/requests" data-e2e="people.dashboard.requests">
+                <sk-icon name="bell" />
+                <span class="sk-grow sk-min0">
+                  <span class="sk-strong sk-block" data-e2e="people.dashboard.requests.title">{{ row.title }}</span>
+                  <span class="sk-xs sk-muted sk-block" data-e2e="people.dashboard.requests.hint">{{ row.hint }}</span>
+                </span>
+                <span class="sk-live" role="img" [attr.aria-label]="i18n.t('people.live')"></span>
+                <sk-icon name="chevron" />
+              </a>
+            </li>
+          }
           @if (invitations(); as row) {
             <li>
               <a
@@ -88,7 +101,7 @@
               </a>
             </li>
           }
-          @if (!plans() && !invitations() && !importIssue() && undeliverable() === 0) {
+          @if (!plans() && !requests() && !invitations() && !importIssue() && undeliverable() === 0) {
             <li class="sk-sm sk-muted" data-e2e="people.dashboard.calm">{{ i18n.t('people.dashboard.calm') }}</li>
           }
         </ul>

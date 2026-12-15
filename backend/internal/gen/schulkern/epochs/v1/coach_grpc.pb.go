@@ -49,7 +49,7 @@ type CoachServiceClient interface {
 	GetCoacheePlan(ctx context.Context, in *GetCoacheePlanRequest, opts ...grpc.CallOption) (*GetCoacheePlanResponse, error)
 	// Confirms a SUBMITTED plan (CONFIRMED). A total below the school's minimum is the soft rule
 	// WORKLOAD_LOW: without override_reason FAILED_PRECONDITION "workload_low"; with one the plan is
-	// confirmed with the Override chip and one audit row. The student and her guardians are told.
+	// confirmed with the *Ausnahme* chip and one audit row. The student and her guardians are told.
 	// FAILED_PRECONDITION "not_submitted" for a plan in another state.
 	ConfirmPlan(ctx context.Context, in *ConfirmPlanRequest, opts ...grpc.CallOption) (*ConfirmPlanResponse, error)
 	// Sends a SUBMITTED or CONFIRMED plan back (DRAFT with the note; the enrolments are untouched). The
@@ -136,7 +136,7 @@ type CoachServiceServer interface {
 	GetCoacheePlan(context.Context, *GetCoacheePlanRequest) (*GetCoacheePlanResponse, error)
 	// Confirms a SUBMITTED plan (CONFIRMED). A total below the school's minimum is the soft rule
 	// WORKLOAD_LOW: without override_reason FAILED_PRECONDITION "workload_low"; with one the plan is
-	// confirmed with the Override chip and one audit row. The student and her guardians are told.
+	// confirmed with the *Ausnahme* chip and one audit row. The student and her guardians are told.
 	// FAILED_PRECONDITION "not_submitted" for a plan in another state.
 	ConfirmPlan(context.Context, *ConfirmPlanRequest) (*ConfirmPlanResponse, error)
 	// Sends a SUBMITTED or CONFIRMED plan back (DRAFT with the note; the enrolments are untouched). The

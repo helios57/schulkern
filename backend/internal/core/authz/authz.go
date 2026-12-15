@@ -285,6 +285,12 @@ const ActionStudentLevel Action = "people.student_level"
 // decides), ✓ secretary and school admin. Students, guardians and the rest are denied.
 const ActionGridUnlock Action = "epochs.grid.unlock"
 
+// ActionOverrideRequests is listing and deciding the requests to the owner of a soft rule (OverrideService, slice 2D.4): the
+// PROFILES §3 rows "Override a soft rule" and *Soft Rules and Their Owners*, ◐ own coachees, offerings, ✓ school admin. The
+// RPC rule lets the teacher and the school admin in; the service decides whose request (PERMISSION_DENIED for a teacher who
+// does not own the rule). The secretary, students, guardians and everyone else are denied.
+const ActionOverrideRequests Action = "override.requests"
+
 // Office is the roles of the office: they work with the people of the school.
 const Office = RoleSecretary | RoleSchoolAdmin
 
@@ -313,7 +319,7 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionPlanBuild:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
-	case ActionCoachPlans, ActionDecideEnrolment, ActionStudentPlansRead, ActionStudentLevel:
+	case ActionCoachPlans, ActionDecideEnrolment, ActionStudentPlansRead, ActionStudentLevel, ActionOverrideRequests:
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionGridUnlock:
 		return s.Roles&(RoleTeacher|Office) != 0
