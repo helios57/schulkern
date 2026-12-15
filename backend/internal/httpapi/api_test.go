@@ -68,7 +68,9 @@ func newAPISite(t *testing.T, off func(string) bool) *apiSite {
 // key stores a key for a seeded person as CreateAPIKey does and returns it.
 func (s *apiSite) key(p seed.Person, mode string, roles authz.Role) string {
 	s.t.Helper()
-	secret := "skt_" + strings.Repeat("A", 51) + string(rune('B'+keyCount))
+	const b32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+	n := keyCount + 1 // never all A, so never a key of another test
+	secret := "skt_" + strings.Repeat("A", 50) + string(b32[n/32%32]) + string(b32[n%32])
 	keyCount++
 	sum := sha256.Sum256([]byte(secret))
 	now := s.clock.Now()

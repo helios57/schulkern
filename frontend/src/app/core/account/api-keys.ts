@@ -52,6 +52,8 @@ export interface ApiKeyLine {
   expires: string;
   /** The last use as dd.MM.yyyy, HH:MM; '' when the key was never used. */
   used: string;
+  /** The transport of the last use, 'API' or 'MCP'; '' when the key was never used. */
+  channel: string;
 }
 
 /** The parts of a key's line, the dates in Zurich (dd.MM.yyyy in every language). */
@@ -71,7 +73,17 @@ export function apiKeyLine(k: ApiKey): ApiKeyLine {
     created: day(k.createdAt),
     expires: day(k.expiresAt),
     used,
+    channel: k.lastUsedAt ? (CHANNELS[k.lastUsedChannel] ?? '') : '',
   };
+}
+
+/** The names of the transports of a key's last use: the same in every language. */
+const CHANNELS: Readonly<Record<string, string>> = { api: 'API', mcp: 'MCP' };
+
+/** The key of the last use: with its channel, without one, or never. */
+export function usedKey(line: ApiKeyLine): I18nKey {
+  if (!line.used) return 'account.api.used.never';
+  return line.channel ? 'account.api.used.channel' : 'account.api.used';
 }
 
 /**

@@ -3,7 +3,10 @@
 // image of proto/ with its comments and from the rules of authz. ci/gen.sh runs it after buf generate; the generated
 // code gate fails when the checked-in files differ.
 //
-//	go run ./tools/apidocs -image image.binpb -out internal/apidocs -no-errors ../ci/apidocs-no-errors.txt
+//	go run ./tools/apidocs -image image.binpb -out internal/apidocs -no-errors ../ci/apidocs-no-errors.txt \
+//	  -guide ../docs/api/README.md -glossary ../docs/GLOSSARY.md -profiles ../docs/user-profiles/PROFILES.md
+//
+// With -guide it also copies the guides of the MCP server (guides.go).
 //
 // It fails (and writes nothing) when an RPC has no rule in authz or no comment, when the comment of an RPC names no
 // gRPC code and the RPC is not on the -no-errors list, or when that list holds an RPC that does name one.
@@ -30,13 +33,28 @@ func main() {
 	image := flag.String("image", "", "the buf image with source info (buf build -o)")
 	out := flag.String("out", "internal/apidocs", "the directory the files go to")
 	noErrors := flag.String("no-errors", "", "the list of RPCs whose comment names no error code")
+	readme := flag.String("guide", "", "docs/api/README.md: the guides of the MCP server come from it (slice 1D.22)")
+	glossary := flag.String("glossary", "", "docs/GLOSSARY.md")
+	profiles := flag.String("profiles", "", "docs/user-profiles/PROFILES.md: its personas")
 	flag.Parse()
 	roleCount = len(authz.RoleNames())
 	if *image == "" {
 		fmt.Fprintln(os.Stderr, "apidocs: -image is required")
 		os.Exit(2)
 	}
+	var guides []guide
+	if *readme != "" {
+		var err error
+		if guides, err = guideFiles(*readme, *glossary, *profiles); err != nil {
+			fmt.Fprintln(os.Stderr, "apidocs:", err)
+			os.Exit(1)
+		}
+	}
 	if err := run(*image, *out, *noErrors, authzRights); err != nil {
+		fmt.Fprintln(os.Stderr, "apidocs:", err)
+		os.Exit(1)
+	}
+	if err := writeGuides(*out, guides); err != nil {
 		fmt.Fprintln(os.Stderr, "apidocs:", err)
 		os.Exit(1)
 	}

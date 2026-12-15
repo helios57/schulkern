@@ -628,6 +628,10 @@
             "$ref": "#/components/schemas/google.protobuf.Timestamp",
             "description": "Unset when the key was never used."
           },
+          "lastUsedChannel": {
+            "description": "The transport of the last use: \"api\" (POST /api/v1) or \"mcp\" (POST /mcp); empty while the key was never used.",
+            "type": "string"
+          },
           "mode": {
             "description": "Whether the key may only read or also write.",
             "enum": [

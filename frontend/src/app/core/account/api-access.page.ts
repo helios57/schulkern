@@ -19,6 +19,7 @@ import {
   ApiKeyProblem,
   ApiKeysApi,
   apiKeyLine,
+  usedKey,
   apiKeyProblem,
 } from './api-keys';
 
@@ -122,9 +123,7 @@ export class ApiAccessPage {
     const line = apiKeyLine(k);
     const roles =
       line.roles.length === 0 ? this.i18n.t('account.api.roles.all') : line.roles.map((r) => this.i18n.t(r)).join(', ');
-    const used = line.used
-      ? this.i18n.t('account.api.used', { when: line.used })
-      : this.i18n.t('account.api.used.never');
+    const used = this.i18n.t(usedKey(line), { when: line.used, channel: line.channel });
     return [this.i18n.t(line.mode), roles, this.i18n.t('account.api.expires', { date: line.expires }), used].join(
       ' · ',
     );

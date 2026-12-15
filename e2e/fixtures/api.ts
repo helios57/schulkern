@@ -108,3 +108,66 @@ export function callApi(
     req.end(payload);
   });
 }
+
+/** The protocol revision the MCP server speaks (REQ-TECH-RPC-016). */
+export const MCP_VERSION = '2026-07-28';
+
+/**
+ * A request of an MCP client to POST /mcp (slice 1D.22): one JSON-RPC message with the key, the protocol version and
+ * the client's capabilities in _meta and the headers MCP-Protocol-Version, Mcp-Method and, for tools/call and
+ * resources/read, Mcp-Name, as Claude Code sends them. Raw node:http without keep-alive, like callApi.
+ */
+export function callMcp(
+  url: string,
+  key: string,
+  method: string,
+  params: Record<string, unknown> = {},
+  id = 1,
+): Promise<ApiAnswer> {
+  const name = method === 'tools/call' ? params.name : method === 'resources/read' ? params.uri : undefined;
+  const payload = JSON.stringify({
+    jsonrpc: '2.0',
+    id,
+    method,
+    params: {
+      ...params,
+      _meta: {
+        'io.modelcontextprotocol/protocolVersion': MCP_VERSION,
+        'io.modelcontextprotocol/clientInfo': { name: 'e2e', version: '1' },
+        'io.modelcontextprotocol/clientCapabilities': {},
+      },
+    },
+  });
+  return new Promise((resolve, reject) => {
+    const req = request(
+      `${url}/mcp`,
+      {
+        method: 'POST',
+        agent: false,
+        headers: {
+          Authorization: `Bearer ${key}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json, text/event-stream',
+          'Content-Length': Buffer.byteLength(payload),
+          'MCP-Protocol-Version': MCP_VERSION,
+          'Mcp-Method': method,
+          ...(typeof name === 'string' ? { 'Mcp-Name': name } : {}),
+        },
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (c: Buffer) => chunks.push(c));
+        res.on('end', () => {
+          try {
+            resolve({ status: res.statusCode ?? 0, body: JSON.parse(Buffer.concat(chunks).toString('utf8')) });
+          } catch (error) {
+            reject(error as Error);
+          }
+        });
+        res.on('error', reject);
+      },
+    );
+    req.on('error', reject);
+    req.end(payload);
+  });
+}

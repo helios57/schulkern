@@ -96,6 +96,8 @@ export interface ApiKey {
   ownerName: string;
   /** The roles of the person the key belongs to (SettingsService.ListSchoolApiKeys only). */
   ownerRoles: Role[];
+  /** The transport of the last use: "api" (POST /api/v1) or "mcp" (POST /mcp); empty while the key was never used. */
+  lastUsedChannel: string;
 }
 
 function createBaseApiKey(): ApiKey {
@@ -112,6 +114,7 @@ function createBaseApiKey(): ApiKey {
     valid: false,
     ownerName: "",
     ownerRoles: [],
+    lastUsedChannel: "",
   };
 }
 
@@ -160,6 +163,9 @@ export const ApiKey: MessageFns<ApiKey> = {
         writer.int32(v);
       }
       writer.join();
+    }
+    if (message.lastUsedChannel !== "") {
+      writer.uint32(106).string(message.lastUsedChannel);
     }
     return writer;
   },
@@ -293,6 +299,14 @@ export const ApiKey: MessageFns<ApiKey> = {
 
             break;
           }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.lastUsedChannel = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -347,6 +361,11 @@ export const ApiKey: MessageFns<ApiKey> = {
         : globalThis.Array.isArray(object?.owner_roles)
         ? object.owner_roles.map((e: any) => roleFromJSON(e))
         : [],
+      lastUsedChannel: isSet(object.lastUsedChannel)
+        ? globalThis.String(object.lastUsedChannel)
+        : isSet(object.last_used_channel)
+        ? globalThis.String(object.last_used_channel)
+        : "",
     };
   },
 
@@ -388,6 +407,9 @@ export const ApiKey: MessageFns<ApiKey> = {
     if (message.ownerRoles?.length) {
       obj.ownerRoles = message.ownerRoles.map((e) => roleToJSON(e));
     }
+    if (message.lastUsedChannel !== "") {
+      obj.lastUsedChannel = message.lastUsedChannel;
+    }
     return obj;
   },
 
@@ -408,6 +430,7 @@ export const ApiKey: MessageFns<ApiKey> = {
     message.valid = object.valid ?? false;
     message.ownerName = object.ownerName ?? "";
     message.ownerRoles = object.ownerRoles?.map((e) => e) || [];
+    message.lastUsedChannel = object.lastUsedChannel ?? "";
     return message;
   },
 };
