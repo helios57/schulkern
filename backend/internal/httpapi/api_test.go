@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/account"
@@ -164,7 +165,9 @@ func TestAPI_refusals(t *testing.T) {
 		{"the live stream", "schulkern.events.v1.EventService/Subscribe", admin, "{}", 403, "PERMISSION_DENIED", "browser_only", nil},
 		{"the keys themselves", "schulkern.account.v1.AccountService/CreateApiKey", admin, "{}", 403, "PERMISSION_DENIED", "browser_only", nil},
 		{"a disabled feature", "schulkern.core.v1.ChoreService/ExportChoreGrid", admin, "{}", 501, "UNIMPLEMENTED", "", nil},
-		{"authz", "schulkern.core.v1.ChoreService/AddChore", mirjam, "{}", 403, "PERMISSION_DENIED", "", nil},
+		{"authz", "schulkern.core.v1.ChoreService/AddChore", mirjam, "{}", 403, "PERMISSION_DENIED", "permission_denied", nil},
+		{"an idempotency key that is no UUID", "schulkern.core.v1.ChoreService/AddChore", admin, `{"name":"Tafel"}`, 400, "INVALID_ARGUMENT", "idempotency_key", []string{"Idempotency-Key", "nope"}},
+		{"one in the body that is no UUID", "schulkern.core.v1.ChoreService/AddChore", admin, `{"idempotencyKey":"nope"}`, 400, "INVALID_ARGUMENT", "idempotency_key", nil},
 		{"a read-only key", "schulkern.core.v1.ChoreService/AddChore", read, "{}", 403, "PERMISSION_DENIED", "read_only_key", nil},
 		{"no idempotency key", "schulkern.core.v1.ChoreService/AddChore", admin, `{"name":"Tafel"}`, 400, "INVALID_ARGUMENT", "idempotency_key", nil},
 		{"no JSON", "schulkern.core.v1.ChoreService/AddChore", admin, `{name`, 400, "INVALID_ARGUMENT", "body", nil},
@@ -176,14 +179,55 @@ func TestAPI_refusals(t *testing.T) {
 			t.Errorf("%s: %d %+v, want %d %s %s", tc.name, res.StatusCode, e, tc.status, tc.code, tc.reason)
 		}
 	}
-	// The field of an INVALID_ARGUMENT, and the trail of the commands that reached the service.
+	// The field of an INVALID_ARGUMENT.
 	_, e, _ := s.call("schulkern.core.v1.ChoreService/AddChore", admin, `{"name":"Tafel"}`)
 	if len(e.Fields) != 1 || e.Fields[0] != "idempotency_key" || e.NextStep == "" {
 		t.Fatalf("the fields: %+v", e)
 	}
+	// The trail keeps the refusals that matter (authz, read only, the keys, the stream), never a malformed request.
 	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'API_CALL' AND via_api_key = 'Claude Datenübernahme'
-		AND field = '/schulkern.core.v1.ChoreService/AddChore' AND after_value = 'INVALID_ARGUMENT'`); n != 3 {
-		t.Fatalf("%d rows of the commands that reached the service", n)
+		AND after_value = 'PERMISSION_DENIED'`); n != 4 {
+		t.Fatalf("%d rows of refusals, want 4", n)
+	}
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE after_value IN ('INVALID_ARGUMENT', 'NOT_FOUND', 'UNIMPLEMENTED')`); n != 0 {
+		t.Fatalf("%d rows of malformed requests", n)
+	}
+}
+
+// The scheme of the header in any case; a header of another shape is no key, before anything else is read.
+func TestAPI_theAuthorizationHeader(t *testing.T) {
+	s := newAPISite(t, nil)
+	s.access(auth.APIAccessAll)
+	key := s.key(seed.Karin, auth.APIModeRead, authz.RoleSchoolAdmin)
+	for header, want := range map[string]int{
+		"bearer " + key: 200, "BEARER  " + key: 200, "Basic " + key: 401, "Bearer " + key + " x": 401, "Bearer": 401, key: 401,
+	} {
+		req := httptest.NewRequest("POST", APIPrefix+"schulkern.core.v1.SessionService/WhoAmI", strings.NewReader("{}"))
+		req.Header.Set("Authorization", header)
+		rec := httptest.NewRecorder()
+		s.handler.ServeHTTP(rec, req)
+		if rec.Code != want {
+			t.Errorf("Authorization %q: %d, want %d", header[:min(len(header), 12)], rec.Code, want)
+		}
+	}
+}
+
+// A command that succeeds leaves the row of the call only when its service wrote none (AddChore writes none).
+func TestAPI_aSuccessfulCommandWithoutARowOfItsOwn(t *testing.T) {
+	s := newAPISite(t, nil)
+	s.access(auth.APIAccessAll)
+	key := s.key(seed.Karin, auth.APIModeWrite, authz.RoleSchoolAdmin)
+	var classID string
+	if err := s.pool.QueryRow(context.Background(), `SELECT class_id::text FROM classes ORDER BY name LIMIT 1`).Scan(&classID); err != nil {
+		t.Fatal(err)
+	}
+	res, e, _ := s.call("schulkern.core.v1.ChoreService/AddChore", key, `{"classId":"`+classID+`","name":"Tafel putzen"}`,
+		"Idempotency-Key", "0194a000-0000-7000-8000-0000000000c1")
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("AddChore: %d %+v", res.StatusCode, e)
+	}
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'API_CALL' AND after_value = 'OK' AND via_api_key = 'Claude Datenübernahme'`); n != 1 {
+		t.Fatalf("%d rows of the successful command", n)
 	}
 }
 
@@ -203,12 +247,14 @@ func TestAPI_limitsTheBodyAndTheMessage(t *testing.T) {
 	if n := s.count(`SELECT count(*) FROM admin_audit_log`); n != 0 {
 		t.Fatalf("%d rows: something ran", n)
 	}
-	// GET is not the API, and neither is any other path under /api/.
-	for _, target := range []string{"/api/v1/schulkern.core.v1.SessionService/WhoAmI", "/api/elsewhere"} {
-		rec := httptest.NewRecorder()
-		s.handler.ServeHTTP(rec, httptest.NewRequest("GET", target, nil))
-		if rec.Code != http.StatusNotFound {
-			t.Fatalf("GET %s: %d", target, rec.Code)
+	// Another method is not the API, and neither is any other path under /api/: never the app.
+	for _, method := range []string{"GET", "HEAD", "PUT", "PATCH", "DELETE", "OPTIONS"} {
+		for _, target := range []string{"/api/v1/schulkern.core.v1.SessionService/WhoAmI", "/api/elsewhere"} {
+			rec := httptest.NewRecorder()
+			s.handler.ServeHTTP(rec, httptest.NewRequest(method, target, nil))
+			if rec.Code != http.StatusNotFound {
+				t.Fatalf("%s %s: %d", method, target, rec.Code)
+			}
 		}
 	}
 }
@@ -285,7 +331,8 @@ func TestAPIError_mapping(t *testing.T) {
 			t.Errorf("codeName(%v) = %q, want %q", c, got, want)
 		}
 	}
-	for msg, want := range map[string]string{"STEP_UP_REQUIRED": "step_up_required", "grid_in_use:3": "grid_in_use:3", "permission denied": "", "": ""} {
+	for msg, want := range map[string]string{"STEP_UP_REQUIRED": "step_up_required", "grid_in_use:3": "grid_in_use:3", "permission denied": "", "": "",
+		"grid_overlap:Pavillon Süd": "", "level_in_use:a:2:3": "", "x:": ""} {
 		if got := reasonOf(msg); got != want {
 			t.Errorf("reasonOf(%q) = %q, want %q", msg, got, want)
 		}
@@ -304,8 +351,19 @@ func TestAPIError_mapping(t *testing.T) {
 		t.Fatalf("step-up: %d %+v %v", rec.Code, e, err)
 	}
 	rec = httptest.NewRecorder()
-	writeAPIStatus(rec, 500, codes.Internal, "pq: something secret", 0)
-	if err := json.Unmarshal(rec.Body.Bytes(), &e); err != nil || strings.Contains(e.Message, "secret") {
-		t.Fatalf("an internal error shows its message: %+v", e)
+	for _, c := range []codes.Code{codes.Internal, codes.Unknown, codes.DataLoss} {
+		rec = httptest.NewRecorder()
+		writeAPIError(rec, status.Error(c, "pq: relation users: something_secret"))
+		e = apiError{}
+		if err := json.Unmarshal(rec.Body.Bytes(), &e); err != nil || rec.Code != 500 || e.Reason != "internal" || strings.Contains(e.Message, "secret") {
+			t.Fatalf("a raw %v error: %d %+v", c, rec.Code, e)
+		}
+	}
+	// A reason with a name stays in the message only.
+	rec = httptest.NewRecorder()
+	writeAPIError(rec, status.Error(codes.InvalidArgument, "grid_overlap:Pavillon"))
+	e = apiError{}
+	if err := json.Unmarshal(rec.Body.Bytes(), &e); err != nil || e.Reason != "" || e.Message != "grid_overlap:Pavillon" {
+		t.Fatalf("a reason with a name: %+v", e)
 	}
 }
