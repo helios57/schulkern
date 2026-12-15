@@ -332,8 +332,10 @@
                             data-e2e="coach.cell.slot"
                           >
                             <span class="sk-strong" lang="de" data-e2e="coach.cell.title">{{ title(h.offering) }}</span>
-                            @if (h.offering.typeLabel) {
-                              <span class="sk-xs sk-strong" data-e2e="coach.cell.art">{{ h.offering.typeLabel }}</span>
+                            @if (h.offering.typeLabel || h.offering.typeColour) {
+                              <span class="sk-xs sk-strong" data-e2e="coach.cell.art">{{
+                                h.offering.typeLabel || kindText(h.offering)
+                              }}</span>
                             }
                             @if (readOnly()) {
                               <span class="sk-xs sk-num" data-e2e="coach.cell.meta">{{ choiceMeta(h.offering) }}</span>

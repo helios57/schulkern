@@ -588,3 +588,40 @@ func TestKinds_anArtWithoutALabel(t *testing.T) {
 		t.Errorf("a taken label: %v", err)
 	}
 }
+
+// A new Art goes after the last position, also after removals left gaps: it never becomes the first Art of a kind that
+// offerings without a choice show.
+func TestKinds_newArtenGoLast(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	admin := s.as(s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin)))
+	svc := kinds.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	def := s.id(`SELECT time_grid_id::text FROM time_grids WHERE is_default`)
+	guided, tasks := epochsv1.ModuleKind_MODULE_KIND_GUIDED, epochsv1.ModuleKind_MODULE_KIND_GUIDED_TASKS
+	save := func(types ...*epochsv1.OfferingType) *epochsv1.SaveOfferingTypesResponse {
+		got, err := svc.SaveOfferingTypes(admin, &epochsv1.SaveOfferingTypesRequest{IdempotencyKey: key(), GridId: def, Types: types})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	first := save(&epochsv1.OfferingType{Label: "Eins", Kind: tasks}, &epochsv1.OfferingType{Label: "Zwei", Kind: guided}, &epochsv1.OfferingType{Label: "Drei", Kind: guided})
+	for _, id := range []string{first.Types[0].Id, first.Types[1].Id} {
+		if _, err := svc.DeleteOfferingType(admin, &epochsv1.DeleteOfferingTypeRequest{IdempotencyKey: key(), Id: id}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Positions 0 and 1 are free now; "Drei" (position 2) is the first Art of its kind.
+	save(&epochsv1.OfferingType{Label: "Vier", Kind: guided}, &epochsv1.OfferingType{Label: "Fuenf", Kind: tasks})
+	module := s.id(`SELECT module_id::text FROM modules WHERE title = 'Holzwerkstatt III'`)
+	made, err := s.off.CreateOffering(admin, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), ModuleId: module,
+		TeacherId: s.id(`SELECT owner_user_id::text FROM modules WHERE module_id = $1::uuid`, module),
+		Fields:    &epochsv1.OfferingFields{EpochId: s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`), NoFixedTime: true}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	o := &epochsv1.Offering{Id: made.Offering.Id, Fields: &epochsv1.OfferingFields{}}
+	if err := kinds.Fill(ctx, s.pool, o); err != nil || o.TypeLabel != "Drei" {
+		t.Errorf("the first Art of its kind: %v %v", o, err)
+	}
+}

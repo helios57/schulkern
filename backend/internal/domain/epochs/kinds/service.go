@@ -187,11 +187,15 @@ func (s *Service) SaveOfferingTypes(ctx context.Context, req *epochsv1.SaveOffer
 			return err
 		}
 		byID := map[string]*epochsv1.OfferingType{}
-		next := int32(0)
+		// New Arten go after the last one, also after removals left gaps: the first Art of a kind decides what offerings
+		// without a choice show.
+		var next int32
+		if err := tx.QueryRow(ctx, `SELECT coalesce(max(position), -1) + 1 FROM offering_types WHERE grid_id = $1::uuid`, grid).Scan(&next); err != nil {
+			return err
+		}
 		final := map[string]string{} // lower(label) → id of the Art that holds it afterwards
-		for i, t := range before {
+		for _, t := range before {
 			byID[t.Id] = t
-			next = int32(i) + 1
 			if t.Label != "" {
 				final[strings.ToLower(t.Label)] = t.Id
 			}

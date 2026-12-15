@@ -11,7 +11,7 @@ import { useSession } from '../../fixtures/login';
 import { noticeCount } from '../../fixtures/weekplans';
 import { type RawRpc, rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
-import { moduleId, moveWindow, offer } from '../../fixtures/warnings';
+import { epochOf, moduleId, moveWindow, offer } from '../../fixtures/warnings';
 
 // UJ-17.S70, E45: the kinds (*Art*) of a time grid and their colours (slice 2D.11, feature epochs, boards TimeWindows and
 // Modules; REQ-CUST-ACAD-039, ADR-27). Karin (UP-09) and Lukas (UP-04) use the sessions the setup project signed in for
@@ -344,5 +344,32 @@ test.describe('UJ-17 kinds of a time grid', () => {
       ['', 0],
       ['Werkstatt', GREEN],
     ]);
+
+    // Only the built-in row of Treffpunkt is recoloured on Mittelstufe Pavillon: Meine Module shows the built-in label in
+    // that colour, never a colour without a name.
+    const lukas = await newPage();
+    await useSession(lukas, 'lukas');
+    await withRpc(page, server, async (rpc) => {
+      const epoch = (await epochOf(rpc, 3)).id;
+      await offer(rpc, await moduleId(rpc, 'Holzwerkstatt I'), 'Lukas Meier', {
+        epochId: epoch,
+        weekday: 4,
+        firstWindow: 1,
+        lastWindow: 1,
+        gridId: await gridId(rpc, pavillon),
+      });
+    });
+    await page.goto('/settings/time-windows');
+    await page.getByTestId('tw.grid.select').selectOption({ label: pavillon });
+    await swatch(page, GUIDED, ORANGE).click();
+    await page.getByTestId('kinds.save').click();
+    await expect(page.getByTestId('kinds.note')).toHaveText('Die Arten sind gespeichert.');
+    await lukas.getByTestId('shell.nav.modules').click();
+    const chip = lukas
+      .getByTestId('modules.card')
+      .filter({ has: lukas.getByTestId('modules.card.title').getByText('Holzwerkstatt I', { exact: true }) })
+      .getByTestId('modules.card.type');
+    await expect(chip).toHaveText('Treffpunkt');
+    await expect(chip).toHaveAttribute('data-colour', String(ORANGE));
   });
 });

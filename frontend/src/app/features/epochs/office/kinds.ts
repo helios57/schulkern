@@ -91,11 +91,11 @@ export function toSave(
       ? (was.label || builtin(was.kind)) !== r.label.trim() || was.colour !== r.colour
       : r.added || r.label.trim() !== builtin(r.kind) || r.colour !== 0;
     if (edited) {
-      if (r.added && !stored.has(r.kind)) out.push({ id: '', label: '', kind: r.kind, colour: 0 });
+      // The built-in label, also typed out in full, is stored as no label at all.
+      const label = r.label.trim() === builtin(r.kind) ? '' : r.label.trim();
+      if (r.added && !stored.has(r.kind) && label !== '') out.push({ id: '', label: '', kind: r.kind, colour: 0 });
       stored.add(r.kind);
-      // The built-in label stays unstored.
-      const label = r.label.trim();
-      out.push({ id: r.id, label: label === builtin(r.kind) && !r.added ? '' : label, kind: r.kind, colour: r.colour });
+      out.push({ id: r.id, label, kind: r.kind, colour: r.colour });
     }
   }
   return out;

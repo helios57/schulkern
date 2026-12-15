@@ -11,6 +11,7 @@ import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { colourOf, date, slotText } from '../teacher/offering-labels';
+import { kindName } from '../teacher/labels';
 import { PlanModel, WEEKDAYS, offeringTitle, tenths, weekdayOf } from './plan';
 import { SchoolGrids } from './school-grids';
 import { PlanApi } from './plan.api';
@@ -36,6 +37,10 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
 export class MyWeekPage {
   /** The colour a module carries: its Art's, else its subject's (slice 2D.11). */
   protected readonly colourOf = colourOf;
+  /** The built-in label of an offering's kind, for an Art without a label of its own. */
+  protected kindText(o: Offering): string {
+    return kindName(this.i18n, o.moduleKind);
+  }
   protected readonly i18n = inject(I18n);
   protected readonly api = inject(PlanApi);
   private readonly session = inject(SessionStore);

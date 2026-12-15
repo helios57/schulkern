@@ -98,10 +98,10 @@
                     >
                   }
                 </div>
-                @if (o.typeLabel) {
+                @if (o.typeLabel || o.typeColour) {
                   <div class="sk-cluster">
                     <span class="sk-subj sk-xs" [attr.data-colour]="colourOf(o) || null" data-e2e="modules.card.type">{{
-                      o.typeLabel
+                      o.typeLabel || kindName(o.moduleKind)
                     }}</span>
                   </div>
                 }
