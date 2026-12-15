@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -561,5 +562,103 @@ func TestAPIError_mapping(t *testing.T) {
 	e = apiError{}
 	if err := json.Unmarshal(rec.Body.Bytes(), &e); err != nil || e.Reason != "" || e.Message != "grid_overlap:Pavillon" {
 		t.Fatalf("a reason with a name: %+v", e)
+	}
+}
+
+// A slow client holds no slot: a stalled body on key A takes none, key B goes on, and the time limit of the call cuts
+// the stalled connection off.
+func TestAPI_aSlowClientHoldsNoSlot(t *testing.T) {
+	s := newAPISite(t, nil)
+	s.access(auth.APIAccessAll)
+	s.api.timeout = 300 * time.Millisecond
+	a := s.key(seed.Karin, auth.APIModeRead, authz.RoleSchoolAdmin)
+	b := s.key(seed.Andrea, auth.APIModeRead, authz.RoleSecretary)
+	srv := httptest.NewServer(s.handler)
+	t.Cleanup(srv.Close)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	limit, _ := ctx.Deadline()
+	conn, err := (&net.Dialer{}).DialContext(ctx, "tcp", strings.TrimPrefix(srv.URL, "http://"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	_ = conn.SetDeadline(limit)
+	if _, err := fmt.Fprintf(conn, "POST /api/v1/schulkern.core.v1.SessionService/WhoAmI HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer %s\r\nContent-Length: 100\r\n\r\n{", a); err != nil {
+		t.Fatal(err)
+	}
+	// While A stalls, B is answered and no slot is taken.
+	req, _ := http.NewRequestWithContext(ctx, "POST", srv.URL+APIPrefix+"schulkern.core.v1.SessionService/WhoAmI", strings.NewReader("{}"))
+	req.Header.Set("Authorization", "Bearer "+b)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil || res.StatusCode != http.StatusOK {
+		t.Fatalf("key B while A stalls: %v %v", res, err)
+	}
+	res.Body.Close()
+	s.api.inFlight.mu.Lock()
+	held := s.api.inFlight.total
+	s.api.inFlight.mu.Unlock()
+	if held != 0 {
+		t.Fatalf("%d slots held while a body stalls", held)
+	}
+	// The server ends the stalled call within its limit (the connection closes; the client deadline of 10 s is
+	// not what ends it), and the call never ran.
+	answer, err := io.ReadAll(conn)
+	if err != nil || strings.HasPrefix(string(answer), "HTTP/1.1 200") {
+		t.Fatalf("the stalled call: %q %v", answer, err)
+	}
+}
+
+// blockingWriter blocks its first Write until released, and tells when it got there.
+type blockingWriter struct {
+	header  http.Header
+	reached chan struct{}
+	release chan struct{}
+	code    int
+}
+
+func (b *blockingWriter) Header() http.Header { return b.header }
+func (b *blockingWriter) WriteHeader(c int)   { b.code = c }
+func (b *blockingWriter) Write(p []byte) (int, error) {
+	close(b.reached)
+	<-b.release
+	return len(p), nil
+}
+
+// A client that does not read its answer holds no slot: the slots are left before the answer is written.
+func TestAPI_theSlotsAreLeftBeforeTheAnswerIsWritten(t *testing.T) {
+	s := newAPISite(t, nil)
+	s.access(auth.APIAccessAll)
+	key := s.key(seed.Karin, auth.APIModeRead, authz.RoleSchoolAdmin)
+	w := &blockingWriter{header: http.Header{}, reached: make(chan struct{}), release: make(chan struct{})}
+	req := httptest.NewRequest("POST", APIPrefix+"schulkern.core.v1.SessionService/WhoAmI", strings.NewReader("{}"))
+	req.Header.Set("Authorization", "Bearer "+key)
+	done := make(chan struct{})
+	go func() {
+		s.handler.ServeHTTP(w, req)
+		close(done)
+	}()
+	<-w.reached
+	s.api.inFlight.mu.Lock()
+	total, people := s.api.inFlight.total, len(s.api.inFlight.byPerson)
+	s.api.inFlight.mu.Unlock()
+	close(w.release)
+	<-done
+	if total != 0 || people != 0 || w.code != http.StatusOK {
+		t.Fatalf("while the answer is written: %d slots, %d people, status %d", total, people, w.code)
+	}
+	// A person's calls at once, her keys together.
+	var c callsInFlight
+	for range APIPersonInFlight {
+		if !c.enterPerson("p") {
+			t.Fatal("within the person's cap")
+		}
+	}
+	if c.enterPerson("p") || !c.enterPerson("o") {
+		t.Fatal("the person's cap")
+	}
+	c.leavePerson("o")
+	if _, ok := c.byPerson["o"]; ok {
+		t.Fatal("an idle person stays")
 	}
 }

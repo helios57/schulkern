@@ -156,6 +156,9 @@ func newAPIKey() string {
 	return APIKeyPrefix + keyEncoding.EncodeToString(b[:])
 }
 
+// WellFormedAPIKey reports whether the text has the form of a key: the transport checks it before any limit.
+func WellFormedAPIKey(key string) bool { return wellFormed(key) }
+
 // wellFormed reports whether the text has the form of a key, before the database is asked.
 func wellFormed(key string) bool {
 	if len(key) != APIKeyLength || !strings.HasPrefix(key, APIKeyPrefix) {
