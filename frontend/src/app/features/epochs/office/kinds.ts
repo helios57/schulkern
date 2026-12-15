@@ -60,6 +60,30 @@ export function rowsOf(types: readonly OfferingType[], builtin: (kind: ModuleKin
   return [...stored, ...left];
 }
 
+/**
+ * The rows after the server's list changed (an Art was removed) while the admin has typed more: the stored list gives
+ * the rows and their counts, the draft keeps what was typed in the rows that are still there and the rows not yet saved.
+ */
+export function mergeRows(
+  draft: readonly KindRow[],
+  types: readonly OfferingType[],
+  builtin: (kind: ModuleKind) => string,
+): KindRow[] {
+  const now = rowsOf(types, builtin);
+  const out = now.map((fresh) => {
+    const mine = draft.find(
+      (r) => !r.added && (fresh.id !== '' ? r.id === fresh.id : r.id === '' && r.kind === fresh.kind),
+    );
+    return mine ? { ...mine, uses: fresh.uses } : fresh;
+  });
+  let rows: KindRow[] = out;
+  for (const added of draft.filter((r) => r.added)) {
+    const at = rows.map((r) => r.kind).lastIndexOf(added.kind);
+    rows = [...rows.slice(0, at + 1), added, ...rows.slice(at + 1)];
+  }
+  return rows;
+}
+
 /** A new row of a kind after the last row of that kind, so the list stays grouped. */
 export function withAdded(rows: readonly KindRow[], kind: ModuleKind): KindRow[] {
   const fresh: KindRow = { key: nextKey(), id: '', kind, label: '', colour: 0, uses: 0, added: true };

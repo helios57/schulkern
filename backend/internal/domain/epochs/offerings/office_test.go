@@ -416,22 +416,40 @@ func (f *failNth) Query(ctx context.Context, sql string, args ...any) (pgx.Rows,
 	return f.Conn.Query(ctx, sql, args...)
 }
 
-// Whichever read of the catalog fails, the answer is INTERNAL, not a partial list.
+// Whichever read of the catalog fails, the answer is INTERNAL, not a partial list: every read of each call is failed in turn,
+// and a call that is not told of the failure is an error of the test.
 func TestListEpochOfferings_everyReadMayFail(t *testing.T) {
 	s := newSite(t)
 	karin := s.as(s.only(authz.RoleSchoolAdmin, 0))
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	epoch3 := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 3`)
-	for at := 1; at <= 30; at++ {
-		svc := offerings.NewServiceOn(&failNth{Conn: s.pool, at: at}, s.clk, log)
-		if _, err := svc.ListEpochOfferings(karin, &epochsv1.ListEpochOfferingsRequest{}); err != nil && code(err) != codes.Internal {
-			t.Errorf("read %d: %v", at, err)
+	calls := map[string]func(svc *offerings.Service) error{
+		"the catalog": func(svc *offerings.Service) error {
+			_, err := svc.ListEpochOfferings(karin, &epochsv1.ListEpochOfferingsRequest{})
+			return err
+		},
+		"epoch 3": func(svc *offerings.Service) error {
+			_, err := svc.ListEpochOfferings(karin, &epochsv1.ListEpochOfferingsRequest{EpochId: epoch3})
+			return err
+		},
+		"my offerings": func(svc *offerings.Service) error {
+			_, err := svc.ListMyOfferings(karin, &epochsv1.ListMyOfferingsRequest{})
+			return err
+		},
+	}
+	for name, call := range calls {
+		// A run that fails nothing counts the reads the call makes.
+		counter := &failNth{Conn: s.pool}
+		if err := call(offerings.NewServiceOn(counter, s.clk, log)); err != nil {
+			t.Fatalf("%s: %v", name, err)
 		}
-		if _, err := svc.ListEpochOfferings(karin, &epochsv1.ListEpochOfferingsRequest{EpochId: epoch3}); err != nil && code(err) != codes.Internal {
-			t.Errorf("epoch 3, read %d: %v", at, err)
+		if counter.n == 0 {
+			t.Fatalf("%s reads nothing", name)
 		}
-		if _, err := svc.ListMyOfferings(karin, &epochsv1.ListMyOfferingsRequest{}); err != nil && code(err) != codes.Internal {
-			t.Errorf("my offerings, read %d: %v", at, err)
+		for at := 1; at <= counter.n; at++ {
+			if err := call(offerings.NewServiceOn(&failNth{Conn: s.pool, at: at}, s.clk, log)); code(err) != codes.Internal {
+				t.Errorf("%s, read %d of %d: %v", name, at, counter.n, err)
+			}
 		}
 	}
 }

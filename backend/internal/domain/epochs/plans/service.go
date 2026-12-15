@@ -634,7 +634,16 @@ const choiceSQL = `
 
 // activeChoices locks and reads the active enrolments of a plan.
 func activeChoices(ctx context.Context, tx pgx.Tx, planID string) ([]choice, error) {
-	rows, err := tx.Query(ctx, choiceSQL+` WHERE en.plan_id = $1::uuid AND en.status <> 'CANCELLED' FOR UPDATE OF en`, planID)
+	return readChoices(ctx, tx, planID, true)
+}
+
+// readChoices reads the active enrolments of a plan, locked or (a preview) not.
+func readChoices(ctx context.Context, tx pgx.Tx, planID string, lock bool) ([]choice, error) {
+	forUpdate := ""
+	if lock {
+		forUpdate = " FOR UPDATE OF en"
+	}
+	rows, err := tx.Query(ctx, choiceSQL+` WHERE en.plan_id = $1::uuid AND en.status <> 'CANCELLED'`+forUpdate, planID)
 	if err != nil {
 		return nil, err
 	}
@@ -988,7 +997,7 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 		if err != nil {
 			return err
 		}
-		return s.withdrawIn(ctx, tx, now, p, student, staff, req, "", out)
+		return s.withdrawIn(ctx, tx, now, p, student, staff, req, nil, out)
 	})
 	// A warning is an answer, not a change: it was held back, nothing is stored, and the same key may come again with a reason.
 	if err != nil && !errors.Is(err, errWarned) {
@@ -1011,10 +1020,10 @@ func ownsRemoval(ctx context.Context, tx pgx.Tx, now time.Time, p session.Princi
 	return coach != "" && coach == p.UserID && p.Roles.Has(authz.RoleTeacher), err
 }
 
-// withdrawIn is Withdraw in the caller's transaction, also for the replay of an approved request (skip is the requester,
+// withdrawIn is Withdraw in the caller's transaction, also for the replay of an approved request (skip are the people who asked,
 // whom the approval already told).
 func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string, staff bool,
-	req *epochsv1.WithdrawRequest, skip string, out *epochsv1.WithdrawResponse) error {
+	req *epochsv1.WithdrawRequest, skip []string, out *epochsv1.WithdrawResponse) error {
 	// The plan and the offering first (lock.go), so the promotion below sees what Enrol and DecideEnrolment committed.
 	if err := lockForEnrolment(ctx, tx, req.GetEnrolmentId(), student); err != nil {
 		return err
@@ -1104,7 +1113,7 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 		}
 	}
 	// A decided request is the removal it asked for, also if the window is open again by the time it is replayed.
-	overridden = overridden || (skip != "" && reason != "")
+	overridden = overridden || (len(skip) > 0 && reason != "")
 	switch {
 	case overridden:
 		if err := s.touched(ctx, tx, now, student, offeringID); err != nil {

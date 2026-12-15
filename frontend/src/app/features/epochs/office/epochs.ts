@@ -52,6 +52,20 @@ export function rangeText(a: LocalDate | undefined, b: LocalDate | undefined): s
   return `${start}–${numericDate(b)}`;
 }
 
+/** True when the epoch's days leave the school year's days: its dates or the year's were changed after it was saved. */
+export function outsideYear(e: Epoch, first: LocalDate | undefined, last: LocalDate | undefined): boolean {
+  const a = e.dates?.firstDay;
+  const b = e.dates?.lastDay;
+  if (!a || !b || !first || !last) return false;
+  return order(a) < order(first) || order(b) > order(last);
+}
+
+/** True when the window of an epoch of the next school year opens on or before the last day of the year that holds today. */
+export function windowTooEarly(e: Epoch, currentLast: LocalDate | undefined): boolean {
+  const from = e.dates?.enrolmentFirstDay;
+  return !!from && !!currentLast && order(from) <= order(currentLast);
+}
+
 /** "01.03." of a day. */
 export function dayMonth(d: LocalDate | undefined): string {
   return d ? `${pad(d.day)}.${pad(d.month)}.` : '';

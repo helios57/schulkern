@@ -17,6 +17,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
@@ -92,19 +93,26 @@ func gridUnlocksOf(ctx context.Context, db catalog.DB, now time.Time, student st
 }
 
 // unlockers tells whether the caller may unlock for the student: the school admin, the secretary and her coach (the
-// service decides who is her coach), for a student enrolled today. It locks her enrolment, so a coach change cannot slip
-// in between the check and the write.
+// service decides who is her coach), for a student enrolled today or from a later day (one who joins later, as GetPlan and
+// GetCoacheePlan show the button). It locks her enrolment, so a coach change cannot slip in between the check and the write.
 func (s *Service) unlockers(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string) (bool, error) {
-	var one int
-	err := tx.QueryRow(ctx, `SELECT 1 FROM student_enrollments WHERE student_id = $1::uuid AND active_period @> $2::date FOR UPDATE`,
-		student, catalog.Day(now).Format(time.DateOnly)).Scan(&one)
+	// The day her enrolment counts from: today, or the first day of an enrolment that begins later (her coach is the one of that day).
+	var from time.Time
+	err := tx.QueryRow(ctx, `
+		SELECT greatest(lower(active_period), $2::date) FROM student_enrollments
+		WHERE student_id = $1::uuid AND active_period && daterange($2::date, NULL) ORDER BY lower(active_period) LIMIT 1 FOR UPDATE`,
+		student, catalog.Day(now).Format(time.DateOnly)).Scan(&from)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
 	if err != nil {
 		return false, err
 	}
-	return actsForStudent(ctx, tx, now, p, student, true)
+	at := time.Date(from.Year(), from.Month(), from.Day(), 12, 0, 0, 0, clock.Zurich)
+	if at.Before(now) {
+		at = now
+	}
+	return actsForStudent(ctx, tx, at, p, student, true)
 }
 
 // SetGridUnlock shows the offerings of another time grid to one student for the school year of the epoch, or takes that
@@ -207,7 +215,7 @@ func (s *Service) SetGridUnlock(ctx context.Context, req *epochsv1.SetGridUnlock
 }
 
 // told writes the audit row and the notices of an unlock or its removal, and sends the live event of the plan to the
-// student's circle, the office and every teacher. It returns the accounts whose live streams follow the new grids: the
+// student's circle and the office, and, because planChangedFor adds the scope teachers, every teacher. It returns the accounts whose live streams follow the new grids: the
 // student and her guardians with custody or academic view, not the coach.
 func (s *Service) told(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, req *epochsv1.SetGridUnlockRequest, grid, year string) ([]string, error) {
 	action, entry := audit.StudentGridUnlocked, audit.Entry{After: grid + " · " + year}

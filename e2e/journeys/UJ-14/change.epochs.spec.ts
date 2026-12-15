@@ -319,13 +319,32 @@ test.describe('UJ-14 a released offering is changed', () => {
     await page.goto(`/modules/offerings/${holzId}`);
     await expect(page.getByTestId('offeringDetail.state')).toHaveText('Abgesagt');
     await lukas.goto('/notifications');
+    // He has the decision, and, as the coach of enrolled students, the notice of their circle (not the teachers' notice as well).
     await expect(lukas.getByTestId('notifications.entry.what').filter({ hasText: 'ist abgesagt' })).toHaveText([
       'Karin Tobler hat deine Anfrage angenommen: «Holzwerkstatt II» ist abgesagt. Begründung: «Dann sagen wir ab»',
+      '«Holzwerkstatt II» (Di 13:30–15:45) ist abgesagt. Das Zeitfenster ist im Plan wieder frei.',
     ]);
 
     // The 11 students and their families are told by the neutral email once; Lukas, who asked, has none of the cancel itself.
     await server.quiesce();
     const planChanged = async (email: string) => (await mail.to(email)).filter((m) => m.text.includes('Plan geändert'));
-    expect(await planChanged(loginStudents()[0]!.email)).toHaveLength(1);
+    const eleven = loginStudents().slice(0, 11);
+    expect(await planChanged(eleven[0]!.email)).toHaveLength(1);
+    // A student with a guardian: the parent has the neutral email once, her coach is told, and Tue W4-W5 is free in her plan.
+    const child = eleven.find((s) =>
+      seed.roster.guardians.some((g) => g.status === 'ACTIVE' && g.children.split(', ').includes(s.name)),
+    )!;
+    const parent = seed.roster.guardians.find(
+      (g) => g.status === 'ACTIVE' && g.children.split(', ').includes(child.name),
+    )!;
+    expect(await planChanged(parent.email)).toHaveLength(1);
+    const coach = seed.roster.staff.find((s) => s.name === (child.coach || child.classTeacher))!;
+    expect((await planChanged(coach.email)).length).toBeGreaterThan(0);
+    const childPage = await newPage();
+    await signIn(childPage, server, mail, child.email);
+    await childPage.goto('/plan');
+    const tuesday = childPage.locator('[data-e2e="plan.cell"][data-day="2"][data-window="4"]');
+    await expect(tuesday).toBeVisible();
+    await expect(tuesday.getByTestId('plan.option').filter({ hasText: 'Holzwerkstatt II' })).toHaveCount(0);
   });
 });

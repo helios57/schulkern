@@ -37,6 +37,7 @@
   "result.APPROVED": "Accettata",
   "result.DECLINED": "Respinta",
   "decidedBy": "{name} · {when}: «{reason}»",
+  "superseded": "{name} · {when}: L'offerta è nel frattempo stata annullata, la richiesta è risolta.",
   "informed": "La persona che ha chiesto riceve la decisione con il tuo motivo.",
   "coach.one": "1 richiesta aperta",
   "coach.other": "{n} richieste aperte",

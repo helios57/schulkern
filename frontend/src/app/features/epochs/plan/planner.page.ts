@@ -90,6 +90,8 @@ export class PlannerPage {
   protected readonly failed = signal(false);
   protected readonly notStudent = signal(false);
   protected readonly error = signal(false);
+  /** A removal found the window closed meanwhile: nothing was removed (slice 2D.27). */
+  protected readonly closedNow = signal(false);
   protected readonly busy = signal(false);
   /** A pick into a window another choice holds waits in the sheet *Trotzdem einschreiben*. */
   protected readonly sheet = signal<{ offering: Offering; lines: string[]; replace: string } | undefined>(undefined);
@@ -558,8 +560,16 @@ export class PlannerPage {
   private async drop(held: Cell['held']): Promise<void> {
     await this.change(async () => {
       let plan: import('../../../../gen/schulkern/epochs/v1/plans').Plan | undefined;
+      let closed = false;
       for (const h of held) {
-        plan = (await this.api.withdraw(crypto.randomUUID(), h.enrolment.id)).plan;
+        const got = await this.api.withdraw(crypto.randomUUID(), h.enrolment.id);
+        plan = got.plan;
+        closed ||= got.warnings.length > 0;
+      }
+      this.closedNow.set(closed);
+      if (closed) {
+        this.removed.set(undefined);
+        return plan;
       }
       const last = held[held.length - 1];
       const r = restoreOf(last.enrolment);
@@ -589,6 +599,7 @@ export class PlannerPage {
     const m = this.model();
     if (!m) return;
     this.busy.set(true);
+    this.closedNow.set(false);
     try {
       const plan = await call();
       if (plan) this.model.set(new PlanModel(m.grid, plan));

@@ -117,6 +117,7 @@
   "warn.rule": "Rule not met: {rule}",
   "warn.agreement": "Only by agreement: the teacher or your coach decides.",
   "warn.closed": "The enrolment window is closed",
+  "warn.closedNow": "The enrolment window has closed in the meantime. Nothing was removed.",
   "warn.title": "Before you enrol",
   "sheet.title": "Enrol anyway",
   "sheet.intro": "The enrolment is saved and waits for the decision of the teacher or your coach.",

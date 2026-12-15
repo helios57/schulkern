@@ -64,7 +64,7 @@ func newSite(t *testing.T) *site {
 			s.settled++
 			return nil
 		},
-		Replay: func(ctx context.Context, tx pgx.Tx, _ time.Time, _ session.Principal, _ override.Request, _, _ string) error {
+		Replay: func(ctx context.Context, tx pgx.Tx, _ time.Time, _ session.Principal, _ override.Request, _ string, _ []string) error {
 			if s.replayErr != nil {
 				return s.replayErr
 			}
@@ -237,6 +237,9 @@ func TestRequests(t *testing.T) {
 	if _, err := s.decide(karin, uuid.New().String(), true, "ok"); code(err) != codes.NotFound {
 		t.Fatalf("an unknown request: %v", err)
 	}
+	if _, err := s.decide(daniel, uuid.New().String(), true, "ok"); code(err) != codes.PermissionDenied {
+		t.Fatalf("an unknown request, as a teacher who owns nothing: %v", err)
+	}
 	if _, err := s.svc.DecideOverrideRequest(karin, &corev1.DecideOverrideRequestRequest{IdempotencyKey: "x", RequestId: id, Reason: "ok"}); code(err) != codes.InvalidArgument {
 		t.Fatalf("a bad key: %v", err)
 	}
@@ -254,6 +257,11 @@ func TestRequests(t *testing.T) {
 	}
 	if s.count(`SELECT count(*) FROM override_requests WHERE status = 'PENDING'`) != 1 {
 		t.Fatal("the request closed although its command failed")
+	}
+	// A failure that is no status gets a reason instead of a bare `internal`.
+	s.replayErr = errors.New("the stored command broke")
+	if _, err := s.decide(lukasCtx, id, true, "ok"); code(err) != codes.Internal || message(err) != "replay_failed" {
+		t.Fatalf("a replay that fails without a status: %v", err)
 	}
 	s.replayErr = nil
 
@@ -407,7 +415,7 @@ func TestKindsThatFail(t *testing.T) {
 	describe := func(context.Context, override.Querier, time.Time, override.Request) (override.Detail, error) {
 		return override.Detail{Subject: "x"}, nil
 	}
-	replay := func(context.Context, pgx.Tx, time.Time, session.Principal, override.Request, string, string) error {
+	replay := func(context.Context, pgx.Tx, time.Time, session.Principal, override.Request, string, []string) error {
 		return nil
 	}
 	s.reg.Register(override.Kind{Name: "t.noowners", Owners: func(context.Context, override.Querier, time.Time, override.Request) ([]string, error) {
@@ -513,7 +521,7 @@ func TestRequestWithoutAStudent(t *testing.T) {
 			}
 			return override.Detail{Subject: "Töpfern"}, nil
 		},
-		Replay: func(context.Context, pgx.Tx, time.Time, session.Principal, override.Request, string, string) error {
+		Replay: func(context.Context, pgx.Tx, time.Time, session.Principal, override.Request, string, []string) error {
 			return nil
 		},
 	})
@@ -560,5 +568,173 @@ func TestRequestWithoutAStudent(t *testing.T) {
 	}
 	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'OVERRIDE_DECLINED' AND subject_kind = 'SCHOOL' AND related_id = (SELECT target_id FROM override_requests WHERE request_id = $1::uuid)`, other); n != 1 {
 		t.Fatalf("the audit row: %d", n)
+	}
+}
+
+// A request that closes itself when the change it asked for happens some other way, the Lock of a kind before the request
+// is locked, and a request whose record is gone (slice 2D.27): the list and the summary leave it out.
+func TestSupersedeLockAndUnreadable(t *testing.T) {
+	s := newSite(t)
+	lukas, lukasCtx := s.user(seed.Lukas)
+	_, karin := s.user(seed.Karin)
+	requester, _ := s.user(seed.Andrea)
+	target := uuid.New().String()
+	locks := 0
+	gone := false
+	s.reg.Register(override.Kind{
+		Name: "test.cancel", Owner: corev1.OwnerRole_OWNER_ROLE_SCHOOL_ADMIN, Requested: "test.cancel_requested", Decided: "test.cancel_decided",
+		Owners: func(context.Context, override.Querier, time.Time, override.Request) ([]string, error) {
+			return []string{lukas}, nil
+		},
+		Describe: func(context.Context, override.Querier, time.Time, override.Request) (override.Detail, error) {
+			if gone {
+				return override.Detail{}, pgx.ErrNoRows
+			}
+			return override.Detail{Subject: "Töpfern"}, nil
+		},
+		Lock: func(context.Context, pgx.Tx, time.Time, override.Request) error {
+			locks++
+			return nil
+		},
+		Replay: func(context.Context, pgx.Tx, time.Time, session.Principal, override.Request, string, []string) error {
+			return nil
+		},
+	})
+	ask := func() string {
+		var id string
+		if err := pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error {
+			var err error
+			id, _, err = s.reg.Ask(context.Background(), tx, s.clock.Now(), override.New{Kind: "test.cancel", Payload: []byte("x"), TargetID: target, Requester: requester, Reason: "zu klein"})
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	id := ask()
+	// A decision takes the lock of the kind first.
+	if _, err := s.decide(lukasCtx, id, false, "nein"); err != nil || locks != 1 {
+		t.Fatalf("the decision took %d locks: %v", locks, err)
+	}
+	// What the request asked for happens by another way: it closes as approved with the marker, once, and the list shows it so.
+	id = ask()
+	if err := pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error {
+		return s.reg.Supersede(context.Background(), tx, s.clock.Now(), lukas, "test.cancel", target)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.count(`SELECT count(*) FROM override_requests WHERE request_id = $1::uuid AND status = 'APPROVED' AND decision_reason = $2 AND decided_by = $3::uuid`,
+		id, override.ReasonSuperseded, lukas); n != 1 {
+		t.Fatalf("the request is not closed: %d", n)
+	}
+	if err := pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error {
+		return s.reg.Supersede(context.Background(), tx, s.clock.Now(), lukas, "test.cancel", target)
+	}); err != nil {
+		t.Fatalf("nothing is open: %v", err)
+	}
+	// Its record is gone: the list leaves the request out, the summary still counts it.
+	ask()
+	gone = true
+	if l, err := s.svc.ListOverrideRequests(karin, &corev1.ListOverrideRequestsRequest{}); err != nil || len(l.Requests) != 0 {
+		t.Fatalf("the list with an unreadable request: %v %v", l, err)
+	}
+	if n, oldest, err := s.reg.Summary(context.Background(), s.pool, s.clock.Now()); err != nil || n != 1 || oldest == nil {
+		t.Fatalf("the summary: %d %v %v", n, oldest, err)
+	}
+}
+
+// A kind whose owners cannot be read leaves its request out of the list and the summary's owner line; a Lock that fails and a
+// Supersede on a database that fails stop the call (slice 2D.27).
+func TestUnreadableOwnersAndFailingLocks(t *testing.T) {
+	s := newSite(t)
+	_, karin := s.user(seed.Karin)
+	requester, _ := s.user(seed.Andrea)
+	target := uuid.New().String()
+	boom := errors.New("the lock failed")
+	readable := false
+	describe := func(context.Context, override.Querier, time.Time, override.Request) (override.Detail, error) {
+		return override.Detail{Subject: "x"}, nil
+	}
+	replay := func(context.Context, pgx.Tx, time.Time, session.Principal, override.Request, string, []string) error {
+		return nil
+	}
+	s.reg.Register(override.Kind{Name: "t.owners", Owner: corev1.OwnerRole_OWNER_ROLE_TEACHER, Describe: describe, Replay: replay,
+		Owners: func(context.Context, override.Querier, time.Time, override.Request) ([]string, error) {
+			if readable {
+				return nil, nil
+			}
+			return nil, pgx.ErrNoRows
+		}})
+	s.reg.Register(override.Kind{Name: "t.lock", Owner: corev1.OwnerRole_OWNER_ROLE_TEACHER, Describe: describe, Replay: replay,
+		Owners: func(context.Context, override.Querier, time.Time, override.Request) ([]string, error) {
+			return nil, nil
+		},
+		Lock: func(context.Context, pgx.Tx, time.Time, override.Request) error { return boom }})
+	add := func(kind string) string {
+		return s.id(`INSERT INTO override_requests (kind, payload, target_id, requested_by, requested_at) VALUES ($1, '\x00', $2::uuid, $3::uuid, $4) RETURNING request_id::text`,
+			kind, target, requester, s.clock.Now())
+	}
+	add("t.owners")
+	if l, err := s.svc.ListOverrideRequests(karin, &corev1.ListOverrideRequestsRequest{}); err != nil || len(l.Requests) != 0 {
+		t.Fatalf("the list with owners that cannot be read: %v %v", l, err)
+	}
+	if n, oldest, err := s.reg.Summary(context.Background(), s.pool, s.clock.Now()); err != nil || n != 1 || oldest == nil || oldest.OwnerRole != corev1.OwnerRole_OWNER_ROLE_SCHOOL_ADMIN {
+		t.Fatalf("the summary: %d %v %v", n, oldest, err)
+	}
+	locked := add("t.lock")
+	if _, err := s.decide(karin, locked, true, "ok"); !errors.Is(err, boom) && code(err) != codes.Internal {
+		t.Fatalf("a failing lock: %v", err)
+	}
+	if s.count(`SELECT count(*) FROM override_requests WHERE request_id = $1::uuid AND status = 'PENDING'`, locked) != 1 {
+		t.Fatal("a failed lock closed the request")
+	}
+	// An error that is not about the one request (the database) still fails the list, in either read.
+	s.exec(`DELETE FROM override_requests`)
+	s.reg.Register(override.Kind{Name: "t.boom", Owner: corev1.OwnerRole_OWNER_ROLE_TEACHER, Replay: replay,
+		Owners: func(context.Context, override.Querier, time.Time, override.Request) ([]string, error) {
+			return nil, boom
+		},
+		Describe: describe})
+	add("t.boom")
+	if _, err := s.svc.ListOverrideRequests(karin, &corev1.ListOverrideRequestsRequest{}); code(err) != codes.Internal {
+		t.Fatalf("owners that fail: %v", err)
+	}
+	s.exec(`DELETE FROM override_requests`)
+	s.reg.Register(override.Kind{Name: "t.boom", Owner: corev1.OwnerRole_OWNER_ROLE_TEACHER, Replay: replay,
+		Owners: func(context.Context, override.Querier, time.Time, override.Request) ([]string, error) {
+			return nil, nil
+		},
+		Describe: func(context.Context, override.Querier, time.Time, override.Request) (override.Detail, error) {
+			return override.Detail{}, boom
+		}})
+	add("t.boom")
+	if _, err := s.svc.ListOverrideRequests(karin, &corev1.ListOverrideRequestsRequest{}); code(err) != codes.Internal {
+		t.Fatalf("a description that fails: %v", err)
+	}
+	failing, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error {
+		return s.reg.Supersede(failing, tx, s.clock.Now(), requester, "t.lock", target)
+	}); err == nil {
+		t.Fatal("a Supersede on a cancelled context")
+	}
+	// Asking and creating on a database that fails return the error, whichever read meets it.
+	for _, run := range []func(tx pgx.Tx) error{
+		func(tx pgx.Tx) error {
+			_, _, err := s.reg.Ask(failing, tx, s.clock.Now(), override.New{Kind: "t.lock", Payload: []byte("x"), TargetID: target, Requester: requester})
+			return err
+		},
+		func(tx pgx.Tx) error {
+			_, err := s.reg.Create(failing, tx, s.clock.Now(), override.New{Kind: "t.lock", Payload: []byte("x"), TargetID: target, Requester: requester})
+			return err
+		},
+		func(tx pgx.Tx) error {
+			_, err := s.reg.Pending(failing, tx, "t.lock", "", target)
+			return err
+		},
+	} {
+		if err := pgx.BeginFunc(context.Background(), s.pool, run); err == nil {
+			t.Fatal("a write on a cancelled context")
+		}
 	}
 }

@@ -27,7 +27,10 @@ const (
 
 type SubscribeRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The published_seq of the last event the client applied; 0 for a fresh start.
+	// The published_seq of the last event the client applied. 0 is a fresh start: nothing is replayed and the stores load
+	// through their unary RPCs. -1 means "I was connected before and know no position" (it was connected to an empty log): the
+	// server answers with snapshot_required, so that an event published while the stream was down is not lost. A value above
+	// the server's head (a restored database) is answered the same way.
 	LastSeenPubSeq int64 `protobuf:"varint,1,opt,name=last_seen_pub_seq,json=lastSeenPubSeq,proto3" json:"last_seen_pub_seq,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache

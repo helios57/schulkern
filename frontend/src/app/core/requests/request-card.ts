@@ -47,6 +47,15 @@ export class RequestCard {
     }),
   );
   protected readonly when = computed(() => zurichDay(this.request().decidedAt));
+  /** The decision line: a request that closed itself says so (ReasonSuperseded) instead of quoting a reason. */
+  protected readonly decision = computed(() => {
+    const r = this.request();
+    return this.i18n.t(r.decisionReason === 'superseded' ? 'requests.superseded' : 'requests.decidedBy', {
+      name: r.deciderName,
+      when: this.when(),
+      reason: r.decisionReason,
+    });
+  });
 
   protected typed(event: Event): void {
     this.reason.set((event.target as HTMLTextAreaElement).value);

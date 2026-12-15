@@ -18,7 +18,12 @@ export const protobufFileName = "schulkern/events/v1/events.proto";
  */
 
 export interface SubscribeRequest {
-  /** The published_seq of the last event the client applied; 0 for a fresh start. */
+  /**
+   * The published_seq of the last event the client applied. 0 is a fresh start: nothing is replayed and the stores load
+   * through their unary RPCs. -1 means "I was connected before and know no position" (it was connected to an empty log): the
+   * server answers with snapshot_required, so that an event published while the stream was down is not lost. A value above
+   * the server's head (a restored database) is answered the same way.
+   */
   lastSeenPubSeq: bigint;
 }
 

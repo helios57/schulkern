@@ -12,7 +12,7 @@ import { epochsDictionary } from '../epochs.i18n';
 import { KINDS, kindName } from '../teacher/labels';
 import { modulesDictionary } from '../teacher/modules.i18n';
 import { KindsApi } from './kinds.api';
-import { KIND_ORDER, KindRow, MAX_LABEL, isDirty, kindRefusal, rowsOf, toSave, withAdded } from './kinds';
+import { KIND_ORDER, KindRow, MAX_LABEL, isDirty, kindRefusal, mergeRows, rowsOf, toSave, withAdded } from './kinds';
 
 /**
  * The kinds (*Arten*) of one time grid on the page *Zeitfenster* (board TimeWindows, slice 2D.11; UJ-17.S70, E45;
@@ -54,6 +54,9 @@ export class KindsPanel {
   protected readonly blocked = signal<Record<number, string>>({});
   protected readonly dirty = computed(() => isDirty(this.rows(), this.saved(), this.builtin));
   private key = crypto.randomUUID();
+  /** The unsaved rows of the grids left behind, so that choosing another grid drops nothing. */
+  private readonly drafts = new Map<string, KindRow[]>();
+  private shown = '';
 
   protected readonly builtin = (kind: ModuleKind): string => kindName(this.i18n, kind);
 
@@ -67,13 +70,26 @@ export class KindsPanel {
       const grid = this.gridId();
       const ready = this.ready();
       if (!grid || !ready) return;
-      untracked(() => void this.load(grid));
+      untracked(() => {
+        this.stash();
+        this.shown = grid;
+        void this.load(grid);
+      });
     });
+  }
+
+  /** Keeps the unsaved rows of the grid that is shown, before another one is loaded. */
+  private stash(): void {
+    if (this.shown === '') return;
+    if (this.dirty()) this.drafts.set(this.shown, this.rows());
+    else this.drafts.delete(this.shown);
   }
 
   private async load(grid: string): Promise<void> {
     try {
       this.take(await this.api.list(grid));
+      const draft = this.drafts.get(grid);
+      if (draft && grid === this.gridId()) this.rows.set(draft);
       this.failed.set(false);
     } catch (error) {
       console.warn('the kinds did not load', error);
@@ -84,6 +100,14 @@ export class KindsPanel {
   private take(types: readonly OfferingType[]): void {
     this.saved.set(types);
     this.rows.set(rowsOf(types, this.builtin));
+    this.errors.set({});
+    this.blocked.set({});
+    this.key = crypto.randomUUID();
+  }
+
+  private takeKeeping(types: readonly OfferingType[]): void {
+    this.saved.set(types);
+    this.rows.set(mergeRows(this.rows(), types, this.builtin));
     this.errors.set({});
     this.blocked.set({});
     this.key = crypto.randomUUID();
@@ -143,6 +167,7 @@ export class KindsPanel {
     this.note.set('');
     try {
       this.take(await this.api.save(this.key, this.gridId(), send));
+      this.drafts.delete(this.gridId());
       this.note.set(this.i18n.t('epochs.kinds.saved'));
     } catch (error) {
       console.warn('saving the kinds failed', error);
@@ -177,7 +202,8 @@ export class KindsPanel {
     this.errors.set({});
     this.blocked.set({});
     try {
-      this.take(await this.api.remove(crypto.randomUUID(), r.id));
+      // The other rows keep what was typed and not yet saved.
+      this.takeKeeping(await this.api.remove(crypto.randomUUID(), r.id));
     } catch (error) {
       console.warn('removing the kind failed', error);
       const refusal =

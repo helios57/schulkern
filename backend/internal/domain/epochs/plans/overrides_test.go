@@ -515,10 +515,22 @@ func TestRequestsThatCannotBeRead(t *testing.T) {
 		t.Fatalf("the former coach still owns it: %v", l.Requests)
 	}
 
-	// The offering is gone: the list cannot describe the request and says so.
+	// The offering is gone: the list cannot describe the request and leaves it out, for everyone else the list stays whole.
 	w.exec(`UPDATE override_requests SET target_id = $2::uuid WHERE request_id = $1::uuid`, bad, key())
-	if _, err := requests.ListOverrideRequests(admin, &corev1.ListOverrideRequestsRequest{}); code(err) != codes.Internal {
-		t.Fatalf("an offering that is gone: %v", err)
+	if l, err := requests.ListOverrideRequests(admin, &corev1.ListOverrideRequestsRequest{}); err != nil || len(l.Requests) != 0 {
+		t.Fatalf("an offering that is gone: %v %v", l, err)
+	}
+	if n, oldest, err := w.svc.Overrides().Summary(context.Background(), w.pool, w.clock.Now()); err != nil || n != 1 || oldest == nil {
+		t.Fatalf("the dashboard line with a request that cannot be read: %v %v", oldest, err)
+	}
+	// Asking for a request that does not exist: the school admin hears NOT_FOUND, anyone else the same as for a request she does
+	// not own, so no ID can be probed.
+	absent := key()
+	if _, err := requests.DecideOverrideRequest(admin, &corev1.DecideOverrideRequestRequest{IdempotencyKey: key(), RequestId: absent, Approve: true, Reason: "ok"}); code(err) != codes.NotFound {
+		t.Fatalf("an absent request, as the school admin: %v", err)
+	}
+	if _, err := requests.DecideOverrideRequest(w.as(w.coach), &corev1.DecideOverrideRequestRequest{IdempotencyKey: key(), RequestId: absent, Approve: true, Reason: "ok"}); code(err) != codes.PermissionDenied {
+		t.Fatalf("an absent request, as someone else: %v", err)
 	}
 }
 
@@ -589,5 +601,40 @@ func TestAWarningStoresNothingForItsKey(t *testing.T) {
 	got := call(w.coach, second.Enrolment.Id, k, func(r *epochsv1.WithdrawRequest) { r.OverrideReason = "besprochen" })
 	if len(got.Warnings) != 0 || len(got.Plan.Enrolments) != 1 {
 		t.Fatalf("the same key with a reason: %v", got)
+	}
+}
+
+// A second person who asked for the same removal has the notice of the decision and not the notice of the removal as well
+// (slice 2D.27; UJ-15.E2); a decision on a request the stored command cannot run says why.
+// UJ-15.E2
+func TestWithdrawRequestAskedByTwo(t *testing.T) {
+	w := decideSite(t, 0)
+	held, err := w.enrol(w.as(w.studentUser), w.offering, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	enrolment := held.Enrolment.Id
+	w.clock.Set(time.Date(2026, 10, 9, 18, 0, 0, 0, clock.Zurich))
+	// A child without a login: her guardian and the secretary ask for the removal, one after the other.
+	guardian := w.guardians()[0]
+	w.exec(`UPDATE students SET user_id = NULL WHERE student_id = $1::uuid`, w.student)
+	secretary := w.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND roles & $2 = 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSecretary), int32(authz.RoleSchoolAdmin))
+	asked, err := w.withdraw(secretary, enrolment, func(r *epochsv1.WithdrawRequest) { r.SendRequest = true })
+	if err != nil || !asked.Requested {
+		t.Fatalf("the secretary asks: %v %v", asked, err)
+	}
+	again, err := w.withdraw(guardian, enrolment, func(r *epochsv1.WithdrawRequest) { r.SendRequest = true })
+	if err != nil || again.RequestId != asked.RequestId {
+		t.Fatalf("the guardian asks for the same: %v %v", again, err)
+	}
+	if w.count(`SELECT cardinality(also_requested_by) FROM override_requests WHERE request_id = $1::uuid`, asked.RequestId) != 1 {
+		t.Fatal("the guardian is not recorded as a second requester")
+	}
+	if _, err := w.decideRequest(w.coach, asked.RequestId, true, "Im Coaching besprochen"); err != nil {
+		t.Fatal(err)
+	}
+	if w.noticeCount(plans.KindWithdrawDecided, guardian) != 1 || w.noticeCount(plans.KindPlanRemoved, guardian) != 0 {
+		t.Fatalf("the second requester has %d decisions and %d removal notices, want 1 and 0",
+			w.noticeCount(plans.KindWithdrawDecided, guardian), w.noticeCount(plans.KindPlanRemoved, guardian))
 	}
 }

@@ -12,12 +12,11 @@ import (
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
-// UJ-17.S85 (Go side): the window of an epoch of the next school year opens and closes while the running year
-// holds today; nobody is told and nothing is drawn.
-func TestNextYearEpoch_jobsDoNothing(t *testing.T) {
-	s := newSite(t)
+// nextYearWithOffering adds 2027/28 with an epoch whose window runs 14.-25.06.2027 and a released offering of one place that two
+// students asked for, so that a draw that wrongly runs would leave a draw_runs row and a result.
+func nextYearWithOffering(t *testing.T, s *site) (year, epoch, offering string) {
+	t.Helper()
 	ctx := context.Background()
-	var year, epoch string
 	if err := s.pool.QueryRow(ctx, `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)') RETURNING academic_year_id::text`).Scan(&year); err != nil {
 		t.Fatal(err)
 	}
@@ -26,6 +25,24 @@ func TestNextYearEpoch_jobsDoNothing(t *testing.T) {
 		RETURNING epoch_id::text`, year).Scan(&epoch); err != nil {
 		t.Fatal(err)
 	}
+	offering = s.id(`INSERT INTO module_offerings (module_id, epoch_id, status, released_at, max_participants, created_at, updated_at)
+		SELECT (SELECT module_id FROM modules LIMIT 1), $1::uuid, 'RELEASED', $2, 1, $2, $2 RETURNING offering_id::text`, epoch, s.clock.Now())
+	for _, u := range s.students(2) {
+		plan := s.id(`INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, created_at, updated_at)
+			SELECT student_id, $2::uuid, 15, 20, $3, $3 FROM students WHERE user_id = $1::uuid RETURNING plan_id::text`, u, epoch, s.clock.Now())
+		s.exec(`INSERT INTO enrolments (plan_id, offering_id, status, warnings, created_at, updated_at) VALUES ($1::uuid, $2::uuid, 'REQUESTED', '{}', $3, $3)`,
+			plan, offering, s.clock.Now())
+	}
+	return year, epoch, offering
+}
+
+// UJ-17.S85 (Go side): the window of an epoch of the next school year opens and closes while the running year
+// holds today; nobody is told and nothing is drawn, even for an offering that two students asked for. Both jobs come
+// again on the first day after the running year (slice 2D.27), when the opening is over and the draw runs.
+func TestNextYearEpoch_jobsDoNothing(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	_, epoch, offering := nextYearWithOffering(t, s)
 	opens := time.Date(2027, 6, 14, 0, 0, 0, 0, clock.Zurich)
 	closes := time.Date(2027, 6, 25, 12, 0, 0, 0, clock.Zurich)
 	s.clock.Set(opens.Add(time.Hour))
@@ -42,6 +59,28 @@ func TestNextYearEpoch_jobsDoNothing(t *testing.T) {
 	}
 	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM draw_runs`).Scan(&n); err != nil || n != 0 {
 		t.Errorf("%d draws: %v", n, err)
+	}
+	if got := s.count(`SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'REQUESTED'`, offering); got != 2 {
+		t.Errorf("%d requested enrolments are left, want 2", got)
+	}
+	// Both jobs are queued again for the first instant after the running year.
+	var last time.Time
+	if err := s.pool.QueryRow(ctx, `SELECT upper(period) FROM academic_years WHERE period @> $1::date`, catalog.Day(s.clock.Now())).Scan(&last); err != nil {
+		t.Fatal(err)
+	}
+	again := time.Date(last.Year(), last.Month(), last.Day(), 0, 0, 0, 0, clock.Zurich)
+	for _, kind := range []string{catalog.JobEnrolmentOpen, catalog.JobDraw} {
+		if got := s.count(`SELECT count(*) FROM background_jobs WHERE kind = $1 AND idempotency_key LIKE '%:again:%' AND run_at = $2`, kind, again); got != 1 {
+			t.Errorf("%s: %d jobs queued again for %s, want 1", kind, got, again)
+		}
+	}
+	// The draw that comes again runs: the offering is drawn and the open window of that day tells the families.
+	s.clock.Set(again.Add(time.Hour))
+	if err := s.svc.DrawJob(ctx, jobs.Job{Payload: jobPayload(t, s, epoch, closes)}); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.count(`SELECT count(*) FROM draw_runs`); got != 1 {
+		t.Errorf("%d draws after the running year, want 1", got)
 	}
 }
 

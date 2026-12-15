@@ -117,6 +117,7 @@
   "warn.rule": "Regel nicht erfüllt: {rule}",
   "warn.agreement": "Nur nach Absprache: Die Lehrperson oder dein Coach entscheidet.",
   "warn.closed": "Einschreibefenster geschlossen",
+  "warn.closedNow": "Das Einschreibefenster ist inzwischen geschlossen. Es wurde nichts entfernt.",
   "warn.title": "Vor dem Einschreiben",
   "sheet.title": "Trotzdem einschreiben",
   "sheet.intro": "Die Einschreibung wird gespeichert und wartet auf den Entscheid der Lehrperson oder deines Coachs.",

@@ -117,6 +117,7 @@
   "warn.rule": "Règle non remplie : {rule}",
   "warn.agreement": "Seulement sur accord : l'enseignant ou ton coach décide.",
   "warn.closed": "La période d'inscription est terminée",
+  "warn.closedNow": "La période d'inscription est entre-temps terminée. Rien n'a été retiré.",
   "warn.title": "Avant de s'inscrire",
   "sheet.title": "S'inscrire quand même",
   "sheet.intro": "L'inscription est enregistrée et attend la décision de l'enseignant ou de ton coach.",

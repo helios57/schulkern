@@ -104,8 +104,13 @@ func (s *Service) DrawJob(ctx context.Context, job jobs.Job) error {
 		if _, until := e.Window(); !until.Equal(closes) || now.Before(until) {
 			return nil
 		}
-		if ahead, err := catalog.YearAhead(ctx, tx, e.YearID, now); err != nil || ahead {
-			return err // an epoch of the next school year has nothing to draw (slice 2D.26)
+		// An epoch of the next school year has nothing to draw yet (slice 2D.26): the draw comes again on the day its year begins to
+		// hold today, when the dates of the current year moved after the window was saved (slice 2D.27).
+		if ahead, again, err := catalog.YearAheadUntil(ctx, tx, e.YearID, now); err != nil || ahead {
+			if err == nil {
+				err = catalog.Postpone(ctx, tx, now, catalog.JobDraw, job.Payload, again)
+			}
+			return err
 		}
 		return s.draw(ctx, tx, now, e)
 	})

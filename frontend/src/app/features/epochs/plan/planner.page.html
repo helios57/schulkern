@@ -48,6 +48,11 @@
 @if (failed()) {
   <p class="sk-error" role="alert" data-e2e="plan.failed"><sk-icon name="alert" />{{ i18n.t('plan.failed') }}</p>
 }
+@if (closedNow()) {
+  <p class="sk-error" role="alert" data-e2e="plan.closedNow">
+    <sk-icon name="alert" />{{ i18n.t('plan.warn.closedNow') }}
+  </p>
+}
 @if (error()) {
   <p class="sk-error" role="alert" data-e2e="plan.error"><sk-icon name="alert" />{{ i18n.t('plan.error') }}</p>
 }

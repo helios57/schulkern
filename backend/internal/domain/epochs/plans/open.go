@@ -70,7 +70,11 @@ func (s *Service) OpenJob(ctx context.Context, job jobs.Job) error {
 			return nil
 		}
 		// An epoch of the next school year takes no enrolments yet: nobody is told (slice 2D.26).
-		if ahead, err := catalog.YearAhead(ctx, tx, e.YearID, now); err != nil || ahead {
+		// The opening comes again on the day its year begins to hold today, when the dates of the current year moved meanwhile.
+		if ahead, again, err := catalog.YearAheadUntil(ctx, tx, e.YearID, now); err != nil || ahead {
+			if err == nil {
+				err = catalog.Postpone(ctx, tx, now, catalog.JobEnrolmentOpen, job.Payload, again)
+			}
 			return err
 		}
 		today := now.In(clock.Zurich).Format(time.DateOnly)

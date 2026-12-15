@@ -329,9 +329,10 @@ func TestEnrolStudents_unreadableTables(t *testing.T) {
 			if _, err := s.pool.Exec(context.Background(), `ALTER TABLE `+table+` RENAME TO gone_`+table); err != nil {
 				t.Fatal(err)
 			}
-			// A preview reads neither the teachers nor the circles.
+			// A preview reads neither the teachers nor the circles, and reads the self modules only of a plan that exists (it
+			// makes none): the student with a plan holds a choice that overlaps, which settles the overlap before them.
 			for _, preview := range []bool{true, false} {
-				if preview && slices.Contains([]string{"module_offering_teachers", "student_guardians", "users"}, table) {
+				if preview && slices.Contains([]string{"module_offering_teachers", "student_guardians", "users", "self_modules"}, table) {
 					continue
 				}
 				if _, err := s.run(admin, offering, ids, "r", preview); code(err) != codes.Internal {

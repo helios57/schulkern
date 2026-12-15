@@ -83,9 +83,7 @@
     <p class="sk-sm sk-muted sk-m0" data-e2e="request.unavailable">{{ i18n.t('requests.unavailable') }}</p>
   } @else {
     <p class="sk-sm sk-m0" data-e2e="request.decision">
-      {{
-        i18n.t('requests.decidedBy', { name: request().deciderName, when: when(), reason: request().decisionReason })
-      }}
+      {{ decision() }}
     </p>
   }
 </article>

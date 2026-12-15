@@ -14,7 +14,7 @@ import {
   unlockAudit,
   unlockWorld,
 } from '../../fixtures/unlock';
-import { studentIds } from '../../fixtures/week';
+import { guardianAccepts, studentIds } from '../../fixtures/week';
 
 // UJ-17.S75: the office unlocks another level for one student (slice 2D.13, feature epochs, boards PersonDetail and
 // Planner; REQ-CUST-ACAD-042, ADR-23). Mael Wyss (4. Klasse, 3./4. Klasse at Pavillon, coach Lukas Meier) belongs to Reto
@@ -46,6 +46,10 @@ test.describe('UJ-17 the office unlocks another level for one student', () => {
       useSession(lukas, 'lukas'),
       signInByLink(sandra, server, mail, 'sandra@example.ch'),
     ]);
+    // Reto, the other parent, accepts his invitation: he is told like Sandra.
+    const reto = seed.roster.guardians.find((g) => g.name === 'Reto Wyss')!;
+    const retoPage = await newPage();
+    await guardianAccepts(page, retoPage, server, mail, reto);
     await server.quiesce();
     const lukasBefore = await noticeList(lukas);
     const andreaBefore = await noticeList(andrea);
@@ -80,6 +84,11 @@ test.describe('UJ-17 the office unlocks another level for one student', () => {
     expect(await noticeTexts(lukas)).toContain(TOLD);
     expect(await noticeList(lukas)).toHaveLength(lukasBefore.length + 1);
     expect(await noticeList(andrea)).toEqual(andreaBefore);
+    // Reto has the notice too, and the neutral email, which names neither the child nor the grid.
+    expect(await noticeTexts(retoPage)).toContain(TOLD);
+    const neutral = (await mail.to(reto.email)).filter((m) => m.subject === `Neue Mitteilung von ${seed.school.name}`);
+    expect(neutral.length).toBeGreaterThan(0);
+    for (const m of neutral) expect(m.text).not.toMatch(new RegExp(`Mael|${upper}`));
     expect(await unlockAudit(page, server, 'STUDENT_GRID_UNLOCKED')).toEqual([` → ${upper} · ${YEAR}`]);
   });
 });

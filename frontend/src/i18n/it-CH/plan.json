@@ -117,6 +117,7 @@
   "warn.rule": "Regola non soddisfatta: {rule}",
   "warn.agreement": "Solo previo accordo: decide l'insegnante o il tuo coach.",
   "warn.closed": "Periodo di iscrizione chiuso",
+  "warn.closedNow": "Nel frattempo il periodo d'iscrizione si è chiuso. Non è stato rimosso nulla.",
   "warn.title": "Prima di iscriverti",
   "sheet.title": "Iscriviti comunque",
   "sheet.intro": "L'iscrizione viene salvata e attende la decisione dell'insegnante o del tuo coach.",
