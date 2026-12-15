@@ -289,6 +289,8 @@
   "self.decide": "Vorschlag entscheiden",
   "self.review.decided.comment": "«{comment}»",
   "unlock.line": "Freigeschaltet: {grid} · Schuljahr {year}",
+  "unlock.rule": "Sichtbar nach Regel der Schule: {grid}",
+  "unlock.none": "Für {name} ist keine weitere Stufe freischaltbar.",
   "unlock.remove": "Aufheben",
   "unlock.change": "Andere Stufe freischalten",
   "unlock.choose": "Raster wählen",

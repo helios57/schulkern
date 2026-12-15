@@ -135,6 +135,48 @@ export interface DeleteOfferingTypeResponse {
   types: OfferingType[];
 }
 
+/** One grade that also sees a time grid (*Auch sichtbar für*). */
+export interface GridGradeRule {
+  /** The grade, 0 (playgroup) to 12 (the voluntary 10th year). */
+  grade: number;
+  /** The site the rule is for ("" for every site the grid covers; a grid of one site always names its site). */
+  siteId: string;
+  /** The name of the site, "" for every site (output only). */
+  siteName: string;
+  /** How many students the rule reaches today (output only). */
+  studentCount: number;
+  /** Their names, first and last name, by name (output only). */
+  students: string[];
+}
+
+/** Asks for the rules of one grid. */
+export interface ListGridGradeRulesRequest {
+  /** The ID of the time grid (UUID). */
+  gridId: string;
+}
+
+/** The rules of the grid. */
+export interface ListGridGradeRulesResponse {
+  /** By grade, then site. */
+  rules: GridGradeRule[];
+}
+
+/** Saves the grades that also see a grid. */
+export interface SaveGridGradeRulesRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice. */
+  idempotencyKey: string;
+  /** The ID of the time grid (UUID). */
+  gridId: string;
+  /** The whole list: grade and site only. */
+  rules: GridGradeRule[];
+}
+
+/** The rules of the grid after the save. */
+export interface SaveGridGradeRulesResponse {
+  /** By grade, then site. */
+  rules: GridGradeRule[];
+}
+
 /**
  * The live event of a change of the Arten of a grid (scope school): the grid's ID only. Open clients load the
  * offerings again.
@@ -1079,6 +1121,473 @@ export const DeleteOfferingTypeResponse: MessageFns<DeleteOfferingTypeResponse> 
   fromPartial(object: DeepPartial<DeleteOfferingTypeResponse>): DeleteOfferingTypeResponse {
     const message = createBaseDeleteOfferingTypeResponse();
     message.types = object.types?.map((e) => OfferingType.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseGridGradeRule(): GridGradeRule {
+  return { grade: 0, siteId: "", siteName: "", studentCount: 0, students: [] };
+}
+
+export const GridGradeRule: MessageFns<GridGradeRule> = {
+  encode(message: GridGradeRule, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.grade !== 0) {
+      writer.uint32(8).int32(message.grade);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(18).string(message.siteId);
+    }
+    if (message.siteName !== "") {
+      writer.uint32(26).string(message.siteName);
+    }
+    if (message.studentCount !== 0) {
+      writer.uint32(32).int32(message.studentCount);
+    }
+    for (const v of message.students) {
+      writer.uint32(42).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GridGradeRule {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGridGradeRule();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.grade = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.siteName = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.studentCount = reader.int32();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.students.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GridGradeRule {
+    return {
+      grade: isSet(object.grade) ? globalThis.Number(object.grade) : 0,
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+      siteName: isSet(object.siteName)
+        ? globalThis.String(object.siteName)
+        : isSet(object.site_name)
+        ? globalThis.String(object.site_name)
+        : "",
+      studentCount: isSet(object.studentCount)
+        ? globalThis.Number(object.studentCount)
+        : isSet(object.student_count)
+        ? globalThis.Number(object.student_count)
+        : 0,
+      students: globalThis.Array.isArray(object?.students)
+        ? object.students.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: GridGradeRule): unknown {
+    const obj: any = {};
+    if (message.grade !== 0) {
+      obj.grade = Math.round(message.grade);
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    if (message.siteName !== "") {
+      obj.siteName = message.siteName;
+    }
+    if (message.studentCount !== 0) {
+      obj.studentCount = Math.round(message.studentCount);
+    }
+    if (message.students?.length) {
+      obj.students = message.students;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GridGradeRule>): GridGradeRule {
+    return GridGradeRule.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GridGradeRule>): GridGradeRule {
+    const message = createBaseGridGradeRule();
+    message.grade = object.grade ?? 0;
+    message.siteId = object.siteId ?? "";
+    message.siteName = object.siteName ?? "";
+    message.studentCount = object.studentCount ?? 0;
+    message.students = object.students?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseListGridGradeRulesRequest(): ListGridGradeRulesRequest {
+  return { gridId: "" };
+}
+
+export const ListGridGradeRulesRequest: MessageFns<ListGridGradeRulesRequest> = {
+  encode(message: ListGridGradeRulesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.gridId !== "") {
+      writer.uint32(10).string(message.gridId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListGridGradeRulesRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListGridGradeRulesRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.gridId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListGridGradeRulesRequest {
+    return {
+      gridId: isSet(object.gridId)
+        ? globalThis.String(object.gridId)
+        : isSet(object.grid_id)
+        ? globalThis.String(object.grid_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ListGridGradeRulesRequest): unknown {
+    const obj: any = {};
+    if (message.gridId !== "") {
+      obj.gridId = message.gridId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListGridGradeRulesRequest>): ListGridGradeRulesRequest {
+    return ListGridGradeRulesRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ListGridGradeRulesRequest>): ListGridGradeRulesRequest {
+    const message = createBaseListGridGradeRulesRequest();
+    message.gridId = object.gridId ?? "";
+    return message;
+  },
+};
+
+function createBaseListGridGradeRulesResponse(): ListGridGradeRulesResponse {
+  return { rules: [] };
+}
+
+export const ListGridGradeRulesResponse: MessageFns<ListGridGradeRulesResponse> = {
+  encode(message: ListGridGradeRulesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.rules) {
+      GridGradeRule.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListGridGradeRulesResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListGridGradeRulesResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rules.push(GridGradeRule.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListGridGradeRulesResponse {
+    return {
+      rules: globalThis.Array.isArray(object?.rules) ? object.rules.map((e: any) => GridGradeRule.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: ListGridGradeRulesResponse): unknown {
+    const obj: any = {};
+    if (message.rules?.length) {
+      obj.rules = message.rules.map((e) => GridGradeRule.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListGridGradeRulesResponse>): ListGridGradeRulesResponse {
+    return ListGridGradeRulesResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ListGridGradeRulesResponse>): ListGridGradeRulesResponse {
+    const message = createBaseListGridGradeRulesResponse();
+    message.rules = object.rules?.map((e) => GridGradeRule.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseSaveGridGradeRulesRequest(): SaveGridGradeRulesRequest {
+  return { idempotencyKey: "", gridId: "", rules: [] };
+}
+
+export const SaveGridGradeRulesRequest: MessageFns<SaveGridGradeRulesRequest> = {
+  encode(message: SaveGridGradeRulesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.gridId !== "") {
+      writer.uint32(18).string(message.gridId);
+    }
+    for (const v of message.rules) {
+      GridGradeRule.encode(v!, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveGridGradeRulesRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveGridGradeRulesRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.gridId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.rules.push(GridGradeRule.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveGridGradeRulesRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      gridId: isSet(object.gridId)
+        ? globalThis.String(object.gridId)
+        : isSet(object.grid_id)
+        ? globalThis.String(object.grid_id)
+        : "",
+      rules: globalThis.Array.isArray(object?.rules) ? object.rules.map((e: any) => GridGradeRule.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: SaveGridGradeRulesRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.gridId !== "") {
+      obj.gridId = message.gridId;
+    }
+    if (message.rules?.length) {
+      obj.rules = message.rules.map((e) => GridGradeRule.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveGridGradeRulesRequest>): SaveGridGradeRulesRequest {
+    return SaveGridGradeRulesRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveGridGradeRulesRequest>): SaveGridGradeRulesRequest {
+    const message = createBaseSaveGridGradeRulesRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.gridId = object.gridId ?? "";
+    message.rules = object.rules?.map((e) => GridGradeRule.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseSaveGridGradeRulesResponse(): SaveGridGradeRulesResponse {
+  return { rules: [] };
+}
+
+export const SaveGridGradeRulesResponse: MessageFns<SaveGridGradeRulesResponse> = {
+  encode(message: SaveGridGradeRulesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.rules) {
+      GridGradeRule.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveGridGradeRulesResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveGridGradeRulesResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rules.push(GridGradeRule.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveGridGradeRulesResponse {
+    return {
+      rules: globalThis.Array.isArray(object?.rules) ? object.rules.map((e: any) => GridGradeRule.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: SaveGridGradeRulesResponse): unknown {
+    const obj: any = {};
+    if (message.rules?.length) {
+      obj.rules = message.rules.map((e) => GridGradeRule.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveGridGradeRulesResponse>): SaveGridGradeRulesResponse {
+    return SaveGridGradeRulesResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveGridGradeRulesResponse>): SaveGridGradeRulesResponse {
+    const message = createBaseSaveGridGradeRulesResponse();
+    message.rules = object.rules?.map((e) => GridGradeRule.fromPartial(e)) || [];
     return message;
   },
 };
@@ -5363,6 +5872,39 @@ export const CatalogServiceDefinition = {
       requestType: DeleteOfferingTypeRequest as typeof DeleteOfferingTypeRequest,
       requestStream: false,
       responseType: DeleteOfferingTypeResponse as typeof DeleteOfferingTypeResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The grades that also see the offerings of a time grid, *Auch sichtbar für* (slice 2D.17; REQ-CUST-ACAD-043; UJ-17.S79):
+     * the school admin alone reads and saves them. A student of such a grade whose class is at the rule's site sees the
+     * grid's released offerings as if they were unlocked for her, in every epoch of a school year that gives her that
+     * grade at that site.
+     *
+     * The rules of one grid, by grade, each with the students it reaches today (those enrolled in that grade at that site
+     * whose own grid it is not), by name. INVALID_ARGUMENT "grid" (no UUID); an unknown grid lists none. School admin only.
+     */
+    listGridGradeRules: {
+      name: "ListGridGradeRules",
+      requestType: ListGridGradeRulesRequest as typeof ListGridGradeRulesRequest,
+      requestStream: false,
+      responseType: ListGridGradeRulesResponse as typeof ListGridGradeRulesResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Saves the whole list of one grid, once per idempotency key: one audit row when it changed, open clients live, and a
+     * notice to the family of each student who sees the grid's offerings because of the change or no longer sees them (her
+     * enrolments stay), nobody else. FAILED_PRECONDITION "grid_not_unlockable" for the default grid (also with an empty
+     * list), INVALID_ARGUMENT "rule_site" for a site that is not the site of a grid of one site or a site that does not
+     * exist, "grade" (outside 0-12 or a grade twice for the same site), "rules" (more than 60), "idempotency_key", "grid"
+     * (no UUID or no such grid). School admin only; PERMISSION_DENIED for everyone else.
+     */
+    saveGridGradeRules: {
+      name: "SaveGridGradeRules",
+      requestType: SaveGridGradeRulesRequest as typeof SaveGridGradeRulesRequest,
+      requestStream: false,
+      responseType: SaveGridGradeRulesResponse as typeof SaveGridGradeRulesResponse,
       responseStream: false,
       options: {},
     },

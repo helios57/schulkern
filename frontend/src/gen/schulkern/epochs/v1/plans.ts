@@ -384,6 +384,12 @@ export interface GridUnlocks {
    * current school year.
    */
   canUnlock: boolean;
+  /**
+   * The grids the school's rule shows to her grade at her class's site in the school year of the epoch (*Sichtbar nach
+   * Regel der Schule*, slice 2D.17; REQ-CUST-ACAD-043), by name: not her own grid and not one already in unlocked. They
+   * cannot be unlocked or taken back here.
+   */
+  byRule: GridOption[];
 }
 
 /** Unlocks the offerings of another time grid for a student, or takes that back. */
@@ -2393,7 +2399,7 @@ export const GridOption: MessageFns<GridOption> = {
 };
 
 function createBaseGridUnlocks(): GridUnlocks {
-  return { unlocked: [], unlockable: [], yearName: "", canUnlock: false };
+  return { unlocked: [], unlockable: [], yearName: "", canUnlock: false, byRule: [] };
 }
 
 export const GridUnlocks: MessageFns<GridUnlocks> = {
@@ -2409,6 +2415,9 @@ export const GridUnlocks: MessageFns<GridUnlocks> = {
     }
     if (message.canUnlock !== false) {
       writer.uint32(32).bool(message.canUnlock);
+    }
+    for (const v of message.byRule) {
+      GridOption.encode(v!, writer.uint32(42).fork()).join();
     }
     return writer;
   },
@@ -2458,6 +2467,14 @@ export const GridUnlocks: MessageFns<GridUnlocks> = {
             message.canUnlock = reader.bool();
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.byRule.push(GridOption.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2488,6 +2505,11 @@ export const GridUnlocks: MessageFns<GridUnlocks> = {
         : isSet(object.can_unlock)
         ? globalThis.Boolean(object.can_unlock)
         : false,
+      byRule: globalThis.Array.isArray(object?.byRule)
+        ? object.byRule.map((e: any) => GridOption.fromJSON(e))
+        : globalThis.Array.isArray(object?.by_rule)
+        ? object.by_rule.map((e: any) => GridOption.fromJSON(e))
+        : [],
     };
   },
 
@@ -2505,6 +2527,9 @@ export const GridUnlocks: MessageFns<GridUnlocks> = {
     if (message.canUnlock !== false) {
       obj.canUnlock = message.canUnlock;
     }
+    if (message.byRule?.length) {
+      obj.byRule = message.byRule.map((e) => GridOption.toJSON(e));
+    }
     return obj;
   },
 
@@ -2517,6 +2542,7 @@ export const GridUnlocks: MessageFns<GridUnlocks> = {
     message.unlockable = object.unlockable?.map((e) => GridOption.fromPartial(e)) || [];
     message.yearName = object.yearName ?? "";
     message.canUnlock = object.canUnlock ?? false;
+    message.byRule = object.byRule?.map((e) => GridOption.fromPartial(e)) || [];
     return message;
   },
 };

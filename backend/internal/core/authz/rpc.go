@@ -138,6 +138,8 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.CatalogService/ListOfferingTypes":  ActionSettingsRead,
 	"/schulkern.epochs.v1.CatalogService/SaveOfferingTypes":  ActionSettings,
 	"/schulkern.epochs.v1.CatalogService/DeleteOfferingType": ActionSettings,
+	"/schulkern.epochs.v1.CatalogService/ListGridGradeRules": ActionSettings,
+	"/schulkern.epochs.v1.CatalogService/SaveGridGradeRules": ActionSettings,
 	// The week planner (slice 2B.1): the row "Epoch plan: build and submit"; the service decides whose plan. The
 	// grid of any student is read by every teacher as well (slice 2D.9, the service decides).
 	"/schulkern.epochs.v1.PlanService/GetWeekGrid":     ActionPlanBuild,

@@ -162,6 +162,22 @@ service CatalogService {
   // (no UUID), "idempotency_key", "type_in_use:<label>:<n>" while n offerings name it; NOT_FOUND "type" for
   // an unknown one.
   rpc DeleteOfferingType(DeleteOfferingTypeRequest) returns (DeleteOfferingTypeResponse);
+
+  // The grades that also see the offerings of a time grid, *Auch sichtbar für* (slice 2D.17; REQ-CUST-ACAD-043; UJ-17.S79):
+  // the school admin alone reads and saves them. A student of such a grade whose class is at the rule's site sees the
+  // grid's released offerings as if they were unlocked for her, in every epoch of a school year that gives her that
+  // grade at that site.
+  //
+  // The rules of one grid, by grade, each with the students it reaches today (those enrolled in that grade at that site
+  // whose own grid it is not), by name. INVALID_ARGUMENT "grid" (no UUID); an unknown grid lists none. School admin only.
+  rpc ListGridGradeRules(ListGridGradeRulesRequest) returns (ListGridGradeRulesResponse);
+  // Saves the whole list of one grid, once per idempotency key: one audit row when it changed, open clients live, and a
+  // notice to the family of each student who sees the grid's offerings because of the change or no longer sees them (her
+  // enrolments stay), nobody else. FAILED_PRECONDITION "grid_not_unlockable" for the default grid (also with an empty
+  // list), INVALID_ARGUMENT "rule_site" for a site that is not the site of a grid of one site or a site that does not
+  // exist, "grade" (outside 0-12 or a grade twice for the same site), "rules" (more than 60), "idempotency_key", "grid"
+  // (no UUID or no such grid). School admin only; PERMISSION_DENIED for everyone else.
+  rpc SaveGridGradeRules(SaveGridGradeRulesRequest) returns (SaveGridGradeRulesResponse);
 }
 
 // Asks for the stored kinds (*Arten*) of a time grid.
@@ -206,6 +222,48 @@ message DeleteOfferingTypeRequest {
 message DeleteOfferingTypeResponse {
   // The Arten of the grid after the removal.
   repeated OfferingType types = 1;
+}
+
+// One grade that also sees a time grid (*Auch sichtbar für*).
+message GridGradeRule {
+  // The grade, 0 (playgroup) to 12 (the voluntary 10th year).
+  int32 grade = 1;
+  // The site the rule is for ("" for every site the grid covers; a grid of one site always names its site).
+  string site_id = 2;
+  // The name of the site, "" for every site (output only).
+  string site_name = 3;
+  // How many students the rule reaches today (output only).
+  int32 student_count = 4;
+  // Their names, first and last name, by name (output only).
+  repeated string students = 5;
+}
+
+// Asks for the rules of one grid.
+message ListGridGradeRulesRequest {
+  // The ID of the time grid (UUID).
+  string grid_id = 1;
+}
+
+// The rules of the grid.
+message ListGridGradeRulesResponse {
+  // By grade, then site.
+  repeated GridGradeRule rules = 1;
+}
+
+// Saves the grades that also see a grid.
+message SaveGridGradeRulesRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice.
+  string idempotency_key = 1;
+  // The ID of the time grid (UUID).
+  string grid_id = 2;
+  // The whole list: grade and site only.
+  repeated GridGradeRule rules = 3;
+}
+
+// The rules of the grid after the save.
+message SaveGridGradeRulesResponse {
+  // By grade, then site.
+  repeated GridGradeRule rules = 1;
 }
 
 // The live event of a change of the Arten of a grid (scope school): the grid's ID only. Open clients load the

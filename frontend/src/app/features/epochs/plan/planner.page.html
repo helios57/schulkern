@@ -62,6 +62,7 @@
     [studentId]="api.behalf()"
     [epochId]="model()?.grid?.epoch?.id ?? ''"
     [unlocks]="gridUnlocks()"
+    [studentName]="behalfName()"
     (saved)="gridUnlocksSaved()"
     data-e2e="planner.unlock"
   />

@@ -25,6 +25,7 @@ const Name = "epochs"
 type (
 	offeringRPCs = offerings.Service
 	kindRPCs     = kinds.Service
+	ruleRPCs     = plans.RuleService
 )
 
 // catalogServer is the feature's CatalogService: the epochs of the year (package catalog), the
@@ -34,6 +35,7 @@ type catalogServer struct {
 	*catalog.Service
 	*offeringRPCs
 	*kindRPCs
+	*ruleRPCs
 }
 
 // Feature is the epochs feature for the catalog of the composition root (internal/app).
@@ -46,7 +48,7 @@ func Feature() feature.Feature {
 			// A cancel ends the enrolments of the offering and a raised maximum promotes its waitlist (slice 2D.3).
 			offeringsSvc := offerings.NewService(r.Pool, r.Clock, r.Log)
 			offeringsSvc.Places = planner
-			r.Service(&epochsv1.CatalogService_ServiceDesc, catalogServer{catalog.NewService(r.Pool, r.Clock, r.Log), offeringsSvc, kinds.NewService(r.Pool, r.Clock, r.Log)})
+			r.Service(&epochsv1.CatalogService_ServiceDesc, catalogServer{catalog.NewService(r.Pool, r.Clock, r.Log), offeringsSvc, kinds.NewService(r.Pool, r.Clock, r.Log), plans.NewRuleService(planner)})
 			r.Service(&epochsv1.ModuleService_ServiceDesc, modules.NewService(r.Pool, r.Clock, r.Log))
 			// A change of what a student sees tells her live streams, and the grids unlocked for her are their scopes (slice 2D.13).
 			if r.Events != nil {
@@ -99,6 +101,9 @@ func Feature() feature.Feature {
 					r.Notices.Register(kind, renderer)
 				}
 				for kind, renderer := range plans.GridUnlockRenderers() {
+					r.Notices.Register(kind, renderer)
+				}
+				for kind, renderer := range plans.GridRuleRenderers() {
 					r.Notices.Register(kind, renderer)
 				}
 				for kind, renderer := range plans.ReminderRenderers() {

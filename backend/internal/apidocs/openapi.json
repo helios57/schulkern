@@ -6826,6 +6826,37 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.GridGradeRule": {
+        "description": "One grade that also sees a time grid (*Auch sichtbar für*).",
+        "properties": {
+          "grade": {
+            "description": "The grade, 0 (playgroup) to 12 (the voluntary 10th year).",
+            "format": "int32",
+            "type": "integer"
+          },
+          "siteId": {
+            "description": "The site the rule is for (\"\" for every site the grid covers; a grid of one site always names its site).",
+            "type": "string"
+          },
+          "siteName": {
+            "description": "The name of the site, \"\" for every site (output only).",
+            "type": "string"
+          },
+          "studentCount": {
+            "description": "How many students the rule reaches today (output only).",
+            "format": "int32",
+            "type": "integer"
+          },
+          "students": {
+            "description": "Their names, first and last name, by name (output only).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.GridOption": {
         "description": "A time grid to switch to or to unlock for a student.",
         "properties": {
@@ -6843,6 +6874,13 @@
       "schulkern.epochs.v1.GridUnlocks": {
         "description": "The grids whose offerings one student sees besides her own grid, in the school year of an epoch.",
         "properties": {
+          "byRule": {
+            "description": "The grids the school's rule shows to her grade at her class's site in the school year of the epoch (*Sichtbar nach Regel der Schule*), by name: not her own grid and not one already in unlocked. They cannot be unlocked or taken back here.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.GridOption"
+            },
+            "type": "array"
+          },
           "canUnlock": {
             "description": "The caller may unlock and take back (the student's coach, the secretary, the school admin) and the epoch is in the current school year.",
             "type": "boolean"
@@ -7039,6 +7077,29 @@
             "description": "The years to choose from: the one that holds today and, once it exists, the next one. Empty without a year.",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.EpochYear"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListGridGradeRulesRequest": {
+        "description": "Asks for the rules of one grid.",
+        "properties": {
+          "gridId": {
+            "description": "The ID of the time grid (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListGridGradeRulesResponse": {
+        "description": "The rules of the grid.",
+        "properties": {
+          "rules": {
+            "description": "By grade, then site.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.GridGradeRule"
             },
             "type": "array"
           }
@@ -8392,6 +8453,40 @@
             "description": "Soft rules that held the save back (\"EPOCHS_OVERLAP\"); empty when it was saved.",
             "items": {
               "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveGridGradeRulesRequest": {
+        "description": "Saves the grades that also see a grid.",
+        "properties": {
+          "gridId": {
+            "description": "The ID of the time grid (UUID).",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice.",
+            "type": "string"
+          },
+          "rules": {
+            "description": "The whole list: grade and site only.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.GridGradeRule"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveGridGradeRulesResponse": {
+        "description": "The rules of the grid after the save.",
+        "properties": {
+          "rules": {
+            "description": "By grade, then site.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.GridGradeRule"
             },
             "type": "array"
           }
@@ -15055,6 +15150,74 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.epochs.v1.CatalogService/ListGridGradeRules": {
+      "post": {
+        "description": "The grades that also see the offerings of a time grid, *Auch sichtbar für*: the school admin alone reads and saves them. A student of such a grade whose class is at the rule's site sees the grid's released offerings as if they were unlocked for her, in every epoch of a school year that gives her that grade at that site. The rules of one grid, by grade, each with the students it reaches today (those enrolled in that grade at that site whose own grid it is not), by name. INVALID_ARGUMENT \"grid\" (no UUID); an unknown grid lists none. School admin only.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "CatalogService_ListGridGradeRules",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "gridId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.ListGridGradeRulesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.ListGridGradeRulesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The grades that also see the offerings of a time grid, *Auch sichtbar für*: the school admin alone reads and saves them.",
+        "tags": [
+          "CatalogService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "grid"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.epochs.v1.CatalogService/ListMyOfferings": {
       "post": {
         "description": "The offerings (PROFILES §3, \"Epochs: catalog and offerings\"). A teacher offers any module of the catalog with herself as its teacher and changes and releases her own offerings; the school admin all. Nobody gets a notice when a draft is saved or changed, or an offering is released (PROFILES §3, \"live only\"); the live event is OfferingChanged. The caller's own offerings (she teaches them, every state), the epochs of the school year that holds today and the other teachers of the school. Teachers, secretary and school admin. No limit on the number; it refuses nothing of its own beyond authorization.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
@@ -15417,6 +15580,93 @@
         "x-schulkern-warnings": [
           "EPOCHS_OVERLAP"
         ]
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.CatalogService/SaveGridGradeRules": {
+      "post": {
+        "description": "Saves the whole list of one grid, once per idempotency key: one audit row when it changed, open clients live, and a notice to the family of each student who sees the grid's offerings because of the change or no longer sees them (her enrolments stay), nobody else. FAILED_PRECONDITION \"grid_not_unlockable\" for the default grid (also with an empty list), INVALID_ARGUMENT \"rule_site\" for a site that is not the site of a grid of one site or a site that does not exist, \"grade\" (outside 0-12 or a grade twice for the same site), \"rules\" (more than 60), \"idempotency_key\", \"grid\" (no UUID or no such grid). School admin only; PERMISSION_DENIED for everyone else.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "CatalogService_SaveGridGradeRules",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "gridId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SaveGridGradeRulesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SaveGridGradeRulesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves the whole list of one grid, once per idempotency key: one audit row when it changed, open clients live, and a notice to the family of each student who sees the grid's offerings because of the change or no longer sees them (her enrolments stay), nobody else.",
+        "tags": [
+          "CatalogService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION",
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "grid_not_unlockable",
+          "rule_site",
+          "grade",
+          "rules",
+          "idempotency_key",
+          "grid"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/SaveOfferingTypes": {

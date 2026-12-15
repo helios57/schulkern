@@ -289,6 +289,8 @@
   "self.decide": "Decide the proposal",
   "self.review.decided.comment": "“{comment}”",
   "unlock.line": "Unlocked: {grid} · school year {year}",
+  "unlock.rule": "Visible by the school's rule: {grid}",
+  "unlock.none": "No further level can be unlocked for {name}.",
   "unlock.remove": "Remove",
   "unlock.change": "Unlock another level",
   "unlock.choose": "Choose a grid",
