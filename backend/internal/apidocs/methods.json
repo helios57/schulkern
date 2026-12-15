@@ -130,7 +130,7 @@
      "ROLE_GUARDIAN"
     ]
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"name\":\"Beispiel\",\"expiresInDays\":1,\"mode\":\"API_KEY_MODE_READ\",\"roles\":[\"ROLE_GUARDIAN\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.account.v1.AccountService/CreateApiKey"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"name\":\"Beispiel\",\"expiresInDays\":1,\"mode\":\"API_KEY_MODE_READ\",\"roles\":[\"ROLE_GUARDIAN\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.account.v1.AccountService/CreateApiKey"
   },
   {
    "service": "AccountService",
@@ -192,7 +192,7 @@
    "example": {
     "idempotencyKey": "\u003cnew UUID per change\u003e"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.account.v1.AccountService/EndAllSessions"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.account.v1.AccountService/EndAllSessions"
   },
   {
    "service": "AccountService",
@@ -260,7 +260,7 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "sessionId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"sessionId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.account.v1.AccountService/EndSession"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"sessionId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.account.v1.AccountService/EndSession"
   },
   {
    "service": "AccountService",
@@ -664,12 +664,11 @@
    },
    "example": {
     "ids": [
-     "Beispiel"
+     "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
     ],
-    "all": false,
     "locale": "de-CH"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"ids\":[\"Beispiel\"],\"all\":false,\"locale\":\"de-CH\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.account.v1.AccountService/MarkNotificationsRead"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"ids\":[\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"],\"locale\":\"de-CH\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.account.v1.AccountService/MarkNotificationsRead"
   },
   {
    "service": "AccountService",
@@ -739,7 +738,7 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "keyId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"keyId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.account.v1.AccountService/RevokeApiKey"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"keyId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.account.v1.AccountService/RevokeApiKey"
   },
   {
    "service": "AccountService",
@@ -1089,9 +1088,9 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "name": "Beispiel",
-    "note": "\u003cfree text in the person's own words\u003e"
+    "note": "\u003cfree text from the person\u003e"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"classId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"name\":\"Beispiel\",\"note\":\"\u003cfree text in the person's own words\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/AddChore"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"classId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"name\":\"Beispiel\",\"note\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/AddChore"
   },
   {
    "service": "ChoreService",
@@ -1196,7 +1195,7 @@
      "day": 11
     }
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"choreId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"firstWeek\":{\"year\":2027,\"month\":1,\"day\":11},\"lastWeek\":{\"year\":2027,\"month\":1,\"day\":11}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/AssignChore"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"choreId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"firstWeek\":{\"year\":2027,\"month\":1,\"day\":11},\"lastWeek\":{\"year\":2027,\"month\":1,\"day\":11}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/AssignChore"
   },
   {
    "service": "ChoreService",
@@ -1548,7 +1547,7 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "choreId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"choreId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/RemoveChore"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"choreId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/RemoveChore"
   },
   {
    "service": "ChoreService",
@@ -1632,10 +1631,9 @@
      "year": 2027,
      "month": 1,
      "day": 11
-    },
-    "done": false
+    }
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"assignmentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"weekStart\":{\"year\":2027,\"month\":1,\"day\":11},\"done\":false}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/SetChoreCheck"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"assignmentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"weekStart\":{\"year\":2027,\"month\":1,\"day\":11}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/SetChoreCheck"
   },
   {
    "service": "FamilyService",
@@ -1831,7 +1829,7 @@
     ]
    },
    "example": {
-    "note": "\u003cfree text in the person's own words\u003e",
+    "note": "\u003cfree text from the person\u003e",
     "route": "Beispiel",
     "locale": "de-CH",
     "viewport": "Beispiel",
@@ -1840,7 +1838,7 @@
      "name": "Beispiel"
     }
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"note\":\"\u003cfree text in the person's own words\u003e\",\"route\":\"Beispiel\",\"locale\":\"de-CH\",\"viewport\":\"Beispiel\",\"image\":{\"data\":\"\",\"name\":\"Beispiel\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.FeedbackService/Send"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"note\":\"\u003cfree text from the person\u003e\",\"route\":\"Beispiel\",\"locale\":\"de-CH\",\"viewport\":\"Beispiel\",\"image\":{\"data\":\"\",\"name\":\"Beispiel\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.FeedbackService/Send"
   },
   {
    "service": "GovernanceService",
@@ -2077,7 +2075,7 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "keyId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"keyId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.GovernanceService/RevokeSchoolApiKey"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"keyId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.GovernanceService/RevokeSchoolApiKey"
   },
   {
    "service": "MasterDataService",
@@ -2137,7 +2135,7 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"classId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/ArchiveClass"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"classId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/ArchiveClass"
   },
   {
    "service": "MasterDataService",
@@ -2208,7 +2206,7 @@
     "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "email": "mia.beispiel@example.ch"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"email\":\"mia.beispiel@example.ch\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/CorrectEmail"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"email\":\"mia.beispiel@example.ch\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/CorrectEmail"
   },
   {
    "service": "MasterDataService",
@@ -2321,7 +2319,7 @@
      "ROLE_GUARDIAN"
     ]
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"firstName\":\"Mia\",\"lastName\":\"Beispiel\",\"email\":\"mia.beispiel@example.ch\",\"locale\":\"de-CH\",\"roles\":[\"ROLE_GUARDIAN\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/CreateStaff"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"firstName\":\"Mia\",\"lastName\":\"Beispiel\",\"email\":\"mia.beispiel@example.ch\",\"locale\":\"de-CH\",\"roles\":[\"ROLE_GUARDIAN\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/CreateStaff"
   },
   {
    "service": "MasterDataService",
@@ -2468,7 +2466,7 @@
      }
     ]
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"firstName\":\"Mia\",\"lastName\":\"Beispiel\",\"birthDate\":{\"year\":2016,\"month\":5,\"day\":12},\"locale\":\"de-CH\",\"email\":\"mia.beispiel@example.ch\",\"grade\":3,\"classId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"coachUserId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"guardians\":[{\"firstName\":\"Mia\",\"lastName\":\"Beispiel\",\"email\":\"mia.beispiel@example.ch\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/CreateStudent"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"firstName\":\"Mia\",\"lastName\":\"Beispiel\",\"birthDate\":{\"year\":2016,\"month\":5,\"day\":12},\"locale\":\"de-CH\",\"email\":\"mia.beispiel@example.ch\",\"grade\":3,\"classId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"coachUserId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"guardians\":[{\"firstName\":\"Mia\",\"lastName\":\"Beispiel\",\"email\":\"mia.beispiel@example.ch\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/CreateStudent"
   },
   {
    "service": "MasterDataService",
@@ -2943,10 +2941,10 @@
    "example": {
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "ids": [
-     "Beispiel"
+     "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
     ]
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"ids\":[\"Beispiel\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/InvitePeople"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"ids\":[\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/InvitePeople"
   },
   {
    "service": "MasterDataService",
@@ -3052,7 +3050,7 @@
      "infoOnly": false
     }
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"firstName\":\"Mia\",\"lastName\":\"Beispiel\",\"email\":\"mia.beispiel@example.ch\",\"flags\":{\"custody\":false,\"academicView\":false,\"billing\":false,\"pickup\":false,\"consentAuthority\":false,\"infoOnly\":false}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/LinkGuardian"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"firstName\":\"Mia\",\"lastName\":\"Beispiel\",\"email\":\"mia.beispiel@example.ch\",\"flags\":{\"custody\":false,\"academicView\":false,\"billing\":false,\"pickup\":false,\"consentAuthority\":false,\"infoOnly\":false}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/LinkGuardian"
   },
   {
    "service": "MasterDataService",
@@ -3314,7 +3312,7 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/LockAccount"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/LockAccount"
   },
   {
    "service": "MasterDataService",
@@ -3399,9 +3397,9 @@
      "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
     ],
     "coachUserId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "message": "\u003cfree text in the person's own words\u003e"
+    "message": "\u003cfree text from the person\u003e"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"studentIds\":[\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"],\"coachUserId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"message\":\"\u003cfree text in the person's own words\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/MoveCoachees"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentIds\":[\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"],\"coachUserId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"message\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/MoveCoachees"
   },
   {
    "service": "MasterDataService",
@@ -3465,7 +3463,7 @@
     "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "field": "Beispiel"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"field\":\"Beispiel\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/RemoveCorrection"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"field\":\"Beispiel\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/RemoveCorrection"
   },
   {
    "service": "MasterDataService",
@@ -3547,7 +3545,7 @@
     "waveId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "personId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"waveId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"personId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/ResendInvitations"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"waveId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"personId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/ResendInvitations"
   },
   {
    "service": "MasterDataService",
@@ -3605,7 +3603,7 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"classId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/RestoreClass"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"classId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/RestoreClass"
   },
   {
    "service": "MasterDataService",
@@ -3706,7 +3704,7 @@
     "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "classTeacherId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"classId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"name\":\"Beispiel\",\"siteId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"classTeacherId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SaveClass"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"classId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"name\":\"Beispiel\",\"siteId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"classTeacherId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SaveClass"
   },
   {
    "service": "MasterDataService",
@@ -3784,7 +3782,7 @@
      "infoOnly": false
     }
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"guardianId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"flags\":{\"custody\":false,\"academicView\":false,\"billing\":false,\"pickup\":false,\"consentAuthority\":false,\"infoOnly\":false}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SetGuardianFlags"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"guardianId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"flags\":{\"custody\":false,\"academicView\":false,\"billing\":false,\"pickup\":false,\"consentAuthority\":false,\"infoOnly\":false}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SetGuardianFlags"
   },
   {
    "service": "MasterDataService",
@@ -3871,7 +3869,7 @@
      "ROLE_GUARDIAN"
     ]
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"roles\":[\"ROLE_GUARDIAN\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SetRoles"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"roles\":[\"ROLE_GUARDIAN\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SetRoles"
   },
   {
    "service": "MasterDataService",
@@ -3948,7 +3946,7 @@
     "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "levelId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"levelId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SetStudentLevel"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"levelId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SetStudentLevel"
   },
   {
    "service": "MasterDataService",
@@ -4012,7 +4010,7 @@
     "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "guardianId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"guardianId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/UnlinkGuardian"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"guardianId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/UnlinkGuardian"
   },
   {
    "service": "MasterDataService",
@@ -4073,7 +4071,7 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/UnlockAccount"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/UnlockAccount"
   },
   {
    "service": "MasterDataService",
@@ -4150,11 +4148,11 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "address": {
-     "street": "Beispiel",
-     "buildingNumber": "Beispiel",
-     "postalCode": "Beispiel",
-     "town": "Beispiel",
-     "countryCode": "Beispiel"
+     "street": "Beispielweg",
+     "buildingNumber": "1",
+     "postalCode": "1234",
+     "town": "Beispielstadt",
+     "countryCode": "CH"
     },
     "phones": [
      {
@@ -4163,7 +4161,7 @@
      }
     ]
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"address\":{\"street\":\"Beispiel\",\"buildingNumber\":\"Beispiel\",\"postalCode\":\"Beispiel\",\"town\":\"Beispiel\",\"countryCode\":\"Beispiel\"},\"phones\":[{\"kind\":\"PHONE_KIND_MOBILE\",\"number\":\"Beispiel\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/UpdateGuardianContact"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"address\":{\"street\":\"Beispielweg\",\"buildingNumber\":\"1\",\"postalCode\":\"1234\",\"town\":\"Beispielstadt\",\"countryCode\":\"CH\"},\"phones\":[{\"kind\":\"PHONE_KIND_MOBILE\",\"number\":\"Beispiel\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/UpdateGuardianContact"
   },
   {
    "service": "MasterDataService",
@@ -4291,7 +4289,7 @@
      "ahvNumber": "Beispiel"
     }
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"firstName\":\"Mia\",\"lastName\":\"Beispiel\",\"birthDate\":{\"year\":2016,\"month\":5,\"day\":12},\"email\":\"mia.beispiel@example.ch\",\"locale\":\"de-CH\",\"reasons\":{\"key\":\"value\"},\"statistics\":{\"sex\":\"Beispiel\",\"nationality\":\"Beispiel\",\"firstLanguage\":\"Beispiel\",\"curriculumStatus\":\"Beispiel\",\"ahvNumber\":\"Beispiel\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/UpdateStudent"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"firstName\":\"Mia\",\"lastName\":\"Beispiel\",\"birthDate\":{\"year\":2016,\"month\":5,\"day\":12},\"email\":\"mia.beispiel@example.ch\",\"locale\":\"de-CH\",\"reasons\":{\"key\":\"value\"},\"statistics\":{\"sex\":\"Beispiel\",\"nationality\":\"Beispiel\",\"firstLanguage\":\"Beispiel\",\"curriculumStatus\":\"Beispiel\",\"ahvNumber\":\"Beispiel\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/UpdateStudent"
   },
   {
    "service": "OverrideService",
@@ -4379,10 +4377,9 @@
    "example": {
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "requestId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "approve": false,
-    "reason": "\u003cfree text in the person's own words\u003e"
+    "reason": "\u003cfree text from the person\u003e"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"requestId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"approve\":false,\"reason\":\"\u003cfree text in the person's own words\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.OverrideService/DecideOverrideRequest"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"requestId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"reason\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.OverrideService/DecideOverrideRequest"
   },
   {
    "service": "OverrideService",
@@ -4681,7 +4678,7 @@
     "expectedVersion": "1",
     "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"expectedVersion\":\"1\",\"gridId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SettingsService/DeleteTimeGrid"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"expectedVersion\":\"1\",\"gridId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SettingsService/DeleteTimeGrid"
   },
   {
    "service": "SettingsService",
@@ -4893,7 +4890,7 @@
      "privacyUrl": "Beispiel"
     }
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"expectedVersion\":\"1\",\"school\":{\"name\":\"Beispiel\",\"shortName\":\"Beispiel\",\"privacyUrl\":\"Beispiel\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SettingsService/SaveSchoolSettings"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"expectedVersion\":\"1\",\"school\":{\"name\":\"Beispiel\",\"shortName\":\"Beispiel\",\"privacyUrl\":\"Beispiel\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SettingsService/SaveSchoolSettings"
   },
   {
    "service": "SettingsService",
@@ -5005,7 +5002,7 @@
     "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "levelId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"expectedVersion\":\"1\",\"gridId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"name\":\"Beispiel\",\"siteId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"levelId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SettingsService/SaveTimeGrid"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"expectedVersion\":\"1\",\"gridId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"name\":\"Beispiel\",\"siteId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"levelId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SettingsService/SaveTimeGrid"
   },
   {
    "service": "SettingsService",
@@ -5130,7 +5127,7 @@
     ],
     "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"expectedVersion\":\"1\",\"timeWindows\":[{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"weekday\":1,\"position\":1,\"startsAt\":\"Beispiel\",\"endsAt\":\"Beispiel\",\"kind\":\"TIME_WINDOW_KIND_MODULE\",\"label\":\"Beispiel\",\"inUse\":false,\"uses\":1,\"enrolments\":1,\"openUses\":1,\"gridId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}],\"gridId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SettingsService/SaveTimeWindows"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"expectedVersion\":\"1\",\"timeWindows\":[{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"weekday\":1,\"position\":1,\"startsAt\":\"Beispiel\",\"endsAt\":\"Beispiel\",\"kind\":\"TIME_WINDOW_KIND_MODULE\",\"label\":\"Beispiel\",\"inUse\":false,\"uses\":1,\"enrolments\":1,\"openUses\":1,\"gridId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}],\"gridId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SettingsService/SaveTimeWindows"
   },
   {
    "service": "SettingsService",
@@ -5219,7 +5216,7 @@
     "subjectId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "colour": 1
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"expectedVersion\":\"1\",\"subjectId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"colour\":1}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SettingsService/SetSubjectColour"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"expectedVersion\":\"1\",\"subjectId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"colour\":1}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SettingsService/SetSubjectColour"
   },
   {
    "service": "CatalogService",
@@ -5343,11 +5340,11 @@
    "example": {
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "message": "\u003cfree text in the person's own words\u003e",
+    "message": "\u003cfree text from the person\u003e",
     "preview": true,
     "onlyIfEmpty": false
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"message\":\"\u003cfree text in the person's own words\u003e\",\"preview\":true,\"onlyIfEmpty\":false}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/CancelOffering"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"message\":\"\u003cfree text from the person\u003e\",\"preview\":true,\"onlyIfEmpty\":false}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/CancelOffering"
   },
   {
    "service": "CatalogService",
@@ -5424,7 +5421,7 @@
     "sourceEpochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "targetEpochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"sourceEpochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"targetEpochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/CopyEpochOfferings"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"sourceEpochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"targetEpochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/CopyEpochOfferings"
   },
   {
    "service": "CatalogService",
@@ -5518,7 +5515,7 @@
     "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/CopyOffering"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/CopyOffering"
   },
   {
    "service": "CatalogService",
@@ -5632,15 +5629,15 @@
      "passPercent": 1,
      "workloadTenths": 1,
      "secondTeacherId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-     "ownStart": "Beispiel",
-     "ownEnd": "Beispiel",
+     "ownStart": "08:00",
+     "ownEnd": "08:00",
      "personalForStudentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
      "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
      "typeId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
     },
     "teacherId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"moduleId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"fields\":{\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"noFixedTime\":false,\"weekday\":1,\"firstWindow\":1,\"lastWindow\":1,\"roomId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"maxParticipants\":1,\"minParticipants\":1,\"groupLabel\":\"Beispiel\",\"topic\":\"Beispiel\",\"passPercent\":1,\"workloadTenths\":1,\"secondTeacherId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"ownStart\":\"Beispiel\",\"ownEnd\":\"Beispiel\",\"personalForStudentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"gridId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"typeId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"},\"teacherId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/CreateOffering"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"moduleId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"fields\":{\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"noFixedTime\":false,\"weekday\":1,\"firstWindow\":1,\"lastWindow\":1,\"roomId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"maxParticipants\":1,\"minParticipants\":1,\"groupLabel\":\"Beispiel\",\"topic\":\"Beispiel\",\"passPercent\":1,\"workloadTenths\":1,\"secondTeacherId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"ownStart\":\"08:00\",\"ownEnd\":\"08:00\",\"personalForStudentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"gridId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"typeId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"},\"teacherId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/CreateOffering"
   },
   {
    "service": "CatalogService",
@@ -5710,7 +5707,7 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/DeleteOfferingType"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/DeleteOfferingType"
   },
   {
    "service": "CatalogService",
@@ -6162,7 +6159,10 @@
     "not_teacher",
     "cancelled"
    ],
-   "warningCodes": [],
+   "warningCodes": [
+    "TEACHER_BUSY",
+    "ROOM_BUSY"
+   ],
    "request": {
     "name": "ReleaseOfferingRequest",
     "fullName": "schulkern.epochs.v1.ReleaseOfferingRequest",
@@ -6223,7 +6223,7 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/ReleaseOffering"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/ReleaseOffering"
   },
   {
    "service": "CatalogService",
@@ -6266,7 +6266,9 @@
     "epoch",
     "no_year"
    ],
-   "warningCodes": [],
+   "warningCodes": [
+    "EPOCHS_OVERLAP"
+   ],
    "request": {
     "name": "SaveEpochRequest",
     "fullName": "schulkern.epochs.v1.SaveEpochRequest",
@@ -6377,10 +6379,10 @@
       "day": 11
      }
     },
-    "message": "\u003cfree text in the person's own words\u003e",
+    "message": "\u003cfree text from the person\u003e",
     "yearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"dates\":{\"firstDay\":{\"year\":2027,\"month\":1,\"day\":11},\"lastDay\":{\"year\":2027,\"month\":1,\"day\":11},\"enrolmentFirstDay\":{\"year\":2027,\"month\":1,\"day\":11},\"enrolmentLastDay\":{\"year\":2027,\"month\":1,\"day\":11},\"enrolmentClosesAt\":\"Beispiel\",\"closingFirstDay\":{\"year\":2027,\"month\":1,\"day\":11},\"closingLastDay\":{\"year\":2027,\"month\":1,\"day\":11}},\"message\":\"\u003cfree text in the person's own words\u003e\",\"yearId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/SaveEpoch"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"dates\":{\"firstDay\":{\"year\":2027,\"month\":1,\"day\":11},\"lastDay\":{\"year\":2027,\"month\":1,\"day\":11},\"enrolmentFirstDay\":{\"year\":2027,\"month\":1,\"day\":11},\"enrolmentLastDay\":{\"year\":2027,\"month\":1,\"day\":11},\"enrolmentClosesAt\":\"Beispiel\",\"closingFirstDay\":{\"year\":2027,\"month\":1,\"day\":11},\"closingLastDay\":{\"year\":2027,\"month\":1,\"day\":11}},\"message\":\"\u003cfree text from the person\u003e\",\"yearId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/SaveEpoch"
   },
   {
    "service": "CatalogService",
@@ -6469,7 +6471,7 @@
      }
     ]
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"gridId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"types\":[{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"gridId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"label\":\"Beispiel\",\"kind\":\"MODULE_KIND_GUIDED\",\"colour\":1,\"uses\":1}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/SaveOfferingTypes"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"gridId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"types\":[{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"gridId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"label\":\"Beispiel\",\"kind\":\"MODULE_KIND_GUIDED\",\"colour\":1,\"uses\":1}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/SaveOfferingTypes"
   },
   {
    "service": "CatalogService",
@@ -6552,7 +6554,7 @@
     "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "weeks": [
      {
-      "weekStart": "Beispiel",
+      "weekStart": "08:00",
       "texts": {
        "topic": "Beispiel",
        "input": "Beispiel",
@@ -6563,7 +6565,7 @@
      }
     ]
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"weeks\":[{\"weekStart\":\"Beispiel\",\"texts\":{\"topic\":\"Beispiel\",\"input\":\"Beispiel\",\"tasks\":\"Beispiel\",\"handIn\":\"Beispiel\",\"timeNeeded\":\"Beispiel\"}}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/SaveWeekProgramme"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"weeks\":[{\"weekStart\":\"08:00\",\"texts\":{\"topic\":\"Beispiel\",\"input\":\"Beispiel\",\"tasks\":\"Beispiel\",\"handIn\":\"Beispiel\",\"timeNeeded\":\"Beispiel\"}}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/SaveWeekProgramme"
   },
   {
    "service": "CatalogService",
@@ -6661,7 +6663,9 @@
     "personal_fixed",
     "teacher_locked"
    ],
-   "warningCodes": [],
+   "warningCodes": [
+    "CAPACITY"
+   ],
    "request": {
     "name": "UpdateOfferingRequest",
     "fullName": "schulkern.epochs.v1.UpdateOfferingRequest",
@@ -6753,17 +6757,17 @@
      "passPercent": 1,
      "workloadTenths": 1,
      "secondTeacherId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-     "ownStart": "Beispiel",
-     "ownEnd": "Beispiel",
+     "ownStart": "08:00",
+     "ownEnd": "08:00",
      "personalForStudentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
      "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
      "typeId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
     },
-    "message": "\u003cfree text in the person's own words\u003e",
+    "message": "\u003cfree text from the person\u003e",
     "preview": true,
     "teacherId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"fields\":{\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"noFixedTime\":false,\"weekday\":1,\"firstWindow\":1,\"lastWindow\":1,\"roomId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"maxParticipants\":1,\"minParticipants\":1,\"groupLabel\":\"Beispiel\",\"topic\":\"Beispiel\",\"passPercent\":1,\"workloadTenths\":1,\"secondTeacherId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"ownStart\":\"Beispiel\",\"ownEnd\":\"Beispiel\",\"personalForStudentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"gridId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"typeId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"},\"message\":\"\u003cfree text in the person's own words\u003e\",\"preview\":true,\"teacherId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/UpdateOffering"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"fields\":{\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"noFixedTime\":false,\"weekday\":1,\"firstWindow\":1,\"lastWindow\":1,\"roomId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"maxParticipants\":1,\"minParticipants\":1,\"groupLabel\":\"Beispiel\",\"topic\":\"Beispiel\",\"passPercent\":1,\"workloadTenths\":1,\"secondTeacherId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"ownStart\":\"08:00\",\"ownEnd\":\"08:00\",\"personalForStudentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"gridId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"typeId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"},\"message\":\"\u003cfree text from the person\u003e\",\"preview\":true,\"teacherId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/UpdateOffering"
   },
   {
    "service": "CoachService",
@@ -6804,7 +6808,9 @@
     "coachee",
     "epoch"
    ],
-   "warningCodes": [],
+   "warningCodes": [
+    "WORKLOAD_LOW"
+   ],
    "request": {
     "name": "ConfirmPlanRequest",
     "fullName": "schulkern.epochs.v1.ConfirmPlanRequest",
@@ -6859,9 +6865,9 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "note": "\u003cfree text in the person's own words\u003e"
+    "note": "\u003cfree text from the person\u003e"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"note\":\"\u003cfree text in the person's own words\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CoachService/ConfirmPlan"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"note\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CoachService/ConfirmPlan"
   },
   {
    "service": "CoachService",
@@ -7185,9 +7191,9 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "note": "\u003cfree text in the person's own words\u003e"
+    "note": "\u003cfree text from the person\u003e"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"note\":\"\u003cfree text in the person's own words\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CoachService/ReturnPlan"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"note\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CoachService/ReturnPlan"
   },
   {
    "service": "CoachService",
@@ -7275,7 +7281,7 @@
     "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "band": 1
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"band\":1}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CoachService/SetTargetBand"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"band\":1}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CoachService/SetTargetBand"
   },
   {
    "service": "EnrolmentAdminService",
@@ -7358,7 +7364,7 @@
     "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EnrolmentAdminService/AddToWaitlist"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EnrolmentAdminService/AddToWaitlist"
   },
   {
    "service": "EnrolmentAdminService",
@@ -7370,7 +7376,7 @@
    "description": "Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason stored and audited, the *Ausnahme* chip). The reason is required (INVALID_ARGUMENT \"reason\"; at most 500 characters). The school admin and a teacher of the offering enrol at once; the student's coach sends it as a request (send_request), anyone else is PERMISSION_DENIED \"override\", and a coach who does not act for the student PERMISSION_DENIED \"student\". FAILED_PRECONDITION \"not_limited\" for an offering without a maximum and \"not_full\" while a place is free; ALREADY_EXISTS \"enrolled\" when she holds a confirmed enrolment. INVALID_ARGUMENT \"offering_id\" (offering_id or student_id is not a UUID); NOT_FOUND \"offering\" and \"student\" as for AddToWaitlist. A waitlisted student leaves the waitlist.",
    "command": true,
    "overridable": false,
-   "warnings": false,
+   "warnings": true,
    "rights": {
     "action": "override.requests",
     "row": "Override a soft rule",
@@ -7399,7 +7405,9 @@
     "offering_id",
     "offering"
    ],
-   "warningCodes": [],
+   "warningCodes": [
+    "CAPACITY"
+   ],
    "request": {
     "name": "EnrolOverMaximumRequest",
     "fullName": "schulkern.epochs.v1.EnrolOverMaximumRequest",
@@ -7466,9 +7474,9 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "reason": "\u003cfree text in the person's own words\u003e"
+    "reason": "\u003cfree text from the person\u003e"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"reason\":\"\u003cfree text in the person's own words\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EnrolmentAdminService/EnrolOverMaximum"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"reason\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EnrolmentAdminService/EnrolOverMaximum"
   },
   {
    "service": "EnrolmentAdminService",
@@ -7480,7 +7488,7 @@
    "description": "The school admin enrols several students in one offering in one transaction, after the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing. INVALID_ARGUMENT \"offering_id\", \"student_ids\" (none, not IDs or more than 300 different ones), \"override_reason\" (over 500 characters, or empty when the run gives a student a warning and is no preview) and \"idempotency_key\"; NOT_FOUND \"offering\" for an offering that is not released; PERMISSION_DENIED \"school admin\" for anyone else. A student who is left out is no error: see StudentEnrolResult.skipped.",
    "command": true,
    "overridable": true,
-   "warnings": false,
+   "warnings": true,
    "rights": {
     "action": "epochs.enrolments.write",
     "row": "Move, add to the waitlist, cancel an offering with enrolments",
@@ -7574,7 +7582,7 @@
     ],
     "preview": true
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"studentIds\":[\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"],\"preview\":true}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EnrolmentAdminService/EnrolStudents"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"studentIds\":[\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"],\"preview\":true}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EnrolmentAdminService/EnrolStudents"
   },
   {
    "service": "EnrolmentAdminService",
@@ -7938,10 +7946,10 @@
     "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "targetOfferingId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "reason": "\u003cfree text in the person's own words\u003e",
-    "message": "\u003cfree text in the person's own words\u003e"
+    "reason": "\u003cfree text from the person\u003e",
+    "message": "\u003cfree text from the person\u003e"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"targetOfferingId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"reason\":\"\u003cfree text in the person's own words\u003e\",\"message\":\"\u003cfree text in the person's own words\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EnrolmentAdminService/MoveEnrolment"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"targetOfferingId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"reason\":\"\u003cfree text from the person\u003e\",\"message\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EnrolmentAdminService/MoveEnrolment"
   },
   {
    "service": "EnrolmentAdminService",
@@ -8016,7 +8024,7 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EnrolmentAdminService/SendPlanReminder"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EnrolmentAdminService/SendPlanReminder"
   },
   {
    "service": "ExportService",
@@ -8336,7 +8344,7 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "moduleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"moduleId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/ArchiveModule"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"moduleId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/ArchiveModule"
   },
   {
    "service": "ModuleService",
@@ -8423,7 +8431,7 @@
      "code": "Beispiel"
     }
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"fields\":{\"title\":\"Beispiel\",\"subjectId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"kind\":\"MODULE_KIND_GUIDED\",\"workloadTenths\":1,\"description\":\"Beispiel\",\"completionCriteria\":\"Beispiel\",\"learningGoals\":[\"Beispiel\"],\"additionalInfo\":\"Beispiel\",\"code\":\"Beispiel\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/CreateModule"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"fields\":{\"title\":\"Beispiel\",\"subjectId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"kind\":\"MODULE_KIND_GUIDED\",\"workloadTenths\":1,\"description\":\"Beispiel\",\"completionCriteria\":\"Beispiel\",\"learningGoals\":[\"Beispiel\"],\"additionalInfo\":\"Beispiel\",\"code\":\"Beispiel\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/CreateModule"
   },
   {
    "service": "ModuleService",
@@ -8490,7 +8498,7 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "moduleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"moduleId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/DeleteModule"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"moduleId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/DeleteModule"
   },
   {
    "service": "ModuleService",
@@ -8739,7 +8747,7 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "moduleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"moduleId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/RestoreModule"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"moduleId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/RestoreModule"
   },
   {
    "service": "ModuleService",
@@ -8830,7 +8838,7 @@
      }
     ]
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"moduleId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"rules\":[{\"kind\":\"RULE_KIND_GRADE_RANGE\",\"gradeFrom\":1,\"gradeTo\":1,\"requiredModuleId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"requiredModuleTitle\":\"Beispiel\",\"requiredModuleCode\":\"Beispiel\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/SetModuleRules"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"moduleId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"rules\":[{\"kind\":\"RULE_KIND_GRADE_RANGE\",\"gradeFrom\":1,\"gradeTo\":1,\"requiredModuleId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"requiredModuleTitle\":\"Beispiel\",\"requiredModuleCode\":\"Beispiel\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/SetModuleRules"
   },
   {
    "service": "ModuleService",
@@ -8921,7 +8929,7 @@
      "code": "Beispiel"
     }
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"moduleId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"fields\":{\"title\":\"Beispiel\",\"subjectId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"kind\":\"MODULE_KIND_GUIDED\",\"workloadTenths\":1,\"description\":\"Beispiel\",\"completionCriteria\":\"Beispiel\",\"learningGoals\":[\"Beispiel\"],\"additionalInfo\":\"Beispiel\",\"code\":\"Beispiel\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/UpdateModule"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"moduleId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"fields\":{\"title\":\"Beispiel\",\"subjectId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"kind\":\"MODULE_KIND_GUIDED\",\"workloadTenths\":1,\"description\":\"Beispiel\",\"completionCriteria\":\"Beispiel\",\"learningGoals\":[\"Beispiel\"],\"additionalInfo\":\"Beispiel\",\"code\":\"Beispiel\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/UpdateModule"
   },
   {
    "service": "PlanService",
@@ -8933,7 +8941,7 @@
    "description": "Turns the student's trial enrolment (PENDING or CONFIRMED) into a regular one: the flag is cleared and the normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED, WAITLISTED or CONFIRMED without a warning, PENDING with one (after the window closed the warning is WINDOW_CLOSED). NOT_FOUND \"enrolment\" for one that is not hers, \"epoch\"; INVALID_ARGUMENT \"enrolment_id\", \"alternative_offering_id\" (not a UUID, or not one of the offering's alternatives), \"student_id\", \"idempotency_key\"; PERMISSION_DENIED \"student\" for a plan the caller may not change (staff on behalf may not convert); FAILED_PRECONDITION \"not_trial\" for a regular enrolment, \"window_not_open\" before the window and \"plan_confirmed\" on a plan the coach confirmed.",
    "command": true,
    "overridable": false,
-   "warnings": false,
+   "warnings": true,
    "rights": {
     "action": "epochs.plan.build",
     "row": "Epoch plan: build and submit",
@@ -8966,7 +8974,9 @@
     "window_not_open",
     "plan_confirmed"
    ],
-   "warningCodes": [],
+   "warningCodes": [
+    "WINDOW_CLOSED"
+   ],
    "request": {
     "name": "ConvertTrialRequest",
     "fullName": "schulkern.epochs.v1.ConvertTrialRequest",
@@ -9023,7 +9033,7 @@
     "enrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "alternativeOfferingId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"enrolmentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"alternativeOfferingId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/ConvertTrial"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"enrolmentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"alternativeOfferingId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/ConvertTrial"
   },
   {
    "service": "PlanService",
@@ -9108,10 +9118,9 @@
    "example": {
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "enrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "accept": false,
-    "comment": "\u003cfree text in the person's own words\u003e"
+    "comment": "\u003cfree text from the person\u003e"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"enrolmentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"accept\":false,\"comment\":\"\u003cfree text in the person's own words\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/DecideEnrolment"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"enrolmentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"comment\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/DecideEnrolment"
   },
   {
    "service": "PlanService",
@@ -9123,7 +9132,7 @@
    "description": "Picks an offering. With replace_enrolment_id the enrolment of that choice is removed in the same step; a second window the offering takes is cleared of the choice that stood alone in it. A pick that clashes, breaks a module rule or comes after the window closed is no error: it is saved as PENDING with the warnings (CLASH, RULE_*, WINDOW_CLOSED). INVALID_ARGUMENT \"offering_id\", \"replace_enrolment_id\", \"student_id\", \"alternative_offering_id\" (not one of the offering's alternatives), \"student_note\" (over 500 characters) and \"idempotency_key\" (not a UUID, or used for another command). NOT_FOUND \"offering\" for an offering the student may not see (a draft, a cancelled or another student's personal one), \"epoch\", and \"enrolment\" for a replace_enrolment_id that is not in her plan. PERMISSION_DENIED \"student\" for a plan the caller may not change; \"on_behalf\" when staff pick with trial or an alternative (those stay with the student and her guardians). FAILED_PRECONDITION \"window_not_open\" before the enrolment window opens; \"window_closed\" when the choice to replace holds a place (not PENDING) after the window closed; \"rejected\" for an offering whose enrolment was rejected (only staff who decide enrol her again) and for replacing a rejected enrolment; \"plan_confirmed\" when the student or a guardian changes a plan the coach confirmed: it is binding, and nothing changes; staff on behalf are not refused.",
    "command": true,
    "overridable": false,
-   "warnings": false,
+   "warnings": true,
    "rights": {
     "action": "epochs.plan.build",
     "row": "Epoch plan: build and submit",
@@ -9161,7 +9170,11 @@
     "rejected",
     "plan_confirmed"
    ],
-   "warningCodes": [],
+   "warningCodes": [
+    "CLASH",
+    "RULE_*",
+    "WINDOW_CLOSED"
+   ],
    "request": {
     "name": "EnrolRequest",
     "fullName": "schulkern.epochs.v1.EnrolRequest",
@@ -9236,10 +9249,9 @@
     "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "replaceEnrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "studentNote": "Beispiel",
-    "alternativeOfferingId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "trial": false
+    "alternativeOfferingId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"replaceEnrolmentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"studentNote\":\"Beispiel\",\"alternativeOfferingId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"trial\":false}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/Enrol"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"replaceEnrolmentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"studentNote\":\"Beispiel\",\"alternativeOfferingId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/Enrol"
   },
   {
    "service": "PlanService",
@@ -9966,7 +9978,7 @@
     "enrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "alternativeOfferingId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"enrolmentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"alternativeOfferingId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/SetAlternative"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"enrolmentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"alternativeOfferingId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/SetAlternative"
   },
   {
    "service": "PlanService",
@@ -10064,10 +10076,9 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "unlock": false
+    "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"gridId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"unlock\":false}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/SetGridUnlock"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"gridId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/SetGridUnlock"
   },
   {
    "service": "PlanService",
@@ -10153,7 +10164,7 @@
     "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/SubmitPlan"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/SubmitPlan"
   },
   {
    "service": "PlanService",
@@ -10200,7 +10211,9 @@
     "rejected",
     "window_not_open"
    ],
-   "warningCodes": [],
+   "warningCodes": [
+    "WINDOW_CLOSED"
+   ],
    "request": {
     "name": "WithdrawRequest",
     "fullName": "schulkern.epochs.v1.WithdrawRequest",
@@ -10279,9 +10292,9 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
     "enrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "requestReason": "\u003cfree text in the person's own words\u003e"
+    "requestReason": "\u003cfree text from the person\u003e"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"enrolmentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"requestReason\":\"\u003cfree text in the person's own words\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/Withdraw"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"enrolmentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"requestReason\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/Withdraw"
   },
   {
    "service": "SelfModuleService",
@@ -10293,7 +10306,7 @@
    "description": "Approves a PROPOSED self module (the comment is optional) or sends it back for a revision (the comment is required). The student's circle (herself, her guardians with custody or academic view, her coach) is told in the same transaction. An approval returns the choices it clashes with, a warning that never blocks. INVALID_ARGUMENT \"id\", \"comment\" (more than 500 characters, or empty for a revision); PERMISSION_DENIED \"self_module\" for an ID that does not exist or a student the caller may not decide for; FAILED_PRECONDITION \"epoch_over\" for an epoch that has ended, \"not_proposed\" for a self module that is no longer waiting.",
    "command": true,
    "overridable": false,
-   "warnings": false,
+   "warnings": true,
    "rights": {
     "action": "epochs.enrolments.decide",
     "row": "Decide a pending enrolment",
@@ -10371,10 +10384,9 @@
    "example": {
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "approve": false,
-    "comment": "\u003cfree text in the person's own words\u003e"
+    "comment": "\u003cfree text from the person\u003e"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"approve\":false,\"comment\":\"\u003cfree text in the person's own words\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.SelfModuleService/DecideSelfModule"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"comment\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.SelfModuleService/DecideSelfModule"
   },
   {
    "service": "SelfModuleService",
@@ -10617,7 +10629,7 @@
      "window": 1
     }
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"fields\":{\"title\":\"Beispiel\",\"goals\":\"Beispiel\",\"commitments\":\"Beispiel\",\"workloadTenths\":1,\"weekday\":1,\"window\":1}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.SelfModuleService/ProposeSelfModule"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"fields\":{\"title\":\"Beispiel\",\"goals\":\"Beispiel\",\"commitments\":\"Beispiel\",\"workloadTenths\":1,\"weekday\":1,\"window\":1}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.SelfModuleService/ProposeSelfModule"
   },
   {
    "service": "SelfModuleService",
@@ -10713,7 +10725,7 @@
      "window": 1
     }
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"fields\":{\"title\":\"Beispiel\",\"goals\":\"Beispiel\",\"commitments\":\"Beispiel\",\"workloadTenths\":1,\"weekday\":1,\"window\":1}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.SelfModuleService/ResubmitSelfModule"
+   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"fields\":{\"title\":\"Beispiel\",\"goals\":\"Beispiel\",\"commitments\":\"Beispiel\",\"workloadTenths\":1,\"weekday\":1,\"window\":1}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.SelfModuleService/ResubmitSelfModule"
   },
   {
    "service": "TeacherService",

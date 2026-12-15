@@ -2,6 +2,7 @@ package main
 
 import (
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -116,6 +117,9 @@ func codesOf(s string) []string {
 
 // reasonsOf are the quoted keys of a comment as the API answers them: a reason in lower case ("STEP_UP_REQUIRED" is
 // step_up_required); the other upper case words (the warnings CLASH, RULE_GRADE) are no reasons and come apart.
+// warningRE finds the warnings of the business rules in a comment, quoted or not.
+var warningRE = regexp.MustCompile(`\b(?:CLASH|WINDOW_CLOSED|TRIAL|CAPACITY|WORKLOAD_LOW|TEACHER_BUSY|ROOM_BUSY|EPOCHS_OVERLAP|RULE_GRADE|RULE_PREREQUISITE|RULE_AGREEMENT)\b|RULE_\*`)
+
 func reasonsOf(s string) (reasons, warnings []string) {
 	reasons, warnings = []string{}, []string{}
 	seen := map[string]bool{}
@@ -298,9 +302,14 @@ func build(files *protoregistry.Files, rights RightsFunc, curlHost string) (*Doc
 					m.Codes = []string{}
 				}
 				m.Reasons, m.WarningCodes = reasonsOf(desc)
+				for _, w := range warningRE.FindAllString(desc, -1) {
+					if !slices.Contains(m.WarningCodes, w) {
+						m.WarningCodes = append(m.WarningCodes, w)
+					}
+				}
 				m.Command = md.Input().Fields().ByName("idempotency_key") != nil
 				m.Overridable = md.Input().Fields().ByName("override_reason") != nil
-				m.Warnings = md.Output().Fields().ByName("warnings") != nil
+				m.Warnings = md.Output().Fields().ByName("warnings") != nil || strings.Contains(strings.ToLower(desc), "warning")
 				m.Example = exampleOf(md.Input(), 0)
 				m.Curl = curlOf(m, curlHost)
 				d.Methods = append(d.Methods, m)
@@ -319,25 +328,35 @@ func (m Method) FullMethod() string {
 }
 
 func curlOf(m Method, host string) string {
-	// The key goes in the header, a fresh one per call; the body of the example shows the field as a placeholder.
-	example := m.Example
+	// The key is made once per intended change (KEY=$(uuidgen)) and goes in the header, so a retry of the same change
+	// sends the same key; the body of the example does not carry it.
+	example := withoutKey(m.Example)
 	cont := " " + backslash + "\n  " // a line continued in the shell: a backslash, then a real line break
-	header := ""
-	if obj, ok := m.Example.(object); ok {
-		var rest object
-		for _, e := range obj {
-			if e.Key != "idempotencyKey" {
-				rest = append(rest, e)
-			}
-		}
-		example = rest
-		if len(rest) != len(obj) {
-			header = cont + `-H "Idempotency-Key: $(uuidgen)"`
-		}
+	key, header := "", ""
+	if m.Command {
+		key = "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\n"
+		header = cont + `-H "Idempotency-Key: $KEY"`
 	}
 	body, _ := compact(example)
-	return "curl -X POST" + cont + `-H "Authorization: Bearer $SCHULKERN_KEY"` + cont + `-H "Content-Type: application/json"` + header +
+	// The body sits in single quotes: a single quote inside it is closed, written escaped and opened again.
+	body = strings.ReplaceAll(body, "'", "'"+backslash+"''")
+	return key + "curl -X POST" + cont + `-H "Authorization: Bearer $SCHULKERN_KEY"` + cont + `-H "Content-Type: application/json"` + header +
 		cont + "-d '" + body + "'" + cont + host + m.Path
+}
+
+// withoutKey is an example without its idempotency key: the key is a header, a fresh one per intended change.
+func withoutKey(example any) any {
+	obj, ok := example.(object)
+	if !ok {
+		return example
+	}
+	var rest object
+	for _, e := range obj {
+		if e.Key != "idempotencyKey" {
+			rest = append(rest, e)
+		}
+	}
+	return rest
 }
 
 // backslash is the character that continues a shell line.

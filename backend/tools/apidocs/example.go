@@ -60,7 +60,7 @@ func sampleString(name string) string {
 	switch {
 	case name == "idempotency_key":
 		return sampleKey
-	case name == "id" || strings.HasSuffix(name, "_id") || strings.HasSuffix(name, "_ids"):
+	case name == "id" || name == "ids" || strings.HasSuffix(name, "_id") || strings.HasSuffix(name, "_ids"):
 		return sampleID
 	case name == "first_name":
 		return "Mia"
@@ -71,9 +71,21 @@ func sampleString(name string) string {
 	case strings.Contains(name, "email"):
 		return "mia.beispiel@example.ch"
 	case strings.Contains(name, "reason") || name == "message" || name == "comment" || name == "note":
-		return "<free text in the person's own words>"
+		return "<free text from the person>"
 	case strings.Contains(name, "date") || name == "from" || name == "until" || name == "day":
 		return sampleDate
+	case name == "start" || name == "end" || strings.HasSuffix(name, "_start") || strings.HasSuffix(name, "_end") || strings.HasSuffix(name, "_time"):
+		return "08:00"
+	case strings.HasSuffix(name, "postal_code"):
+		return "1234"
+	case strings.HasSuffix(name, "country_code"):
+		return "CH"
+	case strings.HasSuffix(name, "town"):
+		return "Beispielstadt"
+	case strings.HasSuffix(name, "street"):
+		return "Beispielweg"
+	case strings.HasSuffix(name, "building_number"):
+		return "1"
 	case name == "query" || name == "search":
 		return "Beispiel"
 	case name == "class_name" || name == "class":
@@ -165,7 +177,14 @@ func exampleScalar(fd protoreflect.FieldDescriptor, depth int) (any, bool) {
 }
 
 // skipInExample reports the fields an example never fills: the override of a warning, the request to its owner and the
-// confirmations of a hard stop are decisions of a person, never a default to copy.
+// confirmations of a hard stop, and the switches that approve, accept, unlock, mark or mark everything are decisions of
+// a person, never a default to copy.
 func skipInExample(name string) bool {
-	return name == "override_reason" || name == "send_request" || strings.HasPrefix(name, "confirm")
+	switch name {
+	case "override_reason", "send_request",
+		// A bool that decides a request or changes what is stored when set: never switched on by default.
+		"approve", "accept", "unlock", "done", "all", "trial":
+		return true
+	}
+	return strings.HasPrefix(name, "confirm")
 }

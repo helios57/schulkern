@@ -31,7 +31,7 @@ func llmsText(d *Docs) []byte {
 
 1. Read first: call the methods marked "read only" (List..., Get...) to see what exists. Never guess an ID.
 2. Dry run: a method that supports it answers what it would change without changing it; where there is none, test on a copy of the data.
-3. Write: send a command (a request with an idempotency_key) with an Idempotency-Key header or the field; the same key never does a command twice, so a retry after a timeout is safe. A key that was already used returns the answer of the first call and changes nothing, even when the body differs: use a new key (a new UUID) for every new change. With another method, a key that was already used answers 400 idempotency_key.
+3. Write: make one new key per intended change (KEY=$(uuidgen); on Windows Git Bash has uuidgen, PowerShell [guid]::NewGuid()), reuse it for retries of that change, and send a command (a request with an idempotency_key) with an Idempotency-Key header or the field; the same key never does a command twice, so a retry after a timeout is safe. A key that was already used returns the answer of the first call and changes nothing, even when the body differs: use a new key (a new UUID) for every new change. With another method, a key that was already used answers 400 idempotency_key.
 4. Check: read again and compare with what you meant to do. Every command with a key shows in the audit trail as "über API: <name of the key>".
 
 ## Errors and warnings
@@ -39,6 +39,7 @@ func llmsText(d *Docs) []byte {
 - An error is JSON {code, reason, message, next_step, fields}; the HTTP status follows the code (INVALID_ARGUMENT 400, UNAUTHENTICATED 401, PERMISSION_DENIED 403, NOT_FOUND 404, ABORTED and ALREADY_EXISTS 409, FAILED_PRECONDITION 412, RESOURCE_EXHAUSTED 429, 413 for a body that is too large, 408 body_timeout for a body sent too slowly).
 - reason is a plain key, optionally with a count (plan_confirmed, grid_in_use:3). A key that carries a field, a list or a name (reason:first_name, room_in_use:A1) and a sentence of a service come in message, with reason empty; read message then.
 - A warning is no error: the response lists warnings[], and what the call did with it is in its description (some save the change as PENDING, some change nothing). Where the request has override_reason, staff who own the rule repeat the same call with a reason; where it has send_request, anyone else repeats it with send_request, which only sends a request to the owner of the rule and changes nothing yet. Read the warning to the person before you override.
+- 404 NOT_FOUND no_such_method: the path names no method; 501 UNIMPLEMENTED: the method belongs to a feature that is switched off on this installation.
 - 429 rate_limited carries retry_after (seconds). Limits: 20 calls a second per key (burst 40), 4 calls at once per key, a body of at most 512 KiB.
 
 ## Methods

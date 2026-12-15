@@ -2,6 +2,7 @@ package apidocs_test
 
 import (
 	"encoding/json"
+	"os/exec"
 	"slices"
 	"strings"
 	"testing"
@@ -203,7 +204,7 @@ func TestExamples_carryNoDecisionsAndNoFixedKey(t *testing.T) {
 		switch x := v.(type) {
 		case map[string]any:
 			for k, e := range x {
-				if k == "overrideReason" || k == "sendRequest" || strings.HasPrefix(k, "confirm") {
+				if k == "overrideReason" || k == "sendRequest" || strings.HasPrefix(k, "confirm") || k == "approve" || k == "accept" || k == "unlock" || k == "done" || k == "all" || k == "trial" {
 					t.Errorf("%s: the example carries %s", path, k)
 				}
 				if k == "idempotencyKey" && e != "<new UUID per change>" {
@@ -219,8 +220,11 @@ func TestExamples_carryNoDecisionsAndNoFixedKey(t *testing.T) {
 	}
 	for _, m := range data.Methods {
 		walk(m.Path, m.Example)
-		if m.Command && !strings.Contains(m.Curl, `-H "Idempotency-Key: $(uuidgen)"`) {
-			t.Errorf("%s: the curl has no Idempotency-Key header", m.Path)
+		if m.Command && (!strings.HasPrefix(m.Curl, "KEY=$(uuidgen)") || !strings.Contains(m.Curl, `-H "Idempotency-Key: $KEY"`)) {
+			t.Errorf("%s: the curl makes no key once and sends it in the header", m.Path)
+		}
+		if !m.Command && strings.Contains(m.Curl, "uuidgen") {
+			t.Errorf("%s: a read needs no key", m.Path)
 		}
 		if strings.Contains(m.Curl, "idempotencyKey") {
 			t.Errorf("%s: the curl holds the key in its body", m.Path)
@@ -261,5 +265,32 @@ func TestExamples_decodeIntoTheirRequests(t *testing.T) {
 	}
 	if decoded < 100 {
 		t.Errorf("only %d examples decoded", decoded)
+	}
+}
+
+// Every curl is code that is copied and run: it parses as a shell script (sh -n runs nothing), also with a single
+// quote in the body, and it holds no quote that would end the body early.
+func TestCurls_parseAsShell(t *testing.T) {
+	if _, err := exec.LookPath("sh"); err != nil {
+		t.Fatalf("no sh to check the curls with: %v", err)
+	}
+	var data struct {
+		Methods []struct {
+			Path string `json:"path"`
+			Curl string `json:"curl"`
+		} `json:"methods"`
+	}
+	if err := json.Unmarshal(apidocs.Methods, &data); err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range data.Methods {
+		cmd := exec.Command("sh", "-n")
+		cmd.Stdin = strings.NewReader(m.Curl + string(rune(10)))
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Errorf("%s: the curl does not parse: %v %s %s", m.Path, err, out, m.Curl)
+		}
+		if strings.Count(m.Curl, "-d '") != 1 {
+			t.Errorf("%s: one -d body expected", m.Path)
+		}
 	}
 }
