@@ -134,7 +134,7 @@
             variant="primary"
             block
             type="button"
-            [disabled]="busy() || savable().length === 0"
+            [disabled]="busy() || previewing() || savable().length === 0"
             (click)="submit()"
             [attr.data-e2e]="`${id()}.submit`"
           >

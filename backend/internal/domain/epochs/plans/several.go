@@ -3,6 +3,7 @@ package plans
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -88,6 +89,9 @@ type pupil struct {
 	enrolment      string
 	state          string
 	warned, revive bool
+	// over: the place is over the maximum, as the (at+1)th.
+	over bool
+	at   int
 }
 
 func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, offeringID string, ids []string,
@@ -145,9 +149,15 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 		pupils[n] = &pupil{res: r}
 		out.Results = append(out.Results, r)
 	}
-	// The lock order of lock.go: the plans of every student in plan_id order, then the offering, then the enrolments.
-	if _, err := tx.Exec(ctx, `SELECT 1 FROM epoch_plans WHERE epoch_id = $1::uuid AND student_id = ANY($2::uuid[]) ORDER BY plan_id FOR UPDATE`, epochID, eligible); err != nil {
-		return err
+	// The lock order of lock.go: the plans of every student first (made or found, in student order, so two runs never wait for
+	// each other in a cycle), then the offering, then the enrolments.
+	order := slices.Clone(eligible)
+	slices.Sort(order)
+	plansOf := map[string]string{}
+	for _, id := range order {
+		if plansOf[id], err = planFor(ctx, tx, now, id, epochID); err != nil {
+			return err
+		}
 	}
 	var l offeringLock
 	l.id = offeringID
@@ -187,13 +197,18 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 			continue
 		}
 		id := pu.res.StudentId
-		if pu.plan, err = planFor(ctx, tx, now, id, l.epoch); err != nil {
-			return err
-		}
+		pu.plan = plansOf[id]
 		if pu.enrolment, pu.state, err = held(ctx, tx, pu.plan, l.id); err != nil {
 			return err
 		}
-		if pu.state == Confirmed {
+		// A confirmed trial enrolment holds no place: the run turns it into a real one.
+		trial := false
+		if pu.enrolment != "" {
+			if err := tx.QueryRow(ctx, `SELECT trial FROM enrolments WHERE enrolment_id = $1::uuid`, pu.enrolment).Scan(&trial); err != nil {
+				return err
+			}
+		}
+		if pu.state == Confirmed && !trial {
 			pu.res.Skipped = SkipEnrolled
 			continue
 		}
@@ -208,6 +223,7 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 		warnings := warningsOf(rules, overlap != nil, closed)
 		if l.max > 0 && taken+saved >= l.max {
 			warnings = append(warnings, WarnCapacity)
+			pu.over, pu.at = true, taken+saved
 		}
 		pu.res.Warnings, pu.res.Overlap = warnings, overlap
 		for _, r := range rules {
@@ -275,9 +291,15 @@ func (a *AdminService) saveOne(ctx context.Context, tx pgx.Tx, p session.Princip
 	if pu.revive {
 		before = Rejected
 	}
-	return audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.EnrolledOnBehalf,
+	entry := audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.EnrolledOnBehalf,
 		SubjectKind: audit.KindStudent, SubjectID: pu.res.StudentId, RelatedID: l.id, Field: "offering", Before: before, After: l.title,
-		Reason: why, Override: pu.warned})
+		Reason: why, Override: pu.warned}
+	if pu.over {
+		// A place over the maximum is audited as EnrolOverMaximum does.
+		entry.Action, entry.Before = audit.EnrolledOverMaximum, fmt.Sprintf("%d / %d", pu.at, l.max)
+		entry.After = fmt.Sprintf("%s (%d / %d)", l.title, pu.at+1, l.max)
+	}
+	return audit.Append(ctx, tx, now, entry)
 }
 
 // tellRun tells everyone concerned in the transaction of the run: each student's circle (herself, her guardians, her coach) a

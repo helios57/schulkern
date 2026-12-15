@@ -47,8 +47,9 @@ func (s *Service) CancelOffering(ctx context.Context, req *epochsv1.CancelOfferi
 	out := &epochsv1.CancelOfferingResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "CancelOffering", out, func(tx pgx.Tx, now time.Time) error {
 		// The enrolments of many plans end with it: their plan rows come before the offering (DATA-MODEL §4,
-		// "Locks"). Only the school admin cancels an offering with enrolments, so only she takes them.
-		if s.Places != nil && p.Roles.Has(authz.RoleSchoolAdmin) && isUUID(req.GetOfferingId()) {
+		// "Locks"). Only the school admin cancels an offering with enrolments, so only she takes them; a preview writes
+		// nothing and holds no lock, so it never blocks a plan command.
+		if s.Places != nil && !req.GetPreview() && p.Roles.Has(authz.RoleSchoolAdmin) && isUUID(req.GetOfferingId()) {
 			if err := s.Places.LockPlans(ctx, tx, req.GetOfferingId(), false); err != nil {
 				return err
 			}

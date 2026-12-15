@@ -46,6 +46,8 @@ export class SeveralPanel {
   protected readonly reason = signal('');
   protected readonly reasonMissing = signal(false);
   protected readonly busy = signal(false);
+  /** The preview of the current selection has not come back: nothing unpreviewed is sent. */
+  protected readonly previewing = signal(false);
   protected readonly failed = signal(false);
   protected readonly note = signal('');
   /** A key per picked set: a repeated click or a retry saves once. */
@@ -126,6 +128,7 @@ export class SeveralPanel {
     this.failed.set(false);
     this.note.set('');
     const mine = ++this.asked;
+    this.previewing.set(ids.length > 0);
     if (ids.length === 0) {
       this.results.set(new Map());
       return;
@@ -136,12 +139,14 @@ export class SeveralPanel {
     } catch (error) {
       console.warn('the warnings of the students did not load', error);
       if (mine === this.asked) this.failed.set(true);
+    } finally {
+      if (mine === this.asked) this.previewing.set(false);
     }
   }
 
   /** *Trotzdem einschreiben*: with warnings only with a reason; nothing is saved without one. */
   protected async submit(): Promise<void> {
-    if (this.busy() || this.savable().length === 0) return;
+    if (this.busy() || this.previewing() || this.savable().length === 0) return;
     const reason = this.reason().trim();
     this.reasonMissing.set(this.warned() && reason === '');
     if (this.reasonMissing()) return;

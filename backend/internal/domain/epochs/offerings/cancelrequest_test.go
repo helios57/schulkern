@@ -1,10 +1,12 @@
 package offerings_test
 
 import (
+	"context"
 	"io"
 	"log/slog"
 	"slices"
 	"testing"
+	"time"
 
 	"google.golang.org/grpc/codes"
 
@@ -177,5 +179,31 @@ func TestCancelRequestRenderers(t *testing.T) {
 		if asked.What == "" || yes.What == "" || no.What == "" || yes.What == no.What {
 			t.Fatalf("%s: %q %q %q", l, asked.What, yes.What, no.What)
 		}
+	}
+}
+
+// The preview of the school admin's cancel holds no lock on the plans of the enrolled students: a plan command that holds one is
+// not waited for, and the preview does not block it (UJ-17.S40, issue 12).
+func TestCancelPreviewTakesNoPlanLock(t *testing.T) {
+	s := newSite(t)
+	s.svc.Places = plans.NewService(s.pool, s.clk, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	admin := s.as(s.only(authz.RoleSchoolAdmin, 0))
+	offering := s.released(admin, "G1", 0)
+	for _, st := range s.students(2) {
+		s.enrol(st, s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`), offering, "CONFIRMED")
+	}
+	hold, err := s.pool.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = hold.Rollback(t.Context()) }()
+	if _, err := hold.Exec(t.Context(), `SELECT 1 FROM epoch_plans FOR UPDATE`); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(admin, 3*time.Second)
+	defer cancel()
+	got, err := s.svc.CancelOffering(ctx, &epochsv1.CancelOfferingRequest{IdempotencyKey: key(), OfferingId: offering, Preview: true})
+	if err != nil || got.Enrolments != 2 {
+		t.Fatalf("a preview waited for the plans: %v %v", got, err)
 	}
 }

@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { I18n } from '../../../core/i18n/i18n';
@@ -37,6 +46,8 @@ export class CancelPanel {
   readonly offering = input.required<Offering>();
   /** The question above the consequences: "Töpfern wirklich absagen?" (Enrolments), none on the offering's page. */
   readonly ask = input('');
+  /** Opens the confirmation at once (the page's own *Angebot absagen* was the click). */
+  readonly autoOpen = input(false);
   /** The offering as cancelled. */
   readonly cancelled = output<Offering>();
   /** The cancel was sent to the school admin as a request. */
@@ -54,6 +65,12 @@ export class CancelPanel {
   protected readonly sent = signal(false);
   /** A key per opened confirmation: a repeated click or a retry cancels once. */
   private key = crypto.randomUUID();
+  constructor() {
+    afterNextRender(() => {
+      if (this.autoOpen()) void this.toggle();
+    });
+  }
+
   /** The IDs of the panel and its fields, one set per offering (the enrolments page holds several panels). */
   protected readonly ids = computed(() => {
     const id = this.offering().id;
