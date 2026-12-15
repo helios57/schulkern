@@ -75,7 +75,7 @@ The reasons of the API itself: `UNAUTHENTICATED` (no key, an unknown, expired or
   - **Gates:** `buf lint` with the comment rules (`proto/buf.yaml`); the error check of `ci/gen.sh` (the comment of every RPC itself names a gRPC code, not only its service's, or the RPC is on `ci/apidocs-no-errors.txt`, which the check also keeps free of stale entries); every RPC of the image has a rule in `authz` (else the generator fails). The selftest plants an RPC without a comment and one without a rule.
   - **Hand-written guide:** [`docs/api/README.md`](../api/README.md) (set-up in Claude Code in three steps, the order *read → dry run → write → check*, errors and warnings, limits, a worked example).
 - **MCP** (slice 1D.22): §7.
-- **Dry run and imports** (slice 1D.23): to be written with its slice.
+- **Dry run and imports** (slice 1D.23): §8.
 
 ## 7. MCP
 
@@ -103,7 +103,7 @@ Mcp-Name: call
 | Method | Result |
 | :--- | :--- |
 | `server/discover` | `supportedVersions ["2026-07-28"]`, `capabilities {tools, resources}`, `instructions` (start with `whoami`, read before writing, one `idempotency_key` per change) |
-| `tools/list` | the four tools below, always in this order |
+| `tools/list` | the five tools below, always in this order |
 | `tools/call` | the tool's `CallToolResult`: `content` (the JSON as one text block), `structuredContent` (the same JSON) and `isError` |
 | `resources/list`, `resources/read` | the four guides below as `text/markdown` |
 | any other | `200` with the JSON-RPC error `-32601` |
@@ -113,9 +113,22 @@ Mcp-Name: call
 | `whoami` | none | `WhoAmI` through the API with the key: `person` (`name`, `firstName`, `lastName`, `email`, `locale`), `roles` (the roles the key acts with), `key` (`name`, `mode` `READ`/`WRITE`, `modeLabel` *Nur lesen*/*Lesen und ändern*), `today` (the school's date, `YYYY-MM-DD`), `schoolYear` (`name`, `firstDay`, `lastDay`, from `academic_years`; absent outside a school year), `features` |
 | `find_methods` | `query` (words, all of which must occur in the name or summary; empty lists all) | `methods` (`method` `package.Service/Method`, `summary`, `changes`), `total`, at most 60 listed; only the methods this key may call: registered, feature on, `authz.AllowRPC` with the key's roles, not `browser_only`, and a read for a *Nur lesen* key |
 | `describe_method` | `name` (`package.Service/Method`, or `Service/Method` when unique) | the entry of `methods.json` (§6) without `curl`, `mayCall` for this key, and `requestSchema` and `responseSchema`: JSON Schema 2020-12 built from `openapi.json` (the message with every message it refers to in `$defs`) |
-| `call` | `method`, `input` (object, default `{}`), `idempotency_key` (the header `Idempotency-Key`) | `200` of the API: the response as JSON; any other answer of the API (a refusal, a precondition, `step_up_required` with `next_step`, `429` `busy`): `isError: true` with the API's error JSON (`code`, `reason`, `message`, `next_step`, `fields`) |
+| `call` | `method`, `input` (object, default `{}`), `idempotency_key` (the header `Idempotency-Key`), `dry_run` (boolean, §8) | `200` of the API: the response as JSON; any other answer of the API (a refusal, a precondition, `step_up_required` with `next_step`, `429` `busy`): `isError: true` with the API's error JSON (`code`, `reason`, `message`, `next_step`, `fields`) |
 
 - **Protocol errors:** `400` `-32700` for a body that is not JSON, `400` `-32600` for a batch, a missing `jsonrpc: "2.0"` or method, or an `id` that is neither a string nor an integer; `-32602` (`200`) for an unknown tool, an unknown method in `describe_method` or `call`, arguments of the wrong type and an unknown resource.
 - **Resources** (copies made by `backend/tools/apidocs` with the rest of `backend/internal/apidocs`, so the *generated code* gate fails when they drift): `schulkern://guide/start` ([`docs/api/README.md`](../api/README.md)), `schulkern://guide/warnings` (its section *Errors and Warnings*), `schulkern://guide/glossary` ([GLOSSARY](../GLOSSARY.md)) and `schulkern://personas` (the table of [PROFILES §1](../user-profiles/PROFILES.md)). Tool texts and guides are English, for the tool.
 - **Log:** one line per request with the JSON-RPC method (only one the server knows, else `other`), the key's ID and the HTTP status, plus the line of §5 per method called; never the key, a body, an argument or a name.
-- **Not built:** OAuth of the MCP specification for the connectors of claude.ai, `subscriptions/listen`, the tasks extension, SSE answers; `import_file` and `dry_run` come with slice 1D.23.
+- **Not built:** OAuth of the MCP specification for the connectors of claude.ai, `subscriptions/listen`, the tasks extension, SSE answers; a dry run of every RPC (§8).
+
+## 8. Dry Run and Imports
+
+Slice 1D.23, `REQ-TECH-RPC-017`. The order of the guide is *read, dry run, write, check*; the API offers the dry run where the services have one, and the roster files come in through the same path.
+
+- **Header and argument:** `Schulkern-Dry-Run: 1` on `/api/v1/{method}` and `dry_run: true` of the MCP tool `call` set the field `preview` of the request to true, for a request that has a `bool preview` (found by reflection on the descriptor; today `epochs`: `UpdateOffering`, `CancelOffering`, `EnrolStudents`). Any other method answers `INVALID_ARGUMENT` `dry_run_unsupported` before it runs; nothing is written. `describe_method` has `dryRun` (true or false) for every method. The services take no transaction from the context, so a generic dry run (a rolled-back call) is not built (ADR-29).
+- **A read:** a call with the dry run is a read: a key *Nur lesen* may make it, it needs no `idempotency_key`, and it leaves no `API_CALL` row. The service writes nothing for `preview` (no commit, notice, email, job, event or audit row), `authz` still decides who may ask.
+- **The roster files:** `DryRunRoster`, `GetSyncRun` and `ApplyRoster` are RPCs like the others, with the files as base64 `bytes` in protojson (`studentsCsv`, `staffCsv`, each at most 120 KiB; the body at most 512 KiB). `DryRunRoster` is a read for a key (`authz.ReadOnlyRPC`): it stores a run (the files sealed, removed after 24 hours) and changes no person. `ApplyRoster` asks for a step-up and so is `step_up_required` for every key: the person applies the run in the browser.
+- **The run remembers its key:** `sync_runs.created_via_api_key` (migration 0132, the key's name at the time) is `SyncRun.created_via_api_key`; empty for a run made in the browser. *Personen-Import* opens a stored run with `?run=<id>` (`GetSyncRun`), shows *Probelauf über API: <name>* and applies it with the step-up as any dry run.
+- **`import_file(kind, files, dry_run)`** (MCP): `kind` is `roster` (the kind `catalog` comes with slice 2E.4); `files` is an object `{"students.csv": "<text>", "staff.csv": "<text>"}`. With `dry_run: true` it calls `DryRunRoster` and answers `run_id`, `students_rows`, `staff_rows`, `new`, `changed`, `unchanged`, `errors`, `missing`, `committable`, `issues` (file, line, column, code), `ignored_columns` and `link`. With `dry_run: false` it takes the run of the argument `run_id` (else it makes the dry run of `files` first) and calls `ApplyRoster`, which answers a key `step_up_required`: the result is an error with `reason` `step_up_required`, `next_step`, `run_id` and the same `link`. A file over 120 KiB is `INVALID_ARGUMENT` `too_large`; a missing file `files`; another kind `INVALID_ARGUMENT` `unknown_kind`. The call is made through `API.slotted`, so rights, limits, trail and the key's mode are those of §1 to §5; a person without the right of the row *Roster import/sync* gets `PERMISSION_DENIED`.
+- **Link:** `<SCHULKERN_BASE_URL>/people/import?run=<id>` (the path alone when no base URL is set).
+- **Resource:** `schulkern://guide/import`, the section *Importing People* of [`docs/api/README.md`](../api/README.md): the order, the file format, the worked example.
+- **Trail:** the dry run and the apply are in the log line per call (method, key, code; never a file or a name); the audit row of the apply names the person and *über API* only when it came through a key, which is never, since the apply is browser only.
