@@ -131,18 +131,55 @@ func TestGenerator_problems(t *testing.T) {
 	}
 }
 
-func TestRun_writesTheThreeFiles(t *testing.T) {
-	// The mini RPCs have no rule in authz, so run() reports them: nothing is written.
+func TestRun_writesTheThreeFilesOrNothing(t *testing.T) {
+	// The mini RPCs have no rule in authz, so run() with the real rules reports them: nothing is written.
 	out := t.TempDir()
-	err := run("testdata/mini.binpb", out, "")
+	err := run("testdata/mini.binpb", out, "", authzRights)
 	if err == nil || !strings.Contains(err.Error(), "no authz rule") {
 		t.Fatalf("run = %v", err)
 	}
 	if entries, _ := os.ReadDir(out); len(entries) != 0 {
 		t.Errorf("an incomplete API writes nothing: %v", entries)
 	}
-	if err := run("testdata/missing.binpb", out, ""); err == nil {
+	if err := run("testdata/missing.binpb", out, "", miniRights); err == nil {
 		t.Error("a missing image fails")
+	}
+	if err := run("testdata/mini.binpb", out, "testdata/none.txt", miniRights); err == nil {
+		t.Error("a missing list fails")
+	}
+	bad := filepath.Join(t.TempDir(), "bad.binpb")
+	if err := os.WriteFile(bad, []byte("not a descriptor set \xff"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := run(bad, out, "", miniRights); err == nil {
+		t.Error("an image that is none fails")
+	}
+	// With the rules and the list of the mini proto the three files are written.
+	list := filepath.Join(t.TempDir(), "list.txt")
+	if err := os.WriteFile(list, []byte("/schulkern.mini.v1.MiniService/ListStudents\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := run("testdata/mini.binpb", out, list, miniRights); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"openapi.json", "methods.json", "llms.txt"} {
+		if b, err := os.ReadFile(filepath.Join(out, name)); err != nil || len(b) == 0 {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+// The rights of the real rules: a rule gives the action, the row, the roles and the marks; no rule, no rights.
+func TestAuthzRights(t *testing.T) {
+	r, ok := authzRights("/schulkern.core.v1.MasterDataService/SetRoles")
+	if !ok || r.Action == "" || r.Row == "" || !r.StepUp || r.ReadOnly || r.BrowserOnly || len(r.Roles) != 1 {
+		t.Errorf("SetRoles: %+v %v", r, ok)
+	}
+	if r, ok := authzRights("/schulkern.core.v1.MasterDataService/ListPeople"); !ok || !r.ReadOnly {
+		t.Errorf("ListPeople: %+v %v", r, ok)
+	}
+	if _, ok := authzRights("/nothing.V1/Here"); ok {
+		t.Error("an RPC without a rule has no rights")
 	}
 }
 
@@ -175,4 +212,35 @@ func readListFile(t *testing.T, body string) map[string]bool {
 		t.Error("a missing list fails")
 	}
 	return got
+}
+
+func TestSamplesAndMarks(t *testing.T) {
+	for name, want := range map[string]string{
+		"idempotency_key": sampleKey, "student_id": sampleID, "id": sampleID, "first_name": "Mia", "last_name": "Beispiel",
+		"locale": "de-CH", "contact_email": "mia.beispiel@example.ch", "override_reason": "Schreibweise gemäss Pass",
+		"start_date": sampleDate, "query": "Beispiel", "class_name": "3./4. Klasse", "title": "Beispiel",
+		"mobile_phone": "+41 79 000 00 00", "other": "Beispiel",
+	} {
+		if got := sampleString(name); got != want {
+			t.Errorf("sampleString(%q) = %q, want %q", name, got, want)
+		}
+	}
+	if got := marksOf(Rights{BrowserOnly: true, Roles: []string{"A"}}); got != " [browser only]" {
+		t.Errorf("marks = %q", got)
+	}
+	if got := marksOf(Rights{Roles: make([]string, 10), StepUp: true, ReadOnly: true}); got != " [read only; step-up; every role]" {
+		t.Errorf("marks = %q", got)
+	}
+	if got := marksOf(Rights{}); got != "" {
+		t.Errorf("marks = %q", got)
+	}
+	if got := oneLine(strings.Repeat("a b\n", 100)); len(got) != 220 || strings.Contains(got, "\n") {
+		t.Errorf("oneLine = %d", len(got))
+	}
+	if featureOf("schulkern.epochs.v1") != "epochs" || featureOf("schulkern.core.v1") != "" || featureOf("x") != "" {
+		t.Error("featureOf")
+	}
+	if rightsText(Rights{}) != "no role" || !strings.Contains(rightsText(Rights{Roles: []string{"A"}, Row: "r", ReadOnly: true, BrowserOnly: true, StepUp: true}), "browser only") {
+		t.Error("rightsText")
+	}
 }
