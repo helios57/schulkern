@@ -94,8 +94,11 @@
             <td [attr.data-label]="i18n.t('people.trail.col.person')">
               <span
                 ><span data-e2e="audit.actor">{{ text.actor(e) }}</span>
-                <span class="sk-xs sk-muted sk-nowrap" data-e2e="audit.role">{{ text.roles(e) }}</span></span
-              >
+                <span class="sk-xs sk-muted sk-nowrap" data-e2e="audit.role">{{ text.roles(e) }}</span>
+                @if (text.via(e); as via) {
+                  <span class="sk-xs sk-muted" data-e2e="audit.via">{{ via }}</span>
+                }
+              </span>
             </td>
             <td [attr.data-label]="i18n.t('people.trail.col.action')">
               @if (e.override) {

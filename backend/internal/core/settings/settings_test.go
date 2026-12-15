@@ -110,3 +110,39 @@ func TestSettings_databaseErrorsAreReported(t *testing.T) {
 		t.Error("SetSchool on a cancelled context must fail")
 	}
 }
+
+// The school's API access (slice 1D.20): off by default, saved as off, staff or all, anything else refused.
+func TestSaveAPIAccess(t *testing.T) {
+	pool := testfx.NewPool(t)
+	ctx := context.Background()
+	today := time.Date(2027, 1, 11, 0, 0, 0, 0, time.UTC)
+	if a, err := settings.Read(ctx, pool, today); err != nil || a.APIAccess != "off" {
+		t.Fatalf("the default: %q %v", a.APIAccess, err)
+	}
+	if err := settings.SaveAPIAccess(ctx, pool, today, "staff"); err != nil {
+		t.Fatal(err)
+	}
+	if a, _ := settings.Read(ctx, pool, today); a.APIAccess != "staff" {
+		t.Fatalf("after the save: %q", a.APIAccess)
+	}
+	if err := settings.SaveAPIAccess(ctx, pool, today, "everyone"); !errors.Is(err, settings.ErrInvalid) {
+		t.Fatalf("an unknown value: %v", err)
+	}
+	dead, cancel := context.WithCancel(ctx)
+	cancel()
+	if err := settings.SaveAPIAccess(dead, pool, today, "all"); err == nil || errors.Is(err, settings.ErrInvalid) {
+		t.Fatalf("a failing database: %v", err)
+	}
+	// The other writes of a section fail the same way, never as a refusal.
+	if _, err := settings.Bump(dead, pool, today); err == nil {
+		t.Error("Bump with a failing database")
+	}
+	if err := settings.SaveSignIn(dead, pool, today, settings.SignIn{LoginGrade: 9}); err == nil || errors.Is(err, settings.ErrInvalid) {
+		t.Errorf("SaveSignIn with a failing database: %v", err)
+	}
+	for _, s := range []settings.School{{Name: "Spiel-Schule"}, {Name: "Spiel-Schule", ShortName: "Spiel", PrivacyURL: "http://x"}} {
+		if _, err := settings.CleanSchool(s); !errors.Is(err, settings.ErrInvalid) {
+			t.Errorf("CleanSchool(%+v): %v", s, err)
+		}
+	}
+}

@@ -171,7 +171,7 @@ func (s *Service) GetDashboard(ctx context.Context, _ *corev1.GetDashboardReques
 		out.RecentAudit = append(out.RecentAudit, &corev1.AuditEntry{
 			Id: r.ID, At: timestamppb.New(r.At), ActorName: r.ActorName, Action: string(r.Action),
 			SubjectKind: kindProto(Kind(r.SubjectKind)), SubjectName: r.SubjectName, RelatedName: r.RelatedName,
-			Field: r.Field, Before: r.Before, After: r.After, Reason: r.Reason, Override: r.Override, ActorRoles: session.Roles(r.ActorRoles),
+			Field: r.Field, Before: r.Before, After: r.After, Reason: r.Reason, Override: r.Override, ActorRoles: session.Roles(r.ActorRoles), ViaApiKey: r.ViaAPIKey,
 		})
 	}
 	return out, nil

@@ -1,0 +1,169 @@
+<header class="sk-pagehead">
+  <h1 class="sk-h1" data-e2e="api.title">{{ i18n.t('account.api.title') }}</h1>
+</header>
+
+<section skCard class="sk-api-card" aria-labelledby="api-keys" data-e2e="api.keys">
+  <div class="sk-vstack">
+    <h2 class="sk-h3" id="api-keys">{{ i18n.t('account.api.keys') }}</h2>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('account.api.lead') }}</p>
+  </div>
+
+  @if (failed()) {
+    <p class="sk-error sk-m0" role="alert" data-e2e="api.failed">
+      <sk-icon name="alert" /> {{ i18n.t('account.api.failed') }}
+    </p>
+  }
+
+  @if (secret()) {
+    <div class="sk-api-secret" role="status" data-e2e="api.secret">
+      <p class="sk-sm sk-strong sk-m0">{{ i18n.t('account.api.secret.title') }}</p>
+      <code class="sk-api-key" data-e2e="api.secret.value">{{ secret() }}</code>
+      <p class="sk-sm sk-m0" data-e2e="api.secret.warning">
+        <sk-icon name="alert" /> {{ i18n.t('account.api.secret.once') }}
+      </p>
+      <div class="sk-actions">
+        <button skButton (click)="copy()" data-e2e="api.secret.copy">
+          <sk-icon name="copy" />{{ i18n.t('account.api.copy') }}
+        </button>
+        <button skButton variant="primary" (click)="done()" data-e2e="api.secret.done">
+          {{ i18n.t('account.api.done') }}
+        </button>
+      </div>
+      <p class="sk-xs sk-muted sk-m0" role="status" data-e2e="api.secret.copied">{{ copied() }}</p>
+    </div>
+  }
+
+  @if (loaded() && !allowed()) {
+    <p class="sk-note sk-sm sk-m0" data-e2e="api.off">{{ disabledText() }}</p>
+  }
+
+  @if (loaded()) {
+    @if (valid().length === 0) {
+      <p class="sk-sm sk-muted sk-m0" data-e2e="api.empty">{{ i18n.t('account.api.empty') }}</p>
+    } @else {
+      <ul class="sk-ac-devices" data-e2e="api.list">
+        @for (k of valid(); track k.id) {
+          <li class="sk-ac-device" data-e2e="api.key">
+            <div class="sk-ac-device-text">
+              <span class="sk-sm" data-e2e="api.key.line"
+                ><strong data-e2e="api.key.name">{{ k.name }}</strong> · {{ meta(k) }}</span
+              >
+              <span class="sk-xs sk-muted sk-num" data-e2e="api.key.created">{{ created(k) }}</span>
+            </div>
+            @if (confirming() === k.id) {
+              <span class="sk-ac-confirm">
+                <button skButton (click)="confirming.set(null)" data-e2e="api.key.revoke.cancel">
+                  {{ i18n.t('account.api.cancel') }}
+                </button>
+                <button
+                  skButton
+                  variant="danger"
+                  [disabled]="busy()"
+                  (click)="revoke(k)"
+                  data-e2e="api.key.revoke.confirm"
+                >
+                  {{ i18n.t('account.api.revoke') }}
+                </button>
+              </span>
+            } @else {
+              <button
+                skButton
+                [attr.aria-label]="i18n.t('account.api.revokeLabel', { name: k.name })"
+                (click)="confirming.set(k.id)"
+                data-e2e="api.key.revoke"
+              >
+                {{ i18n.t('account.api.revoke') }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    }
+    @if (confirming(); as id) {
+      <p class="sk-sm sk-m0" role="status" data-e2e="api.revoke.question">{{ i18n.t('account.api.revokeQuestion') }}</p>
+    }
+  }
+  <div class="sk-sm" role="status" data-e2e="api.status">{{ status() }}</div>
+
+  @if (allowed()) {
+    @if (draft(); as d) {
+      <form class="sk-form" novalidate (submit)="create($event)" data-e2e="api.form">
+        <sk-field [label]="i18n.t('account.api.name')" [error]="nameError()">
+          <input
+            skInput
+            type="text"
+            autocomplete="off"
+            [attr.maxlength]="nameMax"
+            [value]="d.name"
+            (input)="patch({ name: $any($event.target).value })"
+            data-e2e="api.form.name"
+          />
+        </sk-field>
+        <sk-field
+          [label]="i18n.t('account.api.days')"
+          [help]="i18n.t('account.api.days.help', { max: daysMax })"
+          [error]="daysError()"
+        >
+          <input
+            skInput
+            type="number"
+            inputmode="numeric"
+            min="1"
+            [attr.max]="daysMax"
+            [value]="d.days"
+            (input)="patch({ days: $any($event.target).value })"
+            data-e2e="api.form.days"
+          />
+        </sk-field>
+        <fieldset class="sk-fieldset">
+          <legend class="sk-label">{{ i18n.t('account.api.mode') }}</legend>
+          <div class="sk-seg" role="group" data-e2e="api.form.mode">
+            @for (m of modes; track m) {
+              <button
+                type="button"
+                [attr.aria-pressed]="d.mode === m"
+                (click)="patch({ mode: m })"
+                [attr.data-e2e]="m === modes[1] ? 'api.form.mode.write' : 'api.form.mode.read'"
+              >
+                {{ modeLabel(m) }}
+              </button>
+            }
+          </div>
+        </fieldset>
+        @if (roles().length > 1) {
+          <fieldset class="sk-fieldset" data-e2e="api.form.roles">
+            <legend class="sk-label">{{ i18n.t('account.api.roles') }}</legend>
+            @for (r of roles(); track r) {
+              <label class="sk-switch">
+                <input
+                  type="checkbox"
+                  [checked]="has(r)"
+                  (change)="toggleRole(r, $any($event.target).checked)"
+                /><span></span>{{ roleLabel(r) }}
+              </label>
+            }
+            @if (rolesError(); as e) {
+              <span class="sk-error" role="alert">{{ e }}</span>
+            }
+          </fieldset>
+        }
+        <p class="sk-note sk-sm sk-m0" data-e2e="api.form.privacy">{{ i18n.t('account.api.privacy') }}</p>
+        @if (serverProblem() === 'failed') {
+          <p class="sk-error sk-m0" role="alert" data-e2e="api.form.failed">{{ i18n.t('account.api.failed') }}</p>
+        }
+        <div class="sk-actions">
+          <button skButton (click)="cancel()" data-e2e="api.form.cancel">{{ i18n.t('account.api.cancel') }}</button>
+          <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="api.form.submit">
+            {{ i18n.t('account.api.create') }}
+          </button>
+        </div>
+      </form>
+    } @else if (!secret()) {
+      <div class="sk-actions">
+        <button skButton variant="primary" (click)="open()" data-e2e="api.create">
+          <sk-icon name="plus" />{{ i18n.t('account.api.create') }}
+        </button>
+      </div>
+    }
+  }
+</section>

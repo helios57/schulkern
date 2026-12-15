@@ -276,5 +276,16 @@
   "classes.noCoach.one": "1 élève n’aura alors plus de coach : {names}.",
   "classes.noCoach.other": "{n} élèves n’auront alors plus de coach : {names}.",
   "classes.noCoach.confirm": "Enregistrer quand même",
-  "classes.help": "L’école tient ici ses classes elle-même. L’import reconnaît une classe au nom que ses fichiers utilisent : un changement de nom et un titulaire défini ici subsistent à chaque synchronisation. Une classe avec des élèves ne peut pas être archivée."
+  "classes.help": "L’école tient ici ses classes elle-même. L’import reconnaît une classe au nom que ses fichiers utilisent : un changement de nom et un titulaire défini ici subsistent à chaque synchronisation. Une classe avec des élèves ne peut pas être archivée.",
+  "api.title": "Accès API",
+  "api.privacy": "Avec une clé API, une personne peut transmettre à un outil d’IA les données qu’elle a le droit de voir. C’est une communication de données personnelles, souvent à l’étranger (LPD art. 16). N’active l’accès que si l’école l’a réglé.",
+  "api.off": "Désactivé",
+  "api.staff": "Personnel seulement",
+  "api.all": "Tous les rôles",
+  "api.now": "Enregistré : {value}",
+  "api.saved": "Enregistré.",
+  "api.keys": "Toutes les clés de l’école",
+  "api.keys.empty": "Personne n’a encore créé de clé API.",
+  "api.keys.failed": "Les clés ne peuvent pas être chargées pour le moment.",
+  "api.revokeQuestion": "Révoquer la clé « {name} » de {owner} ? La personne reçoit une notification et un e-mail."
 }

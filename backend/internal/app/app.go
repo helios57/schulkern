@@ -75,6 +75,7 @@ type App struct {
 	pool       *pgxpool.Pool
 	http       *http.Server
 	rpc        *wsgrpc.Server
+	api        *httpapi.API
 	listener   net.Listener
 	jobs       *jobs.Runner
 	stopJobs   context.CancelFunc
@@ -225,14 +226,18 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 
 	// NgGoRPC on the shared mux (slice K3): tickets in PostgreSQL, every call through authz.
 	a.rpc = httpapi.NewRPCServer(cfg.BaseURL, sessions.Tickets(), a.features.Unimplemented)
+	// The JSON API with personal keys (slice 1D.20, ADR-29): every service registers with both, so every RPC is
+	// also POST /api/v1/{service}/{method}, through the same feature switch and authz.
+	a.api = httpapi.NewAPI(sessions, a.clock, a.log, a.features.Unimplemented)
+	rpc := httpapi.Registrar(a.rpc, a.api)
 	build := Build()
 	// The own account (slice 1C.2): appearance and language, read again by every WhoAmI.
 	// The notification list (slice 1A.9): the core's renderers; an enabled feature registers its own.
 	notices := notify.NewRegistry()
 	accounts := account.NewService(a.pool, a.clock, a.log).WithNotifications(notify.NewReader(notices)).
 		WithSessions(sessions) // the session list and signing out (slice 1C.3)
-	accountv1.RegisterAccountServiceServer(a.rpc, accounts)
-	corev1.RegisterSessionServiceServer(a.rpc, session.New(sessions, a.clock, a.features.Enabled).Installation(string(cfg.Env), build).WithPreferences(accounts.Preferences).WithGradeLabels(func(ctx context.Context) ([]*corev1.GradeLabel, error) {
+	accountv1.RegisterAccountServiceServer(rpc, accounts)
+	corev1.RegisterSessionServiceServer(rpc, session.New(sessions, a.clock, a.features.Enabled).Installation(string(cfg.Env), build).WithPreferences(accounts.Preferences).WithGradeLabels(func(ctx context.Context) ([]*corev1.GradeLabel, error) {
 		labels, err := settings.ReadGradeLabels(ctx, a.pool)
 		out := make([]*corev1.GradeLabel, 0, len(labels))
 		for _, l := range labels {
@@ -260,14 +265,14 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 		return nil, ctx.Err()
 	}
 	eventService := events.NewService(a.pool, a.hub).WithClock(a.clock)
-	eventsv1.RegisterEventServiceServer(a.rpc, eventService)
+	eventsv1.RegisterEventServiceServer(rpc, eventService)
 	// The people (slices 1A.1–1A.3): a lock or a role change ends the person's sessions and closes
 	// their sockets with 1008; a change of roles or of a guardian's link or rights revises the
 	// person's live streams (AuthzFactsChanged).
 	peopleHooks := &people.Hooks{}
 	// The requests to the owners of soft rules (slice 2D.4): the enabled features register the kinds they own.
 	overrides := override.NewRegistry()
-	corev1.RegisterOverrideServiceServer(a.rpc, override.NewService(a.pool, a.clock, a.log, overrides, a.jobs.Wake))
+	corev1.RegisterOverrideServiceServer(rpc, override.NewService(a.pool, a.clock, a.log, overrides, a.jobs.Wake))
 	peopleService := people.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).Attach(mailer, a.jobs, func(ids []string) {
 		for _, id := range ids {
 			httpapi.CloseSession(a.rpc, id)
@@ -277,16 +282,16 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	}).WithFieldKeys(cfg.FieldKeys).WithHooks(peopleHooks).WithRequests(func(ctx context.Context, db people.Querier, now time.Time) (int, *corev1.OldestRequest, error) {
 		return overrides.Summary(ctx, db, now)
 	})
-	corev1.RegisterMasterDataServiceServer(a.rpc, peopleService)
+	corev1.RegisterMasterDataServiceServer(rpc, peopleService)
 	sessions.OnInvitationAccepted(people.InvitationAccepted)
 	sessions.OnInvitationUndeliverable(people.InvitationUndeliverable)
 	peopleService.OnInvitationPreview(sessions.InvitationPreview)
-	corev1.RegisterFamilyServiceServer(a.rpc, peopleService.Family())
+	corev1.RegisterFamilyServiceServer(rpc, peopleService.Family())
 	// The school settings (slice 1B.1); the enabled features count what uses the lists (slice 2A.8).
 	usages := &settings.Usages{}
 	// A change of the time grids, the levels or the sites moves students to another grid: the streams of the
 	// students and their guardians follow (AuthzFactsChanged, slice 2D.10).
-	corev1.RegisterSettingsServiceServer(a.rpc, settingsrpc.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).WithUsages(usages).OnGridsChanged(func(ctx context.Context) {
+	corev1.RegisterSettingsServiceServer(rpc, settingsrpc.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).WithUsages(usages).OnGridsChanged(func(ctx context.Context) {
 		rows, err := a.pool.Query(ctx, `
 			SELECT user_id::text FROM students WHERE user_id IS NOT NULL UNION SELECT user_id::text FROM guardians WHERE user_id IS NOT NULL`)
 		if err != nil {
@@ -301,12 +306,12 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 		eventService.FactsChanged(ctx, ids)
 	}))
 	// The audit trail (slice 1B.3): the school admin and the DPO read it; nothing changes an entry.
-	corev1.RegisterGovernanceServiceServer(a.rpc, auditrpc.NewService(a.pool, a.log))
+	corev1.RegisterGovernanceServiceServer(rpc, auditrpc.NewService(a.pool, a.log).WithKeys(sessions, a.clock))
 	// The chore lists (slice 1D.1): an assignment's notices mail through the job runner.
-	corev1.RegisterChoreServiceServer(a.rpc, chores.NewService(a.pool, a.clock, a.log, a.jobs.Wake))
+	corev1.RegisterChoreServiceServer(rpc, chores.NewService(a.pool, a.clock, a.log, a.jobs.Wake))
 	// The roster sync (slice 1A.4): dry run, commit and report of the two roster files.
 	// A commit that changes classes or guardian links revises the live streams concerned.
-	corev1.RegisterAdapterServiceServer(a.rpc, adapters.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).OnFactsChanged(func(userIDs []string) {
+	corev1.RegisterAdapterServiceServer(rpc, adapters.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).OnFactsChanged(func(userIDs []string) {
 		eventService.FactsChanged(context.WithoutCancel(ctx), userIDs)
 	}).WithFieldKeys(cfg.FieldKeys).Attach(a.jobs))
 
@@ -314,7 +319,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	feedbackStore := feedback.NewStore(a.pool)
 	routes := feedback.Disabled
 	if cfg.Feedback() {
-		corev1.RegisterFeedbackServiceServer(a.rpc, feedback.NewService(feedbackStore, a.blobs, a.clock, build, a.log))
+		corev1.RegisterFeedbackServiceServer(rpc, feedback.NewService(feedbackStore, a.blobs, a.clock, build, a.log))
 		api := &feedback.HTTP{Store: feedbackStore, Blobs: a.blobs, Clock: a.clock, Log: a.log, Token: cfg.FeedbackToken}
 		if cfg.BaseURL != nil {
 			api.Base = cfg.BaseURL.String()
@@ -323,7 +328,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	}
 
 	// The enabled features (slice K7): services, jobs, routes, fact handlers, notices, import kinds.
-	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides}, a.rpc, a.jobs); err != nil {
+	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides}, rpc, a.jobs); err != nil {
 		return nil, fmt.Errorf("app: %w", err)
 	}
 	coreRoutes := routes
@@ -341,7 +346,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	a.http = &http.Server{
 		Handler: httpapi.NewHandler(httpapi.Options{
 			Ready: a.Ready, Web: web.FS(), BaseURL: cfg.BaseURL,
-			Auth: sessions, Clock: a.clock, Log: a.log, RPC: a.rpc, Routes: routes,
+			Auth: sessions, Clock: a.clock, Log: a.log, RPC: a.rpc, API: a.api, Routes: routes,
 			School: httpapi.SchoolSource{
 				School:    func(ctx context.Context) (settings.School, error) { return settings.ReadSchool(ctx, a.pool) },
 				ThemeCSS:  func(ctx context.Context) (string, error) { return settings.ThemeCSS(ctx, a.pool) },

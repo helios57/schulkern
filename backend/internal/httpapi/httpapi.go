@@ -38,6 +38,8 @@ type Options struct {
 	School SchoolSource
 	// RPC is the NgGoRPC server (NewRPCServer); with it the socket upgrades at RPCPath.
 	RPC *wsgrpc.Server
+	// API is the JSON API with personal keys (api.go, slice 1D.20); with it POST /api/v1/{service}/{method} exists.
+	API *API
 	// Routes registers the routes of core packages that serve plain HTTP of their own (the feedback
 	// routes of internal/core/feedback); nil registers none.
 	Routes func(mux *http.ServeMux)
@@ -79,6 +81,12 @@ func NewHandler(opts Options) http.Handler {
 	}
 	if opts.RPC != nil {
 		mux.Handle("GET "+RPCPath, rpcHandler(opts.RPC))
+	}
+	// Everything under /api/ belongs to the server, never the app: an unknown path or method there is not found.
+	mux.HandleFunc("GET /api/", notFound)
+	mux.HandleFunc("POST /api/", notFound)
+	if opts.API != nil {
+		opts.API.route(mux)
 	}
 	if opts.School.School != nil && opts.School.ThemeCSS != nil {
 		opts.School.register(mux)

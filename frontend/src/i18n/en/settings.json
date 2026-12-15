@@ -276,5 +276,16 @@
   "classes.noCoach.one": "1 student will then have no coach: {names}.",
   "classes.noCoach.other": "{n} students will then have no coach: {names}.",
   "classes.noCoach.confirm": "Save anyway",
-  "classes.help": "The school keeps its classes here itself. The import recognises a class by the name its files use: a rename and a class teacher set here stay through every sync. A class with students cannot be archived."
+  "classes.help": "The school keeps its classes here itself. The import recognises a class by the name its files use: a rename and a class teacher set here stay through every sync. A class with students cannot be archived.",
+  "api.title": "API access",
+  "api.privacy": "With an API key a person can give the data she may see to an AI tool. That is a disclosure of personal data, often abroad (FADP Art. 16). Switch the access on only once the school has settled it.",
+  "api.off": "Off",
+  "api.staff": "Staff only",
+  "api.all": "All roles",
+  "api.now": "Saved: {value}",
+  "api.saved": "Saved.",
+  "api.keys": "Every key of the school",
+  "api.keys.empty": "Nobody has created an API key yet.",
+  "api.keys.failed": "The keys cannot be loaded right now.",
+  "api.revokeQuestion": "Revoke the key \"{name}\" of {owner}? The person gets a notification and an email."
 }

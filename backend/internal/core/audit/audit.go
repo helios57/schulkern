@@ -10,6 +10,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -198,7 +199,29 @@ const (
 	// external ID (slice 2E.1, UJ-17.E19; subject the school, related the epoch, field "enrolments", after "epoch=2; rows=671;
 	// missing=2", the required reason; an export without that warning writes no row, the history of the exports holds it).
 	EnrolmentsExported Action = "ENROLMENTS_EXPORTED"
+
+	// APICall: a command made with a personal API key whose service wrote no row of its own (slice 1D.20,
+	// REQ-TECH-SEC-014; subject the school, field the method, after the result code such as "OK" or
+	// "INVALID_ARGUMENT"; never a body, a name or a reason). The row's via_api_key names the key.
+	APICall Action = "API_CALL"
 )
+
+// Trace is what the transport of a call made with a personal API key hands down to Append (slice 1D.20): the
+// key's name, which every row of the call carries (*über API: <name>*), and whether the call wrote a row.
+type Trace struct {
+	Via      string
+	appended atomic.Bool
+}
+
+// Appended reports whether a row was appended in the call.
+func (t *Trace) Appended() bool { return t.appended.Load() }
+
+type traceKey struct{}
+
+// WithTrace returns ctx carrying t: Append marks the rows with t.Via and records that it wrote one.
+func WithTrace(ctx context.Context, t *Trace) context.Context {
+	return context.WithValue(ctx, traceKey{}, t)
+}
 
 // Entry is one row to append.
 type Entry struct {
@@ -226,15 +249,23 @@ func Append(ctx context.Context, db DB, now time.Time, e Entry) error {
 	if e.Action == "" || e.SubjectKind == "" || e.SubjectID == "" {
 		return errors.New("audit: an entry needs an action and a subject")
 	}
+	t, _ := ctx.Value(traceKey{}).(*Trace)
+	via := ""
+	if t != nil {
+		via = t.Via
+	}
 	_, err := db.Exec(ctx, `
 		INSERT INTO admin_audit_log (at, actor_user_id, actor_roles, action, subject_kind, subject_id, related_id, field,
-		                             before_value, after_value, reason, override)
+		                             before_value, after_value, reason, override, via_api_key)
 		VALUES ($1, NULLIF($2, '')::uuid, $12, $3, $4, $5::uuid, NULLIF($6, '')::uuid, NULLIF($7, ''),
-		        NULLIF($8, ''), NULLIF($9, ''), NULLIF($10, ''), $11)`,
+		        NULLIF($8, ''), NULLIF($9, ''), NULLIF($10, ''), $11, NULLIF($13, ''))`,
 		now, e.ActorUserID, string(e.Action), string(e.SubjectKind), e.SubjectID, e.RelatedID, e.Field,
-		e.Before, e.After, e.Reason, e.Override, int32(e.ActorRoles))
+		e.Before, e.After, e.Reason, e.Override, int32(e.ActorRoles), via)
 	if err != nil {
 		return fmt.Errorf("audit: appending %s: %w", e.Action, err)
+	}
+	if t != nil {
+		t.appended.Store(true)
 	}
 	return nil
 }
@@ -255,6 +286,8 @@ type Row struct {
 	After       string
 	Reason      string
 	Override    bool
+	// ViaAPIKey is the name of the personal API key the change was made with; "" in the browser.
+	ViaAPIKey string
 }
 
 // Querier is what Recent needs: a pool or a transaction.
@@ -276,7 +309,7 @@ const named = `
 		           WHEN 'GUARDIAN' THEN gu.first_name || ' ' || gu.last_name
 		           ELSE su.first_name || ' ' || su.last_name END, ''),
 		       coalesce(rel.first_name || ' ' || rel.last_name, ''),
-		       coalesce(a.field, ''), coalesce(a.before_value, ''), coalesce(a.after_value, ''), coalesce(a.reason, ''), a.override
+		       coalesce(a.field, ''), coalesce(a.before_value, ''), coalesce(a.after_value, ''), coalesce(a.reason, ''), a.override, coalesce(a.via_api_key, '')
 		FROM admin_audit_log a
 		LEFT JOIN users actor ON actor.user_id = a.actor_user_id
 		LEFT JOIN students st ON a.subject_kind = 'STUDENT' AND st.student_id = a.subject_id
@@ -405,7 +438,7 @@ func collect(rows pgx.Rows) ([]Row, error) {
 		var action, kind string
 		var roles int32
 		err := row.Scan(&r.ID, &r.At, &r.ActorName, &roles, &action, &kind, &r.SubjectName, &r.RelatedName,
-			&r.Field, &r.Before, &r.After, &r.Reason, &r.Override)
+			&r.Field, &r.Before, &r.After, &r.Reason, &r.Override, &r.ViaAPIKey)
 		r.Action, r.SubjectKind, r.ActorRoles = Action(action), Kind(kind), authz.Role(roles)
 		return r, err
 	})

@@ -6,12 +6,14 @@ syntax = "proto3";
 package schulkern.core.v1;
 
 import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/api_keys.proto";
 import "schulkern/core/v1/people.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
 
 // Authorization (PROFILES §3, row "Administrative audit trail"): the school admin and the DPO read
-// it (R); everyone else gets PERMISSION_DENIED. The trail is append-only: no RPC changes or deletes
+// it (R); everyone else gets PERMISSION_DENIED. The keys of the school (row "API access of the school and every
+// key of the school", slice 1D.20): the school admin alone. The trail is append-only: no RPC changes or deletes
 // an entry, and the app's database role has INSERT only on it (migration 0033).
 service GovernanceService {
   // A page of the trail, newest first, with the filters combined, and the number of entries the
@@ -19,6 +21,14 @@ service GovernanceService {
   // the last entry of the one before (page_token). The CSV export reads every page of the same
   // filters. INVALID_ARGUMENT names the field: from, to, actor_user_id, page_token.
   rpc ListAuditEntries(ListAuditEntriesRequest) returns (ListAuditEntriesResponse);
+  // Every personal API key of the school (slice 1D.20; REQ-CUST-GOV-031; UJ-17.S86): the person, name, mode,
+  // roles, created, expiry and last use, never a value; the valid ones first, then the revoked and expired ones
+  // of the last 30 days. The school admin alone.
+  rpc ListSchoolApiKeys(ListSchoolApiKeysRequest) returns (ListSchoolApiKeysResponse);
+  // Revokes any key of the school at once (the school admin alone). Its person gets a notice and the email
+  // "Dein API-Schlüssel «<name>» wurde von <name> (<role>) widerrufen."; revoking the own key tells nobody.
+  // NOT_FOUND for an unknown key; a revoked key changes nothing.
+  rpc RevokeSchoolApiKey(RevokeSchoolApiKeyRequest) returns (RevokeSchoolApiKeyResponse);
 }
 
 message ListAuditEntriesRequest {
@@ -51,3 +61,16 @@ message AuditActor {
   string user_id = 1;
   string name = 2;
 }
+
+message ListSchoolApiKeysRequest {}
+
+message ListSchoolApiKeysResponse {
+  repeated ApiKey keys = 1;
+}
+
+message RevokeSchoolApiKeyRequest {
+  string idempotency_key = 1;
+  string key_id = 2;
+}
+
+message RevokeSchoolApiKeyResponse {}

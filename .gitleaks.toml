@@ -31,3 +31,14 @@ paths = [
   '''(^|/)design/project/[A-Za-z0-9]+\.dc\.html$''',
   '''(^|/)docs/.*\.md$''',
 ]
+
+# A personal API key of Schulkern (slice 1D.20, REQ-TECH-SEC-014): "skt_" and 52 base32 characters. The
+# made-up key of the design board ApiAccess is the one allowed value.
+[[rules]]
+id = "schulkern-api-key"
+description = "Schulkern personal API key"
+regex = '''skt_[A-Z2-7]{52}'''
+keywords = ["skt_"]
+[[rules.allowlists]]
+description = "the made-up key of the design board ApiAccess"
+regexes = ['''skt_K7Q2M4XRZTBW3HZD6LNFAPCV5SJYAE2GUK4MQ7RXZTBW3HZD6LNF''']

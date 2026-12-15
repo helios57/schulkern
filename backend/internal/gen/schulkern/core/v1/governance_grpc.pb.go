@@ -23,7 +23,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	GovernanceService_ListAuditEntries_FullMethodName = "/schulkern.core.v1.GovernanceService/ListAuditEntries"
+	GovernanceService_ListAuditEntries_FullMethodName   = "/schulkern.core.v1.GovernanceService/ListAuditEntries"
+	GovernanceService_ListSchoolApiKeys_FullMethodName  = "/schulkern.core.v1.GovernanceService/ListSchoolApiKeys"
+	GovernanceService_RevokeSchoolApiKey_FullMethodName = "/schulkern.core.v1.GovernanceService/RevokeSchoolApiKey"
 )
 
 // GovernanceServiceClient is the client API for GovernanceService service.
@@ -31,7 +33,8 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // Authorization (PROFILES §3, row "Administrative audit trail"): the school admin and the DPO read
-// it (R); everyone else gets PERMISSION_DENIED. The trail is append-only: no RPC changes or deletes
+// it (R); everyone else gets PERMISSION_DENIED. The keys of the school (row "API access of the school and every
+// key of the school", slice 1D.20): the school admin alone. The trail is append-only: no RPC changes or deletes
 // an entry, and the app's database role has INSERT only on it (migration 0033).
 type GovernanceServiceClient interface {
 	// A page of the trail, newest first, with the filters combined, and the number of entries the
@@ -39,6 +42,14 @@ type GovernanceServiceClient interface {
 	// the last entry of the one before (page_token). The CSV export reads every page of the same
 	// filters. INVALID_ARGUMENT names the field: from, to, actor_user_id, page_token.
 	ListAuditEntries(ctx context.Context, in *ListAuditEntriesRequest, opts ...grpc.CallOption) (*ListAuditEntriesResponse, error)
+	// Every personal API key of the school (slice 1D.20; REQ-CUST-GOV-031; UJ-17.S86): the person, name, mode,
+	// roles, created, expiry and last use, never a value; the valid ones first, then the revoked and expired ones
+	// of the last 30 days. The school admin alone.
+	ListSchoolApiKeys(ctx context.Context, in *ListSchoolApiKeysRequest, opts ...grpc.CallOption) (*ListSchoolApiKeysResponse, error)
+	// Revokes any key of the school at once (the school admin alone). Its person gets a notice and the email
+	// "Dein API-Schlüssel «<name>» wurde von <name> (<role>) widerrufen."; revoking the own key tells nobody.
+	// NOT_FOUND for an unknown key; a revoked key changes nothing.
+	RevokeSchoolApiKey(ctx context.Context, in *RevokeSchoolApiKeyRequest, opts ...grpc.CallOption) (*RevokeSchoolApiKeyResponse, error)
 }
 
 type governanceServiceClient struct {
@@ -59,12 +70,33 @@ func (c *governanceServiceClient) ListAuditEntries(ctx context.Context, in *List
 	return out, nil
 }
 
+func (c *governanceServiceClient) ListSchoolApiKeys(ctx context.Context, in *ListSchoolApiKeysRequest, opts ...grpc.CallOption) (*ListSchoolApiKeysResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListSchoolApiKeysResponse)
+	err := c.cc.Invoke(ctx, GovernanceService_ListSchoolApiKeys_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *governanceServiceClient) RevokeSchoolApiKey(ctx context.Context, in *RevokeSchoolApiKeyRequest, opts ...grpc.CallOption) (*RevokeSchoolApiKeyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RevokeSchoolApiKeyResponse)
+	err := c.cc.Invoke(ctx, GovernanceService_RevokeSchoolApiKey_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // GovernanceServiceServer is the server API for GovernanceService service.
 // All implementations must embed UnimplementedGovernanceServiceServer
 // for forward compatibility.
 //
 // Authorization (PROFILES §3, row "Administrative audit trail"): the school admin and the DPO read
-// it (R); everyone else gets PERMISSION_DENIED. The trail is append-only: no RPC changes or deletes
+// it (R); everyone else gets PERMISSION_DENIED. The keys of the school (row "API access of the school and every
+// key of the school", slice 1D.20): the school admin alone. The trail is append-only: no RPC changes or deletes
 // an entry, and the app's database role has INSERT only on it (migration 0033).
 type GovernanceServiceServer interface {
 	// A page of the trail, newest first, with the filters combined, and the number of entries the
@@ -72,6 +104,14 @@ type GovernanceServiceServer interface {
 	// the last entry of the one before (page_token). The CSV export reads every page of the same
 	// filters. INVALID_ARGUMENT names the field: from, to, actor_user_id, page_token.
 	ListAuditEntries(context.Context, *ListAuditEntriesRequest) (*ListAuditEntriesResponse, error)
+	// Every personal API key of the school (slice 1D.20; REQ-CUST-GOV-031; UJ-17.S86): the person, name, mode,
+	// roles, created, expiry and last use, never a value; the valid ones first, then the revoked and expired ones
+	// of the last 30 days. The school admin alone.
+	ListSchoolApiKeys(context.Context, *ListSchoolApiKeysRequest) (*ListSchoolApiKeysResponse, error)
+	// Revokes any key of the school at once (the school admin alone). Its person gets a notice and the email
+	// "Dein API-Schlüssel «<name>» wurde von <name> (<role>) widerrufen."; revoking the own key tells nobody.
+	// NOT_FOUND for an unknown key; a revoked key changes nothing.
+	RevokeSchoolApiKey(context.Context, *RevokeSchoolApiKeyRequest) (*RevokeSchoolApiKeyResponse, error)
 	mustEmbedUnimplementedGovernanceServiceServer()
 }
 
@@ -84,6 +124,12 @@ type UnimplementedGovernanceServiceServer struct{}
 
 func (UnimplementedGovernanceServiceServer) ListAuditEntries(context.Context, *ListAuditEntriesRequest) (*ListAuditEntriesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListAuditEntries not implemented")
+}
+func (UnimplementedGovernanceServiceServer) ListSchoolApiKeys(context.Context, *ListSchoolApiKeysRequest) (*ListSchoolApiKeysResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListSchoolApiKeys not implemented")
+}
+func (UnimplementedGovernanceServiceServer) RevokeSchoolApiKey(context.Context, *RevokeSchoolApiKeyRequest) (*RevokeSchoolApiKeyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RevokeSchoolApiKey not implemented")
 }
 func (UnimplementedGovernanceServiceServer) mustEmbedUnimplementedGovernanceServiceServer() {}
 func (UnimplementedGovernanceServiceServer) testEmbeddedByValue()                           {}
@@ -124,6 +170,42 @@ func _GovernanceService_ListAuditEntries_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _GovernanceService_ListSchoolApiKeys_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListSchoolApiKeysRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GovernanceServiceServer).ListSchoolApiKeys(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GovernanceService_ListSchoolApiKeys_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GovernanceServiceServer).ListSchoolApiKeys(ctx, req.(*ListSchoolApiKeysRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _GovernanceService_RevokeSchoolApiKey_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RevokeSchoolApiKeyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GovernanceServiceServer).RevokeSchoolApiKey(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GovernanceService_RevokeSchoolApiKey_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GovernanceServiceServer).RevokeSchoolApiKey(ctx, req.(*RevokeSchoolApiKeyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // GovernanceService_ServiceDesc is the grpc.ServiceDesc for GovernanceService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -134,6 +216,14 @@ var GovernanceService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListAuditEntries",
 			Handler:    _GovernanceService_ListAuditEntries_Handler,
+		},
+		{
+			MethodName: "ListSchoolApiKeys",
+			Handler:    _GovernanceService_ListSchoolApiKeys_Handler,
+		},
+		{
+			MethodName: "RevokeSchoolApiKey",
+			Handler:    _GovernanceService_RevokeSchoolApiKey_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

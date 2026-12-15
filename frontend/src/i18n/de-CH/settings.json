@@ -276,5 +276,16 @@
   "classes.noCoach.one": "1 Schülerin oder Schüler hat dann keinen Coach: {names}.",
   "classes.noCoach.other": "{n} Schülerinnen und Schüler haben dann keinen Coach: {names}.",
   "classes.noCoach.confirm": "Trotzdem speichern",
-  "classes.help": "Hier führt die Schule ihre Klassen selbst. Der Import erkennt eine Klasse an dem Namen, den seine Dateien verwenden: eine Umbenennung und eine hier gesetzte Klassenlehrperson bleiben bei jedem Abgleich bestehen. Eine Klasse mit Schülerinnen und Schülern lässt sich nicht archivieren."
+  "classes.help": "Hier führt die Schule ihre Klassen selbst. Der Import erkennt eine Klasse an dem Namen, den seine Dateien verwenden: eine Umbenennung und eine hier gesetzte Klassenlehrperson bleiben bei jedem Abgleich bestehen. Eine Klasse mit Schülerinnen und Schülern lässt sich nicht archivieren.",
+  "api.title": "API-Zugang",
+  "api.privacy": "Mit einem API-Schlüssel kann eine Person Daten, die sie sehen darf, an ein KI-Werkzeug geben. Das ist eine Bekanntgabe von Personendaten, oft ins Ausland (DSG Art. 16). Schalte den Zugang nur ein, wenn die Schule das geregelt hat.",
+  "api.off": "Aus",
+  "api.staff": "Nur Mitarbeitende",
+  "api.all": "Alle Rollen",
+  "api.now": "Gespeichert: {value}",
+  "api.saved": "Gespeichert.",
+  "api.keys": "Alle Schlüssel der Schule",
+  "api.keys.empty": "Noch niemand hat einen API-Schlüssel erstellt.",
+  "api.keys.failed": "Die Schlüssel lassen sich gerade nicht laden.",
+  "api.revokeQuestion": "Schlüssel «{name}» von {owner} widerrufen? Die Person erhält eine Mitteilung und eine E-Mail."
 }

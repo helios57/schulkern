@@ -7,6 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { LocalDate } from "../../common/v1/types";
+import { ApiKey } from "./api_keys";
 import { AuditEntry } from "./people";
 
 export const protobufPackage = "schulkern.core.v1";
@@ -50,6 +51,21 @@ export interface ListAuditEntriesResponse {
 export interface AuditActor {
   userId: string;
   name: string;
+}
+
+export interface ListSchoolApiKeysRequest {
+}
+
+export interface ListSchoolApiKeysResponse {
+  keys: ApiKey[];
+}
+
+export interface RevokeSchoolApiKeyRequest {
+  idempotencyKey: string;
+  keyId: string;
+}
+
+export interface RevokeSchoolApiKeyResponse {
 }
 
 function createBaseListAuditEntriesRequest(): ListAuditEntriesRequest {
@@ -447,9 +463,274 @@ export const AuditActor: MessageFns<AuditActor> = {
   },
 };
 
+function createBaseListSchoolApiKeysRequest(): ListSchoolApiKeysRequest {
+  return {};
+}
+
+export const ListSchoolApiKeysRequest: MessageFns<ListSchoolApiKeysRequest> = {
+  encode(_: ListSchoolApiKeysRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListSchoolApiKeysRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListSchoolApiKeysRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): ListSchoolApiKeysRequest {
+    return {};
+  },
+
+  toJSON(_: ListSchoolApiKeysRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListSchoolApiKeysRequest>): ListSchoolApiKeysRequest {
+    return ListSchoolApiKeysRequest.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<ListSchoolApiKeysRequest>): ListSchoolApiKeysRequest {
+    const message = createBaseListSchoolApiKeysRequest();
+    return message;
+  },
+};
+
+function createBaseListSchoolApiKeysResponse(): ListSchoolApiKeysResponse {
+  return { keys: [] };
+}
+
+export const ListSchoolApiKeysResponse: MessageFns<ListSchoolApiKeysResponse> = {
+  encode(message: ListSchoolApiKeysResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.keys) {
+      ApiKey.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListSchoolApiKeysResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListSchoolApiKeysResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.keys.push(ApiKey.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListSchoolApiKeysResponse {
+    return { keys: globalThis.Array.isArray(object?.keys) ? object.keys.map((e: any) => ApiKey.fromJSON(e)) : [] };
+  },
+
+  toJSON(message: ListSchoolApiKeysResponse): unknown {
+    const obj: any = {};
+    if (message.keys?.length) {
+      obj.keys = message.keys.map((e) => ApiKey.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListSchoolApiKeysResponse>): ListSchoolApiKeysResponse {
+    return ListSchoolApiKeysResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ListSchoolApiKeysResponse>): ListSchoolApiKeysResponse {
+    const message = createBaseListSchoolApiKeysResponse();
+    message.keys = object.keys?.map((e) => ApiKey.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseRevokeSchoolApiKeyRequest(): RevokeSchoolApiKeyRequest {
+  return { idempotencyKey: "", keyId: "" };
+}
+
+export const RevokeSchoolApiKeyRequest: MessageFns<RevokeSchoolApiKeyRequest> = {
+  encode(message: RevokeSchoolApiKeyRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.keyId !== "") {
+      writer.uint32(18).string(message.keyId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RevokeSchoolApiKeyRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRevokeSchoolApiKeyRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.keyId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RevokeSchoolApiKeyRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      keyId: isSet(object.keyId)
+        ? globalThis.String(object.keyId)
+        : isSet(object.key_id)
+        ? globalThis.String(object.key_id)
+        : "",
+    };
+  },
+
+  toJSON(message: RevokeSchoolApiKeyRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.keyId !== "") {
+      obj.keyId = message.keyId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RevokeSchoolApiKeyRequest>): RevokeSchoolApiKeyRequest {
+    return RevokeSchoolApiKeyRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RevokeSchoolApiKeyRequest>): RevokeSchoolApiKeyRequest {
+    const message = createBaseRevokeSchoolApiKeyRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.keyId = object.keyId ?? "";
+    return message;
+  },
+};
+
+function createBaseRevokeSchoolApiKeyResponse(): RevokeSchoolApiKeyResponse {
+  return {};
+}
+
+export const RevokeSchoolApiKeyResponse: MessageFns<RevokeSchoolApiKeyResponse> = {
+  encode(_: RevokeSchoolApiKeyResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RevokeSchoolApiKeyResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRevokeSchoolApiKeyResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): RevokeSchoolApiKeyResponse {
+    return {};
+  },
+
+  toJSON(_: RevokeSchoolApiKeyResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<RevokeSchoolApiKeyResponse>): RevokeSchoolApiKeyResponse {
+    return RevokeSchoolApiKeyResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<RevokeSchoolApiKeyResponse>): RevokeSchoolApiKeyResponse {
+    const message = createBaseRevokeSchoolApiKeyResponse();
+    return message;
+  },
+};
+
 /**
  * Authorization (PROFILES §3, row "Administrative audit trail"): the school admin and the DPO read
- * it (R); everyone else gets PERMISSION_DENIED. The trail is append-only: no RPC changes or deletes
+ * it (R); everyone else gets PERMISSION_DENIED. The keys of the school (row "API access of the school and every
+ * key of the school", slice 1D.20): the school admin alone. The trail is append-only: no RPC changes or deletes
  * an entry, and the app's database role has INSERT only on it (migration 0033).
  */
 export type GovernanceServiceDefinition = typeof GovernanceServiceDefinition;
@@ -468,6 +749,32 @@ export const GovernanceServiceDefinition = {
       requestType: ListAuditEntriesRequest as typeof ListAuditEntriesRequest,
       requestStream: false,
       responseType: ListAuditEntriesResponse as typeof ListAuditEntriesResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Every personal API key of the school (slice 1D.20; REQ-CUST-GOV-031; UJ-17.S86): the person, name, mode,
+     * roles, created, expiry and last use, never a value; the valid ones first, then the revoked and expired ones
+     * of the last 30 days. The school admin alone.
+     */
+    listSchoolApiKeys: {
+      name: "ListSchoolApiKeys",
+      requestType: ListSchoolApiKeysRequest as typeof ListSchoolApiKeysRequest,
+      requestStream: false,
+      responseType: ListSchoolApiKeysResponse as typeof ListSchoolApiKeysResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Revokes any key of the school at once (the school admin alone). Its person gets a notice and the email
+     * "Dein API-Schlüssel «<name>» wurde von <name> (<role>) widerrufen."; revoking the own key tells nobody.
+     * NOT_FOUND for an unknown key; a revoked key changes nothing.
+     */
+    revokeSchoolApiKey: {
+      name: "RevokeSchoolApiKey",
+      requestType: RevokeSchoolApiKeyRequest as typeof RevokeSchoolApiKeyRequest,
+      requestStream: false,
+      responseType: RevokeSchoolApiKeyResponse as typeof RevokeSchoolApiKeyResponse,
       responseStream: false,
       options: {},
     },

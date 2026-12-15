@@ -6,6 +6,7 @@ syntax = "proto3";
 package schulkern.account.v1;
 
 import "google/protobuf/timestamp.proto";
+import "schulkern/core/v1/api_keys.proto";
 import "schulkern/core/v1/session.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1;accountv1";
@@ -44,7 +45,59 @@ service AccountService {
   // answers FAILED_PRECONDITION "STEP_UP_REQUIRED" and changes nothing; the page asks for the code and
   // sends the same request again (UJ-11.S12, REQ-TECH-SEC-010).
   rpc EndAllSessions(EndAllSessionsRequest) returns (EndAllSessionsResponse);
+  // Creates a personal API key (slice 1D.20; REQ-TECH-SEC-014, ADR-29; UJ-11.S22, E23) while the school's API
+  // access allows the caller's roles (REQ-CUST-GOV-031), else PERMISSION_DENIED "api_disabled". With a second
+  // factor older than 10 minutes it answers FAILED_PRECONDITION "STEP_UP_REQUIRED" and creates nothing; the
+  // page asks for the code and sends the same request again. INVALID_ARGUMENT "name" (empty or longer than 60
+  // characters), "expires_in_days" (outside 1-90), "roles" (a role the caller does not hold), "idempotency_key".
+  // The answer holds the key once; a repeated idempotency key answers the key's data without it. The person
+  // gets the email "Ein API-Schlüssel wurde erstellt". A call with an API key answers PERMISSION_DENIED
+  // "browser_only" (as every RPC of the keys).
+  rpc CreateApiKey(CreateApiKeyRequest) returns (CreateApiKeyResponse);
+  // The caller's keys, newest first, the revoked and expired ones of the last 30 days included (marked), never
+  // a key's value; and whether the school's setting allows her keys now.
+  rpc ListApiKeys(ListApiKeysRequest) returns (ListApiKeysResponse);
+  // Revokes one of the caller's keys at once; a call with it then answers 401. NOT_FOUND for a key that is not
+  // hers. Revoking a revoked key changes nothing. Nobody is told (PROFILES §3).
+  rpc RevokeApiKey(RevokeApiKeyRequest) returns (RevokeApiKeyResponse);
 }
+
+message CreateApiKeyRequest {
+  // A UUID per form: the retry after the step-up sends the same one.
+  string idempotency_key = 1;
+  // At most 60 characters.
+  string name = 2;
+  // 1-90; 0 means the default of 30.
+  int32 expires_in_days = 3;
+  schulkern.core.v1.ApiKeyMode mode = 4;
+  // A part of the caller's roles; empty means all of them.
+  repeated schulkern.core.v1.Role roles = 5;
+}
+
+message CreateApiKeyResponse {
+  schulkern.core.v1.ApiKey key = 1;
+  // "skt_" and 52 characters; only in the first answer, never again.
+  string secret = 2;
+}
+
+message ListApiKeysRequest {}
+
+message ListApiKeysResponse {
+  repeated schulkern.core.v1.ApiKey keys = 1;
+  // The school's setting allows the caller's roles: she may create keys, and her keys work.
+  bool allowed = 2;
+  // Why not: "off" (the school has not switched the API access on) or "staff" (only the staff may use it).
+  string reason = 3;
+  // The caller's roles as a key may hold them (the choice of the form).
+  repeated schulkern.core.v1.Role roles = 4;
+}
+
+message RevokeApiKeyRequest {
+  string idempotency_key = 1;
+  string key_id = 2;
+}
+
+message RevokeApiKeyResponse {}
 
 message GetSignInMethodsRequest {}
 

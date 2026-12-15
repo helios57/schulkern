@@ -26,6 +26,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
@@ -48,6 +49,8 @@ const (
 	SectionTimeWindows = "time_windows"
 	// SectionBands is the workload bands (slice 2A.1).
 	SectionBands = "workload_bands"
+	// SectionAPIAccess is the school's API access (slice 1D.20).
+	SectionAPIAccess = "api_access"
 )
 
 // Service implements SettingsService.
@@ -508,6 +511,29 @@ func (s *Service) section(req *corev1.SaveSchoolSettingsRequest, out *corev1.Sav
 		return compared(SectionSignIn, func(ctx context.Context, tx pgx.Tx, now, _ time.Time) error {
 			return settings.SaveSignIn(ctx, tx, now, in)
 		}), nil
+	case *corev1.SaveSchoolSettingsRequest_ApiAccess:
+		access := apiAccessOf(sec.ApiAccess)
+		if access == "" {
+			return nil, status.Error(codes.InvalidArgument, "api_access")
+		}
+		return func(ctx context.Context, tx pgx.Tx, now, today time.Time) ([]settings.Change, error) {
+			before, err := settings.Read(ctx, tx, today)
+			if err != nil {
+				return nil, err
+			}
+			if before.APIAccess == access {
+				return nil, nil
+			}
+			if err := settings.SaveAPIAccess(ctx, tx, now, access); err != nil {
+				return nil, err
+			}
+			// The people whose keys stop working are told (PROFILES §3); switching it on tells nobody.
+			p, _ := session.PrincipalFrom(ctx)
+			if err := auth.APIAccessNarrowed(ctx, tx, p.UserID, before.APIAccess, access, now); err != nil {
+				return nil, err
+			}
+			return []settings.Change{{Field: SectionAPIAccess, Before: before.APIAccess, After: access}}, nil
+		}, nil
 	case *corev1.SaveSchoolSettingsRequest_Rooms:
 		rooms := make([]settings.Room, 0, len(sec.Rooms.GetRooms()))
 		for _, r := range sec.Rooms.GetRooms() {
@@ -631,6 +657,30 @@ func (s *Service) section(req *corev1.SaveSchoolSettingsRequest, out *corev1.Sav
 	return nil, status.Error(codes.InvalidArgument, "section")
 }
 
+// apiAccessOf is the stored value of the wire's API access; "" for none.
+func apiAccessOf(a corev1.ApiAccess) string {
+	switch a {
+	case corev1.ApiAccess_API_ACCESS_OFF:
+		return "off"
+	case corev1.ApiAccess_API_ACCESS_STAFF:
+		return "staff"
+	case corev1.ApiAccess_API_ACCESS_ALL:
+		return "all"
+	}
+	return ""
+}
+
+// apiAccessProto is the wire form of the stored API access.
+func apiAccessProto(a string) corev1.ApiAccess {
+	switch a {
+	case "staff":
+		return corev1.ApiAccess_API_ACCESS_STAFF
+	case "all":
+		return corev1.ApiAccess_API_ACCESS_ALL
+	}
+	return corev1.ApiAccess_API_ACCESS_OFF
+}
+
 // compared is the write of a section of slice 1B.1: one audit row with the section's values before and
 // after, when they differ.
 func compared(section string, apply func(context.Context, pgx.Tx, time.Time, time.Time) error) write {
@@ -698,6 +748,7 @@ func Proto(a settings.All) *corev1.SchoolSettings {
 		Version:  a.Version,
 
 		CanCreateNextYear: a.CanCreateNext,
+		ApiAccess:         apiAccessProto(a.APIAccess),
 	}
 	for _, h := range a.Calendar.Holidays {
 		out.Calendar.Holidays = append(out.Calendar.Holidays, &corev1.Holiday{Name: h.Name, FirstDay: dateProto(h.First), LastDay: dateProto(h.Last)})

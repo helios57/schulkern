@@ -795,5 +795,12 @@
   "audit.offeringType.changed": "Art «{before}» → «{after}» ({colour})",
   "audit.offeringType.builtin": "Standardbezeichnung",
   "trail.action.OVERRIDE_DECLINED": "Anfrage zurückgewiesen",
-  "trail.change.overrideDeclined": "Anfrage zurückgewiesen: {offering}"
+  "trail.change.overrideDeclined": "Anfrage zurückgewiesen: {offering}",
+  "trail.action.API_CALL": "API-Aufruf",
+  "trail.change.apiCall": "{method}: {code}",
+  "audit.apiAccess": "API-Zugang: {before} → {after}",
+  "audit.apiAccess.off": "Aus",
+  "audit.apiAccess.staff": "Nur Mitarbeitende",
+  "audit.apiAccess.all": "Alle Rollen",
+  "audit.viaApi": "über API: {name}"
 }

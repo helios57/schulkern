@@ -247,11 +247,179 @@ func (x *AuditActor) GetName() string {
 	return ""
 }
 
+type ListSchoolApiKeysRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSchoolApiKeysRequest) Reset() {
+	*x = ListSchoolApiKeysRequest{}
+	mi := &file_schulkern_core_v1_governance_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSchoolApiKeysRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSchoolApiKeysRequest) ProtoMessage() {}
+
+func (x *ListSchoolApiKeysRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_governance_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSchoolApiKeysRequest.ProtoReflect.Descriptor instead.
+func (*ListSchoolApiKeysRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_governance_proto_rawDescGZIP(), []int{3}
+}
+
+type ListSchoolApiKeysResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Keys          []*ApiKey              `protobuf:"bytes,1,rep,name=keys,proto3" json:"keys,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSchoolApiKeysResponse) Reset() {
+	*x = ListSchoolApiKeysResponse{}
+	mi := &file_schulkern_core_v1_governance_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSchoolApiKeysResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSchoolApiKeysResponse) ProtoMessage() {}
+
+func (x *ListSchoolApiKeysResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_governance_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSchoolApiKeysResponse.ProtoReflect.Descriptor instead.
+func (*ListSchoolApiKeysResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_governance_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *ListSchoolApiKeysResponse) GetKeys() []*ApiKey {
+	if x != nil {
+		return x.Keys
+	}
+	return nil
+}
+
+type RevokeSchoolApiKeyRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	KeyId          string                 `protobuf:"bytes,2,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *RevokeSchoolApiKeyRequest) Reset() {
+	*x = RevokeSchoolApiKeyRequest{}
+	mi := &file_schulkern_core_v1_governance_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevokeSchoolApiKeyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevokeSchoolApiKeyRequest) ProtoMessage() {}
+
+func (x *RevokeSchoolApiKeyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_governance_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevokeSchoolApiKeyRequest.ProtoReflect.Descriptor instead.
+func (*RevokeSchoolApiKeyRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_governance_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *RevokeSchoolApiKeyRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *RevokeSchoolApiKeyRequest) GetKeyId() string {
+	if x != nil {
+		return x.KeyId
+	}
+	return ""
+}
+
+type RevokeSchoolApiKeyResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RevokeSchoolApiKeyResponse) Reset() {
+	*x = RevokeSchoolApiKeyResponse{}
+	mi := &file_schulkern_core_v1_governance_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevokeSchoolApiKeyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevokeSchoolApiKeyResponse) ProtoMessage() {}
+
+func (x *RevokeSchoolApiKeyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_governance_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevokeSchoolApiKeyResponse.ProtoReflect.Descriptor instead.
+func (*RevokeSchoolApiKeyResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_governance_proto_rawDescGZIP(), []int{6}
+}
+
 var File_schulkern_core_v1_governance_proto protoreflect.FileDescriptor
 
 const file_schulkern_core_v1_governance_proto_rawDesc = "" +
 	"\n" +
-	"\"schulkern/core/v1/governance.proto\x12\x11schulkern.core.v1\x1a\x1fschulkern/common/v1/types.proto\x1a\x1eschulkern/core/v1/people.proto\"\x97\x02\n" +
+	"\"schulkern/core/v1/governance.proto\x12\x11schulkern.core.v1\x1a\x1fschulkern/common/v1/types.proto\x1a schulkern/core/v1/api_keys.proto\x1a\x1eschulkern/core/v1/people.proto\"\x97\x02\n" +
 	"\x17ListAuditEntriesRequest\x122\n" +
 	"\x04from\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x04from\x12.\n" +
 	"\x02to\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x02to\x12\"\n" +
@@ -269,9 +437,18 @@ const file_schulkern_core_v1_governance_proto_rawDesc = "" +
 	"\n" +
 	"AuditActor\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name2\x80\x01\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"\x1a\n" +
+	"\x18ListSchoolApiKeysRequest\"J\n" +
+	"\x19ListSchoolApiKeysResponse\x12-\n" +
+	"\x04keys\x18\x01 \x03(\v2\x19.schulkern.core.v1.ApiKeyR\x04keys\"[\n" +
+	"\x19RevokeSchoolApiKeyRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x15\n" +
+	"\x06key_id\x18\x02 \x01(\tR\x05keyId\"\x1c\n" +
+	"\x1aRevokeSchoolApiKeyResponse2\xe3\x02\n" +
 	"\x11GovernanceService\x12k\n" +
-	"\x10ListAuditEntries\x12*.schulkern.core.v1.ListAuditEntriesRequest\x1a+.schulkern.core.v1.ListAuditEntriesResponseBMZKgithub.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1b\x06proto3"
+	"\x10ListAuditEntries\x12*.schulkern.core.v1.ListAuditEntriesRequest\x1a+.schulkern.core.v1.ListAuditEntriesResponse\x12n\n" +
+	"\x11ListSchoolApiKeys\x12+.schulkern.core.v1.ListSchoolApiKeysRequest\x1a,.schulkern.core.v1.ListSchoolApiKeysResponse\x12q\n" +
+	"\x12RevokeSchoolApiKey\x12,.schulkern.core.v1.RevokeSchoolApiKeyRequest\x1a-.schulkern.core.v1.RevokeSchoolApiKeyResponseBMZKgithub.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1b\x06proto3"
 
 var (
 	file_schulkern_core_v1_governance_proto_rawDescOnce sync.Once
@@ -285,26 +462,36 @@ func file_schulkern_core_v1_governance_proto_rawDescGZIP() []byte {
 	return file_schulkern_core_v1_governance_proto_rawDescData
 }
 
-var file_schulkern_core_v1_governance_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_schulkern_core_v1_governance_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_schulkern_core_v1_governance_proto_goTypes = []any{
-	(*ListAuditEntriesRequest)(nil),  // 0: schulkern.core.v1.ListAuditEntriesRequest
-	(*ListAuditEntriesResponse)(nil), // 1: schulkern.core.v1.ListAuditEntriesResponse
-	(*AuditActor)(nil),               // 2: schulkern.core.v1.AuditActor
-	(*v1.LocalDate)(nil),             // 3: schulkern.common.v1.LocalDate
-	(*AuditEntry)(nil),               // 4: schulkern.core.v1.AuditEntry
+	(*ListAuditEntriesRequest)(nil),    // 0: schulkern.core.v1.ListAuditEntriesRequest
+	(*ListAuditEntriesResponse)(nil),   // 1: schulkern.core.v1.ListAuditEntriesResponse
+	(*AuditActor)(nil),                 // 2: schulkern.core.v1.AuditActor
+	(*ListSchoolApiKeysRequest)(nil),   // 3: schulkern.core.v1.ListSchoolApiKeysRequest
+	(*ListSchoolApiKeysResponse)(nil),  // 4: schulkern.core.v1.ListSchoolApiKeysResponse
+	(*RevokeSchoolApiKeyRequest)(nil),  // 5: schulkern.core.v1.RevokeSchoolApiKeyRequest
+	(*RevokeSchoolApiKeyResponse)(nil), // 6: schulkern.core.v1.RevokeSchoolApiKeyResponse
+	(*v1.LocalDate)(nil),               // 7: schulkern.common.v1.LocalDate
+	(*AuditEntry)(nil),                 // 8: schulkern.core.v1.AuditEntry
+	(*ApiKey)(nil),                     // 9: schulkern.core.v1.ApiKey
 }
 var file_schulkern_core_v1_governance_proto_depIdxs = []int32{
-	3, // 0: schulkern.core.v1.ListAuditEntriesRequest.from:type_name -> schulkern.common.v1.LocalDate
-	3, // 1: schulkern.core.v1.ListAuditEntriesRequest.to:type_name -> schulkern.common.v1.LocalDate
-	4, // 2: schulkern.core.v1.ListAuditEntriesResponse.entries:type_name -> schulkern.core.v1.AuditEntry
+	7, // 0: schulkern.core.v1.ListAuditEntriesRequest.from:type_name -> schulkern.common.v1.LocalDate
+	7, // 1: schulkern.core.v1.ListAuditEntriesRequest.to:type_name -> schulkern.common.v1.LocalDate
+	8, // 2: schulkern.core.v1.ListAuditEntriesResponse.entries:type_name -> schulkern.core.v1.AuditEntry
 	2, // 3: schulkern.core.v1.ListAuditEntriesResponse.actors:type_name -> schulkern.core.v1.AuditActor
-	0, // 4: schulkern.core.v1.GovernanceService.ListAuditEntries:input_type -> schulkern.core.v1.ListAuditEntriesRequest
-	1, // 5: schulkern.core.v1.GovernanceService.ListAuditEntries:output_type -> schulkern.core.v1.ListAuditEntriesResponse
-	5, // [5:6] is the sub-list for method output_type
-	4, // [4:5] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	9, // 4: schulkern.core.v1.ListSchoolApiKeysResponse.keys:type_name -> schulkern.core.v1.ApiKey
+	0, // 5: schulkern.core.v1.GovernanceService.ListAuditEntries:input_type -> schulkern.core.v1.ListAuditEntriesRequest
+	3, // 6: schulkern.core.v1.GovernanceService.ListSchoolApiKeys:input_type -> schulkern.core.v1.ListSchoolApiKeysRequest
+	5, // 7: schulkern.core.v1.GovernanceService.RevokeSchoolApiKey:input_type -> schulkern.core.v1.RevokeSchoolApiKeyRequest
+	1, // 8: schulkern.core.v1.GovernanceService.ListAuditEntries:output_type -> schulkern.core.v1.ListAuditEntriesResponse
+	4, // 9: schulkern.core.v1.GovernanceService.ListSchoolApiKeys:output_type -> schulkern.core.v1.ListSchoolApiKeysResponse
+	6, // 10: schulkern.core.v1.GovernanceService.RevokeSchoolApiKey:output_type -> schulkern.core.v1.RevokeSchoolApiKeyResponse
+	8, // [8:11] is the sub-list for method output_type
+	5, // [5:8] is the sub-list for method input_type
+	5, // [5:5] is the sub-list for extension type_name
+	5, // [5:5] is the sub-list for extension extendee
+	0, // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_core_v1_governance_proto_init() }
@@ -312,6 +499,7 @@ func file_schulkern_core_v1_governance_proto_init() {
 	if File_schulkern_core_v1_governance_proto != nil {
 		return
 	}
+	file_schulkern_core_v1_api_keys_proto_init()
 	file_schulkern_core_v1_people_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -319,7 +507,7 @@ func file_schulkern_core_v1_governance_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_core_v1_governance_proto_rawDesc), len(file_schulkern_core_v1_governance_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

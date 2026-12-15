@@ -49,6 +49,12 @@ const (
 	// KindStudentLevel: a student's level set by hand or reset (slice 2D.15; subject the student; Before and After the level
 	// names, Params.Subject the school year it holds for, empty after a reset).
 	KindStudentLevel = "core.student_level"
+	// KindAPIKeyRevoked: the school admin revoked a person's API key (slice 1D.20; the notice is about the reader's own
+	// account; Params.Subject the key's name). Its email is the revocation's own, so it has no neutral email.
+	KindAPIKeyRevoked = "core.api_key_revoked"
+	// KindAPIAccessNarrowed: the school switched the API access off or to the staff, so the reader's keys stop working
+	// (slice 1D.20; the reader's own account; Params.After the new setting, "off" or "staff").
+	KindAPIAccessNarrowed = "core.api_access_narrowed"
 )
 
 // CategoryPeople is the topic of the core's notices about people (the choice per topic, slice 2E.3).
@@ -279,6 +285,7 @@ var topics = map[string]i18n.Key{
 	KindChoreAssigned:       i18n.NoticeTopicChores,
 	KindClassTeacherChanged: i18n.NoticeTopicClassTeacher,
 	KindStudentLevel:        i18n.NoticeTopicLevel,
+	KindAPIAccessNarrowed:   i18n.NoticeTopicAPI,
 }
 
 // Sender mails the neutral emails of notices (JobNoticeEmail).

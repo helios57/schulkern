@@ -129,9 +129,10 @@ func (rd *Reader) render(l i18n.Locale, reader authz.Subject, r row) (Entry, boo
 		return Entry{}, false
 	}
 	v.Params = params
+	v.By = by(l, r.actorFirst, r.actorLast, authz.Role(r.actorRoles))
 	return Entry{
 		ID: r.id, CreatedAt: r.createdAt, Read: r.read, Text: renderer.Render(l, v),
-		By: by(l, r.actorFirst, r.actorLast, authz.Role(r.actorRoles)), Message: params.Message,
+		By: v.By, Message: params.Message,
 	}, true
 }
 

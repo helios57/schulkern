@@ -500,6 +500,11 @@ export interface AuditEntry {
   override: boolean;
   /** The roles the actor's session held (none for the operator's CLI and an import), slice 1B.3. */
   actorRoles: Role[];
+  /**
+   * The name of the personal API key the change was made with (slice 1D.20; the trail shows "über API:
+   * <name>"); empty for a change in the browser.
+   */
+  viaApiKey: string;
 }
 
 export interface ListPeopleRequest {
@@ -3546,6 +3551,7 @@ function createBaseAuditEntry(): AuditEntry {
     reason: "",
     override: false,
     actorRoles: [],
+    viaApiKey: "",
   };
 }
 
@@ -3593,6 +3599,9 @@ export const AuditEntry: MessageFns<AuditEntry> = {
         writer.int32(v);
       }
       writer.join();
+    }
+    if (message.viaApiKey !== "") {
+      writer.uint32(114).string(message.viaApiKey);
     }
     return writer;
   },
@@ -3724,6 +3733,14 @@ export const AuditEntry: MessageFns<AuditEntry> = {
 
             break;
           }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.viaApiKey = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3771,6 +3788,11 @@ export const AuditEntry: MessageFns<AuditEntry> = {
         : globalThis.Array.isArray(object?.actor_roles)
         ? object.actor_roles.map((e: any) => roleFromJSON(e))
         : [],
+      viaApiKey: isSet(object.viaApiKey)
+        ? globalThis.String(object.viaApiKey)
+        : isSet(object.via_api_key)
+        ? globalThis.String(object.via_api_key)
+        : "",
     };
   },
 
@@ -3815,6 +3837,9 @@ export const AuditEntry: MessageFns<AuditEntry> = {
     if (message.actorRoles?.length) {
       obj.actorRoles = message.actorRoles.map((e) => roleToJSON(e));
     }
+    if (message.viaApiKey !== "") {
+      obj.viaApiKey = message.viaApiKey;
+    }
     return obj;
   },
 
@@ -3836,6 +3861,7 @@ export const AuditEntry: MessageFns<AuditEntry> = {
     message.reason = object.reason ?? "";
     message.override = object.override ?? false;
     message.actorRoles = object.actorRoles?.map((e) => e) || [];
+    message.viaApiKey = object.viaApiKey ?? "";
     return message;
   },
 };

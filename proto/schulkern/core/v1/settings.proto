@@ -62,6 +62,17 @@ service SettingsService {
   rpc SetSubjectColour(SetSubjectColourRequest) returns (SetSubjectColourResponse);
 }
 
+// The school's API access (REQ-CUST-GOV-031): who may use personal API keys.
+enum ApiAccess {
+  API_ACCESS_UNSPECIFIED = 0;
+  // Nobody (the default).
+  API_ACCESS_OFF = 1;
+  // The staff roles; a key of a guardian or a student does not work.
+  API_ACCESS_STAFF = 2;
+  // Every role.
+  API_ACCESS_ALL = 3;
+}
+
 // The school as every page, email and printout names it.
 message SchoolIdentity {
   string name = 1;
@@ -241,6 +252,8 @@ message SchoolSettings {
   SchoolCalendar next_calendar = 13;
   // True while the school admin may create the next school year: a year holds today and none follows it.
   bool can_create_next_year = 14;
+  // Who may use personal API keys (slice 1D.20; REQ-CUST-GOV-031).
+  ApiAccess api_access = 15;
 }
 
 // A band of weekly hours (WS) a coach sets as a student's target (DATA-MODEL §4, workload). The values
@@ -310,6 +323,10 @@ message SaveSchoolSettingsRequest {
     // grade_label_empty:<grade>, grade_label_long:<grade>, grade_label_taken:<grade>:<other grade>,
     // grade_label_grade. Grades that no level holds are only a warning (without_level).
     LevelList levels = 10;
+    // The API access (slice 1D.20; REQ-CUST-GOV-031; UJ-17.S86): one audit row (off, staff or all before and
+    // after); switching it off or to the staff tells each person whose valid key stops working (notice and
+    // neutral email), switching it on tells nobody. INVALID_ARGUMENT "api_access" for API_ACCESS_UNSPECIFIED.
+    ApiAccess api_access = 11;
   }
 }
 

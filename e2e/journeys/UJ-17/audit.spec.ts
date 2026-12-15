@@ -275,7 +275,8 @@ test.describe('UJ-17 the audit trail', () => {
           }),
         ),
       ).toBe(GrpcStatus.PERMISSION_DENIED);
-      expect(Object.keys(governance.methods)).toEqual(['listAuditEntries']);
+      // The only RPC of the trail reads it (the service also lists and revokes the API keys, slice 1D.20).
+      expect(Object.keys(governance.methods).filter((m) => /audit/i.test(m))).toEqual(['listAuditEntries']);
       for (const name of ['UpdateAuditEntry', 'DeleteAuditEntry']) {
         const method: { readonly name: string } = { ...governance.methods.listAuditEntries, name };
         const status = await statusOf(

@@ -108,5 +108,6 @@
   "nav.enrolments": "Enrolments",
   "nav.enrolments.short": "Enrol.",
   "nav.exports": "Exports",
-  "nav.coachees": "Coachees"
+  "nav.coachees": "Coachees",
+  "stepUp.action.apiKey": "Create an API key"
 }
