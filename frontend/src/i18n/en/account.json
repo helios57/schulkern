@@ -163,7 +163,7 @@
   "api.docs.mark.read": "Read-only allowed",
   "api.docs.mark.command": "Changes data",
   "api.docs.mark.feature": "Only with the feature {feature}",
-  "api.docs.idempotency": "A call with an idempotency key acts once: the same request with the same key gives the same answer and changes nothing a second time.",
+  "api.docs.idempotency": "A call with an idempotency key acts once: a key that was already used returns the answer of the first call and changes nothing, even when the body differs. Use a new key for every new change.",
   "api.docs.request": "Request",
   "api.docs.response": "Response",
   "api.docs.nofields": "No fields.",
@@ -177,5 +177,6 @@
   "api.docs.errors.common": "Always possible: UNAUTHENTICATED (no valid key), PERMISSION_DENIED, RESOURCE_EXHAUSTED (too many calls, retry_after).",
   "api.docs.example": "Example",
   "api.docs.copy": "Copy",
-  "api.docs.copied": "{what} copied."
+  "api.docs.copied": "{what} copied.",
+  "api.docs.rights.upper": "The roles are an upper limit; a call can narrow them further (for example to the person's own coachees)."
 }

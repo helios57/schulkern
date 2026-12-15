@@ -56,7 +56,7 @@ export interface DocMethod {
 }
 
 /** Every role there is: a method that every role passes reads "Alle Rollen". */
-export const ALL_ROLES = 10;
+export const ALL_ROLES = Object.values(Role).filter((v) => typeof v === 'number' && v > 0).length;
 
 /** The id of a method in the page (and in its address): the service and the name. */
 export function methodId(m: DocMethod): string {

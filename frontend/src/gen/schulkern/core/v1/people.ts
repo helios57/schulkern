@@ -475,7 +475,7 @@ export interface GetDashboardResponse {
   undeliverable: number;
   /**
    * The epoch of the enrolment card; unset without the feature epochs or an epoch of the school year
-   * (ADR-24: the feature fills it through a core interface).
+   * (the feature fills it through a core interface).
    */
   enrolment:
     | EnrolmentStanding
@@ -715,7 +715,7 @@ export interface GetPersonResponse {
     | undefined;
   /**
    * A student's plan of the epoch for the office (feature epochs); unset otherwise and for a teacher, who reads the
-   * person page without the plan (slice 2D.16: the answer leaves out the AHV number, the external ID, the corrections,
+   * person page without the plan (the answer leaves out the AHV number, the external ID, the corrections,
    * the account and the guardians' rights).
    */
   plan: PlanStanding | undefined;

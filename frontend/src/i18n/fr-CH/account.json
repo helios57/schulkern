@@ -163,7 +163,7 @@
   "api.docs.mark.read": "Lecture seule autorisée",
   "api.docs.mark.command": "Modifie des données",
   "api.docs.mark.feature": "Seulement avec la fonction {feature}",
-  "api.docs.idempotency": "Un appel avec clé d'idempotence n'agit qu'une fois : la même requête avec la même clé donne la même réponse et ne modifie rien une seconde fois.",
+  "api.docs.idempotency": "Un appel avec clé d'idempotence n'agit qu'une fois : une clé déjà utilisée renvoie la réponse du premier appel et ne change rien, même si le contenu diffère. Utilise une nouvelle clé pour chaque nouvelle modification.",
   "api.docs.request": "Requête",
   "api.docs.response": "Réponse",
   "api.docs.nofields": "Aucun champ.",
@@ -177,5 +177,6 @@
   "api.docs.errors.common": "Toujours possible : UNAUTHENTICATED (pas de clé valable), PERMISSION_DENIED, RESOURCE_EXHAUSTED (trop d'appels, retry_after).",
   "api.docs.example": "Exemple",
   "api.docs.copy": "Copier",
-  "api.docs.copied": "{what} copié."
+  "api.docs.copied": "{what} copié.",
+  "api.docs.rights.upper": "Les rôles sont la limite supérieure ; un appel peut la restreindre encore (par exemple à ses propres coachés)."
 }

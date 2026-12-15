@@ -83,7 +83,12 @@
         <p class="sk-m0" data-e2e="api.docs.purpose">{{ m.description }}</p>
         <dl class="sk-docs-kv">
           <dt>{{ i18n.t('account.api.docs.rights') }}</dt>
-          <dd data-e2e="api.docs.rights">{{ rights(m) }}</dd>
+          <dd>
+            <span data-e2e="api.docs.rights">{{ rights(m) }}</span>
+            <span class="sk-xs sk-muted" data-e2e="api.docs.rights.upper">{{
+              i18n.t('account.api.docs.rights.upper')
+            }}</span>
+          </dd>
           <dt>{{ i18n.t('account.api.docs.row') }}</dt>
           <dd data-e2e="api.docs.row">{{ m.rights.row }} …</dd>
           <dt>{{ i18n.t('account.api.docs.kind') }}</dt>

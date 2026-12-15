@@ -34,6 +34,8 @@ test.describe('UJ-13 API documentation', () => {
     await expect(page.getByTestId('api.docs.purpose')).toContainText('Adds a student by hand as a new person');
     await expect(page.getByTestId('api.docs.rights')).toHaveText('Sekretariat, Schulleitung');
     await expect(page.getByTestId('api.docs.row')).toContainText('People list, manual entry');
+    await expect(page.getByTestId('api.docs.rights.upper')).toContainText('Obergrenze');
+    await expect(page.getByTestId('api.docs.idempotency')).toContainText('neuen Schlüssel');
     await expect(page.getByTestId('api.docs.path')).toContainText(
       'POST /api/v1/schulkern.core.v1.MasterDataService/CreateStudent',
     );

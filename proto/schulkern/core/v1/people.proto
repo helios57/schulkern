@@ -381,7 +381,7 @@ message GetDashboardResponse {
   // Invited people whose address the mail server refused (slice 1A.7, UJ-17.S16).
   int32 undeliverable = 5;
   // The epoch of the enrolment card; unset without the feature epochs or an epoch of the school year
-  // (ADR-24: the feature fills it through a core interface).
+  // (the feature fills it through a core interface).
   EnrolmentStanding enrolment = 6;
   // The open requests to the owners of soft rules (slice 2D.4; UJ-17.S45): their number and the oldest one; for
   // the school admin only, zero for everyone else.
@@ -595,7 +595,7 @@ message GetPersonResponse {
   // The person's page.
   Person person = 1;
   // A student's plan of the epoch for the office (feature epochs); unset otherwise and for a teacher, who reads the
-  // person page without the plan (slice 2D.16: the answer leaves out the AHV number, the external ID, the corrections,
+  // person page without the plan (the answer leaves out the AHV number, the external ID, the corrections,
   // the account and the guardians' rights).
   PlanStanding plan = 2;
 }

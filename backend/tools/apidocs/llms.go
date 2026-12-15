@@ -18,6 +18,7 @@ func llmsText(d *Docs) []byte {
 - The school switches the API on (off by default), for the staff only or for all roles. With it off every call is 403 api_disabled.
 - This file, /api/v1/openapi.json and /api/v1/methods.json need a session or a key: without one the answer is 401. Nothing here is public.
 - A key of the mode "read only" calls only the methods marked "read only"; every other is 403 read_only_key.
+- The roles listed with a method are the most that may call it; a service can narrow them further (a coach only for her own coachees, a teacher only for her own offerings).
 - Marked "browser only" is never done through a key (403 browser_only): the keys themselves, the live stream, sign-in methods and sessions, the school's API and sign-in settings, health data and payroll fields. Marked "step-up" asks for a second factor, which a key does not have (412 step_up_required): do it in the browser.
 
 ## Where to read
@@ -30,7 +31,7 @@ func llmsText(d *Docs) []byte {
 
 1. Read first: call the methods marked "read only" (List..., Get...) to see what exists. Never guess an ID.
 2. Dry run: a method that supports it answers what it would change without changing it; where there is none, test on a copy of the data.
-3. Write: send a command (a request with an idempotency_key) with an Idempotency-Key header or the field; the same key never does a command twice, so a retry after a timeout is safe. A new attempt needs a new UUID.
+3. Write: send a command (a request with an idempotency_key) with an Idempotency-Key header or the field; the same key never does a command twice, so a retry after a timeout is safe. A key that was already used returns the answer of the first call and changes nothing, even when the body differs: use a new key (a new UUID) for every new change.
 4. Check: read again and compare with what you meant to do. Every command with a key shows in the audit trail as "über API: <name of the key>".
 
 ## Errors and warnings
@@ -67,7 +68,7 @@ func marksOf(r Rights) string {
 			marks = append(marks, "step-up")
 		}
 		switch {
-		case len(r.Roles) == 10:
+		case len(r.Roles) == roleCount:
 			marks = append(marks, "every role")
 		case len(r.Roles) > 0:
 			marks = append(marks, "roles "+strings.Join(r.Roles, ","))
@@ -81,8 +82,11 @@ func marksOf(r Rights) string {
 
 func oneLine(s string) string {
 	s = strings.ReplaceAll(s, "\n", " ")
-	if len(s) > 220 {
-		s = s[:217] + "..."
+	if r := []rune(s); len(r) > 220 {
+		s = string(r[:217]) + "..."
 	}
 	return s
 }
+
+// roleCount is how many roles there are: a method that every role passes reads "every role". main sets it from authz.
+var roleCount = 10

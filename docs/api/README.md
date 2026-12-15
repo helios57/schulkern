@@ -25,7 +25,7 @@ What a tool reads through a key goes to the provider of the tool, often abroad. 
 
 1. **Read first.** Call the calls marked *Nur lesen erlaubt* (`List…`, `Get…`) and look at what exists. Take every ID from an answer; never guess one.
 2. **Dry run.** Where a call has a preview (for example `preview` in `EnrolStudents`), use it: it answers what would change and writes nothing. Where there is none, try on a copy of the data or with one record. Warnings (section 3) are the second dry run: they say what is unusual before it is done.
-3. **Write.** Send the command with an `Idempotency-Key` (a new UUID per intended change; header or field `idempotency_key`). The same key never does a command twice, so a call that timed out can be repeated safely. A command without a key is `400` `idempotency_key`.
+3. **Write.** Send the command with an `Idempotency-Key` (a new UUID per intended change; header or field `idempotency_key`). The same key never does a command twice, so a call that timed out can be repeated safely. A key that was already used returns the answer of the first call and changes nothing, even when the body differs: use a new key for every new change. A command without a key is `400` `idempotency_key`.
 4. **Check.** Read again and compare with what you meant to do. Every command made with a key is in the audit trail (*Protokoll*) as *über API: <name of the key>*, and the people concerned get their notices as if you had clicked.
 
 ## 3. Errors and Warnings
@@ -74,14 +74,16 @@ The *Spiel-Schule* has a student, *Mia Beispiel*, who joins the *3./4. Klasse*. 
 
 2. **Write:** add the student, once.
 
+   Make one new key for this change first (`KEY=$(uuidgen)`) and keep it for repeats of this very call.
+
    ```sh
    curl -X POST -H "Authorization: Bearer $SCHULKERN_KEY" -H "Content-Type: application/json" \
-     -H "Idempotency-Key: 6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f" \
+     -H "Idempotency-Key: $KEY" \
      -d '{"firstName":"Mia","lastName":"Beispiel","locale":"de-CH","grade":5,"classId":"<the id of step 1>"}' \
      $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/CreateStudent
    ```
 
-   The answer holds the `id` of the new student. Sending the same request again with the same `Idempotency-Key` returns the same answer and adds nobody.
+   The answer holds the `id` of the new student. Sending the same request again with the same `Idempotency-Key` returns the same answer and adds nobody; a different body under the same key returns that first answer too and changes nothing, so a new change needs a new key.
 
 3. **Check:** read her again (`ListPeople` with `{"kind":"PERSON_KIND_STUDENT","query":"Beispiel"}`) and look at *Personen* in the browser: one *Mia Beispiel*, in the right class. The audit trail says *über API: Claude Datenübernahme*.
 

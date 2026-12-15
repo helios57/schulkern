@@ -8,6 +8,7 @@
 - The school switches the API on (off by default), for the staff only or for all roles. With it off every call is 403 api_disabled.
 - This file, /api/v1/openapi.json and /api/v1/methods.json need a session or a key: without one the answer is 401. Nothing here is public.
 - A key of the mode "read only" calls only the methods marked "read only"; every other is 403 read_only_key.
+- The roles listed with a method are the most that may call it; a service can narrow them further (a coach only for her own coachees, a teacher only for her own offerings).
 - Marked "browser only" is never done through a key (403 browser_only): the keys themselves, the live stream, sign-in methods and sessions, the school's API and sign-in settings, health data and payroll fields. Marked "step-up" asks for a second factor, which a key does not have (412 step_up_required): do it in the browser.
 
 ## Where to read
@@ -20,7 +21,7 @@
 
 1. Read first: call the methods marked "read only" (List..., Get...) to see what exists. Never guess an ID.
 2. Dry run: a method that supports it answers what it would change without changing it; where there is none, test on a copy of the data.
-3. Write: send a command (a request with an idempotency_key) with an Idempotency-Key header or the field; the same key never does a command twice, so a retry after a timeout is safe. A new attempt needs a new UUID.
+3. Write: send a command (a request with an idempotency_key) with an Idempotency-Key header or the field; the same key never does a command twice, so a retry after a timeout is safe. A key that was already used returns the answer of the first call and changes nothing, even when the body differs: use a new key (a new UUID) for every new change.
 4. Check: read again and compare with what you meant to do. Every command with a key shows in the audit trail as "über API: <name of the key>".
 
 ## Errors and warnings
@@ -38,7 +39,7 @@
 - /api/v1/schulkern.account.v1.AccountService/CreateApiKey  [browser only]: Creates a personal API key while the school's API access allows the caller's roles, else PERMISSION_DENIED "api_disabled".
 - /api/v1/schulkern.account.v1.AccountService/EndAllSessions  [browser only]: Signs every session of the caller out, the current one included: every socket closes with 1008 and the refresh cookies stop working.
 - /api/v1/schulkern.account.v1.AccountService/EndSession  [browser only]: Signs one of the caller's sessions out: its socket closes with 1008, and when it is not the current one she gets the email "Ein Gerät wurde abgemeldet".
-- /api/v1/schulkern.account.v1.AccountService/GetSignInMethods  [browser only]: The caller's sign-in methods as the account page lists them.
+- /api/v1/schulkern.account.v1.AccountService/GetSignInMethods  [browser only]: The caller's sign-in methods as the account page lists them (board Account, "Anmeldung").
 - /api/v1/schulkern.account.v1.AccountService/ListApiKeys  [browser only]: The caller's keys, newest first, the revoked and expired ones of the last 30 days included (marked), never a key's value; and whether the school's setting allows her keys now.
 - /api/v1/schulkern.account.v1.AccountService/ListNotifications  [read only; every role]: The caller's notification list: her own entries, newest first, read ones included, each with its text rendered on the server in the requested language through the renderer of its kind.
 - /api/v1/schulkern.account.v1.AccountService/ListSessions  [browser only]: The caller's sessions: device, browser and last activity, the current one first, and whether her account has a second factor.
@@ -127,16 +128,16 @@
 
 ### CatalogService
 
-- /api/v1/schulkern.epochs.v1.CatalogService/CancelOffering  [roles TEACHER,SCHOOL_ADMIN]: Cancels a released offering.
+- /api/v1/schulkern.epochs.v1.CatalogService/CancelOffering  [roles TEACHER,SCHOOL_ADMIN]: Cancels a released offering (*Angebot absagen*).
 - /api/v1/schulkern.epochs.v1.CatalogService/CopyEpochOfferings  [roles SCHOOL_ADMIN]: Copies every offering of one epoch that is not cancelled and whose module is not archived into another as DRAFTs, as CopyOffering copies one: no topic, no enrolments.
 - /api/v1/schulkern.epochs.v1.CatalogService/CopyOffering  [roles TEACHER,SCHOOL_ADMIN]: Copies an offering into another epoch as a DRAFT: group, time, room, teachers (with the lead), time grid and Art, weekly hours, pass mark, places and the week programme (weeks beyond the target epoch are dropped and n...
 - /api/v1/schulkern.epochs.v1.CatalogService/CreateOffering  [roles TEACHER,SCHOOL_ADMIN]: Creates a DRAFT of a module with the caller as its teacher (or, for the school admin, the teacher named), with the module's weekly hours unless the fields give others.
 - /api/v1/schulkern.epochs.v1.CatalogService/DeleteOfferingType  [roles SCHOOL_ADMIN]: Removes an unused Art at once (the kind then shows its built-in label again).
 - /api/v1/schulkern.epochs.v1.CatalogService/GetOffering  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: One offering.
 - /api/v1/schulkern.epochs.v1.CatalogService/GetWeekProgramme  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The week programme of an offering: one entry per school week of its epoch with the texts (empty for a week without any).
-- /api/v1/schulkern.epochs.v1.CatalogService/ListEpochOfferings  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The offering catalog of an epoch: the epochs of the school year that holds today with their number of offerings, and every offering of the chosen epoch the caller may see (a draft only for its teachers and the office)...
+- /api/v1/schulkern.epochs.v1.CatalogService/ListEpochOfferings  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The offering catalog of an epoch (board Catalog): the epochs of the school year that holds today with their number of offerings, and every offering of the chosen epoch the caller may see (a draft only for its teachers...
 - /api/v1/schulkern.epochs.v1.CatalogService/ListEpochs  [read only; roles SCHOOL_ADMIN]: The epochs of a school year by number, and the years to choose from: the one that holds today (the default) or the one after it (year_id).
-- /api/v1/schulkern.epochs.v1.CatalogService/ListMyOfferings  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The offerings.
+- /api/v1/schulkern.epochs.v1.CatalogService/ListMyOfferings  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The offerings (PROFILES §3, "Epochs: catalog and offerings").
 - /api/v1/schulkern.epochs.v1.CatalogService/ListOfferingTypes  [read only; every role]: The kinds (*Arten*) of the time grids: every signed-in role reads them, the school admin alone saves and removes them.
 - /api/v1/schulkern.epochs.v1.CatalogService/ReleaseOffering  [roles TEACHER,SCHOOL_ADMIN]: Releases a draft: students and guardians see it from now on.
 - /api/v1/schulkern.epochs.v1.CatalogService/SaveEpoch  [roles SCHOOL_ADMIN]: Creates an epoch (no id; it gets the next number of the school year) or changes one.
@@ -165,7 +166,7 @@
 
 ### ExportService
 
-- /api/v1/schulkern.epochs.v1.ExportService/ExportEnrolments  [roles SECRETARY,SCHOOL_ADMIN]: The enrolments of an epoch (pending, requested, confirmed and waitlisted ones) as `einschreibungen-epoche-<n>.csv` (`external_id,module_code,group,weekday,time_window,status,trial`).
+- /api/v1/schulkern.epochs.v1.ExportService/ExportEnrolments  [roles SECRETARY,SCHOOL_ADMIN]: The enrolments of an epoch (pending, requested, confirmed and waitlisted ones) as `einschreibungen-epoche-<n>.csv` (`external_id, module_code, group, weekday, time_window, status, trial`).
 - /api/v1/schulkern.epochs.v1.ExportService/ExportParticipants  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The participants of an offering (its confirmed enrolments, trial ones too; class and coach as on today's date, clamped into the epoch: its first day while it lies ahead, its last day once it is over) as a CSV (`extern...
 - /api/v1/schulkern.epochs.v1.ExportService/GetExports  [read only; roles SECRETARY,SCHOOL_ADMIN]: The epochs of the year, the released offerings of one epoch with the number of their participants, the enrolments the CSV of the epoch holds, how many of its students lack an external ID and the history.
 

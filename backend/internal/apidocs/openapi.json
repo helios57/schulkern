@@ -699,7 +699,7 @@
         "type": "object"
       },
       "schulkern.core.v1.Appearance": {
-        "description": "Personal appearance: data-scheme, data-contrast and data-text on the root. Stored per person; a person who never chose has the defaults: device, normal, 100.",
+        "description": "Personal appearance: data-scheme, data-contrast and data-text on the root. Stored per person (users.appearance); a person who never chose has the defaults: device, normal, 100.",
         "properties": {
           "contrast": {
             "description": "The contrast: normal or high.",
@@ -896,7 +896,7 @@
             "type": "string"
           },
           "viaApiKey": {
-            "description": "The name of the personal API key the change was made with; empty for a change in the browser.",
+            "description": "The name of the personal API key the change was made with (the trail shows \"über API: \u003cname\u003e\"); empty for a change in the browser.",
             "type": "string"
           }
         },
@@ -1908,7 +1908,7 @@
           },
           "enrolment": {
             "$ref": "#/components/schemas/schulkern.core.v1.EnrolmentStanding",
-            "description": "The epoch of the enrolment card; unset without the feature epochs or an epoch of the school year."
+            "description": "The epoch of the enrolment card; unset without the feature epochs or an epoch of the school year (the feature fills it through a core interface)."
           },
           "invitationsOpen": {
             "description": "Accounts invited and not yet signed in.",
@@ -2000,7 +2000,7 @@
           },
           "plan": {
             "$ref": "#/components/schemas/schulkern.core.v1.PlanStanding",
-            "description": "A student's plan of the epoch for the office (feature epochs); unset otherwise and for a teacher, who reads the person page without the plan."
+            "description": "A student's plan of the epoch for the office (feature epochs); unset otherwise and for a teacher, who reads the person page without the plan (the answer leaves out the AHV number, the external ID, the corrections, the account and the guardians' rights)."
           }
         },
         "type": "object"
@@ -2282,7 +2282,7 @@
         "type": "object"
       },
       "schulkern.core.v1.InviteSkipped": {
-        "description": "A person who got no invitation, and why: \"active\" (signs in already), \"locked\", \"no_login\" (a student below the login grade), \"no_email\" (a student without an address) or \"shared_email\" (a student whose address another account uses) or \"undeliverable\".",
+        "description": "A person who got no invitation, and why: \"active\" (signs in already), \"locked\", \"no_login\" (a student below the login grade), \"no_email\" (a student without an address) or \"shared_email\" (a student whose address another account uses) or \"undeliverable\" (the mail server refused the address).",
         "properties": {
           "id": {
             "description": "The ID of the person who was skipped.",
@@ -2296,7 +2296,7 @@
         "type": "object"
       },
       "schulkern.core.v1.Level": {
-        "description": "A level of the school: a name and the grades from to to, both included (the grades 0-12 of student_enrollments.grade). A student's level follows from her grade.",
+        "description": "A level of the school (*Stufe*): a name and the grades from to to, both included (the grades 0-12 of student_enrollments.grade). A student's level follows from her grade.",
         "properties": {
           "gradeFrom": {
             "description": "The lowest grade of the level, 0-12, included.",
@@ -2958,7 +2958,7 @@
             "type": "string"
           },
           "coachUserId": {
-            "description": "Students: the coach's account.",
+            "description": "Students: the coach's account (Coach wechseln opens the class list on her).",
             "type": "string"
           },
           "coachees": {
@@ -3041,7 +3041,7 @@
           },
           "missingSince": {
             "$ref": "#/components/schemas/google.protobuf.Timestamp",
-            "description": "Students and staff from the roster: since when the committed syncs have not found the record in the files; unset while the source has it. Nothing is deleted."
+            "description": "Students and staff from the roster: since when the committed syncs have not found the record in the files (Fehlt im Import); unset while the source has it. Nothing is deleted."
           },
           "phones": {
             "description": "Guardians: the household's phone numbers.",
@@ -3378,7 +3378,7 @@
             "type": "string"
           },
           "uses": {
-            "description": "The number of offerings in it.",
+            "description": "The number of offerings in it (0 while the feature epochs is off).",
             "format": "int32",
             "type": "integer"
           }
@@ -3579,7 +3579,7 @@
           },
           "levels": {
             "$ref": "#/components/schemas/schulkern.core.v1.LevelList",
-            "description": "The levels and the own grade labels, both lists whole. INVALID_ARGUMENT, with the index of the entry in the request: level_name:\u003ci\u003e, level_range:\u003ci\u003e, level_duplicate:\u003ci\u003e, level_overlap:\u003ci\u003e:\u003cother i\u003e:\u003cfirst shared grade\u003e, level_unknown:\u003ci\u003e, levels; and by grade: grade_label_empty:\u003cgrade\u003e, grade_label_long:\u003cgrade\u003e, grade_label_taken:\u003cgrade\u003e:\u003cother grade\u003e, grade_label_grade (a grade outside 0-12, or named twice), level_in_use:\u003cname\u003e:\u003cgrids\u003e:\u003cstudents\u003e (a removed level that a time grid names or a student holds by hand), levels (over 13 levels), id (an ID that is not a UUID). Grades that no level holds are only a warning (without_level)."
+            "description": "The levels and the own grade labels, both lists whole (one audit row for each list that changed; live; nobody gets a notice). INVALID_ARGUMENT, with the index of the entry in the request: level_name:\u003ci\u003e, level_range:\u003ci\u003e, level_duplicate:\u003ci\u003e, level_overlap:\u003ci\u003e:\u003cother i\u003e:\u003cfirst shared grade\u003e, level_unknown:\u003ci\u003e, levels; and by grade: grade_label_empty:\u003cgrade\u003e, grade_label_long:\u003cgrade\u003e, grade_label_taken:\u003cgrade\u003e:\u003cother grade\u003e, grade_label_grade (a grade outside 0-12, or named twice), level_in_use:\u003cname\u003e:\u003cgrids\u003e:\u003cstudents\u003e (a removed level that a time grid names or a student holds by hand), levels (over 13 levels), id (an ID that is not a UUID). Grades that no level holds are only a warning (without_level)."
           },
           "rooms": {
             "$ref": "#/components/schemas/schulkern.core.v1.RoomList",
@@ -3918,7 +3918,7 @@
             ]
           },
           "workloadBands": {
-            "description": "The three workload bands, in order.",
+            "description": "The three workload bands, in order (shown while the epochs feature is on).",
             "items": {
               "$ref": "#/components/schemas/schulkern.core.v1.WorkloadBand"
             },
@@ -4247,7 +4247,7 @@
             "type": "string"
           },
           "uses": {
-            "description": "The number of modules of it.",
+            "description": "The number of modules of it (0 while the feature epochs is off).",
             "format": "int32",
             "type": "integer"
           }
@@ -4268,7 +4268,7 @@
         "type": "object"
       },
       "schulkern.core.v1.SyncIssue": {
-        "description": "A problem of the files. code is one of: encoding, missing_column (column), columns (a row with the wrong number of fields), value_missing (column), value_invalid, grade_missing, grade_invalid, date_invalid, email_invalid, roles_invalid, duplicate_id, email_taken (the address of a student's own sign-in account or of another person), class_unknown_year (no school year today), mail_domain (outside the demo's domain), needs_admin (adding staff or linking a guardian, which only the school admin may: the row is not applied when someone else runs the sync).",
+        "description": "A problem of the files. code is one of: encoding, missing_column (column), columns (a row with the wrong number of fields), value_missing (column), value_invalid (an optional column of slice 1A.10 whose value is none: sex, an ISO code, an AHV number, a phone number, an address; only that field is left out, the row applies), grade_missing, grade_invalid, date_invalid, email_invalid, roles_invalid, duplicate_id, email_taken (the address of a student's own sign-in account or of another person), class_unknown_year (no school year today), mail_domain (outside the demo's domain), needs_admin (adding staff or linking a guardian, which only the school admin may: the row is not applied when someone else runs the sync).",
         "properties": {
           "code": {
             "description": "Machine-readable kind of the problem, one of the codes listed above.",
@@ -4414,7 +4414,7 @@
         "type": "object"
       },
       "schulkern.core.v1.TimeGrid": {
-        "description": "A time grid: one per site and level; the default grid has neither and covers everyone no other grid covers.",
+        "description": "A time grid (*Zeitraster*): one per site and level; the default grid has neither and covers everyone no other grid covers.",
         "properties": {
           "classes": {
             "description": "The classes of the current school year that use it.",
@@ -4507,7 +4507,7 @@
             "type": "string"
           },
           "uses": {
-            "description": "The number of offerings that take it, every one, also a cancelled one or one of an ended epoch: the integrity count that keeps the window from being removed.",
+            "description": "The number of offerings that take it, every one, also a cancelled one or one of an ended epoch: the integrity count that keeps the window from being removed (0 while the feature epochs is off).",
             "format": "int32",
             "type": "integer"
           },
@@ -5571,7 +5571,7 @@
             "type": "string"
           },
           "studentNote": {
-            "description": "The student's note for the one who decides, at most 500 characters; kept only when the enrolment has a warning and is saved as PENDING.",
+            "description": "The student's note for the one who decides, at most 500 characters; kept only when the enrolment has a warning and is saved as PENDING (INVALID_ARGUMENT \"student_note\" when longer).",
             "type": "string"
           },
           "trial": {
@@ -5703,7 +5703,7 @@
             "type": "string"
           },
           "trial": {
-            "description": "A trial: PENDING with the warning TRIAL until accepted, then CONFIRMED; it counts no WS, holds no place and takes no part in the draw.",
+            "description": "A trial (*Schnuppern*): PENDING with the warning TRIAL until accepted, then CONFIRMED; it counts no WS, holds no place and takes no part in the draw.",
             "type": "boolean"
           },
           "waitlistPosition": {
@@ -5746,7 +5746,7 @@
             "type": "integer"
           },
           "offeringCount": {
-            "description": "Its offerings that are not cancelled.",
+            "description": "Its offerings that are not cancelled (*noch keine* for 0).",
             "format": "int32",
             "type": "integer"
           },
@@ -5774,7 +5774,7 @@
         "type": "object"
       },
       "schulkern.epochs.v1.EpochChoice": {
-        "description": "One epoch of the epoch choice.",
+        "description": "One epoch of the epoch choice (board CoachPlans).",
         "properties": {
           "currentYear": {
             "description": "The school year that holds today (else the next one): its plans take the coach's actions.",
@@ -6064,7 +6064,7 @@
             "type": "string"
           },
           "coachName": {
-            "description": "The student's coach of today.",
+            "description": "The student's coach of today (\"\" for none).",
             "type": "string"
           },
           "firstName": {
@@ -6101,7 +6101,7 @@
             "description": "The epoch plan with its enrolments, self modules and state."
           },
           "readOnly": {
-            "description": "The plan takes no action: an epoch of an earlier school year, or the read of a teacher who is not the coach.",
+            "description": "The plan takes no action: an epoch of an earlier school year, or the read of a teacher who is not the coach (TeacherService.GetStudentWeekPlan).",
             "type": "boolean"
           },
           "studentId": {
@@ -6495,7 +6495,7 @@
             "description": "The student's level today and how she has it; unset while she is not enrolled."
           },
           "onBehalf": {
-            "description": "Staff act for the student: `can_act` is true, every change carries the mark *eingetragen von* and the student's family is told.",
+            "description": "Staff act for the student (the coach, the office): `can_act` is true, every change carries the mark *eingetragen von* and the student's family is told.",
             "type": "boolean"
           },
           "plan": {
@@ -6747,7 +6747,7 @@
             "description": "The epoch the grid shows."
           },
           "epochs": {
-            "description": "The epochs of the school year of the epoch shown, by number: *Meine Woche* takes the running one and offers the others to look at.",
+            "description": "The epochs of the school year of the epoch shown, by number (board MyWeek): *Meine Woche* takes the running one and offers the others to look at.",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch"
             },
@@ -7196,7 +7196,7 @@
             "type": "string"
           },
           "ownerUserId": {
-            "description": "The ID of the account of the teacher who created it; empty when the module has no owner.",
+            "description": "The ID of the account of the teacher who created it (slice 2A.7: the office offers it for her); empty when the module has no owner.",
             "type": "string"
           },
           "rules": {
@@ -7244,7 +7244,7 @@
             "type": "string"
           },
           "code": {
-            "description": "UpdateModule only: the code the form shows (read-only); a code other than the module's own is INVALID_ARGUMENT \"code\". Empty is accepted; ignored by CreateModule.",
+            "description": "UpdateModule only: the code the form shows (read-only); a code other than the module's own is INVALID_ARGUMENT \"code\" (a code never changes). Empty is accepted; ignored by CreateModule.",
             "type": "string"
           },
           "completionCriteria": {
@@ -7471,7 +7471,7 @@
             "type": "string"
           },
           "overridden": {
-            "description": "The Ausnahme chip: released over TEACHER_BUSY or ROOM_BUSY with a reason, or a maximum lowered below the confirmed students with a reason while they are more than it.",
+            "description": "The Ausnahme chip: released over TEACHER_BUSY or ROOM_BUSY with a reason, or a maximum lowered below the confirmed students with a reason while they are more than it (CAPACITY).",
             "type": "boolean"
           },
           "personalStudentId": {
@@ -7519,7 +7519,7 @@
             "type": "string"
           },
           "subjectColour": {
-            "description": "The module subject's colour 1–12, 0 for none.",
+            "description": "The module subject's colour 1–12, 0 for none (only the planner's grid fills it).",
             "format": "int32",
             "type": "integer"
           },
@@ -7548,7 +7548,7 @@
             "type": "string"
           },
           "waitlisted": {
-            "description": "The counts of the office's and the teachers' views: students on the waitlist, the module's rules, and whether the places are settled.",
+            "description": "The counts of the office's and the teachers' views (filled by ListEpochOfferings and the enrolment overview, 0 elsewhere; never for families): students on the waitlist, the module's rules, and whether the places are settled.",
             "format": "int32",
             "type": "integer"
           },
@@ -7710,7 +7710,7 @@
         "type": "object"
       },
       "schulkern.epochs.v1.OfferingType": {
-        "description": "An Art of a time grid: the school's own label for one kind of offering, with an optional colour. The built-in labels are not stored: a kind without a row shows its built-in label without a colour.",
+        "description": "An Art of a time grid: the school's own label for one kind of offering, with an optional colour (DATA-MODEL §4, offering_types). The built-in labels are not stored: a kind without a row shows its built-in label without a colour.",
         "properties": {
           "colour": {
             "description": "1-12 of the palette, 0 for none; anything else is INVALID_ARGUMENT \"colour\".",
@@ -7841,7 +7841,7 @@
         "type": "object"
       },
       "schulkern.epochs.v1.PendingEnrolment": {
-        "description": "An enrolment waiting for a decision, or just decided, with what the decider needs.",
+        "description": "An enrolment waiting for a decision, or just decided, with what the decider needs (board decision card of TeacherWeek, TeacherModule and CoachPlans).",
         "properties": {
           "canDecide": {
             "description": "The caller decides this enrolment: the student's coach, a teacher of the offering or the school admin. False for a teacher who only reads it; the server refuses her decision as well.",
@@ -7937,7 +7937,7 @@
           },
           "waitingSince": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
-            "description": "The day the enrolment started to wait."
+            "description": "The day the enrolment started to wait (*Wartet seit*)."
           },
           "waitlistPosition": {
             "description": "The place on the waitlist when WAITLISTED.",
@@ -7985,7 +7985,7 @@
             "type": "string"
           },
           "confirmedByName": {
-            "description": "Who confirmed the plan; empty unless CONFIRMED.",
+            "description": "Who confirmed the plan (the coach of that day or the school admin); empty unless CONFIRMED.",
             "type": "string"
           },
           "enrolments": {
@@ -8004,7 +8004,7 @@
             "type": "string"
           },
           "override": {
-            "description": "Confirmed although the workload was below the minimum.",
+            "description": "Confirmed although the workload was below the minimum (the *Ausnahme* chip).",
             "type": "boolean"
           },
           "rejected": {
@@ -8315,7 +8315,7 @@
             "type": "boolean"
           },
           "metEpoch": {
-            "description": "The number of the earlier epoch in which the required module was attended, for a met prerequisite; 0 otherwise.",
+            "description": "The number of the earlier epoch in which the required module was attended, for a met prerequisite; 0 otherwise (\"In Epoche 1 besucht.\").",
             "format": "int32",
             "type": "integer"
           },
@@ -9058,7 +9058,7 @@
         "type": "object"
       },
       "schulkern.epochs.v1.UpdateOfferingRequest": {
-        "description": "Changing an offering. A draft is saved without a notice. A released offering is changed in the same way, with or without enrolments, without a reason: a change of time, room or teachers tells the families of the enrolled students, their coaches and the offering's teachers once each (old → new, with the optional message). A maximum below the confirmed students is the soft rule CAPACITY: without override_reason nothing is saved and the answer names it; with one it is saved, marked as an override and audited, and nobody loses a place.",
+        "description": "Changing an offering (2D.2). A draft is saved without a notice. A released offering is changed in the same way, with or without enrolments, without a reason: a change of time, room or teachers tells the families of the enrolled students, their coaches and the offering's teachers once each (old → new, with the optional message). A maximum below the confirmed students is the soft rule CAPACITY: without override_reason nothing is saved and the answer names it; with one it is saved, marked as an override and audited, and nobody loses a place.",
         "properties": {
           "fields": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.OfferingFields",
@@ -9113,7 +9113,7 @@
         "type": "object"
       },
       "schulkern.epochs.v1.WeekTexts": {
-        "description": "The five optional texts of one school week of the week programme, each trimmed and at most 200 characters; a longer text is INVALID_ARGUMENT \"week:\u003cposition\u003e:\u003cfield\u003e\".",
+        "description": "The five optional texts of one school week of the week programme (*Wochenprogramm*), each trimmed and at most 200 characters; a longer text is INVALID_ARGUMENT \"week:\u003cposition\u003e:\u003cfield\u003e\".",
         "properties": {
           "handIn": {
             "description": "What to hand in or show.",
@@ -9217,7 +9217,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "name": "Beispiel",
                 "expiresInDays": 1,
                 "mode": "API_KEY_MODE_READ",
@@ -9275,6 +9275,7 @@
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "api_disabled",
+          "STEP_UP_REQUIRED",
           "name",
           "expires_in_days",
           "mode",
@@ -9307,7 +9308,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f"
+                "idempotencyKey": "\u003cnew UUID per change\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.account.v1.EndAllSessionsRequest"
@@ -9357,6 +9358,7 @@
         "x-schulkern-profiles-row": "Own account and notifications",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
+          "STEP_UP_REQUIRED",
           "idempotency_key"
         ],
         "x-schulkern-roles": [
@@ -9382,7 +9384,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "sessionId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -9452,7 +9454,7 @@
     },
     "/api/v1/schulkern.account.v1.AccountService/GetSignInMethods": {
       "post": {
-        "description": "The caller's sign-in methods as the account page lists them. Raises no error of its own; a call with an API key is refused before it (PERMISSION_DENIED \"browser_only\", as for every RPC of the account page). The password itself is set over plain HTTP (POST /auth/password), because the invitation's method step sets it for a staff session that has no socket yet.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Own account and notifications\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it.",
+        "description": "The caller's sign-in methods as the account page lists them (board Account, \"Anmeldung\"). Raises no error of its own; a call with an API key is refused before it (PERMISSION_DENIED \"browser_only\", as for every RPC of the account page). The password itself is set over plain HTTP (POST /auth/password), because the invitation's method step sets it for a staff session that has no socket yet.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Own account and notifications\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it.",
         "operationId": "AccountService_GetSignInMethods",
         "requestBody": {
           "content": {
@@ -9492,7 +9494,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "The caller's sign-in methods as the account page lists them.",
+        "summary": "The caller's sign-in methods as the account page lists them (board Account, \"Anmeldung\").",
         "tags": [
           "AccountService"
         ],
@@ -9754,7 +9756,7 @@
                 "ids": [
                   "Beispiel"
                 ],
-                "all": true,
+                "all": false,
                 "locale": "de-CH"
               },
               "schema": {
@@ -9832,7 +9834,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "keyId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -10038,6 +10040,7 @@
         "x-schulkern-profiles-row": "Roster import/sync, exports, pupil lists",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
+          "STEP_UP_REQUIRED",
           "not_committable",
           "conflict"
         ],
@@ -10190,7 +10193,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "name": "Beispiel",
                 "note": "Schreibweise gemäss Pass"
@@ -10266,7 +10269,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "choreId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "firstWeek": {
@@ -10635,7 +10638,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "choreId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -10707,14 +10710,14 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "assignmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "weekStart": {
                   "year": 2027,
                   "month": 1,
                   "day": 11
                 },
-                "done": true
+                "done": false
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SetChoreCheckRequest"
@@ -11020,7 +11023,7 @@
                 "actions": [
                   "Beispiel"
                 ],
-                "overridesOnly": true,
+                "overridesOnly": false,
                 "pageToken": "Beispiel",
                 "limit": 1
               },
@@ -11149,7 +11152,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "keyId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -11218,7 +11221,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -11286,7 +11289,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "email": "mia.beispiel@example.ch"
               },
@@ -11359,7 +11362,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "firstName": "Mia",
                 "lastName": "Beispiel",
                 "email": "mia.beispiel@example.ch",
@@ -11418,7 +11421,8 @@
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "roles",
-          "mail_domain:\u003cdomain\u003e"
+          "mail_domain:\u003cdomain\u003e",
+          "STEP_UP_REQUIRED"
         ],
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
@@ -11434,7 +11438,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "firstName": "Mia",
                 "lastName": "Beispiel",
                 "birthDate": {
@@ -11856,7 +11860,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "ids": [
                   "Beispiel"
                 ]
@@ -11927,18 +11931,18 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "firstName": "Mia",
                 "lastName": "Beispiel",
                 "email": "mia.beispiel@example.ch",
                 "flags": {
-                  "custody": true,
-                  "academicView": true,
-                  "billing": true,
-                  "pickup": true,
-                  "consentAuthority": true,
-                  "infoOnly": true
+                  "custody": false,
+                  "academicView": false,
+                  "billing": false,
+                  "pickup": false,
+                  "consentAuthority": false,
+                  "infoOnly": false
                 }
               },
               "schema": {
@@ -12143,7 +12147,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -12214,7 +12218,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentIds": [
                   "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
                 ],
@@ -12290,7 +12294,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "field": "Beispiel"
               },
@@ -12356,7 +12360,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "waveId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "personId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
@@ -12427,7 +12431,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -12493,12 +12497,11 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "name": "Beispiel",
                 "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "classTeacherId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "confirmNoCoach": true
+                "classTeacherId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SaveClassRequest"
@@ -12572,16 +12575,16 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "guardianId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "flags": {
-                  "custody": true,
-                  "academicView": true,
-                  "billing": true,
-                  "pickup": true,
-                  "consentAuthority": true,
-                  "infoOnly": true
+                  "custody": false,
+                  "academicView": false,
+                  "billing": false,
+                  "pickup": false,
+                  "consentAuthority": false,
+                  "infoOnly": false
                 }
               },
               "schema": {
@@ -12646,7 +12649,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "roles": [
                   "ROLE_GUARDIAN"
@@ -12705,6 +12708,7 @@
           "roles",
           "self",
           "last_admin",
+          "STEP_UP_REQUIRED",
           "not_admin"
         ],
         "x-schulkern-roles": [
@@ -12721,7 +12725,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "levelId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
@@ -12793,7 +12797,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "guardianId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
@@ -12859,7 +12863,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -12928,7 +12932,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "address": {
                   "street": "Beispiel",
@@ -13014,7 +13018,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "firstName": "Mia",
                 "lastName": "Beispiel",
@@ -13108,9 +13112,9 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "requestId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "approve": true,
+                "approve": false,
                 "reason": "Schreibweise gemäss Pass"
               },
               "schema": {
@@ -13188,7 +13192,7 @@
           "content": {
             "application/json": {
               "example": {
-                "decided": true,
+                "decided": false,
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "targetId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
@@ -13327,7 +13331,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "expectedVersion": "1",
                 "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
@@ -13464,13 +13468,13 @@
     },
     "/api/v1/schulkern.core.v1.SettingsService/SaveSchoolSettings": {
       "post": {
-        "description": "Saves one section. Each change is audited (one row) and reaches every open client live (SchoolSettingsChanged, scope school); nobody gets a notice: PROFILES §3, \"Changes and who is informed\", the row of the school name, short name, privacy notice, school year and holidays, sign-in methods and login grade. ABORTED \"stale\" when the settings are not at the version the form opened with (expected_version), the school year being edited has ended, or a saved entry the request names (a subject, class or room) is gone: the form reloads. INVALID_ARGUMENT names the field: name (empty or over 100 characters), short_name (empty or over 40), privacy_url (not an https address, or over 500 characters), first_day, last_day (not after first_day, or before today), year_id (not a UUID), holiday (a name over 100 characters, or over 100 holidays), next_year_exists (a new year while one already lies ahead), last_overlap (the last day reaches the next year), login_grade (outside 1-12), api_access, id (an entry ID that is not a UUID), section (none set), idempotency_key (not a UUID, or used for another command). FAILED_PRECONDITION \"link_domain:\u003cdomain\u003e\" on the public demo for a privacy notice outside the demo's domain, and \"not initialised\" while the installation has no school yet. PERMISSION_DENIED \"browser_only\" for the sections sign_in and api_access in a call with an API key. The workload bands are one audit row; nobody gets a notice (PROFILES §3, the row of the workload bands, \"live only\"). The lists (rooms, subjects, sites) are saved whole: one audit row per added, renamed, removed or moved entry; nobody gets a notice (PROFILES §3, the row of rooms and subjects). INVALID_ARGUMENT \"\u003cwhat\u003e:\u003cname\u003e\" names the entry: room_duplicate, subject_duplicate, subject_prefix (not three letters), subject_prefix_duplicate, subject_prefix_fixed (a saved prefix never changes), site_duplicate, site_in_use, room_in_use and subject_in_use; room_name, subject_name and site_name (empty or over 60 characters); site_unknown (a class or room assignment names a site that is not in the list); rooms, subjects and sites (over 200 entries).\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3).",
+        "description": "Saves one section. Each change is audited (one row) and reaches every open client live (SchoolSettingsChanged, scope school); nobody gets a notice: PROFILES §3, \"Changes and who is informed\", the row of the school name, short name, privacy notice, school year and holidays, sign-in methods and login grade (\"live only\"; students the login grade reaches are invited by a wave). ABORTED \"stale\" when the settings are not at the version the form opened with (expected_version), the school year being edited has ended, or a saved entry the request names (a subject, class or room) is gone: the form reloads. INVALID_ARGUMENT names the field: name (empty or over 100 characters), short_name (empty or over 40), privacy_url (not an https address, or over 500 characters), first_day, last_day (not after first_day, or before today), year_id (not a UUID), holiday (a name over 100 characters, or over 100 holidays), next_year_exists (a new year while one already lies ahead), last_overlap (the last day reaches the next year), login_grade (outside 1-12), api_access, id (an entry ID that is not a UUID), section (none set), idempotency_key (not a UUID, or used for another command). FAILED_PRECONDITION \"link_domain:\u003cdomain\u003e\" on the public demo for a privacy notice outside the demo's domain, and \"not initialised\" while the installation has no school yet. PERMISSION_DENIED \"browser_only\" for the sections sign_in and api_access in a call with an API key. The workload bands are one audit row; nobody gets a notice (PROFILES §3, the row of the workload bands, \"live only\"). The lists (rooms, subjects, sites) are saved whole: one audit row per added, renamed, removed or moved entry; nobody gets a notice (PROFILES §3, the row of rooms and subjects). INVALID_ARGUMENT \"\u003cwhat\u003e:\u003cname\u003e\" names the entry: room_duplicate, subject_duplicate, subject_prefix (not three letters), subject_prefix_duplicate, subject_prefix_fixed (a saved prefix never changes), site_duplicate, site_in_use, room_in_use and subject_in_use (an entry in use is kept); room_name, subject_name and site_name (empty or over 60 characters); site_unknown (a class or room assignment names a site that is not in the list); rooms, subjects and sites (over 200 entries).\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3).",
         "operationId": "SettingsService_SaveSchoolSettings",
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "expectedVersion": "1",
                 "school": {
                   "name": "Beispiel",
@@ -13506,8 +13510,8 @@
                   "yearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
                 },
                 "signIn": {
-                  "microsoft": true,
-                  "google": true,
+                  "microsoft": false,
+                  "google": false,
                   "loginGrade": 1
                 },
                 "rooms": {
@@ -13516,7 +13520,7 @@
                       "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                       "name": "Beispiel",
                       "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                      "inUse": true,
+                      "inUse": false,
                       "uses": 1
                     }
                   ]
@@ -13527,7 +13531,7 @@
                       "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                       "name": "Beispiel",
                       "prefix": "Beispiel",
-                      "inUse": true,
+                      "inUse": false,
                       "uses": 1,
                       "colour": 1
                     }
@@ -13538,7 +13542,7 @@
                     {
                       "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                       "name": "Beispiel",
-                      "inUse": true
+                      "inUse": false
                     }
                   ],
                   "classes": [
@@ -13648,7 +13652,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "expectedVersion": "1",
                 "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "name": "Beispiel",
@@ -13719,13 +13723,13 @@
     },
     "/api/v1/schulkern.core.v1.SettingsService/SaveTimeWindows": {
       "post": {
-        "description": "Saves the weekly grid whole: a window without an ID is new, a saved one missing from the list is removed; each day is sorted by start and numbered. One audit row; live like the other settings; nobody gets a notice while no window is in use (PROFILES §3, \"unused time windows\"). INVALID_ARGUMENT \"time_windows:\u003cweekdays\u003e\" names the days to correct (\"time_windows:1,2\"): a window that ends before it begins or overlaps another of its day, or a fixed block without a label. INVALID_ARGUMENT \"time_window_in_use:\u003cweekday\u003e.\u003cposition\u003e\" for a window in use that the save would remove, renumber or turn into a fixed block. A new start or end of a window in use is a warning, never a refusal: see SaveTimeWindowsRequest.override_reason. \"time_windows\" alone names a weekday outside 1-5 or an unset kind; \"id\" a window ID that is not a UUID; \"override_reason\" one over 500 characters; \"idempotency_key\" one that is not a UUID or was used for another command. A day with a module window that has a label, a label over 40 characters or more than 20 windows is named in \"time_windows:\u003cweekdays\u003e\" too. ABORTED \"stale\" as for SaveSchoolSettings, also for a window ID or a grid_id that is not saved. FAILED_PRECONDITION \"not initialised\" as for GetSchoolSettings.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3).",
+        "description": "Saves the weekly grid whole: a window without an ID is new, a saved one missing from the list is removed; each day is sorted by start and numbered. One audit row; live like the other settings; nobody gets a notice while no window is in use (PROFILES §3, \"unused time windows\"). INVALID_ARGUMENT \"time_windows:\u003cweekdays\u003e\" names the days to correct (\"time_windows:1, 2\"): a window that ends before it begins or overlaps another of its day, or a fixed block without a label. INVALID_ARGUMENT \"time_window_in_use:\u003cweekday\u003e.\u003cposition\u003e\" for a window in use that the save would remove, renumber or turn into a fixed block. A new start or end of a window in use is a warning, never a refusal: see SaveTimeWindowsRequest.override_reason. \"time_windows\" alone names a weekday outside 1-5 or an unset kind; \"id\" a window ID that is not a UUID; \"override_reason\" one over 500 characters; \"idempotency_key\" one that is not a UUID or was used for another command. A day with a module window that has a label, a label over 40 characters or more than 20 windows is named in \"time_windows:\u003cweekdays\u003e\" too. ABORTED \"stale\" as for SaveSchoolSettings, also for a window ID or a grid_id that is not saved. FAILED_PRECONDITION \"not initialised\" as for GetSchoolSettings.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3).",
         "operationId": "SettingsService_SaveTimeWindows",
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "expectedVersion": "1",
                 "timeWindows": [
                   {
@@ -13736,14 +13740,13 @@
                     "endsAt": "Beispiel",
                     "kind": "TIME_WINDOW_KIND_MODULE",
                     "label": "Beispiel",
-                    "inUse": true,
+                    "inUse": false,
                     "uses": 1,
                     "enrolments": 1,
                     "openUses": 1,
                     "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
                   }
                 ],
-                "overrideReason": "Schreibweise gemäss Pass",
                 "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -13816,7 +13819,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "expectedVersion": "1",
                 "subjectId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "colour": 1
@@ -13882,18 +13885,17 @@
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/CancelOffering": {
       "post": {
-        "description": "Cancels a released offering. The teachers of it and the school admin. INVALID_ARGUMENT \"offering_id\", \"idempotency_key\", \"override_reason\" (over 500 characters, or empty when a teacher asks to cancel an offering with enrolments), \"message\" (over 200). NOT_FOUND \"offering\" as for GetOffering; PERMISSION_DENIED \"not_teacher\" for a teacher who does not teach it. FAILED_PRECONDITION \"cancelled\" for a cancelled one and \"draft\" for a draft (a draft is changed, never cancelled: no family saw it). An offering that holds enrolments (pending, requested, confirmed or waitlisted) is cancelled only by the school admin: its enrolments end as cancelled, so the window is free again in those plans, and the families of the students, their coaches and its teachers are told once each (portal and neutral email, with the optional message). When it holds enrolments and its epoch has started, the soft rule EPOCH_STARTED holds the cancel back without override_reason; with one it is cancelled and the audit row is an override. One audit row. `preview` writes nothing and answers the warnings; `only_if_empty` answers the enrolment count and writes nothing when it holds any.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Cancels a released offering (*Angebot absagen*). The teachers of it and the school admin. INVALID_ARGUMENT \"offering_id\", \"idempotency_key\", \"override_reason\" (over 500 characters, or empty when a teacher asks to cancel an offering with enrolments), \"message\" (over 200). NOT_FOUND \"offering\" as for GetOffering; PERMISSION_DENIED \"not_teacher\" for a teacher who does not teach it. FAILED_PRECONDITION \"cancelled\" for a cancelled one and \"draft\" for a draft (a draft is changed, never cancelled: no family saw it). An offering that holds enrolments (pending, requested, confirmed or waitlisted) is cancelled only by the school admin (a teacher's cancel of such an offering is a request to the school admin with her override_reason, required; nothing is cancelled until the school admin approves it in the list of requests): its enrolments end as cancelled, so the window is free again in those plans, and the families of the students, their coaches and its teachers are told once each (portal and neutral email, with the optional message). When it holds enrolments and its epoch has started, the soft rule EPOCH_STARTED holds the cancel back without override_reason; with one it is cancelled and the audit row is an override. One audit row. `preview` writes nothing and answers the warnings; `only_if_empty` answers the enrolment count and writes nothing when it holds any.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CatalogService_CancelOffering",
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "overrideReason": "Schreibweise gemäss Pass",
                 "message": "Schreibweise gemäss Pass",
                 "preview": true,
-                "onlyIfEmpty": true
+                "onlyIfEmpty": false
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.CancelOfferingRequest"
@@ -13929,7 +13931,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Cancels a released offering.",
+        "summary": "Cancels a released offering (*Angebot absagen*).",
         "tags": [
           "CatalogService"
         ],
@@ -13970,7 +13972,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "sourceEpochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "targetEpochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
@@ -14042,7 +14044,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
@@ -14119,11 +14121,11 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "moduleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "fields": {
                   "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                  "noFixedTime": true,
+                  "noFixedTime": false,
                   "weekday": 1,
                   "firstWindow": 1,
                   "lastWindow": 1,
@@ -14230,7 +14232,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -14284,6 +14286,7 @@
         "x-schulkern-reasons": [
           "id",
           "idempotency_key",
+          "type_in_use:\u003clabel\u003e:\u003cn\u003e",
           "type"
         ],
         "x-schulkern-roles": [
@@ -14438,7 +14441,7 @@
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/ListEpochOfferings": {
       "post": {
-        "description": "The offering catalog of an epoch: the epochs of the school year that holds today with their number of offerings, and every offering of the chosen epoch the caller may see (a draft only for its teachers and the office), by weekday and time window, those without a fixed time last, with the enrolment counts. Teachers, secretary and school admin. INVALID_ARGUMENT \"epoch_id\" for an ID that is not a UUID; an unknown one lists no offerings. No limit on the number.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "The offering catalog of an epoch (board Catalog): the epochs of the school year that holds today with their number of offerings, and every offering of the chosen epoch the caller may see (a draft only for its teachers and the office), by weekday and time window, those without a fixed time last, with the enrolment counts. Teachers, secretary and school admin. INVALID_ARGUMENT \"epoch_id\" for an ID that is not a UUID; an unknown one lists no offerings. No limit on the number.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CatalogService_ListEpochOfferings",
         "requestBody": {
           "content": {
@@ -14480,7 +14483,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "The offering catalog of an epoch: the epochs of the school year that holds today with their number of offerings, and every offering of the chosen epoch the caller may see (a draft only for its teachers and the office), by weekday and time window, those without a fixed time last, with the enrolment counts.",
+        "summary": "The offering catalog of an epoch (board Catalog): the epochs of the school year that holds today with their number of offerings, and every offering of the chosen epoch the caller may see (a draft only for its teachers and the office), by weekday and time window, those without a fixed time last, with the enrolment counts.",
         "tags": [
           "CatalogService"
         ],
@@ -14572,7 +14575,7 @@
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/ListMyOfferings": {
       "post": {
-        "description": "The offerings. A teacher offers any module of the catalog with herself as its teacher and changes and releases her own offerings; the school admin all. Nobody gets a notice when a draft is saved or changed, or an offering is released (PROFILES §3, \"live only\"); the live event is OfferingChanged. The caller's own offerings (she teaches them, every state), the epochs of the school year that holds today and the other teachers of the school. Teachers, secretary and school admin. No limit on the number; it refuses nothing of its own beyond authorization.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "The offerings (PROFILES §3, \"Epochs: catalog and offerings\"). A teacher offers any module of the catalog with herself as its teacher and changes and releases her own offerings; the school admin all. Nobody gets a notice when a draft is saved or changed, or an offering is released (PROFILES §3, \"live only\"); the live event is OfferingChanged. The caller's own offerings (she teaches them, every state), the epochs of the school year that holds today and the other teachers of the school. Teachers, secretary and school admin. No limit on the number; it refuses nothing of its own beyond authorization.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CatalogService_ListMyOfferings",
         "requestBody": {
           "content": {
@@ -14612,7 +14615,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "The offerings.",
+        "summary": "The offerings (PROFILES §3, \"Epochs: catalog and offerings\").",
         "tags": [
           "CatalogService"
         ],
@@ -14715,9 +14718,8 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
-                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "overrideReason": "Schreibweise gemäss Pass"
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
+                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.ReleaseOfferingRequest"
@@ -14792,7 +14794,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "dates": {
                   "firstDay": {
@@ -14827,7 +14829,6 @@
                     "day": 11
                   }
                 },
-                "overrideReason": "Schreibweise gemäss Pass",
                 "message": "Schreibweise gemäss Pass",
                 "yearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
@@ -14903,13 +14904,13 @@
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/SaveOfferingTypes": {
       "post": {
-        "description": "Saves the given Arten of a grid: one with an id changes its label and colour (its kind stays), one without is added after the others of the grid. Arten not named stay as they are. INVALID_ARGUMENT \"idempotency_key\", \"grid\" (no UUID or no such grid), \"types\" (more than 60), \"label\" (over 30 characters; an empty label means the kind's built-in one), \"label_taken:\u003clabel\u003e\" (another Art of the grid has it, case ignored), \"colour\" (outside 0-12; 0 is none), \"kind\" (unknown, or different from the stored one of an Art with an id), \"type\" (an id that is no UUID or not an Art of the grid).\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Saves the given Arten of a grid: one with an id changes its label and colour (its kind stays), one without is added after the others of the grid. Arten not named stay as they are. INVALID_ARGUMENT \"idempotency_key\", \"grid\" (no UUID or no such grid), \"types\" (more than 60), \"label\" (over 30 characters; an empty label means the kind's built-in one), \"label_taken:\u003clabel\u003e\" (another Art of the grid has it, case ignored; \"label_taken:\" with an empty label when another Art of the same kind already uses the built-in label), \"colour\" (outside 0-12; 0 is none), \"kind\" (unknown, or different from the stored one of an Art with an id), \"type\" (an id that is no UUID or not an Art of the grid).\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CatalogService_SaveOfferingTypes",
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "types": [
                   {
@@ -14993,7 +14994,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "weeks": [
                   {
@@ -15064,7 +15065,8 @@
           "cancelled",
           "offering_id",
           "idempotency_key",
-          "week"
+          "week",
+          "week:\u003cposition\u003e:\u003cfield\u003e"
         ],
         "x-schulkern-roles": [
           "TEACHER",
@@ -15145,11 +15147,11 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "fields": {
                   "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                  "noFixedTime": true,
+                  "noFixedTime": false,
                   "weekday": 1,
                   "firstWindow": 1,
                   "lastWindow": 1,
@@ -15168,7 +15170,6 @@
                   "typeId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
                 },
                 "message": "Schreibweise gemäss Pass",
-                "overrideReason": "Schreibweise gemäss Pass",
                 "preview": true,
                 "teacherId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
@@ -15248,10 +15249,9 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "overrideReason": "Schreibweise gemäss Pass",
                 "note": "Schreibweise gemäss Pass"
               },
               "schema": {
@@ -15472,7 +15472,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "note": "Schreibweise gemäss Pass"
@@ -15551,7 +15551,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "band": 1
@@ -15628,7 +15628,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
@@ -15706,11 +15706,10 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "reason": "Schreibweise gemäss Pass",
-                "sendRequest": true
+                "reason": "Schreibweise gemäss Pass"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.EnrolOverMaximumRequest"
@@ -15788,12 +15787,11 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "studentIds": [
                   "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
                 ],
-                "overrideReason": "Schreibweise gemäss Pass",
                 "preview": true
               },
               "schema": {
@@ -16009,7 +16007,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "targetOfferingId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
@@ -16092,7 +16090,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -16162,14 +16160,13 @@
     },
     "/api/v1/schulkern.epochs.v1.ExportService/ExportEnrolments": {
       "post": {
-        "description": "The enrolments of an epoch (pending, requested, confirmed and waitlisted ones) as `einschreibungen-epoche-\u003cn\u003e.csv` (`external_id,module_code,group,weekday,time_window,status,trial`). Office only: PERMISSION_DENIED \"office\". INVALID_ARGUMENT \"epoch_id\" for an ID that is no UUID; INVALID_ARGUMENT \"reason\" over 500 characters (after trimming); NOT_FOUND \"epoch\" for an unknown ID. FAILED_PRECONDITION \"missing_external_id\" while students in the file have no external ID and no reason is given; with a reason the export goes through as an override (audit row, *Override* in the history). A reason is ignored when every student has an external ID. FAILED_PRECONDITION \"too_large\" for a file over 240 KiB.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Roster import/sync, exports, pupil lists\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "The enrolments of an epoch (pending, requested, confirmed and waitlisted ones) as `einschreibungen-epoche-\u003cn\u003e.csv` (`external_id, module_code, group, weekday, time_window, status, trial`). Office only: PERMISSION_DENIED \"office\". INVALID_ARGUMENT \"epoch_id\" for an ID that is no UUID; INVALID_ARGUMENT \"reason\" over 500 characters (after trimming); NOT_FOUND \"epoch\" for an unknown ID. FAILED_PRECONDITION \"missing_external_id\" while students in the file have no external ID and no reason is given; with a reason the export goes through as an override (audit row, *Override* in the history). A reason is ignored when every student has an external ID. FAILED_PRECONDITION \"too_large\" for a file over 240 KiB.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Roster import/sync, exports, pupil lists\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "ExportService_ExportEnrolments",
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "overrideReason": "Schreibweise gemäss Pass"
+                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.ExportEnrolmentsRequest"
@@ -16205,7 +16202,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "The enrolments of an epoch (pending, requested, confirmed and waitlisted ones) as `einschreibungen-epoche-\u003cn\u003e.csv` (`external_id,module_code,group,weekday,time_window,status,trial`).",
+        "summary": "The enrolments of an epoch (pending, requested, confirmed and waitlisted ones) as `einschreibungen-epoche-\u003cn\u003e.csv` (`external_id, module_code, group, weekday, time_window, status, trial`).",
         "tags": [
           "ExportService"
         ],
@@ -16238,7 +16235,7 @@
     },
     "/api/v1/schulkern.epochs.v1.ExportService/ExportParticipants": {
       "post": {
-        "description": "The participants of an offering (its confirmed enrolments, trial ones too; class and coach as on today's date, clamped into the epoch: its first day while it lies ahead, its last day once it is over) as a CSV (`external_id,name,class,coach,module_code,status,trial`, UTF-8) or an A4 portrait PDF in the caller's language. Every download writes one row of the history. Office and teachers; others get PERMISSION_DENIED \"participants\". INVALID_ARGUMENT \"offering_id\" for an ID that is no UUID; INVALID_ARGUMENT \"format\" when the format is not CSV or PDF; NOT_FOUND \"offering\" for an offering that is unknown or not released; FAILED_PRECONDITION \"too_large\" for a file over 240 KiB.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Participant lists\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "The participants of an offering (its confirmed enrolments, trial ones too; class and coach as on today's date, clamped into the epoch: its first day while it lies ahead, its last day once it is over) as a CSV (`external_id, name, class, coach, module_code, status, trial`, UTF-8) or an A4 portrait PDF in the caller's language. Every download writes one row of the history. Office and teachers; others get PERMISSION_DENIED \"participants\". INVALID_ARGUMENT \"offering_id\" for an ID that is no UUID; INVALID_ARGUMENT \"format\" when the format is not CSV or PDF; NOT_FOUND \"offering\" for an offering that is unknown or not released; FAILED_PRECONDITION \"too_large\" for a file over 240 KiB.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Participant lists\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "ExportService_ExportParticipants",
         "requestBody": {
           "content": {
@@ -16281,7 +16278,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "The participants of an offering (its confirmed enrolments, trial ones too; class and coach as on today's date, clamped into the epoch: its first day while it lies ahead, its last day once it is over) as a CSV (`external_id,name,class,coach,module_code,status,trial`, UTF-8) or an A4 portrait PDF in the caller's language.",
+        "summary": "The participants of an offering (its confirmed enrolments, trial ones too; class and coach as on today's date, clamped into the epoch: its first day while it lies ahead, its last day once it is over) as a CSV (`external_id, name, class, coach, module_code, status, trial`, UTF-8) or an A4 portrait PDF in the caller's language.",
         "tags": [
           "ExportService"
         ],
@@ -16391,7 +16388,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "moduleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -16464,7 +16461,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "fields": {
                   "title": "Beispiel",
                   "subjectId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
@@ -16552,7 +16549,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "moduleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -16697,7 +16694,7 @@
           "content": {
             "application/json": {
               "example": {
-                "archived": true
+                "archived": false
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.ListAllModulesRequest"
@@ -16761,7 +16758,7 @@
           "content": {
             "application/json": {
               "example": {
-                "archived": true
+                "archived": false
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.ListMyModulesRequest"
@@ -16825,7 +16822,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "moduleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -16898,7 +16895,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "moduleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "rules": [
                   {
@@ -16984,7 +16981,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "moduleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "fields": {
                   "title": "Beispiel",
@@ -17070,7 +17067,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "enrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "alternativeOfferingId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
@@ -17155,9 +17152,9 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "enrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "accept": true,
+                "accept": false,
                 "comment": "Schreibweise gemäss Pass"
               },
               "schema": {
@@ -17232,13 +17229,13 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "replaceEnrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "studentNote": "Beispiel",
                 "alternativeOfferingId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "trial": true
+                "trial": false
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.EnrolRequest"
@@ -17634,10 +17631,10 @@
                 "query": "Beispiel",
                 "subject": "Beispiel",
                 "weekday": 1,
-                "noFixedTime": true,
+                "noFixedTime": false,
                 "kind": "MODULE_KIND_GUIDED",
-                "onlyFreeWindows": true,
-                "onlyWithPlaces": true
+                "onlyFreeWindows": false,
+                "onlyWithPlaces": false
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.SearchOfferingsRequest"
@@ -17712,7 +17709,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "enrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "alternativeOfferingId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
@@ -17798,11 +17795,11 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "unlock": true
+                "unlock": false
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.SetGridUnlockRequest"
@@ -17882,7 +17879,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
@@ -17963,12 +17960,10 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "enrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "sendRequest": true,
-                "requestReason": "Schreibweise gemäss Pass",
-                "overrideReason": "Schreibweise gemäss Pass"
+                "requestReason": "Schreibweise gemäss Pass"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.WithdrawRequest"
@@ -18052,9 +18047,9 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "approve": true,
+                "approve": false,
                 "comment": "Schreibweise gemäss Pass"
               },
               "schema": {
@@ -18122,7 +18117,7 @@
     },
     "/api/v1/schulkern.epochs.v1.SelfModuleService/GetSelfModule": {
       "post": {
-        "description": "One self module with the plan's figures: the student's name and coach, the plan's total in tenths of a WS, the band, the clashes of its window, and what the caller may do (can_act, can_decide). PERMISSION_DENIED \"self_module\" for an ID that does not exist, PERMISSION_DENIED \"student\" for a self module of a student whose plan the caller may not read (read: the student herself, her guardians, her coach, the secretary and the school admin).\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "One self module with the plan's figures: the student's name and coach, the plan's total in tenths of a WS, the band, the clashes of its window, and what the caller may do (can_act, can_decide). INVALID_ARGUMENT \"id\" for an ID that is no UUID; PERMISSION_DENIED \"self_module\" for an ID that does not exist, PERMISSION_DENIED \"student\" for a self module of a student whose plan the caller may not read (read: the student herself, her guardians, her coach, the secretary and the school admin).\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "SelfModuleService_GetSelfModule",
         "requestBody": {
           "content": {
@@ -18171,6 +18166,7 @@
         "x-schulkern-action": "epochs.plan.build",
         "x-schulkern-browser-only": false,
         "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
           "PERMISSION_DENIED"
         ],
         "x-schulkern-command": false,
@@ -18178,6 +18174,7 @@
         "x-schulkern-profiles-row": "Epoch plan: build and submit",
         "x-schulkern-read-only": true,
         "x-schulkern-reasons": [
+          "id",
           "self_module",
           "student"
         ],
@@ -18193,13 +18190,13 @@
     },
     "/api/v1/schulkern.epochs.v1.SelfModuleService/ProposeSelfModule": {
       "post": {
-        "description": "Proposes a self module for the epoch (empty epoch_id: the epoch being planned) in state PROPOSED. The coach is told; when the school admin proposes on the student's behalf, the student's circle is told too. INVALID_ARGUMENT \"title\" (empty or more than 120 characters), \"goals\" / \"commitments\" (more than 2000 characters), \"workload\" (a value other than 1, 1.5, 2 or 3 WS), \"window\" (a weekday and position the student's time grid does not have, or a fixed block), \"student_id\" (not a UUID), \"epoch_id\" (not a UUID), \"idempotency_key\"; NOT_FOUND \"epoch\" (no epoch with that ID, or none to plan); PERMISSION_DENIED \"student\" (the caller may not propose for that student); FAILED_PRECONDITION \"plan_confirmed\" when the student or a guardian proposes for a plan the coach confirmed, \"epoch_over\" for an epoch that has ended.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Proposes a self module for the epoch (empty epoch_id: the epoch being planned) in state PROPOSED. The coach is told; when the school admin proposes on the student's behalf, the student's circle is told too. INVALID_ARGUMENT \"title\" (empty or more than 120 characters), \"goals\" / \"commitments\" (more than 2000 characters), \"workload\" (a value other than 1, 1.5, 2 or 3 WS), \"window\" (a weekday and position the student's time grid does not have, or a fixed block), \"student_id\" (not a UUID), \"epoch_id\" (not a UUID), \"idempotency_key\"; NOT_FOUND \"epoch\" (no epoch with that ID, or none to plan); PERMISSION_DENIED \"student\" (the caller may not propose for that student); FAILED_PRECONDITION \"plan_confirmed\" when the student or a guardian proposes for a plan the coach confirmed (the school admin on her behalf is not refused), \"epoch_over\" for an epoch that has ended.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "SelfModuleService_ProposeSelfModule",
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "fields": {
@@ -18293,7 +18290,7 @@
           "content": {
             "application/json": {
               "example": {
-                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "fields": {
                   "title": "Beispiel",
