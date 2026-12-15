@@ -336,6 +336,11 @@ func (s *Service) decide(ctx context.Context, tx pgx.Tx, p session.Principal, re
 	if err := tx.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, p.UserID).Scan(&who); err != nil {
 		return err
 	}
+	if k.Settled != nil {
+		if err := k.Settled(ctx, tx, now, x.Request); err != nil {
+			return err
+		}
+	}
 	outcome := "declined"
 	if req.GetApprove() {
 		outcome = "approved"

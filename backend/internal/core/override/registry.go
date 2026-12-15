@@ -76,6 +76,9 @@ type Kind struct {
 	// the decision: nothing changes and the request stays open. The notices of the command leave out `skip`, the
 	// requester, who gets the notice of the decision instead.
 	Replay func(ctx context.Context, tx pgx.Tx, now time.Time, decider session.Principal, r Request, reason, skip string) error
+	// Settled runs in the transaction of every decision, approved or declined, after the request is settled: the feature tells the
+	// live views of the people concerned that the request is no more (a student's page that shows *Anfrage gesendet*). Optional.
+	Settled func(ctx context.Context, tx pgx.Tx, now time.Time, r Request) error
 	// Requested and Decided are the kinds of the notices: the owners are told of a new request (Params.Before the
 	// student's name, After the title, Message the requester), the requester of the decision (Params.Before "approved"
 	// or "declined", After the title, Message the decider, Subject the reason). The feature registers their renderers.

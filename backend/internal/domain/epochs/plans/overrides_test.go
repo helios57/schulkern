@@ -147,9 +147,15 @@ func TestWithdrawAfterTheWindowIsARequest(t *testing.T) {
 	}
 
 	// Declined: nothing changes; the student is told, nobody else.
+	planEvents := func() int { return w.count(`SELECT count(*) FROM domain_events WHERE type = $1`, plans.PlanEventType) }
+	eventsBefore := planEvents()
 	if done, err := w.decideRequest(w.admin, asked.RequestId, false, "Werken läuft schon, bitte mit dem Coach besprechen"); err != nil ||
 		done.Request.Status != corev1.OverrideStatus_OVERRIDE_STATUS_DECLINED {
 		t.Fatalf("declined: %v %v", done, err)
+	}
+	// The decision tells the open pages of the student's circle that the request is gone (the chip *Anfrage gesendet*).
+	if planEvents() <= eventsBefore {
+		t.Fatal("a decline sent no plan event")
 	}
 	if w.noticeCount(plans.KindWithdrawDecided, w.studentUser) != 1 || w.noticeCount(plans.KindWithdrawDecided, w.coach) != 0 || w.noticeCount(plans.KindPlanRemoved, w.studentUser) != 0 ||
 		w.count(`SELECT count(*) FROM notifications WHERE kind IN ($1, $2)`, plans.KindWithdrawDecided, plans.KindPlanRemoved) != 1 {
@@ -267,6 +273,11 @@ func TestWithdrawOnBehalfAfterTheWindow(t *testing.T) {
 	}
 	if _, err := w.withdraw(w.outsider, enrolment, func(r *epochsv1.WithdrawRequest) { r.OverrideReason = "x" }); code(err) != codes.PermissionDenied {
 		t.Fatalf("a teacher who is not the coach: %v", err)
+	}
+	// The owner does not ask herself: send_request gives her the warning, no request.
+	if again, err := w.withdraw(w.coach, enrolment, func(r *epochsv1.WithdrawRequest) { r.SendRequest = true }); err != nil || again.Requested || len(again.Warnings) != 1 ||
+		w.count(`SELECT count(*) FROM override_requests`) != 0 {
+		t.Fatalf("the coach asks herself: %v %v", again, err)
 	}
 	removed, err := w.withdraw(w.coach, enrolment, func(r *epochsv1.WithdrawRequest) { r.OverrideReason = "Im Gespräch vereinbart" })
 	if err != nil || len(removed.Warnings) != 0 || len(removed.Plan.Enrolments) != 0 || removed.Plan.State != epochsv1.PlanState_PLAN_STATE_CONFIRMED {
