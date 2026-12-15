@@ -1,6 +1,12 @@
 #!/bin/sh
 # Every gate (AGENTS.md §10). Runs inside the toolchain container; start it with ci/gates.sh.
-# GATES_ONLY="gofmt go-test" runs only the named gates (a slice is done only after a full run).
+# GATES_ONLY="gofmt go-test" runs only the named gates (a slice is done only after a full run);
+# GATES_EXCEPT="go-test journeys" runs all others.
+# SCHULKERN_E2E_SHARD=i/N runs only the i-th of N parts of the journey suite and keeps its results
+# as a blob report ($OUT/blob/report-i.zip) instead of judging them; the gate journeys-report then
+# merges the reports of all N parts ($OUT/shards/blob, with SCHULKERN_E2E_SHARDS=N) and the go test
+# report ($OUT/shards/go-test.json) and judges them with the same step gate as an unsharded run.
+# The CI workflow runs the gates this way in parallel jobs (.github/workflows/gates.yml).
 #
 # Rules for a gate function (the runner's self-test and ci/selftest.sh hold them up):
 #   - it runs under `set -e`: every command's failure fails the gate, not only the last one's;
@@ -19,20 +25,42 @@ OUT="$ROOT/ci/.out"
 mkdir -p "$OUT"
 # Reports and measurements of an earlier run must not vouch for this one (the step gate reads the
 # reports, the summary prints the sizes).
-rm -rf "$OUT/server-logs"
-rm -f "$OUT/go-test.json" "$OUT/playwright.json" "$OUT/vitest.json" "$OUT/steps.txt" "$OUT/bundle.txt" "$OUT/binary.txt"
+rm -rf "$OUT/server-logs" "$OUT/blob"
+rm -f "$OUT/go-test.json" "$OUT/playwright.json" "$OUT/playwright-list.json" "$OUT/vitest.json" "$OUT/steps.txt" "$OUT/bundle.txt" "$OUT/binary.txt"
 
-# Every gate, in the order they run. GATES_ONLY may name only these.
-GATES="install db-sweep selftest gofmt go-vet eslint prettier deps no-now colour-literals locale-parity skipguard import-graph generated migrations frontend-build go-test vitest release-binary journeys log-scan gitleaks privacy govulncheck npm-audit"
-for name in ${GATES_ONLY:-}; do
+# Every gate, in the order they run. GATES_ONLY and GATES_EXCEPT may name only these.
+GATES="install db-sweep selftest gofmt go-vet eslint prettier deps no-now colour-literals locale-parity skipguard import-graph generated migrations frontend-build go-test vitest release-binary journeys journeys-report log-scan gitleaks privacy govulncheck npm-audit"
+# Run only when GATES_ONLY names them: journeys-report judges the parts of a sharded journey run,
+# which an unsharded run (the gate journeys) judges itself.
+NAMED_ONLY="journeys-report"
+for name in ${GATES_ONLY:-} ${GATES_EXCEPT:-}; do
   case " $GATES " in
     *" $name "*) ;;
     *)
-      echo "gates: GATES_ONLY names the unknown gate \"$name\"; nothing was judged. The gates are: $GATES"
+      echo "gates: GATES_ONLY or GATES_EXCEPT names the unknown gate \"$name\"; nothing was judged. The gates are: $GATES"
       exit 2
       ;;
   esac
 done
+if [ -n "${GATES_ONLY:-}" ] && [ -n "${GATES_EXCEPT:-}" ]; then
+  echo "gates: GATES_ONLY and GATES_EXCEPT exclude each other; nothing was judged"
+  exit 2
+fi
+# i/N with 1 <= i <= N; anything else would run a part of the suite nobody merges.
+shard=${SCHULKERN_E2E_SHARD:-}
+if [ -n "$shard" ]; then
+  shard_i=${shard%%/*}
+  shard_n=${shard#*/}
+  case "$shard" in
+    */*/* | /* | */ | *[!0-9/]* | 0* | */0*) shard_i="" ;;
+    */*) ;;
+    *) shard_i="" ;;
+  esac
+  if [ -z "$shard_i" ] || [ "$shard_i" -gt "$shard_n" ]; then
+    echo "gates: SCHULKERN_E2E_SHARD=\"$shard\" is not i/N with 1 <= i <= N; nothing was judged"
+    exit 2
+  fi
+fi
 
 # The name of every database clone of this run starts with this ID (internal/testfx), so the run
 # can prove after its tests that it left none behind, also next to another run on the same PostgreSQL.
@@ -82,6 +110,8 @@ gate() { # gate <name> <function>
   esac
   if [ -n "${GATES_ONLY:-}" ]; then
     case " $GATES_ONLY " in *" $name "*) ;; *) return 0 ;; esac
+  else
+    case " $NAMED_ONLY ${GATES_EXCEPT:-} " in *" $name "*) return 0 ;; esac
   fi
   printf '\n=== %s ===\n' "$name"
   t0=$(date +%s)
@@ -310,19 +340,66 @@ journeys() {
   # The test build is compiled with -race (fixtures/global-setup.ts); a race report in a server's
   # output fails its test (fixtures/harness.ts).
   cd e2e
-  PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/playwright.json" npx playwright test
+  if [ -n "$shard" ]; then
+    # One part of the suite (the setup project runs in every part); its results go into a blob
+    # report that the gate journeys-report merges with the other parts' (e2e/playwright.config.ts).
+    PLAYWRIGHT_BLOB_OUTPUT_FILE="$OUT/blob/report-$shard_i.zip" npx playwright test --shard="$shard"
+  else
+    PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/playwright.json" npx playwright test
+  fi
   cd ..
   echo "journeys: ran against schulkern-e2e built with the race detector; no data race reported"
-  # The step gate on the results: every test of the report passed (only a tagged test.fixme of a
-  # slice that is not finished may be skipped), and every step of a finished slice has a test that ran and passed.
+  no_leftover_databases
+  if [ -n "$shard" ]; then
+    [ -s "$OUT/blob/report-$shard_i.zip" ] || { echo "journeys: shard $shard wrote no blob report"; return 1; }
+    echo "journeys: shard $shard ran; the gate journeys-report judges the results of all shards together"
+    return 0
+  fi
+  judge_journeys
+}
+
+# The step gate on the results: every test the suite holds is in the report (a part that did not
+# report fails here), every test of the report passed (only a tagged test.fixme of a slice that is
+# not finished may be skipped), and every step of a finished slice has a test that ran and passed.
+judge_journeys() {
+  # The suite as Playwright collects it, every test in every project, without running it.
+  (cd e2e && PLAYWRIGHT_JSON_OUTPUT_FILE="$OUT/playwright-list.json" npx playwright test --list --reporter=json > /dev/null)
   rc=0
-  node ci/steps.mjs check --playwright="$OUT/playwright.json" --go="$OUT/go-test.json" > "$OUT/steps.txt" 2>&1 || rc=$?
+  node ci/steps.mjs check --playwright="$OUT/playwright.json" --playwright-list="$OUT/playwright-list.json" --go="$OUT/go-test.json" > "$OUT/steps.txt" 2>&1 || rc=$?
   if [ "$rc" -ne 0 ]; then
     cat "$OUT/steps.txt"
     return 1
   fi
   tail -n 1 "$OUT/steps.txt"
-  no_leftover_databases
+}
+
+# The last job of the CI workflow: the blob reports of the N journey shards and the go test report
+# of the Go test job (downloaded into $OUT/shards) are merged and judged like one unsharded run.
+journeys_report() {
+  in="$OUT/shards"
+  shards=${SCHULKERN_E2E_SHARDS:-}
+  case "$shards" in
+    '' | *[!0-9]* | 0*)
+      echo "journeys-report: SCHULKERN_E2E_SHARDS must name the number of journey shards; nothing was judged"
+      return 1
+      ;;
+  esac
+  [ -s "$in/go-test.json" ] || { echo "journeys-report: not measured: no go test report at $in/go-test.json"; return 1; }
+  i=1
+  while [ "$i" -le "$shards" ]; do
+    [ -s "$in/blob/report-$i.zip" ] || { echo "journeys-report: the report of shard $i/$shards is missing; nothing was judged"; return 1; }
+    i=$((i + 1))
+  done
+  ls "$in/blob" > "$OUT/blob-files.txt"
+  if [ "$(wc -l < "$OUT/blob-files.txt")" -ne "$shards" ]; then
+    echo "journeys-report: $in/blob holds other files than report-1.zip … report-$shards.zip:"
+    cat "$OUT/blob-files.txt"
+    return 1
+  fi
+  cp "$in/go-test.json" "$OUT/go-test.json"
+  (cd e2e && PLAYWRIGHT_JSON_OUTPUT_FILE="$OUT/playwright.json" npx playwright merge-reports --reporter=json "$in/blob" > /dev/null)
+  echo "journeys-report: merged the reports of $shards shards"
+  judge_journeys
 }
 
 # Every server of the journey suite keeps its output there (e2e/fixtures/harness.ts); the log
@@ -394,6 +471,7 @@ gate go-test go_test
 gate vitest vitest
 gate release-binary release_binary
 gate journeys journeys
+gate journeys-report journeys_report
 gate log-scan log_scan
 gate gitleaks gitleaks
 gate privacy privacy
@@ -409,7 +487,11 @@ if [ -n "$failed" ]; then
   exit 1
 fi
 if [ -n "${GATES_ONLY:-}" ]; then
-  echo "GATES OK (only: $GATES_ONLY)"
+  echo "GATES OK (only: $GATES_ONLY${shard:+, journey shard $shard})"
+elif [ -n "${GATES_EXCEPT:-}" ]; then
+  echo "GATES OK (except: $GATES_EXCEPT${shard:+, journey shard $shard})"
+elif [ -n "$shard" ]; then
+  echo "GATES OK (journey shard $shard only)"
 else
   echo "ALL GATES OK"
 fi

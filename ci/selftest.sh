@@ -10,6 +10,8 @@
 set -u
 cd "$(dirname "$0")/.."
 ROOT=$(pwd)
+# The runs of ci/gates-inner.sh below choose their gates themselves, whatever this run was given.
+unset GATES_ONLY GATES_EXCEPT SCHULKERN_E2E_SHARD SCHULKERN_E2E_SHARDS
 TMP=$(mktemp -d)
 PLANTED_SPEC="$ROOT/e2e/selftest-planted.ts"
 PLANTED_FRONTEND="$ROOT/frontend/src/app/selftest-planted"
@@ -513,7 +515,9 @@ must_fail "a migration of the newest tag by version (v0.10.0, not v0.9.0 or v0.1
 
 # --- the runner refuses a gate name it does not know (ci/gates-inner.sh) ---------------------------
 unknown_gate() { GATES_ONLY="gofmt go-tset" sh "$T/ci/gates-inner.sh"; }
-must_fail "GATES_ONLY with a misspelt gate" 'GATES_ONLY names the unknown gate "go-tset"; nothing was judged' unknown_gate
+must_fail "GATES_ONLY with a misspelt gate" 'GATES_EXCEPT names the unknown gate "go-tset"; nothing was judged' unknown_gate
+unknown_except() { GATES_EXCEPT="journeys jouneys" sh "$T/ci/gates-inner.sh"; }
+must_fail "GATES_EXCEPT with a misspelt gate" 'GATES_EXCEPT names the unknown gate "jouneys"; nothing was judged' unknown_except
 
 # --- a gate that reads git fails when git fails (need_git in ci/gates-inner.sh) ---------------------
 # What a git worktree without its git directory looks like in the container: every git command fails.
@@ -758,6 +762,39 @@ playwright_report expected passed passed core-only
 rm -f "$TMP/go-test.json"
 must_fail "finished Go steps without a report" 'UJ-01\.E2 .*not measured: no go test report' steps_results
 go_report pass
+
+# The list of the suite (--playwright-list): a test it holds that the report lacks fails, as when
+# the merged report of a sharded run misses a shard (gate journeys-report).
+steps_listed() { steps_node "$T/ci/steps.mjs" check --root="$T" --playwright="$TMP/playwright.json" --go="$TMP/go-test.json" --playwright-list="$TMP/list.json"; }
+cp "$TMP/playwright.json" "$TMP/list.json"
+must_pass "steps (results, the report holds every test of the list)" steps_listed
+node -e '
+  const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+  r.suites[0].suites[0].specs.push({ title: "a test of another shard", file: "journeys/other.spec.ts", line: 3, column: 1,
+    tests: [{ projectName: "core-only", status: "skipped", expectedStatus: "passed", results: [] }] });
+  console.log(JSON.stringify(r));
+' "$TMP/playwright.json" > "$TMP/list.json"
+must_fail "a merged report without the tests of one shard" 'the Playwright report lacks 1 test runs .*a test of another shard \[core-only\]' steps_listed
+echo '{"suites":[]}' > "$TMP/list.json"
+must_fail "an empty list of the suite" 'not measured: the list of the suite holds no test' steps_listed
+rm -f "$TMP/list.json"
+must_fail "no list of the suite" 'not measured: no list of the suite' steps_listed
+
+# The gate journeys-report (ci/gates-inner.sh) refuses to judge without every shard's report.
+journeys_report_gate() {
+  rm -rf "$T/ci/.out/shards"
+  mkdir -p "$T/ci/.out/shards/blob"
+  cp "$TMP/go-test.json" "$T/ci/.out/shards/go-test.json"
+  for i in "$@"; do echo planted > "$T/ci/.out/shards/blob/report-$i.zip"; done
+  SCHULKERN_E2E_SHARDS=3 GATES_ONLY=journeys-report sh "$T/ci/gates-inner.sh"
+}
+must_fail "journeys-report with the report of shard 2 of 3 missing" 'the report of shard 2/3 is missing' journeys_report_gate 1 3
+must_fail "journeys-report with a fourth report of three shards" 'holds other files than report-1\.zip' journeys_report_gate 1 2 3 4
+no_shard_count() { SCHULKERN_E2E_SHARDS="" GATES_ONLY=journeys-report sh "$T/ci/gates-inner.sh"; }
+must_fail "journeys-report without the number of shards" 'SCHULKERN_E2E_SHARDS must name the number' no_shard_count
+bad_shard() { SCHULKERN_E2E_SHARD=4/3 GATES_ONLY=journeys sh "$T/ci/gates-inner.sh"; }
+must_fail "a journey shard beyond the number of shards" 'SCHULKERN_E2E_SHARD="4/3" is not i/N' bad_shard
+rm -rf "$T/ci/.out"
 
 sed 's|^test(.a person signs in|// test(\x27a person signs in|' "$T/$SPEC" > "$TMP/spec.ts" && cp "$TMP/spec.ts" "$T/$SPEC"
 must_fail "tagged test commented out (sources)" 'planted\.spec\.ts:2: @UJ-01\.S6: the tag sits in a comment' steps_node "$T/ci/steps.mjs" check --root="$T"
