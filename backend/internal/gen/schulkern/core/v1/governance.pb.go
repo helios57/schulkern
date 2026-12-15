@@ -26,11 +26,13 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Asks for one page of the administrative audit trail, newest first, narrowed by the filters.
 type ListAuditEntriesRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The first and the last day of the period, in Zurich; absent: open.
 	From *v1.LocalDate `protobuf:"bytes,1,opt,name=from,proto3" json:"from,omitempty"`
-	To   *v1.LocalDate `protobuf:"bytes,2,opt,name=to,proto3" json:"to,omitempty"`
+	// The last day of the period, in Zurich; absent: open. See from.
+	To *v1.LocalDate `protobuf:"bytes,2,opt,name=to,proto3" json:"to,omitempty"`
 	// The person who acted; "" for everyone.
 	ActorUserId string `protobuf:"bytes,3,opt,name=actor_user_id,json=actorUserId,proto3" json:"actor_user_id,omitempty"`
 	// The actions (PERSON_CREATED, ROLES_CHANGED, …); empty for all.
@@ -124,9 +126,11 @@ func (x *ListAuditEntriesRequest) GetLimit() int32 {
 	return 0
 }
 
+// One page of the audit trail with the number of matching entries.
 type ListAuditEntriesResponse struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	Entries []*AuditEntry          `protobuf:"bytes,1,rep,name=entries,proto3" json:"entries,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The entries of this page, newest first.
+	Entries []*AuditEntry `protobuf:"bytes,1,rep,name=entries,proto3" json:"entries,omitempty"`
 	// How many entries the filters match in all.
 	Total int32 `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
 	// "" on the last page.
@@ -195,10 +199,13 @@ func (x *ListAuditEntriesResponse) GetActors() []*AuditActor {
 	return nil
 }
 
+// A person who acted in the audit trail, for the person filter.
 type AuditActor struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The id of the person (UUID).
+	UserId string `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// The display name of the person.
+	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -247,6 +254,7 @@ func (x *AuditActor) GetName() string {
 	return ""
 }
 
+// Asks for every personal API key of the school; carries no fields.
 type ListSchoolApiKeysRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -283,9 +291,11 @@ func (*ListSchoolApiKeysRequest) Descriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_governance_proto_rawDescGZIP(), []int{3}
 }
 
+// Every personal API key of the school, the valid ones first.
 type ListSchoolApiKeysResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Keys          []*ApiKey              `protobuf:"bytes,1,rep,name=keys,proto3" json:"keys,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The keys; never their values.
+	Keys          []*ApiKey `protobuf:"bytes,1,rep,name=keys,proto3" json:"keys,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -327,12 +337,16 @@ func (x *ListSchoolApiKeysResponse) GetKeys() []*ApiKey {
 	return nil
 }
 
+// Asks to revoke one personal API key of the school.
 type RevokeSchoolApiKeyRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	KeyId          string                 `protobuf:"bytes,2,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and revokes
+	// nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The id of the key to revoke (UUID).
+	KeyId         string `protobuf:"bytes,2,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RevokeSchoolApiKeyRequest) Reset() {
@@ -379,6 +393,7 @@ func (x *RevokeSchoolApiKeyRequest) GetKeyId() string {
 	return ""
 }
 
+// Confirms the revocation; carries no fields.
 type RevokeSchoolApiKeyResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields

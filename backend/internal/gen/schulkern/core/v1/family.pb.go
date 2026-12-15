@@ -24,6 +24,7 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Asks for the caller's own children; carries no fields.
 type ListMyChildrenRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -60,9 +61,11 @@ func (*ListMyChildrenRequest) Descriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_family_proto_rawDescGZIP(), []int{0}
 }
 
+// The caller's children, sorted by first name.
 type ListMyChildrenResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Children      []*MyChild             `protobuf:"bytes,1,rep,name=children,proto3" json:"children,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The children the caller is a guardian of today; empty when the caller is no guardian.
+	Children      []*MyChild `protobuf:"bytes,1,rep,name=children,proto3" json:"children,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -106,13 +109,19 @@ func (x *ListMyChildrenResponse) GetChildren() []*MyChild {
 
 // A child of the caller as the start page shows it.
 type MyChild struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	StudentId        string                 `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	FirstName        string                 `protobuf:"bytes,2,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
-	LastName         string                 `protobuf:"bytes,3,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
-	ClassName        string                 `protobuf:"bytes,4,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
-	ClassTeacherName string                 `protobuf:"bytes,5,opt,name=class_teacher_name,json=classTeacherName,proto3" json:"class_teacher_name,omitempty"`
-	CoachName        string                 `protobuf:"bytes,6,opt,name=coach_name,json=coachName,proto3" json:"coach_name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The id of the child (UUID).
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The child's first name.
+	FirstName string `protobuf:"bytes,2,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
+	// The child's last name.
+	LastName string `protobuf:"bytes,3,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
+	// The name of the child's class, empty when she has none.
+	ClassName string `protobuf:"bytes,4,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
+	// The display name of the class teacher, empty when the class has none.
+	ClassTeacherName string `protobuf:"bytes,5,opt,name=class_teacher_name,json=classTeacherName,proto3" json:"class_teacher_name,omitempty"`
+	// The display name of the child's coach, empty when she has none.
+	CoachName string `protobuf:"bytes,6,opt,name=coach_name,json=coachName,proto3" json:"coach_name,omitempty"`
 	// The caller's link is information only (PROFILES §3, "Info-only guardian").
 	InfoOnly bool `protobuf:"varint,7,opt,name=info_only,json=infoOnly,proto3" json:"info_only,omitempty"`
 	// The child has an account of her own: the guardian then reads only (PROFILES §3, "Epoch plan").

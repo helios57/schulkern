@@ -31,17 +31,23 @@ export const protobufFileName = "schulkern/epochs/v1/teacher.proto";
  * participants and its decisions.
  */
 
+/** Asks for the students enrolled today whose name matches a text. */
 export interface FindStudentsRequest {
+  /** Text to look for in the student's first and last name, case-insensitive; blank returns no students. */
   query: string;
 }
 
+/** The students that match, at most 20. */
 export interface FindStudentsResponse {
   /** By last and first name. */
   students: StudentOption[];
 }
 
+/** Asks for the week plan of one student in one epoch. */
 export interface GetStudentWeekPlanRequest {
+  /** The id of the student (UUID); she must be enrolled today. */
   studentId: string;
+  /** The id of the epoch (UUID); empty means the epoch being planned. */
   epochId: string;
 }
 
@@ -51,14 +57,19 @@ export interface GetStudentWeekPlanRequest {
  * with read_only set.
  */
 export interface StudentWeekPlan {
+  /** The student's plan as her coach sees it, with read_only set. */
   view: GetCoacheePlanResponse | undefined;
 }
 
+/** The week plan of the student. */
 export interface GetStudentWeekPlanResponse {
+  /** The plan, read-only. */
   plan: StudentWeekPlan | undefined;
 }
 
+/** Asks for the teacher's week of one epoch. */
 export interface GetTeacherWeekRequest {
+  /** The id of the epoch (UUID); empty means the default described at GetTeacherWeek. */
   epochId: string;
   /** The grid to draw (slice 2D.10); empty: the grid most of her offerings use (a tie: the default grid). */
   gridId: string;
@@ -66,12 +77,19 @@ export interface GetTeacherWeekRequest {
 
 /** A plan waiting for the coach's confirmation. */
 export interface PlanToConfirm {
+  /** The id of the student (UUID). */
   studentId: string;
+  /** The student's display name. */
   name: string;
 }
 
+/** The teacher's week: her offerings by time window, her coachees and what waits for her. */
 export interface GetTeacherWeekResponse {
-  epoch: Epoch | undefined;
+  /** The epoch the week belongs to. */
+  epoch:
+    | Epoch
+    | undefined;
+  /** The time windows of the drawn grid. */
   windows: GridWindow[];
   /**
    * The released offerings the caller teaches, by weekday and window; room_name, enrolled, requested and
@@ -80,6 +98,7 @@ export interface GetTeacherWeekResponse {
   offerings: Offering[];
   /** The students whose coach the caller is. */
   coachees: number;
+  /** The coachees whose plan waits for her confirmation. */
   plansToConfirm: PlanToConfirm[];
   /** The enrolments waiting for her decision (as a teacher of the offering and as the student's coach). */
   pending: PendingEnrolment[];
@@ -87,27 +106,45 @@ export interface GetTeacherWeekResponse {
   selfModules: PendingSelfModule[];
   /** The grid drawn and, from two grids on, the grids to switch to (slice 2D.10). */
   gridId: string;
+  /** The grids the teacher can switch to; empty with only one grid. */
   grids: GridOption[];
 }
 
+/** Asks for one offering with its participants. */
 export interface GetTeacherOfferingRequest {
+  /** The id of the offering (UUID). */
   offeringId: string;
 }
 
 /** A student who takes part: confirmed, or asking for a place, or on the waitlist. */
 export interface OfferingParticipant {
+  /** The id of the student (UUID). */
   studentId: string;
+  /** The student's display name. */
   name: string;
+  /** The name of the student's class; empty when she has none. */
   className: string;
+  /** The display name of the student's coach; empty when she has none. */
   coachName: string;
+  /** The state of her enrolment: confirmed, asking for a place or on the waitlist. */
   status: EnrolmentStatus;
+  /** Whether it is a trial enrolment (Schnuppern). */
   trial: boolean;
 }
 
+/** One offering with its participants and the enrolments waiting for a decision. */
 export interface GetTeacherOfferingResponse {
-  epoch: Epoch | undefined;
-  offering: Offering | undefined;
+  /** The epoch of the offering. */
+  epoch:
+    | Epoch
+    | undefined;
+  /** The offering. */
+  offering:
+    | Offering
+    | undefined;
+  /** The students who take part, confirmed, asking for a place or on the waitlist. */
   participants: OfferingParticipant[];
+  /** The enrolments waiting for a decision. */
   pending: PendingEnrolment[];
   /**
    * True for an offering the caller does not teach and is no school admin of: every teacher reads it (slice 2D.12).

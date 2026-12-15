@@ -197,7 +197,7 @@ generated() {
   (cd proto && ../node_modules/.bin/buf lint)
   sh ci/gen.sh
   # Into files, as plain commands: a failing git fails the gate.
-  git status --porcelain -- backend/internal/gen frontend/src/gen > "$OUT/generated-drift.txt"
+  git status --porcelain -- backend/internal/gen frontend/src/gen backend/internal/apidocs > "$OUT/generated-drift.txt"
   if [ -s "$OUT/generated-drift.txt" ]; then
     echo "generated code differs from proto/ (run: ci/dev.sh npm run gen, and commit the result):"
     cat "$OUT/generated-drift.txt"

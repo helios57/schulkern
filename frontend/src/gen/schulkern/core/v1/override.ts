@@ -21,10 +21,15 @@ export const protobufFileName = "schulkern/core/v1/override.proto";
  * nothing. A feature registers the kinds of request it owns (ADR-24); the core knows none of them.
  */
 
+/** The state of an override request. */
 export enum OverrideStatus {
+  /** OVERRIDE_STATUS_UNSPECIFIED - Not a valid status; never sent by the server. */
   OVERRIDE_STATUS_UNSPECIFIED = 0,
+  /** OVERRIDE_STATUS_PENDING - Open: waiting for the owner of the rule to decide. */
   OVERRIDE_STATUS_PENDING = 1,
+  /** OVERRIDE_STATUS_APPROVED - Approved: the stored command was replayed with the decider's reason. */
   OVERRIDE_STATUS_APPROVED = 2,
+  /** OVERRIDE_STATUS_DECLINED - Declined: nothing was changed. */
   OVERRIDE_STATUS_DECLINED = 3,
   UNRECOGNIZED = -1,
 }
@@ -68,11 +73,13 @@ export function overrideStatusToJSON(object: OverrideStatus): string {
 
 /** Who owns the rule of a request. */
 export enum OwnerRole {
+  /** OWNER_ROLE_UNSPECIFIED - Not a valid owner role; never sent by the server. */
   OWNER_ROLE_UNSPECIFIED = 0,
   /** OWNER_ROLE_COACH - The coach of the day of the student. */
   OWNER_ROLE_COACH = 1,
   /** OWNER_ROLE_TEACHER - The teachers of the offering. */
   OWNER_ROLE_TEACHER = 2,
+  /** OWNER_ROLE_SCHOOL_ADMIN - The school admin, who decides every request. */
   OWNER_ROLE_SCHOOL_ADMIN = 3,
   UNRECOGNIZED = -1,
 }
@@ -114,7 +121,9 @@ export function ownerRoleToJSON(object: OwnerRole): string {
   }
 }
 
+/** Asks for the override requests the caller may decide or has decided. */
 export interface ListOverrideRequestsRequest {
+  /** False for the open requests, oldest first; true for the decided ones of the last 30 days, newest first. */
   decided: boolean;
   /** Only the requests about this student; empty for all. */
   studentId: string;
@@ -122,27 +131,39 @@ export interface ListOverrideRequestsRequest {
   targetId: string;
 }
 
+/** The override requests that match the filters. */
 export interface ListOverrideRequestsResponse {
+  /** The requests, in the order described at ListOverrideRequests. */
   requests: OverrideRequest[];
 }
 
+/** A stored command that its requester may not override herself, waiting for the owner of the rule or decided. */
 export interface OverrideRequest {
+  /** The id of the request (UUID). */
   id: string;
   /** The registered kind, "epochs.withdraw" or "epochs.enrol_over_maximum". */
   kind: string;
+  /** Whether the request is open, approved or declined. */
   status: OverrideStatus;
+  /** The display name of the person who made the request. */
   requesterName: string;
   /** Empty for a request that concerns no single student (an offering with many enrolments). */
   studentId: string;
+  /** The display name of the student the request concerns; empty when student_id is empty. */
   studentName: string;
+  /** The name of the student's class; empty when student_id is empty or she has none. */
   className: string;
   /** The record the request is about (the offering's ID) and its title, with the group. */
   targetId: string;
+  /** The title of the offering the request is about, with its group. */
   subject: string;
   /** The soft rules the command ran into: "WINDOW_CLOSED", "CAPACITY". */
   warnings: string[];
+  /** Who owns the rule the command ran into. */
   ownerRole: OwnerRole;
+  /** The display names of the people who may decide the request as owners of the rule. */
   ownerNames: string[];
+  /** When the request was made. */
   requestedAt:
     | Date
     | undefined;
@@ -150,9 +171,15 @@ export interface OverrideRequest {
   requestReason: string;
   /** What the request changes: the confirmed participants of the offering before and after. */
   countBefore: number;
+  /** The number of confirmed participants after the command. */
   countAfter: number;
+  /** The display name of the person who decided; empty while the request is open. */
   deciderName: string;
-  decidedAt: Date | undefined;
+  /** When the request was decided; unset while it is open. */
+  decidedAt:
+    | Date
+    | undefined;
+  /** The reason the decider gave; empty while the request is open. */
   decisionReason: string;
   /** The caller may decide it: the owner of the rule or the school admin, and the feature of the kind is on. */
   decidable: boolean;
@@ -160,15 +187,24 @@ export interface OverrideRequest {
   self: boolean;
 }
 
+/** Asks to approve or decline one override request. */
 export interface DecideOverrideRequestRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+   * nothing twice.
+   */
   idempotencyKey: string;
+  /** The id of the request to decide (UUID). */
   requestId: string;
+  /** True to approve and replay the command, false to decline it. */
   approve: boolean;
   /** Required, also when declining; at most 500 characters. */
   reason: string;
 }
 
+/** The request after the decision. */
 export interface DecideOverrideRequestResponse {
+  /** The decided request, with its decider, time and reason. */
   request: OverrideRequest | undefined;
 }
 
@@ -177,6 +213,7 @@ export interface DecideOverrideRequestResponse {
  * request's ID alone, a payload safe for all of them).
  */
 export interface OverrideRequestsChanged {
+  /** The id of the request that was made or decided (UUID). */
   requestId: string;
 }
 

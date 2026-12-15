@@ -24,10 +24,15 @@ export const protobufFileName = "schulkern/epochs/v1/modules.proto";
  * *Selbstmodul*, *Lernzeit*.
  */
 export enum ModuleKind {
+  /** MODULE_KIND_UNSPECIFIED - Not set; refused as a module kind. */
   MODULE_KIND_UNSPECIFIED = 0,
+  /** MODULE_KIND_GUIDED - Guided meeting (*Treffpunkt*): a teacher leads the weekly hours. */
   MODULE_KIND_GUIDED = 1,
+  /** MODULE_KIND_GUIDED_TASKS - Guided meeting with tasks (*Treffpunkt mit Aufträgen*). */
   MODULE_KIND_GUIDED_TASKS = 2,
+  /** MODULE_KIND_TASKS - Tasks only (*Selbstauftrag*): the student works on assigned tasks. */
   MODULE_KIND_TASKS = 3,
+  /** MODULE_KIND_SELF - Self module (*Selbstmodul*): the student works on her own. */
   MODULE_KIND_SELF = 4,
   /** MODULE_KIND_STUDY_TIME - No weekly hours. */
   MODULE_KIND_STUDY_TIME = 5,
@@ -81,7 +86,9 @@ export function moduleKindToJSON(object: ModuleKind): string {
   }
 }
 
+/** The kind of a module rule. Every kind only warns, none blocks an enrolment. */
 export enum RuleKind {
+  /** RULE_KIND_UNSPECIFIED - Not set; refused as a rule kind. */
   RULE_KIND_UNSPECIFIED = 0,
   /** RULE_KIND_GRADE_RANGE - Klassenstufe von-bis*: grade_from and grade_to (HarmoS grades, 0 to 12). */
   RULE_KIND_GRADE_RANGE = 1,
@@ -131,13 +138,17 @@ export function ruleKindToJSON(object: RuleKind): string {
 
 /** A module of the catalog. */
 export interface Module {
+  /** The ID of the module (UUID). */
   id: string;
   /** WER-002: the subject's prefix and a running number; fixed. */
   code: string;
+  /** The title of the module, at most 120 characters. */
   title: string;
   /** Empty for *ohne Fach*. */
   subjectId: string;
+  /** The name of the subject; empty for *ohne Fach*. */
   subjectName: string;
+  /** The kind of the module. */
   kind: ModuleKind;
   /** Weekly hours in tenths (15 = 1.5 WS); 0 for STUDY_TIME. */
   workloadTenths: number;
@@ -153,6 +164,7 @@ export interface Module {
   completionCriteria: string;
   /** At most 15, each at most 200 characters, in the author's order. */
   learningGoals: string[];
+  /** Further information for the families, at most 2000 characters; empty for none. */
   additionalInfo: string;
   /** The account of the teacher who created it (slice 2A.7: the office offers it for her). */
   ownerUserId: string;
@@ -168,49 +180,67 @@ export interface Module {
 
 /** A rule of a module; every rule only warns. */
 export interface ModuleRule {
+  /** Which rule this is; it decides which of the other fields are read. */
   kind: RuleKind;
+  /** GRADE_RANGE only: the lowest HarmoS grade the module is meant for (0 to 12). */
   gradeFrom: number;
+  /** GRADE_RANGE only: the highest HarmoS grade the module is meant for (0 to 12), not below grade_from. */
   gradeTo: number;
+  /** PREREQUISITE only: the ID of the module a student should have attended (UUID). */
   requiredModuleId: string;
   /** The required module's title and code (answers only). */
   requiredModuleTitle: string;
+  /** PREREQUISITE only, in answers: the code of the required module. */
   requiredModuleCode: string;
 }
 
+/** Asks for the caller's own modules. */
 export interface ListMyModulesRequest {
   /** false: the modules in use; true: the archived ones (slice 2A.9). */
   archived: boolean;
 }
 
+/** The caller's own modules, by title. */
 export interface ListMyModulesResponse {
+  /** The modules, by title. */
   modules: Module[];
 }
 
+/** Asks for every module of the school. */
 export interface ListAllModulesRequest {
   /** false: the modules in use; true: the archived ones (slice 2A.9). */
   archived: boolean;
 }
 
+/** Every module of the school, by title. */
 export interface ListAllModulesResponse {
+  /** The modules, by title, each with editable set for the caller. */
   modules: Module[];
 }
 
+/** Asks for one module. */
 export interface GetModuleRequest {
+  /** The ID of the module (UUID). */
   moduleId: string;
 }
 
+/** The module asked for. */
 export interface GetModuleResponse {
+  /** The module with its rules. */
   module: Module | undefined;
 }
 
 /** The fields of the form. */
 export interface ModuleFields {
+  /** The title, required, at most 120 characters. */
   title: string;
   /** Empty for *ohne Fach*. */
   subjectId: string;
+  /** The kind of the module, required. */
   kind: ModuleKind;
   /** Weekly hours in tenths, in halves (5, 10, 15, …); 0 for STUDY_TIME. */
   workloadTenths: number;
+  /** The overview the families read, required, at most 4000 characters. */
   description: string;
   /**
    * Mehr zum Modul* (slice 2A.6): completion criteria (at most 2000 characters), learning goals (at
@@ -218,7 +248,9 @@ export interface ModuleFields {
    * most 2000), all optional.
    */
   completionCriteria: string;
+  /** The learning goals, at most 15 lines of at most 200 characters; empty lines are dropped. */
   learningGoals: string[];
+  /** Further information for the families, at most 2000 characters; optional. */
   additionalInfo: string;
   /**
    * UpdateModule only: the code the form shows (read-only); a code other than the module's own is
@@ -227,58 +259,110 @@ export interface ModuleFields {
   code: string;
 }
 
+/** Creates a module owned by the caller. */
 export interface CreateModuleRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+   * does nothing twice.
+   */
   idempotencyKey: string;
+  /** The form fields of the new module. */
   fields: ModuleFields | undefined;
 }
 
+/** The module as created, with its generated code. */
 export interface CreateModuleResponse {
+  /** The new module. */
   module: Module | undefined;
 }
 
+/** Changes the fields of a module. */
 export interface UpdateModuleRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+   * does nothing twice.
+   */
   idempotencyKey: string;
+  /** The ID of the module to change (UUID). */
   moduleId: string;
+  /** The new form fields; every field is replaced. */
   fields: ModuleFields | undefined;
 }
 
+/** The module as saved. */
 export interface UpdateModuleResponse {
+  /** The module after the change. */
   module: Module | undefined;
 }
 
+/** Replaces the rules of a module. */
 export interface SetModuleRulesRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+   * does nothing twice.
+   */
   idempotencyKey: string;
+  /** The ID of the module whose rules are replaced (UUID). */
   moduleId: string;
+  /**
+   * The complete new set of rules; an empty list removes all of them. At most one GRADE_RANGE and one
+   * AGREEMENT rule.
+   */
   rules: ModuleRule[];
 }
 
+/** The module with its new rules. */
 export interface SetModuleRulesResponse {
+  /** The module with its new rules. */
   module: Module | undefined;
 }
 
+/** Deletes a module that was never offered. */
 export interface DeleteModuleRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+   * does nothing twice.
+   */
   idempotencyKey: string;
+  /** The ID of the module to delete (UUID). */
   moduleId: string;
 }
 
+/** Empty: the module is gone. */
 export interface DeleteModuleResponse {
 }
 
+/** Archives a module. */
 export interface ArchiveModuleRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+   * does nothing twice.
+   */
   idempotencyKey: string;
+  /** The ID of the module to archive (UUID). */
   moduleId: string;
 }
 
+/** The module as archived. */
 export interface ArchiveModuleResponse {
+  /** The module with archived set. */
   module: Module | undefined;
 }
 
+/** Brings an archived module back. */
 export interface RestoreModuleRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+   * does nothing twice.
+   */
   idempotencyKey: string;
+  /** The ID of the archived module to restore (UUID). */
   moduleId: string;
 }
 
+/** The module as restored. */
 export interface RestoreModuleResponse {
+  /** The module with archived cleared. */
   module: Module | undefined;
 }
 

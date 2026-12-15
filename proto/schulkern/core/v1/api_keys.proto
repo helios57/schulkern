@@ -12,6 +12,7 @@ option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulker
 
 // The mode of a personal API key.
 enum ApiKeyMode {
+  // Not a valid mode; a request must not send it.
   API_KEY_MODE_UNSPECIFIED = 0;
   // Only the RPCs that read (authz.ReadOnlyRPC); every other answers PERMISSION_DENIED "read_only_key".
   API_KEY_MODE_READ = 1;
@@ -21,14 +22,19 @@ enum ApiKeyMode {
 
 // A personal API key as the lists show it; never its value.
 message ApiKey {
+  // The id of the key (UUID).
   string id = 1;
+  // The name the owner gave the key to recognise it.
   string name = 2;
+  // Whether the key may only read or also write.
   ApiKeyMode mode = 3;
   // The roles the key holds; all of the person's roles when it was created with all.
   repeated Role roles = 4;
   // Whether the key holds every role its person had when it was created.
   bool all_roles = 5;
+  // When the key was created.
   google.protobuf.Timestamp created_at = 6;
+  // When the key stops working.
   google.protobuf.Timestamp expires_at = 7;
   // Unset when the key was never used.
   google.protobuf.Timestamp last_used_at = 8;
@@ -38,5 +44,6 @@ message ApiKey {
   bool valid = 10;
   // The person the key belongs to (SettingsService.ListSchoolApiKeys only).
   string owner_name = 11;
+  // The roles of the person the key belongs to (SettingsService.ListSchoolApiKeys only).
   repeated Role owner_roles = 12;
 }

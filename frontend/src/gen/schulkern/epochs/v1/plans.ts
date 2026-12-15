@@ -37,10 +37,15 @@ export const protobufFileName = "schulkern/epochs/v1/plans.proto";
  * may decide, DecideEnrolment accepts or rejects one; the teacher's week is TeacherService.
  */
 
+/** Where an epoch plan stands: draft, submitted to the coach, confirmed by the coach. */
 export enum PlanState {
+  /** PLAN_STATE_UNSPECIFIED - Not set. */
   PLAN_STATE_UNSPECIFIED = 0,
+  /** PLAN_STATE_DRAFT - The student or a guardian is still editing; also a plan the coach sent back. */
   PLAN_STATE_DRAFT = 1,
+  /** PLAN_STATE_SUBMITTED - Sent to the coach for confirmation. */
   PLAN_STATE_SUBMITTED = 2,
+  /** PLAN_STATE_CONFIRMED - Confirmed by the coach; binding for the student and her guardians. */
   PLAN_STATE_CONFIRMED = 3,
   UNRECOGNIZED = -1,
 }
@@ -82,7 +87,9 @@ export function planStateToJSON(object: PlanState): string {
   }
 }
 
+/** The state of an enrolment in an offering. */
 export enum EnrolmentStatus {
+  /** ENROLMENT_STATUS_UNSPECIFIED - Not set. */
   ENROLMENT_STATUS_UNSPECIFIED = 0,
   /**
    * ENROLMENT_STATUS_PENDING - With a warning (RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT, CLASH, WINDOW_CLOSED), waiting for a
@@ -91,9 +98,13 @@ export enum EnrolmentStatus {
   ENROLMENT_STATUS_PENDING = 1,
   /** ENROLMENT_STATUS_REQUESTED - A place asked for in a limited offering, until the draw. */
   ENROLMENT_STATUS_REQUESTED = 2,
+  /** ENROLMENT_STATUS_CONFIRMED - The student has a place. */
   ENROLMENT_STATUS_CONFIRMED = 3,
+  /** ENROLMENT_STATUS_WAITLISTED - The draw left the student without a place; she is on the waitlist. */
   ENROLMENT_STATUS_WAITLISTED = 4,
+  /** ENROLMENT_STATUS_REJECTED - A teacher, the coach or the school admin rejected the pending enrolment. */
   ENROLMENT_STATUS_REJECTED = 5,
+  /** ENROLMENT_STATUS_CANCELLED - Removed; a cancelled enrolment is not listed in the plan. */
   ENROLMENT_STATUS_CANCELLED = 6,
   UNRECOGNIZED = -1,
 }
@@ -158,12 +169,15 @@ export interface GridWindow {
   position: number;
   /** "HH:MM". */
   startsAt: string;
+  /** The end of the window, "HH:MM". */
   endsAt: string;
   /** A fixed block (*Coaching*) takes no offering; its label. */
   fixed: boolean;
+  /** The label of a fixed block, for example "Coaching"; empty for a module window. */
   label: string;
 }
 
+/** Asks for the week grid of a student: the time windows and the released offerings of an epoch. */
 export interface GetWeekGridRequest {
   /** Empty for the caller's own. */
   studentId: string;
@@ -171,9 +185,15 @@ export interface GetWeekGridRequest {
   epochId: string;
 }
 
+/** The week grid of a student for one epoch. */
 export interface GetWeekGridResponse {
+  /** The student the grid was read for. */
   studentId: string;
-  epoch: Epoch | undefined;
+  /** The epoch the grid shows. */
+  epoch:
+    | Epoch
+    | undefined;
+  /** The windows of the drawn time grid, by weekday and position. */
   windows: GridWindow[];
   /**
    * The released offerings, by weekday and window; enrolled and requested count the confirmed and the
@@ -197,14 +217,19 @@ export interface GetWeekGridResponse {
    * the one rule (an own time sits in each window of its weekday that it overlaps).
    */
   gridId: string;
+  /** The name of the drawn time grid. */
   gridName: string;
 }
 
 /** An active enrolment of the plan (a cancelled one is not listed). */
 export interface Enrolment {
+  /** The ID of the enrolment. */
   id: string;
+  /** The ID of the offering the student is enrolled in. */
   offeringId: string;
+  /** The state of the enrolment. */
   status: EnrolmentStatus;
+  /** The warnings the enrolment was saved with, for example RULE_GRADE, CLASH or TRIAL; empty for none. */
   warnings: string[];
   /** The note of the student on a pending enrolment (slice 2B.4); empty for none. */
   studentNote: string;
@@ -233,6 +258,7 @@ export interface Enrolment {
    * for an enrolment nobody decided.
    */
   decisionComment: string;
+  /** The name of the person who accepted the pending enrolment; empty when nobody decided it. */
   decidedByName: string;
   /**
    * Entered by staff on the student's behalf (slice 2C.3): the name of the person; empty when the student
@@ -243,23 +269,33 @@ export interface Enrolment {
   removalRequested: boolean;
 }
 
+/** The epoch plan of one student: its state, target band, total workload and enrolments. */
 export interface Plan {
   /** Empty while no enrolment was ever saved. */
   id: string;
+  /** The student the plan belongs to. */
   studentId: string;
+  /** The epoch the plan is for. */
   epochId: string;
+  /** Draft, submitted or confirmed; a plan without a saved row is a draft. */
   state: PlanState;
   /** The target band in tenths of a WS (22–24 WS is 220 and 240). */
   targetMinTenths: number;
+  /** The upper end of the target band in tenths of a WS. */
   targetMaxTenths: number;
   /** The sum of the weekly hours of the confirmed and requested enrolments and the approved self modules, in tenths. */
   totalTenths: number;
+  /** The active enrolments of the plan; a cancelled or rejected one is not listed here. */
   enrolments: Enrolment[];
   /** The day and "HH:MM" the plan was submitted (slice 2B.7); unset unless SUBMITTED or CONFIRMED. */
-  submittedOn: LocalDate | undefined;
+  submittedOn:
+    | LocalDate
+    | undefined;
+  /** The time of day ("HH:MM") the plan was submitted; empty unless submitted or confirmed. */
   submittedAt: string;
   /** The coach sent the plan back with this note and it is a draft again (slice 2C.1; UJ-16.S3); empty otherwise. */
   coachNote: string;
+  /** True when the coach sent the plan back and it is a draft again. */
   returned: boolean;
   /** Confirmed although the workload was below the minimum (the *Ausnahme* chip, slice 2C.1; UJ-16.E4). */
   override: boolean;
@@ -279,12 +315,17 @@ export interface Plan {
   confirmedByName: string;
 }
 
+/** Asks for the epoch plan of a student. */
 export interface GetPlanRequest {
+  /** The student; empty for the caller's own plan. */
   studentId: string;
+  /** The epoch; empty for the epoch being planned. */
   epochId: string;
 }
 
+/** The plan of a student with what the caller may do with it. */
 export interface GetPlanResponse {
+  /** The plan with its enrolments and self modules. */
   plan:
     | Plan
     | undefined;
@@ -320,7 +361,9 @@ export interface GetPlanResponse {
 
 /** A time grid to switch to or to unlock for a student. */
 export interface GridOption {
+  /** The ID of the time grid. */
   id: string;
+  /** The name of the time grid. */
   name: string;
 }
 
@@ -342,17 +385,26 @@ export interface GridUnlocks {
   canUnlock: boolean;
 }
 
+/** Unlocks the offerings of another time grid for a student, or takes that back. */
 export interface SetGridUnlockRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+   * nothing twice.
+   */
   idempotencyKey: string;
+  /** The student the grid is unlocked for. */
   studentId: string;
   /** The epoch of the plan the staff member works in: its school year is the year of the unlock. Empty: the epoch being planned. */
   epochId: string;
+  /** The ID of the time grid to unlock or to take back. */
   gridId: string;
   /** True shows the grid's offerings; false takes the unlock back. */
   unlock: boolean;
 }
 
+/** The answer to an unlock or its removal. */
 export interface SetGridUnlockResponse {
+  /** The grids unlocked for the student after the change. */
   gridUnlocks: GridUnlocks | undefined;
 }
 
@@ -362,10 +414,16 @@ export interface SetGridUnlockResponse {
  * the student's ID only.
  */
 export interface PlanChanged {
+  /** The student whose plan changed. */
   studentId: string;
 }
 
+/** Submits a draft plan to the coach. */
 export interface SubmitPlanRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+   * nothing twice.
+   */
   idempotencyKey: string;
   /** Empty for the caller's own. */
   studentId: string;
@@ -373,15 +431,19 @@ export interface SubmitPlanRequest {
   epochId: string;
 }
 
+/** The answer to a submit. */
 export interface SubmitPlanResponse {
+  /** The plan after the submit, in the state SUBMITTED. */
   plan: Plan | undefined;
 }
 
+/** Picks an offering for a student, optionally replacing an earlier choice. */
 export interface EnrolRequest {
   /** A UUID per tap: a retry saves once (PROTO-CONTRACTS §4). */
   idempotencyKey: string;
   /** Empty for the caller's own. */
   studentId: string;
+  /** The ID of the released offering to pick. */
   offeringId: string;
   /** The enrolment this pick replaces; empty for none. */
   replaceEnrolmentId: string;
@@ -403,39 +465,72 @@ export interface EnrolRequest {
   trial: boolean;
 }
 
+/** The answer to an enrolment. */
 export interface EnrolResponse {
-  enrolment: Enrolment | undefined;
+  /** The new enrolment with its status and warnings. */
+  enrolment:
+    | Enrolment
+    | undefined;
+  /** The plan after the pick. */
   plan: Plan | undefined;
 }
 
+/** Names, changes or clears the alternative of a REQUESTED enrolment. */
 export interface SetAlternativeRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+   * nothing twice.
+   */
   idempotencyKey: string;
+  /** The student; empty for the caller's own enrolment. */
   studentId: string;
+  /** The ID of the REQUESTED enrolment. */
   enrolmentId: string;
   /** Empty for no alternative. */
   alternativeOfferingId: string;
 }
 
+/** The answer to a change of the alternative. */
 export interface SetAlternativeResponse {
+  /** The plan after the change. */
   plan: Plan | undefined;
 }
 
+/** Turns a trial enrolment into a regular one. */
 export interface ConvertTrialRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+   * nothing twice.
+   */
   idempotencyKey: string;
+  /** The student; empty for the caller's own enrolment. */
   studentId: string;
+  /** The ID of the trial enrolment. */
   enrolmentId: string;
   /** An alternative to name when the conversion asks for a place in a limited offering; empty for none. */
   alternativeOfferingId: string;
 }
 
+/** The answer to the conversion of a trial enrolment. */
 export interface ConvertTrialResponse {
-  enrolment: Enrolment | undefined;
+  /** The enrolment after the conversion, with its new status and warnings. */
+  enrolment:
+    | Enrolment
+    | undefined;
+  /** The plan after the conversion. */
   plan: Plan | undefined;
 }
 
+/** Removes an enrolment, or after the enrolment window asks for its removal. */
 export interface WithdrawRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+   * nothing twice.
+   */
   idempotencyKey: string;
+  /** The student; empty for the caller's own enrolment. */
   studentId: string;
+  /** The ID of the enrolment to remove. */
   enrolmentId: string;
   /**
    * After the enrolment window (slice 2D.4; UJ-15.E2): without send_request or override_reason nothing is removed and
@@ -445,11 +540,18 @@ export interface WithdrawRequest {
    * also from a plan the coach confirmed (it stays confirmed); PERMISSION_DENIED "override" for anyone else.
    */
   sendRequest: boolean;
+  /** The optional reason sent with a removal request (send_request); at most 500 characters. */
   requestReason: string;
+  /**
+   * The reason a staff member gives to remove the enrolment after the window (ADR-23); required for that,
+   * at most 500 characters.
+   */
   overrideReason: string;
 }
 
+/** The answer to a removal. */
 export interface WithdrawResponse {
+  /** The plan after the removal. */
   plan:
     | Plan
     | undefined;
@@ -457,9 +559,11 @@ export interface WithdrawResponse {
   warnings: string[];
   /** The removal was stored as a request (request_id), which is open until the owner decides. */
   requested: boolean;
+  /** The ID of the removal request; empty unless requested is true. */
   requestId: string;
 }
 
+/** Searches the released offerings of an epoch for a student by text and filters. */
 export interface SearchOfferingsRequest {
   /** Empty for the caller's own. */
   studentId: string;
@@ -486,12 +590,15 @@ export interface SearchOfferingsRequest {
 
 /** A choice of the plan that holds a window of an offering. */
 export interface Clash {
+  /** The ID of the enrolment of the plan that holds the window. */
   enrolmentId: string;
   /** The module title with its group: "Holzwerkstatt I · G2". */
   title: string;
   /** 1 Monday … 5 Friday, and the real times of the choice, "HH:MM" (slice 2B.4). */
   weekday: number;
+  /** The start of that choice, "HH:MM". */
   startsAt: string;
+  /** The end of that choice, "HH:MM". */
   endsAt: string;
 }
 
@@ -500,6 +607,7 @@ export interface Clash {
  * offering itself aside).
  */
 export interface SearchHit {
+  /** The matching released offering. */
   offering:
     | Offering
     | undefined;
@@ -514,13 +622,19 @@ export interface SearchHit {
   rules: RuleCheck[];
 }
 
+/** The offerings that match, with the student's plan. */
 export interface SearchOfferingsResponse {
-  epoch: Epoch | undefined;
+  /** The epoch that was searched. */
+  epoch:
+    | Epoch
+    | undefined;
+  /** The matching offerings, all on one page. */
   hits: SearchHit[];
   /** The released offerings of the epoch, without the filters. */
   total: number;
   /** The names of the subjects of the released offerings, for the Fach filter. */
   subjects: string[];
+  /** The student's plan in this epoch. */
   plan:
     | Plan
     | undefined;
@@ -531,15 +645,21 @@ export interface SearchOfferingsResponse {
   types: OfferingType[];
 }
 
+/** Asks for the offering page of one released offering. */
 export interface GetOfferingInfoRequest {
   /** Empty for the caller's own. */
   studentId: string;
+  /** The ID of the offering. */
   offeringId: string;
 }
 
 /** A rule of the module and whether the student meets it (a hint only: no rule blocks an enrolment). */
 export interface RuleCheck {
-  rule: ModuleRule | undefined;
+  /** The module rule that was evaluated. */
+  rule:
+    | ModuleRule
+    | undefined;
+  /** True when the student meets the rule; a rule never blocks an enrolment. */
   met: boolean;
   /**
    * The number of the earlier epoch in which the required module was attended, for a met prerequisite;
@@ -553,15 +673,19 @@ export interface RuleCheck {
  * time on the same weekday, not the offering itself and not one the plan already holds.
  */
 export interface Alternative {
+  /** The ID of the offering that may stand in. */
   offeringId: string;
   /** The module title with its group. */
   title: string;
+  /** The weekly hours of the alternative in tenths of a WS. */
   workloadTenths: number;
   /** 0 for none. */
   maxParticipants: number;
 }
 
+/** The offering page: the module's texts, rules and programme with the student's own enrolment and plan. */
 export interface GetOfferingInfoResponse {
+  /** The epoch of the offering. */
   epoch:
     | Epoch
     | undefined;
@@ -574,11 +698,15 @@ export interface GetOfferingInfoResponse {
     | undefined;
   /** The module's texts; the three optional ones are empty when the teacher wrote nothing. */
   description: string;
+  /** The module's completion criteria; empty when the teacher wrote none. */
   completionCriteria: string;
+  /** The module's learning goals, at most 15; empty when the teacher wrote none. */
   learningGoals: string[];
+  /** The module's additional information; empty when the teacher wrote none. */
   additionalInfo: string;
   /** The weeks of the week programme that have a text, in order; current marks the week of today. */
   weeks: ProgrammeWeek[];
+  /** The module's rules evaluated for the student. */
   rules: RuleCheck[];
   /** The student's active enrolment in this offering; unset without one. */
   enrolment:
@@ -586,6 +714,7 @@ export interface GetOfferingInfoResponse {
     | undefined;
   /** The choices of the plan whose real times overlap this offering's (the offering itself aside). */
   clashWith: Clash[];
+  /** The student's plan in the epoch of the offering. */
   plan:
     | Plan
     | undefined;
@@ -605,28 +734,41 @@ export interface GetOfferingInfoResponse {
  * decision card of TeacherWeek, TeacherModule and CoachPlans).
  */
 export interface PendingEnrolment {
+  /** The ID of the enrolment. */
   enrolmentId: string;
+  /** The ID of the student. */
   studentId: string;
+  /** The name of the student. */
   studentName: string;
+  /** The name of the student's class. */
   className: string;
+  /** The name of the student's coach; empty for none. */
   coachName: string;
+  /** The ID of the offering. */
   offeringId: string;
   /** The module's title with the group label. */
   offeringTitle: string;
+  /** The code of the module, for example "WER-002". */
   moduleCode: string;
   /** 0 without a fixed time; "HH:MM" real times. */
   weekday: number;
+  /** The real start of the offering, "HH:MM"; empty without a fixed time. */
   startsAt: string;
+  /** The real end of the offering, "HH:MM"; empty without a fixed time. */
   endsAt: string;
+  /** The warnings the enrolment was saved with, for example RULE_GRADE, CLASH or TRIAL. */
   warnings: string[];
   /** The module's rules as they stand for the student. */
   rules: RuleCheck[];
   /** The student's note; empty for none. */
   studentNote: string;
+  /** True for a trial enrolment (*Schnuppern*). */
   trial: boolean;
   /** PENDING while waiting; after DecideEnrolment CONFIRMED, REQUESTED, WAITLISTED or REJECTED. */
   status: EnrolmentStatus;
+  /** The comment of the decision; empty while undecided or when none was given. */
   decisionComment: string;
+  /** The name of the person who decided; empty while undecided. */
   decidedByName: string;
   /** The place on the waitlist when WAITLISTED. */
   waitlistPosition: number;
@@ -637,7 +779,10 @@ export interface PendingEnrolment {
   /** Entered by staff on the student's behalf; empty when the student or a guardian picked it. */
   enteredByName: string;
   /** The day of the decision and the decider's role for this enrolment: "admin", "coach" or "teacher"; empty while undecided. */
-  decidedOn: LocalDate | undefined;
+  decidedOn:
+    | LocalDate
+    | undefined;
+  /** The role the decider acted in; see decided_on. */
   decidedByRole: string;
   /**
    * The caller decides this enrolment: the student's coach, a teacher of the offering or the school admin (slice
@@ -646,6 +791,7 @@ export interface PendingEnrolment {
   canDecide: boolean;
 }
 
+/** Asks for the pending enrolments the caller may decide. */
 export interface ListPendingEnrolmentsRequest {
   /** Empty for the epoch to plan. */
   epochId: string;
@@ -655,19 +801,30 @@ export interface ListPendingEnrolmentsRequest {
   studentId: string;
 }
 
+/** The pending enrolments the caller may decide. */
 export interface ListPendingEnrolmentsResponse {
+  /** The enrolments waiting for a decision, longest waiting first. */
   items: PendingEnrolment[];
 }
 
+/** Accepts or rejects a pending enrolment. */
 export interface DecideEnrolmentRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+   * nothing twice.
+   */
   idempotencyKey: string;
+  /** The ID of the PENDING enrolment. */
   enrolmentId: string;
+  /** True accepts the enrolment, false rejects it. */
   accept: boolean;
   /** Optional when accepting, required when rejecting; at most 500 characters. */
   comment: string;
 }
 
+/** The answer to a decision. */
 export interface DecideEnrolmentResponse {
+  /** The enrolment after the decision, with its new status. */
   decided: PendingEnrolment | undefined;
 }
 

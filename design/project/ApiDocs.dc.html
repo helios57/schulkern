@@ -150,14 +150,14 @@ class Component extends DCLogic {
     const CREATE = {
       service: 'MasterDataService', name: 'CreateStudent', denied: false,
       purpose: 'Adds a student by hand, with guardians: a guardian whose email is known is linked, never duplicated. No invitation is sent.',
-      rights: 'Sekretariat, Schuladministration', kind: 'Ändert Daten · Idempotenz-Schlüssel nötig',
+      rights: 'Sekretariat, Schulleitung', kind: 'Ändert Daten · Idempotenz-Schlüssel nötig',
       path: 'POST /api/v1/schulkern.core.v1.MasterDataService/CreateStudent',
       request: REQ, response: RES,
       errors: ['INVALID_ARGUMENT: ein Name, die Klasse oder die E-Mail fehlt oder ist ungültig', 'ALREADY_EXISTS: die E-Mail eines Elternteils ist das Konto einer Schülerin'],
       example: '{\n  "firstName": "Mia",\n  "lastName": "Beispiel",\n  "classId": "…",\n  "idempotencyKey": "6f1c…"\n}',
       curl: 'curl -X POST \\\n  -H "Authorization: Bearer $SCHULKERN_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d @request.json \\\n  https://schule.example/api/v1/schulkern.core.v1.MasterDataService/CreateStudent'
     };
-    const LIST = { service: 'MasterDataService', name: 'ListPeople', denied: false, purpose: 'Lists the people of the school.', rights: 'Sekretariat, Schuladministration, Lehrpersonen', kind: 'Nur lesen', path: 'POST /api/v1/schulkern.core.v1.MasterDataService/ListPeople', request: REQ.slice(0, 1), response: RES.slice(0, 1), errors: ['Keine eigenen Fehler.'], example: '{}', curl: 'curl -X POST … ListPeople' };
+    const LIST = { service: 'MasterDataService', name: 'ListPeople', denied: false, purpose: 'Lists the people of the school.', rights: 'Sekretariat, Schulleitung, Lehrpersonen', kind: 'Nur lesen', path: 'POST /api/v1/schulkern.core.v1.MasterDataService/ListPeople', request: REQ.slice(0, 1), response: RES.slice(0, 1), errors: ['Keine eigenen Fehler.'], example: '{}', curl: 'curl -X POST … ListPeople' };
     const teacher = pState.indexOf('Lehrperson') >= 0;
     const showAllInit = pState === 'all methods (Lehrperson)' || pState === 'denied (Lehrperson)';
     if (this._p !== pState) {

@@ -32,8 +32,10 @@ const (
 type Band struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 1–3.
-	Index         int32 `protobuf:"varint,1,opt,name=index,proto3" json:"index,omitempty"`
-	MinTenths     int32 `protobuf:"varint,2,opt,name=min_tenths,json=minTenths,proto3" json:"min_tenths,omitempty"`
+	Index int32 `protobuf:"varint,1,opt,name=index,proto3" json:"index,omitempty"`
+	// Lower end of the band, in tenths of a WS.
+	MinTenths int32 `protobuf:"varint,2,opt,name=min_tenths,json=minTenths,proto3" json:"min_tenths,omitempty"`
+	// Upper end of the band, in tenths of a WS.
 	MaxTenths     int32 `protobuf:"varint,3,opt,name=max_tenths,json=maxTenths,proto3" json:"max_tenths,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -92,16 +94,23 @@ func (x *Band) GetMaxTenths() int32 {
 
 // A coachee in the list.
 type Coachee struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	StudentId string                 `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	Name      string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	ClassName string                 `protobuf:"bytes,3,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the student.
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// Full name of the student.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// Name of the student's class.
+	ClassName string `protobuf:"bytes,3,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
 	// The state of the plan; DRAFT also when there is none (see has_plan).
 	State PlanState `protobuf:"varint,4,opt,name=state,proto3,enum=schulkern.epochs.v1.PlanState" json:"state,omitempty"`
 	// The plan holds an active enrolment. "Ohne Plan" otherwise.
-	HasPlan         bool  `protobuf:"varint,5,opt,name=has_plan,json=hasPlan,proto3" json:"has_plan,omitempty"`
-	TotalTenths     int32 `protobuf:"varint,6,opt,name=total_tenths,json=totalTenths,proto3" json:"total_tenths,omitempty"`
+	HasPlan bool `protobuf:"varint,5,opt,name=has_plan,json=hasPlan,proto3" json:"has_plan,omitempty"`
+	// Weekly workload of the plan in tenths of a WS (confirmed and requested enrolments and approved self
+	// modules).
+	TotalTenths int32 `protobuf:"varint,6,opt,name=total_tenths,json=totalTenths,proto3" json:"total_tenths,omitempty"`
+	// Lower end of the plan's target band, in tenths of a WS.
 	TargetMinTenths int32 `protobuf:"varint,7,opt,name=target_min_tenths,json=targetMinTenths,proto3" json:"target_min_tenths,omitempty"`
+	// Upper end of the plan's target band, in tenths of a WS.
 	TargetMaxTenths int32 `protobuf:"varint,8,opt,name=target_max_tenths,json=targetMaxTenths,proto3" json:"target_max_tenths,omitempty"`
 	// The total is below the school's minimum (the lowest band value).
 	BelowMinimum bool `protobuf:"varint,9,opt,name=below_minimum,json=belowMinimum,proto3" json:"below_minimum,omitempty"`
@@ -229,9 +238,11 @@ func (x *Coachee) GetOverride() bool {
 	return false
 }
 
+// Asks for the caller's coachees with the state of their plan for one epoch.
 type ListCoacheesRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	EpochId       string                 `protobuf:"bytes,1,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the epoch; empty takes the epoch being planned.
+	EpochId       string `protobuf:"bytes,1,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -273,13 +284,17 @@ func (x *ListCoacheesRequest) GetEpochId() string {
 	return ""
 }
 
+// The caller's coachees for one epoch, with the school's bands and the epochs to choose from.
 type ListCoacheesResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Epoch *Epoch                 `protobuf:"bytes,1,opt,name=epoch,proto3" json:"epoch,omitempty"`
+	// The epoch the list is for.
+	Epoch *Epoch `protobuf:"bytes,1,opt,name=epoch,proto3" json:"epoch,omitempty"`
 	// The school's minimum in tenths of a WS (the lowest band value).
-	MinimumTenths int32      `protobuf:"varint,2,opt,name=minimum_tenths,json=minimumTenths,proto3" json:"minimum_tenths,omitempty"`
-	Bands         []*Band    `protobuf:"bytes,3,rep,name=bands,proto3" json:"bands,omitempty"`
-	Coachees      []*Coachee `protobuf:"bytes,4,rep,name=coachees,proto3" json:"coachees,omitempty"`
+	MinimumTenths int32 `protobuf:"varint,2,opt,name=minimum_tenths,json=minimumTenths,proto3" json:"minimum_tenths,omitempty"`
+	// The school's three workload bands.
+	Bands []*Band `protobuf:"bytes,3,rep,name=bands,proto3" json:"bands,omitempty"`
+	// The caller's coachees, each with the state and workload of the plan.
+	Coachees []*Coachee `protobuf:"bytes,4,rep,name=coachees,proto3" json:"coachees,omitempty"`
 	// Every epoch of every school year for the epoch choice (slice 2D.9): the current school year first, then
 	// the later ones, then the earlier ones, each by number.
 	Epochs        []*EpochChoice `protobuf:"bytes,5,rep,name=epochs,proto3" json:"epochs,omitempty"`
@@ -355,10 +370,12 @@ func (x *ListCoacheesResponse) GetEpochs() []*EpochChoice {
 // One epoch of the epoch choice (slice 2D.9; board CoachPlans).
 type EpochChoice struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Epoch *Epoch                 `protobuf:"bytes,1,opt,name=epoch,proto3" json:"epoch,omitempty"`
+	// The epoch.
+	Epoch *Epoch `protobuf:"bytes,1,opt,name=epoch,proto3" json:"epoch,omitempty"`
 	// The first and last day of its school year ("2026/27").
 	YearFirstDay *v1.LocalDate `protobuf:"bytes,2,opt,name=year_first_day,json=yearFirstDay,proto3" json:"year_first_day,omitempty"`
-	YearLastDay  *v1.LocalDate `protobuf:"bytes,3,opt,name=year_last_day,json=yearLastDay,proto3" json:"year_last_day,omitempty"`
+	// The last day of the epoch's school year.
+	YearLastDay *v1.LocalDate `protobuf:"bytes,3,opt,name=year_last_day,json=yearLastDay,proto3" json:"year_last_day,omitempty"`
 	// The school year that holds today (else the next one): its plans take the coach's actions.
 	CurrentYear   bool `protobuf:"varint,4,opt,name=current_year,json=currentYear,proto3" json:"current_year,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -423,10 +440,13 @@ func (x *EpochChoice) GetCurrentYear() bool {
 	return false
 }
 
+// Asks for one coachee's plan of an epoch as a week.
 type GetCoacheePlanRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	StudentId     string                 `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	EpochId       string                 `protobuf:"bytes,2,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the coachee.
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// UUID of the epoch; empty takes the epoch being planned.
+	EpochId       string `protobuf:"bytes,2,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -475,16 +495,23 @@ func (x *GetCoacheePlanRequest) GetEpochId() string {
 	return ""
 }
 
+// One coachee's plan of an epoch with her week grid, workload figures and what the coach may do.
 type GetCoacheePlanResponse struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	StudentId string                 `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	Name      string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	ClassName string                 `protobuf:"bytes,3,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the student.
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// Full name of the student.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// Name of the student's class.
+	ClassName string `protobuf:"bytes,3,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
 	// The student's own week: the time windows and the released offerings she may see.
-	Grid          *GetWeekGridResponse `protobuf:"bytes,4,opt,name=grid,proto3" json:"grid,omitempty"`
-	Plan          *Plan                `protobuf:"bytes,5,opt,name=plan,proto3" json:"plan,omitempty"`
-	MinimumTenths int32                `protobuf:"varint,6,opt,name=minimum_tenths,json=minimumTenths,proto3" json:"minimum_tenths,omitempty"`
-	Bands         []*Band              `protobuf:"bytes,7,rep,name=bands,proto3" json:"bands,omitempty"`
+	Grid *GetWeekGridResponse `protobuf:"bytes,4,opt,name=grid,proto3" json:"grid,omitempty"`
+	// The epoch plan with its enrolments, self modules and state.
+	Plan *Plan `protobuf:"bytes,5,opt,name=plan,proto3" json:"plan,omitempty"`
+	// The school's minimum workload, in tenths of a WS.
+	MinimumTenths int32 `protobuf:"varint,6,opt,name=minimum_tenths,json=minimumTenths,proto3" json:"minimum_tenths,omitempty"`
+	// The school's three workload bands.
+	Bands []*Band `protobuf:"bytes,7,rep,name=bands,proto3" json:"bands,omitempty"`
 	// The band the plan holds (1–3), 0 when its values match none of the school's bands.
 	Band int32 `protobuf:"varint,8,opt,name=band,proto3" json:"band,omitempty"`
 	// The plan holds an active enrolment.
@@ -635,11 +662,16 @@ func (x *GetCoacheePlanResponse) GetGridUnlocks() *GridUnlocks {
 	return nil
 }
 
+// Asks to confirm a submitted epoch plan.
 type ConfirmPlanRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	StudentId      string                 `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	EpochId        string                 `protobuf:"bytes,3,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID that makes the command repeatable: a repeat with the same key returns the same result and confirms
+	// nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// UUID of the student whose plan is confirmed.
+	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// UUID of the epoch of the plan; it must belong to the current school year.
+	EpochId string `protobuf:"bytes,3,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
 	// The reason for confirming a plan below the school's minimum, at most 500 characters.
 	OverrideReason string `protobuf:"bytes,4,opt,name=override_reason,json=overrideReason,proto3" json:"override_reason,omitempty"`
 	// An optional note to the student and her guardians, at most 500 characters.
@@ -713,9 +745,11 @@ func (x *ConfirmPlanRequest) GetNote() string {
 	return ""
 }
 
+// The plan after the confirmation.
 type ConfirmPlanResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Plan          *Plan                  `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The plan in state CONFIRMED.
+	Plan          *Plan `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -757,14 +791,20 @@ func (x *ConfirmPlanResponse) GetPlan() *Plan {
 	return nil
 }
 
+// Asks to send a submitted or confirmed plan back to the student as a draft.
 type ReturnPlanRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	StudentId      string                 `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	EpochId        string                 `protobuf:"bytes,3,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
-	Note           string                 `protobuf:"bytes,4,opt,name=note,proto3" json:"note,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID that makes the command repeatable: a repeat with the same key returns the same result and returns
+	// nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// UUID of the student whose plan is sent back.
+	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// UUID of the epoch of the plan; it must belong to the current school year.
+	EpochId string `protobuf:"bytes,3,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	// Required note telling the student what to change, at most 500 characters.
+	Note          string `protobuf:"bytes,4,opt,name=note,proto3" json:"note,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ReturnPlanRequest) Reset() {
@@ -825,9 +865,11 @@ func (x *ReturnPlanRequest) GetNote() string {
 	return ""
 }
 
+// The plan after it was sent back.
 type ReturnPlanResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Plan          *Plan                  `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The plan in state DRAFT, with the coach's note.
+	Plan          *Plan `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -869,14 +911,20 @@ func (x *ReturnPlanResponse) GetPlan() *Plan {
 	return nil
 }
 
+// Asks to set the target workload band of a plan.
 type SetTargetBandRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	StudentId      string                 `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	EpochId        string                 `protobuf:"bytes,3,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
-	Band           int32                  `protobuf:"varint,4,opt,name=band,proto3" json:"band,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID that makes the command repeatable: a repeat with the same key returns the same result and changes
+	// nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// UUID of the student whose plan changes.
+	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// UUID of the epoch of the plan; it must belong to the current school year.
+	EpochId string `protobuf:"bytes,3,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	// Number of the school's band to set, 1 to 3; any other value is INVALID_ARGUMENT "band".
+	Band          int32 `protobuf:"varint,4,opt,name=band,proto3" json:"band,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SetTargetBandRequest) Reset() {
@@ -937,9 +985,11 @@ func (x *SetTargetBandRequest) GetBand() int32 {
 	return 0
 }
 
+// The plan after the band was set.
 type SetTargetBandResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Plan          *Plan                  `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The plan with its new target band.
+	Plan          *Plan `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }

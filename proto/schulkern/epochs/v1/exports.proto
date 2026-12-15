@@ -32,25 +32,37 @@ service ExportService {
   rpc ExportEnrolments(ExportEnrolmentsRequest) returns (ExportEnrolmentsResponse);
 }
 
+// The file format of a participant list.
 enum ExportFormat {
+  // Not set; the request is refused.
   EXPORT_FORMAT_UNSPECIFIED = 0;
+  // Comma-separated values, UTF-8.
   EXPORT_FORMAT_CSV = 1;
+  // A4 portrait PDF in the caller's language.
   EXPORT_FORMAT_PDF = 2;
 }
 
+// What a download in the history contained.
 enum ExportKind {
+  // Not set; never returned by the server.
   EXPORT_KIND_UNSPECIFIED = 0;
+  // The participant list of an offering as CSV.
   EXPORT_KIND_PARTICIPANTS_CSV = 1;
+  // The participant list of an offering as PDF.
   EXPORT_KIND_PARTICIPANTS_PDF = 2;
+  // The enrolments of an epoch as CSV.
   EXPORT_KIND_ENROLMENTS_CSV = 3;
 }
 
+// Asks for the export overview of one epoch.
 message GetExportsRequest {
+  // UUID of the epoch; empty takes the epoch being planned, else the running one.
   string epoch_id = 1;
 }
 
 // A released offering of the epoch with the number of its participants.
 message ExportOffering {
+  // The released offering.
   Offering offering = 1;
   // The confirmed enrolments the list holds.
   int32 participants = 2;
@@ -58,22 +70,29 @@ message ExportOffering {
 
 // One download.
 message ExportRun {
+  // UUID of the download.
   string id = 1;
+  // What the download contained.
   ExportKind kind = 2;
   // The title of the offering (with its group) or "Epoche n", as it was when exported.
   string subject = 3;
   // "" when the account no longer exists.
   string by_name = 4;
+  // When the file was downloaded.
   google.protobuf.Timestamp at = 5;
   // Participants or enrolments in the file.
   int32 rows = 6;
+  // True when the enrolments were exported with a reason although people lacked an external ID.
   bool override = 7;
 }
 
+// The export overview of one epoch: its offerings, the size of the enrolments file and the download history.
 message GetExportsResponse {
   // The epochs of the year and the one the rest answers.
   repeated Epoch epochs = 1;
+  // The epoch the rest of the response is about.
   Epoch epoch = 2;
+  // The released offerings of the epoch with the number of their participants.
   repeated ExportOffering offerings = 3;
   // The rows of the enrolments CSV of the epoch.
   int32 enrolment_rows = 4;
@@ -84,28 +103,42 @@ message GetExportsResponse {
   repeated ExportRun history = 7;
 }
 
+// Asks for the participant list of one offering as a file.
 message ExportParticipantsRequest {
+  // UUID of the offering; it must be released.
   string offering_id = 1;
+  // CSV or PDF; the format must be set.
   ExportFormat format = 2;
 }
 
+// Asks for the enrolments of one epoch as a CSV file.
 message ExportEnrolmentsRequest {
+  // UUID of the epoch.
   string epoch_id = 1;
   // The reason for exporting although people lack an external ID (at most 500 characters).
   string override_reason = 2;
 }
 
+// A generated file that the browser saves.
 message ExportFile {
+  // Suggested file name.
   string file_name = 1;
+  // Media type of the file, for example text/csv or application/pdf.
   string content_type = 2;
+  // The file content.
   bytes data = 3;
+  // Number of participants or enrolments in the file.
   int32 rows = 4;
 }
 
+// The participant list as a file.
 message ExportParticipantsResponse {
+  // The generated file.
   ExportFile file = 1;
 }
 
+// The enrolments as a file.
 message ExportEnrolmentsResponse {
+  // The generated file.
   ExportFile file = 1;
 }

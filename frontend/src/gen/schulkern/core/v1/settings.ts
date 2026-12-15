@@ -22,6 +22,7 @@ export const protobufFileName = "schulkern/core/v1/settings.proto";
 
 /** The school's API access (REQ-CUST-GOV-031): who may use personal API keys. */
 export enum ApiAccess {
+  /** API_ACCESS_UNSPECIFIED - Not set; SaveSchoolSettings refuses it with INVALID_ARGUMENT "api_access". */
   API_ACCESS_UNSPECIFIED = 0,
   /** API_ACCESS_OFF - Nobody (the default). */
   API_ACCESS_OFF = 1,
@@ -69,7 +70,9 @@ export function apiAccessToJSON(object: ApiAccess): string {
   }
 }
 
+/** What a time window of the weekly grid is for. */
 export enum TimeWindowKind {
+  /** TIME_WINDOW_KIND_UNSPECIFIED - Not set; a window always has a kind. */
   TIME_WINDOW_KIND_UNSPECIFIED = 0,
   /** TIME_WINDOW_KIND_MODULE - Takes offerings. */
   TIME_WINDOW_KIND_MODULE = 1,
@@ -112,6 +115,7 @@ export function timeWindowKindToJSON(object: TimeWindowKind): string {
 
 /** The school as every page, email and printout names it. */
 export interface SchoolIdentity {
+  /** The full name of the school, for example "Spiel-Schule"; shown on pages, in emails and on printouts. */
   name: string;
   /** In the header, on the login page, in emails and on printouts. */
   shortName: string;
@@ -121,8 +125,13 @@ export interface SchoolIdentity {
 
 /** A holiday or a day off; a single day has last_day = first_day. */
 export interface Holiday {
+  /** The name of the holiday or day off, for example "Herbstferien". */
   name: string;
-  firstDay: LocalDate | undefined;
+  /** The first day of the holiday. */
+  firstDay:
+    | LocalDate
+    | undefined;
+  /** The last day of the holiday; equal to first_day for a single day. */
   lastDay: LocalDate | undefined;
 }
 
@@ -133,8 +142,14 @@ export interface Holiday {
  */
 export interface SchoolCalendar {
   /** Unset while the school has no year. */
-  firstDay: LocalDate | undefined;
-  lastDay: LocalDate | undefined;
+  firstDay:
+    | LocalDate
+    | undefined;
+  /** The last school day of the year; unset while the school has no year. */
+  lastDay:
+    | LocalDate
+    | undefined;
+  /** The holidays and days off of the year, sorted by date. */
   holidays: Holiday[];
   /** The academic year shown and saved; empty for none, and a save without one creates the year. */
   yearId: string;
@@ -142,7 +157,9 @@ export interface SchoolCalendar {
 
 /** The sign-in methods besides the sign-in link, which is always on, and the login grade. */
 export interface SignInSettings {
+  /** True when signing in with a Microsoft account is on (off by default). */
   microsoft: boolean;
+  /** True when signing in with a Google account is on (off by default). */
   google: boolean;
   /** The HarmoS grade from which students get their own login (9 is OS 7). */
   loginGrade: number;
@@ -152,6 +169,7 @@ export interface SignInSettings {
 export interface Site {
   /** Empty for a new one. */
   id: string;
+  /** The name of the site, unique among the sites of the school. */
   name: string;
   /** A class or a room belongs to it: it cannot be removed. */
   inUse: boolean;
@@ -161,6 +179,7 @@ export interface Site {
 export interface Room {
   /** Empty for a new one. */
   id: string;
+  /** The name of the room, unique among the rooms of the school. */
   name: string;
   /** Its site; empty while the school has no site. A new room belongs to the first site. */
   siteId: string;
@@ -174,6 +193,7 @@ export interface Room {
 export interface Subject {
   /** Empty for a new one. */
   id: string;
+  /** The name of the subject, unique among the subjects of the school. */
   name: string;
   /** Three letters A–Z; fixed once saved. */
   prefix: string;
@@ -195,7 +215,9 @@ export interface TimeWindow {
   position: number;
   /** "HH:MM". */
   startsAt: string;
+  /** The end of the window, "HH:MM", after starts_at. */
   endsAt: string;
+  /** Whether the window takes offerings (module) or is a labelled fixed block. */
   kind: TimeWindowKind;
   /** A fixed block's label; empty for a module window. */
   label: string;
@@ -224,17 +246,20 @@ export interface TimeWindow {
 export interface TimeGrid {
   /** Empty for a new one. */
   id: string;
+  /** The name of the grid, unique among the grids of the school. */
   name: string;
   /** Empty for all sites. */
   siteId: string;
   /** Empty for all levels. */
   levelId: string;
+  /** True for the default grid, which has neither site nor level and is never removed. */
   isDefault: boolean;
   /**
    * The offerings and self modules that name it (GetSchoolSettings for the school admin only; 0 while
    * the feature epochs is off).
    */
   uses: number;
+  /** True while an offering or self module names this grid; such a grid cannot be removed. */
   inUse: boolean;
   /** The classes of the current school year that use it. */
   classes: string[];
@@ -247,32 +272,52 @@ export interface TimeGrid {
 export interface Level {
   /** Empty for a new one. */
   id: string;
+  /** The name of the level, for example "Orientierungsstufe"; unique among the levels. */
   name: string;
+  /** The lowest grade of the level, 0-12, included. */
   gradeFrom: number;
+  /** The highest grade of the level, 0-12, included; not below grade_from. */
   gradeTo: number;
 }
 
 /** The own label of a grade 0-12; a grade without one shows the built-in label of the reader's language. */
 export interface GradeLabel {
+  /** The grade the label is for, 0-12. */
   grade: number;
+  /** The school's own label for the grade, for example "7. Klasse"; not empty and unique among the grades. */
   label: string;
 }
 
 /** The levels and the own grade labels, saved whole together (slice 1D.16). */
 export interface LevelList {
+  /** The levels of the school, saved whole; the grade ranges of two levels must not overlap. */
   levels: Level[];
+  /** The own grade labels, saved whole; a grade without an entry keeps the built-in label. */
   gradeLabels: GradeLabel[];
 }
 
 /** The current students of a grade that no level holds. */
 export interface GradeCount {
+  /** The grade, 0-12. */
   grade: number;
+  /** The number of current students in that grade. */
   students: number;
 }
 
+/**
+ * The settings of the school as a whole. The usage counts of rooms, subjects, windows and grids are filled
+ * only for the school admin.
+ */
 export interface SchoolSettings {
-  school: SchoolIdentity | undefined;
-  calendar: SchoolCalendar | undefined;
+  /** The name, short name and privacy notice of the school. */
+  school:
+    | SchoolIdentity
+    | undefined;
+  /** The school year that holds today (else the next one) with its holidays. */
+  calendar:
+    | SchoolCalendar
+    | undefined;
+  /** The sign-in methods and the login grade. */
   signIn:
     | SignInSettings
     | undefined;
@@ -280,7 +325,9 @@ export interface SchoolSettings {
   version: bigint;
   /** By name. */
   sites: Site[];
+  /** The rooms of the school, by name. */
   rooms: Room[];
+  /** The subjects of the school, by name. */
   subjects: Subject[];
   /** By weekday and position. */
   timeWindows: TimeWindow[];
@@ -288,6 +335,7 @@ export interface SchoolSettings {
   workloadBands: WorkloadBand[];
   /** The levels in the order of their grades and the own grade labels by grade (slice 1D.16). */
   levels: Level[];
+  /** The own grade labels, by grade; a grade without an entry uses the built-in label. */
   gradeLabels: GradeLabel[];
   /** The time grids, the default grid first (slice 2D.10); the windows of every grid are in time_windows. */
   timeGrids: TimeGrid[];
@@ -307,43 +355,59 @@ export interface SchoolSettings {
  * the minimum of a plan.
  */
 export interface WorkloadBand {
+  /** The lowest weekly hours of the band in tenths of a WS (155 is 15.5 WS); above 0. */
   fromTenths: number;
+  /** The highest weekly hours of the band in tenths of a WS; not below from_tenths, at most 999. */
   toTenths: number;
 }
 
 /** The three bands, saved whole. */
 export interface WorkloadBandList {
+  /** The three bands in order; exactly three are required. */
   bands: WorkloadBand[];
 }
 
+/** The whole list of rooms to save. */
 export interface RoomList {
+  /** Every room of the school; a saved room missing from the list is removed unless it is in use. */
   rooms: Room[];
 }
 
+/** The whole list of subjects to save. */
 export interface SubjectList {
+  /** Every subject of the school; a saved subject missing from the list is removed unless it is in use. */
   subjects: Subject[];
 }
 
 /** Puts a class (of the current school year) or a room on a saved site. */
 export interface SiteAssignment {
+  /** The ID of the class (of the current school year) or room that moves. */
   id: string;
+  /** The ID of the saved site it moves to. */
   siteId: string;
 }
 
 /** The sites, and the classes and rooms that move to another (saved) site. */
 export interface SiteList {
+  /** Every site of the school; a saved site missing from the list is removed unless it is in use. */
   sites: Site[];
+  /** The classes of the current school year that move to another saved site. */
   classes: SiteAssignment[];
+  /** The rooms that move to another saved site. */
   rooms: SiteAssignment[];
 }
 
+/** Asks for the school's settings as they are now; it has no fields. */
 export interface GetSchoolSettingsRequest {
 }
 
+/** The settings of the school. */
 export interface GetSchoolSettingsResponse {
+  /** The settings with their current version. */
   settings: SchoolSettings | undefined;
 }
 
+/** Saves one section of the school settings; the section is the oneof. */
 export interface SaveSchoolSettingsRequest {
   /** A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4). */
   idempotencyKey: string;
@@ -354,16 +418,24 @@ export interface SaveSchoolSettingsRequest {
   expectedVersion: bigint;
   /** The section to save; the others stay as they are. */
   section:
-    | { $case: "school"; school: SchoolIdentity }
+    | //
+    /** The school's name, short name and privacy notice. */
+    { $case: "school"; school: SchoolIdentity }
     | //
     /** Entries without a name or a first day are left out; a last day before the first is the first. */
     { $case: "calendar"; calendar: SchoolCalendar }
-    | { $case: "signIn"; signIn: SignInSettings }
+    | //
+    /** The sign-in methods and the login grade. */
+    { $case: "signIn"; signIn: SignInSettings }
     | //
     /** The whole list of each (slice 1B.2). */
     { $case: "rooms"; rooms: RoomList }
-    | { $case: "subjects"; subjects: SubjectList }
-    | { $case: "sites"; sites: SiteList }
+    | //
+    /** The whole list of subjects. */
+    { $case: "subjects"; subjects: SubjectList }
+    | //
+    /** The sites, with the classes and rooms that move to another saved site. */
+    { $case: "sites"; sites: SiteList }
     | //
     /**
      * The workload bands (slice 2A.1): exactly three, each with a lowest value above 0 and not above its
@@ -391,7 +463,9 @@ export interface SaveSchoolSettingsRequest {
     | undefined;
 }
 
+/** The answer to a save of one section of the school settings. */
 export interface SaveSchoolSettingsResponse {
+  /** The settings after the save, with the new version. */
   settings:
     | SchoolSettings
     | undefined;
@@ -406,23 +480,33 @@ export interface SaveSchoolSettingsResponse {
   withoutLevel: GradeCount[];
 }
 
+/** Sets or clears the colour of one saved subject. */
 export interface SetSubjectColourRequest {
   /** As in SaveSchoolSettingsRequest. */
   idempotencyKey: string;
+  /** The version the form opened with; a save over a newer one is ABORTED "stale". */
   expectedVersion: bigint;
+  /** The ID (UUID) of the saved subject. */
   subjectId: string;
   /** 1-12, or 0 for none. */
   colour: number;
 }
 
+/** The answer to a change of a subject's colour. */
 export interface SetSubjectColourResponse {
-  settings: SchoolSettings | undefined;
+  /** The settings after the change. */
+  settings:
+    | SchoolSettings
+    | undefined;
+  /** When the change was saved (the clock of the server). */
   savedAt: Date | undefined;
 }
 
+/** Saves the whole weekly grid of one time grid. */
 export interface SaveTimeWindowsRequest {
   /** As in SaveSchoolSettingsRequest. */
   idempotencyKey: string;
+  /** The version the form opened with; a save over a newer one is ABORTED "stale". */
   expectedVersion: bigint;
   /** The whole grid. */
   timeWindows: TimeWindow[];
@@ -439,18 +523,29 @@ export interface SaveTimeWindowsRequest {
   gridId: string;
 }
 
+/** Creates or changes a time grid. */
 export interface SaveTimeGridRequest {
+  /** A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4). */
   idempotencyKey: string;
+  /** The version the form opened with; a save over a newer one is ABORTED "stale". */
   expectedVersion: bigint;
   /** Empty creates a grid. */
   gridId: string;
+  /** The name of the grid; not empty (INVALID_ARGUMENT "grid_name"). */
   name: string;
+  /** The site the grid covers; empty for all sites. A grid other than the default needs a site or a level. */
   siteId: string;
+  /** The level the grid covers; empty for all levels. */
   levelId: string;
 }
 
+/** The answer to a save of a time grid. */
 export interface SaveTimeGridResponse {
-  settings: SchoolSettings | undefined;
+  /** The settings after the save. */
+  settings:
+    | SchoolSettings
+    | undefined;
+  /** When the change was saved (the clock of the server). */
   savedAt:
     | Date
     | undefined;
@@ -458,33 +553,53 @@ export interface SaveTimeGridResponse {
   gridId: string;
 }
 
+/** Removes a time grid with its windows. */
 export interface DeleteTimeGridRequest {
+  /** A UUID per form: a repeated click or a retry removes once (PROTO-CONTRACTS §4). */
   idempotencyKey: string;
+  /** The version the form opened with; a save over a newer one is ABORTED "stale". */
   expectedVersion: bigint;
+  /** The ID of the grid to remove; the default grid is refused. */
   gridId: string;
 }
 
+/** The answer to the removal of a time grid. */
 export interface DeleteTimeGridResponse {
-  settings: SchoolSettings | undefined;
+  /** The settings after the removal. */
+  settings:
+    | SchoolSettings
+    | undefined;
+  /** When the change was saved (the clock of the server). */
   savedAt: Date | undefined;
 }
 
 /** A window in use whose start or end changes, with what takes it (slice 2C.4; UJ-17.S27). */
 export interface TimeWindowImpact {
+  /** The weekday of the window, 1 Monday ... 5 Friday. */
   weekday: number;
+  /** The position of the window within its weekday. */
   position: number;
+  /** The saved start of the window, "HH:MM". */
   oldStartsAt: string;
+  /** The saved end of the window, "HH:MM". */
   oldEndsAt: string;
+  /** The new start of the window, "HH:MM". */
   startsAt: string;
+  /** The new end of the window, "HH:MM". */
   endsAt: string;
   /** The offerings (not cancelled) that take the window and the students enrolled in them. */
   offerings: number;
+  /** The number of students enrolled in those offerings. */
   enrolments: number;
 }
 
+/** The answer to a save of the weekly grid: the saved settings, or a warning when nothing was written. */
 export interface SaveTimeWindowsResponse {
   /** Unset when the save wrote nothing because of a warning. */
-  settings: SchoolSettings | undefined;
+  settings:
+    | SchoolSettings
+    | undefined;
+  /** When the change was saved (the clock of the server); unset when nothing was written. */
   savedAt:
     | Date
     | undefined;
@@ -493,6 +608,7 @@ export interface SaveTimeWindowsResponse {
    * sent; nothing was saved. in_use lists those windows.
    */
   warnings: string[];
+  /** The windows in use whose start or end would change, with the offerings and students concerned. */
   inUse: TimeWindowImpact[];
 }
 
@@ -503,6 +619,7 @@ export interface SaveTimeWindowsResponse {
  * GetSchoolSettings and are always empty here.
  */
 export interface SchoolSettingsChanged {
+  /** The settings after the change. */
   settings: SchoolSettings | undefined;
 }
 

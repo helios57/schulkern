@@ -13,6 +13,7 @@ option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulker
 
 // The state of an offering: DRAFT → RELEASED → CANCELLED.
 enum OfferingStatus {
+  // Not a valid status; never sent by the server.
   OFFERING_STATUS_UNSPECIFIED = 0;
   // *Entwurf*: only its teachers, the office and the school admin see it.
   OFFERING_STATUS_DRAFT = 1;
@@ -24,6 +25,7 @@ enum OfferingStatus {
 
 // When and where an offering takes place, and its places, as the form edits them.
 message OfferingFields {
+  // The id of the epoch the offering takes place in (UUID).
   string epoch_id = 1;
   // *Ohne feste Zeit*: weekday and windows stay 0.
   bool no_fixed_time = 2;
@@ -31,6 +33,7 @@ message OfferingFields {
   int32 weekday = 3;
   // The positions of the time windows of that weekday it takes, first to last (both the same for one).
   int32 first_window = 4;
+  // The position of the last time window it takes on that weekday; the same as first_window for one window.
   int32 last_window = 5;
   // Empty for *Kein Raum*.
   string room_id = 6;
@@ -53,6 +56,7 @@ message OfferingFields {
   // weekday and no windows; empty for windows or no fixed time. Windows and an own time together, or
   // an end not after the start, is INVALID_ARGUMENT "time".
   string own_start = 14;
+  // The own end time, "HH:MM"; see own_start.
   string own_end = 15;
   // A personal offering (slice 2B.4, UJ-14.S13): the student it is for; empty for everyone. It exists
   // only for her, her guardians and her coach, its teachers, the office and the school admin
@@ -72,19 +76,26 @@ message OfferingFields {
 
 // An offering as its teachers, the office and (when released) everyone see it.
 message Offering {
+  // The id of the offering (UUID).
   string id = 1;
+  // The id of the module the offering gives (UUID).
   string module_id = 2;
+  // The title of the module.
   string module_title = 3;
+  // The code of the module, generated from its subject prefix.
   string module_code = 4;
+  // When and where the offering takes place, and its places.
   OfferingFields fields = 5;
   // The epoch's number in its school year.
   int32 epoch_number = 6;
   // "HH:MM" from the start of the first to the end of the last window, or the own start and end time;
   // empty without a fixed time.
   string starts_at = 7;
+  // The end time "HH:MM" of the last window or the own end time; empty without a fixed time.
   string ends_at = 8;
   // Empty for *Kein Raum*.
   string room_name = 9;
+  // Whether the offering is a draft, released or cancelled.
   OfferingStatus status = 10;
   // Weekly hours in tenths, taken from the module when it was created; 0 for STUDY_TIME.
   int32 workload_tenths = 11;
@@ -92,6 +103,7 @@ message Offering {
   repeated string teacher_names = 12;
   // The caller may change and release it: one of its teachers, or the school admin.
   bool editable = 13;
+  // The version of the row; a client drops an event that is not newer than the version it holds.
   int64 row_version = 14;
   // The Ausnahme chip: released over TEACHER_BUSY or ROOM_BUSY with a reason (slice 2A.6, UJ-14.E2), or a
   // maximum lowered below the confirmed students with a reason while they are more than it (CAPACITY, slice
@@ -99,19 +111,24 @@ message Offering {
   bool overridden = 15;
   // The module's subject (empty for *ohne Fach*) and kind, for the catalog's rows (slice 2A.7).
   string subject_name = 16;
+  // The kind of the module.
   ModuleKind module_kind = 17;
   // Enrolled (confirmed) and requested students; 0 until the enrolments of milestone 2B.
   int32 enrolled = 18;
+  // The number of students whose enrolment is requested and not yet decided; 0 until the enrolments of
+  // milestone 2B.
   int32 requested = 19;
   // The module subject's colour 1–12, 0 for none (slice 2B.1; only the planner's grid fills it).
   int32 subject_colour = 20;
   // The student of a personal offering and her name, for the *persönlich* mark (slice 2B.4); empty for
   // an offering for everyone. Only those who may see the offering get it.
   string personal_student_id = 21;
+  // The display name of the student of a personal offering; empty for an offering for everyone.
   string personal_student_name = 22;
   // The enrolments of the office's views (slice 2B.6; filled by ListEpochOfferings and the enrolment
   // overview, 0 elsewhere): students on the waitlist, the module's rules, and whether the places are settled.
   int32 waitlisted = 23;
+  // The number of rules (grade range, prerequisite, agreement) the module has.
   int32 rule_count = 24;
   // The places of a limited offering are settled (office and teachers only): its draw has run, or its
   // enrolment window has closed with no request left to draw (everyone fits, no draw run). Free places are
@@ -126,7 +143,9 @@ message Offering {
   // replaces the kind's built-in label wherever the kind shows; type_colour 1-12, when set, replaces the
   // subject's colour; 0 for none.
   string type_id = 28;
+  // The label shown for the offering's Art; see type_id.
   string type_label = 29;
+  // The colour 1-12 of the offering's Art, 0 for none; see type_id.
   int32 type_colour = 30;
 }
 
@@ -136,6 +155,7 @@ message Offering {
 message OfferingType {
   // Empty for a new one when saving.
   string id = 1;
+  // The id of the time grid the Art belongs to (UUID).
   string grid_id = 2;
   // At most 30 characters, unique in its grid (compared without regard to case).
   string label = 3;
@@ -149,6 +169,7 @@ message OfferingType {
 
 // A teacher one can name as the second teacher of an offering.
 message TeacherOption {
+  // The id of the teacher (UUID).
   string user_id = 1;
   // "Simon Hunziker".
   string name = 2;
@@ -157,27 +178,35 @@ message TeacherOption {
 // Another released offering a teacher of the offering already teaches at the same time (the soft rule
 // TEACHER_BUSY of ReleaseOffering).
 message BusyOffering {
+  // The title of the module of the other offering.
   string module_title = 1;
   // 1 Monday … 5 Friday, and "HH:MM" of the windows both take.
   int32 weekday = 2;
+  // The start time "HH:MM" of the windows both offerings take.
   string starts_at = 3;
+  // The end time "HH:MM" of the windows both offerings take.
   string ends_at = 4;
 }
 
 // The live event of an offering that was created, changed or released: IDs only. A draft reaches its
 // teachers and the office, a released offering every signed-in person (scope school).
 message OfferingChanged {
+  // The id of the offering (UUID).
   string offering_id = 1;
+  // The id of the offering's module (UUID).
   string module_id = 2;
+  // The id of the offering's epoch (UUID).
   string epoch_id = 3;
 }
 
 // The five optional texts of one school week of the week programme (*Wochenprogramm*, slice 2A.10,
 // UJ-14.S24), each at most 200 characters.
 message WeekTexts {
+  // The topic of the week.
   string topic = 1;
   // What is introduced.
   string input = 2;
+  // The tasks of the week.
   string tasks = 3;
   // What to hand in or show.
   string hand_in = 4;
@@ -197,11 +226,13 @@ message ProgrammeWeek {
   bool closing = 4;
   // Today (clock.Clock) lies in this week (*Diese Woche*).
   bool current = 5;
+  // The texts of the week.
   WeekTexts texts = 6;
 }
 
 // A week of an earlier epoch's programme that a copy did not take over: the target epoch has fewer weeks.
 message DroppedWeek {
+  // The position of the dropped week in the earlier epoch, starting at 1.
   int32 position = 1;
   // The week's topic, empty when it had none.
   string topic = 2;

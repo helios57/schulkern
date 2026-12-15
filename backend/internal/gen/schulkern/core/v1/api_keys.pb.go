@@ -30,6 +30,7 @@ const (
 type ApiKeyMode int32
 
 const (
+	// Not a valid mode; a request must not send it.
 	ApiKeyMode_API_KEY_MODE_UNSPECIFIED ApiKeyMode = 0
 	// Only the RPCs that read (authz.ReadOnlyRPC); every other answers PERMISSION_DENIED "read_only_key".
 	ApiKeyMode_API_KEY_MODE_READ ApiKeyMode = 1
@@ -81,14 +82,19 @@ func (ApiKeyMode) EnumDescriptor() ([]byte, []int) {
 // A personal API key as the lists show it; never its value.
 type ApiKey struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name  string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Mode  ApiKeyMode             `protobuf:"varint,3,opt,name=mode,proto3,enum=schulkern.core.v1.ApiKeyMode" json:"mode,omitempty"`
+	// The id of the key (UUID).
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The name the owner gave the key to recognise it.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// Whether the key may only read or also write.
+	Mode ApiKeyMode `protobuf:"varint,3,opt,name=mode,proto3,enum=schulkern.core.v1.ApiKeyMode" json:"mode,omitempty"`
 	// The roles the key holds; all of the person's roles when it was created with all.
 	Roles []Role `protobuf:"varint,4,rep,packed,name=roles,proto3,enum=schulkern.core.v1.Role" json:"roles,omitempty"`
 	// Whether the key holds every role its person had when it was created.
-	AllRoles  bool                   `protobuf:"varint,5,opt,name=all_roles,json=allRoles,proto3" json:"all_roles,omitempty"`
+	AllRoles bool `protobuf:"varint,5,opt,name=all_roles,json=allRoles,proto3" json:"all_roles,omitempty"`
+	// When the key was created.
 	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	// When the key stops working.
 	ExpiresAt *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
 	// Unset when the key was never used.
 	LastUsedAt *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=last_used_at,json=lastUsedAt,proto3" json:"last_used_at,omitempty"`
@@ -97,7 +103,8 @@ type ApiKey struct {
 	// Whether the key works now: neither revoked nor expired.
 	Valid bool `protobuf:"varint,10,opt,name=valid,proto3" json:"valid,omitempty"`
 	// The person the key belongs to (SettingsService.ListSchoolApiKeys only).
-	OwnerName     string `protobuf:"bytes,11,opt,name=owner_name,json=ownerName,proto3" json:"owner_name,omitempty"`
+	OwnerName string `protobuf:"bytes,11,opt,name=owner_name,json=ownerName,proto3" json:"owner_name,omitempty"`
+	// The roles of the person the key belongs to (SettingsService.ListSchoolApiKeys only).
 	OwnerRoles    []Role `protobuf:"varint,12,rep,packed,name=owner_roles,json=ownerRoles,proto3,enum=schulkern.core.v1.Role" json:"owner_roles,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

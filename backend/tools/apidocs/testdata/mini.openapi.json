@@ -1,0 +1,321 @@
+{
+  "components": {
+    "schemas": {
+      "Error": {
+        "description": "The answer of every failed call: the gRPC code's name, the reason the UI also gets, an English message, the way forward where there is one and the fields to correct.",
+        "properties": {
+          "code": {
+            "description": "The name of the gRPC code, for example INVALID_ARGUMENT.",
+            "type": "string"
+          },
+          "fields": {
+            "description": "The fields of the request to correct.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "message": {
+            "description": "An English sentence.",
+            "type": "string"
+          },
+          "next_step": {
+            "description": "What to do instead, where there is a way forward.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "A short key in lower case, for example plan_confirmed; empty when the code says it all.",
+            "type": "string"
+          },
+          "retry_after": {
+            "description": "Seconds to wait before the next call, with the code RESOURCE_EXHAUSTED.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
+      "google.protobuf.Timestamp": {
+        "description": "An instant as RFC 3339.",
+        "format": "date-time",
+        "type": "string"
+      },
+      "schulkern.mini.v1.AddStudentRequest": {
+        "description": "A student asked for.",
+        "properties": {
+          "born": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "The birth instant."
+          },
+          "firstName": {
+            "description": "The first name, for example Mia.",
+            "type": "string"
+          },
+          "grade": {
+            "description": "The grade, 1 to 11.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "idempotencyKey": {
+            "description": "A UUID per form.",
+            "type": "string"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Labels by key.",
+            "type": "object"
+          },
+          "overrideReason": {
+            "description": "The reason to override a warning.",
+            "type": "string"
+          },
+          "siblings": {
+            "description": "The count of siblings.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.mini.v1.AddStudentResponse": {
+        "description": "The student that was added.",
+        "properties": {
+          "student": {
+            "$ref": "#/components/schemas/schulkern.mini.v1.Student",
+            "description": "The new student."
+          },
+          "warnings": {
+            "description": "The warnings that did not block.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.mini.v1.ListStudentsRequest": {
+        "description": "Asks for the list.",
+        "properties": {
+          "state": {
+            "description": "A filter on the state.",
+            "enum": [
+              "STATE_UNSPECIFIED",
+              "STATE_ENROLLED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.mini.v1.ListStudentsResponse": {
+        "description": "The list.",
+        "properties": {
+          "students": {
+            "description": "The students.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.mini.v1.Student"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.mini.v1.Student": {
+        "description": "One student.",
+        "properties": {
+          "friend": {
+            "$ref": "#/components/schemas/schulkern.mini.v1.Student",
+            "description": "A best friend."
+          },
+          "id": {
+            "description": "The ID.",
+            "type": "string"
+          },
+          "photo": {
+            "contentEncoding": "base64",
+            "description": "The raw bytes of a photo.",
+            "type": "string"
+          },
+          "state": {
+            "description": "The state.",
+            "enum": [
+              "STATE_UNSPECIFIED",
+              "STATE_ENROLLED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "bearerKey": {
+        "description": "A personal API key (skt_…) of a person, created under Konto › API-Zugang.",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "Every unary RPC of Schulkern as POST /api/v1/{package.Service}/{Method} with a personal API key: the request and the response are the JSON of protojson. Generated from the proto comments and from authz; the rights are the ones of the person who owns the key. Read docs/api/README.md for the way to work: read, dry run, write, check.",
+    "title": "Schulkern JSON API",
+    "version": "v1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/schulkern.mini.v1.MiniService/AddStudent": {
+      "post": {
+        "description": "Adds a student. INVALID_ARGUMENT \"name\" for an empty name; ALREADY_EXISTS \"twin\" for a repeat.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list\" of PROFILES §3). Only while the feature mini is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MiniService_AddStudent",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                "firstName": "Mia",
+                "grade": 3,
+                "siblings": "1",
+                "born": "2027-01-11T08:00:00+01:00",
+                "labels": {
+                  "key": "value"
+                },
+                "overrideReason": "Schreibweise gemäss Pass"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.mini.v1.AddStudentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.mini.v1.AddStudentResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Adds a student.",
+        "tags": [
+          "MiniService"
+        ],
+        "x-schulkern-action": "mini.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ALREADY_EXISTS"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "mini",
+        "x-schulkern-profiles-row": "People list",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "name",
+          "twin"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false
+      }
+    },
+    "/api/v1/schulkern.mini.v1.MiniService/ListStudents": {
+      "post": {
+        "description": "Lists the students.\n\nRights: roles SECRETARY (row \"People list\" of PROFILES §3); a read-only key may call it; asks for a second factor: not through a key. Only while the feature mini is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MiniService_ListStudents",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "state": "STATE_ENROLLED"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.mini.v1.ListStudentsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.mini.v1.ListStudentsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Lists the students.",
+        "tags": [
+          "MiniService"
+        ],
+        "x-schulkern-action": "mini.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "mini",
+        "x-schulkern-profiles-row": "People list",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SECRETARY"
+        ],
+        "x-schulkern-step-up": true
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "The RPCs of schulkern.mini.v1.MiniService.",
+      "name": "MiniService"
+    }
+  ]
+}

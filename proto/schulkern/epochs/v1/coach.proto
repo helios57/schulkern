@@ -42,21 +42,30 @@ service CoachService {
 message Band {
   // 1–3.
   int32 index = 1;
+  // Lower end of the band, in tenths of a WS.
   int32 min_tenths = 2;
+  // Upper end of the band, in tenths of a WS.
   int32 max_tenths = 3;
 }
 
 // A coachee in the list.
 message Coachee {
+  // UUID of the student.
   string student_id = 1;
+  // Full name of the student.
   string name = 2;
+  // Name of the student's class.
   string class_name = 3;
   // The state of the plan; DRAFT also when there is none (see has_plan).
   PlanState state = 4;
   // The plan holds an active enrolment. "Ohne Plan" otherwise.
   bool has_plan = 5;
+  // Weekly workload of the plan in tenths of a WS (confirmed and requested enrolments and approved self
+  // modules).
   int32 total_tenths = 6;
+  // Lower end of the plan's target band, in tenths of a WS.
   int32 target_min_tenths = 7;
+  // Upper end of the plan's target band, in tenths of a WS.
   int32 target_max_tenths = 8;
   // The total is below the school's minimum (the lowest band value).
   bool below_minimum = 9;
@@ -68,15 +77,21 @@ message Coachee {
   bool override = 12;
 }
 
+// Asks for the caller's coachees with the state of their plan for one epoch.
 message ListCoacheesRequest {
+  // UUID of the epoch; empty takes the epoch being planned.
   string epoch_id = 1;
 }
 
+// The caller's coachees for one epoch, with the school's bands and the epochs to choose from.
 message ListCoacheesResponse {
+  // The epoch the list is for.
   Epoch epoch = 1;
   // The school's minimum in tenths of a WS (the lowest band value).
   int32 minimum_tenths = 2;
+  // The school's three workload bands.
   repeated Band bands = 3;
+  // The caller's coachees, each with the state and workload of the plan.
   repeated Coachee coachees = 4;
   // Every epoch of every school year for the epoch choice (slice 2D.9): the current school year first, then
   // the later ones, then the earlier ones, each by number.
@@ -85,27 +100,39 @@ message ListCoacheesResponse {
 
 // One epoch of the epoch choice (slice 2D.9; board CoachPlans).
 message EpochChoice {
+  // The epoch.
   Epoch epoch = 1;
   // The first and last day of its school year ("2026/27").
   schulkern.common.v1.LocalDate year_first_day = 2;
+  // The last day of the epoch's school year.
   schulkern.common.v1.LocalDate year_last_day = 3;
   // The school year that holds today (else the next one): its plans take the coach's actions.
   bool current_year = 4;
 }
 
+// Asks for one coachee's plan of an epoch as a week.
 message GetCoacheePlanRequest {
+  // UUID of the coachee.
   string student_id = 1;
+  // UUID of the epoch; empty takes the epoch being planned.
   string epoch_id = 2;
 }
 
+// One coachee's plan of an epoch with her week grid, workload figures and what the coach may do.
 message GetCoacheePlanResponse {
+  // UUID of the student.
   string student_id = 1;
+  // Full name of the student.
   string name = 2;
+  // Name of the student's class.
   string class_name = 3;
   // The student's own week: the time windows and the released offerings she may see.
   GetWeekGridResponse grid = 4;
+  // The epoch plan with its enrolments, self modules and state.
   Plan plan = 5;
+  // The school's minimum workload, in tenths of a WS.
   int32 minimum_tenths = 6;
+  // The school's three workload bands.
   repeated Band bands = 7;
   // The band the plan holds (1–3), 0 when its values match none of the school's bands.
   int32 band = 8;
@@ -127,9 +154,14 @@ message GetCoacheePlanResponse {
   GridUnlocks grid_unlocks = 14;
 }
 
+// Asks to confirm a submitted epoch plan.
 message ConfirmPlanRequest {
+  // UUID that makes the command repeatable: a repeat with the same key returns the same result and confirms
+  // nothing twice.
   string idempotency_key = 1;
+  // UUID of the student whose plan is confirmed.
   string student_id = 2;
+  // UUID of the epoch of the plan; it must belong to the current school year.
   string epoch_id = 3;
   // The reason for confirming a plan below the school's minimum, at most 500 characters.
   string override_reason = 4;
@@ -137,28 +169,46 @@ message ConfirmPlanRequest {
   string note = 5;
 }
 
+// The plan after the confirmation.
 message ConfirmPlanResponse {
+  // The plan in state CONFIRMED.
   Plan plan = 1;
 }
 
+// Asks to send a submitted or confirmed plan back to the student as a draft.
 message ReturnPlanRequest {
+  // UUID that makes the command repeatable: a repeat with the same key returns the same result and returns
+  // nothing twice.
   string idempotency_key = 1;
+  // UUID of the student whose plan is sent back.
   string student_id = 2;
+  // UUID of the epoch of the plan; it must belong to the current school year.
   string epoch_id = 3;
+  // Required note telling the student what to change, at most 500 characters.
   string note = 4;
 }
 
+// The plan after it was sent back.
 message ReturnPlanResponse {
+  // The plan in state DRAFT, with the coach's note.
   Plan plan = 1;
 }
 
+// Asks to set the target workload band of a plan.
 message SetTargetBandRequest {
+  // UUID that makes the command repeatable: a repeat with the same key returns the same result and changes
+  // nothing twice.
   string idempotency_key = 1;
+  // UUID of the student whose plan changes.
   string student_id = 2;
+  // UUID of the epoch of the plan; it must belong to the current school year.
   string epoch_id = 3;
+  // Number of the school's band to set, 1 to 3; any other value is INVALID_ARGUMENT "band".
   int32 band = 4;
 }
 
+// The plan after the band was set.
 message SetTargetBandResponse {
+  // The plan with its new target band.
   Plan plan = 1;
 }

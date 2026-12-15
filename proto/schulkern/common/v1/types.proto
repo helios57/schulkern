@@ -7,6 +7,7 @@ option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulker
 
 // A calendar day in Europe/Zurich (DATE in PostgreSQL).
 message LocalDate {
+  // The year, for example 2027.
   int32 year = 1;
   // 1–12.
   int32 month = 2;
@@ -18,12 +19,16 @@ message LocalDate {
 // her coach or the school admin set by hand for the school year. A student without a level (her grade is in none)
 // has an empty level_id.
 message StudentLevel {
+  // The id of the level, empty when she has none.
   string level_id = 1;
+  // The display name of the level, empty when she has none.
   string name = 2;
   // Set by hand: valid until the end of the school year year_name.
   bool by_hand = 3;
+  // The name of the school year the manual level is valid for; empty when the level is not set by hand.
   string year_name = 4;
   // The level her grade gives (the target of the reset), empty when no level holds it.
   string grade_level_id = 5;
+  // The display name of the level her grade gives, empty when no level holds it.
   string grade_level_name = 6;
 }

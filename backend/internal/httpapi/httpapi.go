@@ -90,6 +90,10 @@ func NewHandler(opts Options) http.Handler {
 	if opts.API != nil {
 		opts.API.route(mux)
 	}
+	// The documentation of the API (slice 1D.21): its files for a signed-in person or a key, its page for the app.
+	if opts.Auth != nil {
+		docsRoutes(mux, opts.Auth, opts.API, spa(opts.Web), opts.Log)
+	}
 	if opts.School.School != nil && opts.School.ThemeCSS != nil {
 		opts.School.register(mux)
 	}

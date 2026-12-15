@@ -20,6 +20,7 @@ export const protobufFileName = "schulkern/account/v1/account.proto";
  * slice 1A.9 the notification list (REQ-CUST-COMM-005).
  */
 
+/** Asks to create a personal API key for the caller. */
 export interface CreateApiKeyRequest {
   /** A UUID per form: the retry after the step-up sends the same one. */
   idempotencyKey: string;
@@ -27,12 +28,15 @@ export interface CreateApiKeyRequest {
   name: string;
   /** 1-90; 0 means the default of 30. */
   expiresInDays: number;
+  /** Whether the key may only read or also write; must not be API_KEY_MODE_UNSPECIFIED. */
   mode: ApiKeyMode;
   /** A part of the caller's roles; empty means all of them. */
   roles: Role[];
 }
 
+/** The created key and, once, its secret. */
 export interface CreateApiKeyResponse {
+  /** The key as the lists show it, without its value. */
   key:
     | ApiKey
     | undefined;
@@ -40,10 +44,13 @@ export interface CreateApiKeyResponse {
   secret: string;
 }
 
+/** Asks for the caller's own API keys; carries no fields. */
 export interface ListApiKeysRequest {
 }
 
+/** The caller's keys and whether the school's setting allows them now. */
 export interface ListApiKeysResponse {
+  /** The caller's keys, newest first, the revoked and expired ones of the last 30 days included. */
   keys: ApiKey[];
   /** The school's setting allows the caller's roles: she may create keys, and her keys work. */
   allowed: boolean;
@@ -53,22 +60,32 @@ export interface ListApiKeysResponse {
   roles: Role[];
 }
 
+/** Asks to revoke one of the caller's own API keys. */
 export interface RevokeApiKeyRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and revokes
+   * nothing twice.
+   */
   idempotencyKey: string;
+  /** The id of the key to revoke (UUID); it must be one of the caller's keys. */
   keyId: string;
 }
 
+/** Confirms the revocation; carries no fields. */
 export interface RevokeApiKeyResponse {
 }
 
+/** Asks for the caller's sign-in methods; carries no fields. */
 export interface GetSignInMethodsRequest {
 }
 
+/** The caller's sign-in methods as the account page lists them. */
 export interface GetSignInMethodsResponse {
   /** The address the sign-in link goes to (always active). */
   email: string;
   /** Whether a password is set, and since when. */
   password: boolean;
+  /** When the password was set; unset when password is false. */
   passwordSetAt:
     | Date
     | undefined;
@@ -81,10 +98,13 @@ export interface GetSignInMethodsResponse {
   providers: string[];
 }
 
+/** Asks for the caller's sessions; carries no fields. */
 export interface ListSessionsRequest {
 }
 
+/** The caller's sessions and whether her account has a second factor. */
 export interface ListSessionsResponse {
+  /** The caller's sessions, the current one first. */
   sessions: AccountSession[];
   /** Whether the account has an active second factor (Zweiter Faktor: Aktiv). */
   secondFactor: boolean;
@@ -96,9 +116,13 @@ export interface ListSessionsResponse {
  * FIREFOX, EDGE; empty when not recognised.
  */
 export interface AccountSession {
+  /** The id of the session (UUID). */
   id: string;
+  /** The device code, see the message comment; empty when not recognised. */
   device: string;
+  /** The browser code, see the message comment; empty when not recognised. */
   browser: string;
+  /** When the session was last active. */
   lastSeenAt:
     | Date
     | undefined;
@@ -106,22 +130,37 @@ export interface AccountSession {
   current: boolean;
 }
 
+/** Asks to sign one of the caller's sessions out. */
 export interface EndSessionRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and ends
+   * nothing twice.
+   */
   idempotencyKey: string;
+  /** The id of the session to end (UUID); it must be one of the caller's own open sessions. */
   sessionId: string;
 }
 
+/** Confirms that the session ended; carries no fields. */
 export interface EndSessionResponse {
 }
 
+/** Asks to sign every session of the caller out, the current one included. */
 export interface EndAllSessionsRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+   * nothing twice.
+   */
   idempotencyKey: string;
 }
 
+/** Confirms that every session ended; carries no fields. */
 export interface EndAllSessionsResponse {
 }
 
+/** Asks to store the caller's appearance and language. */
 export interface SetAppearanceRequest {
+  /** The personal appearance: colour scheme, contrast and text size. */
   appearance:
     | Appearance
     | undefined;
@@ -129,7 +168,9 @@ export interface SetAppearanceRequest {
   locale: string;
 }
 
+/** The saved choice. */
 export interface SetAppearanceResponse {
+  /** The appearance and language as stored, with the version after the change. */
   saved: AppearanceChanged | undefined;
 }
 
@@ -138,7 +179,11 @@ export interface SetAppearanceResponse {
  * the version), and what was saved. Holds nothing but the person's own choices.
  */
 export interface AppearanceChanged {
-  appearance: Appearance | undefined;
+  /** The personal appearance: colour scheme, contrast and text size. */
+  appearance:
+    | Appearance
+    | undefined;
+  /** The preferred language: de-CH, fr-CH, it-CH or en. */
   locale: string;
   /**
    * users.appearance_version after the change: a client drops an event that is not newer than the
@@ -147,6 +192,7 @@ export interface AppearanceChanged {
   version: bigint;
 }
 
+/** Asks for the caller's notification list. */
 export interface ListNotificationsRequest {
   /** At most this many entries; 0 for 50, at most 200. */
   limit: number;
@@ -154,6 +200,7 @@ export interface ListNotificationsRequest {
   locale: string;
 }
 
+/** The caller's notifications, newest first, with the unread count. */
 export interface ListNotificationsResponse {
   /** Newest first. */
   notifications: Notification[];
@@ -163,7 +210,9 @@ export interface ListNotificationsResponse {
 
 /** One entry of the list, rendered for the caller. */
 export interface Notification {
+  /** The id of the notification (UUID). */
   id: string;
+  /** When the notification was created. */
   createdAt:
     | Date
     | undefined;
@@ -177,9 +226,11 @@ export interface Notification {
   message: string;
   /** The app's path of the subject ("/", "/people/<id>"). */
   link: string;
+  /** Whether the caller has read the entry. */
   read: boolean;
 }
 
+/** Asks to mark some or all of the caller's notifications read. */
 export interface MarkNotificationsReadRequest {
   /** The entries; ignored with all. */
   ids: string[];
@@ -189,6 +240,7 @@ export interface MarkNotificationsReadRequest {
   locale: string;
 }
 
+/** The entries that were marked and the number still unread. */
 export interface MarkNotificationsReadResponse {
   /** The entries named by ids, now read (empty with all). */
   marked: Notification[];

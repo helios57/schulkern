@@ -27,6 +27,7 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Asks for the classes whose chores the caller may read; carries no fields.
 type ListChoreClassesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -63,9 +64,11 @@ func (*ListChoreClassesRequest) Descriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_chores_proto_rawDescGZIP(), []int{0}
 }
 
+// The classes whose chores the caller may read.
 type ListChoreClassesResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Classes       []*ChoreClass          `protobuf:"bytes,1,rep,name=classes,proto3" json:"classes,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The readable classes, each flagged with whether the caller may change its chores.
+	Classes       []*ChoreClass `protobuf:"bytes,1,rep,name=classes,proto3" json:"classes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -107,11 +110,15 @@ func (x *ListChoreClassesResponse) GetClasses() []*ChoreClass {
 	return nil
 }
 
+// A class whose chore list the caller may read.
 type ChoreClass struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ClassId       string                 `protobuf:"bytes,1,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Editable      bool                   `protobuf:"varint,3,opt,name=editable,proto3" json:"editable,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the class.
+	ClassId string `protobuf:"bytes,1,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
+	// Display name of the class.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// True when the caller may change the class's chores (the class teacher, the school admin).
+	Editable      bool `protobuf:"varint,3,opt,name=editable,proto3" json:"editable,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -167,9 +174,11 @@ func (x *ChoreClass) GetEditable() bool {
 	return false
 }
 
+// Asks for the chore view of one class.
 type GetClassChoresRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ClassId       string                 `protobuf:"bytes,1,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the class whose chores are requested.
+	ClassId       string `protobuf:"bytes,1,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -211,10 +220,13 @@ func (x *GetClassChoresRequest) GetClassId() string {
 	return ""
 }
 
+// The chore view of one class: its active chores and its students with their assignments.
 type GetClassChoresResponse struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	ClassId   string                 `protobuf:"bytes,1,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
-	ClassName string                 `protobuf:"bytes,2,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the class.
+	ClassId string `protobuf:"bytes,1,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
+	// Display name of the class.
+	ClassName string `protobuf:"bytes,2,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
 	// The active chores, by name.
 	Chores []*Chore `protobuf:"bytes,3,rep,name=chores,proto3" json:"chores,omitempty"`
 	// The students of the class, by last and first name.
@@ -290,12 +302,17 @@ func (x *GetClassChoresResponse) GetEditable() bool {
 	return false
 }
 
+// A chore of a class (*Ämtli*), for example watering the plants.
 type Chore struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Note          string                 `protobuf:"bytes,3,opt,name=note,proto3" json:"note,omitempty"`
-	Archived      bool                   `protobuf:"varint,4,opt,name=archived,proto3" json:"archived,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the chore.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Name of the chore, unique within the class, at most 60 characters.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// Optional free-text note on the chore, at most 200 characters; empty when none.
+	Note string `protobuf:"bytes,3,opt,name=note,proto3" json:"note,omitempty"`
+	// True when the chore was removed from the active list but is kept because it has checks.
+	Archived      bool `protobuf:"varint,4,opt,name=archived,proto3" json:"archived,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -360,11 +377,15 @@ func (x *Chore) GetArchived() bool {
 
 // A student with her chores and checks.
 type ChoreStudent struct {
-	state       protoimpl.MessageState `protogen:"open.v1"`
-	StudentId   string                 `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	FirstName   string                 `protobuf:"bytes,2,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
-	LastName    string                 `protobuf:"bytes,3,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
-	Assignments []*ChoreAssignment     `protobuf:"bytes,4,rep,name=assignments,proto3" json:"assignments,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the student.
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// First name of the student.
+	FirstName string `protobuf:"bytes,2,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
+	// Last name of the student.
+	LastName string `protobuf:"bytes,3,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
+	// The student's chore assignments of the school year, archived chores included.
+	Assignments []*ChoreAssignment `protobuf:"bytes,4,rep,name=assignments,proto3" json:"assignments,omitempty"`
 	// The number of checks nicht erledigt in the school year.
 	NotDone       int32 `protobuf:"varint,5,opt,name=not_done,json=notDone,proto3" json:"not_done,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -436,16 +457,25 @@ func (x *ChoreStudent) GetNotDone() int32 {
 	return 0
 }
 
+// The assignment of one chore to one student for a range of school weeks, with its weekly checks.
 type ChoreAssignment struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	ChoreId       string                 `protobuf:"bytes,2,opt,name=chore_id,json=choreId,proto3" json:"chore_id,omitempty"`
-	ChoreName     string                 `protobuf:"bytes,3,opt,name=chore_name,json=choreName,proto3" json:"chore_name,omitempty"`
-	Note          string                 `protobuf:"bytes,4,opt,name=note,proto3" json:"note,omitempty"`
-	ChoreArchived bool                   `protobuf:"varint,5,opt,name=chore_archived,json=choreArchived,proto3" json:"chore_archived,omitempty"`
-	FirstWeek     *v1.LocalDate          `protobuf:"bytes,6,opt,name=first_week,json=firstWeek,proto3" json:"first_week,omitempty"`
-	LastWeek      *v1.LocalDate          `protobuf:"bytes,7,opt,name=last_week,json=lastWeek,proto3" json:"last_week,omitempty"`
-	Checks        []*ChoreCheck          `protobuf:"bytes,8,rep,name=checks,proto3" json:"checks,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the assignment.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// UUID of the assigned chore.
+	ChoreId string `protobuf:"bytes,2,opt,name=chore_id,json=choreId,proto3" json:"chore_id,omitempty"`
+	// Name of the assigned chore.
+	ChoreName string `protobuf:"bytes,3,opt,name=chore_name,json=choreName,proto3" json:"chore_name,omitempty"`
+	// Note of the assigned chore; empty when none.
+	Note string `protobuf:"bytes,4,opt,name=note,proto3" json:"note,omitempty"`
+	// True when the assigned chore is archived.
+	ChoreArchived bool `protobuf:"varint,5,opt,name=chore_archived,json=choreArchived,proto3" json:"chore_archived,omitempty"`
+	// Monday of the first assigned week.
+	FirstWeek *v1.LocalDate `protobuf:"bytes,6,opt,name=first_week,json=firstWeek,proto3" json:"first_week,omitempty"`
+	// Monday of the last assigned week (not before first_week).
+	LastWeek *v1.LocalDate `protobuf:"bytes,7,opt,name=last_week,json=lastWeek,proto3" json:"last_week,omitempty"`
+	// The weeks that were checked so far, with their result; unchecked weeks are absent.
+	Checks        []*ChoreCheck `protobuf:"bytes,8,rep,name=checks,proto3" json:"checks,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -536,10 +566,13 @@ func (x *ChoreAssignment) GetChecks() []*ChoreCheck {
 	return nil
 }
 
+// The check of one assigned week.
 type ChoreCheck struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	WeekStart     *v1.LocalDate          `protobuf:"bytes,1,opt,name=week_start,json=weekStart,proto3" json:"week_start,omitempty"`
-	Done          bool                   `protobuf:"varint,2,opt,name=done,proto3" json:"done,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Monday of the checked week.
+	WeekStart *v1.LocalDate `protobuf:"bytes,1,opt,name=week_start,json=weekStart,proto3" json:"week_start,omitempty"`
+	// True when the chore was done that week (erledigt), false for nicht erledigt.
+	Done          bool `protobuf:"varint,2,opt,name=done,proto3" json:"done,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -588,6 +621,7 @@ func (x *ChoreCheck) GetDone() bool {
 	return false
 }
 
+// Asks for the caller's own chores and those of her children; carries no fields.
 type ListFamilyChoresRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -624,9 +658,11 @@ func (*ListFamilyChoresRequest) Descriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_chores_proto_rawDescGZIP(), []int{9}
 }
 
+// The chores of the caller's own children, or of the caller when she is a student.
 type ListFamilyChoresResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Students      []*ChoreStudent        `protobuf:"bytes,1,rep,name=students,proto3" json:"students,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// One entry per student the caller may see, with her assignments and checks.
+	Students      []*ChoreStudent `protobuf:"bytes,1,rep,name=students,proto3" json:"students,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -668,14 +704,20 @@ func (x *ListFamilyChoresResponse) GetStudents() []*ChoreStudent {
 	return nil
 }
 
+// Asks to add a chore to a class.
 type AddChoreRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	ClassId        string                 `protobuf:"bytes,2,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
-	Name           string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	Note           string                 `protobuf:"bytes,4,opt,name=note,proto3" json:"note,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID that makes the command repeatable: a repeat with the same key returns the same result and adds
+	// nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// UUID of the class that gets the chore.
+	ClassId string `protobuf:"bytes,2,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
+	// Name of the chore; required, at most 60 characters, unique within the class.
+	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	// Optional note, at most 200 characters.
+	Note          string `protobuf:"bytes,4,opt,name=note,proto3" json:"note,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AddChoreRequest) Reset() {
@@ -736,9 +778,11 @@ func (x *AddChoreRequest) GetNote() string {
 	return ""
 }
 
+// The chore that was added.
 type AddChoreResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Chore         *Chore                 `protobuf:"bytes,1,opt,name=chore,proto3" json:"chore,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The new chore.
+	Chore         *Chore `protobuf:"bytes,1,opt,name=chore,proto3" json:"chore,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -780,15 +824,22 @@ func (x *AddChoreResponse) GetChore() *Chore {
 	return nil
 }
 
+// Asks to assign a student to a chore for a range of school weeks.
 type AssignChoreRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	ChoreId        string                 `protobuf:"bytes,2,opt,name=chore_id,json=choreId,proto3" json:"chore_id,omitempty"`
-	StudentId      string                 `protobuf:"bytes,3,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	FirstWeek      *v1.LocalDate          `protobuf:"bytes,4,opt,name=first_week,json=firstWeek,proto3" json:"first_week,omitempty"`
-	LastWeek       *v1.LocalDate          `protobuf:"bytes,5,opt,name=last_week,json=lastWeek,proto3" json:"last_week,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID that makes the command repeatable: a repeat with the same key returns the same result and assigns
+	// nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// UUID of the chore.
+	ChoreId string `protobuf:"bytes,2,opt,name=chore_id,json=choreId,proto3" json:"chore_id,omitempty"`
+	// UUID of the student; she must belong to the chore's class.
+	StudentId string `protobuf:"bytes,3,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// Monday of the first assigned week; must lie in the school year.
+	FirstWeek *v1.LocalDate `protobuf:"bytes,4,opt,name=first_week,json=firstWeek,proto3" json:"first_week,omitempty"`
+	// Monday of the last assigned week; not before first_week and in the school year.
+	LastWeek      *v1.LocalDate `protobuf:"bytes,5,opt,name=last_week,json=lastWeek,proto3" json:"last_week,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AssignChoreRequest) Reset() {
@@ -856,9 +907,11 @@ func (x *AssignChoreRequest) GetLastWeek() *v1.LocalDate {
 	return nil
 }
 
+// The assignment that was created.
 type AssignChoreResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AssignmentId  string                 `protobuf:"bytes,1,opt,name=assignment_id,json=assignmentId,proto3" json:"assignment_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the new assignment.
+	AssignmentId  string `protobuf:"bytes,1,opt,name=assignment_id,json=assignmentId,proto3" json:"assignment_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -900,14 +953,20 @@ func (x *AssignChoreResponse) GetAssignmentId() string {
 	return ""
 }
 
+// Asks to mark one week of an assignment as done or not done.
 type SetChoreCheckRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	AssignmentId   string                 `protobuf:"bytes,2,opt,name=assignment_id,json=assignmentId,proto3" json:"assignment_id,omitempty"`
-	WeekStart      *v1.LocalDate          `protobuf:"bytes,3,opt,name=week_start,json=weekStart,proto3" json:"week_start,omitempty"`
-	Done           bool                   `protobuf:"varint,4,opt,name=done,proto3" json:"done,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID that makes the command repeatable: a repeat with the same key returns the same result and changes
+	// nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// UUID of the assignment.
+	AssignmentId string `protobuf:"bytes,2,opt,name=assignment_id,json=assignmentId,proto3" json:"assignment_id,omitempty"`
+	// Monday of the week to check; it must lie in the assignment and not after the current week.
+	WeekStart *v1.LocalDate `protobuf:"bytes,3,opt,name=week_start,json=weekStart,proto3" json:"week_start,omitempty"`
+	// True for erledigt, false for nicht erledigt; a later call for the same week replaces the earlier result.
+	Done          bool `protobuf:"varint,4,opt,name=done,proto3" json:"done,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SetChoreCheckRequest) Reset() {
@@ -968,6 +1027,7 @@ func (x *SetChoreCheckRequest) GetDone() bool {
 	return false
 }
 
+// Confirms that the check was stored; carries no fields.
 type SetChoreCheckResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -1004,12 +1064,16 @@ func (*SetChoreCheckResponse) Descriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_chores_proto_rawDescGZIP(), []int{16}
 }
 
+// Asks to remove a chore from the active list.
 type RemoveChoreRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	ChoreId        string                 `protobuf:"bytes,2,opt,name=chore_id,json=choreId,proto3" json:"chore_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID that makes the command repeatable: a repeat with the same key returns the same result and removes
+	// nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// UUID of the chore to remove.
+	ChoreId       string `protobuf:"bytes,2,opt,name=chore_id,json=choreId,proto3" json:"chore_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RemoveChoreRequest) Reset() {
@@ -1056,6 +1120,7 @@ func (x *RemoveChoreRequest) GetChoreId() string {
 	return ""
 }
 
+// The outcome of removing a chore.
 type RemoveChoreResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The chore had checks and is kept as archived.
@@ -1101,11 +1166,15 @@ func (x *RemoveChoreResponse) GetArchived() bool {
 	return false
 }
 
+// Asks for the weekly chore grid of a class as a PDF.
 type ExportChoreGridRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ClassId       string                 `protobuf:"bytes,1,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
-	FirstWeek     *v1.LocalDate          `protobuf:"bytes,2,opt,name=first_week,json=firstWeek,proto3" json:"first_week,omitempty"`
-	LastWeek      *v1.LocalDate          `protobuf:"bytes,3,opt,name=last_week,json=lastWeek,proto3" json:"last_week,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the class.
+	ClassId string `protobuf:"bytes,1,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
+	// Monday of the first week in the grid.
+	FirstWeek *v1.LocalDate `protobuf:"bytes,2,opt,name=first_week,json=firstWeek,proto3" json:"first_week,omitempty"`
+	// Monday of the last week in the grid; at most 6 weeks from first_week.
+	LastWeek      *v1.LocalDate `protobuf:"bytes,3,opt,name=last_week,json=lastWeek,proto3" json:"last_week,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1161,10 +1230,13 @@ func (x *ExportChoreGridRequest) GetLastWeek() *v1.LocalDate {
 	return nil
 }
 
+// The weekly chore grid as a PDF file.
 type ExportChoreGridResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Pdf           []byte                 `protobuf:"bytes,1,opt,name=pdf,proto3" json:"pdf,omitempty"`
-	FileName      string                 `protobuf:"bytes,2,opt,name=file_name,json=fileName,proto3" json:"file_name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The PDF content, A4 portrait.
+	Pdf []byte `protobuf:"bytes,1,opt,name=pdf,proto3" json:"pdf,omitempty"`
+	// Suggested file name, for example chores-2027-w03-08.pdf (year, first and last ISO week).
+	FileName      string `protobuf:"bytes,2,opt,name=file_name,json=fileName,proto3" json:"file_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1216,8 +1288,9 @@ func (x *ExportChoreGridResponse) GetFileName() string {
 // The live event of a change to the chores (scopes: the class teacher, the office and, for an
 // assignment or a check, the student's family): the class view or the family view loads again.
 type ChoresChanged struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ClassId       string                 `protobuf:"bytes,1,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the class whose chores changed; the receiver loads the view of that class again.
+	ClassId       string `protobuf:"bytes,1,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }

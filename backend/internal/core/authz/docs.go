@@ -1,0 +1,114 @@
+package authz
+
+// What the API documentation says about the rights of an RPC (slice 1D.21; REQ-TECH-RPC-015, API-AND-MCP §6): it
+// comes from here, never from a proto comment, so it cannot differ from what AllowRPC decides.
+
+// actionRows names, per action, the row of PROFILES §3 that the action stands for (the start of the row's first cell;
+// a test finds each in the document).
+var actionRows = map[Action]string{
+	ActionOwnSession:       "Own account and notifications",
+	ActionOwnFeedback:      "Feedback on the test instance",
+	ActionPeople:           "People list, manual entry, local corrections",
+	ActionStaffAndLinks:    "Roles, staff lifecycle, guardian links and flags, account locks",
+	ActionRosterSync:       "Roster import/sync, exports, pupil lists",
+	ActionAuditRead:        "Administrative audit trail",
+	ActionSettingsRead:     "School settings, rooms, subjects",
+	ActionSettings:         "School settings, rooms, subjects",
+	ActionChoresRead:       "Chore lists (Ämtli): keep chores, assign, check",
+	ActionChoresWrite:      "Chore lists (Ämtli): keep chores, assign, check",
+	ActionModulesRead:      "Epochs: catalog and offerings",
+	ActionModulesWrite:     "Epochs: catalog and offerings",
+	ActionOfferingsRead:    "Epochs: catalog and offerings",
+	ActionPlanBuild:        "Epoch plan: build and submit",
+	ActionCoachPlans:       "Confirm an epoch plan, send it back, set the target band",
+	ActionDecideEnrolment:  "Decide a pending enrolment",
+	ActionStudentPlansRead: "Plan of any student, read-only, in any epoch",
+	ActionSchoolDataRead:   "Enrolment overview; reminder",
+	ActionParticipantLists: "Participant lists",
+	ActionExports:          "Roster import/sync, exports, pupil lists",
+	ActionPersonRead:       "A student's person page, read-only",
+	ActionEnrolmentsRead:   "Enrolment overview; reminder",
+	ActionEnrolmentsWrite:  "Move, add to the waitlist, cancel an offering with enrolments",
+	ActionStudentLevel:     "A student's level by hand for the school year",
+	ActionGridUnlock:       "Unlock the offerings of another level for one student",
+	ActionOverrideRequests: "Override a soft rule",
+}
+
+// rowOf are the RPCs whose row of PROFILES §3 is another than the one of their action.
+var rowOf = map[string]string{
+	"/schulkern.account.v1.AccountService/CreateApiKey":       "Own API keys",
+	"/schulkern.account.v1.AccountService/ListApiKeys":        "Own API keys",
+	"/schulkern.account.v1.AccountService/RevokeApiKey":       "Own API keys",
+	"/schulkern.core.v1.GovernanceService/ListSchoolApiKeys":  "API access of the school and every key of the school",
+	"/schulkern.core.v1.GovernanceService/RevokeSchoolApiKey": "API access of the school and every key of the school",
+}
+
+// stepUp are the RPCs that ask for a second factor not older than ten minutes (auth.StepUp); a key has no second
+// factor, so a call with a key answers FAILED_PRECONDITION "step_up_required" and the action is done in the browser.
+// CreateStaff asks for it only when the new account gets roles.
+var stepUp = map[string]bool{
+	"/schulkern.core.v1.MasterDataService/CreateStaff":    true,
+	"/schulkern.core.v1.MasterDataService/SetRoles":       true,
+	"/schulkern.core.v1.AdapterService/ApplyRoster":       true,
+	"/schulkern.account.v1.AccountService/EndAllSessions": true,
+	"/schulkern.account.v1.AccountService/CreateApiKey":   true,
+}
+
+// StepUpRPC reports whether the RPC asks for a recent second factor.
+func StepUpRPC(fullMethod string) bool { return stepUp[fullMethod] }
+
+// StepUpRPCs lists them (the tests compare them with the generated code).
+func StepUpRPCs() []string {
+	out := make([]string, 0, len(stepUp))
+	for m := range stepUp {
+		out = append(out, m)
+	}
+	return out
+}
+
+// ActionRow is the row of PROFILES §3 an RPC stands for; "" for an RPC without a rule.
+func ActionRow(fullMethod string) string {
+	if row, ok := rowOf[fullMethod]; ok {
+		return row
+	}
+	if a, ok := rpcRules[fullMethod]; ok {
+		return actionRows[a]
+	}
+	return ""
+}
+
+// ActionRows lists every row text this file knows (the tests find each in PROFILES §3).
+func ActionRows() []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, row := range actionRows {
+		if !seen[row] {
+			seen[row] = true
+			out = append(out, row)
+		}
+	}
+	for _, row := range rowOf {
+		if !seen[row] {
+			seen[row] = true
+			out = append(out, row)
+		}
+	}
+	return out
+}
+
+// AllowedRoles are the roles that pass the RPC's rule, by name and in the order of the roles ("SECRETARY",
+// "SCHOOL_ADMIN"). A service may narrow it further by the person's relations (her own coachees, her own offerings).
+// An RPC without a rule has none.
+func AllowedRoles(fullMethod string) []string {
+	a, ok := rpcRules[fullMethod]
+	if !ok {
+		return nil
+	}
+	var out []string
+	for bit := RoleGuardian; bit <= RoleDPOAuditor; bit <<= 1 {
+		if Allow(Subject{UserID: "docs", Roles: bit}, a) {
+			out = append(out, bit.String())
+		}
+	}
+	return out
+}

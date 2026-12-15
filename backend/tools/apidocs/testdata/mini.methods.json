@@ -1,0 +1,174 @@
+{
+ "methods": [
+  {
+   "service": "MiniService",
+   "package": "schulkern.mini.v1",
+   "name": "AddStudent",
+   "path": "/api/v1/schulkern.mini.v1.MiniService/AddStudent",
+   "feature": "mini",
+   "summary": "Adds a student.",
+   "description": "Adds a student. INVALID_ARGUMENT \"name\" for an empty name; ALREADY_EXISTS \"twin\" for a repeat.",
+   "command": true,
+   "overridable": true,
+   "warnings": true,
+   "rights": {
+    "action": "mini.write",
+    "row": "People list",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "ALREADY_EXISTS"
+   ],
+   "reasons": [
+    "name",
+    "twin"
+   ],
+   "request": {
+    "name": "AddStudentRequest",
+    "fullName": "schulkern.mini.v1.AddStudentRequest",
+    "description": "A student asked for.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID per form."
+     },
+     {
+      "name": "first_name",
+      "json": "firstName",
+      "type": "string",
+      "description": "The first name, for example Mia."
+     },
+     {
+      "name": "grade",
+      "json": "grade",
+      "type": "int32",
+      "description": "The grade, 1 to 11."
+     },
+     {
+      "name": "siblings",
+      "json": "siblings",
+      "type": "int64 (as a string)",
+      "description": "The count of siblings."
+     },
+     {
+      "name": "born",
+      "json": "born",
+      "type": "timestamp",
+      "description": "The birth instant."
+     },
+     {
+      "name": "labels",
+      "json": "labels",
+      "type": "map\u003cstring, string\u003e",
+      "description": "Labels by key."
+     },
+     {
+      "name": "override_reason",
+      "json": "overrideReason",
+      "type": "string",
+      "description": "The reason to override a warning."
+     }
+    ]
+   },
+   "response": {
+    "name": "AddStudentResponse",
+    "fullName": "schulkern.mini.v1.AddStudentResponse",
+    "description": "The student that was added.",
+    "fields": [
+     {
+      "name": "student",
+      "json": "student",
+      "type": "Student",
+      "description": "The new student."
+     },
+     {
+      "name": "warnings",
+      "json": "warnings",
+      "type": "string[]",
+      "description": "The warnings that did not block."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+    "firstName": "Mia",
+    "grade": 3,
+    "siblings": "1",
+    "born": "2027-01-11T08:00:00+01:00",
+    "labels": {
+     "key": "value"
+    },
+    "overrideReason": "Schreibweise gemäss Pass"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"idempotencyKey\":\"6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f\",\"firstName\":\"Mia\",\"grade\":3,\"siblings\":\"1\",\"born\":\"2027-01-11T08:00:00+01:00\",\"labels\":{\"key\":\"value\"},\"overrideReason\":\"Schreibweise gemäss Pass\"}' \\\n  $URL/api/v1/schulkern.mini.v1.MiniService/AddStudent"
+  },
+  {
+   "service": "MiniService",
+   "package": "schulkern.mini.v1",
+   "name": "ListStudents",
+   "path": "/api/v1/schulkern.mini.v1.MiniService/ListStudents",
+   "feature": "mini",
+   "summary": "Lists the students.",
+   "description": "Lists the students.",
+   "command": false,
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "mini.read",
+    "row": "People list",
+    "roles": [
+     "SECRETARY"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": true
+   },
+   "codes": [],
+   "reasons": [],
+   "request": {
+    "name": "ListStudentsRequest",
+    "fullName": "schulkern.mini.v1.ListStudentsRequest",
+    "description": "Asks for the list.",
+    "fields": [
+     {
+      "name": "state",
+      "json": "state",
+      "type": "State",
+      "description": "A filter on the state.",
+      "values": [
+       "STATE_UNSPECIFIED",
+       "STATE_ENROLLED"
+      ]
+     }
+    ]
+   },
+   "response": {
+    "name": "ListStudentsResponse",
+    "fullName": "schulkern.mini.v1.ListStudentsResponse",
+    "description": "The list.",
+    "fields": [
+     {
+      "name": "students",
+      "json": "students",
+      "type": "Student[]",
+      "description": "The students."
+     }
+    ]
+   },
+   "example": {
+    "state": "STATE_ENROLLED"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"state\":\"STATE_ENROLLED\"}' \\\n  $URL/api/v1/schulkern.mini.v1.MiniService/ListStudents"
+  }
+ ],
+ "version": 1
+}

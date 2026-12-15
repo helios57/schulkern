@@ -21,11 +21,15 @@ export const protobufFileName = "schulkern/epochs/v1/enrolments.proto";
  * REQ-CUST-GOV-021; UJ-17.S38, S39, UJ-02.S9, UJ-17.S68; DATA-MODEL §4, "Places").
  */
 
+/** Asks for the enrolment state of one epoch. */
 export interface GetEnrolmentOverviewRequest {
+  /** The ID of the epoch (UUID); empty for the epoch being planned. */
   epochId: string;
 }
 
+/** The enrolment state of an epoch: counts, limited offerings and plan state. */
 export interface GetEnrolmentOverviewResponse {
+  /** The epoch the overview is for. */
   epoch:
     | Epoch
     | undefined;
@@ -41,7 +45,9 @@ export interface GetEnrolmentOverviewResponse {
    * submitted ones, and the students without a plan (none saved, or no active enrolment in it).
    */
   plansConfirmed: number;
+  /** The number of plans submitted and waiting for the coach. */
   plansSubmitted: number;
+  /** The students without a plan, with class and coach. */
   withoutPlan: StudentWithoutPlan[];
   /**
    * The limited offerings that ask for the draw (more requests than places, not drawn yet), of the
@@ -59,6 +65,7 @@ export interface GetEnrolmentOverviewResponse {
    * an account, and the coaches whose coachees submitted plans (0 and 0: the reminder is refused as `nobody`).
    */
   remindableStudents: number;
+  /** The number of coaches a plan reminder would reach today. */
   remindableCoaches: number;
   /**
    * True unless the caller is the school admin: the reminder and the cancel are hers. Every teacher and the
@@ -70,8 +77,12 @@ export interface GetEnrolmentOverviewResponse {
 /** A reminder of the plans that are missing: when it went out and how many it reached. */
 export interface PlanReminder {
   /** The day and "HH:MM" in Europe/Zurich. */
-  sentOn: LocalDate | undefined;
+  sentOn:
+    | LocalDate
+    | undefined;
+  /** The time of day the reminder went out, "HH:MM" in Europe/Zurich. */
   sentAt: string;
+  /** The name of the person who sent the reminder. */
   sentByName: string;
   /** Students without a plan or with a draft, told through their own account and their guardians. */
   students: number;
@@ -79,6 +90,7 @@ export interface PlanReminder {
   coaches: number;
 }
 
+/** Sends the reminder for missing and unconfirmed plans of an epoch. */
 export interface SendPlanReminderRequest {
   /** A UUID per click: a repeated click or a retry sends once. */
   idempotencyKey: string;
@@ -89,30 +101,43 @@ export interface SendPlanReminderRequest {
   epochId: string;
 }
 
+/** The reminder that went out. */
 export interface SendPlanReminderResponse {
+  /** The reminder with the number of people it reached. */
   reminder: PlanReminder | undefined;
 }
 
 /** A student without a plan, with class and coach. */
 export interface StudentWithoutPlan {
+  /** The ID of the student (UUID). */
   studentId: string;
+  /** The name of the student. */
   name: string;
+  /** The class of the student, for example "3a". */
   className: string;
+  /** The name of the student's coach. */
   coachName: string;
 }
 
+/** Asks for the participants and the waitlist of one offering. */
 export interface GetOfferingEnrolmentsRequest {
+  /** The ID of the offering (UUID). */
   offeringId: string;
 }
 
 /** A student in the participant list or on the waitlist. */
 export interface Participant {
+  /** The ID of the enrolment (UUID). */
   enrolmentId: string;
+  /** The ID of the student (UUID). */
   studentId: string;
   /** "Selina Liechti". */
   name: string;
+  /** The class of the student, for example "3a". */
   className: string;
+  /** The name of the student's coach. */
   coachName: string;
+  /** The state of the enrolment. */
   status: EnrolmentStatus;
   /** Confirmed over the maximum with a reason (the *Ausnahme* chip). */
   overMaximum: boolean;
@@ -122,6 +147,7 @@ export interface Participant {
   waitlistPosition: number;
   /** Put on the waitlist after the draw, by staff or by the decision on a late enrolment (*nach der Ziehung dazugekommen*). */
   afterDraw: boolean;
+  /** A trial enrolment (*Schnuppern*): no place, no draw, no completion. */
   trial: boolean;
   /**
    * The title of the alternative the draw moved a waitlisted student to; empty when she was not moved (then
@@ -137,14 +163,19 @@ export interface Participant {
 
 /** A student the school admin can add: she holds no confirmed enrolment in the offering. */
 export interface Candidate {
+  /** The ID of the student (UUID). */
   studentId: string;
+  /** The name of the student. */
   name: string;
+  /** The class of the student, for example "3a". */
   className: string;
   /** UNSPECIFIED: no enrolment; WAITLISTED, PENDING or REQUESTED: the one she holds. */
   status: EnrolmentStatus;
+  /** The place on the waitlist, 1 for the first; 0 unless WAITLISTED. */
   waitlistPosition: number;
 }
 
+/** One offering with its participants, waitlist, draw result and, for the school admin, pickers. */
 export interface GetOfferingEnrolmentsResponse {
   /** With enrolled, requested, waitlisted, rule_count and drawn (the places are settled). */
   offering:
@@ -157,13 +188,17 @@ export interface GetOfferingEnrolmentsResponse {
   /** Enrolments waiting for a decision (without trials). */
   pending: number;
   /** The day and "HH:MM" of the draw; unset until a draw ran (an offering settled without a draw has none). */
-  drawnOn: LocalDate | undefined;
+  drawnOn:
+    | LocalDate
+    | undefined;
+  /** The time of day the draw ran, "HH:MM" in Europe/Zurich; empty until a draw ran. */
   drawnAt: string;
   /**
    * The caller may add students (the school admin): the picker's students, by name. A personal
    * offering lists only its student.
    */
   canAct: boolean;
+  /** The students the school admin can add, by name. */
   candidates: Candidate[];
   /**
    * The result of the draw as it ran (unset until a draw ran): a snapshot kept in draw_runs (the requests, the
@@ -189,6 +224,7 @@ export interface GetOfferingEnrolmentsResponse {
 
 /** An offering a participant can be moved to. */
 export interface MoveTarget {
+  /** The ID of the target offering (UUID). */
   offeringId: string;
   /** "Geografie: Alpen · G2". */
   title: string;
@@ -196,17 +232,26 @@ export interface MoveTarget {
   weekday: number;
   /** "HH:MM"; empty without a fixed time. */
   startsAt: string;
+  /** The end time, "HH:MM"; empty without a fixed time. */
   endsAt: string;
   /** The confirmed students (without trials) and the maximum (0 for none). */
   enrolled: number;
+  /** The maximum number of participants; 0 for none. */
   maxParticipants: number;
 }
 
+/** Moves a confirmed student to another offering of the same epoch. */
 export interface MoveEnrolmentRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+   * does nothing twice.
+   */
   idempotencyKey: string;
   /** The offering she leaves and the student. */
   offeringId: string;
+  /** The ID of the student to move (UUID). */
   studentId: string;
+  /** The ID of the offering she moves to (UUID); one of move_targets. */
   targetOfferingId: string;
   /** Required, at most 500 characters: kept in the audit row. */
   reason: string;
@@ -214,6 +259,7 @@ export interface MoveEnrolmentRequest {
   message: string;
 }
 
+/** The roster of the offering the student left. */
 export interface MoveEnrolmentResponse {
   /** The offering she left, as GetOfferingEnrolments reads it. */
   offering: GetOfferingEnrolmentsResponse | undefined;
@@ -224,25 +270,45 @@ export interface MoveEnrolmentResponse {
  * moved to the alternative they named, with the alternatives' titles; the rest are listed for their coach.
  */
 export interface DrawResult {
+  /** The number of students the draw confirmed. */
   confirmed: number;
+  /** The number of students the draw put on the waitlist. */
   waitlisted: number;
+  /** The number of waitlisted students moved to the alternative they named. */
   moved: number;
+  /** The titles of the alternatives they were moved to. */
   movedTo: string[];
 }
 
+/** Puts a student at the end of the waitlist of a full offering. */
 export interface AddToWaitlistRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+   * does nothing twice.
+   */
   idempotencyKey: string;
+  /** The ID of the offering (UUID). */
   offeringId: string;
+  /** The ID of the student to put on the waitlist (UUID). */
   studentId: string;
 }
 
+/** The roster of the offering after the change. */
 export interface AddToWaitlistResponse {
+  /** The offering with its participants and waitlist. */
   offering: GetOfferingEnrolmentsResponse | undefined;
 }
 
+/** Enrols a student in a full offering over its maximum, with a reason. */
 export interface EnrolOverMaximumRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+   * does nothing twice.
+   */
   idempotencyKey: string;
+  /** The ID of the offering (UUID). */
   offeringId: string;
+  /** The ID of the student to enrol (UUID). */
   studentId: string;
   /** Required, at most 500 characters. */
   reason: string;
@@ -254,6 +320,7 @@ export interface EnrolOverMaximumRequest {
   sendRequest: boolean;
 }
 
+/** The roster after the enrolment, or the request that was sent instead. */
 export interface EnrolOverMaximumResponse {
   /** The roster after the enrolment; unset for a request. */
   offering:
@@ -261,11 +328,18 @@ export interface EnrolOverMaximumResponse {
     | undefined;
   /** The enrolment was stored as a request (request_id), open until a teacher of the offering or the school admin decides. */
   requested: boolean;
+  /** The ID of the request (UUID); empty unless requested. */
   requestId: string;
 }
 
+/** Enrols several students in one offering in one transaction, or previews the warnings. */
 export interface EnrolStudentsRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and
+   * does nothing twice.
+   */
   idempotencyKey: string;
+  /** The ID of the offering (UUID). */
   offeringId: string;
   /** One to 300 students; a student twice counts once. */
   studentIds: string[];
@@ -277,8 +351,11 @@ export interface EnrolStudentsRequest {
 
 /** What a student's enrolment in the run meets. */
 export interface StudentEnrolResult {
+  /** The ID of the student (UUID). */
   studentId: string;
+  /** The name of the student. */
   name: string;
+  /** The class of the student, for example "3a". */
   className: string;
   /** "RULE_GRADE", "RULE_PREREQUISITE", "RULE_AGREEMENT", "CLASH", "WINDOW_CLOSED", "CAPACITY". */
   warnings: string[];
@@ -299,13 +376,17 @@ export interface StudentEnrolResult {
 
 /** The offering that holds a student's window. */
 export interface OverlapInfo {
+  /** The title of the offering the student already holds. */
   title: string;
   /** 1 Monday ... 5 Friday, "HH:MM". */
   weekday: number;
+  /** The start time, "HH:MM". */
   startsAt: string;
+  /** The end time, "HH:MM". */
   endsAt: string;
 }
 
+/** The result of the run per student and the roster afterwards. */
 export interface EnrolStudentsResponse {
   /** One row per student asked, in the order asked. */
   results: StudentEnrolResult[];
@@ -3565,6 +3646,8 @@ export const EnrolmentAdminServiceDefinition = {
     /**
      * Slice 2D.5 (UJ-17.S57, S66, E37, E29): the school admin enrols several students in one offering in one transaction, after
      * the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing.
+     * INVALID_ARGUMENT "offering_id", "student_ids" (none, not IDs or more than one run holds) or "override_reason" (too long);
+     * PERMISSION_DENIED for anyone but the school admin.
      */
     enrolStudents: {
       name: "EnrolStudents",

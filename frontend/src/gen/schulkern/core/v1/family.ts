@@ -16,20 +16,29 @@ export const protobufFileName = "schulkern/core/v1/family.proto";
  * UJ-17.S8, S49 (the start page follows a change of the rights or the link live).
  */
 
+/** Asks for the caller's own children; carries no fields. */
 export interface ListMyChildrenRequest {
 }
 
+/** The caller's children, sorted by first name. */
 export interface ListMyChildrenResponse {
+  /** The children the caller is a guardian of today; empty when the caller is no guardian. */
   children: MyChild[];
 }
 
 /** A child of the caller as the start page shows it. */
 export interface MyChild {
+  /** The id of the child (UUID). */
   studentId: string;
+  /** The child's first name. */
   firstName: string;
+  /** The child's last name. */
   lastName: string;
+  /** The name of the child's class, empty when she has none. */
   className: string;
+  /** The display name of the class teacher, empty when the class has none. */
   classTeacherName: string;
+  /** The display name of the child's coach, empty when she has none. */
   coachName: string;
   /** The caller's link is information only (PROFILES §3, "Info-only guardian"). */
   infoOnly: boolean;

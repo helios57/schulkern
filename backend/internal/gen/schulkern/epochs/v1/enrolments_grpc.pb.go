@@ -59,6 +59,8 @@ type EnrolmentAdminServiceClient interface {
 	EnrolOverMaximum(ctx context.Context, in *EnrolOverMaximumRequest, opts ...grpc.CallOption) (*EnrolOverMaximumResponse, error)
 	// Slice 2D.5 (UJ-17.S57, S66, E37, E29): the school admin enrols several students in one offering in one transaction, after
 	// the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing.
+	// INVALID_ARGUMENT "offering_id", "student_ids" (none, not IDs or more than one run holds) or "override_reason" (too long);
+	// PERMISSION_DENIED for anyone but the school admin.
 	EnrolStudents(ctx context.Context, in *EnrolStudentsRequest, opts ...grpc.CallOption) (*EnrolStudentsResponse, error)
 	// The admin's reminder (slice 2C.5; UJ-02.S5): every student enrolled today whose plan for the epoch is
 	// missing or a draft gets one neutral notice and email, her own account and her guardians with custody
@@ -184,6 +186,8 @@ type EnrolmentAdminServiceServer interface {
 	EnrolOverMaximum(context.Context, *EnrolOverMaximumRequest) (*EnrolOverMaximumResponse, error)
 	// Slice 2D.5 (UJ-17.S57, S66, E37, E29): the school admin enrols several students in one offering in one transaction, after
 	// the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing.
+	// INVALID_ARGUMENT "offering_id", "student_ids" (none, not IDs or more than one run holds) or "override_reason" (too long);
+	// PERMISSION_DENIED for anyone but the school admin.
 	EnrolStudents(context.Context, *EnrolStudentsRequest) (*EnrolStudentsResponse, error)
 	// The admin's reminder (slice 2C.5; UJ-02.S5): every student enrolled today whose plan for the epoch is
 	// missing or a draft gets one neutral notice and email, her own account and her guardians with custody

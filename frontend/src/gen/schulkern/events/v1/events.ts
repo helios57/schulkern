@@ -17,6 +17,7 @@ export const protobufFileName = "schulkern/events/v1/events.proto";
  * the payload is decoded by the lazy store of the feature that owns the event type.
  */
 
+/** Asks for the live stream of events, starting after the last position the client has seen. */
 export interface SubscribeRequest {
   /**
    * The published_seq of the last event the client applied. 0 is a fresh start: nothing is replayed and the stores load
@@ -27,7 +28,9 @@ export interface SubscribeRequest {
   lastSeenPubSeq: bigint;
 }
 
+/** One batch of the stream: events in published order, or the instruction to reload. */
 export interface SubscribeResponse {
+  /** The events of this batch in ascending published_seq; empty for a keep-alive batch. */
   events: Event[];
   /** Set when the missed events cannot be replayed: reload, then continue from head. */
   snapshotRequired:
@@ -37,17 +40,21 @@ export interface SubscribeResponse {
   head: bigint;
 }
 
+/** Tells the client that missed events cannot be replayed: it reloads its stores through their unary RPCs. */
 export interface SnapshotRequired {
 }
 
 /** The envelope of every live update (REQ-TECH-RPC-001). */
 export interface Event {
+  /** The position of the event in the outbox; strictly increasing in commit order. */
   publishedSeq: bigint;
   /** The full name of the payload message, e.g. "schulkern.core.v1.FeedbackItem". */
   type: string;
+  /** The id of the entity the event is about; the payload message tells which kind of entity it is. */
   entityId: string;
   /** A store drops an event whose row_version is not newer than the one it holds. */
   rowVersion: bigint;
+  /** The serialized protobuf message named by type. */
   payload: Uint8Array;
 }
 

@@ -26,7 +26,8 @@ const (
 // A calendar day in Europe/Zurich (DATE in PostgreSQL).
 type LocalDate struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Year  int32                  `protobuf:"varint,1,opt,name=year,proto3" json:"year,omitempty"`
+	// The year, for example 2027.
+	Year int32 `protobuf:"varint,1,opt,name=year,proto3" json:"year,omitempty"`
 	// 1–12.
 	Month int32 `protobuf:"varint,2,opt,name=month,proto3" json:"month,omitempty"`
 	// 1–31.
@@ -90,14 +91,18 @@ func (x *LocalDate) GetDay() int32 {
 // her coach or the school admin set by hand for the school year. A student without a level (her grade is in none)
 // has an empty level_id.
 type StudentLevel struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	LevelId string                 `protobuf:"bytes,1,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
-	Name    string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The id of the level, empty when she has none.
+	LevelId string `protobuf:"bytes,1,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
+	// The display name of the level, empty when she has none.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// Set by hand: valid until the end of the school year year_name.
-	ByHand   bool   `protobuf:"varint,3,opt,name=by_hand,json=byHand,proto3" json:"by_hand,omitempty"`
+	ByHand bool `protobuf:"varint,3,opt,name=by_hand,json=byHand,proto3" json:"by_hand,omitempty"`
+	// The name of the school year the manual level is valid for; empty when the level is not set by hand.
 	YearName string `protobuf:"bytes,4,opt,name=year_name,json=yearName,proto3" json:"year_name,omitempty"`
 	// The level her grade gives (the target of the reset), empty when no level holds it.
-	GradeLevelId   string `protobuf:"bytes,5,opt,name=grade_level_id,json=gradeLevelId,proto3" json:"grade_level_id,omitempty"`
+	GradeLevelId string `protobuf:"bytes,5,opt,name=grade_level_id,json=gradeLevelId,proto3" json:"grade_level_id,omitempty"`
+	// The display name of the level her grade gives, empty when no level holds it.
 	GradeLevelName string `protobuf:"bytes,6,opt,name=grade_level_name,json=gradeLevelName,proto3" json:"grade_level_name,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache

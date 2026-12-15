@@ -331,68 +331,10 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 	}()
 	now := a.clock.Now()
 
-	// 1. The access off (kept in memory): the default installation answers every call without reading anything.
-	off, err := a.accessOff(ctx, now)
-	if err != nil {
-		a.log.Error("api: reading the API access failed", "class", "database")
-		writeAPIStatus(w, http.StatusInternalServerError, codes.Internal, "internal", 0)
+	id, hash, ok := a.authenticateKey(ctx, w, r, now, true)
+	if !ok {
 		return
 	}
-	if off {
-		writeAPIStatus(w, http.StatusForbidden, codes.PermissionDenied, "api_disabled", 0)
-		return
-	}
-	// 2. A body announced too large is refused unread; one without a length is cut at the same limit.
-	if r.ContentLength > APIMaxBody {
-		writeAPIStatus(w, http.StatusRequestEntityTooLarge, codes.ResourceExhausted, "body_too_large", 0)
-		return
-	}
-	// 3. "Bearer <key>", the scheme in any case (RFC 9110 §11.1), and a key of the right form.
-	scheme, secret, ok := strings.Cut(strings.TrimSpace(r.Header.Get("Authorization")), " ")
-	secret = strings.TrimSpace(secret)
-	if !ok || !strings.EqualFold(scheme, "Bearer") || !auth.WellFormedAPIKey(secret) {
-		writeAPIStatus(w, http.StatusUnauthorized, codes.Unauthenticated, "invalid_key", 0)
-		return
-	}
-	// 4. A key that has not authenticated lately spends a token of the bucket of unknown keys and gets it back when it
-	// is real (guessed keys never hold back a key in use); every key has its rate by its hash.
-	hash := sha256.Sum256([]byte(secret))
-	known := a.known.has(hash, now)
-	if !known {
-		if wait := a.unknownKeys.take(unknownBucket, now); wait > 0 {
-			writeAPIStatus(w, http.StatusTooManyRequests, codes.ResourceExhausted, "rate_limited", wait)
-			return
-		}
-	}
-	if wait := a.limiter.take(string(hash[:]), now); wait > 0 {
-		writeAPIStatus(w, http.StatusTooManyRequests, codes.ResourceExhausted, "rate_limited", wait)
-		return
-	}
-	// 5. The lookup of the key, at most APILookups at once: before it, nothing of the request is held.
-	if !a.lookups.enter(lookupSlot) {
-		writeAPIStatus(w, http.StatusTooManyRequests, codes.ResourceExhausted, "busy", 1)
-		return
-	}
-	id, err := a.keys.AuthenticateAPIKey(ctx, secret, apiChannel)
-	a.lookups.leave(lookupSlot)
-	if !known && !errors.Is(err, auth.ErrAPIKeyInvalid) {
-		a.unknownKeys.refund(unknownBucket, now)
-	}
-	var disabled *auth.APIDisabledError
-	switch {
-	case errors.Is(err, auth.ErrAPIKeyInvalid):
-		a.known.drop(hash)
-		writeAPIStatus(w, http.StatusUnauthorized, codes.Unauthenticated, "invalid_key", 0)
-		return
-	case errors.As(err, &disabled):
-		writeAPIStatus(w, http.StatusForbidden, codes.PermissionDenied, "api_disabled", 0)
-		return
-	case err != nil:
-		a.log.Error("api: reading a key failed", "class", "database")
-		writeAPIStatus(w, http.StatusInternalServerError, codes.Internal, "internal", 0)
-		return
-	}
-	a.known.add(hash, now)
 	// 6. The body, read within the time limit by an authenticated person only, at most APIPersonBodyReads of hers and
 	// APIBodyReads in all at once: slow bodies never fill the memory, and nobody without a key holds a read.
 	person := sha256.Sum256([]byte(id.UserID))
@@ -438,6 +380,75 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(out.status)
 	_, _ = w.Write(out.body.Bytes())
+}
+
+// authenticateKey is what every call with a key does before it reads anything: the access off, the length announced (a
+// call with a body only), the shape of the header and of the key, the buckets of unknown keys and of the key, and the
+// lookup. It writes the answer and reports false when the call stops here.
+func (a *API) authenticateKey(ctx context.Context, w http.ResponseWriter, r *http.Request, now time.Time, body bool) (auth.APIIdentity, [32]byte, bool) {
+	// 1. The access off (kept in memory): the default installation answers every call without reading anything.
+	off, err := a.accessOff(ctx, now)
+	if err != nil {
+		a.log.Error("api: reading the API access failed", "class", "database")
+		writeAPIStatus(w, http.StatusInternalServerError, codes.Internal, "internal", 0)
+		return auth.APIIdentity{}, [32]byte{}, false
+	}
+	if off {
+		writeAPIStatus(w, http.StatusForbidden, codes.PermissionDenied, "api_disabled", 0)
+		return auth.APIIdentity{}, [32]byte{}, false
+	}
+	// 2. A body announced too large is refused unread; one without a length is cut at the same limit.
+	if body && r.ContentLength > APIMaxBody {
+		writeAPIStatus(w, http.StatusRequestEntityTooLarge, codes.ResourceExhausted, "body_too_large", 0)
+		return auth.APIIdentity{}, [32]byte{}, false
+	}
+	// 3. "Bearer <key>", the scheme in any case (RFC 9110 §11.1), and a key of the right form.
+	scheme, secret, ok := strings.Cut(strings.TrimSpace(r.Header.Get("Authorization")), " ")
+	secret = strings.TrimSpace(secret)
+	if !ok || !strings.EqualFold(scheme, "Bearer") || !auth.WellFormedAPIKey(secret) {
+		writeAPIStatus(w, http.StatusUnauthorized, codes.Unauthenticated, "invalid_key", 0)
+		return auth.APIIdentity{}, [32]byte{}, false
+	}
+	// 4. A key that has not authenticated lately spends a token of the bucket of unknown keys and gets it back when it
+	// is real (guessed keys never hold back a key in use); every key has its rate by its hash.
+	hash := sha256.Sum256([]byte(secret))
+	known := a.known.has(hash, now)
+	if !known {
+		if wait := a.unknownKeys.take(unknownBucket, now); wait > 0 {
+			writeAPIStatus(w, http.StatusTooManyRequests, codes.ResourceExhausted, "rate_limited", wait)
+			return auth.APIIdentity{}, [32]byte{}, false
+		}
+	}
+	if wait := a.limiter.take(string(hash[:]), now); wait > 0 {
+		writeAPIStatus(w, http.StatusTooManyRequests, codes.ResourceExhausted, "rate_limited", wait)
+		return auth.APIIdentity{}, [32]byte{}, false
+	}
+	// 5. The lookup of the key, at most APILookups at once: before it, nothing of the request is held.
+	if !a.lookups.enter(lookupSlot) {
+		writeAPIStatus(w, http.StatusTooManyRequests, codes.ResourceExhausted, "busy", 1)
+		return auth.APIIdentity{}, [32]byte{}, false
+	}
+	id, err := a.keys.AuthenticateAPIKey(ctx, secret, apiChannel)
+	a.lookups.leave(lookupSlot)
+	if !known && !errors.Is(err, auth.ErrAPIKeyInvalid) {
+		a.unknownKeys.refund(unknownBucket, now)
+	}
+	var disabled *auth.APIDisabledError
+	switch {
+	case errors.Is(err, auth.ErrAPIKeyInvalid):
+		a.known.drop(hash)
+		writeAPIStatus(w, http.StatusUnauthorized, codes.Unauthenticated, "invalid_key", 0)
+		return auth.APIIdentity{}, [32]byte{}, false
+	case errors.As(err, &disabled):
+		writeAPIStatus(w, http.StatusForbidden, codes.PermissionDenied, "api_disabled", 0)
+		return auth.APIIdentity{}, [32]byte{}, false
+	case err != nil:
+		a.log.Error("api: reading a key failed", "class", "database")
+		writeAPIStatus(w, http.StatusInternalServerError, codes.Internal, "internal", 0)
+		return auth.APIIdentity{}, [32]byte{}, false
+	}
+	a.known.add(hash, now)
+	return id, hash, true
 }
 
 // slotted runs the call inside the slots of calls in flight (per key, per person, in all) and writes the answer into

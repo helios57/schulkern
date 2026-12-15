@@ -41,13 +41,18 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Where an epoch plan stands: draft, submitted to the coach, confirmed by the coach.
 type PlanState int32
 
 const (
+	// Not set.
 	PlanState_PLAN_STATE_UNSPECIFIED PlanState = 0
-	PlanState_PLAN_STATE_DRAFT       PlanState = 1
-	PlanState_PLAN_STATE_SUBMITTED   PlanState = 2
-	PlanState_PLAN_STATE_CONFIRMED   PlanState = 3
+	// The student or a guardian is still editing; also a plan the coach sent back.
+	PlanState_PLAN_STATE_DRAFT PlanState = 1
+	// Sent to the coach for confirmation.
+	PlanState_PLAN_STATE_SUBMITTED PlanState = 2
+	// Confirmed by the coach; binding for the student and her guardians.
+	PlanState_PLAN_STATE_CONFIRMED PlanState = 3
 )
 
 // Enum value maps for PlanState.
@@ -93,19 +98,25 @@ func (PlanState) EnumDescriptor() ([]byte, []int) {
 	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{0}
 }
 
+// The state of an enrolment in an offering.
 type EnrolmentStatus int32
 
 const (
+	// Not set.
 	EnrolmentStatus_ENROLMENT_STATUS_UNSPECIFIED EnrolmentStatus = 0
 	// With a warning (RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT, CLASH, WINDOW_CLOSED), waiting for a
 	// decision (slice 2B.4).
 	EnrolmentStatus_ENROLMENT_STATUS_PENDING EnrolmentStatus = 1
 	// A place asked for in a limited offering, until the draw.
-	EnrolmentStatus_ENROLMENT_STATUS_REQUESTED  EnrolmentStatus = 2
-	EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED  EnrolmentStatus = 3
+	EnrolmentStatus_ENROLMENT_STATUS_REQUESTED EnrolmentStatus = 2
+	// The student has a place.
+	EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED EnrolmentStatus = 3
+	// The draw left the student without a place; she is on the waitlist.
 	EnrolmentStatus_ENROLMENT_STATUS_WAITLISTED EnrolmentStatus = 4
-	EnrolmentStatus_ENROLMENT_STATUS_REJECTED   EnrolmentStatus = 5
-	EnrolmentStatus_ENROLMENT_STATUS_CANCELLED  EnrolmentStatus = 6
+	// A teacher, the coach or the school admin rejected the pending enrolment.
+	EnrolmentStatus_ENROLMENT_STATUS_REJECTED EnrolmentStatus = 5
+	// Removed; a cancelled enrolment is not listed in the plan.
+	EnrolmentStatus_ENROLMENT_STATUS_CANCELLED EnrolmentStatus = 6
 )
 
 // Enum value maps for EnrolmentStatus.
@@ -166,9 +177,11 @@ type GridWindow struct {
 	Position int32 `protobuf:"varint,2,opt,name=position,proto3" json:"position,omitempty"`
 	// "HH:MM".
 	StartsAt string `protobuf:"bytes,3,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
-	EndsAt   string `protobuf:"bytes,4,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
+	// The end of the window, "HH:MM".
+	EndsAt string `protobuf:"bytes,4,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
 	// A fixed block (*Coaching*) takes no offering; its label.
-	Fixed         bool   `protobuf:"varint,5,opt,name=fixed,proto3" json:"fixed,omitempty"`
+	Fixed bool `protobuf:"varint,5,opt,name=fixed,proto3" json:"fixed,omitempty"`
+	// The label of a fixed block, for example "Coaching"; empty for a module window.
 	Label         string `protobuf:"bytes,6,opt,name=label,proto3" json:"label,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -246,6 +259,7 @@ func (x *GridWindow) GetLabel() string {
 	return ""
 }
 
+// Asks for the week grid of a student: the time windows and the released offerings of an epoch.
 type GetWeekGridRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Empty for the caller's own.
@@ -300,11 +314,15 @@ func (x *GetWeekGridRequest) GetEpochId() string {
 	return ""
 }
 
+// The week grid of a student for one epoch.
 type GetWeekGridResponse struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	StudentId string                 `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	Epoch     *Epoch                 `protobuf:"bytes,2,opt,name=epoch,proto3" json:"epoch,omitempty"`
-	Windows   []*GridWindow          `protobuf:"bytes,3,rep,name=windows,proto3" json:"windows,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The student the grid was read for.
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The epoch the grid shows.
+	Epoch *Epoch `protobuf:"bytes,2,opt,name=epoch,proto3" json:"epoch,omitempty"`
+	// The windows of the drawn time grid, by weekday and position.
+	Windows []*GridWindow `protobuf:"bytes,3,rep,name=windows,proto3" json:"windows,omitempty"`
 	// The released offerings, by weekday and window; enrolled and requested count the confirmed and the
 	// requested students.
 	Offerings []*Offering `protobuf:"bytes,4,rep,name=offerings,proto3" json:"offerings,omitempty"`
@@ -318,7 +336,8 @@ type GetWeekGridResponse struct {
 	// The time grid drawn: the student's own (slice 2D.10; ADR-27). windows are its windows; an offering of
 	// another grid comes without windows but with its real times as an own time, so every view places it by
 	// the one rule (an own time sits in each window of its weekday that it overlaps).
-	GridId        string `protobuf:"bytes,7,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
+	GridId string `protobuf:"bytes,7,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
+	// The name of the drawn time grid.
 	GridName      string `protobuf:"bytes,8,opt,name=grid_name,json=gridName,proto3" json:"grid_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -412,11 +431,15 @@ func (x *GetWeekGridResponse) GetGridName() string {
 
 // An active enrolment of the plan (a cancelled one is not listed).
 type Enrolment struct {
-	state      protoimpl.MessageState `protogen:"open.v1"`
-	Id         string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	OfferingId string                 `protobuf:"bytes,2,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
-	Status     EnrolmentStatus        `protobuf:"varint,3,opt,name=status,proto3,enum=schulkern.epochs.v1.EnrolmentStatus" json:"status,omitempty"`
-	Warnings   []string               `protobuf:"bytes,4,rep,name=warnings,proto3" json:"warnings,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the enrolment.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The ID of the offering the student is enrolled in.
+	OfferingId string `protobuf:"bytes,2,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
+	// The state of the enrolment.
+	Status EnrolmentStatus `protobuf:"varint,3,opt,name=status,proto3,enum=schulkern.epochs.v1.EnrolmentStatus" json:"status,omitempty"`
+	// The warnings the enrolment was saved with, for example RULE_GRADE, CLASH or TRIAL; empty for none.
+	Warnings []string `protobuf:"bytes,4,rep,name=warnings,proto3" json:"warnings,omitempty"`
 	// The note of the student on a pending enrolment (slice 2B.4); empty for none.
 	StudentNote string `protobuf:"bytes,5,opt,name=student_note,json=studentNote,proto3" json:"student_note,omitempty"`
 	// The alternative of a REQUESTED or WAITLISTED enrolment (slice 2B.5); empty for none.
@@ -436,7 +459,8 @@ type Enrolment struct {
 	// The decision on a pending enrolment that was accepted (slice 2C.2): the comment and who decided; empty
 	// for an enrolment nobody decided.
 	DecisionComment string `protobuf:"bytes,11,opt,name=decision_comment,json=decisionComment,proto3" json:"decision_comment,omitempty"`
-	DecidedByName   string `protobuf:"bytes,12,opt,name=decided_by_name,json=decidedByName,proto3" json:"decided_by_name,omitempty"`
+	// The name of the person who accepted the pending enrolment; empty when nobody decided it.
+	DecidedByName string `protobuf:"bytes,12,opt,name=decided_by_name,json=decidedByName,proto3" json:"decided_by_name,omitempty"`
 	// Entered by staff on the student's behalf (slice 2C.3): the name of the person; empty when the student
 	// or a guardian picked it.
 	EnteredByName string `protobuf:"bytes,13,opt,name=entered_by_name,json=enteredByName,proto3" json:"entered_by_name,omitempty"`
@@ -574,25 +598,33 @@ func (x *Enrolment) GetRemovalRequested() bool {
 	return false
 }
 
+// The epoch plan of one student: its state, target band, total workload and enrolments.
 type Plan struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Empty while no enrolment was ever saved.
-	Id        string    `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	StudentId string    `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	EpochId   string    `protobuf:"bytes,3,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
-	State     PlanState `protobuf:"varint,4,opt,name=state,proto3,enum=schulkern.epochs.v1.PlanState" json:"state,omitempty"`
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The student the plan belongs to.
+	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The epoch the plan is for.
+	EpochId string `protobuf:"bytes,3,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	// Draft, submitted or confirmed; a plan without a saved row is a draft.
+	State PlanState `protobuf:"varint,4,opt,name=state,proto3,enum=schulkern.epochs.v1.PlanState" json:"state,omitempty"`
 	// The target band in tenths of a WS (22–24 WS is 220 and 240).
 	TargetMinTenths int32 `protobuf:"varint,5,opt,name=target_min_tenths,json=targetMinTenths,proto3" json:"target_min_tenths,omitempty"`
+	// The upper end of the target band in tenths of a WS.
 	TargetMaxTenths int32 `protobuf:"varint,6,opt,name=target_max_tenths,json=targetMaxTenths,proto3" json:"target_max_tenths,omitempty"`
 	// The sum of the weekly hours of the confirmed and requested enrolments and the approved self modules, in tenths.
-	TotalTenths int32        `protobuf:"varint,7,opt,name=total_tenths,json=totalTenths,proto3" json:"total_tenths,omitempty"`
-	Enrolments  []*Enrolment `protobuf:"bytes,8,rep,name=enrolments,proto3" json:"enrolments,omitempty"`
+	TotalTenths int32 `protobuf:"varint,7,opt,name=total_tenths,json=totalTenths,proto3" json:"total_tenths,omitempty"`
+	// The active enrolments of the plan; a cancelled or rejected one is not listed here.
+	Enrolments []*Enrolment `protobuf:"bytes,8,rep,name=enrolments,proto3" json:"enrolments,omitempty"`
 	// The day and "HH:MM" the plan was submitted (slice 2B.7); unset unless SUBMITTED or CONFIRMED.
 	SubmittedOn *v1.LocalDate `protobuf:"bytes,9,opt,name=submitted_on,json=submittedOn,proto3" json:"submitted_on,omitempty"`
-	SubmittedAt string        `protobuf:"bytes,10,opt,name=submitted_at,json=submittedAt,proto3" json:"submitted_at,omitempty"`
+	// The time of day ("HH:MM") the plan was submitted; empty unless submitted or confirmed.
+	SubmittedAt string `protobuf:"bytes,10,opt,name=submitted_at,json=submittedAt,proto3" json:"submitted_at,omitempty"`
 	// The coach sent the plan back with this note and it is a draft again (slice 2C.1; UJ-16.S3); empty otherwise.
 	CoachNote string `protobuf:"bytes,11,opt,name=coach_note,json=coachNote,proto3" json:"coach_note,omitempty"`
-	Returned  bool   `protobuf:"varint,12,opt,name=returned,proto3" json:"returned,omitempty"`
+	// True when the coach sent the plan back and it is a draft again.
+	Returned bool `protobuf:"varint,12,opt,name=returned,proto3" json:"returned,omitempty"`
 	// Confirmed although the workload was below the minimum (the *Ausnahme* chip, slice 2C.1; UJ-16.E4).
 	Override bool `protobuf:"varint,13,opt,name=override,proto3" json:"override,omitempty"`
 	// Who sent the plan back (the coach or the school admin); empty unless `returned`.
@@ -758,10 +790,13 @@ func (x *Plan) GetConfirmedByName() string {
 	return ""
 }
 
+// Asks for the epoch plan of a student.
 type GetPlanRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	StudentId     string                 `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	EpochId       string                 `protobuf:"bytes,2,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The student; empty for the caller's own plan.
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The epoch; empty for the epoch being planned.
+	EpochId       string `protobuf:"bytes,2,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -810,9 +845,11 @@ func (x *GetPlanRequest) GetEpochId() string {
 	return ""
 }
 
+// The plan of a student with what the caller may do with it.
 type GetPlanResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Plan  *Plan                  `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
+	// The plan with its enrolments and self modules.
+	Plan *Plan `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
 	// The caller may change this plan: the student herself, or a guardian with custody or academic view
 	// (not information only) of a child without a login. Otherwise the plan is read-only (slice 2B.7).
 	CanAct bool `protobuf:"varint,2,opt,name=can_act,json=canAct,proto3" json:"can_act,omitempty"`
@@ -923,9 +960,11 @@ func (x *GetPlanResponse) GetGridUnlocks() *GridUnlocks {
 
 // A time grid to switch to or to unlock for a student.
 type GridOption struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the time grid.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The name of the time grid.
+	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1049,13 +1088,18 @@ func (x *GridUnlocks) GetCanUnlock() bool {
 	return false
 }
 
+// Unlocks the offerings of another time grid for a student, or takes that back.
 type SetGridUnlockRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	StudentId      string                 `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+	// nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The student the grid is unlocked for.
+	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// The epoch of the plan the staff member works in: its school year is the year of the unlock. Empty: the epoch being planned.
 	EpochId string `protobuf:"bytes,3,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
-	GridId  string `protobuf:"bytes,4,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
+	// The ID of the time grid to unlock or to take back.
+	GridId string `protobuf:"bytes,4,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
 	// True shows the grid's offerings; false takes the unlock back.
 	Unlock        bool `protobuf:"varint,5,opt,name=unlock,proto3" json:"unlock,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1127,9 +1171,11 @@ func (x *SetGridUnlockRequest) GetUnlock() bool {
 	return false
 }
 
+// The answer to an unlock or its removal.
 type SetGridUnlockResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	GridUnlocks   *GridUnlocks           `protobuf:"bytes,1,opt,name=grid_unlocks,json=gridUnlocks,proto3" json:"grid_unlocks,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The grids unlocked for the student after the change.
+	GridUnlocks   *GridUnlocks `protobuf:"bytes,1,opt,name=grid_unlocks,json=gridUnlocks,proto3" json:"grid_unlocks,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1175,8 +1221,9 @@ func (x *SetGridUnlockResponse) GetGridUnlocks() *GridUnlocks {
 // `teachers`, slice 2D.9; the type is schulkern.epochs.v1.PlanChanged): the open views load again. It carries
 // the student's ID only.
 type PlanChanged struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	StudentId     string                 `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The student whose plan changed.
+	StudentId     string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1218,9 +1265,12 @@ func (x *PlanChanged) GetStudentId() string {
 	return ""
 }
 
+// Submits a draft plan to the coach.
 type SubmitPlanRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+	// nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// Empty for the caller's own.
 	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// Empty for the epoch to plan.
@@ -1280,9 +1330,11 @@ func (x *SubmitPlanRequest) GetEpochId() string {
 	return ""
 }
 
+// The answer to a submit.
 type SubmitPlanResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Plan          *Plan                  `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The plan after the submit, in the state SUBMITTED.
+	Plan          *Plan `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1324,12 +1376,14 @@ func (x *SubmitPlanResponse) GetPlan() *Plan {
 	return nil
 }
 
+// Picks an offering for a student, optionally replacing an earlier choice.
 type EnrolRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A UUID per tap: a retry saves once (PROTO-CONTRACTS §4).
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// Empty for the caller's own.
-	StudentId  string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The ID of the released offering to pick.
 	OfferingId string `protobuf:"bytes,3,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
 	// The enrolment this pick replaces; empty for none.
 	ReplaceEnrolmentId string `protobuf:"bytes,4,opt,name=replace_enrolment_id,json=replaceEnrolmentId,proto3" json:"replace_enrolment_id,omitempty"`
@@ -1426,10 +1480,13 @@ func (x *EnrolRequest) GetTrial() bool {
 	return false
 }
 
+// The answer to an enrolment.
 type EnrolResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Enrolment     *Enrolment             `protobuf:"bytes,1,opt,name=enrolment,proto3" json:"enrolment,omitempty"`
-	Plan          *Plan                  `protobuf:"bytes,2,opt,name=plan,proto3" json:"plan,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The new enrolment with its status and warnings.
+	Enrolment *Enrolment `protobuf:"bytes,1,opt,name=enrolment,proto3" json:"enrolment,omitempty"`
+	// The plan after the pick.
+	Plan          *Plan `protobuf:"bytes,2,opt,name=plan,proto3" json:"plan,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1478,11 +1535,16 @@ func (x *EnrolResponse) GetPlan() *Plan {
 	return nil
 }
 
+// Names, changes or clears the alternative of a REQUESTED enrolment.
 type SetAlternativeRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	StudentId      string                 `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	EnrolmentId    string                 `protobuf:"bytes,3,opt,name=enrolment_id,json=enrolmentId,proto3" json:"enrolment_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+	// nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The student; empty for the caller's own enrolment.
+	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The ID of the REQUESTED enrolment.
+	EnrolmentId string `protobuf:"bytes,3,opt,name=enrolment_id,json=enrolmentId,proto3" json:"enrolment_id,omitempty"`
 	// Empty for no alternative.
 	AlternativeOfferingId string `protobuf:"bytes,4,opt,name=alternative_offering_id,json=alternativeOfferingId,proto3" json:"alternative_offering_id,omitempty"`
 	unknownFields         protoimpl.UnknownFields
@@ -1547,9 +1609,11 @@ func (x *SetAlternativeRequest) GetAlternativeOfferingId() string {
 	return ""
 }
 
+// The answer to a change of the alternative.
 type SetAlternativeResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Plan          *Plan                  `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The plan after the change.
+	Plan          *Plan `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1591,11 +1655,16 @@ func (x *SetAlternativeResponse) GetPlan() *Plan {
 	return nil
 }
 
+// Turns a trial enrolment into a regular one.
 type ConvertTrialRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	StudentId      string                 `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	EnrolmentId    string                 `protobuf:"bytes,3,opt,name=enrolment_id,json=enrolmentId,proto3" json:"enrolment_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+	// nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The student; empty for the caller's own enrolment.
+	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The ID of the trial enrolment.
+	EnrolmentId string `protobuf:"bytes,3,opt,name=enrolment_id,json=enrolmentId,proto3" json:"enrolment_id,omitempty"`
 	// An alternative to name when the conversion asks for a place in a limited offering; empty for none.
 	AlternativeOfferingId string `protobuf:"bytes,4,opt,name=alternative_offering_id,json=alternativeOfferingId,proto3" json:"alternative_offering_id,omitempty"`
 	unknownFields         protoimpl.UnknownFields
@@ -1660,10 +1729,13 @@ func (x *ConvertTrialRequest) GetAlternativeOfferingId() string {
 	return ""
 }
 
+// The answer to the conversion of a trial enrolment.
 type ConvertTrialResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Enrolment     *Enrolment             `protobuf:"bytes,1,opt,name=enrolment,proto3" json:"enrolment,omitempty"`
-	Plan          *Plan                  `protobuf:"bytes,2,opt,name=plan,proto3" json:"plan,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The enrolment after the conversion, with its new status and warnings.
+	Enrolment *Enrolment `protobuf:"bytes,1,opt,name=enrolment,proto3" json:"enrolment,omitempty"`
+	// The plan after the conversion.
+	Plan          *Plan `protobuf:"bytes,2,opt,name=plan,proto3" json:"plan,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1712,18 +1784,26 @@ func (x *ConvertTrialResponse) GetPlan() *Plan {
 	return nil
 }
 
+// Removes an enrolment, or after the enrolment window asks for its removal.
 type WithdrawRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	StudentId      string                 `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	EnrolmentId    string                 `protobuf:"bytes,3,opt,name=enrolment_id,json=enrolmentId,proto3" json:"enrolment_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+	// nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The student; empty for the caller's own enrolment.
+	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The ID of the enrolment to remove.
+	EnrolmentId string `protobuf:"bytes,3,opt,name=enrolment_id,json=enrolmentId,proto3" json:"enrolment_id,omitempty"`
 	// After the enrolment window (slice 2D.4; UJ-15.E2): without send_request or override_reason nothing is removed and
 	// the answer lists the warning WINDOW_CLOSED. send_request stores the removal as a request to the student's coach
 	// (and the school admin), with the optional request_reason (at most 500 characters). override_reason (required,
 	// at most 500 characters) removes it at once for the owner of the rule, the student's coach or the school admin,
 	// also from a plan the coach confirmed (it stays confirmed); PERMISSION_DENIED "override" for anyone else.
-	SendRequest    bool   `protobuf:"varint,4,opt,name=send_request,json=sendRequest,proto3" json:"send_request,omitempty"`
-	RequestReason  string `protobuf:"bytes,5,opt,name=request_reason,json=requestReason,proto3" json:"request_reason,omitempty"`
+	SendRequest bool `protobuf:"varint,4,opt,name=send_request,json=sendRequest,proto3" json:"send_request,omitempty"`
+	// The optional reason sent with a removal request (send_request); at most 500 characters.
+	RequestReason string `protobuf:"bytes,5,opt,name=request_reason,json=requestReason,proto3" json:"request_reason,omitempty"`
+	// The reason a staff member gives to remove the enrolment after the window (ADR-23); required for that,
+	// at most 500 characters.
 	OverrideReason string `protobuf:"bytes,6,opt,name=override_reason,json=overrideReason,proto3" json:"override_reason,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
@@ -1801,13 +1881,16 @@ func (x *WithdrawRequest) GetOverrideReason() string {
 	return ""
 }
 
+// The answer to a removal.
 type WithdrawResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Plan  *Plan                  `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
+	// The plan after the removal.
+	Plan *Plan `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
 	// The warnings the removal ran into and that nothing was removed for: "WINDOW_CLOSED".
 	Warnings []string `protobuf:"bytes,2,rep,name=warnings,proto3" json:"warnings,omitempty"`
 	// The removal was stored as a request (request_id), which is open until the owner decides.
-	Requested     bool   `protobuf:"varint,3,opt,name=requested,proto3" json:"requested,omitempty"`
+	Requested bool `protobuf:"varint,3,opt,name=requested,proto3" json:"requested,omitempty"`
+	// The ID of the removal request; empty unless requested is true.
 	RequestId     string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1871,6 +1954,7 @@ func (x *WithdrawResponse) GetRequestId() string {
 	return ""
 }
 
+// Searches the released offerings of an epoch for a student by text and filters.
 type SearchOfferingsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Empty for the caller's own.
@@ -1991,13 +2075,16 @@ func (x *SearchOfferingsRequest) GetOnlyWithPlaces() bool {
 
 // A choice of the plan that holds a window of an offering.
 type Clash struct {
-	state       protoimpl.MessageState `protogen:"open.v1"`
-	EnrolmentId string                 `protobuf:"bytes,1,opt,name=enrolment_id,json=enrolmentId,proto3" json:"enrolment_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the enrolment of the plan that holds the window.
+	EnrolmentId string `protobuf:"bytes,1,opt,name=enrolment_id,json=enrolmentId,proto3" json:"enrolment_id,omitempty"`
 	// The module title with its group: "Holzwerkstatt I · G2".
 	Title string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
 	// 1 Monday … 5 Friday, and the real times of the choice, "HH:MM" (slice 2B.4).
-	Weekday       int32  `protobuf:"varint,3,opt,name=weekday,proto3" json:"weekday,omitempty"`
-	StartsAt      string `protobuf:"bytes,4,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
+	Weekday int32 `protobuf:"varint,3,opt,name=weekday,proto3" json:"weekday,omitempty"`
+	// The start of that choice, "HH:MM".
+	StartsAt string `protobuf:"bytes,4,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
+	// The end of that choice, "HH:MM".
 	EndsAt        string `protobuf:"bytes,5,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2071,8 +2158,9 @@ func (x *Clash) GetEndsAt() string {
 // An offering of the search list with the choices of the plan that hold one of its windows (the
 // offering itself aside).
 type SearchHit struct {
-	state    protoimpl.MessageState `protogen:"open.v1"`
-	Offering *Offering              `protobuf:"bytes,1,opt,name=offering,proto3" json:"offering,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The matching released offering.
+	Offering *Offering `protobuf:"bytes,1,opt,name=offering,proto3" json:"offering,omitempty"`
 	// The choices of the plan whose real times overlap the offering's (touching ends are no clash).
 	ClashWith []*Clash `protobuf:"bytes,2,rep,name=clash_with,json=clashWith,proto3" json:"clash_with,omitempty"`
 	// What a pick would be saved with (slice 2B.4): RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT, CLASH,
@@ -2142,15 +2230,19 @@ func (x *SearchHit) GetRules() []*RuleCheck {
 	return nil
 }
 
+// The offerings that match, with the student's plan.
 type SearchOfferingsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Epoch *Epoch                 `protobuf:"bytes,1,opt,name=epoch,proto3" json:"epoch,omitempty"`
-	Hits  []*SearchHit           `protobuf:"bytes,2,rep,name=hits,proto3" json:"hits,omitempty"`
+	// The epoch that was searched.
+	Epoch *Epoch `protobuf:"bytes,1,opt,name=epoch,proto3" json:"epoch,omitempty"`
+	// The matching offerings, all on one page.
+	Hits []*SearchHit `protobuf:"bytes,2,rep,name=hits,proto3" json:"hits,omitempty"`
 	// The released offerings of the epoch, without the filters.
 	Total int32 `protobuf:"varint,3,opt,name=total,proto3" json:"total,omitempty"`
 	// The names of the subjects of the released offerings, for the Fach filter.
 	Subjects []string `protobuf:"bytes,4,rep,name=subjects,proto3" json:"subjects,omitempty"`
-	Plan     *Plan    `protobuf:"bytes,5,opt,name=plan,proto3" json:"plan,omitempty"`
+	// The student's plan in this epoch.
+	Plan *Plan `protobuf:"bytes,5,opt,name=plan,proto3" json:"plan,omitempty"`
 	// The Arten of the student's time grid, for the filter *Art* (slice 2D.11; REQ-CUST-ACAD-039): stored ones only,
 	// by position; the built-in labels of the kinds without one are the client's.
 	Types         []*OfferingType `protobuf:"bytes,6,rep,name=types,proto3" json:"types,omitempty"`
@@ -2230,10 +2322,12 @@ func (x *SearchOfferingsResponse) GetTypes() []*OfferingType {
 	return nil
 }
 
+// Asks for the offering page of one released offering.
 type GetOfferingInfoRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Empty for the caller's own.
-	StudentId     string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The ID of the offering.
 	OfferingId    string `protobuf:"bytes,2,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2286,8 +2380,10 @@ func (x *GetOfferingInfoRequest) GetOfferingId() string {
 // A rule of the module and whether the student meets it (a hint only: no rule blocks an enrolment).
 type RuleCheck struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Rule  *ModuleRule            `protobuf:"bytes,1,opt,name=rule,proto3" json:"rule,omitempty"`
-	Met   bool                   `protobuf:"varint,2,opt,name=met,proto3" json:"met,omitempty"`
+	// The module rule that was evaluated.
+	Rule *ModuleRule `protobuf:"bytes,1,opt,name=rule,proto3" json:"rule,omitempty"`
+	// True when the student meets the rule; a rule never blocks an enrolment.
+	Met bool `protobuf:"varint,2,opt,name=met,proto3" json:"met,omitempty"`
 	// The number of the earlier epoch in which the required module was attended, for a met prerequisite;
 	// 0 otherwise (slice 2B.5, "In Epoche 1 besucht.").
 	MetEpoch      int32 `protobuf:"varint,3,opt,name=met_epoch,json=metEpoch,proto3" json:"met_epoch,omitempty"`
@@ -2349,11 +2445,13 @@ func (x *RuleCheck) GetMetEpoch() int32 {
 // An offering that may stand in for a limited one: released, in the same epoch, at an overlapping real
 // time on the same weekday, not the offering itself and not one the plan already holds.
 type Alternative struct {
-	state      protoimpl.MessageState `protogen:"open.v1"`
-	OfferingId string                 `protobuf:"bytes,1,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the offering that may stand in.
+	OfferingId string `protobuf:"bytes,1,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
 	// The module title with its group.
-	Title          string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
-	WorkloadTenths int32  `protobuf:"varint,3,opt,name=workload_tenths,json=workloadTenths,proto3" json:"workload_tenths,omitempty"`
+	Title string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	// The weekly hours of the alternative in tenths of a WS.
+	WorkloadTenths int32 `protobuf:"varint,3,opt,name=workload_tenths,json=workloadTenths,proto3" json:"workload_tenths,omitempty"`
 	// 0 for none.
 	MaxParticipants int32 `protobuf:"varint,4,opt,name=max_participants,json=maxParticipants,proto3" json:"max_participants,omitempty"`
 	unknownFields   protoimpl.UnknownFields
@@ -2418,25 +2516,32 @@ func (x *Alternative) GetMaxParticipants() int32 {
 	return 0
 }
 
+// The offering page: the module's texts, rules and programme with the student's own enrolment and plan.
 type GetOfferingInfoResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Epoch *Epoch                 `protobuf:"bytes,1,opt,name=epoch,proto3" json:"epoch,omitempty"`
+	// The epoch of the offering.
+	Epoch *Epoch `protobuf:"bytes,1,opt,name=epoch,proto3" json:"epoch,omitempty"`
 	// The released offering with its fields, teachers, subject, colour and the confirmed and requested
 	// students; room_name is filled.
 	Offering *Offering `protobuf:"bytes,2,opt,name=offering,proto3" json:"offering,omitempty"`
 	// The module's texts; the three optional ones are empty when the teacher wrote nothing.
-	Description        string   `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
-	CompletionCriteria string   `protobuf:"bytes,4,opt,name=completion_criteria,json=completionCriteria,proto3" json:"completion_criteria,omitempty"`
-	LearningGoals      []string `protobuf:"bytes,5,rep,name=learning_goals,json=learningGoals,proto3" json:"learning_goals,omitempty"`
-	AdditionalInfo     string   `protobuf:"bytes,6,opt,name=additional_info,json=additionalInfo,proto3" json:"additional_info,omitempty"`
+	Description string `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	// The module's completion criteria; empty when the teacher wrote none.
+	CompletionCriteria string `protobuf:"bytes,4,opt,name=completion_criteria,json=completionCriteria,proto3" json:"completion_criteria,omitempty"`
+	// The module's learning goals, at most 15; empty when the teacher wrote none.
+	LearningGoals []string `protobuf:"bytes,5,rep,name=learning_goals,json=learningGoals,proto3" json:"learning_goals,omitempty"`
+	// The module's additional information; empty when the teacher wrote none.
+	AdditionalInfo string `protobuf:"bytes,6,opt,name=additional_info,json=additionalInfo,proto3" json:"additional_info,omitempty"`
 	// The weeks of the week programme that have a text, in order; current marks the week of today.
 	Weeks []*ProgrammeWeek `protobuf:"bytes,7,rep,name=weeks,proto3" json:"weeks,omitempty"`
-	Rules []*RuleCheck     `protobuf:"bytes,8,rep,name=rules,proto3" json:"rules,omitempty"`
+	// The module's rules evaluated for the student.
+	Rules []*RuleCheck `protobuf:"bytes,8,rep,name=rules,proto3" json:"rules,omitempty"`
 	// The student's active enrolment in this offering; unset without one.
 	Enrolment *Enrolment `protobuf:"bytes,9,opt,name=enrolment,proto3" json:"enrolment,omitempty"`
 	// The choices of the plan whose real times overlap this offering's (the offering itself aside).
 	ClashWith []*Clash `protobuf:"bytes,10,rep,name=clash_with,json=clashWith,proto3" json:"clash_with,omitempty"`
-	Plan      *Plan    `protobuf:"bytes,11,opt,name=plan,proto3" json:"plan,omitempty"`
+	// The student's plan in the epoch of the offering.
+	Plan *Plan `protobuf:"bytes,11,opt,name=plan,proto3" json:"plan,omitempty"`
 	// What a pick would be saved with, as in SearchHit.warnings (slice 2B.4).
 	Warnings []string `protobuf:"bytes,12,rep,name=warnings,proto3" json:"warnings,omitempty"`
 	// The alternatives a student may name for this offering (slice 2B.5): only for a limited offering the
@@ -2579,30 +2684,43 @@ func (x *GetOfferingInfoResponse) GetRejected() *Enrolment {
 // An enrolment waiting for a decision, or just decided, with what the decider needs (slice 2C.2; board
 // decision card of TeacherWeek, TeacherModule and CoachPlans).
 type PendingEnrolment struct {
-	state       protoimpl.MessageState `protogen:"open.v1"`
-	EnrolmentId string                 `protobuf:"bytes,1,opt,name=enrolment_id,json=enrolmentId,proto3" json:"enrolment_id,omitempty"`
-	StudentId   string                 `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	StudentName string                 `protobuf:"bytes,3,opt,name=student_name,json=studentName,proto3" json:"student_name,omitempty"`
-	ClassName   string                 `protobuf:"bytes,4,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
-	CoachName   string                 `protobuf:"bytes,5,opt,name=coach_name,json=coachName,proto3" json:"coach_name,omitempty"`
-	OfferingId  string                 `protobuf:"bytes,6,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the enrolment.
+	EnrolmentId string `protobuf:"bytes,1,opt,name=enrolment_id,json=enrolmentId,proto3" json:"enrolment_id,omitempty"`
+	// The ID of the student.
+	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The name of the student.
+	StudentName string `protobuf:"bytes,3,opt,name=student_name,json=studentName,proto3" json:"student_name,omitempty"`
+	// The name of the student's class.
+	ClassName string `protobuf:"bytes,4,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
+	// The name of the student's coach; empty for none.
+	CoachName string `protobuf:"bytes,5,opt,name=coach_name,json=coachName,proto3" json:"coach_name,omitempty"`
+	// The ID of the offering.
+	OfferingId string `protobuf:"bytes,6,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
 	// The module's title with the group label.
 	OfferingTitle string `protobuf:"bytes,7,opt,name=offering_title,json=offeringTitle,proto3" json:"offering_title,omitempty"`
-	ModuleCode    string `protobuf:"bytes,8,opt,name=module_code,json=moduleCode,proto3" json:"module_code,omitempty"`
+	// The code of the module, for example "WER-002".
+	ModuleCode string `protobuf:"bytes,8,opt,name=module_code,json=moduleCode,proto3" json:"module_code,omitempty"`
 	// 0 without a fixed time; "HH:MM" real times.
-	Weekday  int32    `protobuf:"varint,9,opt,name=weekday,proto3" json:"weekday,omitempty"`
-	StartsAt string   `protobuf:"bytes,10,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
-	EndsAt   string   `protobuf:"bytes,11,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
+	Weekday int32 `protobuf:"varint,9,opt,name=weekday,proto3" json:"weekday,omitempty"`
+	// The real start of the offering, "HH:MM"; empty without a fixed time.
+	StartsAt string `protobuf:"bytes,10,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
+	// The real end of the offering, "HH:MM"; empty without a fixed time.
+	EndsAt string `protobuf:"bytes,11,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
+	// The warnings the enrolment was saved with, for example RULE_GRADE, CLASH or TRIAL.
 	Warnings []string `protobuf:"bytes,12,rep,name=warnings,proto3" json:"warnings,omitempty"`
 	// The module's rules as they stand for the student.
 	Rules []*RuleCheck `protobuf:"bytes,13,rep,name=rules,proto3" json:"rules,omitempty"`
 	// The student's note; empty for none.
 	StudentNote string `protobuf:"bytes,14,opt,name=student_note,json=studentNote,proto3" json:"student_note,omitempty"`
-	Trial       bool   `protobuf:"varint,15,opt,name=trial,proto3" json:"trial,omitempty"`
+	// True for a trial enrolment (*Schnuppern*).
+	Trial bool `protobuf:"varint,15,opt,name=trial,proto3" json:"trial,omitempty"`
 	// PENDING while waiting; after DecideEnrolment CONFIRMED, REQUESTED, WAITLISTED or REJECTED.
-	Status          EnrolmentStatus `protobuf:"varint,16,opt,name=status,proto3,enum=schulkern.epochs.v1.EnrolmentStatus" json:"status,omitempty"`
-	DecisionComment string          `protobuf:"bytes,17,opt,name=decision_comment,json=decisionComment,proto3" json:"decision_comment,omitempty"`
-	DecidedByName   string          `protobuf:"bytes,18,opt,name=decided_by_name,json=decidedByName,proto3" json:"decided_by_name,omitempty"`
+	Status EnrolmentStatus `protobuf:"varint,16,opt,name=status,proto3,enum=schulkern.epochs.v1.EnrolmentStatus" json:"status,omitempty"`
+	// The comment of the decision; empty while undecided or when none was given.
+	DecisionComment string `protobuf:"bytes,17,opt,name=decision_comment,json=decisionComment,proto3" json:"decision_comment,omitempty"`
+	// The name of the person who decided; empty while undecided.
+	DecidedByName string `protobuf:"bytes,18,opt,name=decided_by_name,json=decidedByName,proto3" json:"decided_by_name,omitempty"`
 	// The place on the waitlist when WAITLISTED.
 	WaitlistPosition int32 `protobuf:"varint,19,opt,name=waitlist_position,json=waitlistPosition,proto3" json:"waitlist_position,omitempty"`
 	// The day the enrolment started to wait (slice 2C.3, *Wartet seit*).
@@ -2610,8 +2728,9 @@ type PendingEnrolment struct {
 	// Entered by staff on the student's behalf; empty when the student or a guardian picked it.
 	EnteredByName string `protobuf:"bytes,21,opt,name=entered_by_name,json=enteredByName,proto3" json:"entered_by_name,omitempty"`
 	// The day of the decision and the decider's role for this enrolment: "admin", "coach" or "teacher"; empty while undecided.
-	DecidedOn     *v1.LocalDate `protobuf:"bytes,22,opt,name=decided_on,json=decidedOn,proto3" json:"decided_on,omitempty"`
-	DecidedByRole string        `protobuf:"bytes,23,opt,name=decided_by_role,json=decidedByRole,proto3" json:"decided_by_role,omitempty"`
+	DecidedOn *v1.LocalDate `protobuf:"bytes,22,opt,name=decided_on,json=decidedOn,proto3" json:"decided_on,omitempty"`
+	// The role the decider acted in; see decided_on.
+	DecidedByRole string `protobuf:"bytes,23,opt,name=decided_by_role,json=decidedByRole,proto3" json:"decided_by_role,omitempty"`
 	// The caller decides this enrolment: the student's coach, a teacher of the offering or the school admin (slice
 	// 2D.12). False for a teacher who only reads it; the server refuses her decision as well.
 	CanDecide     bool `protobuf:"varint,24,opt,name=can_decide,json=canDecide,proto3" json:"can_decide,omitempty"`
@@ -2817,6 +2936,7 @@ func (x *PendingEnrolment) GetCanDecide() bool {
 	return false
 }
 
+// Asks for the pending enrolments the caller may decide.
 type ListPendingEnrolmentsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Empty for the epoch to plan.
@@ -2880,9 +3000,11 @@ func (x *ListPendingEnrolmentsRequest) GetStudentId() string {
 	return ""
 }
 
+// The pending enrolments the caller may decide.
 type ListPendingEnrolmentsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Items         []*PendingEnrolment    `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The enrolments waiting for a decision, longest waiting first.
+	Items         []*PendingEnrolment `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2924,11 +3046,16 @@ func (x *ListPendingEnrolmentsResponse) GetItems() []*PendingEnrolment {
 	return nil
 }
 
+// Accepts or rejects a pending enrolment.
 type DecideEnrolmentRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	EnrolmentId    string                 `protobuf:"bytes,2,opt,name=enrolment_id,json=enrolmentId,proto3" json:"enrolment_id,omitempty"`
-	Accept         bool                   `protobuf:"varint,3,opt,name=accept,proto3" json:"accept,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+	// nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The ID of the PENDING enrolment.
+	EnrolmentId string `protobuf:"bytes,2,opt,name=enrolment_id,json=enrolmentId,proto3" json:"enrolment_id,omitempty"`
+	// True accepts the enrolment, false rejects it.
+	Accept bool `protobuf:"varint,3,opt,name=accept,proto3" json:"accept,omitempty"`
 	// Optional when accepting, required when rejecting; at most 500 characters.
 	Comment       string `protobuf:"bytes,4,opt,name=comment,proto3" json:"comment,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2993,9 +3120,11 @@ func (x *DecideEnrolmentRequest) GetComment() string {
 	return ""
 }
 
+// The answer to a decision.
 type DecideEnrolmentResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Decided       *PendingEnrolment      `protobuf:"bytes,1,opt,name=decided,proto3" json:"decided,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The enrolment after the decision, with its new status.
+	Decided       *PendingEnrolment `protobuf:"bytes,1,opt,name=decided,proto3" json:"decided,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }

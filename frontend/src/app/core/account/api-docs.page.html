@@ -1,0 +1,173 @@
+<header class="sk-pagehead">
+  <div>
+    <div class="sk-over">
+      <a routerLink="/account">{{ i18n.t('account.api.docs.crumb.account') }}</a> ›
+      <a routerLink="/account/api" data-e2e="api.docs.back">{{ i18n.t('account.api.title') }}</a> ›
+      {{ i18n.t('account.api.docs.crumb.docs') }}
+    </div>
+    <h1 class="sk-h1" data-e2e="api.docs.title">{{ i18n.t('account.api.docs.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('account.api.docs.lead') }}</p>
+  </div>
+  <div class="sk-actions">
+    <a skButton href="/api/v1/openapi.json" data-e2e="api.docs.openapi"
+      ><sk-icon name="download" />{{ i18n.t('account.api.docs.openapi') }}</a
+    >
+    <a skButton href="/llms.txt" data-e2e="api.docs.llms"
+      ><sk-icon name="download" />{{ i18n.t('account.api.docs.llms') }}</a
+    >
+  </div>
+</header>
+
+@if (failed()) {
+  <p class="sk-error sk-m0" role="alert" data-e2e="api.docs.failed">
+    <sk-icon name="alert" /> {{ i18n.t('account.api.docs.failed') }}
+  </p>
+} @else if (!loaded()) {
+  <p class="sk-sm sk-muted sk-m0" role="status">{{ i18n.t('account.api.docs.loading') }}</p>
+} @else {
+  <div class="sk-docs">
+    <section skCard class="sk-docs-list" aria-labelledby="docs-methods" data-e2e="api.docs.list">
+      <h2 class="sk-h3 sk-m0" id="docs-methods">{{ i18n.t('account.api.docs.methods') }}</h2>
+      <sk-field [label]="i18n.t('account.api.docs.search')">
+        <input
+          skInput
+          type="search"
+          autocomplete="off"
+          [value]="query()"
+          [attr.placeholder]="i18n.t('account.api.docs.search.placeholder')"
+          (input)="query.set(value($event))"
+          data-e2e="api.docs.search"
+        />
+      </sk-field>
+      <label class="sk-switch">
+        <input
+          type="checkbox"
+          [checked]="all()"
+          (change)="all.set(checked($event))"
+          data-e2e="api.docs.all"
+        /><span></span>{{ i18n.t('account.api.docs.all') }}
+      </label>
+      <p class="sk-xs sk-muted sk-m0" role="status" data-e2e="api.docs.count">
+        {{ i18n.t('account.api.docs.count', { shown: shown().length, total: methods().length }) }}
+      </p>
+      @for (g of groups(); track g.service) {
+        <div class="sk-docs-group" data-e2e="api.docs.service">
+          <div class="sk-over">{{ g.service }}</div>
+          @for (m of g.methods; track m.path) {
+            <button
+              type="button"
+              class="sk-docs-method"
+              [attr.aria-current]="open() === id(m) ? 'true' : null"
+              (click)="open.set(id(m))"
+              data-e2e="api.docs.method"
+              [attr.data-method]="id(m)"
+            >
+              {{ m.name }}
+            </button>
+          }
+        </div>
+      } @empty {
+        <p class="sk-sm sk-muted sk-m0" data-e2e="api.docs.none">{{ i18n.t('account.api.docs.none') }}</p>
+      }
+    </section>
+
+    <section skCard class="sk-docs-detail" aria-labelledby="docs-detail" data-e2e="api.docs.detail">
+      @if (current(); as m) {
+        <div class="sk-over">{{ m.service }}</div>
+        <h2 class="sk-h2 sk-m0 sk-docs-name" id="docs-detail" data-e2e="api.docs.name">{{ m.name }}</h2>
+        @if (denied()) {
+          <p class="sk-note sk-sm sk-m0" role="note" data-e2e="api.docs.denied">
+            <sk-icon name="lock" /> {{ i18n.t('account.api.docs.denied') }}
+          </p>
+        }
+        <p class="sk-m0" data-e2e="api.docs.purpose">{{ m.description }}</p>
+        <dl class="sk-docs-kv">
+          <dt>{{ i18n.t('account.api.docs.rights') }}</dt>
+          <dd data-e2e="api.docs.rights">{{ rights(m) }}</dd>
+          <dt>{{ i18n.t('account.api.docs.row') }}</dt>
+          <dd data-e2e="api.docs.row">{{ m.rights.row }} …</dd>
+          <dt>{{ i18n.t('account.api.docs.kind') }}</dt>
+          <dd data-e2e="api.docs.marks">
+            @if (m.rights.browserOnly) {
+              <span class="sk-chip" data-e2e="api.docs.mark.browser">{{
+                i18n.t('account.api.docs.mark.browser')
+              }}</span>
+            }
+            @if (m.rights.stepUp) {
+              <span class="sk-chip" data-e2e="api.docs.mark.stepup">{{ i18n.t('account.api.docs.mark.stepup') }}</span>
+            }
+            @if (m.rights.readOnly) {
+              <span class="sk-chip" data-e2e="api.docs.mark.read">{{ i18n.t('account.api.docs.mark.read') }}</span>
+            } @else if (m.command) {
+              <span class="sk-chip" data-e2e="api.docs.mark.command">{{
+                i18n.t('account.api.docs.mark.command')
+              }}</span>
+            }
+            @if (feature(m); as f) {
+              <span class="sk-chip" data-e2e="api.docs.mark.feature">{{ f }}</span>
+            }
+          </dd>
+          <dt>{{ i18n.t('account.api.docs.path') }}</dt>
+          <dd class="sk-num sk-docs-code" data-e2e="api.docs.path">{{ verb }} {{ m.path }}</dd>
+        </dl>
+        @if (m.command) {
+          <p class="sk-sm sk-m0" data-e2e="api.docs.idempotency">{{ i18n.t('account.api.docs.idempotency') }}</p>
+        }
+
+        @for (part of [m.request, m.response]; track part.fullName; let first = $first) {
+          <h3 class="sk-h3 sk-m0">{{ i18n.t(first ? 'account.api.docs.request' : 'account.api.docs.response') }}</h3>
+          @if (part.fields.length === 0) {
+            <p class="sk-sm sk-muted sk-m0">{{ i18n.t('account.api.docs.nofields') }}</p>
+          } @else {
+            <table class="sk-table sk-table--cards" [attr.data-e2e]="first ? 'api.docs.request' : 'api.docs.response'">
+              <thead>
+                <tr>
+                  <th scope="col">{{ i18n.t('account.api.docs.field') }}</th>
+                  <th scope="col">{{ i18n.t('account.api.docs.type') }}</th>
+                  <th scope="col">{{ i18n.t('account.api.docs.description') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (f of part.fields; track f.name) {
+                  <tr data-e2e="api.docs.field">
+                    <td class="sk-num sk-docs-code" [attr.data-label]="i18n.t('account.api.docs.field')">
+                      {{ f.json }}
+                    </td>
+                    <td [attr.data-label]="i18n.t('account.api.docs.type')">{{ f.type }}</td>
+                    <td [attr.data-label]="i18n.t('account.api.docs.description')">{{ f.description }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        }
+
+        <h3 class="sk-h3 sk-m0">{{ i18n.t('account.api.docs.errors') }}</h3>
+        <ul class="sk-docs-list-plain" data-e2e="api.docs.errors">
+          @if (m.codes.length > 0) {
+            <li>{{ i18n.t('account.api.docs.errors.codes', { codes: m.codes.join(', ') }) }}</li>
+          }
+          @if (m.reasons.length > 0) {
+            <li>{{ i18n.t('account.api.docs.errors.reasons', { reasons: m.reasons.join(', ') }) }}</li>
+          }
+          @if (m.warnings) {
+            <li data-e2e="api.docs.warnings">{{ i18n.t('account.api.docs.errors.warnings') }}</li>
+          }
+          <li>{{ i18n.t('account.api.docs.errors.common') }}</li>
+        </ul>
+
+        <h3 class="sk-h3 sk-m0">{{ i18n.t('account.api.docs.example') }}</h3>
+        <pre class="sk-num sk-docs-pre" data-e2e="api.docs.example">{{ json(m.example) }}</pre>
+        <pre class="sk-num sk-docs-pre" data-e2e="api.docs.curl">{{ m.curl }}</pre>
+        <div class="sk-actions">
+          <button skButton (click)="copy(m.curl, 'curl')" data-e2e="api.docs.copy">
+            <sk-icon name="copy" />{{ i18n.t('account.api.docs.copy') }}
+          </button>
+        </div>
+        <p class="sk-xs sk-muted sk-m0" role="status" data-e2e="api.docs.copied">{{ copied() }}</p>
+      } @else {
+        <p class="sk-sm sk-muted sk-m0" data-e2e="api.docs.pick">{{ i18n.t('account.api.docs.pick') }}</p>
+      }
+    </section>
+  </div>
+}

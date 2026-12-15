@@ -1,0 +1,75 @@
+syntax = "proto3";
+
+package schulkern.mini.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "example.test/mini;minipb";
+
+// A small service to test the generator: students of the Spiel-Schule.
+service MiniService {
+  // Adds a student (slice 0.0; UJ-00.S1). INVALID_ARGUMENT "name" for an empty name; ALREADY_EXISTS "twin" for a repeat.
+  rpc AddStudent(AddStudentRequest) returns (AddStudentResponse);
+  // Lists the students.
+  rpc ListStudents(ListStudentsRequest) returns (ListStudentsResponse);
+  // Streams the changes.
+  rpc Watch(ListStudentsRequest) returns (stream ListStudentsResponse);
+}
+
+// The state of a student.
+enum State {
+  // Not set.
+  STATE_UNSPECIFIED = 0;
+  // Enrolled.
+  STATE_ENROLLED = 1;
+}
+
+// A student asked for.
+message AddStudentRequest {
+  // A UUID per form.
+  string idempotency_key = 1;
+  // The first name, for example Mia.
+  string first_name = 2;
+  // The grade, 1 to 11.
+  int32 grade = 3;
+  // The count of siblings.
+  int64 siblings = 4;
+  // The birth instant.
+  google.protobuf.Timestamp born = 5;
+  // Labels by key.
+  map<string, string> labels = 6;
+  // The reason to override a warning.
+  string override_reason = 7;
+}
+
+// The student that was added.
+message AddStudentResponse {
+  // The new student.
+  Student student = 1;
+  // The warnings that did not block.
+  repeated string warnings = 2;
+}
+
+// Asks for the list.
+message ListStudentsRequest {
+  // A filter on the state.
+  State state = 1;
+}
+
+// The list.
+message ListStudentsResponse {
+  // The students.
+  repeated Student students = 1;
+}
+
+// One student.
+message Student {
+  // The ID.
+  string id = 1;
+  // The state.
+  State state = 2;
+  // The raw bytes of a photo.
+  bytes photo = 3;
+  // A best friend.
+  Student friend = 4;
+}

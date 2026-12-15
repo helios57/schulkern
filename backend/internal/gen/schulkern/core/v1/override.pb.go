@@ -29,13 +29,18 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// The state of an override request.
 type OverrideStatus int32
 
 const (
+	// Not a valid status; never sent by the server.
 	OverrideStatus_OVERRIDE_STATUS_UNSPECIFIED OverrideStatus = 0
-	OverrideStatus_OVERRIDE_STATUS_PENDING     OverrideStatus = 1
-	OverrideStatus_OVERRIDE_STATUS_APPROVED    OverrideStatus = 2
-	OverrideStatus_OVERRIDE_STATUS_DECLINED    OverrideStatus = 3
+	// Open: waiting for the owner of the rule to decide.
+	OverrideStatus_OVERRIDE_STATUS_PENDING OverrideStatus = 1
+	// Approved: the stored command was replayed with the decider's reason.
+	OverrideStatus_OVERRIDE_STATUS_APPROVED OverrideStatus = 2
+	// Declined: nothing was changed.
+	OverrideStatus_OVERRIDE_STATUS_DECLINED OverrideStatus = 3
 )
 
 // Enum value maps for OverrideStatus.
@@ -85,11 +90,13 @@ func (OverrideStatus) EnumDescriptor() ([]byte, []int) {
 type OwnerRole int32
 
 const (
+	// Not a valid owner role; never sent by the server.
 	OwnerRole_OWNER_ROLE_UNSPECIFIED OwnerRole = 0
 	// The coach of the day of the student.
 	OwnerRole_OWNER_ROLE_COACH OwnerRole = 1
 	// The teachers of the offering.
-	OwnerRole_OWNER_ROLE_TEACHER      OwnerRole = 2
+	OwnerRole_OWNER_ROLE_TEACHER OwnerRole = 2
+	// The school admin, who decides every request.
 	OwnerRole_OWNER_ROLE_SCHOOL_ADMIN OwnerRole = 3
 )
 
@@ -136,9 +143,11 @@ func (OwnerRole) EnumDescriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_override_proto_rawDescGZIP(), []int{1}
 }
 
+// Asks for the override requests the caller may decide or has decided.
 type ListOverrideRequestsRequest struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	Decided bool                   `protobuf:"varint,1,opt,name=decided,proto3" json:"decided,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// False for the open requests, oldest first; true for the decided ones of the last 30 days, newest first.
+	Decided bool `protobuf:"varint,1,opt,name=decided,proto3" json:"decided,omitempty"`
 	// Only the requests about this student; empty for all.
 	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// Only the requests about this record (the offering); empty for all.
@@ -198,9 +207,11 @@ func (x *ListOverrideRequestsRequest) GetTargetId() string {
 	return ""
 }
 
+// The override requests that match the filters.
 type ListOverrideRequestsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Requests      []*OverrideRequest     `protobuf:"bytes,1,rep,name=requests,proto3" json:"requests,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The requests, in the order described at ListOverrideRequests.
+	Requests      []*OverrideRequest `protobuf:"bytes,1,rep,name=requests,proto3" json:"requests,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -242,33 +253,47 @@ func (x *ListOverrideRequestsResponse) GetRequests() []*OverrideRequest {
 	return nil
 }
 
+// A stored command that its requester may not override herself, waiting for the owner of the rule or decided.
 type OverrideRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The id of the request (UUID).
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// The registered kind, "epochs.withdraw" or "epochs.enrol_over_maximum".
-	Kind          string         `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
-	Status        OverrideStatus `protobuf:"varint,3,opt,name=status,proto3,enum=schulkern.core.v1.OverrideStatus" json:"status,omitempty"`
-	RequesterName string         `protobuf:"bytes,4,opt,name=requester_name,json=requesterName,proto3" json:"requester_name,omitempty"`
+	Kind string `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
+	// Whether the request is open, approved or declined.
+	Status OverrideStatus `protobuf:"varint,3,opt,name=status,proto3,enum=schulkern.core.v1.OverrideStatus" json:"status,omitempty"`
+	// The display name of the person who made the request.
+	RequesterName string `protobuf:"bytes,4,opt,name=requester_name,json=requesterName,proto3" json:"requester_name,omitempty"`
 	// Empty for a request that concerns no single student (an offering with many enrolments).
-	StudentId   string `protobuf:"bytes,5,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	StudentId string `protobuf:"bytes,5,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The display name of the student the request concerns; empty when student_id is empty.
 	StudentName string `protobuf:"bytes,6,opt,name=student_name,json=studentName,proto3" json:"student_name,omitempty"`
-	ClassName   string `protobuf:"bytes,7,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
+	// The name of the student's class; empty when student_id is empty or she has none.
+	ClassName string `protobuf:"bytes,7,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
 	// The record the request is about (the offering's ID) and its title, with the group.
 	TargetId string `protobuf:"bytes,8,opt,name=target_id,json=targetId,proto3" json:"target_id,omitempty"`
-	Subject  string `protobuf:"bytes,9,opt,name=subject,proto3" json:"subject,omitempty"`
+	// The title of the offering the request is about, with its group.
+	Subject string `protobuf:"bytes,9,opt,name=subject,proto3" json:"subject,omitempty"`
 	// The soft rules the command ran into: "WINDOW_CLOSED", "CAPACITY".
-	Warnings    []string               `protobuf:"bytes,10,rep,name=warnings,proto3" json:"warnings,omitempty"`
-	OwnerRole   OwnerRole              `protobuf:"varint,11,opt,name=owner_role,json=ownerRole,proto3,enum=schulkern.core.v1.OwnerRole" json:"owner_role,omitempty"`
-	OwnerNames  []string               `protobuf:"bytes,12,rep,name=owner_names,json=ownerNames,proto3" json:"owner_names,omitempty"`
+	Warnings []string `protobuf:"bytes,10,rep,name=warnings,proto3" json:"warnings,omitempty"`
+	// Who owns the rule the command ran into.
+	OwnerRole OwnerRole `protobuf:"varint,11,opt,name=owner_role,json=ownerRole,proto3,enum=schulkern.core.v1.OwnerRole" json:"owner_role,omitempty"`
+	// The display names of the people who may decide the request as owners of the rule.
+	OwnerNames []string `protobuf:"bytes,12,rep,name=owner_names,json=ownerNames,proto3" json:"owner_names,omitempty"`
+	// When the request was made.
 	RequestedAt *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=requested_at,json=requestedAt,proto3" json:"requested_at,omitempty"`
 	// The requester's reason; empty for none.
 	RequestReason string `protobuf:"bytes,14,opt,name=request_reason,json=requestReason,proto3" json:"request_reason,omitempty"`
 	// What the request changes: the confirmed participants of the offering before and after.
-	CountBefore    int32                  `protobuf:"varint,15,opt,name=count_before,json=countBefore,proto3" json:"count_before,omitempty"`
-	CountAfter     int32                  `protobuf:"varint,16,opt,name=count_after,json=countAfter,proto3" json:"count_after,omitempty"`
-	DeciderName    string                 `protobuf:"bytes,17,opt,name=decider_name,json=deciderName,proto3" json:"decider_name,omitempty"`
-	DecidedAt      *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=decided_at,json=decidedAt,proto3" json:"decided_at,omitempty"`
-	DecisionReason string                 `protobuf:"bytes,19,opt,name=decision_reason,json=decisionReason,proto3" json:"decision_reason,omitempty"`
+	CountBefore int32 `protobuf:"varint,15,opt,name=count_before,json=countBefore,proto3" json:"count_before,omitempty"`
+	// The number of confirmed participants after the command.
+	CountAfter int32 `protobuf:"varint,16,opt,name=count_after,json=countAfter,proto3" json:"count_after,omitempty"`
+	// The display name of the person who decided; empty while the request is open.
+	DeciderName string `protobuf:"bytes,17,opt,name=decider_name,json=deciderName,proto3" json:"decider_name,omitempty"`
+	// When the request was decided; unset while it is open.
+	DecidedAt *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=decided_at,json=decidedAt,proto3" json:"decided_at,omitempty"`
+	// The reason the decider gave; empty while the request is open.
+	DecisionReason string `protobuf:"bytes,19,opt,name=decision_reason,json=decisionReason,proto3" json:"decision_reason,omitempty"`
 	// The caller may decide it: the owner of the rule or the school admin, and the feature of the kind is on.
 	Decidable bool `protobuf:"varint,20,opt,name=decidable,proto3" json:"decidable,omitempty"`
 	// The requester is the student herself (her own account asks).
@@ -454,11 +479,16 @@ func (x *OverrideRequest) GetSelf() bool {
 	return false
 }
 
+// Asks to approve or decline one override request.
 type DecideOverrideRequestRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	RequestId      string                 `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	Approve        bool                   `protobuf:"varint,3,opt,name=approve,proto3" json:"approve,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+	// nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The id of the request to decide (UUID).
+	RequestId string `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	// True to approve and replay the command, false to decline it.
+	Approve bool `protobuf:"varint,3,opt,name=approve,proto3" json:"approve,omitempty"`
 	// Required, also when declining; at most 500 characters.
 	Reason        string `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -523,9 +553,11 @@ func (x *DecideOverrideRequestRequest) GetReason() string {
 	return ""
 }
 
+// The request after the decision.
 type DecideOverrideRequestResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Request       *OverrideRequest       `protobuf:"bytes,1,opt,name=request,proto3" json:"request,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The decided request, with its decider, time and reason.
+	Request       *OverrideRequest `protobuf:"bytes,1,opt,name=request,proto3" json:"request,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -570,8 +602,9 @@ func (x *DecideOverrideRequestResponse) GetRequest() *OverrideRequest {
 // The live event of a request that was made or decided (scopes: the owners, the office, the requester; the
 // request's ID alone, a payload safe for all of them).
 type OverrideRequestsChanged struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RequestId     string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The id of the request that was made or decided (UUID).
+	RequestId     string `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }

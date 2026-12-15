@@ -21,6 +21,7 @@ export const protobufFileName = "schulkern/core/v1/api_keys.proto";
 
 /** The mode of a personal API key. */
 export enum ApiKeyMode {
+  /** API_KEY_MODE_UNSPECIFIED - Not a valid mode; a request must not send it. */
   API_KEY_MODE_UNSPECIFIED = 0,
   /** API_KEY_MODE_READ - Only the RPCs that read (authz.ReadOnlyRPC); every other answers PERMISSION_DENIED "read_only_key". */
   API_KEY_MODE_READ = 1,
@@ -63,14 +64,21 @@ export function apiKeyModeToJSON(object: ApiKeyMode): string {
 
 /** A personal API key as the lists show it; never its value. */
 export interface ApiKey {
+  /** The id of the key (UUID). */
   id: string;
+  /** The name the owner gave the key to recognise it. */
   name: string;
+  /** Whether the key may only read or also write. */
   mode: ApiKeyMode;
   /** The roles the key holds; all of the person's roles when it was created with all. */
   roles: Role[];
   /** Whether the key holds every role its person had when it was created. */
   allRoles: boolean;
-  createdAt: Date | undefined;
+  /** When the key was created. */
+  createdAt:
+    | Date
+    | undefined;
+  /** When the key stops working. */
   expiresAt:
     | Date
     | undefined;
@@ -86,6 +94,7 @@ export interface ApiKey {
   valid: boolean;
   /** The person the key belongs to (SettingsService.ListSchoolApiKeys only). */
   ownerName: string;
+  /** The roles of the person the key belongs to (SettingsService.ListSchoolApiKeys only). */
   ownerRoles: Role[];
 }
 

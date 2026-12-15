@@ -1579,6 +1579,62 @@ echo "QR-IBAN ${cc}44 3199 9123 0008 8901 2, AHV 756.1234.5678.97, Tel. +41 44 0
 must_pass "privacy: the published example numbers" privacy "$privacy_list"
 restore docs/selftest-privacy.md
 
+# --- API documentation (buf comment rules, backend/tools/apidocs; slice 1D.21, REQ-TECH-RPC-015) ---
+# Every service, RPC, message, field, enum, value and oneof carries a comment (buf lint); every RPC has a rule in authz;
+# every RPC comment names an error code unless the RPC is on ci/apidocs-no-errors.txt, which holds no other RPC.
+APIDOCS_OUT="$TMP/apidocs-out"
+mkdir -p "$APIDOCS_OUT"
+APIDOCS_IMAGE="$TMP/apidocs-image.binpb"
+(cd "$ROOT/proto" && "$ROOT/node_modules/.bin/buf" build -o "$APIDOCS_IMAGE")
+apidocs_run() { (cd "$ROOT/backend" && go run ./tools/apidocs -image "$1" -out "$APIDOCS_OUT" -no-errors "$2"); }
+must_pass "apidocs on the real proto" apidocs_run "$APIDOCS_IMAGE" "$ROOT/ci/apidocs-no-errors.txt"
+grep -v 'CatalogService/ListEpochs$' "$ROOT/ci/apidocs-no-errors.txt" > "$TMP/no-errors-short.txt"
+must_fail "apidocs: an RPC without an error code in its comment, not on the list" 'ListEpochs: the comment names no error code' apidocs_run "$APIDOCS_IMAGE" "$TMP/no-errors-short.txt"
+{ cat "$ROOT/ci/apidocs-no-errors.txt"; echo '/schulkern.core.v1.MasterDataService/CreateStudent'; } > "$TMP/no-errors-wrong.txt"
+must_fail "apidocs: an RPC that names an error code, on the list" 'CreateStudent: the comment names an error code but the RPC is on' apidocs_run "$APIDOCS_IMAGE" "$TMP/no-errors-wrong.txt"
+{ cat "$ROOT/ci/apidocs-no-errors.txt"; echo '/schulkern.core.v1.GoneService/Gone'; } > "$TMP/no-errors-stale.txt"
+must_fail "apidocs: an entry of the list that is no RPC" 'GoneService/Gone: on ci/apidocs-no-errors.txt but no RPC' apidocs_run "$APIDOCS_IMAGE" "$TMP/no-errors-stale.txt"
+PLANT="$TMP/plant"
+mkdir -p "$PLANT/schulkern/plant/v1"
+cp "$ROOT/proto/buf.yaml" "$PLANT/buf.yaml"
+plant_proto() { # plant_proto <the line before the RPC> <the line before the field>
+  cat > "$PLANT/schulkern/plant/v1/plant.proto" <<PROTO
+syntax = "proto3";
+
+package schulkern.plant.v1;
+
+option go_package = "example.test/plant;plantpb";
+
+// The planted service.
+service PlantService {
+$1
+  rpc Plant(PlantRequest) returns (PlantResponse);
+}
+
+// The planted request.
+message PlantRequest {
+$2
+  string name = 1;
+}
+
+// The planted response.
+message PlantResponse {
+  // The planted answer.
+  string answer = 1;
+}
+PROTO
+}
+plant_lint() { (cd "$PLANT" && "$ROOT/node_modules/.bin/buf" lint); }
+plant_proto '  // Plants. INVALID_ARGUMENT for nothing.' '  // The planted name.'
+must_pass "the comment rules on a planted proto with every comment" plant_lint
+plant_proto '' '  // The planted name.'
+must_fail "buf lint: an RPC without a comment" 'RPC "Plant" should have a non-empty comment' plant_lint
+plant_proto '  // Plants. INVALID_ARGUMENT for nothing.' ''
+must_fail "buf lint: a field without a comment" 'Field "name" should have a non-empty comment' plant_lint
+plant_proto '  // Plants. INVALID_ARGUMENT for nothing.' '  // The planted name.'
+plant_image() { (cd "$PLANT" && "$ROOT/node_modules/.bin/buf" build -o "$TMP/plant-image.binpb") && apidocs_run "$TMP/plant-image.binpb" ""; }
+must_fail "apidocs: an RPC without a rule in authz (a row of the matrix)" 'PlantService/Plant: no authz rule' plant_image
+
 # --- image (ci/check-image.sh, on a file system as `docker export` writes it) ---------------------
 image_tar() { # image_tar <dir> <tar>: the tree as a tar, with Docker's own entries
   mkdir -p "$1/etc/ssl/certs" "$1/tmp" "$1/dev" "$1/proc" "$1/sys"

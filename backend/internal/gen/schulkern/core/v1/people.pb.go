@@ -27,13 +27,18 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// The kind of a phone number.
 type PhoneKind int32
 
 const (
+	// No kind given; not valid on input.
 	PhoneKind_PHONE_KIND_UNSPECIFIED PhoneKind = 0
-	PhoneKind_PHONE_KIND_MOBILE      PhoneKind = 1
-	PhoneKind_PHONE_KIND_PRIVATE     PhoneKind = 2
-	PhoneKind_PHONE_KIND_WORK        PhoneKind = 3
+	// A mobile number.
+	PhoneKind_PHONE_KIND_MOBILE PhoneKind = 1
+	// A private landline number.
+	PhoneKind_PHONE_KIND_PRIVATE PhoneKind = 2
+	// A number at work.
+	PhoneKind_PHONE_KIND_WORK PhoneKind = 3
 )
 
 // Enum value maps for PhoneKind.
@@ -83,10 +88,14 @@ func (PhoneKind) EnumDescriptor() ([]byte, []int) {
 type PersonKind int32
 
 const (
+	// No group given.
 	PersonKind_PERSON_KIND_UNSPECIFIED PersonKind = 0
-	PersonKind_PERSON_KIND_STUDENT     PersonKind = 1
-	PersonKind_PERSON_KIND_GUARDIAN    PersonKind = 2
-	PersonKind_PERSON_KIND_STAFF       PersonKind = 3
+	// A student.
+	PersonKind_PERSON_KIND_STUDENT PersonKind = 1
+	// A guardian.
+	PersonKind_PERSON_KIND_GUARDIAN PersonKind = 2
+	// A staff member.
+	PersonKind_PERSON_KIND_STAFF PersonKind = 3
 )
 
 // Enum value maps for PersonKind.
@@ -136,14 +145,18 @@ func (PersonKind) EnumDescriptor() ([]byte, []int) {
 type PersonStatus int32
 
 const (
+	// No status given; in a filter it means all statuses.
 	PersonStatus_PERSON_STATUS_UNSPECIFIED PersonStatus = 0
-	PersonStatus_PERSON_STATUS_ACTIVE      PersonStatus = 1
-	PersonStatus_PERSON_STATUS_INVITED     PersonStatus = 2
+	// The person has signed in; the account works.
+	PersonStatus_PERSON_STATUS_ACTIVE PersonStatus = 1
+	// An invitation was sent and is not yet accepted.
+	PersonStatus_PERSON_STATUS_INVITED PersonStatus = 2
 	// Known to the school, no invitation yet.
 	PersonStatus_PERSON_STATUS_NOT_INVITED PersonStatus = 3
 	// A student below the login grade: the guardians act for the child.
 	PersonStatus_PERSON_STATUS_NO_LOGIN PersonStatus = 4
-	PersonStatus_PERSON_STATUS_LOCKED   PersonStatus = 5
+	// The account is locked by the office; no sign-in is possible.
+	PersonStatus_PERSON_STATUS_LOCKED PersonStatus = 5
 	// Invited, and the mail server refused the address (slice 1A.7, UJ-17.S16).
 	PersonStatus_PERSON_STATUS_UNDELIVERABLE PersonStatus = 6
 )
@@ -197,13 +210,18 @@ func (PersonStatus) EnumDescriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{2}
 }
 
+// The state of a student's epoch plan.
 type PlanStandingState int32
 
 const (
+	// No plan exists yet.
 	PlanStandingState_PLAN_STANDING_STATE_UNSPECIFIED PlanStandingState = 0
-	PlanStandingState_PLAN_STANDING_STATE_DRAFT       PlanStandingState = 1
-	PlanStandingState_PLAN_STANDING_STATE_SUBMITTED   PlanStandingState = 2
-	PlanStandingState_PLAN_STANDING_STATE_CONFIRMED   PlanStandingState = 3
+	// The plan is being edited.
+	PlanStandingState_PLAN_STANDING_STATE_DRAFT PlanStandingState = 1
+	// The student or guardian submitted the plan to the coach.
+	PlanStandingState_PLAN_STANDING_STATE_SUBMITTED PlanStandingState = 2
+	// The coach confirmed the plan; it is binding.
+	PlanStandingState_PLAN_STANDING_STATE_CONFIRMED PlanStandingState = 3
 )
 
 // Enum value maps for PlanStandingState.
@@ -253,11 +271,14 @@ func (PlanStandingState) EnumDescriptor() ([]byte, []int) {
 type InvitationGroup int32
 
 const (
+	// No group given.
 	InvitationGroup_INVITATION_GROUP_UNSPECIFIED InvitationGroup = 0
 	// Students from the login grade on.
-	InvitationGroup_INVITATION_GROUP_STUDENTS  InvitationGroup = 1
+	InvitationGroup_INVITATION_GROUP_STUDENTS InvitationGroup = 1
+	// Guardians.
 	InvitationGroup_INVITATION_GROUP_GUARDIANS InvitationGroup = 2
-	InvitationGroup_INVITATION_GROUP_TEACHERS  InvitationGroup = 3
+	// Staff members with the teacher role.
+	InvitationGroup_INVITATION_GROUP_TEACHERS InvitationGroup = 3
 	// The other staff.
 	InvitationGroup_INVITATION_GROUP_STAFF InvitationGroup = 4
 )
@@ -307,10 +328,13 @@ func (InvitationGroup) EnumDescriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{4}
 }
 
+// Asks to set a student's level by hand for the current school year, or to reset it to the level of her grade.
 type SetStudentLevelRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	StudentId      string                 `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The ID of the student whose level is set.
+	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// A level of the school; empty resets to the level of her grade.
 	LevelId       string `protobuf:"bytes,3,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -368,9 +392,11 @@ func (x *SetStudentLevelRequest) GetLevelId() string {
 	return ""
 }
 
+// The level the student holds after the change.
 type SetStudentLevelResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Level         *v1.StudentLevel       `protobuf:"bytes,1,opt,name=level,proto3" json:"level,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The student's level and how she has it (by grade or set by hand).
+	Level         *v1.StudentLevel `protobuf:"bytes,1,opt,name=level,proto3" json:"level,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -582,9 +608,11 @@ func (x *Address) GetCountryCode() string {
 // A phone number: E.164 in answers ("+41790001122"); on input also the Swiss national form
 // ("079 000 11 22").
 type Phone struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Kind          PhoneKind              `protobuf:"varint,1,opt,name=kind,proto3,enum=schulkern.core.v1.PhoneKind" json:"kind,omitempty"`
-	Number        string                 `protobuf:"bytes,2,opt,name=number,proto3" json:"number,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The kind of the number; at most one number per kind.
+	Kind PhoneKind `protobuf:"varint,1,opt,name=kind,proto3,enum=schulkern.core.v1.PhoneKind" json:"kind,omitempty"`
+	// The number: E.164 in answers; on input also the Swiss national form.
+	Number        string `protobuf:"bytes,2,opt,name=number,proto3" json:"number,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -633,9 +661,11 @@ func (x *Phone) GetNumber() string {
 	return ""
 }
 
+// Asks to set a guardian's household address and phone numbers.
 type UpdateGuardianContactRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// The guardian.
 	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
 	// Absent: the guardian has no address.
@@ -704,6 +734,7 @@ func (x *UpdateGuardianContactRequest) GetPhones() []*Phone {
 	return nil
 }
 
+// Empty answer: the contact data was saved.
 type UpdateGuardianContactResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -740,13 +771,17 @@ func (*UpdateGuardianContactResponse) Descriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{6}
 }
 
+// Asks for the class list of the students the filter selects; empty filters select all students.
 type ExportClassListRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The filters of the students tab (ListPeopleRequest): part of the name, a class, a status, a site.
-	Query         string       `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
-	ClassId       string       `protobuf:"bytes,2,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
-	Status        PersonStatus `protobuf:"varint,3,opt,name=status,proto3,enum=schulkern.core.v1.PersonStatus" json:"status,omitempty"`
-	SiteId        string       `protobuf:"bytes,4,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
+	Query string `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
+	// Only the students of this class of the current year; empty for all.
+	ClassId string `protobuf:"bytes,2,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
+	// Only students with this account status; UNSPECIFIED for all.
+	Status PersonStatus `protobuf:"varint,3,opt,name=status,proto3,enum=schulkern.core.v1.PersonStatus" json:"status,omitempty"`
+	// Only the students whose class is at this site; empty for all.
+	SiteId        string `protobuf:"bytes,4,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -809,9 +844,11 @@ func (x *ExportClassListRequest) GetSiteId() string {
 	return ""
 }
 
+// The rows of the class list, sorted by last name.
 type ExportClassListResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Rows          []*ClassListRow        `protobuf:"bytes,1,rep,name=rows,proto3" json:"rows,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// One row per student.
+	Rows          []*ClassListRow `protobuf:"bytes,1,rep,name=rows,proto3" json:"rows,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -855,14 +892,21 @@ func (x *ExportClassListResponse) GetRows() []*ClassListRow {
 
 // One student of a class list.
 type ClassListRow struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	FirstName     string                 `protobuf:"bytes,1,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
-	LastName      string                 `protobuf:"bytes,2,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
-	BirthDate     *v1.LocalDate          `protobuf:"bytes,3,opt,name=birth_date,json=birthDate,proto3" json:"birth_date,omitempty"`
-	Grade         int32                  `protobuf:"varint,4,opt,name=grade,proto3" json:"grade,omitempty"`
-	ClassName     string                 `protobuf:"bytes,5,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
-	CoachName     string                 `protobuf:"bytes,6,opt,name=coach_name,json=coachName,proto3" json:"coach_name,omitempty"`
-	Guardians     []*ClassListGuardian   `protobuf:"bytes,7,rep,name=guardians,proto3" json:"guardians,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The first name.
+	FirstName string `protobuf:"bytes,1,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
+	// The last name.
+	LastName string `protobuf:"bytes,2,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
+	// The student's birth date; unset when unknown.
+	BirthDate *v1.LocalDate `protobuf:"bytes,3,opt,name=birth_date,json=birthDate,proto3" json:"birth_date,omitempty"`
+	// The student's grade: 0 playgroup, 1-11 HarmoS, 12 voluntary 10th year.
+	Grade int32 `protobuf:"varint,4,opt,name=grade,proto3" json:"grade,omitempty"`
+	// The name of the class.
+	ClassName string `protobuf:"bytes,5,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
+	// The name of the coach.
+	CoachName string `protobuf:"bytes,6,opt,name=coach_name,json=coachName,proto3" json:"coach_name,omitempty"`
+	// The student's guardians with their rights and contact data.
+	Guardians     []*ClassListGuardian `protobuf:"bytes,7,rep,name=guardians,proto3" json:"guardians,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -946,13 +990,19 @@ func (x *ClassListRow) GetGuardians() []*ClassListGuardian {
 	return nil
 }
 
+// A guardian of a student on the class list, with rights and contact data.
 type ClassListGuardian struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Flags         *GuardianFlags         `protobuf:"bytes,2,opt,name=flags,proto3" json:"flags,omitempty"`
-	Address       *Address               `protobuf:"bytes,3,opt,name=address,proto3" json:"address,omitempty"`
-	Phones        []*Phone               `protobuf:"bytes,4,rep,name=phones,proto3" json:"phones,omitempty"`
-	Email         string                 `protobuf:"bytes,5,opt,name=email,proto3" json:"email,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The guardian's full name.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The rights of this guardian for the student.
+	Flags *GuardianFlags `protobuf:"bytes,2,opt,name=flags,proto3" json:"flags,omitempty"`
+	// The household address; unset when none is known.
+	Address *Address `protobuf:"bytes,3,opt,name=address,proto3" json:"address,omitempty"`
+	// The guardian's phone numbers.
+	Phones []*Phone `protobuf:"bytes,4,rep,name=phones,proto3" json:"phones,omitempty"`
+	// The guardian's email address.
+	Email         string `protobuf:"bytes,5,opt,name=email,proto3" json:"email,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1024,15 +1074,21 @@ func (x *ClassListGuardian) GetEmail() string {
 
 // The rights of a guardian for one child (AGENTS.md §5).
 type GuardianFlags struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	Custody          bool                   `protobuf:"varint,1,opt,name=custody,proto3" json:"custody,omitempty"`
-	AcademicView     bool                   `protobuf:"varint,2,opt,name=academic_view,json=academicView,proto3" json:"academic_view,omitempty"`
-	Billing          bool                   `protobuf:"varint,3,opt,name=billing,proto3" json:"billing,omitempty"`
-	Pickup           bool                   `protobuf:"varint,4,opt,name=pickup,proto3" json:"pickup,omitempty"`
-	ConsentAuthority bool                   `protobuf:"varint,5,opt,name=consent_authority,json=consentAuthority,proto3" json:"consent_authority,omitempty"`
-	InfoOnly         bool                   `protobuf:"varint,6,opt,name=info_only,json=infoOnly,proto3" json:"info_only,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The guardian has custody of the child.
+	Custody bool `protobuf:"varint,1,opt,name=custody,proto3" json:"custody,omitempty"`
+	// The guardian may see the child's school work and results.
+	AcademicView bool `protobuf:"varint,2,opt,name=academic_view,json=academicView,proto3" json:"academic_view,omitempty"`
+	// The guardian receives and pays the school's invoices for the child.
+	Billing bool `protobuf:"varint,3,opt,name=billing,proto3" json:"billing,omitempty"`
+	// The guardian may pick the child up.
+	Pickup bool `protobuf:"varint,4,opt,name=pickup,proto3" json:"pickup,omitempty"`
+	// The guardian may give consents for the child.
+	ConsentAuthority bool `protobuf:"varint,5,opt,name=consent_authority,json=consentAuthority,proto3" json:"consent_authority,omitempty"`
+	// The guardian is only informed: no custody rights and no notices about changes.
+	InfoOnly      bool `protobuf:"varint,6,opt,name=info_only,json=infoOnly,proto3" json:"info_only,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GuardianFlags) Reset() {
@@ -1107,6 +1163,7 @@ func (x *GuardianFlags) GetInfoOnly() bool {
 	return false
 }
 
+// Asks for the dashboard of the office; it has no parameters.
 type GetDashboardRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -1143,6 +1200,7 @@ func (*GetDashboardRequest) Descriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{12}
 }
 
+// What needs attention in the office, and the newest audit entries.
 type GetDashboardResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Accounts invited and not yet signed in.
@@ -1160,7 +1218,8 @@ type GetDashboardResponse struct {
 	Enrolment *EnrolmentStanding `protobuf:"bytes,6,opt,name=enrolment,proto3" json:"enrolment,omitempty"`
 	// The open requests to the owners of soft rules (slice 2D.4; UJ-17.S45): their number and the oldest one; for
 	// the school admin only, zero for everyone else.
-	OpenRequests  int32          `protobuf:"varint,7,opt,name=open_requests,json=openRequests,proto3" json:"open_requests,omitempty"`
+	OpenRequests int32 `protobuf:"varint,7,opt,name=open_requests,json=openRequests,proto3" json:"open_requests,omitempty"`
+	// The request that has waited longest; unset when there is none.
 	OldestRequest *OldestRequest `protobuf:"bytes,8,opt,name=oldest_request,json=oldestRequest,proto3" json:"oldest_request,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1254,10 +1313,13 @@ func (x *GetDashboardResponse) GetOldestRequest() *OldestRequest {
 
 // The request that has waited longest: since when, and who owns the rule.
 type OldestRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RequestedAt   *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=requested_at,json=requestedAt,proto3" json:"requested_at,omitempty"`
-	OwnerRole     OwnerRole              `protobuf:"varint,2,opt,name=owner_role,json=ownerRole,proto3,enum=schulkern.core.v1.OwnerRole" json:"owner_role,omitempty"`
-	OwnerName     string                 `protobuf:"bytes,3,opt,name=owner_name,json=ownerName,proto3" json:"owner_name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// When the request was made.
+	RequestedAt *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=requested_at,json=requestedAt,proto3" json:"requested_at,omitempty"`
+	// The role that owns the rule the request is about.
+	OwnerRole OwnerRole `protobuf:"varint,2,opt,name=owner_role,json=ownerRole,proto3,enum=schulkern.core.v1.OwnerRole" json:"owner_role,omitempty"`
+	// The name of the person who owns the rule; empty when no one is set.
+	OwnerName     string `protobuf:"bytes,3,opt,name=owner_name,json=ownerName,proto3" json:"owner_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1315,24 +1377,34 @@ func (x *OldestRequest) GetOwnerName() string {
 
 // The state of the epoch the enrolment card shows (slice 2C.5; UJ-17.S26).
 type EnrolmentStanding struct {
-	state             protoimpl.MessageState `protogen:"open.v1"`
-	EpochNumber       int32                  `protobuf:"varint,1,opt,name=epoch_number,json=epochNumber,proto3" json:"epoch_number,omitempty"`
-	FirstDay          *v1.LocalDate          `protobuf:"bytes,2,opt,name=first_day,json=firstDay,proto3" json:"first_day,omitempty"`
-	LastDay           *v1.LocalDate          `protobuf:"bytes,3,opt,name=last_day,json=lastDay,proto3" json:"last_day,omitempty"`
-	EnrolmentFirstDay *v1.LocalDate          `protobuf:"bytes,4,opt,name=enrolment_first_day,json=enrolmentFirstDay,proto3" json:"enrolment_first_day,omitempty"`
-	EnrolmentLastDay  *v1.LocalDate          `protobuf:"bytes,5,opt,name=enrolment_last_day,json=enrolmentLastDay,proto3" json:"enrolment_last_day,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The number of the shown epoch in the school year.
+	EpochNumber int32 `protobuf:"varint,1,opt,name=epoch_number,json=epochNumber,proto3" json:"epoch_number,omitempty"`
+	// The first day of the epoch.
+	FirstDay *v1.LocalDate `protobuf:"bytes,2,opt,name=first_day,json=firstDay,proto3" json:"first_day,omitempty"`
+	// The last day of the epoch.
+	LastDay *v1.LocalDate `protobuf:"bytes,3,opt,name=last_day,json=lastDay,proto3" json:"last_day,omitempty"`
+	// The first day on which students may enrol.
+	EnrolmentFirstDay *v1.LocalDate `protobuf:"bytes,4,opt,name=enrolment_first_day,json=enrolmentFirstDay,proto3" json:"enrolment_first_day,omitempty"`
+	// The last day on which students may enrol.
+	EnrolmentLastDay *v1.LocalDate `protobuf:"bytes,5,opt,name=enrolment_last_day,json=enrolmentLastDay,proto3" json:"enrolment_last_day,omitempty"`
 	// "HH:MM" in Europe/Zurich.
-	EnrolmentClosesAt string        `protobuf:"bytes,6,opt,name=enrolment_closes_at,json=enrolmentClosesAt,proto3" json:"enrolment_closes_at,omitempty"`
-	ClosingFirstDay   *v1.LocalDate `protobuf:"bytes,7,opt,name=closing_first_day,json=closingFirstDay,proto3" json:"closing_first_day,omitempty"`
-	ClosingLastDay    *v1.LocalDate `protobuf:"bytes,8,opt,name=closing_last_day,json=closingLastDay,proto3" json:"closing_last_day,omitempty"`
+	EnrolmentClosesAt string `protobuf:"bytes,6,opt,name=enrolment_closes_at,json=enrolmentClosesAt,proto3" json:"enrolment_closes_at,omitempty"`
+	// The first day of the epoch's closing week.
+	ClosingFirstDay *v1.LocalDate `protobuf:"bytes,7,opt,name=closing_first_day,json=closingFirstDay,proto3" json:"closing_first_day,omitempty"`
+	// The last day of the epoch's closing week.
+	ClosingLastDay *v1.LocalDate `protobuf:"bytes,8,opt,name=closing_last_day,json=closingLastDay,proto3" json:"closing_last_day,omitempty"`
 	// The phase of the shown epoch now: 1 enrolment, 2 draw (the window has closed, the epoch has not started), 0 before
 	// its window opens. 3 epoch running and 4 closing week only when no epoch is left to plan: while another epoch is
 	// being planned, the running one is in `running`.
 	Phase int32 `protobuf:"varint,9,opt,name=phase,proto3" json:"phase,omitempty"`
 	// The students enrolled today, and how many hold a confirmed plan, a submitted plan, and no plan (none saved or without an active enrolment).
-	Students    int32 `protobuf:"varint,10,opt,name=students,proto3" json:"students,omitempty"`
-	Confirmed   int32 `protobuf:"varint,11,opt,name=confirmed,proto3" json:"confirmed,omitempty"`
-	Submitted   int32 `protobuf:"varint,12,opt,name=submitted,proto3" json:"submitted,omitempty"`
+	Students int32 `protobuf:"varint,10,opt,name=students,proto3" json:"students,omitempty"`
+	// How many of them hold a plan the coach confirmed.
+	Confirmed int32 `protobuf:"varint,11,opt,name=confirmed,proto3" json:"confirmed,omitempty"`
+	// How many of them hold a submitted plan.
+	Submitted int32 `protobuf:"varint,12,opt,name=submitted,proto3" json:"submitted,omitempty"`
+	// How many of them have no plan (none saved, or none with an active enrolment).
 	WithoutPlan int32 `protobuf:"varint,13,opt,name=without_plan,json=withoutPlan,proto3" json:"without_plan,omitempty"`
 	// Plans that hold enrolments and are still a draft.
 	Draft int32 `protobuf:"varint,14,opt,name=draft,proto3" json:"draft,omitempty"`
@@ -1479,10 +1551,13 @@ func (x *EnrolmentStanding) GetRunning() *RunningEpoch {
 
 // The epoch that runs while the card shows the one being planned (slice 2C.5; UJ-17.S26).
 type RunningEpoch struct {
-	state       protoimpl.MessageState `protogen:"open.v1"`
-	EpochNumber int32                  `protobuf:"varint,1,opt,name=epoch_number,json=epochNumber,proto3" json:"epoch_number,omitempty"`
-	FirstDay    *v1.LocalDate          `protobuf:"bytes,2,opt,name=first_day,json=firstDay,proto3" json:"first_day,omitempty"`
-	LastDay     *v1.LocalDate          `protobuf:"bytes,3,opt,name=last_day,json=lastDay,proto3" json:"last_day,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The number of the running epoch in the school year.
+	EpochNumber int32 `protobuf:"varint,1,opt,name=epoch_number,json=epochNumber,proto3" json:"epoch_number,omitempty"`
+	// The first day of the running epoch.
+	FirstDay *v1.LocalDate `protobuf:"bytes,2,opt,name=first_day,json=firstDay,proto3" json:"first_day,omitempty"`
+	// The last day of the running epoch.
+	LastDay *v1.LocalDate `protobuf:"bytes,3,opt,name=last_day,json=lastDay,proto3" json:"last_day,omitempty"`
 	// Whether today is in its closing week.
 	ClosingWeek   bool `protobuf:"varint,4,opt,name=closing_week,json=closingWeek,proto3" json:"closing_week,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1550,12 +1625,14 @@ func (x *RunningEpoch) GetClosingWeek() bool {
 // A student's plan for the person page: the target band and the state of the plan of the current
 // epoch, with the epoch's number (UJ-17.S52).
 type PlanStanding struct {
-	state       protoimpl.MessageState `protogen:"open.v1"`
-	EpochNumber int32                  `protobuf:"varint,1,opt,name=epoch_number,json=epochNumber,proto3" json:"epoch_number,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The number of the epoch the plan belongs to.
+	EpochNumber int32 `protobuf:"varint,1,opt,name=epoch_number,json=epochNumber,proto3" json:"epoch_number,omitempty"`
 	// The state of the plan; UNSPECIFIED before one exists.
 	State PlanStandingState `protobuf:"varint,2,opt,name=state,proto3,enum=schulkern.core.v1.PlanStandingState" json:"state,omitempty"`
 	// The target band in tenths of a WS (min = max for a fixed value); 0 without a plan.
 	TargetMinTenths int32 `protobuf:"varint,3,opt,name=target_min_tenths,json=targetMinTenths,proto3" json:"target_min_tenths,omitempty"`
+	// The upper end of the target band in tenths of a WS.
 	TargetMaxTenths int32 `protobuf:"varint,4,opt,name=target_max_tenths,json=targetMaxTenths,proto3" json:"target_max_tenths,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
@@ -1621,22 +1698,31 @@ func (x *PlanStanding) GetTargetMaxTenths() int32 {
 
 // An entry of the administrative audit trail with the names as they are now.
 type AuditEntry struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	Id        string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	At        *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=at,proto3" json:"at,omitempty"`
-	ActorName string                 `protobuf:"bytes,3,opt,name=actor_name,json=actorName,proto3" json:"actor_name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the audit entry.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// When the change was made.
+	At *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=at,proto3" json:"at,omitempty"`
+	// The name of the person who made the change, as it is now.
+	ActorName string `protobuf:"bytes,3,opt,name=actor_name,json=actorName,proto3" json:"actor_name,omitempty"`
 	// PERSON_CREATED, GUARDIAN_LINKED, …: the UI renders it in the reader's language.
-	Action      string     `protobuf:"bytes,4,opt,name=action,proto3" json:"action,omitempty"`
+	Action string `protobuf:"bytes,4,opt,name=action,proto3" json:"action,omitempty"`
+	// The group of the person the change is about.
 	SubjectKind PersonKind `protobuf:"varint,5,opt,name=subject_kind,json=subjectKind,proto3,enum=schulkern.core.v1.PersonKind" json:"subject_kind,omitempty"`
-	SubjectName string     `protobuf:"bytes,6,opt,name=subject_name,json=subjectName,proto3" json:"subject_name,omitempty"`
+	// The name of the person the change is about, as it is now.
+	SubjectName string `protobuf:"bytes,6,opt,name=subject_name,json=subjectName,proto3" json:"subject_name,omitempty"`
 	// The other record of a link (the student a guardian was linked to).
 	RelatedName string `protobuf:"bytes,7,opt,name=related_name,json=relatedName,proto3" json:"related_name,omitempty"`
-	Field       string `protobuf:"bytes,8,opt,name=field,proto3" json:"field,omitempty"`
-	Before      string `protobuf:"bytes,9,opt,name=before,proto3" json:"before,omitempty"`
-	After       string `protobuf:"bytes,10,opt,name=after,proto3" json:"after,omitempty"`
+	// The name of the changed field; empty when the action has no single field.
+	Field string `protobuf:"bytes,8,opt,name=field,proto3" json:"field,omitempty"`
+	// The value before the change as text; empty when none.
+	Before string `protobuf:"bytes,9,opt,name=before,proto3" json:"before,omitempty"`
+	// The value after the change as text; empty when none.
+	After string `protobuf:"bytes,10,opt,name=after,proto3" json:"after,omitempty"`
 	// Empty when none was needed.
-	Reason   string `protobuf:"bytes,11,opt,name=reason,proto3" json:"reason,omitempty"`
-	Override bool   `protobuf:"varint,12,opt,name=override,proto3" json:"override,omitempty"`
+	Reason string `protobuf:"bytes,11,opt,name=reason,proto3" json:"reason,omitempty"`
+	// Whether the change overrode a rule with a reason (ADR-23).
+	Override bool `protobuf:"varint,12,opt,name=override,proto3" json:"override,omitempty"`
 	// The roles the actor's session held (none for the operator's CLI and an import), slice 1B.3.
 	ActorRoles []Role `protobuf:"varint,13,rep,packed,name=actor_roles,json=actorRoles,proto3,enum=schulkern.core.v1.Role" json:"actor_roles,omitempty"`
 	// The name of the personal API key the change was made with (slice 1D.20; the trail shows "über API:
@@ -1774,9 +1860,11 @@ func (x *AuditEntry) GetViaApiKey() string {
 	return ""
 }
 
+// Asks for one group of people, filtered and sorted by last name.
 type ListPeopleRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Kind  PersonKind             `protobuf:"varint,1,opt,name=kind,proto3,enum=schulkern.core.v1.PersonKind" json:"kind,omitempty"`
+	// The group to list: students, guardians or staff.
+	Kind PersonKind `protobuf:"varint,1,opt,name=kind,proto3,enum=schulkern.core.v1.PersonKind" json:"kind,omitempty"`
 	// Part of the name; empty for all.
 	Query string `protobuf:"bytes,2,opt,name=query,proto3" json:"query,omitempty"`
 	// Students only: a class of the current year; empty for all.
@@ -1863,14 +1951,18 @@ func (x *ListPeopleRequest) GetSiteId() string {
 	return ""
 }
 
+// The matching rows of the people list and the sizes of the groups.
 type ListPeopleResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Rows  []*PersonRow           `protobuf:"bytes,1,rep,name=rows,proto3" json:"rows,omitempty"`
+	// The matching people, sorted by last name, at most the requested limit.
+	Rows []*PersonRow `protobuf:"bytes,1,rep,name=rows,proto3" json:"rows,omitempty"`
 	// How many people match the filters (all of them can be shown by raising the limit).
 	Matched int32 `protobuf:"varint,2,opt,name=matched,proto3" json:"matched,omitempty"`
 	// The size of each group, without filters (the page header).
-	Students      int32 `protobuf:"varint,3,opt,name=students,proto3" json:"students,omitempty"`
-	Guardians     int32 `protobuf:"varint,4,opt,name=guardians,proto3" json:"guardians,omitempty"`
+	Students int32 `protobuf:"varint,3,opt,name=students,proto3" json:"students,omitempty"`
+	// The number of guardians in the school.
+	Guardians int32 `protobuf:"varint,4,opt,name=guardians,proto3" json:"guardians,omitempty"`
+	// The number of staff members in the school.
 	Staff         int32 `protobuf:"varint,5,opt,name=staff,proto3" json:"staff,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1943,18 +2035,25 @@ func (x *ListPeopleResponse) GetStaff() int32 {
 
 // One row of the people list.
 type PersonRow struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	Id        string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Kind      PersonKind             `protobuf:"varint,2,opt,name=kind,proto3,enum=schulkern.core.v1.PersonKind" json:"kind,omitempty"`
-	FirstName string                 `protobuf:"bytes,3,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
-	LastName  string                 `protobuf:"bytes,4,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
-	Status    PersonStatus           `protobuf:"varint,5,opt,name=status,proto3,enum=schulkern.core.v1.PersonStatus" json:"status,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the person.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The group of the person.
+	Kind PersonKind `protobuf:"varint,2,opt,name=kind,proto3,enum=schulkern.core.v1.PersonKind" json:"kind,omitempty"`
+	// The first name.
+	FirstName string `protobuf:"bytes,3,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
+	// The last name.
+	LastName string `protobuf:"bytes,4,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
+	// The status of the person's account.
+	Status PersonStatus `protobuf:"varint,5,opt,name=status,proto3,enum=schulkern.core.v1.PersonStatus" json:"status,omitempty"`
 	// From the roster (Import) rather than added by hand (Manuell).
 	Imported bool `protobuf:"varint,6,opt,name=imported,proto3" json:"imported,omitempty"`
 	// Students: the grade (0 playgroup, HarmoS 1–11, 12 voluntary 10th year; -1 without a current
 	// enrolment), class and coach.
-	Grade     int32  `protobuf:"varint,7,opt,name=grade,proto3" json:"grade,omitempty"`
+	Grade int32 `protobuf:"varint,7,opt,name=grade,proto3" json:"grade,omitempty"`
+	// Students: the name of the class; empty without a current enrolment.
 	ClassName string `protobuf:"bytes,8,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
+	// Students: the name of the coach.
 	CoachName string `protobuf:"bytes,9,opt,name=coach_name,json=coachName,proto3" json:"coach_name,omitempty"`
 	// Guardians and staff.
 	Email string `protobuf:"bytes,10,opt,name=email,proto3" json:"email,omitempty"`
@@ -1962,12 +2061,15 @@ type PersonRow struct {
 	Children []*ChildLink `protobuf:"bytes,11,rep,name=children,proto3" json:"children,omitempty"`
 	// Staff: the roles, how many students they coach, the classes they teach as class teacher and
 	// whether the second factor is set up.
-	Roles          []Role   `protobuf:"varint,12,rep,packed,name=roles,proto3,enum=schulkern.core.v1.Role" json:"roles,omitempty"`
-	Coachees       int32    `protobuf:"varint,13,opt,name=coachees,proto3" json:"coachees,omitempty"`
+	Roles []Role `protobuf:"varint,12,rep,packed,name=roles,proto3,enum=schulkern.core.v1.Role" json:"roles,omitempty"`
+	// Staff: how many students the person coaches.
+	Coachees int32 `protobuf:"varint,13,opt,name=coachees,proto3" json:"coachees,omitempty"`
+	// Staff: the names of the classes she teaches as class teacher.
 	ClassTeacherOf []string `protobuf:"bytes,14,rep,name=class_teacher_of,json=classTeacherOf,proto3" json:"class_teacher_of,omitempty"`
-	SecondFactor   bool     `protobuf:"varint,15,opt,name=second_factor,json=secondFactor,proto3" json:"second_factor,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Staff: whether the second factor is set up.
+	SecondFactor  bool `protobuf:"varint,15,opt,name=second_factor,json=secondFactor,proto3" json:"second_factor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PersonRow) Reset() {
@@ -2105,12 +2207,17 @@ func (x *PersonRow) GetSecondFactor() bool {
 	return false
 }
 
+// A child of a guardian, with the rights the guardian holds for her.
 type ChildLink struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	StudentId     string                 `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Grade         int32                  `protobuf:"varint,3,opt,name=grade,proto3" json:"grade,omitempty"`
-	Flags         *GuardianFlags         `protobuf:"bytes,4,opt,name=flags,proto3" json:"flags,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the student.
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The student's name.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// The student's grade: 0 playgroup, 1-11 HarmoS, 12 voluntary 10th year.
+	Grade int32 `protobuf:"varint,3,opt,name=grade,proto3" json:"grade,omitempty"`
+	// The rights the guardian holds for this student.
+	Flags         *GuardianFlags `protobuf:"bytes,4,opt,name=flags,proto3" json:"flags,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2173,9 +2280,11 @@ func (x *ChildLink) GetFlags() *GuardianFlags {
 	return nil
 }
 
+// Asks for one person's page.
 type GetPersonRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the person (student, guardian or staff member).
+	Id            string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2217,9 +2326,11 @@ func (x *GetPersonRequest) GetId() string {
 	return ""
 }
 
+// The person's page, and for a student her plan.
 type GetPersonResponse struct {
-	state  protoimpl.MessageState `protogen:"open.v1"`
-	Person *Person                `protobuf:"bytes,1,opt,name=person,proto3" json:"person,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The person's page.
+	Person *Person `protobuf:"bytes,1,opt,name=person,proto3" json:"person,omitempty"`
 	// A student's plan of the epoch for the office (feature epochs); unset otherwise and for a teacher, who reads the
 	// person page without the plan (slice 2D.16: the answer leaves out the AHV number, the external ID, the corrections,
 	// the account and the guardians' rights).
@@ -2274,36 +2385,50 @@ func (x *GetPersonResponse) GetPlan() *PlanStanding {
 
 // A person's page.
 type Person struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	Id        string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Kind      PersonKind             `protobuf:"varint,2,opt,name=kind,proto3,enum=schulkern.core.v1.PersonKind" json:"kind,omitempty"`
-	FirstName string                 `protobuf:"bytes,3,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
-	LastName  string                 `protobuf:"bytes,4,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the person.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The group of the person.
+	Kind PersonKind `protobuf:"varint,2,opt,name=kind,proto3,enum=schulkern.core.v1.PersonKind" json:"kind,omitempty"`
+	// The first name.
+	FirstName string `protobuf:"bytes,3,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
+	// The last name.
+	LastName string `protobuf:"bytes,4,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
 	// Students.
-	BirthDate        *v1.LocalDate `protobuf:"bytes,5,opt,name=birth_date,json=birthDate,proto3" json:"birth_date,omitempty"`
-	Grade            int32         `protobuf:"varint,6,opt,name=grade,proto3" json:"grade,omitempty"`
-	ClassName        string        `protobuf:"bytes,7,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
-	ClassTeacherName string        `protobuf:"bytes,8,opt,name=class_teacher_name,json=classTeacherName,proto3" json:"class_teacher_name,omitempty"`
-	CoachName        string        `protobuf:"bytes,9,opt,name=coach_name,json=coachName,proto3" json:"coach_name,omitempty"`
+	BirthDate *v1.LocalDate `protobuf:"bytes,5,opt,name=birth_date,json=birthDate,proto3" json:"birth_date,omitempty"`
+	// Students: the grade (0 playgroup, 1-11 HarmoS, 12 voluntary 10th year; -1 without a current enrolment).
+	Grade int32 `protobuf:"varint,6,opt,name=grade,proto3" json:"grade,omitempty"`
+	// Students: the name of the class.
+	ClassName string `protobuf:"bytes,7,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
+	// Students: the name of the class teacher.
+	ClassTeacherName string `protobuf:"bytes,8,opt,name=class_teacher_name,json=classTeacherName,proto3" json:"class_teacher_name,omitempty"`
+	// Students: the name of the coach in effect.
+	CoachName string `protobuf:"bytes,9,opt,name=coach_name,json=coachName,proto3" json:"coach_name,omitempty"`
 	// The coach is the class teacher (no own assignment).
-	CoachIsClassTeacher bool   `protobuf:"varint,10,opt,name=coach_is_class_teacher,json=coachIsClassTeacher,proto3" json:"coach_is_class_teacher,omitempty"`
-	Email               string `protobuf:"bytes,11,opt,name=email,proto3" json:"email,omitempty"`
+	CoachIsClassTeacher bool `protobuf:"varint,10,opt,name=coach_is_class_teacher,json=coachIsClassTeacher,proto3" json:"coach_is_class_teacher,omitempty"`
+	// The contact email address; for a student it is a contact address that others may share.
+	Email string `protobuf:"bytes,11,opt,name=email,proto3" json:"email,omitempty"`
 	// de-CH, fr-CH, it-CH or en.
 	Locale string `protobuf:"bytes,12,opt,name=locale,proto3" json:"locale,omitempty"`
 	// Imported records: the roster's ID and when the roster last confirmed the record.
-	ExternalId   string                 `protobuf:"bytes,13,opt,name=external_id,json=externalId,proto3" json:"external_id,omitempty"`
+	ExternalId string `protobuf:"bytes,13,opt,name=external_id,json=externalId,proto3" json:"external_id,omitempty"`
+	// When the roster last confirmed the record; unset for records added by hand.
 	LastSyncedAt *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=last_synced_at,json=lastSyncedAt,proto3" json:"last_synced_at,omitempty"`
 	// Records added by hand: who added them and when.
-	CreatedByName string                 `protobuf:"bytes,15,opt,name=created_by_name,json=createdByName,proto3" json:"created_by_name,omitempty"`
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	Account       *Account               `protobuf:"bytes,17,opt,name=account,proto3" json:"account,omitempty"`
+	CreatedByName string `protobuf:"bytes,15,opt,name=created_by_name,json=createdByName,proto3" json:"created_by_name,omitempty"`
+	// When the record was added by hand; unset for imported records.
+	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	// The account behind the person.
+	Account *Account `protobuf:"bytes,17,opt,name=account,proto3" json:"account,omitempty"`
 	// Students: the guardians with their rights.
 	Guardians []*GuardianLink `protobuf:"bytes,18,rep,name=guardians,proto3" json:"guardians,omitempty"`
 	// Guardians: the children with the rights granted for each.
 	Children []*ChildLink `protobuf:"bytes,19,rep,name=children,proto3" json:"children,omitempty"`
 	// Staff.
-	Roles          []Role   `protobuf:"varint,20,rep,packed,name=roles,proto3,enum=schulkern.core.v1.Role" json:"roles,omitempty"`
-	Coachees       int32    `protobuf:"varint,21,opt,name=coachees,proto3" json:"coachees,omitempty"`
+	Roles []Role `protobuf:"varint,20,rep,packed,name=roles,proto3,enum=schulkern.core.v1.Role" json:"roles,omitempty"`
+	// Staff: how many students the person coaches.
+	Coachees int32 `protobuf:"varint,21,opt,name=coachees,proto3" json:"coachees,omitempty"`
+	// Staff: the names of the classes she teaches as class teacher.
 	ClassTeacherOf []string `protobuf:"bytes,22,rep,name=class_teacher_of,json=classTeacherOf,proto3" json:"class_teacher_of,omitempty"`
 	// The record comes from the roster.
 	Imported bool `protobuf:"varint,23,opt,name=imported,proto3" json:"imported,omitempty"`
@@ -2321,7 +2446,8 @@ type Person struct {
 	Statistics *StudentStatistics `protobuf:"bytes,28,opt,name=statistics,proto3" json:"statistics,omitempty"`
 	// Guardians: the household's address (absent without one) and the phone numbers.
 	Address *Address `protobuf:"bytes,29,opt,name=address,proto3" json:"address,omitempty"`
-	Phones  []*Phone `protobuf:"bytes,30,rep,name=phones,proto3" json:"phones,omitempty"`
+	// Guardians: the household's phone numbers.
+	Phones []*Phone `protobuf:"bytes,30,rep,name=phones,proto3" json:"phones,omitempty"`
 	// Students: her level and how she has it (slice 2D.15), unset while she is not enrolled.
 	Level         *v1.StudentLevel `protobuf:"bytes,31,opt,name=level,proto3" json:"level,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2581,11 +2707,14 @@ type Correction struct {
 	// first_name, last_name, birth_date or email.
 	Field string `protobuf:"bytes,1,opt,name=field,proto3" json:"field,omitempty"`
 	// The values as text ("" for none; a date as YYYY-MM-DD).
-	Value       string `protobuf:"bytes,2,opt,name=value,proto3" json:"value,omitempty"`
+	Value string `protobuf:"bytes,2,opt,name=value,proto3" json:"value,omitempty"`
+	// The value the roster holds, as text.
 	SourceValue string `protobuf:"bytes,3,opt,name=source_value,json=sourceValue,proto3" json:"source_value,omitempty"`
-	Reason      string `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
+	// The reason the office gave for the correction.
+	Reason string `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
 	// Who corrected it ("" when the account no longer exists) and when.
-	ByName        string                 `protobuf:"bytes,5,opt,name=by_name,json=byName,proto3" json:"by_name,omitempty"`
+	ByName string `protobuf:"bytes,5,opt,name=by_name,json=byName,proto3" json:"by_name,omitempty"`
+	// When the correction was made.
 	At            *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=at,proto3" json:"at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2665,21 +2794,26 @@ func (x *Correction) GetAt() *timestamppb.Timestamp {
 
 // The account behind a person.
 type Account struct {
-	state  protoimpl.MessageState `protogen:"open.v1"`
-	Status PersonStatus           `protobuf:"varint,1,opt,name=status,proto3,enum=schulkern.core.v1.PersonStatus" json:"status,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The status of the account.
+	Status PersonStatus `protobuf:"varint,1,opt,name=status,proto3,enum=schulkern.core.v1.PersonStatus" json:"status,omitempty"`
 	// Staff must set up a second factor; for others it is voluntary.
 	SecondFactorRequired bool `protobuf:"varint,2,opt,name=second_factor_required,json=secondFactorRequired,proto3" json:"second_factor_required,omitempty"`
-	SecondFactor         bool `protobuf:"varint,3,opt,name=second_factor,json=secondFactor,proto3" json:"second_factor,omitempty"`
+	// Whether the person has set up a second factor.
+	SecondFactor bool `protobuf:"varint,3,opt,name=second_factor,json=secondFactor,proto3" json:"second_factor,omitempty"`
 	// The person can sign in with a link by email (every active account).
-	SignInLink   bool                   `protobuf:"varint,4,opt,name=sign_in_link,json=signInLink,proto3" json:"sign_in_link,omitempty"`
+	SignInLink bool `protobuf:"varint,4,opt,name=sign_in_link,json=signInLink,proto3" json:"sign_in_link,omitempty"`
+	// When the person last signed in; unset when never.
 	LastSignInAt *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=last_sign_in_at,json=lastSignInAt,proto3" json:"last_sign_in_at,omitempty"`
 	// The person has an account that can be locked (a student below the login grade or before her
 	// invitation has none).
 	HasAccount bool `protobuf:"varint,6,opt,name=has_account,json=hasAccount,proto3" json:"has_account,omitempty"`
 	// The wave that last invited the person (0 for none), when its link last left and when she
 	// accepted it (slice 1A.7, UJ-17.S15).
-	Wave          int32                  `protobuf:"varint,7,opt,name=wave,proto3" json:"wave,omitempty"`
-	InvitedAt     *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=invited_at,json=invitedAt,proto3" json:"invited_at,omitempty"`
+	Wave int32 `protobuf:"varint,7,opt,name=wave,proto3" json:"wave,omitempty"`
+	// When the link of the last invitation was sent; unset when not invited.
+	InvitedAt *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=invited_at,json=invitedAt,proto3" json:"invited_at,omitempty"`
+	// When the person accepted the invitation; unset when not accepted.
 	AcceptedAt    *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=accepted_at,json=acceptedAt,proto3" json:"accepted_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2778,15 +2912,22 @@ func (x *Account) GetAcceptedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+// A guardian of a student, with rights and contact data.
 type GuardianLink struct {
-	state      protoimpl.MessageState `protogen:"open.v1"`
-	GuardianId string                 `protobuf:"bytes,1,opt,name=guardian_id,json=guardianId,proto3" json:"guardian_id,omitempty"`
-	Name       string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Email      string                 `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
-	Status     PersonStatus           `protobuf:"varint,4,opt,name=status,proto3,enum=schulkern.core.v1.PersonStatus" json:"status,omitempty"`
-	Flags      *GuardianFlags         `protobuf:"bytes,5,opt,name=flags,proto3" json:"flags,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the guardian.
+	GuardianId string `protobuf:"bytes,1,opt,name=guardian_id,json=guardianId,proto3" json:"guardian_id,omitempty"`
+	// The guardian's name.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// The guardian's email address.
+	Email string `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
+	// The status of the guardian's account.
+	Status PersonStatus `protobuf:"varint,4,opt,name=status,proto3,enum=schulkern.core.v1.PersonStatus" json:"status,omitempty"`
+	// The rights of the guardian for this student.
+	Flags *GuardianFlags `protobuf:"bytes,5,opt,name=flags,proto3" json:"flags,omitempty"`
 	// The household's address (absent without one) and the phone numbers (slice 1A.10).
-	Address       *Address `protobuf:"bytes,6,opt,name=address,proto3" json:"address,omitempty"`
+	Address *Address `protobuf:"bytes,6,opt,name=address,proto3" json:"address,omitempty"`
+	// The guardian's phone numbers.
 	Phones        []*Phone `protobuf:"bytes,7,rep,name=phones,proto3" json:"phones,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2871,6 +3012,7 @@ func (x *GuardianLink) GetPhones() []*Phone {
 	return nil
 }
 
+// Asks for the classes of the current school year; it has no parameters.
 type ListClassesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -2907,9 +3049,11 @@ func (*ListClassesRequest) Descriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{29}
 }
 
+// The classes, the possible coaches and the sites.
 type ListClassesResponse struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	Classes []*SchoolClass         `protobuf:"bytes,1,rep,name=classes,proto3" json:"classes,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The active classes of the current school year, by name.
+	Classes []*SchoolClass `protobuf:"bytes,1,rep,name=classes,proto3" json:"classes,omitempty"`
 	// The teachers, by last name: the possible coaches.
 	Teachers []*StaffRef `protobuf:"bytes,2,rep,name=teachers,proto3" json:"teachers,omitempty"`
 	// The school's sites, by name (slice 1B.2): the lists offer the filter Standort from two on.
@@ -2978,18 +3122,24 @@ func (x *ListClassesResponse) GetArchived() []*SchoolClass {
 	return nil
 }
 
+// A class of the current school year.
 type SchoolClass struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	Id               string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name             string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	ClassTeacherId   string                 `protobuf:"bytes,3,opt,name=class_teacher_id,json=classTeacherId,proto3" json:"class_teacher_id,omitempty"`
-	ClassTeacherName string                 `protobuf:"bytes,4,opt,name=class_teacher_name,json=classTeacherName,proto3" json:"class_teacher_name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the class.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The name of the class.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// The user ID of the class teacher; empty when none is set.
+	ClassTeacherId string `protobuf:"bytes,3,opt,name=class_teacher_id,json=classTeacherId,proto3" json:"class_teacher_id,omitempty"`
+	// The name of the class teacher; empty when none is set.
+	ClassTeacherName string `protobuf:"bytes,4,opt,name=class_teacher_name,json=classTeacherName,proto3" json:"class_teacher_name,omitempty"`
 	// Its site; empty while the school has no site (a class without one is at the first site).
 	SiteId string `protobuf:"bytes,5,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
 	// The name the import calls the class by while a local rename made it differ; empty otherwise (slice 1D.17).
 	ImportName string `protobuf:"bytes,6,opt,name=import_name,json=importName,proto3" json:"import_name,omitempty"`
 	// Its students today and the levels of their grades in grade order, each once (slice 1D.17).
-	Students      int32    `protobuf:"varint,7,opt,name=students,proto3" json:"students,omitempty"`
+	Students int32 `protobuf:"varint,7,opt,name=students,proto3" json:"students,omitempty"`
+	// The levels of the grades, each once.
 	Levels        []string `protobuf:"bytes,8,rep,name=levels,proto3" json:"levels,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -3081,10 +3231,13 @@ func (x *SchoolClass) GetLevels() []string {
 	return nil
 }
 
+// A reference to a site of the school.
 type SiteRef struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the site.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The name of the site.
+	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3133,10 +3286,13 @@ func (x *SiteRef) GetName() string {
 	return ""
 }
 
+// A reference to a staff member.
 type StaffRef struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The user ID of the staff member.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The name of the staff member.
+	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3185,6 +3341,7 @@ func (x *StaffRef) GetName() string {
 	return ""
 }
 
+// Asks for the coaching overview of the current school year.
 type GetCoachingRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A site; empty for all.
@@ -3230,6 +3387,7 @@ func (x *GetCoachingRequest) GetSiteId() string {
 	return ""
 }
 
+// The classes, coaches, coachees and the newest coach changes.
 type GetCoachingResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// By name.
@@ -3320,15 +3478,21 @@ func (x *GetCoachingResponse) GetStudents() int32 {
 	return 0
 }
 
+// A class with its grades, size and levels.
 type ClassSummary struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	Id               string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name             string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	ClassTeacherName string                 `protobuf:"bytes,3,opt,name=class_teacher_name,json=classTeacherName,proto3" json:"class_teacher_name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the class.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The name of the class.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// The name of the class teacher.
+	ClassTeacherName string `protobuf:"bytes,3,opt,name=class_teacher_name,json=classTeacherName,proto3" json:"class_teacher_name,omitempty"`
 	// The grades of its students, ascending, each once.
-	Grades   []int32 `protobuf:"varint,4,rep,packed,name=grades,proto3" json:"grades,omitempty"`
-	Students int32   `protobuf:"varint,5,opt,name=students,proto3" json:"students,omitempty"`
-	SiteId   string  `protobuf:"bytes,6,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
+	Grades []int32 `protobuf:"varint,4,rep,packed,name=grades,proto3" json:"grades,omitempty"`
+	// The number of its students today.
+	Students int32 `protobuf:"varint,5,opt,name=students,proto3" json:"students,omitempty"`
+	// The ID of its site; empty while the school has no site.
+	SiteId string `protobuf:"bytes,6,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
 	// The levels of its students' grades in the order of the grades, each once; the empty name is
 	// *Ohne Stufe* (slice 1D.16).
 	Levels        []string `protobuf:"bytes,7,rep,name=levels,proto3" json:"levels,omitempty"`
@@ -3415,10 +3579,13 @@ func (x *ClassSummary) GetLevels() []string {
 	return nil
 }
 
+// A teacher with the classes she teaches and the number of her coachees.
 type CoachSummary struct {
-	state  protoimpl.MessageState `protogen:"open.v1"`
-	UserId string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Name   string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The user ID of the coach.
+	UserId string `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// The name of the coach.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// The classes she teaches as class teacher (none: "ohne eigene Klasse").
 	ClassTeacherOf []string `protobuf:"bytes,3,rep,name=class_teacher_of,json=classTeacherOf,proto3" json:"class_teacher_of,omitempty"`
 	// Her coachees (of the site): her own assignments and, without one, the students of her class.
@@ -3485,13 +3652,19 @@ func (x *CoachSummary) GetCoachees() int32 {
 	return 0
 }
 
+// A student with her coach.
 type Coachee struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	StudentId string                 `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	FirstName string                 `protobuf:"bytes,2,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
-	LastName  string                 `protobuf:"bytes,3,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
-	Grade     int32                  `protobuf:"varint,4,opt,name=grade,proto3" json:"grade,omitempty"`
-	ClassName string                 `protobuf:"bytes,5,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the student.
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The student's first name.
+	FirstName string `protobuf:"bytes,2,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
+	// The student's last name.
+	LastName string `protobuf:"bytes,3,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
+	// The student's grade: 0 playgroup, 1-11 HarmoS, 12 voluntary 10th year.
+	Grade int32 `protobuf:"varint,4,opt,name=grade,proto3" json:"grade,omitempty"`
+	// The name of the student's class.
+	ClassName string `protobuf:"bytes,5,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
 	// The coach in effect: the own assignment, else the class teacher.
 	CoachUserId   string `protobuf:"bytes,6,opt,name=coach_user_id,json=coachUserId,proto3" json:"coach_user_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -3572,12 +3745,17 @@ func (x *Coachee) GetCoachUserId() string {
 
 // A coach change of the audit trail.
 type CoachChange struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	At            *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=at,proto3" json:"at,omitempty"`
-	StudentName   string                 `protobuf:"bytes,2,opt,name=student_name,json=studentName,proto3" json:"student_name,omitempty"`
-	Before        string                 `protobuf:"bytes,3,opt,name=before,proto3" json:"before,omitempty"`
-	After         string                 `protobuf:"bytes,4,opt,name=after,proto3" json:"after,omitempty"`
-	ActorName     string                 `protobuf:"bytes,5,opt,name=actor_name,json=actorName,proto3" json:"actor_name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// When the coach was changed.
+	At *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=at,proto3" json:"at,omitempty"`
+	// The name of the student.
+	StudentName string `protobuf:"bytes,2,opt,name=student_name,json=studentName,proto3" json:"student_name,omitempty"`
+	// The name of the previous coach.
+	Before string `protobuf:"bytes,3,opt,name=before,proto3" json:"before,omitempty"`
+	// The name of the new coach.
+	After string `protobuf:"bytes,4,opt,name=after,proto3" json:"after,omitempty"`
+	// The name of the person who made the change.
+	ActorName     string `protobuf:"bytes,5,opt,name=actor_name,json=actorName,proto3" json:"actor_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3647,10 +3825,13 @@ func (x *CoachChange) GetActorName() string {
 	return ""
 }
 
+// Asks to move students to another coach.
 type MoveCoacheesRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	StudentIds     []string               `protobuf:"bytes,2,rep,name=student_ids,json=studentIds,proto3" json:"student_ids,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The IDs of the students to move: at least one, at most 100.
+	StudentIds []string `protobuf:"bytes,2,rep,name=student_ids,json=studentIds,proto3" json:"student_ids,omitempty"`
 	// The new coach: a teacher.
 	CoachUserId string `protobuf:"bytes,3,opt,name=coach_user_id,json=coachUserId,proto3" json:"coach_user_id,omitempty"`
 	// Optional, at most 200 characters: it goes with the notices.
@@ -3717,6 +3898,7 @@ func (x *MoveCoacheesRequest) GetMessage() string {
 	return ""
 }
 
+// The result of the move.
 type MoveCoacheesResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// How many students got the new coach (one that had her already is left as it is).
@@ -3762,12 +3944,15 @@ func (x *MoveCoacheesResponse) GetMoved() int32 {
 	return 0
 }
 
+// Asks to create or change a class of the school year.
 type SaveClassRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// The class; empty creates a new one.
 	ClassId string `protobuf:"bytes,2,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
-	Name    string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	// The name of the class; required, and no other class of the year has it.
+	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
 	// Empty: the first site (a school without a site has none).
 	SiteId string `protobuf:"bytes,4,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
 	// Empty: no class teacher.
@@ -3850,9 +4035,11 @@ func (x *SaveClassRequest) GetConfirmNoCoach() bool {
 	return false
 }
 
+// The class as saved.
 type SaveClassResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Class         *SchoolClass           `protobuf:"bytes,1,opt,name=class,proto3" json:"class,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The saved class.
+	Class         *SchoolClass `protobuf:"bytes,1,opt,name=class,proto3" json:"class,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3894,12 +4081,15 @@ func (x *SaveClassResponse) GetClass() *SchoolClass {
 	return nil
 }
 
+// Asks to archive a class without students.
 type ArchiveClassRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	ClassId        string                 `protobuf:"bytes,2,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The ID of the class to archive.
+	ClassId       string `protobuf:"bytes,2,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ArchiveClassRequest) Reset() {
@@ -3946,6 +4136,7 @@ func (x *ArchiveClassRequest) GetClassId() string {
 	return ""
 }
 
+// Empty answer: the class is archived.
 type ArchiveClassResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -3982,12 +4173,15 @@ func (*ArchiveClassResponse) Descriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{45}
 }
 
+// Asks to bring an archived class back.
 type RestoreClassRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	ClassId        string                 `protobuf:"bytes,2,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The ID of the archived class.
+	ClassId       string `protobuf:"bytes,2,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RestoreClassRequest) Reset() {
@@ -4034,6 +4228,7 @@ func (x *RestoreClassRequest) GetClassId() string {
 	return ""
 }
 
+// Empty answer: the class is active again.
 type RestoreClassResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -4070,12 +4265,15 @@ func (*RestoreClassResponse) Descriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{47}
 }
 
+// Asks to add a student by hand, with guardians.
 type CreateStudentRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A UUID the client makes once per form: a repeated request returns the first answer.
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	FirstName      string `protobuf:"bytes,2,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
-	LastName       string `protobuf:"bytes,3,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
+	// The student's first name; required.
+	FirstName string `protobuf:"bytes,2,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
+	// The student's last name; required.
+	LastName string `protobuf:"bytes,3,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
 	// Optional.
 	BirthDate *v1.LocalDate `protobuf:"bytes,4,opt,name=birth_date,json=birthDate,proto3" json:"birth_date,omitempty"`
 	// de-CH, fr-CH, it-CH or en.
@@ -4083,7 +4281,8 @@ type CreateStudentRequest struct {
 	// Optional: where the student's invitation goes (a login from the login grade on).
 	Email string `protobuf:"bytes,6,opt,name=email,proto3" json:"email,omitempty"`
 	// The grade: 0 playgroup, HarmoS 1–11, 12 voluntary 10th year.
-	Grade   int32  `protobuf:"varint,7,opt,name=grade,proto3" json:"grade,omitempty"`
+	Grade int32 `protobuf:"varint,7,opt,name=grade,proto3" json:"grade,omitempty"`
+	// The ID of the student's class; required.
 	ClassId string `protobuf:"bytes,8,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
 	// Empty: the class teacher is the coach.
 	CoachUserId string `protobuf:"bytes,9,opt,name=coach_user_id,json=coachUserId,proto3" json:"coach_user_id,omitempty"`
@@ -4193,11 +4392,15 @@ func (x *CreateStudentRequest) GetGuardians() []*NewGuardian {
 	return nil
 }
 
+// A guardian to add together with a new student.
 type NewGuardian struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	FirstName     string                 `protobuf:"bytes,1,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
-	LastName      string                 `protobuf:"bytes,2,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
-	Email         string                 `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The guardian's first name.
+	FirstName string `protobuf:"bytes,1,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
+	// The guardian's last name.
+	LastName string `protobuf:"bytes,2,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
+	// The guardian's email address; a known address links the existing guardian.
+	Email         string `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4253,9 +4456,11 @@ func (x *NewGuardian) GetEmail() string {
 	return ""
 }
 
+// The student that was created.
 type CreateStudentResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the new student.
+	Id            string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4297,13 +4502,17 @@ func (x *CreateStudentResponse) GetId() string {
 	return ""
 }
 
+// Asks to add a staff member by hand with roles.
 type CreateStaffRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A UUID the client makes once per form: a repeated request returns the first answer.
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	FirstName      string `protobuf:"bytes,2,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
-	LastName       string `protobuf:"bytes,3,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
-	Email          string `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`
+	// The staff member's first name.
+	FirstName string `protobuf:"bytes,2,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
+	// The staff member's last name.
+	LastName string `protobuf:"bytes,3,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
+	// The staff member's email address; an address already in use is refused (ALREADY_EXISTS).
+	Email string `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`
 	// de-CH, fr-CH, it-CH or en.
 	Locale string `protobuf:"bytes,5,opt,name=locale,proto3" json:"locale,omitempty"`
 	// At least one of TEACHER, SECRETARY and SCHOOL_ADMIN.
@@ -4384,9 +4593,11 @@ func (x *CreateStaffRequest) GetRoles() []Role {
 	return nil
 }
 
+// The staff member that was created.
 type CreateStaffResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the new staff member.
+	Id            string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4428,13 +4639,17 @@ func (x *CreateStaffResponse) GetId() string {
 	return ""
 }
 
+// Asks to change a student's master data.
 type UpdateStudentRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A UUID the client makes once per form: a repeated request returns the first answer.
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	Id             string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
-	FirstName      string `protobuf:"bytes,3,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
-	LastName       string `protobuf:"bytes,4,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
+	// The ID of the student.
+	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	// The first name; an imported name that differs from the source needs a reason.
+	FirstName string `protobuf:"bytes,3,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
+	// The last name; an imported name that differs from the source needs a reason.
+	LastName string `protobuf:"bytes,4,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
 	// Absent: none.
 	BirthDate *v1.LocalDate `protobuf:"bytes,5,opt,name=birth_date,json=birthDate,proto3" json:"birth_date,omitempty"`
 	// "" for none.
@@ -4546,6 +4761,7 @@ func (x *UpdateStudentRequest) GetStatistics() *StudentStatistics {
 	return nil
 }
 
+// Empty answer: the changes were saved and audited.
 type UpdateStudentResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -4582,11 +4798,14 @@ func (*UpdateStudentResponse) Descriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{54}
 }
 
+// Asks to remove the local correction of an imported field.
 type RemoveCorrectionRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// The student.
-	Id            string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	// The corrected field: first_name, last_name, birth_date or email.
 	Field         string `protobuf:"bytes,3,opt,name=field,proto3" json:"field,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -4643,6 +4862,7 @@ func (x *RemoveCorrectionRequest) GetField() string {
 	return ""
 }
 
+// Empty answer: the field takes the source value again.
 type RemoveCorrectionResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -4679,16 +4899,23 @@ func (*RemoveCorrectionResponse) Descriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{56}
 }
 
+// Asks to link a guardian to a student with the given rights.
 type LinkGuardianRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	StudentId      string                 `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	FirstName      string                 `protobuf:"bytes,3,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
-	LastName       string                 `protobuf:"bytes,4,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
-	Email          string                 `protobuf:"bytes,5,opt,name=email,proto3" json:"email,omitempty"`
-	Flags          *GuardianFlags         `protobuf:"bytes,6,opt,name=flags,proto3" json:"flags,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The ID of the student.
+	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The guardian's first name.
+	FirstName string `protobuf:"bytes,3,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
+	// The guardian's last name.
+	LastName string `protobuf:"bytes,4,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
+	// The guardian's email address; a known address links the existing guardian.
+	Email string `protobuf:"bytes,5,opt,name=email,proto3" json:"email,omitempty"`
+	// The rights the guardian gets for the student.
+	Flags         *GuardianFlags `protobuf:"bytes,6,opt,name=flags,proto3" json:"flags,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *LinkGuardianRequest) Reset() {
@@ -4763,9 +4990,11 @@ func (x *LinkGuardianRequest) GetFlags() *GuardianFlags {
 	return nil
 }
 
+// The guardian that was linked.
 type LinkGuardianResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	GuardianId    string                 `protobuf:"bytes,1,opt,name=guardian_id,json=guardianId,proto3" json:"guardian_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the linked guardian, new or existing.
+	GuardianId    string `protobuf:"bytes,1,opt,name=guardian_id,json=guardianId,proto3" json:"guardian_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4807,14 +5036,19 @@ func (x *LinkGuardianResponse) GetGuardianId() string {
 	return ""
 }
 
+// Asks to set the six rights of a guardian for a student.
 type SetGuardianFlagsRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	StudentId      string                 `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	GuardianId     string                 `protobuf:"bytes,3,opt,name=guardian_id,json=guardianId,proto3" json:"guardian_id,omitempty"`
-	Flags          *GuardianFlags         `protobuf:"bytes,4,opt,name=flags,proto3" json:"flags,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The ID of the student.
+	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The ID of the guardian.
+	GuardianId string `protobuf:"bytes,3,opt,name=guardian_id,json=guardianId,proto3" json:"guardian_id,omitempty"`
+	// The new rights; they replace all six.
+	Flags         *GuardianFlags `protobuf:"bytes,4,opt,name=flags,proto3" json:"flags,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SetGuardianFlagsRequest) Reset() {
@@ -4875,6 +5109,7 @@ func (x *SetGuardianFlagsRequest) GetFlags() *GuardianFlags {
 	return nil
 }
 
+// Empty answer: the rights were saved.
 type SetGuardianFlagsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -4911,13 +5146,17 @@ func (*SetGuardianFlagsResponse) Descriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{60}
 }
 
+// Asks to end a guardian's link to a student from today on.
 type UnlinkGuardianRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	StudentId      string                 `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	GuardianId     string                 `protobuf:"bytes,3,opt,name=guardian_id,json=guardianId,proto3" json:"guardian_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The ID of the student.
+	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The ID of the guardian.
+	GuardianId    string `protobuf:"bytes,3,opt,name=guardian_id,json=guardianId,proto3" json:"guardian_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UnlinkGuardianRequest) Reset() {
@@ -4971,6 +5210,7 @@ func (x *UnlinkGuardianRequest) GetGuardianId() string {
 	return ""
 }
 
+// Empty answer: the link ended; the history keeps it.
 type UnlinkGuardianResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -5007,9 +5247,11 @@ func (*UnlinkGuardianResponse) Descriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{62}
 }
 
+// Asks to lock the account of a person.
 type LockAccountRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// The person: a student's, a guardian's or a staff member's ID.
 	Id            string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -5060,6 +5302,7 @@ func (x *LockAccountRequest) GetId() string {
 	return ""
 }
 
+// Empty answer: the account is locked and its sessions ended.
 type LockAccountResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -5096,12 +5339,15 @@ func (*LockAccountResponse) Descriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{64}
 }
 
+// Asks to unlock the account of a person.
 type UnlockAccountRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	Id             string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The person: a student's, a guardian's or a staff member's ID.
+	Id            string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UnlockAccountRequest) Reset() {
@@ -5148,6 +5394,7 @@ func (x *UnlockAccountRequest) GetId() string {
 	return ""
 }
 
+// Empty answer: the account is unlocked.
 type UnlockAccountResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -5184,9 +5431,11 @@ func (*UnlockAccountResponse) Descriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{66}
 }
 
+// Asks to set a staff member's roles among TEACHER, SECRETARY and SCHOOL_ADMIN.
 type SetRolesRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// The staff member's ID.
 	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
 	// At least one of TEACHER, SECRETARY and SCHOOL_ADMIN: the person's roles among these three.
@@ -5246,6 +5495,7 @@ func (x *SetRolesRequest) GetRoles() []Role {
 	return nil
 }
 
+// Empty answer: the roles were saved and the person's sessions ended.
 type SetRolesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -5320,9 +5570,11 @@ func (*PeopleChanged) Descriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{69}
 }
 
+// Asks to send invitations to the given people as one new wave.
 type InvitePeopleRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// The people: students', guardians' or staff members' IDs.
 	Ids           []string `protobuf:"bytes,2,rep,name=ids,proto3" json:"ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -5373,10 +5625,12 @@ func (x *InvitePeopleRequest) GetIds() []string {
 	return nil
 }
 
+// How many invitations went out, and who was skipped.
 type InvitePeopleResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// How many invitations were sent.
-	Sent    int32            `protobuf:"varint,1,opt,name=sent,proto3" json:"sent,omitempty"`
+	Sent int32 `protobuf:"varint,1,opt,name=sent,proto3" json:"sent,omitempty"`
+	// The people who got no invitation, each with the reason.
 	Skipped []*InviteSkipped `protobuf:"bytes,2,rep,name=skipped,proto3" json:"skipped,omitempty"`
 	// The number of the wave they went out with; 0 when none was sent.
 	Wave          int32 `protobuf:"varint,3,opt,name=wave,proto3" json:"wave,omitempty"`
@@ -5440,9 +5694,11 @@ func (x *InvitePeopleResponse) GetWave() int32 {
 // student whose address another account uses) or "undeliverable" (the mail server refused the
 // address; slice 1A.7).
 type InviteSkipped struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Reason        string                 `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the person who was skipped.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Why: active, locked, no_login, no_email, shared_email or undeliverable.
+	Reason        string `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5491,6 +5747,7 @@ func (x *InviteSkipped) GetReason() string {
 	return ""
 }
 
+// Asks for the invitations page; it has no parameters.
 type GetInvitationsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -5527,6 +5784,7 @@ func (*GetInvitationsRequest) Descriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_people_proto_rawDescGZIP(), []int{73}
 }
 
+// Who waits for an invitation, the sent waves and the email previews.
 type GetInvitationsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Who waits for an invitation, by group and last name.
@@ -5603,10 +5861,13 @@ func (x *GetInvitationsResponse) GetPreviews() []*InvitationPreview {
 type WaitingPerson struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The student's, guardian's or staff member's ID.
-	Id    string          `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The group of the invitations page the person belongs to.
 	Group InvitationGroup `protobuf:"varint,2,opt,name=group,proto3,enum=schulkern.core.v1.InvitationGroup" json:"group,omitempty"`
-	Name  string          `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	Email string          `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`
+	// The person's name.
+	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	// The address the invitation would go to.
+	Email string `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`
 	// de-CH, fr-CH, it-CH or en: the language of her email.
 	Locale string `protobuf:"bytes,5,opt,name=locale,proto3" json:"locale,omitempty"`
 	// A student whose address another account uses, or who has none: "Keine eigene Anmeldeadresse",
@@ -5688,17 +5949,23 @@ func (x *WaitingPerson) GetNoOwnAddress() bool {
 	return false
 }
 
+// A sent invitation wave and what became of it.
 type InvitationWave struct {
-	state  protoimpl.MessageState `protogen:"open.v1"`
-	Id     string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Number int32                  `protobuf:"varint,2,opt,name=number,proto3" json:"number,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the wave.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The number of the wave, counted from 1.
+	Number int32 `protobuf:"varint,2,opt,name=number,proto3" json:"number,omitempty"`
+	// When the wave was sent.
 	SentAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=sent_at,json=sentAt,proto3" json:"sent_at,omitempty"`
-	Groups []InvitationGroup      `protobuf:"varint,4,rep,packed,name=groups,proto3,enum=schulkern.core.v1.InvitationGroup" json:"groups,omitempty"`
+	// The groups the wave covered.
+	Groups []InvitationGroup `protobuf:"varint,4,rep,packed,name=groups,proto3,enum=schulkern.core.v1.InvitationGroup" json:"groups,omitempty"`
 	// How many invitations left with it.
 	Sent int32 `protobuf:"varint,5,opt,name=sent,proto3" json:"sent,omitempty"`
 	// Its invitations as they are now.
 	Accepted int32 `protobuf:"varint,6,opt,name=accepted,proto3" json:"accepted,omitempty"`
-	Open     int32 `protobuf:"varint,7,opt,name=open,proto3" json:"open,omitempty"`
+	// How many of its invitations are still open.
+	Open int32 `protobuf:"varint,7,opt,name=open,proto3" json:"open,omitempty"`
 	// Refused by the mail server.
 	Undeliverable int32 `protobuf:"varint,8,opt,name=undeliverable,proto3" json:"undeliverable,omitempty"`
 	// Its open invitations were sent again, less than 7 days ago.
@@ -5800,11 +6067,15 @@ func (x *InvitationWave) GetResent() bool {
 	return false
 }
 
+// The invitation email in one language.
 type InvitationPreview struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Locale        string                 `protobuf:"bytes,1,opt,name=locale,proto3" json:"locale,omitempty"`
-	Subject       string                 `protobuf:"bytes,2,opt,name=subject,proto3" json:"subject,omitempty"`
-	Text          string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The language: de-CH, fr-CH, it-CH or en.
+	Locale string `protobuf:"bytes,1,opt,name=locale,proto3" json:"locale,omitempty"`
+	// The subject line of the email.
+	Subject string `protobuf:"bytes,2,opt,name=subject,proto3" json:"subject,omitempty"`
+	// The body text of the email, with the link's secret left out.
+	Text          string `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5860,11 +6131,14 @@ func (x *InvitationPreview) GetText() string {
 	return ""
 }
 
+// Asks to send the open invitations of a wave, or one person's, again.
 type ResendInvitationsRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// One of them: a wave, or a person (a student's, guardian's or staff member's ID).
-	WaveId        string `protobuf:"bytes,2,opt,name=wave_id,json=waveId,proto3" json:"wave_id,omitempty"`
+	WaveId string `protobuf:"bytes,2,opt,name=wave_id,json=waveId,proto3" json:"wave_id,omitempty"`
+	// The person whose invitation is sent again; empty when wave_id is set.
 	PersonId      string `protobuf:"bytes,3,opt,name=person_id,json=personId,proto3" json:"person_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -5921,9 +6195,11 @@ func (x *ResendInvitationsRequest) GetPersonId() string {
 	return ""
 }
 
+// How many invitations were sent again.
 type ResendInvitationsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Sent  int32                  `protobuf:"varint,1,opt,name=sent,proto3" json:"sent,omitempty"`
+	// How many invitations were sent again with a new link.
+	Sent int32 `protobuf:"varint,1,opt,name=sent,proto3" json:"sent,omitempty"`
 	// Open invitations left out because the mail server refused their address.
 	Undeliverable int32 `protobuf:"varint,2,opt,name=undeliverable,proto3" json:"undeliverable,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -5974,11 +6250,14 @@ func (x *ResendInvitationsResponse) GetUndeliverable() int32 {
 	return 0
 }
 
+// Asks to correct an address the mail server refused.
 type CorrectEmailRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// The person: a student's, guardian's or staff member's ID.
-	Id            string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	// The corrected address.
 	Email         string `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -6035,6 +6314,7 @@ func (x *CorrectEmailRequest) GetEmail() string {
 	return ""
 }
 
+// Empty answer: the address was corrected and the person can be invited again.
 type CorrectEmailResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields

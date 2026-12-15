@@ -96,7 +96,7 @@ type MasterDataServiceClient interface {
 	ArchiveClass(ctx context.Context, in *ArchiveClassRequest, opts ...grpc.CallOption) (*ArchiveClassResponse, error)
 	// Brings an archived class back (INVALID_ARGUMENT "class_id" for an active one). Only the school admin.
 	RestoreClass(ctx context.Context, in *RestoreClassRequest, opts ...grpc.CallOption) (*RestoreClassResponse, error)
-	// Adds a student by hand, with guardians: a guardian whose email is known is linked, never
+	// Adds a student by hand as a new person, with guardians: a guardian whose email is known is linked, never
 	// duplicated. No invitation is sent. INVALID_ARGUMENT for a missing name, grade or class or a bad
 	// email; ALREADY_EXISTS when a guardian's email is the address of a student's own sign-in account
 	// (a student's email may be shared with others: it is a contact address).
@@ -491,7 +491,7 @@ type MasterDataServiceServer interface {
 	ArchiveClass(context.Context, *ArchiveClassRequest) (*ArchiveClassResponse, error)
 	// Brings an archived class back (INVALID_ARGUMENT "class_id" for an active one). Only the school admin.
 	RestoreClass(context.Context, *RestoreClassRequest) (*RestoreClassResponse, error)
-	// Adds a student by hand, with guardians: a guardian whose email is known is linked, never
+	// Adds a student by hand as a new person, with guardians: a guardian whose email is known is linked, never
 	// duplicated. No invitation is sent. INVALID_ARGUMENT for a missing name, grade or class or a bad
 	// email; ALREADY_EXISTS when a guardian's email is the address of a student's own sign-in account
 	// (a student's email may be shared with others: it is a contact address).

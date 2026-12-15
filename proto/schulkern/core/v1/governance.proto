@@ -31,9 +31,11 @@ service GovernanceService {
   rpc RevokeSchoolApiKey(RevokeSchoolApiKeyRequest) returns (RevokeSchoolApiKeyResponse);
 }
 
+// Asks for one page of the administrative audit trail, newest first, narrowed by the filters.
 message ListAuditEntriesRequest {
   // The first and the last day of the period, in Zurich; absent: open.
   schulkern.common.v1.LocalDate from = 1;
+  // The last day of the period, in Zurich; absent: open. See from.
   schulkern.common.v1.LocalDate to = 2;
   // The person who acted; "" for everyone.
   string actor_user_id = 3;
@@ -47,7 +49,9 @@ message ListAuditEntriesRequest {
   int32 limit = 7;
 }
 
+// One page of the audit trail with the number of matching entries.
 message ListAuditEntriesResponse {
+  // The entries of this page, newest first.
   repeated AuditEntry entries = 1;
   // How many entries the filters match in all.
   int32 total = 2;
@@ -57,20 +61,31 @@ message ListAuditEntriesResponse {
   repeated AuditActor actors = 4;
 }
 
+// A person who acted in the audit trail, for the person filter.
 message AuditActor {
+  // The id of the person (UUID).
   string user_id = 1;
+  // The display name of the person.
   string name = 2;
 }
 
+// Asks for every personal API key of the school; carries no fields.
 message ListSchoolApiKeysRequest {}
 
+// Every personal API key of the school, the valid ones first.
 message ListSchoolApiKeysResponse {
+  // The keys; never their values.
   repeated ApiKey keys = 1;
 }
 
+// Asks to revoke one personal API key of the school.
 message RevokeSchoolApiKeyRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and revokes
+  // nothing twice.
   string idempotency_key = 1;
+  // The id of the key to revoke (UUID).
   string key_id = 2;
 }
 
+// Confirms the revocation; carries no fields.
 message RevokeSchoolApiKeyResponse {}

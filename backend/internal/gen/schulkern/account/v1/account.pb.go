@@ -27,6 +27,7 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Asks to create a personal API key for the caller.
 type CreateApiKeyRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A UUID per form: the retry after the step-up sends the same one.
@@ -34,8 +35,9 @@ type CreateApiKeyRequest struct {
 	// At most 60 characters.
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// 1-90; 0 means the default of 30.
-	ExpiresInDays int32         `protobuf:"varint,3,opt,name=expires_in_days,json=expiresInDays,proto3" json:"expires_in_days,omitempty"`
-	Mode          v1.ApiKeyMode `protobuf:"varint,4,opt,name=mode,proto3,enum=schulkern.core.v1.ApiKeyMode" json:"mode,omitempty"`
+	ExpiresInDays int32 `protobuf:"varint,3,opt,name=expires_in_days,json=expiresInDays,proto3" json:"expires_in_days,omitempty"`
+	// Whether the key may only read or also write; must not be API_KEY_MODE_UNSPECIFIED.
+	Mode v1.ApiKeyMode `protobuf:"varint,4,opt,name=mode,proto3,enum=schulkern.core.v1.ApiKeyMode" json:"mode,omitempty"`
 	// A part of the caller's roles; empty means all of them.
 	Roles         []v1.Role `protobuf:"varint,5,rep,packed,name=roles,proto3,enum=schulkern.core.v1.Role" json:"roles,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -107,9 +109,11 @@ func (x *CreateApiKeyRequest) GetRoles() []v1.Role {
 	return nil
 }
 
+// The created key and, once, its secret.
 type CreateApiKeyResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Key   *v1.ApiKey             `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	// The key as the lists show it, without its value.
+	Key *v1.ApiKey `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
 	// "skt_" and 52 characters; only in the first answer, never again.
 	Secret        string `protobuf:"bytes,2,opt,name=secret,proto3" json:"secret,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -160,6 +164,7 @@ func (x *CreateApiKeyResponse) GetSecret() string {
 	return ""
 }
 
+// Asks for the caller's own API keys; carries no fields.
 type ListApiKeysRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -196,9 +201,11 @@ func (*ListApiKeysRequest) Descriptor() ([]byte, []int) {
 	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{2}
 }
 
+// The caller's keys and whether the school's setting allows them now.
 type ListApiKeysResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Keys  []*v1.ApiKey           `protobuf:"bytes,1,rep,name=keys,proto3" json:"keys,omitempty"`
+	// The caller's keys, newest first, the revoked and expired ones of the last 30 days included.
+	Keys []*v1.ApiKey `protobuf:"bytes,1,rep,name=keys,proto3" json:"keys,omitempty"`
 	// The school's setting allows the caller's roles: she may create keys, and her keys work.
 	Allowed bool `protobuf:"varint,2,opt,name=allowed,proto3" json:"allowed,omitempty"`
 	// Why not: "off" (the school has not switched the API access on) or "staff" (only the staff may use it).
@@ -267,12 +274,16 @@ func (x *ListApiKeysResponse) GetRoles() []v1.Role {
 	return nil
 }
 
+// Asks to revoke one of the caller's own API keys.
 type RevokeApiKeyRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	KeyId          string                 `protobuf:"bytes,2,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and revokes
+	// nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The id of the key to revoke (UUID); it must be one of the caller's keys.
+	KeyId         string `protobuf:"bytes,2,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RevokeApiKeyRequest) Reset() {
@@ -319,6 +330,7 @@ func (x *RevokeApiKeyRequest) GetKeyId() string {
 	return ""
 }
 
+// Confirms the revocation; carries no fields.
 type RevokeApiKeyResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -355,6 +367,7 @@ func (*RevokeApiKeyResponse) Descriptor() ([]byte, []int) {
 	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{5}
 }
 
+// Asks for the caller's sign-in methods; carries no fields.
 type GetSignInMethodsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -391,12 +404,14 @@ func (*GetSignInMethodsRequest) Descriptor() ([]byte, []int) {
 	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{6}
 }
 
+// The caller's sign-in methods as the account page lists them.
 type GetSignInMethodsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The address the sign-in link goes to (always active).
 	Email string `protobuf:"bytes,1,opt,name=email,proto3" json:"email,omitempty"`
 	// Whether a password is set, and since when.
-	Password      bool                   `protobuf:"varint,2,opt,name=password,proto3" json:"password,omitempty"`
+	Password bool `protobuf:"varint,2,opt,name=password,proto3" json:"password,omitempty"`
+	// When the password was set; unset when password is false.
 	PasswordSetAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=password_set_at,json=passwordSetAt,proto3" json:"password_set_at,omitempty"`
 	// False for a demo session: its persona is shared by every visitor, so it cannot set a password.
 	CanSetPassword bool `protobuf:"varint,4,opt,name=can_set_password,json=canSetPassword,proto3" json:"can_set_password,omitempty"`
@@ -472,6 +487,7 @@ func (x *GetSignInMethodsResponse) GetProviders() []string {
 	return nil
 }
 
+// Asks for the caller's sessions; carries no fields.
 type ListSessionsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -508,9 +524,11 @@ func (*ListSessionsRequest) Descriptor() ([]byte, []int) {
 	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{8}
 }
 
+// The caller's sessions and whether her account has a second factor.
 type ListSessionsResponse struct {
-	state    protoimpl.MessageState `protogen:"open.v1"`
-	Sessions []*AccountSession      `protobuf:"bytes,1,rep,name=sessions,proto3" json:"sessions,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The caller's sessions, the current one first.
+	Sessions []*AccountSession `protobuf:"bytes,1,rep,name=sessions,proto3" json:"sessions,omitempty"`
 	// Whether the account has an active second factor (Zweiter Faktor: Aktiv).
 	SecondFactor  bool `protobuf:"varint,2,opt,name=second_factor,json=secondFactor,proto3" json:"second_factor,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -565,10 +583,14 @@ func (x *ListSessionsResponse) GetSecondFactor() bool {
 // language: IPHONE, IPAD, ANDROID_PHONE, ANDROID_TABLET, MAC, WINDOWS, LINUX and SAFARI, CHROME,
 // FIREFOX, EDGE; empty when not recognised.
 type AccountSession struct {
-	state      protoimpl.MessageState `protogen:"open.v1"`
-	Id         string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Device     string                 `protobuf:"bytes,2,opt,name=device,proto3" json:"device,omitempty"`
-	Browser    string                 `protobuf:"bytes,3,opt,name=browser,proto3" json:"browser,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The id of the session (UUID).
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The device code, see the message comment; empty when not recognised.
+	Device string `protobuf:"bytes,2,opt,name=device,proto3" json:"device,omitempty"`
+	// The browser code, see the message comment; empty when not recognised.
+	Browser string `protobuf:"bytes,3,opt,name=browser,proto3" json:"browser,omitempty"`
+	// When the session was last active.
 	LastSeenAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=last_seen_at,json=lastSeenAt,proto3" json:"last_seen_at,omitempty"`
 	// The session the list was read from (Dieses Gerät).
 	Current       bool `protobuf:"varint,5,opt,name=current,proto3" json:"current,omitempty"`
@@ -641,12 +663,16 @@ func (x *AccountSession) GetCurrent() bool {
 	return false
 }
 
+// Asks to sign one of the caller's sessions out.
 type EndSessionRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	SessionId      string                 `protobuf:"bytes,2,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and ends
+	// nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The id of the session to end (UUID); it must be one of the caller's own open sessions.
+	SessionId     string `protobuf:"bytes,2,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *EndSessionRequest) Reset() {
@@ -693,6 +719,7 @@ func (x *EndSessionRequest) GetSessionId() string {
 	return ""
 }
 
+// Confirms that the session ended; carries no fields.
 type EndSessionResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -729,9 +756,12 @@ func (*EndSessionResponse) Descriptor() ([]byte, []int) {
 	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{12}
 }
 
+// Asks to sign every session of the caller out, the current one included.
 type EndAllSessionsRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+	// nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -773,6 +803,7 @@ func (x *EndAllSessionsRequest) GetIdempotencyKey() string {
 	return ""
 }
 
+// Confirms that every session ended; carries no fields.
 type EndAllSessionsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -809,9 +840,11 @@ func (*EndAllSessionsResponse) Descriptor() ([]byte, []int) {
 	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{14}
 }
 
+// Asks to store the caller's appearance and language.
 type SetAppearanceRequest struct {
-	state      protoimpl.MessageState `protogen:"open.v1"`
-	Appearance *v1.Appearance         `protobuf:"bytes,1,opt,name=appearance,proto3" json:"appearance,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The personal appearance: colour scheme, contrast and text size.
+	Appearance *v1.Appearance `protobuf:"bytes,1,opt,name=appearance,proto3" json:"appearance,omitempty"`
 	// de-CH, fr-CH, it-CH or en.
 	Locale        string `protobuf:"bytes,2,opt,name=locale,proto3" json:"locale,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -862,9 +895,11 @@ func (x *SetAppearanceRequest) GetLocale() string {
 	return ""
 }
 
+// The saved choice.
 type SetAppearanceResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Saved         *AppearanceChanged     `protobuf:"bytes,1,opt,name=saved,proto3" json:"saved,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The appearance and language as stored, with the version after the change.
+	Saved         *AppearanceChanged `protobuf:"bytes,1,opt,name=saved,proto3" json:"saved,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -909,9 +944,11 @@ func (x *SetAppearanceResponse) GetSaved() *AppearanceChanged {
 // The event of a change (type "schulkern.account.v1.AppearanceChanged", entity the user, row_version
 // the version), and what was saved. Holds nothing but the person's own choices.
 type AppearanceChanged struct {
-	state      protoimpl.MessageState `protogen:"open.v1"`
-	Appearance *v1.Appearance         `protobuf:"bytes,1,opt,name=appearance,proto3" json:"appearance,omitempty"`
-	Locale     string                 `protobuf:"bytes,2,opt,name=locale,proto3" json:"locale,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The personal appearance: colour scheme, contrast and text size.
+	Appearance *v1.Appearance `protobuf:"bytes,1,opt,name=appearance,proto3" json:"appearance,omitempty"`
+	// The preferred language: de-CH, fr-CH, it-CH or en.
+	Locale string `protobuf:"bytes,2,opt,name=locale,proto3" json:"locale,omitempty"`
 	// users.appearance_version after the change: a client drops an event that is not newer than the
 	// version it holds (WhoAmIResponse.appearance_version).
 	Version       int64 `protobuf:"varint,3,opt,name=version,proto3" json:"version,omitempty"`
@@ -970,6 +1007,7 @@ func (x *AppearanceChanged) GetVersion() int64 {
 	return 0
 }
 
+// Asks for the caller's notification list.
 type ListNotificationsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// At most this many entries; 0 for 50, at most 200.
@@ -1024,6 +1062,7 @@ func (x *ListNotificationsRequest) GetLocale() string {
 	return ""
 }
 
+// The caller's notifications, newest first, with the unread count.
 type ListNotificationsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Newest first.
@@ -1080,8 +1119,10 @@ func (x *ListNotificationsResponse) GetUnread() int32 {
 
 // One entry of the list, rendered for the caller.
 type Notification struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	Id        string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The id of the notification (UUID).
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// When the notification was created.
 	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	// The topic of the change ("Coach-Wechsel").
 	Topic string `protobuf:"bytes,3,opt,name=topic,proto3" json:"topic,omitempty"`
@@ -1092,8 +1133,9 @@ type Notification struct {
 	// The optional message of the person who made it.
 	Message string `protobuf:"bytes,6,opt,name=message,proto3" json:"message,omitempty"`
 	// The app's path of the subject ("/", "/people/<id>").
-	Link          string `protobuf:"bytes,7,opt,name=link,proto3" json:"link,omitempty"`
-	Read          bool   `protobuf:"varint,8,opt,name=read,proto3" json:"read,omitempty"`
+	Link string `protobuf:"bytes,7,opt,name=link,proto3" json:"link,omitempty"`
+	// Whether the caller has read the entry.
+	Read          bool `protobuf:"varint,8,opt,name=read,proto3" json:"read,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1184,6 +1226,7 @@ func (x *Notification) GetRead() bool {
 	return false
 }
 
+// Asks to mark some or all of the caller's notifications read.
 type MarkNotificationsReadRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The entries; ignored with all.
@@ -1247,6 +1290,7 @@ func (x *MarkNotificationsReadRequest) GetLocale() string {
 	return ""
 }
 
+// The entries that were marked and the number still unread.
 type MarkNotificationsReadResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The entries named by ids, now read (empty with all).
