@@ -283,7 +283,11 @@ func TestStart_failsWithoutLeakingTheDSN(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 
-	_, err = Start(context.Background(),
+	// Nothing listens there, so Start retries until its context ends: a short time limit instead of
+	// the start's patience of a minute (connectPatience) gives the same error sooner.
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	_, err = Start(ctx,
 		Config{DBURL: "postgres://app:hunter2@127.0.0.1:1/db?connect_timeout=2"}, Options{Log: quiet()})
 	if err == nil || strings.Contains(err.Error(), "hunter2") {
 		t.Fatalf("err = %v", err)
