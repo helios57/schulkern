@@ -45,6 +45,7 @@
   "year.current": "Année scolaire en cours",
   "year.next": "Année scolaire suivante",
   "error.outsideYear": "L'époque est en dehors de l'année scolaire {year} ({range}). Veuillez choisir un début et une fin dans l'année scolaire.",
+  "error.windowBefore": "La fenêtre d'inscription s'ouvre avant le début de l'année scolaire. Veuillez l'ouvrir après le {date}.",
   "error.reason": "Sans motif, rien n'est enregistré.",
   "warn.title": "Chevauchement avec l'époque {n}.",
   "warn.text": "L'époque {self} ({selfRange}) et l'époque {other} ({otherRange}) se dérouleraient en même temps du {from} au {to}. Adapter la date ou enregistrer avec un motif.",

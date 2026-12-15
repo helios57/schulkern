@@ -214,6 +214,13 @@ func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest)
 		if d.First.Before(yr.First) || d.Last.After(yr.Last) {
 			return fmt.Errorf("%w: outside_year", ErrInvalid)
 		}
+		// The window of a year that is not the year of today yet opens after the last day of the year of today:
+		// until then the planner reads the other year, and the window would be closed when its year begins.
+		if cur, found, err := YearOf(ctx, tx, Day(now)); err != nil {
+			return err
+		} else if found && cur.ID != yearID && yr.First.After(cur.Last) && !d.EnrolFirst.After(cur.Last) {
+			return errWindowBefore
+		}
 		others, err := List(ctx, tx, yearID)
 		if err != nil {
 			return err

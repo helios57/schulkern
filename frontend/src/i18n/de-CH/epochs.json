@@ -45,6 +45,7 @@
   "year.current": "Laufendes Schuljahr",
   "year.next": "Nächstes Schuljahr",
   "error.outsideYear": "Die Epoche liegt ausserhalb des Schuljahrs {year} ({range}). Bitte Beginn und Ende innerhalb des Schuljahrs wählen.",
+  "error.windowBefore": "Das Einschreibefenster öffnet, bevor das Schuljahr läuft. Bitte das Fenster nach dem {date} öffnen lassen.",
   "error.reason": "Ohne Begründung wird nicht gespeichert.",
   "warn.title": "Überschneidung mit Epoche {n}.",
   "warn.text": "Epoche {self} ({selfRange}) und Epoche {other} ({otherRange}) würden vom {from} bis {to} gleichzeitig laufen. Datum anpassen oder mit Begründung speichern.",

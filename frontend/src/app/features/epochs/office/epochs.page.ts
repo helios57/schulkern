@@ -52,8 +52,10 @@ export class EpochsPage {
   /** The school year shown and saved to: "" for the one that holds today. */
   protected readonly yearId = signal('');
   protected readonly hasNext = computed(() => this.years().some((y) => y.next));
-  /** The epoch is outside the days of its school year (the server's refusal, next to the first day). */
-  protected readonly outsideYear = signal(false);
+  /** The server's refusal of the dates of an epoch of a school year: next to the first day or to the window. */
+  protected readonly yearError = signal<'outside_year' | 'window_before_year' | null>(null);
+  /** The last day of the school year that holds today, as the window of the next year must open after it. */
+  protected readonly currentLast = computed(() => numericDate(this.years().find((y) => !y.next)?.lastDay));
   protected readonly yearRange = computed(() => rangeText(this.yearFirst(), this.yearLast()));
   /** "2026/27"; "" without a school year. */
   protected readonly year = computed(() => {
@@ -209,13 +211,13 @@ export class EpochsPage {
     this.message.set('');
     this.tried.set(false);
     this.status.set(null);
-    this.outsideYear.set(false);
+    this.yearError.set(null);
     this.key = crypto.randomUUID();
   }
 
   protected set(field: keyof EpochDraft, text: string): void {
     this.draft.update((d) => ({ ...d, [field]: text }));
-    this.outsideYear.set(false);
+    this.yearError.set(null);
     this.tried.set(false);
     this.status.set(null);
   }
@@ -271,7 +273,9 @@ export class EpochsPage {
     } catch (error) {
       console.warn('saving the epoch failed', error);
       const invalid = error instanceof GrpcError && error.code === GrpcStatus.INVALID_ARGUMENT;
-      this.outsideYear.set(invalid && error.message === 'outside_year');
+      this.yearError.set(
+        invalid && (error.message === 'outside_year' || error.message === 'window_before_year') ? error.message : null,
+      );
       this.status.set({ key: invalid ? 'epochs.status.fix' : 'epochs.status.failed' });
     } finally {
       this.saving.set(false);

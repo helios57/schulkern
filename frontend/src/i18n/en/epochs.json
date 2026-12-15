@@ -45,6 +45,7 @@
   "year.current": "Current school year",
   "year.next": "Next school year",
   "error.outsideYear": "The epoch lies outside the school year {year} ({range}). Please choose a start and an end inside the school year.",
+  "error.windowBefore": "The enrolment window opens before the school year begins. Please let it open after {date}.",
   "error.reason": "Without a reason nothing is saved.",
   "warn.title": "Overlaps with epoch {n}.",
   "warn.text": "Epoch {self} ({selfRange}) and epoch {other} ({otherRange}) would run at the same time from {from} to {to}. Change the date or save with a reason.",

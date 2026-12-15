@@ -45,6 +45,7 @@
   "year.current": "Anno scolastico in corso",
   "year.next": "Anno scolastico successivo",
   "error.outsideYear": "L'epoca è fuori dall'anno scolastico {year} ({range}). Scegliere inizio e fine all'interno dell'anno scolastico.",
+  "error.windowBefore": "La finestra d'iscrizione si apre prima dell'inizio dell'anno scolastico. Aprirla dopo il {date}.",
   "error.reason": "Senza motivazione non viene salvato nulla.",
   "warn.title": "Sovrapposizione con l'epoca {n}.",
   "warn.text": "L'epoca {self} ({selfRange}) e l'epoca {other} ({otherRange}) si svolgerebbero contemporaneamente dal {from} al {to}. Adeguare la data o salvare con una motivazione.",
