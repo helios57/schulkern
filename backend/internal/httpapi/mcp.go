@@ -394,7 +394,7 @@ var mcpTools = []map[string]any{
 			"input":           map[string]any{"type": "object", "description": "The request as JSON (describe_method gives its schema); {} when it has no fields."},
 			"idempotency_key": map[string]any{"type": "string", "description": "A UUID for a command (the header Idempotency-Key of the API)."},
 		}, "required": []string{"method"}, "additionalProperties": false},
-		"annotations": map[string]any{"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true},
+		"annotations": map[string]any{"readOnlyHint": false, "destructiveHint": true, "idempotentHint": false},
 	},
 }
 
