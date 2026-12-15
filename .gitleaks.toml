@@ -30,6 +30,10 @@ targetRules = ["generic-api-key"]
 paths = [
   '''(^|/)design/project/[A-Za-z0-9]+\.dc\.html$''',
   '''(^|/)docs/.*\.md$''',
+  # The API documentation (slice 1D.21): generated examples and the generator's sample values
+  # (placeholder UUIDs and keys) look random; the schulkern-api-key rule below still applies.
+  '''(^|/)backend/internal/apidocs/''',
+  '''(^|/)backend/tools/apidocs/''',
 ]
 
 # A personal API key of Schulkern (slice 1D.20, REQ-TECH-SEC-014): "skt_" and 52 base32 characters. The
