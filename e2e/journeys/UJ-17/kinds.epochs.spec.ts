@@ -339,8 +339,9 @@ test.describe('UJ-17 kinds of a time grid', () => {
         }),
       ),
     );
+    // The built-in label is not stored as text: the first row has an empty label.
     expect(haupt.types.map((t) => [t.label, t.colour])).toEqual([
-      ['Treffpunkt', 0],
+      ['', 0],
       ['Werkstatt', GREEN],
     ]);
   });

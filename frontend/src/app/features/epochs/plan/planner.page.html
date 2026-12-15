@@ -187,7 +187,7 @@
               <span class="sk-xs sk-muted" data-e2e="plan.self.meta">{{ selfMeta(m) }}</span>
               @if (m.typeColour) {
                 <span class="sk-subj sk-xs" [attr.data-colour]="m.typeColour" data-e2e="plan.self.art">{{
-                  m.typeLabel
+                  m.typeLabel || i18n.t('plan.self.tag')
                 }}</span>
               }
               @if (x.cell.held.length + $count > 1) {

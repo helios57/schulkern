@@ -789,5 +789,6 @@
   "audit.gridUnlockRemoved": "Déblocage de « {grid} » annulé pour {name}",
   "audit.offeringType.added": "Type « {name} » ajouté ({colour})",
   "audit.offeringType.removed": "Type « {name} » retiré",
-  "audit.offeringType.changed": "Type « {before} » → « {after} » ({colour})"
+  "audit.offeringType.changed": "Type « {before} » → « {after} » ({colour})",
+  "audit.offeringType.builtin": "nom standard"
 }

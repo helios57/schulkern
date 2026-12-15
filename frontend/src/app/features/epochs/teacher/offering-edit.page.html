@@ -147,7 +147,7 @@
       <sk-field [label]="i18n.t('modules.offer.art')" [help]="i18n.t('modules.offer.art.help')">
         <select skInput (change)="setType(value($event))" data-e2e="offeringEdit.type">
           @for (t of typeOptions(); track t.id) {
-            <option [value]="t.id" [selected]="typeShown() === t.id">{{ t.label }}</option>
+            <option [value]="t.id" [selected]="typeShown() === t.id">{{ t.label || kindLabel() }}</option>
           }
         </select>
       </sk-field>

@@ -186,7 +186,7 @@ export class KindsPanel {
         [r.key]:
           refusal?.kind === 'inUse'
             ? this.i18n.t(refusal.n === 1 ? 'epochs.kinds.error.inUseOne' : 'epochs.kinds.error.inUse', {
-                name: refusal.label,
+                name: refusal.label || this.kindText(r.kind),
                 n: refusal.n,
               })
             : this.i18n.t('epochs.kinds.error.failed'),

@@ -357,13 +357,16 @@ export class AuditText {
       const colour = (c: number) => this.i18n.t(PALETTE_NAMES[c] ?? PALETTE_NAMES[0]!);
       if (!was && is)
         return this.i18n.t('people.audit.offeringType.added', {
-          name: is.label,
+          name: is.label || this.i18n.t('people.audit.offeringType.builtin'),
           colour: colour(is.colour),
         });
-      if (was && !is) return this.i18n.t('people.audit.offeringType.removed', { name: was.label });
+      if (was && !is)
+        return this.i18n.t('people.audit.offeringType.removed', {
+          name: was.label || this.i18n.t('people.audit.offeringType.builtin'),
+        });
       return this.i18n.t('people.audit.offeringType.changed', {
-        before: was?.label ?? '',
-        after: is?.label ?? '',
+        before: was?.label || this.i18n.t('people.audit.offeringType.builtin'),
+        after: is?.label || this.i18n.t('people.audit.offeringType.builtin'),
         colour: colour(is?.colour ?? 0),
       });
     }

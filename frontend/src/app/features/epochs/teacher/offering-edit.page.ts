@@ -24,7 +24,7 @@ import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { CancelPanel } from '../office/cancel-panel';
 import { KindsApi } from '../office/kinds.api';
-import { WORKLOADS, hours, meta } from './labels';
+import { WORKLOADS, hours, kindName, meta } from './labels';
 import { ModulesApi } from './modules.api';
 import {
   DAYS,
@@ -711,6 +711,11 @@ export class OfferingEditPage {
       // Only an Art that was chosen on purpose is saved: the first of the kind needs no row.
       typeId: this.typeOptions().some((t) => t.id === this.typeId()) ? this.typeId() : '',
     };
+  }
+
+  /** The built-in label of the module's kind, for an Art without a label of its own. */
+  protected kindLabel(): string {
+    return kindName(this.i18n, this.module()?.kind ?? ModuleKind.MODULE_KIND_GUIDED);
   }
 
   /** *Art*: the first of the kind stands for no choice, so a later change of that list reaches the offering. */
