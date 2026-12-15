@@ -74,7 +74,7 @@ var keyEncoding = base32.StdEncoding.WithPadding(base32.NoPadding)
 var (
 	// ErrAPIKeyInvalid means the key is unknown, revoked or expired, or its account is not active (401).
 	ErrAPIKeyInvalid = errors.New("auth: the API key is not valid")
-	// ErrTooManyAPIKeys means the person holds APIKeyMax valid keys already.
+	// ErrTooManyAPIKeys means the person holds APIKeyMax valid keys already, or created APIKeyMax in the last 24 hours.
 	ErrTooManyAPIKeys = errors.New("auth: too many API keys")
 	// ErrAPIKeyDemo means a demo session asked for a key: the demo's personas are shared by every visitor.
 	ErrAPIKeyDemo = errors.New("auth: a demo session creates no API key")
@@ -266,11 +266,15 @@ func (s *Service) CreateAPIKey(ctx context.Context, userID, sessionID, key strin
 		if err != nil {
 			return err
 		}
-		var held int
-		if err := tx.QueryRow(ctx, `SELECT count(*) FROM api_keys WHERE user_id = $1::uuid AND revoked_at IS NULL AND expires_at > $2`, userID, now).Scan(&held); err != nil {
+		// At most APIKeyMax valid keys, and at most APIKeyMax created in a day, revoked ones included: churn neither
+		// widens the limits nor floods the emails. Counted in the database, so a restart resets nothing.
+		var held, made int
+		if err := tx.QueryRow(ctx, `
+			SELECT count(*) FILTER (WHERE revoked_at IS NULL AND expires_at > $2), count(*) FILTER (WHERE created_at > $3)
+			FROM api_keys WHERE user_id = $1::uuid`, userID, now, now.Add(-24*time.Hour)).Scan(&held, &made); err != nil {
 			return err
 		}
-		if held >= APIKeyMax {
+		if held >= APIKeyMax || made >= APIKeyMax {
 			return ErrTooManyAPIKeys
 		}
 		secret = newAPIKey()

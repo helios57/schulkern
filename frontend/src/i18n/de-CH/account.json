@@ -133,5 +133,5 @@
   "api.expires": "läuft ab {date}",
   "api.used": "zuletzt {when}",
   "api.used.never": "noch nie benutzt",
-  "api.error.tooMany": "Du hast schon 10 gültige Schlüssel. Widerrufe zuerst einen."
+  "api.error.tooMany": "Du hast schon 10 gültige Schlüssel oder heute 10 erstellt. Widerrufe einen oder versuche es morgen wieder."
 }
