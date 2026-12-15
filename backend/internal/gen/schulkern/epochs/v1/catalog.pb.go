@@ -1929,7 +1929,10 @@ type CancelOfferingResponse struct {
 	// Soft rules that held the cancel back ("EPOCH_STARTED"); for a preview the ones a cancel meets.
 	Warnings []string `protobuf:"bytes,2,rep,name=warnings,proto3" json:"warnings,omitempty"`
 	// The enrolments the cancel ends (pending, requested, confirmed or waitlisted), counted before it.
-	Enrolments    int32 `protobuf:"varint,3,opt,name=enrolments,proto3" json:"enrolments,omitempty"`
+	Enrolments int32 `protobuf:"varint,3,opt,name=enrolments,proto3" json:"enrolments,omitempty"`
+	// The cancel was stored as a request (request_id) to the school admin, whose reason is override_reason; the offering is unchanged.
+	Requested     bool   `protobuf:"varint,4,opt,name=requested,proto3" json:"requested,omitempty"`
+	RequestId     string `protobuf:"bytes,5,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1983,6 +1986,20 @@ func (x *CancelOfferingResponse) GetEnrolments() int32 {
 		return x.Enrolments
 	}
 	return 0
+}
+
+func (x *CancelOfferingResponse) GetRequested() bool {
+	if x != nil {
+		return x.Requested
+	}
+	return false
+}
+
+func (x *CancelOfferingResponse) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
 }
 
 // The days and the window of an epoch as the form edits them.
@@ -2642,13 +2659,16 @@ const file_schulkern_epochs_v1_catalog_proto_rawDesc = "" +
 	"\x0foverride_reason\x18\x03 \x01(\tR\x0eoverrideReason\x12\x18\n" +
 	"\amessage\x18\x04 \x01(\tR\amessage\x12\x18\n" +
 	"\apreview\x18\x05 \x01(\bR\apreview\x12\"\n" +
-	"\ronly_if_empty\x18\x06 \x01(\bR\vonlyIfEmpty\"\x8f\x01\n" +
+	"\ronly_if_empty\x18\x06 \x01(\bR\vonlyIfEmpty\"\xcc\x01\n" +
 	"\x16CancelOfferingResponse\x129\n" +
 	"\boffering\x18\x01 \x01(\v2\x1d.schulkern.epochs.v1.OfferingR\boffering\x12\x1a\n" +
 	"\bwarnings\x18\x02 \x03(\tR\bwarnings\x12\x1e\n" +
 	"\n" +
 	"enrolments\x18\x03 \x01(\x05R\n" +
-	"enrolments\"\xe8\x03\n" +
+	"enrolments\x12\x1c\n" +
+	"\trequested\x18\x04 \x01(\bR\trequested\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x05 \x01(\tR\trequestId\"\xe8\x03\n" +
 	"\n" +
 	"EpochDates\x12;\n" +
 	"\tfirst_day\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bfirstDay\x129\n" +

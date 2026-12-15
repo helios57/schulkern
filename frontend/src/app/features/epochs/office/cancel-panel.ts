@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { I18n } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
+import { SessionStore } from '../../../core/rpc/session.store';
 import { Button } from '../../../ui/button';
 import { Icon } from '../../../ui/icon';
 import { ModulesApi } from '../teacher/modules.api';
@@ -15,7 +17,8 @@ const EPOCH_STARTED = 'EPOCH_STARTED';
  * *Angebot absagen* of the school admin (boards OfferingDetail and Enrolments; slice 2D.3, UJ-17.S40, E18): the
  * confirmation lists what the cancel does (from the server's preview: the enrolments it ends, and the warning
  * *Die Epoche läuft bereits.* once the epoch started, which needs a reason), an optional message, *Ja, absagen*
- * and *Nicht absagen*, which changes nothing.
+ * and *Nicht absagen*, which changes nothing. A teacher's cancel of an offering with enrolments is a request to the school
+ * admin (slice 2D.5, UJ-14.E4): the reason is required, the button reads *Anfrage senden*, and nothing is cancelled.
  */
 @Component({
   selector: 'sk-cancel-panel',
@@ -26,13 +29,18 @@ const EPOCH_STARTED = 'EPOCH_STARTED';
 export class CancelPanel {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(ModulesApi);
+  private readonly session = inject(SessionStore);
   protected readonly value = value;
+  /** The caller is not the school admin: with enrolments her cancel goes to the school admin as a request. */
+  protected readonly request = computed(() => this.session.view() !== Role.ROLE_SCHOOL_ADMIN);
 
   readonly offering = input.required<Offering>();
   /** The question above the consequences: "Töpfern wirklich absagen?" (Enrolments), none on the offering's page. */
   readonly ask = input('');
   /** The offering as cancelled. */
   readonly cancelled = output<Offering>();
+  /** The cancel was sent to the school admin as a request. */
+  readonly requested = output<void>();
 
   protected readonly open = signal(false);
   protected readonly enrolments = signal(0);
@@ -42,6 +50,8 @@ export class CancelPanel {
   protected readonly message = signal('');
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
+  /** The request is sent: the panel says so and offers nothing more. */
+  protected readonly sent = signal(false);
   /** A key per opened confirmation: a repeated click or a retry cancels once. */
   private key = crypto.randomUUID();
   /** The IDs of the panel and its fields, one set per offering (the enrolments page holds several panels). */
@@ -57,6 +67,9 @@ export class CancelPanel {
       this.offering().teacherNames.join(', '),
     ),
   );
+
+  /** A request needs a reason as soon as the offering has enrolments. */
+  protected readonly asking = computed(() => this.request() && this.enrolments() > 0);
 
   /** Opens the confirmation with the server's preview, or closes it: *Nicht absagen* leaves everything as it is. */
   protected async toggle(): Promise<void> {
@@ -84,7 +97,7 @@ export class CancelPanel {
   protected async confirm(): Promise<void> {
     if (this.busy()) return;
     const reason = this.reason().trim();
-    this.reasonMissing.set(this.started() && reason === '');
+    this.reasonMissing.set((this.started() || this.asking()) && reason === '');
     if (this.reasonMissing()) return;
     this.busy.set(true);
     try {
@@ -92,6 +105,13 @@ export class CancelPanel {
         overrideReason: reason,
         message: this.message().trim(),
       });
+      if (answer.requested) {
+        this.open.set(false);
+        this.failed.set(false);
+        this.sent.set(true);
+        this.requested.emit();
+        return;
+      }
       if (answer.warnings.includes(EPOCH_STARTED)) {
         // The epoch started while the confirmation was open: the reason is asked for now.
         this.started.set(true);

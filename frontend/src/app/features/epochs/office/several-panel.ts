@@ -1,0 +1,170 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import {
+  Candidate,
+  GetOfferingEnrolmentsResponse,
+  StudentEnrolResult,
+} from '../../../../gen/schulkern/epochs/v1/enrolments';
+import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
+import { I18n } from '../../../core/i18n/i18n';
+import { value } from '../../../core/people/labels';
+import { Button } from '../../../ui/button';
+import { Chip } from '../../../ui/chip';
+import { Icon } from '../../../ui/icon';
+import { EnrolmentsApi } from './enrolments.api';
+import { classesOf, holdsPlace, listed, skippedLine, warningLine } from './several';
+
+/**
+ * *Schülerinnen und Schüler hinzufügen* and *Ganze Klasse hinzufügen* of the school admin (board OfferingDetail and
+ * OfferingDetailPhone; slice 2D.5, UJ-17.S57, S66, E37): several students in one step, after the window and over the
+ * maximum, with one reason for the run. The server's preview names the warnings of every picked student before anything
+ * is saved; one that holds a place already or does not see the offering's grid is left out and says so.
+ */
+@Component({
+  selector: 'sk-several-panel',
+  imports: [Button, Chip, Icon],
+  templateUrl: './several-panel.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class SeveralPanel {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(EnrolmentsApi);
+  protected readonly value = value;
+
+  /** Which panel: a picker with a search and a class filter, or one class at a time. */
+  readonly mode = input.required<'students' | 'class'>();
+  readonly offering = input.required<Offering>();
+  /** Everyone enrolled in the school today with her state in this offering. */
+  readonly pool = input.required<readonly Candidate[]>();
+  /** The roster after a run. */
+  readonly saved = output<GetOfferingEnrolmentsResponse>();
+
+  protected readonly open = signal(false);
+  protected readonly query = signal('');
+  protected readonly klass = signal('');
+  protected readonly picked = signal<readonly string[]>([]);
+  protected readonly results = signal<ReadonlyMap<string, StudentEnrolResult>>(new Map());
+  protected readonly reason = signal('');
+  protected readonly reasonMissing = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly failed = signal(false);
+  protected readonly note = signal('');
+  /** A key per picked set: a repeated click or a retry saves once. */
+  private key = crypto.randomUUID();
+  /** The newest preview wins. */
+  private asked = 0;
+
+  /** The prefix of the test IDs: the two panels sit on one page. */
+  protected readonly id = computed(() => (this.mode() === 'class' ? 'severalClass' : 'severalStudents'));
+  protected readonly classes = computed(() => classesOf(this.pool()));
+  protected readonly rows = computed(() => listed(this.pool(), this.query(), this.klass(), this.mode() === 'class'));
+  /** The students the run would save, and whether any of them gets a warning. */
+  protected readonly savable = computed(() =>
+    this.picked().filter((id) => {
+      const r = this.results().get(id);
+      return !!r && r.skipped === '';
+    }),
+  );
+  protected readonly warned = computed(() =>
+    this.savable().some((id) => (this.results().get(id)?.warnings.length ?? 0) > 0),
+  );
+  protected readonly submitText = computed(() =>
+    this.i18n.t(this.warned() ? 'epochs.several.submit.warned' : 'epochs.several.submit', { n: this.savable().length }),
+  );
+  protected readonly title = computed(() =>
+    this.i18n.t(this.mode() === 'class' ? 'epochs.several.class.open' : 'epochs.several.students.open'),
+  );
+
+  protected toggleOpen(): void {
+    this.open.set(!this.open());
+    if (this.open()) this.note.set('');
+  }
+
+  protected isPicked(id: string): boolean {
+    return this.picked().includes(id);
+  }
+
+  protected resultOf(id: string): StudentEnrolResult | undefined {
+    return this.isPicked(id) ? this.results().get(id) : undefined;
+  }
+
+  protected warningLine(code: string, r: StudentEnrolResult): string {
+    return warningLine(this.i18n, code, r, this.offering());
+  }
+
+  protected skippedLine(why: string): string {
+    return skippedLine(this.i18n, why);
+  }
+
+  protected holds(c: Candidate): boolean {
+    return holdsPlace(c);
+  }
+
+  /** A student ticked or unticked: the preview is asked again. */
+  protected async toggle(id: string): Promise<void> {
+    await this.pick(this.isPicked(id) ? this.picked().filter((x) => x !== id) : [...this.picked(), id]);
+  }
+
+  /** The whole-class panel: the class, everyone in it who holds no place yet is ticked; single ones are unticked after. */
+  protected async chooseClass(name: string): Promise<void> {
+    this.klass.set(name);
+    await this.pick(
+      name === ''
+        ? []
+        : this.pool()
+            .filter((c) => c.className === name && !holdsPlace(c))
+            .map((c) => c.studentId),
+    );
+  }
+
+  protected setClassFilter(name: string): void {
+    this.klass.set(name);
+  }
+
+  private async pick(ids: readonly string[]): Promise<void> {
+    this.picked.set(ids);
+    this.key = crypto.randomUUID();
+    this.failed.set(false);
+    this.note.set('');
+    const mine = ++this.asked;
+    if (ids.length === 0) {
+      this.results.set(new Map());
+      return;
+    }
+    try {
+      const answer = await this.api.enrolStudents(crypto.randomUUID(), this.offering().id, ids, '', true);
+      if (mine === this.asked) this.results.set(new Map(answer.results.map((r) => [r.studentId, r])));
+    } catch (error) {
+      console.warn('the warnings of the students did not load', error);
+      if (mine === this.asked) this.failed.set(true);
+    }
+  }
+
+  /** *Trotzdem einschreiben*: with warnings only with a reason; nothing is saved without one. */
+  protected async submit(): Promise<void> {
+    if (this.busy() || this.savable().length === 0) return;
+    const reason = this.reason().trim();
+    this.reasonMissing.set(this.warned() && reason === '');
+    if (this.reasonMissing()) return;
+    this.busy.set(true);
+    try {
+      const answer = await this.api.enrolStudents(this.key, this.offering().id, this.picked(), reason, false);
+      const left = answer.results.filter((r) => r.skipped !== '').length;
+      this.note.set(
+        this.i18n.t(left > 0 ? 'epochs.several.done.left' : 'epochs.several.done', { n: answer.enrolled, left }),
+      );
+      this.picked.set([]);
+      this.results.set(new Map());
+      this.reason.set('');
+      this.query.set('');
+      this.key = crypto.randomUUID();
+      this.failed.set(false);
+      this.open.set(false);
+      if (answer.offering) this.saved.emit(answer.offering);
+    } catch (error) {
+      console.warn('the students were not enrolled', error);
+      this.failed.set(true);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

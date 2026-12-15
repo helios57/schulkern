@@ -35,6 +35,7 @@ func RegisterTopic() {
 	notify.RegisterTopic(KindStaffEnrolment, i18n.NoticeTopicStaffEnrolment)
 	notify.RegisterTopic(KindPromoted, i18n.NoticeTopicDraw)
 	notify.RegisterTopic(KindMoved, i18n.NoticeTopicStaffEnrolment)
+	notify.RegisterTopic(KindStaffEnrolments, i18n.NoticeTopicStaffEnrolment)
 	notify.RegisterTopic(KindPlanSubmitted, i18n.NoticeTopicPlan)
 	notify.RegisterTopic(KindPlanReopened, i18n.NoticeTopicPlan)
 	notify.RegisterTopic(KindPlanConfirmed, i18n.NoticeTopicPlan)
@@ -114,7 +115,7 @@ func DrawRenderers() map[string]notify.Renderer {
 			} else if v.Student.Sight.Guardian {
 				name = v.Student.FirstName
 			}
-			return i18n.T(l, key, map[string]string{"student": name, "module": v.Params.After, "alt": v.Params.Message, "actor": v.Params.Message, "epoch": v.Params.After}), true
+			return i18n.T(l, key, map[string]string{"student": name, "module": v.Params.After, "alt": v.Params.Message, "actor": v.Params.Message, "epoch": v.Params.After, "other": v.Params.Subject}), true
 		}
 	}
 	result := map[string]func(l i18n.Locale, v notify.View) (string, bool){
@@ -130,6 +131,7 @@ func DrawRenderers() map[string]notify.Renderer {
 		outcomeBehalfPending:   {i18n.NoticeStaffBehalfWaitOwn, i18n.NoticeStaffBehalfWait},
 		outcomeBehalfRemoved:   {i18n.NoticeStaffRemovedOwn, i18n.NoticeStaffRemoved},
 		outcomeBehalfSubmitted: {i18n.NoticeStaffSubmittedOwn, i18n.NoticeStaffSubmitted},
+		outcomeBehalfClash:     {i18n.NoticeStaffBehalfClashOwn, i18n.NoticeStaffBehalfClash},
 	}
 	return map[string]notify.Renderer{
 		KindStaffEnrolment: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
@@ -138,6 +140,11 @@ func DrawRenderers() map[string]notify.Renderer {
 				t.What, _ = pick(keys[0], keys[1])(l, v)
 			}
 			return t
+		}},
+		// Told to a teacher of the offering once for a whole run of several students (slice 2D.5).
+		KindStaffEnrolments: {Render: func(l i18n.Locale, v notify.View) notify.Text {
+			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicStaffEnrolment, nil), Link: "/",
+				What: i18n.T(l, i18n.NoticeStaffEnrolments, map[string]string{"actor": v.Params.Message, "students": v.Params.Before, "module": v.Params.After})}
 		}},
 		KindMoved: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicStaffEnrolment, nil), Link: "/"}

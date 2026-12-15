@@ -25,6 +25,8 @@ const KindWindowChanged = "epochs.window_changed"
 func RegisterTopics() {
 	notify.RegisterTopic(KindWindowChanged, i18n.NoticeTopicPlanChanged)
 	notify.RegisterTopic(KindOfferingChanged, i18n.NoticeTopicPlanChanged)
+	notify.RegisterTopic(KindCancelRequested, i18n.NoticeTopicRequest)
+	notify.RegisterTopic(KindCancelDecided, i18n.NoticeTopicRequest)
 	notify.RegisterTopic(KindOfferingCancelledPlan, i18n.NoticeTopicPlanChanged)
 }
 

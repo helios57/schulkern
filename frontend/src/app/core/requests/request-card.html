@@ -9,9 +9,11 @@
     <div class="sk-rq-what">
       <div class="sk-over" data-e2e="request.kind">{{ kind() }}</div>
       <p class="sk-strong sk-m0" data-e2e="request.what">{{ what() }}</p>
-      <p class="sk-sm sk-muted sk-m0" data-e2e="request.for">
-        {{ i18n.t('requests.for', { student: request().studentName, class: request().className }) }}
-      </p>
+      @if (request().studentName) {
+        <p class="sk-sm sk-muted sk-m0" data-e2e="request.for">
+          {{ i18n.t('requests.for', { student: request().studentName, class: request().className }) }}
+        </p>
+      }
     </div>
     @if (open()) {
       <span skChip tone="warn" data-e2e="request.state"><sk-icon name="clock" />{{ i18n.t('requests.tab.open') }}</span>

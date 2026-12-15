@@ -348,6 +348,9 @@ export interface CancelOfferingResponse {
   warnings: string[];
   /** The enrolments the cancel ends (pending, requested, confirmed or waitlisted), counted before it. */
   enrolments: number;
+  /** The cancel was stored as a request (request_id) to the school admin, whose reason is override_reason; the offering is unchanged. */
+  requested: boolean;
+  requestId: string;
 }
 
 /** The days and the window of an epoch as the form edits them. */
@@ -3549,7 +3552,7 @@ export const CancelOfferingRequest: MessageFns<CancelOfferingRequest> = {
 };
 
 function createBaseCancelOfferingResponse(): CancelOfferingResponse {
-  return { offering: undefined, warnings: [], enrolments: 0 };
+  return { offering: undefined, warnings: [], enrolments: 0, requested: false, requestId: "" };
 }
 
 export const CancelOfferingResponse: MessageFns<CancelOfferingResponse> = {
@@ -3562,6 +3565,12 @@ export const CancelOfferingResponse: MessageFns<CancelOfferingResponse> = {
     }
     if (message.enrolments !== 0) {
       writer.uint32(24).int32(message.enrolments);
+    }
+    if (message.requested !== false) {
+      writer.uint32(32).bool(message.requested);
+    }
+    if (message.requestId !== "") {
+      writer.uint32(42).string(message.requestId);
     }
     return writer;
   },
@@ -3603,6 +3612,22 @@ export const CancelOfferingResponse: MessageFns<CancelOfferingResponse> = {
             message.enrolments = reader.int32();
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.requested = reader.bool();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.requestId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3620,6 +3645,12 @@ export const CancelOfferingResponse: MessageFns<CancelOfferingResponse> = {
       offering: isSet(object.offering) ? Offering.fromJSON(object.offering) : undefined,
       warnings: globalThis.Array.isArray(object?.warnings) ? object.warnings.map((e: any) => globalThis.String(e)) : [],
       enrolments: isSet(object.enrolments) ? globalThis.Number(object.enrolments) : 0,
+      requested: isSet(object.requested) ? globalThis.Boolean(object.requested) : false,
+      requestId: isSet(object.requestId)
+        ? globalThis.String(object.requestId)
+        : isSet(object.request_id)
+        ? globalThis.String(object.request_id)
+        : "",
     };
   },
 
@@ -3634,6 +3665,12 @@ export const CancelOfferingResponse: MessageFns<CancelOfferingResponse> = {
     if (message.enrolments !== 0) {
       obj.enrolments = Math.round(message.enrolments);
     }
+    if (message.requested !== false) {
+      obj.requested = message.requested;
+    }
+    if (message.requestId !== "") {
+      obj.requestId = message.requestId;
+    }
     return obj;
   },
 
@@ -3647,6 +3684,8 @@ export const CancelOfferingResponse: MessageFns<CancelOfferingResponse> = {
       : undefined;
     message.warnings = object.warnings?.map((e) => e) || [];
     message.enrolments = object.enrolments ?? 0;
+    message.requested = object.requested ?? false;
+    message.requestId = object.requestId ?? "";
     return message;
   },
 };
@@ -4783,7 +4822,8 @@ export const CatalogServiceDefinition = {
      * FAILED_PRECONDITION "cancelled" for a cancelled one and "draft" for a draft (a draft is changed, never
      * cancelled: no family saw it); the rights and NOT_FOUND as for UpdateOffering. An offering that holds
      * enrolments (pending, requested, confirmed or waitlisted) is cancelled only by the school admin
-     * (PERMISSION_DENIED "has_enrolments" for a teacher; her request to the school admin is UJ-14.E4): its
+     * (a teacher's cancel of such an offering is a request to the school admin with her override_reason, required: slice 2D.5,
+     * UJ-14.E4; nothing is cancelled until the school admin approves it in the list of requests): its
      * enrolments become CANCELLED (OFFERING_CANCELLED), so the window is free again in those plans, and the
      * families of the students, their coaches and its teachers are told once each (portal and neutral email,
      * with the optional message). Once its epoch has started the soft rule EPOCH_STARTED holds such a cancel

@@ -12,7 +12,7 @@ import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { colourOf, date, slotText } from '../teacher/offering-labels';
 import { kindName } from '../teacher/labels';
-import { PlanModel, WEEKDAYS, offeringTitle, tenths, weekdayOf } from './plan';
+import { Cell, PlanModel, WEEKDAYS, offeringTitle, tenths, weekdayOf } from './plan';
 import { SchoolGrids } from './school-grids';
 import { PlanApi } from './plan.api';
 import { stateKey } from './self-module';
@@ -222,6 +222,14 @@ export class MyWeekPage {
   protected cells(day: number) {
     const m = this.model();
     return m ? weekCells(m, day) : [];
+  }
+
+  /** The other choices that hold the window of the one shown: a double booking (UJ-15.E14, UJ-17.S57). */
+  protected doubled(cell: Cell): string {
+    return cell.held
+      .filter((h) => h.offering.id !== cell.chosen?.id)
+      .map((h) => offeringTitle(h.offering))
+      .join(', ');
   }
 
   protected dayName(day: number): string {

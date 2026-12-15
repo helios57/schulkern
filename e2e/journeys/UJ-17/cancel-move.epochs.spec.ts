@@ -115,13 +115,12 @@ test.describe('UJ-17 cancel and move', () => {
     await server.quiesce();
     const ruthBefore = (await neutral(mail, staff('Ruth Ammann').email)).length;
 
-    // Ruth Ammann teaches Töpfern, which has enrolments: her form offers no cancel, the school management does it.
+    // Ruth Ammann teaches Töpfern, which has enrolments: her form offers no plain cancel, only the request to the school
+    // management (UJ-14.E4), which does it.
     await page.goto(`/modules/offerings/${toepfern}`);
     await ruth.goto((await page.getByTestId('offeringDetail.edit').getAttribute('href'))!);
     await ruth.getByTestId('offeringEdit.reopen').click();
-    await expect(ruth.getByTestId('offeringEdit.cancelOffering.office')).toHaveText(
-      'Mit Einschreibungen sagt die Schulleitung ab: Sie teilt die Lernenden um und informiert alle.',
-    );
+    await expect(ruth.getByTestId('cancel.open')).toBeVisible();
     await expect(ruth.getByTestId('offeringEdit.cancelOffering.open')).toHaveCount(0);
 
     // The enrolments list Töpfern below its minimum; the confirmation lists the consequences.

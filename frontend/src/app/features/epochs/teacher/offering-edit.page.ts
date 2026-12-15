@@ -216,11 +216,9 @@ export class OfferingEditPage {
   protected readonly confirmCancel = signal(false);
   /**
    * What the server's cancel preview says about the offering: the enrolments a cancel ends (the school admin cancels
-   * them with the panel of the office), or that the caller may not cancel it because it has some (a teacher: the
-   * school admin does).
+   * them with the panel of the office; a teacher's cancel is a request to her, UJ-14.E4).
    */
   protected readonly cancelEnrolments = signal(0);
-  protected readonly cancelByOffice = signal(false);
 
   protected readonly tried = signal(false);
   protected readonly saving = signal(false);
@@ -555,16 +553,7 @@ export class OfferingEditPage {
     try {
       const preview = await this.api.cancelWith(crypto.randomUUID(), offeringId, { preview: true });
       this.cancelEnrolments.set(preview.enrolments);
-      this.cancelByOffice.set(false);
     } catch (error) {
-      if (
-        error instanceof GrpcError &&
-        error.code === GrpcStatus.PERMISSION_DENIED &&
-        error.message === 'has_enrolments'
-      ) {
-        this.cancelByOffice.set(true);
-        return;
-      }
       console.warn('the cancel of the offering could not be previewed', error);
     }
   }

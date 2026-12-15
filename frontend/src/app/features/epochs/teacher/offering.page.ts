@@ -94,6 +94,8 @@ export class TeacherOfferingPage {
     } catch (e) {
       const denied =
         e instanceof GrpcError && (e.code === GrpcStatus.PERMISSION_DENIED || e.code === GrpcStatus.NOT_FOUND);
+      // An offering that is gone for her (cancelled, or no longer hers) shows no participants any more.
+      if (denied) this.data.set(undefined);
       this.denied.set(denied);
       this.failed.set(!denied);
     }

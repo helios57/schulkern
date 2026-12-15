@@ -99,8 +99,9 @@ func TestOfferings_cancelWithEnrolments(t *testing.T) {
 			OverrideReason: reason, Message: message, Preview: preview})
 	}
 
-	// The teacher does not cancel an offering with enrolments; the lengths are checked; a draft is no cancel.
-	if _, err := cancel(s.as(ruthID), toepfern, "", "", false); code(err) != codes.PermissionDenied || message(err) != "has_enrolments" {
+	// The teacher's cancel of an offering with enrolments is a request and needs her reason (UJ-14.E4); the lengths are checked;
+	// a draft is no cancel.
+	if _, err := cancel(s.as(ruthID), toepfern, "", "", false); code(err) != codes.InvalidArgument || message(err) != "override_reason" {
 		t.Fatalf("the teacher: %v", err)
 	}
 	if _, err := cancel(admin, toepfern, strings.Repeat("x", offerings.MaxReason+1), "", false); code(err) != codes.InvalidArgument {

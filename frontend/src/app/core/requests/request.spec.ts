@@ -24,6 +24,7 @@ describe('the texts of a request', () => {
     const params = '{"requester":"Reto Wyss","student":"Mael Wyss","module":"Werken"}';
     expect(whatText(i18n, request())).toBe(`requests.what.withdraw${params}`);
     expect(whatText(i18n, request({ kind: 'epochs.enrol_over_maximum' }))).toBe(`requests.what.over${params}`);
+    expect(whatText(i18n, request({ kind: 'epochs.cancel_offering' }))).toBe(`requests.what.cancel${params}`);
     expect(whatText(i18n, request({ kind: 'later.kind' }))).toBe(`requests.what.unknown${params}`);
   });
 
@@ -34,6 +35,8 @@ describe('the texts of a request', () => {
   it('names the kind, the owner and the warnings', () => {
     expect(kindText(i18n, request())).toBe('requests.kind.withdraw');
     expect(kindText(i18n, request({ kind: 'epochs.enrol_over_maximum' }))).toBe('requests.kind.over');
+    expect(kindText(i18n, request({ kind: 'epochs.cancel_offering' }))).toBe('requests.kind.cancel');
+    expect(warningText(i18n, 'HAS_ENROLMENTS')).toBe('requests.warn.HAS_ENROLMENTS');
     expect(ownerText(i18n, OwnerRole.OWNER_ROLE_COACH, ['Lukas Meier'])).toBe(
       'requests.owner.coach{"name":"Lukas Meier"}',
     );

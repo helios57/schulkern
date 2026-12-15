@@ -9,7 +9,7 @@ import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { LocalDate } from "../../common/v1/types";
 import { Epoch } from "./catalog";
 import { Offering } from "./offerings";
-import { EnrolmentStatus, enrolmentStatusFromJSON, enrolmentStatusToJSON } from "./plans";
+import { EnrolmentStatus, enrolmentStatusFromJSON, enrolmentStatusToJSON, RuleCheck } from "./plans";
 
 export const protobufPackage = "schulkern.epochs.v1";
 
@@ -178,6 +178,11 @@ export interface GetOfferingEnrolmentsResponse {
    * groups of the module and the released offerings that overlap it on its weekday, in the same epoch.
    */
   moveTargets: MoveTarget[];
+  /**
+   * For the school admin: every student enrolled today with her state here (UNSPECIFIED, or the one she holds, CONFIRMED
+   * too), by name: the picker of EnrolStudents and its whole-class panel; a personal offering lists only its student.
+   */
+  pool: Candidate[];
 }
 
 /** An offering a participant can be moved to. */
@@ -255,6 +260,57 @@ export interface EnrolOverMaximumResponse {
   /** The enrolment was stored as a request (request_id), open until a teacher of the offering or the school admin decides. */
   requested: boolean;
   requestId: string;
+}
+
+export interface EnrolStudentsRequest {
+  idempotencyKey: string;
+  offeringId: string;
+  /** One to 300 students; a student twice counts once. */
+  studentIds: string[];
+  /** One reason for the whole run, at most 500 characters; required as soon as one student gets a warning (and no preview). */
+  overrideReason: string;
+  /** Only the warnings per student: nothing is written. */
+  preview: boolean;
+}
+
+/** What a student's enrolment in the run meets. */
+export interface StudentEnrolResult {
+  studentId: string;
+  name: string;
+  className: string;
+  /** "RULE_GRADE", "RULE_PREREQUISITE", "RULE_AGREEMENT", "CLASH", "WINDOW_CLOSED", "CAPACITY". */
+  warnings: string[];
+  /** The enrolment she holds that the offering overlaps (with CLASH). */
+  overlap:
+    | OverlapInfo
+    | undefined;
+  /**
+   * Why she is left out: "enrolled" (a confirmed place here already), "other_grid" (her time grid does not show the
+   * offering and is not unlocked for her), "not_enrolled" (no school enrolment today); empty when she is enrolled.
+   */
+  skipped: string;
+  /** The run saved her enrolment (never for a preview). */
+  saved: boolean;
+  /** The rules of the module she does not meet (and the agreement rule), as the planner reads them: *Ab OS 8*. */
+  rules: RuleCheck[];
+}
+
+/** The offering that holds a student's window. */
+export interface OverlapInfo {
+  title: string;
+  /** 1 Monday ... 5 Friday, "HH:MM". */
+  weekday: number;
+  startsAt: string;
+  endsAt: string;
+}
+
+export interface EnrolStudentsResponse {
+  /** One row per student asked, in the order asked. */
+  results: StudentEnrolResult[];
+  /** The students saved (a preview counts those it would save). */
+  enrolled: number;
+  /** The roster after the run; unset for a preview. */
+  offering: GetOfferingEnrolmentsResponse | undefined;
 }
 
 function createBaseGetEnrolmentOverviewRequest(): GetEnrolmentOverviewRequest {
@@ -1603,6 +1659,7 @@ function createBaseGetOfferingEnrolmentsResponse(): GetOfferingEnrolmentsRespons
     candidates: [],
     drawResult: undefined,
     moveTargets: [],
+    pool: [],
   };
 }
 
@@ -1637,6 +1694,9 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
     }
     for (const v of message.moveTargets) {
       MoveTarget.encode(v!, writer.uint32(82).fork()).join();
+    }
+    for (const v of message.pool) {
+      Candidate.encode(v!, writer.uint32(90).fork()).join();
     }
     return writer;
   },
@@ -1734,6 +1794,14 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
             message.moveTargets.push(MoveTarget.decode(reader, reader.uint32()));
             continue;
           }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.pool.push(Candidate.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1784,6 +1852,7 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
         : globalThis.Array.isArray(object?.move_targets)
         ? object.move_targets.map((e: any) => MoveTarget.fromJSON(e))
         : [],
+      pool: globalThis.Array.isArray(object?.pool) ? object.pool.map((e: any) => Candidate.fromJSON(e)) : [],
     };
   },
 
@@ -1819,6 +1888,9 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
     if (message.moveTargets?.length) {
       obj.moveTargets = message.moveTargets.map((e) => MoveTarget.toJSON(e));
     }
+    if (message.pool?.length) {
+      obj.pool = message.pool.map((e) => Candidate.toJSON(e));
+    }
     return obj;
   },
 
@@ -1843,6 +1915,7 @@ export const GetOfferingEnrolmentsResponse: MessageFns<GetOfferingEnrolmentsResp
       ? DrawResult.fromPartial(object.drawResult)
       : undefined;
     message.moveTargets = object.moveTargets?.map((e) => MoveTarget.fromPartial(e)) || [];
+    message.pool = object.pool?.map((e) => Candidate.fromPartial(e)) || [];
     return message;
   },
 };
@@ -2821,6 +2894,585 @@ export const EnrolOverMaximumResponse: MessageFns<EnrolOverMaximumResponse> = {
   },
 };
 
+function createBaseEnrolStudentsRequest(): EnrolStudentsRequest {
+  return { idempotencyKey: "", offeringId: "", studentIds: [], overrideReason: "", preview: false };
+}
+
+export const EnrolStudentsRequest: MessageFns<EnrolStudentsRequest> = {
+  encode(message: EnrolStudentsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.offeringId !== "") {
+      writer.uint32(18).string(message.offeringId);
+    }
+    for (const v of message.studentIds) {
+      writer.uint32(26).string(v!);
+    }
+    if (message.overrideReason !== "") {
+      writer.uint32(34).string(message.overrideReason);
+    }
+    if (message.preview !== false) {
+      writer.uint32(40).bool(message.preview);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): EnrolStudentsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseEnrolStudentsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.studentIds.push(reader.string());
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.overrideReason = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.preview = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): EnrolStudentsRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+      studentIds: globalThis.Array.isArray(object?.studentIds)
+        ? object.studentIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.student_ids)
+        ? object.student_ids.map((e: any) => globalThis.String(e))
+        : [],
+      overrideReason: isSet(object.overrideReason)
+        ? globalThis.String(object.overrideReason)
+        : isSet(object.override_reason)
+        ? globalThis.String(object.override_reason)
+        : "",
+      preview: isSet(object.preview) ? globalThis.Boolean(object.preview) : false,
+    };
+  },
+
+  toJSON(message: EnrolStudentsRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    if (message.studentIds?.length) {
+      obj.studentIds = message.studentIds;
+    }
+    if (message.overrideReason !== "") {
+      obj.overrideReason = message.overrideReason;
+    }
+    if (message.preview !== false) {
+      obj.preview = message.preview;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<EnrolStudentsRequest>): EnrolStudentsRequest {
+    return EnrolStudentsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<EnrolStudentsRequest>): EnrolStudentsRequest {
+    const message = createBaseEnrolStudentsRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.offeringId = object.offeringId ?? "";
+    message.studentIds = object.studentIds?.map((e) => e) || [];
+    message.overrideReason = object.overrideReason ?? "";
+    message.preview = object.preview ?? false;
+    return message;
+  },
+};
+
+function createBaseStudentEnrolResult(): StudentEnrolResult {
+  return {
+    studentId: "",
+    name: "",
+    className: "",
+    warnings: [],
+    overlap: undefined,
+    skipped: "",
+    saved: false,
+    rules: [],
+  };
+}
+
+export const StudentEnrolResult: MessageFns<StudentEnrolResult> = {
+  encode(message: StudentEnrolResult, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.className !== "") {
+      writer.uint32(26).string(message.className);
+    }
+    for (const v of message.warnings) {
+      writer.uint32(34).string(v!);
+    }
+    if (message.overlap !== undefined) {
+      OverlapInfo.encode(message.overlap, writer.uint32(42).fork()).join();
+    }
+    if (message.skipped !== "") {
+      writer.uint32(50).string(message.skipped);
+    }
+    if (message.saved !== false) {
+      writer.uint32(56).bool(message.saved);
+    }
+    for (const v of message.rules) {
+      RuleCheck.encode(v!, writer.uint32(66).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): StudentEnrolResult {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseStudentEnrolResult();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.className = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.warnings.push(reader.string());
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.overlap = OverlapInfo.decode(reader, reader.uint32());
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.skipped = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.saved = reader.bool();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.rules.push(RuleCheck.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): StudentEnrolResult {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      className: isSet(object.className)
+        ? globalThis.String(object.className)
+        : isSet(object.class_name)
+        ? globalThis.String(object.class_name)
+        : "",
+      warnings: globalThis.Array.isArray(object?.warnings) ? object.warnings.map((e: any) => globalThis.String(e)) : [],
+      overlap: isSet(object.overlap) ? OverlapInfo.fromJSON(object.overlap) : undefined,
+      skipped: isSet(object.skipped) ? globalThis.String(object.skipped) : "",
+      saved: isSet(object.saved) ? globalThis.Boolean(object.saved) : false,
+      rules: globalThis.Array.isArray(object?.rules) ? object.rules.map((e: any) => RuleCheck.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: StudentEnrolResult): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.className !== "") {
+      obj.className = message.className;
+    }
+    if (message.warnings?.length) {
+      obj.warnings = message.warnings;
+    }
+    if (message.overlap !== undefined) {
+      obj.overlap = OverlapInfo.toJSON(message.overlap);
+    }
+    if (message.skipped !== "") {
+      obj.skipped = message.skipped;
+    }
+    if (message.saved !== false) {
+      obj.saved = message.saved;
+    }
+    if (message.rules?.length) {
+      obj.rules = message.rules.map((e) => RuleCheck.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<StudentEnrolResult>): StudentEnrolResult {
+    return StudentEnrolResult.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<StudentEnrolResult>): StudentEnrolResult {
+    const message = createBaseStudentEnrolResult();
+    message.studentId = object.studentId ?? "";
+    message.name = object.name ?? "";
+    message.className = object.className ?? "";
+    message.warnings = object.warnings?.map((e) => e) || [];
+    message.overlap = (object.overlap !== undefined && object.overlap !== null)
+      ? OverlapInfo.fromPartial(object.overlap)
+      : undefined;
+    message.skipped = object.skipped ?? "";
+    message.saved = object.saved ?? false;
+    message.rules = object.rules?.map((e) => RuleCheck.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseOverlapInfo(): OverlapInfo {
+  return { title: "", weekday: 0, startsAt: "", endsAt: "" };
+}
+
+export const OverlapInfo: MessageFns<OverlapInfo> = {
+  encode(message: OverlapInfo, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.title !== "") {
+      writer.uint32(10).string(message.title);
+    }
+    if (message.weekday !== 0) {
+      writer.uint32(16).int32(message.weekday);
+    }
+    if (message.startsAt !== "") {
+      writer.uint32(26).string(message.startsAt);
+    }
+    if (message.endsAt !== "") {
+      writer.uint32(34).string(message.endsAt);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): OverlapInfo {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseOverlapInfo();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.weekday = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.startsAt = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.endsAt = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): OverlapInfo {
+    return {
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      weekday: isSet(object.weekday) ? globalThis.Number(object.weekday) : 0,
+      startsAt: isSet(object.startsAt)
+        ? globalThis.String(object.startsAt)
+        : isSet(object.starts_at)
+        ? globalThis.String(object.starts_at)
+        : "",
+      endsAt: isSet(object.endsAt)
+        ? globalThis.String(object.endsAt)
+        : isSet(object.ends_at)
+        ? globalThis.String(object.ends_at)
+        : "",
+    };
+  },
+
+  toJSON(message: OverlapInfo): unknown {
+    const obj: any = {};
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.weekday !== 0) {
+      obj.weekday = Math.round(message.weekday);
+    }
+    if (message.startsAt !== "") {
+      obj.startsAt = message.startsAt;
+    }
+    if (message.endsAt !== "") {
+      obj.endsAt = message.endsAt;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<OverlapInfo>): OverlapInfo {
+    return OverlapInfo.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<OverlapInfo>): OverlapInfo {
+    const message = createBaseOverlapInfo();
+    message.title = object.title ?? "";
+    message.weekday = object.weekday ?? 0;
+    message.startsAt = object.startsAt ?? "";
+    message.endsAt = object.endsAt ?? "";
+    return message;
+  },
+};
+
+function createBaseEnrolStudentsResponse(): EnrolStudentsResponse {
+  return { results: [], enrolled: 0, offering: undefined };
+}
+
+export const EnrolStudentsResponse: MessageFns<EnrolStudentsResponse> = {
+  encode(message: EnrolStudentsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.results) {
+      StudentEnrolResult.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.enrolled !== 0) {
+      writer.uint32(16).int32(message.enrolled);
+    }
+    if (message.offering !== undefined) {
+      GetOfferingEnrolmentsResponse.encode(message.offering, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): EnrolStudentsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseEnrolStudentsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.results.push(StudentEnrolResult.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.enrolled = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.offering = GetOfferingEnrolmentsResponse.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): EnrolStudentsResponse {
+    return {
+      results: globalThis.Array.isArray(object?.results)
+        ? object.results.map((e: any) => StudentEnrolResult.fromJSON(e))
+        : [],
+      enrolled: isSet(object.enrolled) ? globalThis.Number(object.enrolled) : 0,
+      offering: isSet(object.offering) ? GetOfferingEnrolmentsResponse.fromJSON(object.offering) : undefined,
+    };
+  },
+
+  toJSON(message: EnrolStudentsResponse): unknown {
+    const obj: any = {};
+    if (message.results?.length) {
+      obj.results = message.results.map((e) => StudentEnrolResult.toJSON(e));
+    }
+    if (message.enrolled !== 0) {
+      obj.enrolled = Math.round(message.enrolled);
+    }
+    if (message.offering !== undefined) {
+      obj.offering = GetOfferingEnrolmentsResponse.toJSON(message.offering);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<EnrolStudentsResponse>): EnrolStudentsResponse {
+    return EnrolStudentsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<EnrolStudentsResponse>): EnrolStudentsResponse {
+    const message = createBaseEnrolStudentsResponse();
+    message.results = object.results?.map((e) => StudentEnrolResult.fromPartial(e)) || [];
+    message.enrolled = object.enrolled ?? 0;
+    message.offering = (object.offering !== undefined && object.offering !== null)
+      ? GetOfferingEnrolmentsResponse.fromPartial(object.offering)
+      : undefined;
+    return message;
+  },
+};
+
 /**
  * The enrolment state for the office. Authorization row (PROFILES §3): "Enrolment overview" R secretary,
  * ✓ school admin; "Move, add to the waitlist, enrol several students at once, …" ✓ school admin alone.
@@ -2881,6 +3533,18 @@ export const EnrolmentAdminServiceDefinition = {
       requestType: EnrolOverMaximumRequest as typeof EnrolOverMaximumRequest,
       requestStream: false,
       responseType: EnrolOverMaximumResponse as typeof EnrolOverMaximumResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Slice 2D.5 (UJ-17.S57, S66, E37, E29): the school admin enrols several students in one offering in one transaction, after
+     * the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing.
+     */
+    enrolStudents: {
+      name: "EnrolStudents",
+      requestType: EnrolStudentsRequest as typeof EnrolStudentsRequest,
+      requestStream: false,
+      responseType: EnrolStudentsResponse as typeof EnrolStudentsResponse,
       responseStream: false,
       options: {},
     },
