@@ -47,6 +47,11 @@ func TestImport_limitsOfTheDryRunAndTheImport(t *testing.T) {
 	if denied.Result["isError"] != true || out["code"] != "PERMISSION_DENIED" || out["reason"] != "permission_denied" {
 		t.Fatalf("import_file for Lukas: %s", denied.Raw)
 	}
+	// The denied dry run is in the trail with the person's key, marked as a dry run.
+	trail := `SELECT count(*) FROM admin_audit_log WHERE action = 'API_CALL' AND via_api_key = $1 AND field = '/schulkern.core.v1.AdapterService/DryRunRoster' AND after_value = $2`
+	if n := h.count(trail, "Unterrichtsplanung", "PERMISSION_DENIED (dry run, mcp)"); n != 1 {
+		t.Fatalf("the trail of the denied dry run: %d rows", n)
+	}
 	// A kind and files the tool does not know.
 	for name, args := range map[string]map[string]any{
 		"unknown_kind": {"kind": "catalog", "files": files},
@@ -96,6 +101,9 @@ func TestImport_limitsOfTheDryRunAndTheImport(t *testing.T) {
 	runID, _ := out["run_id"].(string)
 	if made.Result["isError"] != false || runID == "" || out["link"] == "" {
 		t.Fatalf("the dry run with a key Nur lesen: %s", made.Raw)
+	}
+	if n := h.count(trail, "Nur lesen", "OK (dry run, mcp)"); n != 1 {
+		t.Fatalf("the trail of the dry run: %d rows", n)
 	}
 	if a := h.api(readKey, applyRoster, `{"runId":"`+runID+`"}`); a.Status != 403 || a.Reason != "read_only_key" {
 		t.Fatalf("ApplyRoster with a key Nur lesen: %d %s", a.Status, a.Reason)

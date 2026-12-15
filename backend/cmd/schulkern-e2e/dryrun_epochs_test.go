@@ -55,7 +55,8 @@ func TestDryRun_previewOfAnOfferingThroughTheAPI(t *testing.T) {
 
 	// The dry run of a cancel answers 200 and cancels nothing, with a key that may change and with a key Nur lesen;
 	// it needs no idempotency key.
-	for name, key := range map[string]string{"write": writeKey, "read": readKey} {
+	for _, c := range [][2]string{{"write", writeKey}, {"read", readKey}} { // in this order: the first leaves the row
+		name, key := c[0], c[1]
 		if a := h.api(key, catalogService+"CancelOffering", body, "Schulkern-Dry-Run", "1"); a.Status != 200 {
 			t.Fatalf("%s key, the dry run of CancelOffering: %d %s", name, a.Status, a.Reason)
 		}
@@ -79,8 +80,13 @@ func TestDryRun_previewOfAnOfferingThroughTheAPI(t *testing.T) {
 		}
 	}
 	// Nothing was written by the dry runs; a key Nur lesen without the header cannot cancel.
-	if n := h.count(`SELECT count(*) FROM admin_audit_log`); n != rows {
-		t.Fatalf("%d audit rows after the dry runs, %d before", n, rows)
+	// The trail shows the dry run (person, key and channel, marked), once a minute per person, method, result and channel.
+	if n := h.count(`SELECT count(*) FROM admin_audit_log`); n != rows+2 {
+		t.Fatalf("%d audit rows after the dry runs, %d before: want one row of the dry run per channel", n, rows)
+	}
+	if n := h.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'API_CALL' AND via_api_key = 'Unterrichtsplanung'
+		AND field = '/schulkern.epochs.v1.CatalogService/CancelOffering' AND after_value = 'OK (dry run, api)'`); n != 1 {
+		t.Fatalf("the row of the dry run: %d", n)
 	}
 	if n := h.count(`SELECT count(*) FROM processed_commands`); n != commands {
 		t.Fatalf("%d stored commands after the dry runs, %d before", n, commands)
