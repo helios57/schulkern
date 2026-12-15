@@ -516,3 +516,31 @@ func TestAPIKeyJobs_failingDatabaseAndALockedPerson(t *testing.T) {
 		t.Fatalf("a locked person got %d emails", got-before)
 	}
 }
+
+// UJ-11.E25 (Go): the operator's recover-admin revokes the keys of the account with its credentials; a new
+// password ends sessions only and leaves the keys (deliberate: the person keeps her tools).
+func TestAPIKey_recoverAdminRevokesTheKeys(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	f.access(t, auth.APIAccessAll)
+	karin := f.fullStaff(t, seed.Karin)
+	secret, _, err := f.svc.CreateAPIKey(ctx, karin.id.UserID, karin.id.SessionID, key1, auth.NewAPIKey{Name: "Claude", Mode: auth.APIModeRead})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(ctx, `UPDATE users SET status = 'LOCKED', status_before_lock = 'ACTIVE' WHERE user_id = $1::uuid`, karin.id.UserID); err != nil {
+		t.Fatal(err)
+	}
+	if err := pgx.BeginFunc(ctx, f.pool, func(tx pgx.Tx) error {
+		_, err := auth.RecoverAdmin(ctx, tx, f.clock.Now(), seed.Karin.Email)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.AuthenticateAPIKey(ctx, secret, "api"); !errors.Is(err, auth.ErrAPIKeyInvalid) {
+		t.Fatalf("after recover-admin: %v", err)
+	}
+	if n := f.count(t, `SELECT count(*) FROM api_keys WHERE user_id = $1::uuid AND revoked_at IS NULL`, karin.id.UserID); n != 0 {
+		t.Fatalf("%d keys left", n)
+	}
+}

@@ -86,6 +86,10 @@ func RecoverAdmin(ctx context.Context, tx pgx.Tx, now time.Time, address string)
 			return nil, fmt.Errorf("auth: revoking the credentials: %w", err)
 		}
 	}
+	// Every personal API key of the account ends with its credentials (slice 1D.20, REQ-TECH-SEC-014).
+	if err := revokeAllAPIKeys(ctx, tx, userID, now); err != nil {
+		return nil, fmt.Errorf("auth: revoking the API keys: %w", err)
+	}
 	// The sessions last (the lock order): their tickets go with them.
 	rows, err := tx.Query(ctx, `DELETE FROM auth_sessions WHERE user_id = $1::uuid RETURNING session_id::text`, userID)
 	if err != nil {

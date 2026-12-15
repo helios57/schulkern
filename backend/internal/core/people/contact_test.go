@@ -11,6 +11,7 @@ import (
 	"google.golang.org/grpc/codes"
 
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
@@ -542,5 +543,32 @@ func TestGuardianContact_sharedHousehold(t *testing.T) {
 	}
 	if p := s.person(sandra); p.GetAddress().GetTown() != "Fribourg" {
 		t.Fatalf("Sandra: %v", p.GetAddress())
+	}
+}
+
+// A sealed field never leaves through a personal API key (slice 1D.20, ADR-29): GetPerson answers no AHV number to a
+// call with a key, and statistics sent back through a key keep the stored number.
+func TestStatistics_theAHVNumberStaysOutOfTheAPI(t *testing.T) {
+	s := newSite(t)
+	s.withKeys()
+	ctx := s.as("UP-09")
+	nora := s.nora()
+	if _, err := s.svc.UpdateStudent(ctx, noraStatistics(1, nora, exampleAHV)); err != nil {
+		t.Fatal(err)
+	}
+	p, _ := session.PrincipalFrom(ctx)
+	p.SessionID, p.APIKeyID, p.APIKeyName = "", "key", "Claude"
+	viaKey := session.WithPrincipal(context.Background(), p)
+	got, err := s.svc.GetPerson(viaKey, &corev1.GetPersonRequest{Id: nora})
+	if err != nil || got.GetPerson().GetStatistics().GetAhvNumber() != "" || got.GetPerson().GetStatistics().GetSex() != "F" {
+		t.Fatalf("GetPerson with a key: %v %v", got.GetPerson().GetStatistics(), err)
+	}
+	req := noraStatistics(2, nora, "")
+	req.Statistics.Sex = "M"
+	if _, err := s.svc.UpdateStudent(viaKey, req); err != nil {
+		t.Fatal(err)
+	}
+	if st := s.person(nora).GetStatistics(); st.GetAhvNumber() != exampleAHV || st.GetSex() != "M" {
+		t.Fatalf("after a save through a key: %v", st)
 	}
 }

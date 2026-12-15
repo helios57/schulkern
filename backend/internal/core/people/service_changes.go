@@ -97,7 +97,9 @@ func (s *Service) UpdateStudent(ctx context.Context, req *corev1.UpdateStudentRe
 		// changed fields, the AHV number only as changed. Only the office sees them.
 		statsChanged := false
 		if st := req.GetStatistics(); st != nil {
-			before, after, did, err := SetStatistics(ctx, tx, s.keys, req.GetId(), statisticsOf(st))
+			next := statisticsOf(st)
+			next.KeepAHV = p.ViaAPIKey()
+			before, after, did, err := SetStatistics(ctx, tx, s.keys, req.GetId(), next)
 			if err != nil {
 				return err
 			}

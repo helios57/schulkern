@@ -8,6 +8,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/helios57/schulkern/backend/internal/core/session"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/seed"
 )
@@ -56,5 +57,24 @@ func TestAPIAccess_savedAuditedAndNarrowingTells(t *testing.T) {
 	}
 	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = 'core.api_access_narrowed'`); n != 1 {
 		t.Fatalf("%d notices in all", n)
+	}
+}
+
+// A call with a personal API key changes neither the API access nor the sign-in (slice 1D.20; UJ-11.E25, Go).
+func TestAPIAccess_aKeyChangesNeitherTheAccessNorTheSignIn(t *testing.T) {
+	s := newSite(t, "")
+	p, _ := session.PrincipalFrom(s.as(seed.Karin.Persona))
+	p.SessionID, p.APIKeyID = "", "key"
+	viaKey := session.WithPrincipal(context.Background(), p)
+	for _, req := range []*corev1.SaveSchoolSettingsRequest{
+		apiAccess(corev1.ApiAccess_API_ACCESS_ALL),
+		{IdempotencyKey: keys(), Section: &corev1.SaveSchoolSettingsRequest_SignIn{SignIn: &corev1.SignInSettings{Google: true, LoginGrade: 9}}},
+	} {
+		if _, err := s.save(viaKey, req); code(err) != codes.PermissionDenied || status.Convert(err).Message() != "browser_only" {
+			t.Errorf("%T through a key: %v", req.GetSection(), err)
+		}
+	}
+	if s.get().GetApiAccess() != corev1.ApiAccess_API_ACCESS_OFF || s.get().GetSignIn().GetGoogle() {
+		t.Fatal("a key changed the settings")
 	}
 }

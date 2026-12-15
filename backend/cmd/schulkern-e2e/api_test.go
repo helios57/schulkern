@@ -199,6 +199,11 @@ func TestAPI_validityAndHardStops(t *testing.T) {
 			t.Fatalf("%s: %+v", m, a)
 		}
 	}
+	// The API access and the sign-in stay in the browser.
+	if a := h.api(main, "/schulkern.core.v1.SettingsService/SaveSchoolSettings", `{"apiAccess":"API_ACCESS_OFF"}`,
+		"Idempotency-Key", uuid.New().String()); a.Status != http.StatusForbidden || a.Reason != "browser_only" {
+		t.Fatalf("SaveSchoolSettings api_access through a key: %+v", a)
+	}
 	// A body over 512 KiB: 413, nothing runs.
 	big := `{"firstName":"` + strings.Repeat("a", 600<<10) + `"}`
 	if a := h.api(main, createStudent, big, "Idempotency-Key", uuid.New().String()); a.Status != http.StatusRequestEntityTooLarge {
