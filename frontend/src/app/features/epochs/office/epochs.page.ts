@@ -55,7 +55,10 @@ export class EpochsPage {
   }
   /** Only in the next school year: its window must open after the last day of the year of today. */
   protected tooEarly(e: Epoch): boolean {
-    return !!this.years().find((y) => y.id === this.listedYear())?.next && windowTooEarly(e, this.years().find((y) => !y.next)?.lastDay);
+    return (
+      !!this.years().find((y) => y.id === this.listedYear())?.next &&
+      windowTooEarly(e, this.years().find((y) => !y.next)?.lastDay)
+    );
   }
   protected readonly look = STATE_LOOK;
 
