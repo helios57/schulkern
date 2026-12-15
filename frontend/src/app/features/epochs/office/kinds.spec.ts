@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { OfferingType } from '../../../../gen/schulkern/epochs/v1/offerings';
-import { isDirty, kindRefusal, mergeRows, rowsOf, toSave, withAdded } from './kinds';
+import { GridDrafts, isDirty, kindRefusal, mergeRows, rowsOf, toSave, withAdded } from './kinds';
 
 const builtin = (k: ModuleKind) => `built-in ${k}`;
 const stored = (id: string, label: string, kind: ModuleKind, colour = 0, uses = 0) =>
@@ -105,5 +105,30 @@ describe('the kinds of a grid', () => {
     expect(kindRefusal('type_in_use:Werkstatt:1')).toEqual({ kind: 'inUse', label: 'Werkstatt', n: 1 });
     expect(kindRefusal('type_in_use:A:B:3')).toEqual({ kind: 'inUse', label: 'A:B', n: 3 });
     expect(kindRefusal('anything else')).toEqual({ kind: 'other' });
+  });
+});
+
+// Slice 2D.27: the unsaved rows of a grid are kept only when that grid was loaded.
+describe('the unsaved rows of the grids left behind', () => {
+  const rows = rowsOf([stored('a', 'Input', guided)], builtin);
+
+  it('keeps the rows of a loaded grid with changes and gives them back', () => {
+    const drafts = new GridDrafts();
+    drafts.stash('g1', 'g1', true, rows);
+    expect(drafts.restore('g1')).toEqual(rows);
+    drafts.forget('g1');
+    expect(drafts.restore('g1')).toBeUndefined();
+  });
+
+  it('keeps nothing of a grid whose load failed or has not finished, or that has no changes', () => {
+    const drafts = new GridDrafts();
+    drafts.stash('g1', '', true, rows);
+    drafts.stash('g2', 'g1', true, rows);
+    drafts.stash('', '', true, rows);
+    expect(drafts.restore('g1')).toBeUndefined();
+    expect(drafts.restore('g2')).toBeUndefined();
+    drafts.stash('g3', 'g3', true, rows);
+    drafts.stash('g3', 'g3', false, rows);
+    expect(drafts.restore('g3')).toBeUndefined();
   });
 });

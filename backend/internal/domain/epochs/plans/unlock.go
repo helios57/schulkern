@@ -108,7 +108,7 @@ func (s *Service) unlockers(ctx context.Context, tx pgx.Tx, now time.Time, p ses
 	if err != nil {
 		return false, err
 	}
-	at := time.Date(from.Year(), from.Month(), from.Day(), 12, 0, 0, 0, clock.Zurich)
+	at := time.Date(from.Year(), from.Month(), from.Day(), 0, 0, 0, 0, clock.Zurich)
 	if at.Before(now) {
 		at = now
 	}

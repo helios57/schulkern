@@ -84,6 +84,31 @@ export function mergeRows(
   return rows;
 }
 
+/**
+ * The unsaved rows of the grids the admin left behind. Only the rows of a grid that was loaded are kept (a grid whose load
+ * failed or has not finished has no rows of its own to keep), and a grid without changes keeps nothing.
+ */
+export class GridDrafts {
+  private readonly rows = new Map<string, KindRow[]>();
+
+  /** Keeps the rows of `shown` when they are its loaded rows and differ from the saved list; else forgets that grid. */
+  stash(shown: string, loaded: string, dirty: boolean, rows: readonly KindRow[]): void {
+    if (shown === '' || loaded !== shown) return;
+    if (dirty) this.rows.set(shown, [...rows]);
+    else this.rows.delete(shown);
+  }
+
+  /** The kept rows of a grid, if any. */
+  restore(grid: string): KindRow[] | undefined {
+    return this.rows.get(grid);
+  }
+
+  /** Forgets a grid's rows (they were saved). */
+  forget(grid: string): void {
+    this.rows.delete(grid);
+  }
+}
+
 /** A new row of a kind after the last row of that kind, so the list stays grouped. */
 export function withAdded(rows: readonly KindRow[], kind: ModuleKind): KindRow[] {
   const fresh: KindRow = { key: nextKey(), id: '', kind, label: '', colour: 0, uses: 0, added: true };
