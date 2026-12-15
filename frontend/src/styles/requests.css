@@ -1,0 +1,96 @@
+/* The requests to the owners of soft rules (slice 2D.4; boards Requests, RequestsPhone, CoachPlans, TeacherModule):
+   what the boards express with inline styles. Semantic tokens only, no colour literals. Phone first: the list is one
+   column of cards, the detail takes the whole width with targets of 44 px. */
+
+.sk-rq {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sk-rq-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sk-rq-what {
+  flex: 1;
+  min-width: 0;
+}
+
+.sk-rq-reason {
+  min-height: 3.5em;
+  resize: vertical;
+}
+
+.sk-rq-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sk-rq-actions .sk-btn {
+  min-height: 44px;
+  width: 100%;
+}
+
+.sk-rq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-rq-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  text-align: start;
+  color: inherit;
+  cursor: pointer;
+}
+
+.sk-rq-row[aria-current='true'] {
+  border-color: var(--sk-primary);
+}
+
+.sk-rq-warns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (min-width: 720px) {
+  .sk-rq-actions {
+    flex-direction: row-reverse;
+    justify-content: flex-start;
+  }
+
+  .sk-rq-actions .sk-btn {
+    width: auto;
+  }
+
+  .sk-rq-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 16px;
+    align-items: start;
+  }
+}
+
+/* On a phone the open detail takes the place of the list; from 720 px both are shown. */
+.sk-rq-away {
+  display: none;
+}
+
+@media (min-width: 720px) {
+  .sk-rq-away {
+    display: block;
+  }
+}

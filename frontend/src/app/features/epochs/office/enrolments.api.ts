@@ -44,6 +44,7 @@ export class EnrolmentsApi {
         offeringId,
         studentId,
         reason,
+        sendRequest: false,
       }),
     );
     return answer.offering;

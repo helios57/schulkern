@@ -26,6 +26,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 )
@@ -58,6 +59,9 @@ type Deps struct {
 	// Events is the live stream: an enabled feature that changes what a student sees tells the streams of the people
 	// concerned (FactsChanged) and adds the grids it unlocks to their scopes (AddGridSource); nil where no stream is served.
 	Events *events.Service
+	// Overrides are the requests to the owners of soft rules (slice 2D.4; ADR-23): an enabled feature registers the kinds of
+	// request it owns there; nil where no requests are served.
+	Overrides *override.Registry
 }
 
 // Fact is a business fact that core declares (REALTIME-AND-TRANSPORT §2), such as

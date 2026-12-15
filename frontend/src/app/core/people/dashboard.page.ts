@@ -12,6 +12,7 @@ import { AuditText, drawn } from './audit-text';
 import { dayTime, phases, range, running, share, unconfirmed } from './enrolment-card';
 import { Text, zurichDay } from './labels';
 import { PeopleApi } from './people.api';
+import { ownerText } from '../requests/request';
 import { RosterApi, problemKey } from './roster.api';
 
 /**
@@ -104,6 +105,23 @@ export class DashboardPage {
     return {
       title: this.i18n.t('people.dashboard.plans.title', { n: unconfirmed(e) }),
       hint: `${parts.join(', ')} · ${this.i18n.t(e.phase === 1 ? 'people.dashboard.plans.closes' : 'people.dashboard.plans.closed', { when })}`,
+    };
+  });
+
+  /** The row about the open requests to the owners of soft rules (slice 2D.4; UJ-17.S45): the school admin's only. */
+  protected readonly requests = computed(() => {
+    const d = this.data();
+    if (!d || d.openRequests === 0) return null;
+    const oldest = d.oldestRequest;
+    return {
+      title: this.i18n.t(d.openRequests === 1 ? 'requests.dashboard.one' : 'requests.dashboard.other', {
+        n: d.openRequests,
+      }),
+      hint: oldest
+        ? this.i18n.t('requests.dashboard.oldest', {
+            owner: ownerText(this.i18n, oldest.ownerRole, oldest.ownerName ? [oldest.ownerName] : []),
+          })
+        : '',
     };
   });
 
@@ -221,6 +239,8 @@ export class DashboardPage {
         return this.i18n.t('people.trail.change.enrolmentAccepted', { offering: entry.after });
       case 'ENROLMENT_REJECTED':
         return this.i18n.t('people.trail.change.enrolmentRejected', { offering: entry.after });
+      case 'OVERRIDE_DECLINED':
+        return this.i18n.t('people.trail.change.overrideDeclined', { offering: entry.after });
       case 'ENROLMENT_MOVED':
         return this.i18n.t('people.trail.change.enrolmentMoved', { before: entry.before, after: entry.after });
       case 'PLAN_CONFIRMED_OVERRIDE':

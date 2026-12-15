@@ -171,9 +171,14 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.EnrolmentAdminService/GetEnrolmentOverview":  ActionSchoolDataRead,
 	"/schulkern.epochs.v1.EnrolmentAdminService/GetOfferingEnrolments": ActionEnrolmentsRead,
 	"/schulkern.epochs.v1.EnrolmentAdminService/AddToWaitlist":         ActionEnrolmentsWrite,
-	"/schulkern.epochs.v1.EnrolmentAdminService/EnrolOverMaximum":      ActionEnrolmentsWrite,
-	"/schulkern.epochs.v1.EnrolmentAdminService/MoveEnrolment":         ActionEnrolmentsWrite,
-	"/schulkern.epochs.v1.EnrolmentAdminService/SendPlanReminder":      ActionEnrolmentsWrite,
+	// A place over the maximum (slice 2D.4): the school admin and the offering's teachers enrol, a coach of the student sends a
+	// request to the teachers (the service decides which); the rule lets the teacher and the school admin in.
+	"/schulkern.epochs.v1.EnrolmentAdminService/EnrolOverMaximum": ActionOverrideRequests,
+	// The requests to the owners of soft rules (slice 2D.4): the owner (coach, offering's teacher) and the school admin.
+	"/schulkern.core.v1.OverrideService/ListOverrideRequests":     ActionOverrideRequests,
+	"/schulkern.core.v1.OverrideService/DecideOverrideRequest":    ActionOverrideRequests,
+	"/schulkern.epochs.v1.EnrolmentAdminService/MoveEnrolment":    ActionEnrolmentsWrite,
+	"/schulkern.epochs.v1.EnrolmentAdminService/SendPlanReminder": ActionEnrolmentsWrite,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.

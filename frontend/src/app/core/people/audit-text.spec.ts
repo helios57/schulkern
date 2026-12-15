@@ -178,6 +178,9 @@ describe('the texts of the audit trail', () => {
     expect(text.change(entry({ action: 'ENROLMENT_REJECTED', after: 'Chor' }))).toBe(
       'people.trail.change.enrolmentRejected{"offering":"Chor"}',
     );
+    expect(text.change(entry({ action: 'OVERRIDE_DECLINED', after: 'Chor' }))).toBe(
+      'people.trail.change.overrideDeclined{"offering":"Chor"}',
+    );
     expect(text.change(entry({ action: 'UNKNOWN_LATER' }))).toBe('UNKNOWN_LATER');
   });
 

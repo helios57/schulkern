@@ -26,6 +26,7 @@ import { Role } from '../../../gen/schulkern/core/v1/session';
 import { StepUp } from '../auth/step-up';
 import { EventStream } from '../rpc/events';
 import { SETTINGS_CHANGED } from '../rpc/session.store';
+import { REQUESTS_EVENT } from '../requests/requests.api';
 import { Level, SettingsServiceDefinition } from '../../../gen/schulkern/core/v1/settings';
 
 /** The type of the live event of a change to the people (scope office, payload PeopleChanged). */
@@ -50,7 +51,10 @@ export class PeopleApi {
     const snapshots = events.snapshots.subscribe(() => this.changes.update((n) => n + 1));
     // The school's levels or grade labels changed: pages that show them load again (UJ-17.S71, S74).
     const settings = events.of(SETTINGS_CHANGED).subscribe(() => this.changes.update((n) => n + 1));
+    // A request was made or decided: the dashboard's row follows (slice 2D.4, UJ-17.S45).
+    const requests = events.of(REQUESTS_EVENT).subscribe(() => this.changes.update((n) => n + 1));
     inject(DestroyRef).onDestroy(() => {
+      requests.unsubscribe();
       settings.unsubscribe();
       live.unsubscribe();
       snapshots.unsubscribe();

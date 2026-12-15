@@ -9,6 +9,7 @@ import { I18n } from '../../../core/i18n/i18n';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { DecisionCard } from '../decide/decision-card';
+import { RequestList } from '../../../core/requests/request-list';
 import { DecisionList } from '../decide/decisions';
 import { offeringTitle, tenths } from '../plan/plan';
 import { date, slotText } from './offering-labels';
@@ -21,7 +22,7 @@ import { TeacherApi } from './teacher.api';
  */
 @Component({
   selector: 'sk-teacher-offering-page',
-  imports: [Chip, DecisionCard, Icon, RouterLink],
+  imports: [Chip, DecisionCard, Icon, RequestList, RouterLink],
   templateUrl: './offering.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,7 +32,7 @@ export class TeacherOfferingPage {
   private readonly api = inject(TeacherApi);
 
   /** The offering's ID from the address. */
-  private readonly id = toSignal(inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id') ?? '')), {
+  protected readonly id = toSignal(inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id') ?? '')), {
     initialValue: '',
   });
   protected readonly data = signal<GetTeacherOfferingResponse | undefined>(undefined);

@@ -440,8 +440,10 @@ type Enrolment struct {
 	// Entered by staff on the student's behalf (slice 2C.3): the name of the person; empty when the student
 	// or a guardian picked it.
 	EnteredByName string `protobuf:"bytes,13,opt,name=entered_by_name,json=enteredByName,proto3" json:"entered_by_name,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// A request to remove this enrolment after the window is open (slice 2D.4; UJ-15.E2): *Anfrage gesendet*.
+	RemovalRequested bool `protobuf:"varint,14,opt,name=removal_requested,json=removalRequested,proto3" json:"removal_requested,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *Enrolment) Reset() {
@@ -565,6 +567,13 @@ func (x *Enrolment) GetEnteredByName() string {
 	return ""
 }
 
+func (x *Enrolment) GetRemovalRequested() bool {
+	if x != nil {
+		return x.RemovalRequested
+	}
+	return false
+}
+
 type Plan struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Empty while no enrolment was ever saved.
@@ -584,7 +593,7 @@ type Plan struct {
 	// The coach sent the plan back with this note and it is a draft again (slice 2C.1; UJ-16.S3); empty otherwise.
 	CoachNote string `protobuf:"bytes,11,opt,name=coach_note,json=coachNote,proto3" json:"coach_note,omitempty"`
 	Returned  bool   `protobuf:"varint,12,opt,name=returned,proto3" json:"returned,omitempty"`
-	// Confirmed although the workload was below the minimum (the Override chip, slice 2C.1; UJ-16.E4).
+	// Confirmed although the workload was below the minimum (the *Ausnahme* chip, slice 2C.1; UJ-16.E4).
 	Override bool `protobuf:"varint,13,opt,name=override,proto3" json:"override,omitempty"`
 	// Who sent the plan back (the coach or the school admin); empty unless `returned`.
 	ReturnedByName string `protobuf:"bytes,14,opt,name=returned_by_name,json=returnedByName,proto3" json:"returned_by_name,omitempty"`
@@ -1708,6 +1717,14 @@ type WithdrawRequest struct {
 	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	StudentId      string                 `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	EnrolmentId    string                 `protobuf:"bytes,3,opt,name=enrolment_id,json=enrolmentId,proto3" json:"enrolment_id,omitempty"`
+	// After the enrolment window (slice 2D.4; UJ-15.E2): without send_request or override_reason nothing is removed and
+	// the answer lists the warning WINDOW_CLOSED. send_request stores the removal as a request to the student's coach
+	// (and the school admin), with the optional request_reason (at most 500 characters). override_reason (required,
+	// at most 500 characters) removes it at once for the owner of the rule, the student's coach or the school admin,
+	// also from a plan the coach confirmed (it stays confirmed); PERMISSION_DENIED "override" for anyone else.
+	SendRequest    bool   `protobuf:"varint,4,opt,name=send_request,json=sendRequest,proto3" json:"send_request,omitempty"`
+	RequestReason  string `protobuf:"bytes,5,opt,name=request_reason,json=requestReason,proto3" json:"request_reason,omitempty"`
+	OverrideReason string `protobuf:"bytes,6,opt,name=override_reason,json=overrideReason,proto3" json:"override_reason,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -1763,9 +1780,35 @@ func (x *WithdrawRequest) GetEnrolmentId() string {
 	return ""
 }
 
+func (x *WithdrawRequest) GetSendRequest() bool {
+	if x != nil {
+		return x.SendRequest
+	}
+	return false
+}
+
+func (x *WithdrawRequest) GetRequestReason() string {
+	if x != nil {
+		return x.RequestReason
+	}
+	return ""
+}
+
+func (x *WithdrawRequest) GetOverrideReason() string {
+	if x != nil {
+		return x.OverrideReason
+	}
+	return ""
+}
+
 type WithdrawResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Plan          *Plan                  `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Plan  *Plan                  `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
+	// The warnings the removal ran into and that nothing was removed for: "WINDOW_CLOSED".
+	Warnings []string `protobuf:"bytes,2,rep,name=warnings,proto3" json:"warnings,omitempty"`
+	// The removal was stored as a request (request_id), which is open until the owner decides.
+	Requested     bool   `protobuf:"varint,3,opt,name=requested,proto3" json:"requested,omitempty"`
+	RequestId     string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1805,6 +1848,27 @@ func (x *WithdrawResponse) GetPlan() *Plan {
 		return x.Plan
 	}
 	return nil
+}
+
+func (x *WithdrawResponse) GetWarnings() []string {
+	if x != nil {
+		return x.Warnings
+	}
+	return nil
+}
+
+func (x *WithdrawResponse) GetRequested() bool {
+	if x != nil {
+		return x.Requested
+	}
+	return false
+}
+
+func (x *WithdrawResponse) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
 }
 
 type SearchOfferingsRequest struct {
@@ -2999,7 +3063,7 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\x06epochs\x18\x05 \x03(\v2\x1a.schulkern.epochs.v1.EpochR\x06epochs\x12\x10\n" +
 	"\x03now\x18\x06 \x01(\tR\x03now\x12\x17\n" +
 	"\agrid_id\x18\a \x01(\tR\x06gridId\x12\x1b\n" +
-	"\tgrid_name\x18\b \x01(\tR\bgridName\"\xe9\x03\n" +
+	"\tgrid_name\x18\b \x01(\tR\bgridName\"\x96\x04\n" +
 	"\tEnrolment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
 	"\voffering_id\x18\x02 \x01(\tR\n" +
@@ -3015,7 +3079,8 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	" \x01(\bR\x05trial\x12)\n" +
 	"\x10decision_comment\x18\v \x01(\tR\x0fdecisionComment\x12&\n" +
 	"\x0fdecided_by_name\x18\f \x01(\tR\rdecidedByName\x12&\n" +
-	"\x0fentered_by_name\x18\r \x01(\tR\renteredByName\"\xd4\x05\n" +
+	"\x0fentered_by_name\x18\r \x01(\tR\renteredByName\x12+\n" +
+	"\x11removal_requested\x18\x0e \x01(\bR\x10removalRequested\"\xd4\x05\n" +
 	"\x04Plan\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
@@ -3113,14 +3178,21 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\x17alternative_offering_id\x18\x04 \x01(\tR\x15alternativeOfferingId\"\x83\x01\n" +
 	"\x14ConvertTrialResponse\x12<\n" +
 	"\tenrolment\x18\x01 \x01(\v2\x1e.schulkern.epochs.v1.EnrolmentR\tenrolment\x12-\n" +
-	"\x04plan\x18\x02 \x01(\v2\x19.schulkern.epochs.v1.PlanR\x04plan\"|\n" +
+	"\x04plan\x18\x02 \x01(\v2\x19.schulkern.epochs.v1.PlanR\x04plan\"\xef\x01\n" +
 	"\x0fWithdrawRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x02 \x01(\tR\tstudentId\x12!\n" +
-	"\fenrolment_id\x18\x03 \x01(\tR\venrolmentId\"A\n" +
+	"\fenrolment_id\x18\x03 \x01(\tR\venrolmentId\x12!\n" +
+	"\fsend_request\x18\x04 \x01(\bR\vsendRequest\x12%\n" +
+	"\x0erequest_reason\x18\x05 \x01(\tR\rrequestReason\x12'\n" +
+	"\x0foverride_reason\x18\x06 \x01(\tR\x0eoverrideReason\"\x9a\x01\n" +
 	"\x10WithdrawResponse\x12-\n" +
-	"\x04plan\x18\x01 \x01(\v2\x19.schulkern.epochs.v1.PlanR\x04plan\"\xcb\x02\n" +
+	"\x04plan\x18\x01 \x01(\v2\x19.schulkern.epochs.v1.PlanR\x04plan\x12\x1a\n" +
+	"\bwarnings\x18\x02 \x03(\tR\bwarnings\x12\x1c\n" +
+	"\trequested\x18\x03 \x01(\bR\trequested\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x04 \x01(\tR\trequestId\"\xcb\x02\n" +
 	"\x16SearchOfferingsRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x19\n" +

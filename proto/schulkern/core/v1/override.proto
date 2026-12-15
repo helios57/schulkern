@@ -1,0 +1,106 @@
+// OverrideService: the requests a person made to someone who owns a soft rule (ADR-23, REQ-CUST-GOV-021;
+// slice 2D.4, UJ-15.E2, UJ-16.S24, UJ-17.S45, S46, E21). A command that someone may not override herself is
+// stored in override_requests and goes to the owner of the rule: the student's coach (a removal after the
+// enrolment window) or the offering's teacher (a place over the maximum); the school admin decides all.
+// Approving replays the stored command with the decider's reason in the same transaction; declining changes
+// nothing. A feature registers the kinds of request it owns (ADR-24); the core knows none of them.
+syntax = "proto3";
+
+package schulkern.core.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
+
+// Authorization (PROFILES §3, *Soft Rules and Their Owners*): the RPC rule lets teachers and the school admin
+// in (the matrix row); the service decides whose request: the owner of the rule (the coach of the day of the
+// student, the teachers of the offering) and always the school admin. Everyone else gets PERMISSION_DENIED.
+service OverrideService {
+  // The open requests the caller owns (the school admin: all), oldest first; with decided = true the decided
+  // ones of the last 30 days, newest first. student_id and target_id narrow the list to one student's plan or
+  // one offering's participant list. Each request carries `decidable`.
+  rpc ListOverrideRequests(ListOverrideRequestsRequest) returns (ListOverrideRequestsResponse);
+  // Approves or declines a request. The reason is required for both (INVALID_ARGUMENT "reason", at most 500
+  // characters); NOT_FOUND for an unknown request, PERMISSION_DENIED for one the caller does not own; FAILED_PRECONDITION "decided" for a request someone decided already (reload
+  // the list). Approving replays the stored command as the caller, with the reason, in the same transaction; when
+  // the situation changed so that the command cannot run any more, the call fails with the command's own
+  // error, nothing changes and the request stays open. The requester is told the decision; an approved command
+  // then tells whom it affects like any such command (PROFILES §3, *Changes and who is informed*).
+  rpc DecideOverrideRequest(DecideOverrideRequestRequest) returns (DecideOverrideRequestResponse);
+}
+
+enum OverrideStatus {
+  OVERRIDE_STATUS_UNSPECIFIED = 0;
+  OVERRIDE_STATUS_PENDING = 1;
+  OVERRIDE_STATUS_APPROVED = 2;
+  OVERRIDE_STATUS_DECLINED = 3;
+}
+
+// Who owns the rule of a request.
+enum OwnerRole {
+  OWNER_ROLE_UNSPECIFIED = 0;
+  // The coach of the day of the student.
+  OWNER_ROLE_COACH = 1;
+  // The teachers of the offering.
+  OWNER_ROLE_TEACHER = 2;
+  OWNER_ROLE_SCHOOL_ADMIN = 3;
+}
+
+message ListOverrideRequestsRequest {
+  bool decided = 1;
+  // Only the requests about this student; empty for all.
+  string student_id = 2;
+  // Only the requests about this record (the offering); empty for all.
+  string target_id = 3;
+}
+
+message ListOverrideRequestsResponse {
+  repeated OverrideRequest requests = 1;
+}
+
+message OverrideRequest {
+  string id = 1;
+  // The registered kind, "epochs.withdraw" or "epochs.enrol_over_maximum".
+  string kind = 2;
+  OverrideStatus status = 3;
+  string requester_name = 4;
+  string student_id = 5;
+  string student_name = 6;
+  string class_name = 7;
+  // The record the request is about (the offering's ID) and its title, with the group.
+  string target_id = 8;
+  string subject = 9;
+  // The soft rules the command ran into: "WINDOW_CLOSED", "CAPACITY".
+  repeated string warnings = 10;
+  OwnerRole owner_role = 11;
+  repeated string owner_names = 12;
+  google.protobuf.Timestamp requested_at = 13;
+  // The requester's reason; empty for none.
+  string request_reason = 14;
+  // What the request changes: the confirmed participants of the offering before and after.
+  int32 count_before = 15;
+  int32 count_after = 16;
+  string decider_name = 17;
+  google.protobuf.Timestamp decided_at = 18;
+  string decision_reason = 19;
+  // The caller may decide it: the owner of the rule or the school admin, and the feature of the kind is on.
+  bool decidable = 20;
+}
+
+message DecideOverrideRequestRequest {
+  string idempotency_key = 1;
+  string request_id = 2;
+  bool approve = 3;
+  // Required, also when declining; at most 500 characters.
+  string reason = 4;
+}
+
+message DecideOverrideRequestResponse {
+  OverrideRequest request = 1;
+}
+
+// The live event of a request that was made or decided (scopes: the owners, the office, the requester; the
+// request's ID alone, a payload safe for all of them).
+message OverrideRequestsChanged {
+  string request_id = 1;
+}

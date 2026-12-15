@@ -379,7 +379,7 @@ export interface Epoch {
   closingWeekNow: boolean;
   /** Planned, after the enrolment window closed. */
   enrolmentClosed: boolean;
-  /** Saved over an overlap with a reason (the Override chip). */
+  /** Saved over an overlap with a reason (the *Ausnahme* chip). */
   overridden: boolean;
   /** Its offerings that are not cancelled (slice 2A.7; *noch keine* for 0). */
   offeringCount: number;

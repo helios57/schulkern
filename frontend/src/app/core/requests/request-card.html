@@ -1,0 +1,89 @@
+<article
+  class="sk-card sk-rq"
+  [attr.aria-label]="what()"
+  data-e2e="request.card"
+  [attr.data-state]="open() ? 'pending' : 'decided'"
+  [attr.data-kind]="request().kind"
+>
+  <header class="sk-rq-head">
+    <div class="sk-rq-what">
+      <div class="sk-over" data-e2e="request.kind">{{ kind() }}</div>
+      <p class="sk-strong sk-m0" data-e2e="request.what">{{ what() }}</p>
+      <p class="sk-sm sk-muted sk-m0" data-e2e="request.for">
+        {{ i18n.t('requests.for', { student: request().studentName, class: request().className }) }}
+      </p>
+    </div>
+    @if (open()) {
+      <span skChip tone="warn" data-e2e="request.state"><sk-icon name="clock" />{{ i18n.t('requests.tab.open') }}</span>
+    } @else {
+      <span
+        skChip
+        [tone]="approved() ? 'ok' : 'danger'"
+        data-e2e="request.state"
+        [attr.data-result]="approved() ? 'approved' : 'declined'"
+        ><sk-icon [name]="approved() ? 'check' : 'close'" />{{
+          i18n.t(approved() ? 'requests.result.APPROVED' : 'requests.result.DECLINED')
+        }}</span
+      >
+    }
+  </header>
+  <div class="sk-rq-warns">
+    @for (w of warnings(); track w) {
+      <span skChip tone="warn" data-e2e="request.warning"><sk-icon name="alert" />{{ w }}</span>
+    }
+    <span skChip data-e2e="request.owner">{{ owner() }}</span>
+  </div>
+  @if (request().requestReason) {
+    <p class="sk-sm sk-m0" data-e2e="request.asked">
+      {{ i18n.t('requests.asked', { reason: request().requestReason }) }}
+    </p>
+  }
+  @if (detail() && effect()) {
+    <p class="sk-sm sk-m0" data-e2e="request.effect"><sk-icon name="info" /> {{ effect() }}</p>
+  }
+  @if (open() && request().decidable) {
+    <div class="sk-field">
+      <label class="sk-label" [for]="`request-reason-${request().id}`">{{ i18n.t('requests.reason.label') }}</label>
+      <textarea
+        class="sk-input sk-rq-reason"
+        rows="2"
+        [id]="`request-reason-${request().id}`"
+        [attr.aria-invalid]="missing()"
+        [value]="reason()"
+        (input)="typed($event)"
+        data-e2e="request.reason"
+      ></textarea>
+      @if (missing()) {
+        <div class="sk-error" role="alert" data-e2e="request.reason.error">
+          <sk-icon name="alert" />{{ i18n.t('requests.reason.missing') }}
+        </div>
+      }
+      <div class="sk-help">{{ i18n.t('requests.reason.help') }}</div>
+    </div>
+    @if (error()) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="request.error"><sk-icon name="alert" />{{ error() }}</p>
+    }
+    <div class="sk-rq-actions">
+      <button
+        type="button"
+        class="sk-btn sk-btn--primary"
+        [disabled]="busy()"
+        (click)="decide(true)"
+        data-e2e="request.approve"
+      >
+        {{ i18n.t('requests.approve') }}
+      </button>
+      <button type="button" class="sk-btn" [disabled]="busy()" (click)="decide(false)" data-e2e="request.decline">
+        {{ i18n.t('requests.decline') }}
+      </button>
+    </div>
+  } @else if (open()) {
+    <p class="sk-sm sk-muted sk-m0" data-e2e="request.unavailable">{{ i18n.t('requests.unavailable') }}</p>
+  } @else {
+    <p class="sk-sm sk-m0" data-e2e="request.decision">
+      {{
+        i18n.t('requests.decidedBy', { name: request().deciderName, when: when(), reason: request().decisionReason })
+      }}
+    </p>
+  }
+</article>

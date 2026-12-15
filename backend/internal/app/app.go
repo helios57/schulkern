@@ -34,6 +34,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/feedback"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
@@ -264,13 +265,18 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	// their sockets with 1008; a change of roles or of a guardian's link or rights revises the
 	// person's live streams (AuthzFactsChanged).
 	peopleHooks := &people.Hooks{}
+	// The requests to the owners of soft rules (slice 2D.4): the enabled features register the kinds they own.
+	overrides := override.NewRegistry()
+	corev1.RegisterOverrideServiceServer(a.rpc, override.NewService(a.pool, a.clock, a.log, overrides, a.jobs.Wake))
 	peopleService := people.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).Attach(mailer, a.jobs, func(ids []string) {
 		for _, id := range ids {
 			httpapi.CloseSession(a.rpc, id)
 		}
 	}).OnFactsChanged(func(userIDs []string) {
 		eventService.FactsChanged(context.WithoutCancel(ctx), userIDs)
-	}).WithFieldKeys(cfg.FieldKeys).WithHooks(peopleHooks)
+	}).WithFieldKeys(cfg.FieldKeys).WithHooks(peopleHooks).WithRequests(func(ctx context.Context, db people.Querier, now time.Time) (int, *corev1.OldestRequest, error) {
+		return overrides.Summary(ctx, db, now)
+	})
 	corev1.RegisterMasterDataServiceServer(a.rpc, peopleService)
 	sessions.OnInvitationAccepted(people.InvitationAccepted)
 	sessions.OnInvitationUndeliverable(people.InvitationUndeliverable)
@@ -317,7 +323,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	}
 
 	// The enabled features (slice K7): services, jobs, routes, fact handlers, notices, import kinds.
-	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService}, a.rpc, a.jobs); err != nil {
+	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides}, a.rpc, a.jobs); err != nil {
 		return nil, fmt.Errorf("app: %w", err)
 	}
 	coreRoutes := routes

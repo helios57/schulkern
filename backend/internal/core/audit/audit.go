@@ -188,6 +188,11 @@ const (
 	// subject the student, related the offering she is in now, field "offering", before the title of the one she
 	// left, after the title of the new one, reason the required reason).
 	EnrolmentMoved Action = "ENROLMENT_MOVED"
+
+	// OverrideDeclined: the owner of a soft rule or the school admin declined a request (slice 2D.4, UJ-17.S46; subject
+	// the student, related the record the request names, field "request", before the kind of request, after the
+	// record's title, reason the required reason). An approved request writes the row of the command it replays.
+	OverrideDeclined Action = "OVERRIDE_DECLINED"
 )
 
 // Entry is one row to append.

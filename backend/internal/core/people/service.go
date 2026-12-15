@@ -59,6 +59,14 @@ type Service struct {
 	keys *crypto.Keys
 	// hooks are what the enabled features add to the dashboard and the person page (WithHooks).
 	hooks *Hooks
+	// requests reads the open requests to the owners of soft rules for the school admin's dashboard (WithRequests).
+	requests func(ctx context.Context, db Querier, now time.Time) (int, *corev1.OldestRequest, error)
+}
+
+// WithRequests sets the reader of the open requests the dashboard names (slice 2D.4, UJ-17.S45).
+func (s *Service) WithRequests(f func(ctx context.Context, db Querier, now time.Time) (int, *corev1.OldestRequest, error)) *Service {
+	s.requests = f
+	return s
 }
 
 // WithHooks sets what the enabled features add (the plan standing of the dashboard and the person page,
@@ -143,6 +151,13 @@ func (s *Service) GetDashboard(ctx context.Context, _ *corev1.GetDashboardReques
 	out := &corev1.GetDashboardResponse{InvitationsOpen: int32(a.InvitationsOpen), NotInvited: int32(a.NotInvited), Undeliverable: int32(a.Undeliverable)}
 	if out.Enrolment, err = s.hooks.enrolment(ctx, s.pool, s.clock.Now()); err != nil {
 		return nil, s.internal("the enrolment card")
+	}
+	if s.requests != nil && p.Roles.Has(authz.RoleSchoolAdmin) {
+		if n, oldest, err := s.requests(ctx, s.pool, s.clock.Now()); err != nil {
+			return nil, s.internal("the open requests")
+		} else {
+			out.OpenRequests, out.OldestRequest = int32(n), oldest
+		}
 	}
 	if !authz.Allow(subject(p), authz.ActionAuditRead) {
 		return out, nil

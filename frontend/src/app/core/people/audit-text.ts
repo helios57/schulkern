@@ -90,6 +90,7 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   ENROLMENT_ACCEPTED: 'people.trail.action.ENROLMENT_ACCEPTED',
   ENROLMENT_REJECTED: 'people.trail.action.ENROLMENT_REJECTED',
   ENROLMENT_MOVED: 'people.trail.action.ENROLMENT_MOVED',
+  OVERRIDE_DECLINED: 'people.trail.action.OVERRIDE_DECLINED',
   PLAN_CONFIRMED_OVERRIDE: 'people.trail.action.PLAN_CONFIRMED_OVERRIDE',
 };
 
@@ -523,6 +524,8 @@ export class AuditText {
         return this.i18n.t('people.trail.change.enrolmentAccepted', { offering: entry.after });
       case 'ENROLMENT_REJECTED':
         return this.i18n.t('people.trail.change.enrolmentRejected', { offering: entry.after });
+      case 'OVERRIDE_DECLINED':
+        return this.i18n.t('people.trail.change.overrideDeclined', { offering: entry.after });
       case 'ENROLMENT_MOVED':
         return this.i18n.t('people.trail.change.enrolmentMoved', { before: entry.before, after: entry.after });
       case 'PLAN_CONFIRMED_OVERRIDE':

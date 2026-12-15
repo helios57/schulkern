@@ -392,7 +392,7 @@ message Epoch {
   bool closing_week_now = 5;
   // Planned, after the enrolment window closed.
   bool enrolment_closed = 6;
-  // Saved over an overlap with a reason (the Override chip).
+  // Saved over an overlap with a reason (the *Ausnahme* chip).
   bool overridden = 7;
   // Its offerings that are not cancelled (slice 2A.7; *noch keine* for 0).
   int32 offering_count = 8;

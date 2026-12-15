@@ -1,0 +1,87 @@
+<header class="sk-pagehead">
+  <div>
+    <div class="sk-over" data-e2e="requests.over">{{ i18n.t('requests.over') }}</div>
+    <h1 class="sk-h1" data-e2e="requests.title">{{ i18n.t('requests.title') }}</h1>
+    <div class="sk-cluster">
+      <span skChip class="sk-num" data-e2e="requests.count">{{ count() }}</span>
+      <span skChip><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('requests.live') }}</span>
+    </div>
+  </div>
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="requests.failed">
+    <sk-icon name="alert" />{{ i18n.t('requests.failed') }}
+  </p>
+}
+
+<div
+  class="sk-seg"
+  role="group"
+  [attr.aria-label]="i18n.t('requests.title')"
+  [class.sk-rq-away]="selected()"
+  data-e2e="requests.tabs"
+>
+  <button type="button" [attr.aria-pressed]="!decided()" (click)="show(false)" data-e2e="requests.tab.open">
+    {{ i18n.t('requests.tab.open') }}
+  </button>
+  <button type="button" [attr.aria-pressed]="decided()" (click)="show(true)" data-e2e="requests.tab.decided">
+    {{ i18n.t('requests.tab.decided') }}
+  </button>
+</div>
+
+<div class="sk-rq-split">
+  <section
+    class="sk-vstack"
+    [class.sk-rq-away]="selected()"
+    [attr.aria-label]="i18n.t('requests.title')"
+    data-e2e="requests.list"
+  >
+    @if (items().length === 0 && loaded()) {
+      <p class="sk-sm sk-muted" data-e2e="requests.empty">
+        {{ i18n.t(decided() ? 'requests.emptyDecided' : 'requests.empty') }}
+      </p>
+    }
+    <ul class="sk-rq-list">
+      @for (r of items(); track r.id) {
+        <li>
+          <button
+            type="button"
+            class="sk-card sk-rq-row"
+            [attr.aria-current]="r.id === selectedId()"
+            (click)="open(r.id)"
+            data-e2e="requests.row"
+          >
+            <span class="sk-strong" data-e2e="requests.row.what">{{ what(r) }}</span>
+            <span class="sk-sm sk-muted" data-e2e="requests.row.for">{{
+              i18n.t('requests.for', { student: r.studentName, class: r.className })
+            }}</span>
+            <span class="sk-rq-warns">
+              @for (w of warnings(r); track w) {
+                <span skChip tone="warn" data-e2e="requests.row.warning">{{ w }}</span>
+              }
+              <span skChip data-e2e="requests.row.owner">{{ owner(r) }}</span>
+              @if (decided()) {
+                <span skChip [tone]="r.status === approvedStatus ? 'ok' : 'danger'" data-e2e="requests.row.result">{{
+                  i18n.t(r.status === approvedStatus ? 'requests.result.APPROVED' : 'requests.result.DECLINED')
+                }}</span>
+              }
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+
+  @if (current(); as r) {
+    <section class="sk-vstack" aria-labelledby="rq-detail" data-e2e="requests.detail">
+      <div class="sk-actions">
+        <button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" (click)="close()" data-e2e="requests.back">
+          <sk-icon name="back" />{{ i18n.t('requests.back') }}
+        </button>
+      </div>
+      <h2 class="sk-h3 sk-m0" id="rq-detail">{{ kind(r) }}</h2>
+      <sk-request [request]="r" [detail]="true" (decided)="done($event)" />
+    </section>
+  }
+</div>

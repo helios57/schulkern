@@ -253,18 +253,26 @@ func TestConfirmedPlanWithdrawAfterWindow(t *testing.T) {
 		t.Fatal(err)
 	}
 	withdraw := func() error {
-		_, err := s.svc.Withdraw(noraCtx, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: held.Enrolment.Id})
+		_, err := s.svc.Withdraw(noraCtx, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: held.Enrolment.Id, SendRequest: true})
 		return err
 	}
 	s.clock.Set(time.Date(2026, 10, 9, 18, 0, 0, 0, clock.Zurich))
-	if err := withdraw(); code(err) != codes.FailedPrecondition || status.Convert(err).Message() != "window_closed" {
+	// A plan that is not confirmed: the closed window is a warning and the removal a request to the coach (UJ-15.E2).
+	if err := withdraw(); err != nil {
 		t.Fatalf("a submitted plan after the window: %v", err)
+	}
+	if n := s.count(`SELECT count(*) FROM override_requests WHERE status = 'PENDING' AND kind = $1`, plans.KindWithdrawRequest); n != 1 {
+		t.Fatalf("the request: %d", n)
 	}
 	if _, err := coach.ConfirmPlan(lukas, &epochsv1.ConfirmPlanRequest{IdempotencyKey: key(), StudentId: nora, OverrideReason: "besprochen"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := withdraw(); code(err) != codes.FailedPrecondition || status.Convert(err).Message() != plans.ReasonPlanConfirmed {
 		t.Fatalf("a confirmed plan after the window: %v", err)
+	}
+	// No second request came of it (UJ-15.E27).
+	if n := s.count(`SELECT count(*) FROM override_requests`); n != 1 {
+		t.Fatalf("requests after the refusal: %d", n)
 	}
 }
 

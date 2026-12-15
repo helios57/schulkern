@@ -243,8 +243,10 @@ func TestPlanner(t *testing.T) {
 		late.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING || late.Enrolment.Warnings[0] != plans.WarnWindowClosed {
 		t.Errorf("after the window: %v %v", late, err)
 	}
-	if _, err := s.svc.Withdraw(nora, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: hist.Enrolment.Id}); code(err) != codes.FailedPrecondition {
-		t.Errorf("withdraw after the window: %v", err)
+	// A removal after the window is a soft rule (slice 2D.4): the warning, nothing removed.
+	if gone, err := s.svc.Withdraw(nora, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: hist.Enrolment.Id}); err != nil ||
+		len(gone.Warnings) != 1 || gone.Warnings[0] != plans.WarnWindowClosed || gone.Requested {
+		t.Errorf("withdraw after the window: %v %v", gone, err)
 	}
 	s.clock.Set(time.Date(2026, 9, 27, 23, 0, 0, 0, clock.Zurich))
 	// The epoch still to come is the one being planned, also while the running one lasts.

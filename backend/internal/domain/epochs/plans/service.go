@@ -26,6 +26,8 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
@@ -66,6 +68,8 @@ type Service struct {
 	// factsChanged tells the live streams of these accounts that what they may see changed (AuthzFactsChanged); nil in a
 	// test that has no stream.
 	factsChanged func(ctx context.Context, userIDs []string)
+	// overrides holds the requests to the owners of soft rules (slice 2D.4): this service registers its kinds there.
+	overrides *override.Registry
 }
 
 // OnFactsChanged sets what a change of what a student sees tells the live streams of her family (slice 2D.13).
@@ -91,7 +95,8 @@ type Conn interface {
 
 // NewServiceOn returns the service on a pool or a transaction.
 func NewServiceOn(db Conn, c clock.Clock, log *slog.Logger) *Service {
-	return &Service{pool: db, clock: c, log: log}
+	s := &Service{pool: db, clock: c, log: log}
+	return s.UseOverrides(override.NewRegistry())
 }
 
 func principal(ctx context.Context) (session.Principal, error) {
@@ -494,11 +499,13 @@ func planOf(ctx context.Context, db interface {
 		       CASE WHEN en.status = 'WAITLISTED' THEN (SELECT count(*) FROM enrolments w WHERE w.offering_id = en.offering_id
 		            AND w.status = 'WAITLISTED' AND w.draw_position <= en.draw_position)::integer ELSE 0 END,
 		       coalesce(en.decision_comment, ''), coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.decided_by), ''),
-		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.entered_by), '')
+		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.entered_by), ''),
+		       EXISTS (SELECT 1 FROM override_requests q WHERE q.status = 'PENDING' AND q.kind = '`+KindWithdrawRequest+`'
+		               AND q.student_id = $3::uuid AND q.target_id = en.offering_id)
 		FROM enrolments en JOIN module_offerings o ON o.offering_id = en.offering_id
 		LEFT JOIN draw_runs dr ON dr.draw_run_id = en.draw_run_id
 		WHERE en.plan_id = $1::uuid AND en.status <> 'CANCELLED'
-		ORDER BY en.created_at, en.enrolment_id`, plan.Id, now)
+		ORDER BY en.created_at, en.enrolment_id`, plan.Id, now, studentID)
 	if err != nil {
 		return nil, err
 	}
@@ -510,7 +517,7 @@ func planOf(ctx context.Context, db interface {
 		var ws int
 		var drawn, moved *bool
 		if err := r.Scan(&en.Id, &en.OfferingId, &st, &en.Warnings, &en.StudentNote, &ws, &en.AlternativeOfferingId, &drawn, &moved,
-			&en.Trial, &en.WaitlistPosition, &en.DecisionComment, &en.DecidedByName, &en.EnteredByName); err != nil {
+			&en.Trial, &en.WaitlistPosition, &en.DecisionComment, &en.DecidedByName, &en.EnteredByName, &en.RemovalRequested); err != nil {
 			return nil, err
 		}
 		en.Status = enrolmentStatuses[st]
@@ -956,7 +963,11 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 	return out, nil
 }
 
-// Withdraw removes an enrolment inside the enrolment window.
+// Withdraw removes an enrolment. Inside the enrolment window the student, her guardian or staff remove it at once;
+// after the window the rule is the coach's (PROFILES §3, *Soft Rules and Their Owners*): the answer lists the warning
+// WINDOW_CLOSED and removes nothing, the student or guardian sends the removal to the coach as a request (slice
+// 2D.4; UJ-15.E2), and the coach or the school admin removes it with a reason. A pending enrolment holds no place and
+// goes at any time; a plan the coach confirmed is binding for the student and her guardians (plan_confirmed).
 func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (*epochsv1.WithdrawResponse, error) {
 	p, err := principal(ctx)
 	if err != nil {
@@ -965,78 +976,157 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 	if !isUUID(req.GetEnrolmentId()) {
 		return nil, status.Error(codes.InvalidArgument, "enrolment_id")
 	}
+	if utf8.RuneCountInString(strings.TrimSpace(req.GetRequestReason())) > MaxReason {
+		return nil, status.Error(codes.InvalidArgument, "request_reason")
+	}
+	if utf8.RuneCountInString(strings.TrimSpace(req.GetOverrideReason())) > MaxReason {
+		return nil, status.Error(codes.InvalidArgument, "override_reason")
+	}
 	out := &epochsv1.WithdrawResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "Withdraw", out, func(tx pgx.Tx, now time.Time) error {
 		student, staff, err := actorOf(ctx, tx, now, p, req.GetStudentId())
 		if err != nil {
 			return err
 		}
-		// The plan and the offering first (lock.go), so the promotion below sees what Enrol and DecideEnrolment committed.
-		if err := lockForEnrolment(ctx, tx, req.GetEnrolmentId(), student); err != nil {
-			return err
-		}
-		var planID, epochID, state, offeringID string
-		err = tx.QueryRow(ctx, `
-			SELECT pl.plan_id::text, pl.epoch_id::text, en.status, en.offering_id::text FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
-			WHERE en.enrolment_id = $1::uuid AND pl.student_id = $2::uuid AND en.status <> 'CANCELLED' FOR UPDATE OF en`,
-			req.GetEnrolmentId(), student).Scan(&planID, &epochID, &state, &offeringID)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return status.Error(codes.NotFound, "enrolment")
-		}
-		if err != nil {
-			return err
-		}
-		// A confirmed plan is binding, also after the window: the answer is the way to the coach, never a closed
-		// window and never an offer of a removal request (slice 2D.6; owner, 2026-12-10). Staff are not refused.
-		if !staff {
-			if err := notBound(ctx, tx, `SELECT state FROM epoch_plans WHERE plan_id = $1::uuid FOR UPDATE`, planID); err != nil {
-				return err
-			}
-		}
-		// A rejection stands: withdrawing and enrolling again would get around it.
-		if state == Rejected {
-			return status.Error(codes.FailedPrecondition, "rejected")
-		}
-		e, err := epochOf(ctx, tx, now, epochID)
-		if err != nil {
-			return err
-		}
-		// A pending enrolment holds no place: the student takes it back at any time. Any other
-		// removal needs the open window.
-		if state != Pending {
-			closed, err := openWindow(e, now)
-			if err != nil {
-				return err
-			}
-			if closed {
-				return status.Error(codes.FailedPrecondition, "window_closed")
-			}
-		}
-		if _, err := tx.Exec(ctx, `
-			UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = 'REMOVED', updated_at = $2,
-			       row_version = row_version + 1 WHERE enrolment_id = $1::uuid`, req.GetEnrolmentId(), now); err != nil {
-			return err
-		}
-		if state == Confirmed {
-			if err := s.promoteBy(ctx, tx, now, p.UserID, offeringID); err != nil {
-				return err
-			}
-		}
-		if staff {
-			if err := s.touched(ctx, tx, now, student, offeringID); err != nil {
-				return err
-			}
-			if err := s.onBehalfRemoved(ctx, tx, p, now, student, offeringID); err != nil {
-				return err
-			}
-		} else if err := s.changed(ctx, tx, p, now, planID, student, offeringID); err != nil {
-			return err
-		}
-		out.Plan, err = planOf(ctx, tx, now, student, epochID)
-		return err
+		return s.withdrawIn(ctx, tx, now, p, student, staff, req, "", out)
 	})
 	if err != nil {
 		return nil, s.done("withdrawing", err)
 	}
 	return out, nil
+}
+
+// ownsRemoval tells whether the caller owns the rule of a removal after the window: the student's coach of the day and
+// the school admin.
+func ownsRemoval(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string) (bool, error) {
+	if p.Roles.Has(authz.RoleSchoolAdmin) {
+		return true, nil
+	}
+	coach, err := coachOf(ctx, tx, student, now)
+	return coach != "" && coach == p.UserID && p.Roles.Has(authz.RoleTeacher), err
+}
+
+// withdrawIn is Withdraw in the caller's transaction, also for the replay of an approved request (skip is the requester,
+// whom the approval already told).
+func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string, staff bool,
+	req *epochsv1.WithdrawRequest, skip string, out *epochsv1.WithdrawResponse) error {
+	// The plan and the offering first (lock.go), so the promotion below sees what Enrol and DecideEnrolment committed.
+	if err := lockForEnrolment(ctx, tx, req.GetEnrolmentId(), student); err != nil {
+		return err
+	}
+	var planID, epochID, state, offeringID string
+	err := tx.QueryRow(ctx, `
+		SELECT pl.plan_id::text, pl.epoch_id::text, en.status, en.offering_id::text FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+		WHERE en.enrolment_id = $1::uuid AND pl.student_id = $2::uuid AND en.status <> 'CANCELLED' FOR UPDATE OF en`,
+		req.GetEnrolmentId(), student).Scan(&planID, &epochID, &state, &offeringID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return status.Error(codes.NotFound, "enrolment")
+	}
+	if err != nil {
+		return err
+	}
+	// A confirmed plan is binding, also after the window: the answer is the way to the coach, never a closed
+	// window and never an offer of a removal request (slice 2D.6; owner, 2026-12-10). Staff are not refused.
+	if !staff {
+		if err := notBound(ctx, tx, `SELECT state FROM epoch_plans WHERE plan_id = $1::uuid FOR UPDATE`, planID); err != nil {
+			return err
+		}
+	}
+	// A rejection stands: withdrawing and enrolling again would get around it.
+	if state == Rejected {
+		return status.Error(codes.FailedPrecondition, "rejected")
+	}
+	e, err := epochOf(ctx, tx, now, epochID)
+	if err != nil {
+		return err
+	}
+	// A pending enrolment holds no place: the student takes it back at any time. Any other removal needs the open
+	// window; after it the coach owns the rule (a soft rule: a warning, a request to the coach, an override).
+	reason := strings.TrimSpace(req.GetOverrideReason())
+	overridden := false
+	if state != Pending {
+		closed, err := openWindow(e, now)
+		if err != nil {
+			return err
+		}
+		if closed {
+			owner, err := ownsRemoval(ctx, tx, now, p, student)
+			if err != nil {
+				return err
+			}
+			switch {
+			case reason != "" && !owner:
+				return status.Error(codes.PermissionDenied, "override")
+			case reason != "":
+				overridden = true
+			case req.GetSendRequest():
+				// A message of two strings always marshals.
+				payload, _ := proto.Marshal(&epochsv1.WithdrawRequest{StudentId: student, EnrolmentId: req.GetEnrolmentId()})
+				id, created, err := s.overrides.Ask(ctx, tx, now, override.New{Kind: KindWithdrawRequest, Payload: payload, Warnings: []string{WarnWindowClosed},
+					StudentID: student, TargetID: offeringID, Requester: p.UserID, Reason: strings.TrimSpace(req.GetRequestReason())})
+				if err != nil {
+					return err
+				}
+				if created {
+					// The student's circle and the office see the request on the plan at once.
+					if err := s.requestChanged(ctx, tx, now, student, p.UserID); err != nil {
+						return err
+					}
+				}
+				out.Requested, out.RequestId = true, id
+				out.Plan, err = planOf(ctx, tx, now, student, epochID)
+				return err
+			default:
+				out.Warnings = []string{WarnWindowClosed}
+				out.Plan, err = planOf(ctx, tx, now, student, epochID)
+				return err
+			}
+		}
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = 'REMOVED', updated_at = $2,
+		       row_version = row_version + 1 WHERE enrolment_id = $1::uuid`, req.GetEnrolmentId(), now); err != nil {
+		return err
+	}
+	if state == Confirmed {
+		if err := s.promoteBy(ctx, tx, now, p.UserID, offeringID); err != nil {
+			return err
+		}
+	}
+	switch {
+	case overridden:
+		if err := s.touched(ctx, tx, now, student, offeringID); err != nil {
+			return err
+		}
+		if err := s.removedAfterWindow(ctx, tx, p, now, student, offeringID, reason, skip); err != nil {
+			return err
+		}
+	case staff:
+		if err := s.touched(ctx, tx, now, student, offeringID); err != nil {
+			return err
+		}
+		if err := s.onBehalfRemoved(ctx, tx, p, now, student, offeringID); err != nil {
+			return err
+		}
+	default:
+		if err := s.changed(ctx, tx, p, now, planID, student, offeringID); err != nil {
+			return err
+		}
+	}
+	out.Plan, err = planOf(ctx, tx, now, student, epochID)
+	return err
+}
+
+// requestChanged tells the plan's live streams of a removal request: the requester, the student's circle, the office and
+// every teacher.
+func (s *Service) requestChanged(ctx context.Context, tx pgx.Tx, now time.Time, student, requester string) error {
+	circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), student)
+	if err != nil {
+		return err
+	}
+	scopes := []string{events.UserScope(requester)}
+	for _, u := range circle {
+		scopes = append(scopes, events.UserScope(u))
+	}
+	return planChanged(ctx, tx, now, scopes, student)
 }

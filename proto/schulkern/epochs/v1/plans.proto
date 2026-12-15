@@ -187,6 +187,8 @@ message Enrolment {
   // Entered by staff on the student's behalf (slice 2C.3): the name of the person; empty when the student
   // or a guardian picked it.
   string entered_by_name = 13;
+  // A request to remove this enrolment after the window is open (slice 2D.4; UJ-15.E2): *Anfrage gesendet*.
+  bool removal_requested = 14;
 }
 
 message Plan {
@@ -207,7 +209,7 @@ message Plan {
   // The coach sent the plan back with this note and it is a draft again (slice 2C.1; UJ-16.S3); empty otherwise.
   string coach_note = 11;
   bool returned = 12;
-  // Confirmed although the workload was below the minimum (the Override chip, slice 2C.1; UJ-16.E4).
+  // Confirmed although the workload was below the minimum (the *Ausnahme* chip, slice 2C.1; UJ-16.E4).
   bool override = 13;
   // Who sent the plan back (the coach or the school admin); empty unless `returned`.
   string returned_by_name = 14;
@@ -355,10 +357,23 @@ message WithdrawRequest {
   string idempotency_key = 1;
   string student_id = 2;
   string enrolment_id = 3;
+  // After the enrolment window (slice 2D.4; UJ-15.E2): without send_request or override_reason nothing is removed and
+  // the answer lists the warning WINDOW_CLOSED. send_request stores the removal as a request to the student's coach
+  // (and the school admin), with the optional request_reason (at most 500 characters). override_reason (required,
+  // at most 500 characters) removes it at once for the owner of the rule, the student's coach or the school admin,
+  // also from a plan the coach confirmed (it stays confirmed); PERMISSION_DENIED "override" for anyone else.
+  bool send_request = 4;
+  string request_reason = 5;
+  string override_reason = 6;
 }
 
 message WithdrawResponse {
   Plan plan = 1;
+  // The warnings the removal ran into and that nothing was removed for: "WINDOW_CLOSED".
+  repeated string warnings = 2;
+  // The removal was stored as a request (request_id), which is open until the owner decides.
+  bool requested = 3;
+  string request_id = 4;
 }
 
 message SearchOfferingsRequest {

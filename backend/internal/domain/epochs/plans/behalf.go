@@ -2,6 +2,7 @@ package plans
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -120,6 +121,12 @@ func (s *Service) onBehalfSubmitted(ctx context.Context, tx pgx.Tx, p session.Pr
 // view and not information only, her coach) and the offering's teachers (none for a plan), never to the
 // actor, and sends the live event of the plan to them and the office.
 func (s *Service) tellBehalf(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, offering, title, outcome string) error {
+	return s.tellCircle(ctx, tx, p, now, student, offering, KindStaffEnrolment, notify.Params{Before: outcome, After: title}, "")
+}
+
+// tellCircle writes a notice of the kind to the student's circle and the offering's teachers, never to the actor and never to
+// `skip` (the requester of a decided request, who has the notice of the decision instead). Params.Message is the actor's name.
+func (s *Service) tellCircle(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, offering, kind string, params notify.Params, skip string) error {
 	circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), student)
 	if err != nil {
 		return err
@@ -134,14 +141,13 @@ func (s *Service) tellBehalf(ctx context.Context, tx pgx.Tx, p session.Principal
 			return err
 		}
 	}
-	var actor string
-	if err := tx.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, p.UserID).Scan(&actor); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, p.UserID).Scan(&params.Message); err != nil {
 		return err
 	}
 	everyone := append(circle, teachers...)
 	b := notify.NewBatch(p.UserID, now)
-	if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindStaffEnrolment, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: offering,
-		Params: notify.Params{Before: outcome, After: title, Message: actor}}, everyone...); err != nil {
+	if _, err := b.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: offering, Params: params},
+		slices.DeleteFunc(slices.Clone(everyone), func(u string) bool { return u == skip })...); err != nil {
 		return err
 	}
 	if err := b.Close(ctx, tx); err != nil {
