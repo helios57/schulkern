@@ -112,6 +112,7 @@
   "tw.grid.title": "Grille horaire",
   "tw.grid.select": "Grille horaire",
   "tw.grid.scope": "{site} · {level}",
+  "tw.grid.also": "aussi {grades}",
   "tw.grid.allSites": "Tous les sites",
   "tw.grid.allLevels": "Tous les niveaux",
   "tw.grid.classes": "Classes concernées: {classes}",

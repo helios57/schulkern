@@ -248,6 +248,7 @@
               [studentId]="selected()"
               [epochId]="d.grid?.epoch?.id ?? ''"
               [unlocks]="d.gridUnlocks"
+              [studentName]="firstName()"
               (saved)="levelSaved()"
               data-e2e="coach.detail.unlock"
             />

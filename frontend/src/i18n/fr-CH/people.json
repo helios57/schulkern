@@ -796,6 +796,7 @@
   "audit.offeringType.removed": "Type « {name} » retiré",
   "audit.offeringType.changed": "Type « {before} » → « {after} » ({colour})",
   "audit.offeringType.builtin": "nom standard",
+  "audit.gridRules": "«{grid}»: aussi visible pour {after} (avant: {before})",
   "trail.action.OVERRIDE_DECLINED": "Demande refusée",
   "trail.change.overrideDeclined": "Demande refusée : {offering}",
   "trail.action.API_CALL": "Appel API",

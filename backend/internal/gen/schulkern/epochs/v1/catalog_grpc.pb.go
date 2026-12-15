@@ -41,6 +41,8 @@ const (
 	CatalogService_ListOfferingTypes_FullMethodName  = "/schulkern.epochs.v1.CatalogService/ListOfferingTypes"
 	CatalogService_SaveOfferingTypes_FullMethodName  = "/schulkern.epochs.v1.CatalogService/SaveOfferingTypes"
 	CatalogService_DeleteOfferingType_FullMethodName = "/schulkern.epochs.v1.CatalogService/DeleteOfferingType"
+	CatalogService_ListGridGradeRules_FullMethodName = "/schulkern.epochs.v1.CatalogService/ListGridGradeRules"
+	CatalogService_SaveGridGradeRules_FullMethodName = "/schulkern.epochs.v1.CatalogService/SaveGridGradeRules"
 )
 
 // CatalogServiceClient is the client API for CatalogService service.
@@ -194,6 +196,21 @@ type CatalogServiceClient interface {
 	// (no UUID), "idempotency_key", "type_in_use:<label>:<n>" while n offerings name it; NOT_FOUND "type" for
 	// an unknown one.
 	DeleteOfferingType(ctx context.Context, in *DeleteOfferingTypeRequest, opts ...grpc.CallOption) (*DeleteOfferingTypeResponse, error)
+	// The grades that also see the offerings of a time grid, *Auch sichtbar für* (slice 2D.17; REQ-CUST-ACAD-043; UJ-17.S79):
+	// the school admin alone reads and saves them. A student of such a grade whose class is at the rule's site sees the
+	// grid's released offerings as if they were unlocked for her, in every epoch of a school year that gives her that
+	// grade at that site.
+	//
+	// The rules of one grid, by grade, each with the students it reaches today (those enrolled in that grade at that site
+	// whose own grid it is not), by name. INVALID_ARGUMENT "grid" (no UUID); an unknown grid lists none. School admin only.
+	ListGridGradeRules(ctx context.Context, in *ListGridGradeRulesRequest, opts ...grpc.CallOption) (*ListGridGradeRulesResponse, error)
+	// Saves the whole list of one grid, once per idempotency key: one audit row when it changed, open clients live, and a
+	// notice to the family of each student who sees the grid's offerings because of the change or no longer sees them (her
+	// enrolments stay), nobody else. FAILED_PRECONDITION "grid_not_unlockable" for the default grid (also with an empty
+	// list), INVALID_ARGUMENT "rule_site" for a site that is not the site of a grid of one site or a site that does not
+	// exist, "grade" (outside 0-12 or a grade twice for the same site), "rules" (more than 60), "idempotency_key", "grid"
+	// (no UUID or no such grid). School admin only; PERMISSION_DENIED for everyone else.
+	SaveGridGradeRules(ctx context.Context, in *SaveGridGradeRulesRequest, opts ...grpc.CallOption) (*SaveGridGradeRulesResponse, error)
 }
 
 type catalogServiceClient struct {
@@ -374,6 +391,26 @@ func (c *catalogServiceClient) DeleteOfferingType(ctx context.Context, in *Delet
 	return out, nil
 }
 
+func (c *catalogServiceClient) ListGridGradeRules(ctx context.Context, in *ListGridGradeRulesRequest, opts ...grpc.CallOption) (*ListGridGradeRulesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListGridGradeRulesResponse)
+	err := c.cc.Invoke(ctx, CatalogService_ListGridGradeRules_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *catalogServiceClient) SaveGridGradeRules(ctx context.Context, in *SaveGridGradeRulesRequest, opts ...grpc.CallOption) (*SaveGridGradeRulesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SaveGridGradeRulesResponse)
+	err := c.cc.Invoke(ctx, CatalogService_SaveGridGradeRules_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CatalogServiceServer is the server API for CatalogService service.
 // All implementations must embed UnimplementedCatalogServiceServer
 // for forward compatibility.
@@ -525,6 +562,21 @@ type CatalogServiceServer interface {
 	// (no UUID), "idempotency_key", "type_in_use:<label>:<n>" while n offerings name it; NOT_FOUND "type" for
 	// an unknown one.
 	DeleteOfferingType(context.Context, *DeleteOfferingTypeRequest) (*DeleteOfferingTypeResponse, error)
+	// The grades that also see the offerings of a time grid, *Auch sichtbar für* (slice 2D.17; REQ-CUST-ACAD-043; UJ-17.S79):
+	// the school admin alone reads and saves them. A student of such a grade whose class is at the rule's site sees the
+	// grid's released offerings as if they were unlocked for her, in every epoch of a school year that gives her that
+	// grade at that site.
+	//
+	// The rules of one grid, by grade, each with the students it reaches today (those enrolled in that grade at that site
+	// whose own grid it is not), by name. INVALID_ARGUMENT "grid" (no UUID); an unknown grid lists none. School admin only.
+	ListGridGradeRules(context.Context, *ListGridGradeRulesRequest) (*ListGridGradeRulesResponse, error)
+	// Saves the whole list of one grid, once per idempotency key: one audit row when it changed, open clients live, and a
+	// notice to the family of each student who sees the grid's offerings because of the change or no longer sees them (her
+	// enrolments stay), nobody else. FAILED_PRECONDITION "grid_not_unlockable" for the default grid (also with an empty
+	// list), INVALID_ARGUMENT "rule_site" for a site that is not the site of a grid of one site or a site that does not
+	// exist, "grade" (outside 0-12 or a grade twice for the same site), "rules" (more than 60), "idempotency_key", "grid"
+	// (no UUID or no such grid). School admin only; PERMISSION_DENIED for everyone else.
+	SaveGridGradeRules(context.Context, *SaveGridGradeRulesRequest) (*SaveGridGradeRulesResponse, error)
 	mustEmbedUnimplementedCatalogServiceServer()
 }
 
@@ -585,6 +637,12 @@ func (UnimplementedCatalogServiceServer) SaveOfferingTypes(context.Context, *Sav
 }
 func (UnimplementedCatalogServiceServer) DeleteOfferingType(context.Context, *DeleteOfferingTypeRequest) (*DeleteOfferingTypeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteOfferingType not implemented")
+}
+func (UnimplementedCatalogServiceServer) ListGridGradeRules(context.Context, *ListGridGradeRulesRequest) (*ListGridGradeRulesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListGridGradeRules not implemented")
+}
+func (UnimplementedCatalogServiceServer) SaveGridGradeRules(context.Context, *SaveGridGradeRulesRequest) (*SaveGridGradeRulesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveGridGradeRules not implemented")
 }
 func (UnimplementedCatalogServiceServer) mustEmbedUnimplementedCatalogServiceServer() {}
 func (UnimplementedCatalogServiceServer) testEmbeddedByValue()                        {}
@@ -913,6 +971,42 @@ func _CatalogService_DeleteOfferingType_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CatalogService_ListGridGradeRules_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListGridGradeRulesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).ListGridGradeRules(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_ListGridGradeRules_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).ListGridGradeRules(ctx, req.(*ListGridGradeRulesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CatalogService_SaveGridGradeRules_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveGridGradeRulesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).SaveGridGradeRules(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_SaveGridGradeRules_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).SaveGridGradeRules(ctx, req.(*SaveGridGradeRulesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CatalogService_ServiceDesc is the grpc.ServiceDesc for CatalogService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -987,6 +1081,14 @@ var CatalogService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteOfferingType",
 			Handler:    _CatalogService_DeleteOfferingType_Handler,
+		},
+		{
+			MethodName: "ListGridGradeRules",
+			Handler:    _CatalogService_ListGridGradeRules_Handler,
+		},
+		{
+			MethodName: "SaveGridGradeRules",
+			Handler:    _CatalogService_SaveGridGradeRules_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

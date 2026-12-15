@@ -289,6 +289,8 @@
   "self.decide": "Décider de la proposition",
   "self.review.decided.comment": "« {comment} »",
   "unlock.line": "Débloqué : {grid} · année scolaire {year}",
+  "unlock.rule": "Visible selon la règle de l'école: {grid}",
+  "unlock.none": "Pour {name}, aucun autre niveau ne peut être débloqué.",
   "unlock.remove": "Annuler",
   "unlock.change": "Débloquer un autre niveau",
   "unlock.choose": "Choisir une grille",

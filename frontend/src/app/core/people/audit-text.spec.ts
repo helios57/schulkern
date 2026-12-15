@@ -29,6 +29,20 @@ const entry = (extra: Partial<AuditEntry>): AuditEntry => ({
 describe('the texts of the audit trail', () => {
   const text = new AuditText(keys);
 
+  it('names the grades that also see a time grid (slice 2D.17)', () => {
+    const change = entry({
+      action: 'SETTINGS_CHANGED',
+      override: false,
+      field: 'grid_grade_rules',
+      before: '{"grid":"Oberstufe Pavillon","rules":[]}',
+      after: '{"grid":"Oberstufe Pavillon","rules":["6 · Pavillon","7"]}',
+    });
+    expect(text.change(change)).toBe(
+      'people.audit.gridRules{"grid":"Oberstufe Pavillon","before":"people.none","after":"6 · Pavillon, 7"}',
+    );
+    expect(text.change({ ...change, before: 'x', after: '' })).toContain('"before":"people.none"');
+  });
+
   it('names the API key of a change, the API access and a call without a row of its own (slice 1D.20)', () => {
     expect(text.via(entry({}))).toBe('');
     expect(text.via(entry({ viaApiKey: 'Claude Datenübernahme' }))).toBe(

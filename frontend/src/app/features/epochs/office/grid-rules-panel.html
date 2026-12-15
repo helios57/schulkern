@@ -1,0 +1,89 @@
+@if (ready() && !isDefault()) {
+  <section class="sk-card sk-st-card sk-kinds" aria-labelledby="rules-t" data-e2e="rules">
+    <h2 class="sk-h3 sk-m0" id="rules-t">{{ i18n.t('epochs.rules.title') }}</h2>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('epochs.rules.lead') }}</p>
+    @if (failed()) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="rules.failed">{{ i18n.t('epochs.rules.error.load') }}</p>
+    }
+    <ul class="sk-kinds-list" [attr.aria-label]="i18n.t('epochs.rules.title')">
+      @for (r of rows(); track r.key) {
+        <li class="sk-kinds-row" [attr.data-new]="r.added || null" data-e2e="rules.row">
+          @if (r.added) {
+            <sk-field [label]="i18n.t('epochs.rules.grade')" [error]="errors()[r.key]">
+              <select skInput (change)="setGrade(r.key, +value($event))" data-e2e="rules.row.grade">
+                @for (g of grades; track g) {
+                  <option [value]="g" [selected]="r.grade === g">{{ gradePick(g) }}</option>
+                }
+              </select>
+            </sk-field>
+            @if (!gridSite()) {
+              <sk-field [label]="i18n.t('epochs.rules.site')">
+                <select skInput (change)="setSite(r.key, value($event))" data-e2e="rules.row.site">
+                  <option value="" [selected]="r.siteId === ''">{{ i18n.t('epochs.rules.allSites') }}</option>
+                  @for (s of sites(); track s.id) {
+                    <option [value]="s.id" [selected]="r.siteId === s.id">{{ s.name }}</option>
+                  }
+                </select>
+              </sk-field>
+            } @else {
+              <p class="sk-sm sk-m0" data-e2e="rules.row.siteFixed">
+                <span class="sk-muted">{{ i18n.t('epochs.rules.site') }}:</span>
+                <span class="sk-strong">{{ siteName(r.siteId) }}</span>
+              </p>
+            }
+          } @else {
+            <p class="sk-m0 sk-strong" data-e2e="rules.row.title">{{ rowTitle(r) }}</p>
+            @if (storedFor(r); as stored) {
+              <p class="sk-sm sk-m0" data-e2e="rules.row.count">
+                {{
+                  i18n.t(stored.studentCount === 1 ? 'epochs.rules.countOne' : 'epochs.rules.count', {
+                    n: stored.studentCount,
+                  })
+                }}
+              </p>
+              @if (stored.students.length > 0) {
+                <p class="sk-xs sk-muted sk-m0" data-e2e="rules.row.students">{{ stored.students.join(', ') }}</p>
+              }
+            }
+          }
+          <button
+            skButton
+            variant="ghost"
+            class="sk-self-start"
+            type="button"
+            [attr.aria-label]="i18n.t('epochs.rules.remove', { name: rowTitle(r) })"
+            (click)="remove(r.key)"
+            data-e2e="rules.row.remove"
+          >
+            <sk-icon name="trash" />{{ i18n.t('epochs.rules.removeShort') }}
+          </button>
+        </li>
+      }
+    </ul>
+    @if (rows().length === 0) {
+      <p class="sk-sm sk-muted sk-m0" data-e2e="rules.empty">{{ i18n.t('epochs.rules.empty') }}</p>
+    }
+    @if (errors()[0]) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="rules.error">{{ errors()[0] }}</p>
+    }
+    <button skButton class="sk-btn--block" type="button" (click)="add()" data-e2e="rules.add">
+      <sk-icon name="plus" />{{ i18n.t('epochs.rules.add') }}
+    </button>
+    <div class="sk-actions">
+      <button
+        skButton
+        variant="primary"
+        class="sk-btn--block"
+        type="button"
+        [disabled]="saving() || !dirty()"
+        (click)="save()"
+        data-e2e="rules.save"
+      >
+        {{ i18n.t('epochs.rules.save') }}
+      </button>
+    </div>
+    @if (note()) {
+      <p class="sk-sm sk-strong sk-m0" role="status" data-e2e="rules.note">{{ note() }}</p>
+    }
+  </section>
+}

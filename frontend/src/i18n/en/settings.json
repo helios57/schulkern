@@ -112,6 +112,7 @@
   "tw.grid.title": "Time grid",
   "tw.grid.select": "Time grid",
   "tw.grid.scope": "{site} · {level}",
+  "tw.grid.also": "also {grades}",
   "tw.grid.allSites": "All sites",
   "tw.grid.allLevels": "All levels",
   "tw.grid.classes": "Classes reached: {classes}",

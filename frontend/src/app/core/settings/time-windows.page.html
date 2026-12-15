@@ -96,6 +96,9 @@
       </form>
     }
   </section>
+  @if (rulesPanel(); as panel) {
+    <ng-container [ngComponentOutlet]="panel" [ngComponentOutletInputs]="rulesInputs()" />
+  }
   @if (kindsPanel(); as panel) {
     <ng-container [ngComponentOutlet]="panel" [ngComponentOutletInputs]="{ gridId: gridId() }" />
   }

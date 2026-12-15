@@ -112,6 +112,7 @@
   "tw.grid.title": "Zeitraster",
   "tw.grid.select": "Zeitraster",
   "tw.grid.scope": "{site} · {level}",
+  "tw.grid.also": "auch {grades}",
   "tw.grid.allSites": "Alle Standorte",
   "tw.grid.allLevels": "Alle Stufen",
   "tw.grid.classes": "Erreichte Klassen: {classes}",

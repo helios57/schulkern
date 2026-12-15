@@ -6148,6 +6148,67 @@
   {
    "service": "CatalogService",
    "package": "schulkern.epochs.v1",
+   "name": "ListGridGradeRules",
+   "path": "/api/v1/schulkern.epochs.v1.CatalogService/ListGridGradeRules",
+   "feature": "epochs",
+   "summary": "The grades that also see the offerings of a time grid, *Auch sichtbar für*: the school admin alone reads and saves them.",
+   "description": "The grades that also see the offerings of a time grid, *Auch sichtbar für*: the school admin alone reads and saves them. A student of such a grade whose class is at the rule's site sees the grid's released offerings as if they were unlocked for her, in every epoch of a school year that gives her that grade at that site. The rules of one grid, by grade, each with the students it reaches today (those enrolled in that grade at that site whose own grid it is not), by name. INVALID_ARGUMENT \"grid\" (no UUID); an unknown grid lists none. School admin only.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "grid"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ListGridGradeRulesRequest",
+    "fullName": "schulkern.epochs.v1.ListGridGradeRulesRequest",
+    "description": "Asks for the rules of one grid.",
+    "fields": [
+     {
+      "name": "grid_id",
+      "json": "gridId",
+      "type": "string",
+      "description": "The ID of the time grid (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "ListGridGradeRulesResponse",
+    "fullName": "schulkern.epochs.v1.ListGridGradeRulesResponse",
+    "description": "The rules of the grid.",
+    "fields": [
+     {
+      "name": "rules",
+      "json": "rules",
+      "type": "GridGradeRule[]",
+      "description": "By grade, then site."
+     }
+    ]
+   },
+   "example": {
+    "gridId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"gridId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/ListGridGradeRules"
+  },
+  {
+   "service": "CatalogService",
+   "package": "schulkern.epochs.v1",
    "name": "ListMyOfferings",
    "path": "/api/v1/schulkern.epochs.v1.CatalogService/ListMyOfferings",
    "feature": "epochs",
@@ -6541,6 +6602,89 @@
     "yearId": "\u003cid from a List... answer\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"\u003cid from a List... answer\u003e\",\"dates\":{\"firstDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"enrolmentFirstDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"enrolmentLastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"enrolmentClosesAt\":\"\u003cenrolment closes at\u003e\",\"closingFirstDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"closingLastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}},\"message\":\"\u003cfree text from the person\u003e\",\"yearId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/SaveEpoch"
+  },
+  {
+   "service": "CatalogService",
+   "package": "schulkern.epochs.v1",
+   "name": "SaveGridGradeRules",
+   "path": "/api/v1/schulkern.epochs.v1.CatalogService/SaveGridGradeRules",
+   "feature": "epochs",
+   "summary": "Saves the whole list of one grid, once per idempotency key: one audit row when it changed, open clients live, and a notice to the family of each student who sees the grid's offerings because of the change or no longer sees them (her enrolments stay), nobody else.",
+   "description": "Saves the whole list of one grid, once per idempotency key: one audit row when it changed, open clients live, and a notice to the family of each student who sees the grid's offerings because of the change or no longer sees them (her enrolments stay), nobody else. FAILED_PRECONDITION \"grid_not_unlockable\" for the default grid (also with an empty list), INVALID_ARGUMENT \"rule_site\" for a site that is not the site of a grid of one site or a site that does not exist, \"grade\" (outside 0-12 or a grade twice for the same site), \"rules\" (more than 60), \"idempotency_key\", \"grid\" (no UUID or no such grid). School admin only; PERMISSION_DENIED for everyone else.",
+   "command": true,
+   "template": true,
+   "notes": [
+    "A list of this call is saved whole: read the current list first, because what is missing from the list is removed."
+   ],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "FAILED_PRECONDITION",
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "grid_not_unlockable",
+    "rule_site",
+    "grade",
+    "rules",
+    "idempotency_key",
+    "grid"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveGridGradeRulesRequest",
+    "fullName": "schulkern.epochs.v1.SaveGridGradeRulesRequest",
+    "description": "Saves the grades that also see a grid.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice."
+     },
+     {
+      "name": "grid_id",
+      "json": "gridId",
+      "type": "string",
+      "description": "The ID of the time grid (UUID)."
+     },
+     {
+      "name": "rules",
+      "json": "rules",
+      "type": "GridGradeRule[]",
+      "description": "The whole list: grade and site only."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveGridGradeRulesResponse",
+    "fullName": "schulkern.epochs.v1.SaveGridGradeRulesResponse",
+    "description": "The rules of the grid after the save.",
+    "fields": [
+     {
+      "name": "rules",
+      "json": "rules",
+      "type": "GridGradeRule[]",
+      "description": "By grade, then site."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "gridId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"gridId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/SaveGridGradeRules"
   },
   {
    "service": "CatalogService",

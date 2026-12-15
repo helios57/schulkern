@@ -351,6 +351,10 @@ message GridUnlocks {
   // The caller may unlock and take back (the student's coach, the secretary, the school admin) and the epoch is in the
   // current school year.
   bool can_unlock = 4;
+  // The grids the school's rule shows to her grade at her class's site in the school year of the epoch (*Sichtbar nach
+  // Regel der Schule*, slice 2D.17; REQ-CUST-ACAD-043), by name: not her own grid and not one already in unlocked. They
+  // cannot be unlocked or taken back here.
+  repeated GridOption by_rule = 5;
 }
 
 // Unlocks the offerings of another time grid for a student, or takes that back.

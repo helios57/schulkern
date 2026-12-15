@@ -796,6 +796,7 @@
   "audit.offeringType.removed": "Art «{name}» entfernt",
   "audit.offeringType.changed": "Art «{before}» → «{after}» ({colour})",
   "audit.offeringType.builtin": "Standardbezeichnung",
+  "audit.gridRules": "«{grid}»: auch sichtbar für {after} (bisher {before})",
   "trail.action.OVERRIDE_DECLINED": "Anfrage zurückgewiesen",
   "trail.change.overrideDeclined": "Anfrage zurückgewiesen: {offering}",
   "trail.action.API_CALL": "API-Aufruf",

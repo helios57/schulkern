@@ -50,8 +50,13 @@ export function unlockFailure(error: unknown): I18nKey {
   providers: [GridUnlockApi],
   template: `
     @if (unlocks(); as u) {
-      @if (u.unlocked.length > 0 || u.canUnlock) {
+      @if (u.unlocked.length > 0 || u.byRule.length > 0 || u.canUnlock) {
         <div class="sk-vstack sk-vstack--tight" data-e2e="unlock">
+          @for (g of u.byRule; track g.id) {
+            <div class="sk-cluster sk-sm" data-e2e="unlock.rule">
+              <span data-e2e="unlock.rule.line">{{ i18n.t('plan.unlock.rule', { grid: g.name }) }}</span>
+            </div>
+          }
           @for (g of u.unlocked; track g.id) {
             <div class="sk-cluster sk-sm" data-e2e="unlock.item">
               <span data-e2e="unlock.line">{{ i18n.t('plan.unlock.line', { grid: g.name, year: u.yearName }) }}</span>
@@ -75,6 +80,11 @@ export function unlockFailure(error: unknown): I18nKey {
                 {{ i18n.t('plan.unlock.change') }}
               </button>
             </div>
+          }
+          @if (u.canUnlock && u.byRule.length > 0 && u.unlockable.length === 0) {
+            <p class="sk-sm sk-muted sk-m0" data-e2e="unlock.none">
+              {{ i18n.t('plan.unlock.none', { name: studentName() }) }}
+            </p>
           }
           @if (u.canUnlock && open()) {
             <form class="sk-vstack" (submit)="$event.preventDefault(); save(choice(), true)" data-e2e="unlock.form">
@@ -136,6 +146,8 @@ export class GridUnlockPanel {
   /** The epoch of the plan on the screen: its school year is the year of the unlock. */
   readonly epochId = input.required<string>();
   readonly unlocks = input<GridUnlocks | undefined>(undefined);
+  /** The student's first name, for the text that nothing more can be unlocked. */
+  readonly studentName = input<string>('');
   /** The grids after a change; the page shows them and loads again. */
   readonly saved = output<GridUnlocks | undefined>();
 

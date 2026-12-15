@@ -796,6 +796,7 @@
   "audit.offeringType.removed": "Kind \"{name}\" removed",
   "audit.offeringType.changed": "Kind \"{before}\" → \"{after}\" ({colour})",
   "audit.offeringType.builtin": "default label",
+  "audit.gridRules": "«{grid}»: also visible for {after} (before: {before})",
   "trail.action.OVERRIDE_DECLINED": "Request declined",
   "trail.change.overrideDeclined": "Request declined: {offering}",
   "trail.action.API_CALL": "API call",

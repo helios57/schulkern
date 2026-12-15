@@ -9,7 +9,8 @@ import { Icon } from '../../ui/icon';
 import { WeekBlock, WeekGrid } from '../../ui/week-grid';
 import { zurichTime } from '../format/zurich-time';
 import { I18n } from '../i18n/i18n';
-import { value } from '../people/labels';
+import { gradeNames, value } from '../people/labels';
+import { GridRuleNotes } from './grid-rule-notes';
 import { SessionStore } from '../rpc/session.store';
 import { SettingsApi } from './settings.api';
 import {
@@ -62,6 +63,9 @@ export class TimeWindowsPage {
   private readonly session = inject(SessionStore);
   /** The kinds (*Arten*) of the grid, a part of the feature epochs: loaded only when it is on (slice 2D.11; ADR-24). */
   protected readonly kindsPanel = signal<Type<unknown> | null>(null);
+  /** *Auch sichtbar für* of the grid, also a part of the feature epochs (slice 2D.17). */
+  protected readonly rulesPanel = signal<Type<unknown> | null>(null);
+  private readonly ruleNotes = inject(GridRuleNotes);
 
   protected readonly value = value;
   protected readonly weekdays = WEEKDAYS;
@@ -99,11 +103,22 @@ export class TimeWindowsPage {
     if (!g) return '';
     const site = this.sites().find((x) => x.id === g.siteId)?.name;
     const level = this.levels().find((x) => x.id === g.levelId)?.name;
-    return this.i18n.t('settings.tw.grid.scope', {
+    const base = this.i18n.t('settings.tw.grid.scope', {
       site: site ?? this.i18n.t('settings.tw.grid.allSites'),
       level: level ?? this.i18n.t('settings.tw.grid.allLevels'),
     });
+    // The grades that also see the grid (slice 2D.17): "Pavillon · Oberstufe · auch 4. Klasse".
+    const noted = this.ruleNotes.rules();
+    if (g.isDefault || noted.gridId !== g.id || noted.grades.length === 0) return base;
+    return `${base} · ${this.i18n.t('settings.tw.grid.also', { grades: gradeNames(this.i18n, noted.grades).join(', ') })}`;
   });
+  /** What the panel of *Auch sichtbar für* needs of the grid. */
+  protected readonly rulesInputs = computed(() => ({
+    gridId: this.gridId(),
+    gridSite: this.grid()?.siteId ?? '',
+    isDefault: this.grid()?.isDefault ?? false,
+    sites: this.sites(),
+  }));
   protected readonly reached = computed(() => {
     const classes = this.grid()?.classes ?? [];
     return this.i18n.t('settings.tw.grid.classes', {
@@ -196,8 +211,10 @@ export class TimeWindowsPage {
   );
 
   constructor() {
-    if (this.session.features().includes('epochs'))
+    if (this.session.features().includes('epochs')) {
       void import('../../features/epochs/office/kinds-panel').then((m) => this.kindsPanel.set(m.KindsPanel));
+      void import('../../features/epochs/office/grid-rules-panel').then((m) => this.rulesPanel.set(m.GridRulesPanel));
+    }
     this.api.load().catch((error: unknown) => {
       console.warn('the settings did not load', error);
       this.failed.set(true);

@@ -75,6 +75,13 @@ func gridUnlocksOf(ctx context.Context, db catalog.DB, now time.Time, student st
 		})
 	}
 	var err error
+	if out.ByRule, err = list(`
+		SELECT g.time_grid_id::text, g.name FROM time_grids g
+		WHERE student_grid_by_rule($1::uuid, g.time_grid_id, $3::date) AND g.time_grid_id <> student_grid_id($1::uuid, $3::date)
+		  AND NOT student_grid_unlocked($1::uuid, g.time_grid_id, $2::uuid, $3::date)
+		ORDER BY g.name COLLATE "und-x-icu", g.time_grid_id`); err != nil {
+		return nil, err
+	}
 	if out.Unlocked, err = list(`
 		SELECT g.time_grid_id::text, g.name FROM student_grid_unlocks u JOIN time_grids g ON g.time_grid_id = u.grid_id
 		WHERE u.student_id = $1::uuid AND u.academic_year_id = $2::uuid AND student_grid_unlocked($1::uuid, u.grid_id, $2::uuid, $3::date)
@@ -87,6 +94,7 @@ func gridUnlocksOf(ctx context.Context, db catalog.DB, now time.Time, student st
 		WHERE NOT g.is_default AND (g.site_id IS NULL OR g.site_id = student_site_id($1::uuid, $3::date))
 		  AND student_site_id($1::uuid, $3::date) IS NOT NULL
 		  AND g.time_grid_id <> student_grid_id($1::uuid, $3::date)
+		  AND NOT student_grid_by_rule($1::uuid, g.time_grid_id, $3::date)
 		  AND NOT EXISTS (SELECT 1 FROM student_grid_unlocks u WHERE u.student_id = $1::uuid AND u.grid_id = g.time_grid_id AND u.academic_year_id = $2::uuid)
 		ORDER BY g.name COLLATE "und-x-icu", g.time_grid_id`)
 	return out, err
@@ -166,7 +174,8 @@ func (s *Service) SetGridUnlock(ctx context.Context, req *epochsv1.SetGridUnlock
 			if err := tx.QueryRow(ctx, `
 				SELECT NOT $2::boolean AND student_site_id($1::uuid, $4::date) IS NOT NULL
 				       AND ($3::uuid IS NULL OR $3::uuid = student_site_id($1::uuid, $4::date))
-				       AND $5::uuid <> student_grid_id($1::uuid, $4::date)`,
+				       AND $5::uuid <> student_grid_id($1::uuid, $4::date)
+				       AND NOT student_grid_by_rule($1::uuid, $5::uuid, $4::date)`,
 				req.GetStudentId(), def, site, day, req.GetGridId()).Scan(&allowed); err != nil {
 				return err
 			}
@@ -299,7 +308,16 @@ func UnlockedGrids(ctx context.Context, pool *pgxpool.Pool, userID, today string
 		JOIN classes c ON c.class_id = se.class_id
 		JOIN student_grid_unlocks u ON u.student_id = k.student_id AND u.academic_year_id = c.academic_year_id
 		JOIN time_grids g ON g.time_grid_id = u.grid_id AND NOT g.is_default
-		     AND (g.site_id IS NULL OR g.site_id = coalesce(c.site_id, (SELECT site_id FROM sites ORDER BY site_id LIMIT 1)))`, userID, today)
+		     AND (g.site_id IS NULL OR g.site_id = coalesce(c.site_id, (SELECT site_id FROM sites ORDER BY site_id LIMIT 1)))
+		UNION
+		-- the grids the school's rule shows to her grade at her class's site, in the school year of her enrolment
+		SELECT DISTINCT r.grid_id::text, c.academic_year_id::text
+		FROM kids k JOIN student_enrollments se ON se.student_id = k.student_id AND (upper_inf(se.active_period) OR upper(se.active_period) > $2::date)
+		JOIN classes c ON c.class_id = se.class_id
+		JOIN grid_grade_rules r ON r.grade = se.grade
+		JOIN time_grids g ON g.time_grid_id = r.grid_id AND NOT g.is_default
+		WHERE (r.site_id IS NULL OR r.site_id = coalesce(c.site_id, (SELECT site_id FROM sites ORDER BY site_id LIMIT 1)))
+		  AND (g.site_id IS NULL OR g.site_id = coalesce(c.site_id, (SELECT site_id FROM sites ORDER BY site_id LIMIT 1)))`, userID, today)
 	if err != nil {
 		return nil, err
 	}

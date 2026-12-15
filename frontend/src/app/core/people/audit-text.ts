@@ -204,6 +204,16 @@ function typed(value: string): { label: string; kind: string; colour: number } |
   }
 }
 
+/** The rules of a time grid as the audit trail stores them: {"grid":"Oberstufe Pavillon","rules":["6 · Pavillon"]} (slice 2D.17). */
+function ruled(value: string): { grid: string; rules: string[] } {
+  try {
+    const parsed = JSON.parse(value) as { grid?: unknown; rules?: unknown };
+    return { grid: String(parsed.grid ?? ''), rules: Array.isArray(parsed.rules) ? parsed.rules.map(String) : [] };
+  } catch {
+    return { grid: '', rules: [] };
+  }
+}
+
 /**
  * The texts of an audit entry in the reader's language: the dashboard's one-line summary (what) and
  * the columns of the full trail (board AuditTrail). The trail stores IDs, field names and values;
@@ -396,6 +406,17 @@ export class AuditText {
         before: was?.label || this.i18n.t('people.audit.offeringType.builtin'),
         after: is?.label || this.i18n.t('people.audit.offeringType.builtin'),
         colour: colour(is?.colour ?? 0),
+      });
+    }
+    // Slice 2D.17: the grades that also see a time grid.
+    if (entry.field === 'grid_grade_rules') {
+      const was = ruled(entry.before);
+      const is = ruled(entry.after);
+      const none = this.i18n.t('people.none');
+      return this.i18n.t('people.audit.gridRules', {
+        grid: is.grid || was.grid,
+        before: was.rules.join(', ') || none,
+        after: is.rules.join(', ') || none,
       });
     }
     // Slice 1D.17: the school's classes.
