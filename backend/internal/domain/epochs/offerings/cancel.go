@@ -54,7 +54,7 @@ func (s *Service) CancelOffering(ctx context.Context, req *epochsv1.CancelOfferi
 				return err
 			}
 		}
-		return s.cancelIn(ctx, tx, now, p, req, reason, message, "", out)
+		return s.cancelIn(ctx, tx, now, p, req, reason, message, nil, out)
 	})
 	if err != nil && !errors.Is(err, errHeld) {
 		return nil, s.done("cancelling an offering", err)
@@ -63,9 +63,9 @@ func (s *Service) CancelOffering(ctx context.Context, req *epochsv1.CancelOfferi
 }
 
 // cancelIn is the cancel in the transaction of the command or of the school admin's decision on a teacher's request (slice 2D.5);
-// the notices leave out `skip`, the requester, who gets the notice of the decision instead.
+// the notice to the offering's teachers leaves out `skip`, the people who asked, who get the notice of the decision instead.
 func (s *Service) cancelIn(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, req *epochsv1.CancelOfferingRequest,
-	reason, message, skip string, out *epochsv1.CancelOfferingResponse) error {
+	reason, message string, skip []string, out *epochsv1.CancelOfferingResponse) error {
 	r, err := lockFor(ctx, tx, p, req.GetOfferingId())
 	if err != nil {
 		return err
@@ -121,6 +121,12 @@ func (s *Service) cancelIn(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 	if err := tellCancelled(ctx, tx, p, now, r.offering, students, message, skip); err != nil {
 		return err
 	}
+	// A request to cancel it that is still open has no point any more; the decision of an approved one settles itself.
+	if len(skip) == 0 && s.overrides != nil {
+		if err := s.overrides.Supersede(ctx, tx, now, p.UserID, KindCancelRequest, r.offering.Id); err != nil {
+			return err
+		}
+	}
 	// One audit row (UJ-14.S16): who cancelled which offering; after the start with the reason (UJ-17.E18).
 	if err := audit.Append(ctx, tx, now, audit.Entry{
 		ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.OfferingCancelled, SubjectKind: audit.KindSchool,
@@ -139,8 +145,9 @@ func (s *Service) cancelIn(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 
 // tellCancelled tells everyone concerned once (never the actor): the circles of the enrolled students (the student,
 // her guardians, her coach) that the offering is cancelled and its window free again, and its teachers that it is
-// cancelled; a teacher in such a circle gets the circle's notice only.
-func tellCancelled(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, o *epochsv1.Offering, students []string, message, skip string) error {
+// cancelled; a teacher in such a circle (a coach, say) gets the circle's notice only. `skip` are the teachers who asked for the
+// cancel and have the notice of the decision: they are left out of the teachers' notice, never out of a circle they belong to.
+func tellCancelled(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, o *epochsv1.Offering, students []string, message string, skip []string) error {
 	family := map[string]bool{}
 	for _, st := range students {
 		circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), st)
@@ -153,9 +160,7 @@ func tellCancelled(ctx context.Context, tx pgx.Tx, p session.Principal, now time
 	}
 	people := make([]string, 0, len(family))
 	for u := range family {
-		if u != skip {
-			people = append(people, u)
-		}
+		people = append(people, u)
 	}
 	sort.Strings(people)
 	teachers, err := teacherIDs(ctx, tx, o.Id)
@@ -174,7 +179,7 @@ func tellCancelled(ctx context.Context, tx pgx.Tx, p session.Principal, now time
 		}
 	}
 	for _, t := range teachers {
-		if slices.Contains(people, t) || t == skip {
+		if slices.Contains(people, t) || slices.Contains(skip, t) {
 			continue
 		}
 		if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindOfferingCancelled, SubjectKind: notify.SubjectAccount, SubjectID: t, RelatedID: o.Id,

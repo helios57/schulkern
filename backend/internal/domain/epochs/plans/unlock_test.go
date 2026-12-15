@@ -408,3 +408,23 @@ func TestUnlock_viewsAndRefusals(t *testing.T) {
 		t.Errorf("a retry: %v", err)
 	}
 }
+
+// A student who joins later (her enrolment begins after today) can have a grid unlocked like any other, as the buttons of
+// GetPlan and GetCoacheePlan promise (slice 2D.27; UJ-16.S33).
+func TestUnlock_forAStudentWhoJoinsLater(t *testing.T) {
+	s := newSite(t)
+	w := s.unlockWorld()
+	s.mustExec(`UPDATE student_enrollments SET active_period = daterange(($2::date), upper(active_period)) WHERE student_id = $1::uuid`,
+		w.student, catalogDay(s, 20))
+	if got, err := s.unlock(s.as(w.coach), w, w.upper, true); err != nil || len(got.GridUnlocks.Unlocked) != 1 {
+		t.Fatalf("the coach unlocks a grid for a student who joins later: %v %v", got, err)
+	}
+	if _, err := s.unlock(s.as(w.secretary), w, w.upper, false); err != nil {
+		t.Fatalf("the secretary takes it back: %v", err)
+	}
+}
+
+// catalogDay is the day n days after today of the site's clock.
+func catalogDay(s *site, n int) string {
+	return s.clock.Now().AddDate(0, 0, n).Format("2006-01-02")
+}

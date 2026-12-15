@@ -5,7 +5,7 @@ import { EnrolmentStatus } from '../../../frontend/src/gen/schulkern/epochs/v1/p
 import { expect, test } from '../../fixtures';
 import { offerAll } from '../../fixtures/behalf';
 import { noticeTexts } from '../../fixtures/decide';
-import { askedForRobotik, windowCloses } from '../../fixtures/enrol-admin';
+import { askedForRobotik, loginStudents, windowCloses } from '../../fixtures/enrol-admin';
 import type { Server } from '../../fixtures/harness';
 import type { Mail } from '../../fixtures/mail';
 import { signIn, useSession } from '../../fixtures/login';
@@ -112,6 +112,8 @@ test.describe('UJ-17 the school admin decides requests', () => {
     const w = await world(server, mail, newPage, { place: true, reto: false });
     const simonPage = await newPage();
     await signIn(simonPage, server, mail, simon.email);
+    // Lukas Meier, who asked, keeps his notification list open to see the decision arrive.
+    await w.lukas.goto('/notifications');
     await simonPage.goto(`/modules/offering/${w.robotik}`);
     await expect(simonPage.getByTestId('tm.places')).toHaveText('8 von 8');
     await expect(simonPage.getByTestId('request.card')).toHaveCount(1);
@@ -163,8 +165,11 @@ test.describe('UJ-17 the school admin decides requests', () => {
     await w.office.goto('/overview');
     await expect(w.office.getByTestId('people.dashboard.requests.title')).toHaveText('1 offene Anfrage');
 
-    // Lukas Meier has the decision with the reason; Simon Hunziker the notice of an enrolment by staff; one audit row.
-    expect(await noticeTexts(w.lukas)).toContain(
+    // Lukas Meier has the decision with the reason, live on his open list; Simon Hunziker the notice of an enrolment by staff;
+    // one audit row.
+    await expect(
+      w.lukas.getByTestId('notifications.entry.what').filter({ hasText: 'hat deine Anfrage angenommen' }),
+    ).toHaveText(
       'Karin Tobler hat deine Anfrage angenommen: Lara Wenger ist in «Robotik-Labor» eingeschrieben. Begründung: «Simon Hunziker ist einverstanden»',
     );
     expect(await noticeTexts(simonPage)).toContain(
@@ -203,6 +208,8 @@ test.describe('UJ-17 the school admin decides requests', () => {
     await expect(werkenCard.getByTestId('browse.card.requested')).toHaveText('Anfrage gesendet');
     await server.quiesce();
     const before = { reto: (await mail.to(reto.email)).length, all: (await mail.recipients()).length };
+    const bell = w.retoPage.getByTestId('shell.bell.count');
+    const unread = (await bell.count()) > 0 ? Number(await bell.textContent()) : 0;
 
     await w.office.goto('/requests');
     await expect(w.office.getByTestId('requests.row')).toHaveCount(1);
@@ -226,7 +233,9 @@ test.describe('UJ-17 the school admin decides requests', () => {
     // The chip leaves his open page live, and Entfernen is offered again.
     await expect(werkenCard.getByTestId('browse.card.requested')).toHaveCount(0);
     await expect(werkenCard.getByTestId('browse.card.remove')).toBeVisible();
-    await w.retoPage.goto('/notifications');
+    // The decision arrives on his open page without a reload: the bell counts one more, and the list opened from it reads it.
+    await expect(bell).toHaveText(String(unread + 1));
+    await w.retoPage.getByTestId('shell.bell').click();
     await expect(w.retoPage.getByTestId('notifications.entry.what')).toHaveText([
       'Karin Tobler hat deine Anfrage zurückgewiesen, Mael Wyss aus «Werken» abzumelden. Begründung: «Werken läuft schon, bitte mit dem Coach besprechen»',
       // The earlier notice: the school enrolled Mael in Werken on his behalf.
@@ -293,6 +302,24 @@ test.describe('UJ-17 the school admin decides requests', () => {
     shot,
   }) => {
     let toepfern = '';
+    // The teachers of both offerings and the coaches of the eleven sign in first: the offerings made below send them notices,
+    // and the sign-in link must be their only new mail.
+    await server.clock.set(JOURNEY_DAY);
+    await server.quiesce();
+    const staffPages = new Map<string, Page>();
+    for (const name of new Set([
+      'Simon Hunziker',
+      'Ruth Ammann',
+      ...loginStudents()
+        .slice(0, 11)
+        .map((s) => s.coach || s.classTeacher),
+    ])) {
+      const staffPage = await newPage();
+      // Lukas Meier is a persona with a session of the run's template.
+      if (name === 'Lukas Meier') await useSession(staffPage, 'lukas');
+      else await signIn(staffPage, server, mail, seed.roster.staff.find((s) => s.name === name)!.email);
+      staffPages.set(name, staffPage);
+    }
     // Everyone signs in with the link alone before anything is sent that could land between a mail count and a link.
     const { world, asked } = await askedForRobotik(
       page,
@@ -337,7 +364,11 @@ test.describe('UJ-17 the school admin decides requests', () => {
     await leaving.page.goto('/');
     const held = (await enrolmentIn(leaving.page, server, '', robotik))!;
     const request = await askToRemove(leaving.page, server, '', held.id, 'Passt nicht mehr');
-    expect(await decideRaw(page, server, request, true, 'Im Coaching besprochen')).toBe('OK');
+    // Her coach owns the rule and approves, as the journey says; the school admin does not decide this one.
+    const coachName = leaving.student.coach || leaving.student.classTeacher;
+    const coachPage = staffPages.get(coachName)!;
+    await coachPage.goto('/');
+    expect(await decideRaw(coachPage, server, request, true, 'Im Coaching besprochen')).toBe('OK');
 
     // The first on the waitlist is confirmed and sees it live; she left Töpfern; the waitlist moves up by one.
     await expect(option('Robotik-Labor').getByTestId('plan.option.chip')).toHaveText('Bestätigt');
@@ -352,8 +383,17 @@ test.describe('UJ-17 the school admin decides requests', () => {
     ]);
     await server.quiesce();
     expect(await draws()).toBe(before + 1);
-    // Karin Tobler decided: no promotion notice for her.
-    await page.goto('/notifications');
-    await expect(page.getByTestId('notifications.entry.what').filter({ hasText: 'nachgerückt' })).toHaveCount(0);
+    // The teachers of both offerings are told (Robotik-Labor: Simon Hunziker, Töpfern: Ruth Ammann); the coach who decided is not.
+    const promoted = `${first.student.name} ist von der Warteliste in «Robotik-Labor» nachgerückt.`;
+    for (const name of ['Simon Hunziker', 'Ruth Ammann']) {
+      expect(
+        (await noticeTexts(staffPages.get(name)!)).filter((x) => x.includes('nachgerückt')),
+        name,
+      ).toEqual([promoted]);
+    }
+    if (coachName !== 'Simon Hunziker' && coachName !== 'Ruth Ammann') {
+      await coachPage.goto('/notifications');
+      await expect(coachPage.getByTestId('notifications.entry.what').filter({ hasText: 'nachgerückt' })).toHaveCount(0);
+    }
   });
 });

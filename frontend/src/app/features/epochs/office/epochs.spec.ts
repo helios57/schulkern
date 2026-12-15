@@ -1,5 +1,5 @@
 import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
-import { checkDraft, dayMonth, draftOf, emptyDraft, rangeText } from './epochs';
+import { checkDraft, dayMonth, draftOf, emptyDraft, outsideYear, rangeText, windowTooEarly } from './epochs';
 
 const day = (year: number, month: number, d: number) => ({ year, month, day: d });
 
@@ -75,5 +75,21 @@ describe('the epoch form', () => {
     expect(missing.missing).toBe(true);
     expect(missing.dates).toBeNull();
     expect(checkDraft({ ...epoch3(), enTime: '25:00' }, [], 'e3').missing).toBe(true);
+  });
+});
+
+// UJ-17.S85, E66: a changed date of a school year leaves an epoch outside it, or its window too early (slice 2D.27).
+describe('the warnings of an epoch against its school year', () => {
+  it('finds an epoch whose days leave the school year', () => {
+    expect(outsideYear(epoch4, day(2026, 8, 17), day(2027, 7, 2))).toBe(false);
+    expect(outsideYear(epoch4, day(2027, 3, 2), day(2027, 7, 2))).toBe(true);
+    expect(outsideYear(epoch4, day(2026, 8, 17), day(2027, 4, 22))).toBe(true);
+    expect(outsideYear(epoch4, undefined, undefined)).toBe(false);
+  });
+
+  it('finds a window that opens on or before the last day of the running year', () => {
+    expect(windowTooEarly(epoch4, day(2027, 2, 1))).toBe(true);
+    expect(windowTooEarly(epoch4, day(2027, 1, 31))).toBe(false);
+    expect(windowTooEarly(epoch4, undefined)).toBe(false);
   });
 });

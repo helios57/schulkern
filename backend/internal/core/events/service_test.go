@@ -90,6 +90,22 @@ func TestSubscribe_aFreshClientStartsAtTheHead(t *testing.T) {
 	}
 }
 
+// -1 is "connected before, no position known": the server answers with a reload, also with an empty log and with events, and
+// 0 does not (slice 2D.27; proto comment of last_seen_pub_seq).
+func TestSubscribe_minusOneMeansReload(t *testing.T) {
+	s := newStreamSite(t)
+	if _, _, first := s.subscribe("mirjam", -1); first.SnapshotRequired == nil || first.Head != 0 || len(first.Events) != 0 {
+		t.Fatalf("-1 on an empty log: %v", first)
+	}
+	s.publish("user:mirjam", 2)
+	if _, _, first := s.subscribe("mirjam", -1); first.SnapshotRequired == nil || first.Head != 2 || len(first.Events) != 0 {
+		t.Fatalf("-1 with events: %v", first)
+	}
+	if _, _, first := s.subscribe("mirjam", 0); first.SnapshotRequired != nil || len(first.Events) != 0 {
+		t.Fatalf("0 is a fresh start: %v", first)
+	}
+}
+
 // REQ-TECH-RPC-005: more than 500 missed events, or a client ahead of the server (a restored
 // database), reload instead of replaying.
 func TestSubscribe_tooFarBehindOrAheadNeedsASnapshot(t *testing.T) {

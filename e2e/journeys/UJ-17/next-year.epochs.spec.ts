@@ -44,6 +44,24 @@ async function createNextYear(page: Page, server: Server): Promise<void> {
   }
 }
 
+/** Moves the last day of the running school year (the epochs of the next year are not asked). */
+async function moveCurrentYearEnd(page: Page, server: Server, last: string): Promise<void> {
+  const rpc = await rawRpc(page.request, server.url);
+  try {
+    const current = await firstValueFrom(rpc.transport.request(settings, settings.methods.getSchoolSettings, {}));
+    const calendar = current.settings!.calendar!;
+    await firstValueFrom(
+      rpc.transport.request(settings, settings.methods.saveSchoolSettings, {
+        idempotencyKey: crypto.randomUUID(),
+        expectedVersion: current.settings!.version,
+        section: { $case: 'calendar', calendar: { ...calendar, lastDay: day(last) } },
+      }),
+    );
+  } finally {
+    rpc.close();
+  }
+}
+
 /** One raw SaveEpoch of a new epoch of a year; the status of the call. */
 async function saveRaw(
   page: Page,
@@ -208,7 +226,7 @@ test.describe('UJ-17 the epochs of the next school year', () => {
     await page.getByTestId('epochs.enFrom').fill('02.07.2027');
     await page.getByTestId('epochs.save').click();
     await expect(page.getByTestId('epochs.enFrom')).toHaveAccessibleDescription(
-      'Das Einschreibefenster öffnet, bevor das Schuljahr läuft. Bitte das Fenster nach dem 02.07.2027 öffnen lassen.',
+      'Das Einschreibefenster öffnet zu früh: Das laufende Schuljahr dauert noch bis 02.07.2027. Bitte das Fenster nach dem 02.07.2027 öffnen lassen.',
     );
     await expect(page.getByTestId('epochs.row')).toHaveCount(0);
     await shot('UJ-17.E66', 'Epochs');
@@ -220,6 +238,14 @@ test.describe('UJ-17 the epochs of the next school year', () => {
     await page.getByTestId('epochs.save').click();
     await expect(page.getByTestId('epochs.status')).toHaveText('Gespeichert um 08:00.');
     await expect(page.getByTestId('epochs.row')).toHaveCount(1);
+    await shot('UJ-17.E66', 'Epochs');
+
+    // The running year's last day moves past the window's first day afterwards: the row warns that the window opens too early.
+    await expect(page.getByTestId('epochs.row.windowEarly')).toHaveCount(0);
+    await moveCurrentYearEnd(page, server, '2027-07-08');
+    await page.reload();
+    await page.getByTestId('epochs.year.next').click();
+    await expect(page.getByTestId('epochs.row.windowEarly')).toHaveText('Fenster öffnet zu früh');
     await shot('UJ-17.E66', 'Epochs');
 
     // Another school year than the current and the next one is not offered.

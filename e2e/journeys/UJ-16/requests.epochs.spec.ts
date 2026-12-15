@@ -144,6 +144,22 @@ test.describe('UJ-16 a request for a place over the maximum', () => {
     );
     expect((await noticeTexts(lukas)).filter((t) => t.includes('über das Maximum'))).toEqual([]);
 
+    // The office's participant list marks Yara's place with the *Ausnahme* chip, which the twelve others do not carry.
+    await office.goto(`/modules/offerings/${holz}`);
+    await expect(office.getByTestId('offeringDetail.participant')).toHaveCount(13);
+    const yaraRow = office.getByTestId('offeringDetail.participant').filter({ hasText: yara.name });
+    await expect(yaraRow.getByTestId('offeringDetail.participant.exception')).toHaveText('Ausnahme');
+    await expect(office.getByTestId('offeringDetail.participant.exception')).toHaveCount(1);
+    await shot('UJ-16.S24', 'OfferingDetail', office);
+
+    // Yara's parents have the notice of an enrolment by staff as well (the neutral email names neither child nor offering).
+    await server.quiesce();
+    for (const parent of ['jasmin.sommer@example.ch']) {
+      const neutral = (await mail.to(parent)).filter((m) => m.subject === `Neue Mitteilung von ${seed.school.name}`);
+      expect(neutral.length, parent).toBeGreaterThan(0);
+      for (const m of neutral) expect(m.text).not.toMatch(/Yara|Holzwerkstatt/);
+    }
+
     // One audit row names the enrolment over the maximum with the reason.
     await office.goto('/audit');
     const row = office

@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/encoding/protowire"
 
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -193,5 +194,29 @@ func TestListEpochs_yearReadsFail(t *testing.T) {
 		if _, err := svc.ListEpochs(s.admin, &epochsv1.ListEpochsRequest{YearId: c.year}); code(err) != codes.Internal {
 			t.Errorf("%s: %v", name, err)
 		}
+	}
+}
+
+// A window job that came due while its year was ahead is queued again once per instant, and a payload that cannot be read
+// queues nothing (slice 2D.27).
+func TestPostpone(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	epoch := key()
+	opens := time.Date(2027, 7, 5, 0, 0, 0, 0, time.UTC)
+	payload := protowire.AppendString(protowire.AppendTag(nil, 1, protowire.BytesType), epoch)
+	payload = protowire.AppendVarint(protowire.AppendTag(payload, 2, protowire.VarintType), uint64(opens.Unix()))
+	again := time.Date(2027, 7, 3, 0, 0, 0, 0, time.UTC)
+	for range 2 {
+		if err := catalog.Postpone(ctx, s.pool, s.clock.Now(), catalog.JobDraw, payload, again); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := catalog.Postpone(ctx, s.pool, s.clock.Now(), catalog.JobDraw, []byte{0xff}, again); err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM background_jobs WHERE kind = $1 AND run_at = $2 AND idempotency_key LIKE '%:again:%'`, catalog.JobDraw, again).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("%d jobs queued again, want 1: %v", n, err)
 	}
 }

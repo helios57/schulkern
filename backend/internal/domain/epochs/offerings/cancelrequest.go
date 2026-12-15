@@ -56,6 +56,13 @@ func (s *Service) UseOverrides(reg *override.Registry) *Service {
 				FROM module_offerings o JOIN modules m ON m.module_id = o.module_id WHERE o.offering_id = $1::uuid`, r.TargetID).Scan(&d.Subject, &d.Before)
 			return d, err
 		},
+		// The plans of the enrolled students are locked before the request, as the cancel does.
+		Lock: func(ctx context.Context, tx pgx.Tx, _ time.Time, r override.Request) error {
+			if s.Places == nil {
+				return nil
+			}
+			return s.Places.LockPlans(ctx, tx, r.TargetID, false)
+		},
 		Replay: s.replayCancel,
 	})
 	return s
@@ -83,7 +90,7 @@ func (s *Service) askToCancel(ctx context.Context, tx pgx.Tx, now time.Time, p s
 }
 
 // replayCancel runs the stored cancel as the school admin who approved it, with her reason (the notices leave out the requester).
-func (s *Service) replayCancel(ctx context.Context, tx pgx.Tx, now time.Time, decider session.Principal, r override.Request, reason, skip string) error {
+func (s *Service) replayCancel(ctx context.Context, tx pgx.Tx, now time.Time, decider session.Principal, r override.Request, reason string, skip []string) error {
 	var req epochsv1.CancelOfferingRequest
 	if err := proto.Unmarshal(r.Payload, &req); err != nil {
 		return err

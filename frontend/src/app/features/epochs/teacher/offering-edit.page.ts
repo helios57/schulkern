@@ -131,6 +131,8 @@ export class OfferingEditPage {
   );
   /** The kinds (*Arten*) of every grid (slice 2D.11): the field *Art* offers those of the form's grid for the module's kind. */
   private readonly types = signal<readonly OfferingType[]>([]);
+  /** False when the kinds did not load: a save then sends the Art the offering has. */
+  private readonly typesLoaded = signal(false);
   /** The Art the offering names; empty for none (it then shows the first of its kind). */
   protected readonly typeId = signal('');
   protected readonly typeOptions = computed(() =>
@@ -497,7 +499,12 @@ export class OfferingEditPage {
       this.rooms.set(settings?.rooms ?? []);
       this.allWindows.set(settings?.timeWindows ?? []);
       this.grids.set(settings?.timeGrids ?? []);
-      this.types.set(await this.kinds.list('').catch(() => []));
+      const types = await this.kinds.list('').catch((error: unknown) => {
+        console.warn('the kinds did not load', error);
+        return null;
+      });
+      this.types.set(types ?? []);
+      this.typesLoaded.set(types !== null);
       this.gridId.set((this.grids().find((g) => g.isDefault) ?? this.grids()[0])?.id ?? '');
       if (offering) {
         this.take(offering);
@@ -704,7 +711,8 @@ export class OfferingEditPage {
       secondTeacherId: this.second(),
       personalForStudentId: this.personal(),
       // Only an Art that was chosen on purpose is saved: the first of the kind needs no row.
-      typeId: this.typeOptions().some((t) => t.id === this.typeId()) ? this.typeId() : '',
+      // Without the list of kinds nothing is known to be gone, so the Art the offering has stays.
+      typeId: !this.typesLoaded() || this.typeOptions().some((t) => t.id === this.typeId()) ? this.typeId() : '',
     };
   }
 

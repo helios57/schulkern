@@ -569,6 +569,11 @@ export class BrowsePage {
     });
   }
 
+  /** The school admin and a teacher of the offering own the rule of the maximum: the server enrols at once (UJ-17.S45). */
+  protected ownsOver(c: Card): boolean {
+    return this.admin() || c.hit.offering?.editable === true;
+  }
+
   protected overLines(c: Card): string[] {
     const o = c.hit.offering!;
     return [this.i18n.t('plan.request.line.over', { n: o.enrolled, max: o.fields?.maxParticipants ?? 0 })];

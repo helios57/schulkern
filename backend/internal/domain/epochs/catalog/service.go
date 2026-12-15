@@ -198,6 +198,15 @@ func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest)
 		if err := LockYear(ctx, tx, yearID); err != nil {
 			return err
 		}
+		// The year of today too, when it is another one: the window check below reads its last day, which a change of its dates
+		// (SaveCalendar) would move meanwhile.
+		if cur, found, err := YearOf(ctx, tx, Day(now)); err != nil {
+			return err
+		} else if found && cur.ID != yearID {
+			if err := LockYear(ctx, tx, cur.ID); err != nil {
+				return err
+			}
+		}
 		if req.GetId() != "" {
 			if before, err = Get(ctx, tx, req.GetId()); err != nil {
 				return err

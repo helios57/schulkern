@@ -251,19 +251,38 @@ func NextYear(ctx context.Context, db DB, cur Year) (y Year, ok bool, err error)
 // it is not ahead. The epochs of a year ahead take no enrolments, so the jobs of their windows do nothing
 // (slice 2D.26).
 func YearAhead(ctx context.Context, db DB, yearID string, now time.Time) (bool, error) {
+	ahead, _, err := YearAheadUntil(ctx, db, yearID, now)
+	return ahead, err
+}
+
+// YearAheadUntil is YearAhead and, for a year ahead, the first instant of the day after the last day of the year of today (in
+// Zurich), when the year of the epochs becomes the year of today: a job of a window that came due earlier is queued again then
+// (slice 2D.27), also when the dates of the current year moved after the window was saved.
+func YearAheadUntil(ctx context.Context, db DB, yearID string, now time.Time) (ahead bool, again time.Time, err error) {
 	today := Day(now)
 	var begins time.Time
 	if err := db.QueryRow(ctx, `SELECT lower(period) FROM academic_years WHERE academic_year_id = $1::uuid`, yearID).Scan(&begins); err != nil {
-		return false, fmt.Errorf("epochs: reading the school year: %w", err)
+		return false, time.Time{}, fmt.Errorf("epochs: reading the school year: %w", err)
 	}
 	if !begins.After(today) {
-		return false, nil
+		return false, time.Time{}, nil
 	}
 	cur, ok, err := YearOf(ctx, db, today)
-	if err != nil {
-		return false, err
+	if err != nil || !ok || cur.ID == yearID {
+		return false, time.Time{}, err
 	}
-	return ok && cur.ID != yearID, nil
+	return true, time.Date(cur.Last.Year(), cur.Last.Month(), cur.Last.Day()+1, 0, 0, 0, 0, clock.Zurich), nil
+}
+
+// Postpone queues a window job again for `at`, with its payload: the job came due while its year was still ahead. Once per
+// epoch, instant and day.
+func Postpone(ctx context.Context, db jobs.DB, now time.Time, kind string, payload []byte, at time.Time) error {
+	epochID, instant, ok := OpenPayload(payload)
+	if !ok {
+		return nil
+	}
+	return jobs.Enqueue(ctx, db, now, jobs.New{Feature: "epochs", Kind: kind, Payload: payload, RunAt: at,
+		IdempotencyKey: kind + ":" + epochID + ":" + strconv.FormatInt(instant.Unix(), 10) + ":again:" + strconv.FormatInt(at.Unix(), 10)})
 }
 
 // errWindowBefore is an enrolment window that opens before the year of its epochs is the year of today.

@@ -398,9 +398,18 @@ func planFor(ctx context.Context, tx pgx.Tx, now time.Time, studentID, epochID s
 	return planID, err
 }
 
-// held reads the student's enrolment in the offering: its ID and state ("" for none).
+// held locks and reads the student's enrolment in the offering: its ID and state ("" for none).
 func held(ctx context.Context, tx pgx.Tx, planID, offeringID string) (id, state string, err error) {
-	err = tx.QueryRow(ctx, `SELECT enrolment_id::text, status FROM enrolments WHERE plan_id = $1::uuid AND offering_id = $2::uuid FOR UPDATE`,
+	return heldBy(ctx, tx, planID, offeringID, true)
+}
+
+// heldBy reads it, locked or (a preview) not.
+func heldBy(ctx context.Context, tx pgx.Tx, planID, offeringID string, lock bool) (id, state string, err error) {
+	forUpdate := ""
+	if lock {
+		forUpdate = " FOR UPDATE"
+	}
+	err = tx.QueryRow(ctx, `SELECT enrolment_id::text, status FROM enrolments WHERE plan_id = $1::uuid AND offering_id = $2::uuid`+forUpdate,
 		planID, offeringID).Scan(&id, &state)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", "", nil
@@ -471,7 +480,7 @@ func (a *AdminService) EnrolOverMaximum(ctx context.Context, req *epochsv1.Enrol
 			return status.Error(codes.AlreadyExists, "enrolled")
 		}
 		if owner {
-			if err := a.enrolOver(ctx, tx, p, now, l, planID, enrolment, req.GetStudentId(), reason, "", taken); err != nil {
+			if err := a.enrolOver(ctx, tx, p, now, l, planID, enrolment, req.GetStudentId(), reason, nil, taken); err != nil {
 				return err
 			}
 			out.Offering, err = a.roster(ctx, tx, p, now, l.id)
@@ -495,7 +504,7 @@ func (a *AdminService) EnrolOverMaximum(ctx context.Context, req *epochsv1.Enrol
 
 // replayOverMaximum runs the stored enrolment as the decider, with her reason (slice 2D.4): the school admin or a teacher
 // of the offering.
-func (a *AdminService) replayOverMaximum(ctx context.Context, tx pgx.Tx, now time.Time, decider session.Principal, r override.Request, reason, skip string) error {
+func (a *AdminService) replayOverMaximum(ctx context.Context, tx pgx.Tx, now time.Time, decider session.Principal, r override.Request, reason string, skip []string) error {
 	l, planID, err := lockForOffice(ctx, tx, now, r.TargetID, r.StudentID)
 	if err != nil {
 		return err
@@ -520,7 +529,7 @@ func (a *AdminService) replayOverMaximum(ctx context.Context, tx pgx.Tx, now tim
 
 // enrolOver enrols the student in the full offering over its maximum with the reason, audits and tells everyone
 // concerned except `skip`.
-func (a *AdminService) enrolOver(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, l offeringLock, planID, enrolment, student, reason, skip string, taken int) error {
+func (a *AdminService) enrolOver(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, l offeringLock, planID, enrolment, student, reason string, skip []string, taken int) error {
 	// The warnings of the pick are kept as the badge: the decider accepts them in the same step.
 	e, err := epochOf(ctx, tx, now, l.epoch)
 	if err != nil {
@@ -556,7 +565,7 @@ func (a *AdminService) enrolOver(ctx context.Context, tx pgx.Tx, p session.Princ
 		Reason: reason, Override: true}); err != nil {
 		return err
 	}
-	return a.tell(ctx, tx, p, now, student, outcomeOver, l, skip)
+	return a.tell(ctx, tx, p, now, student, outcomeOver, l, skip...)
 }
 
 // clashes tells whether another active enrolment of the plan overlaps the offering in real time.

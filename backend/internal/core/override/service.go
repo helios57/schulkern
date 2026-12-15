@@ -11,6 +11,7 @@ import (
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -41,6 +42,9 @@ type Service struct {
 
 // NewService returns the service. wake is the job runner's Wake (nil for none).
 func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, reg *Registry, wake func()) *Service {
+	if reg != nil && reg.log == nil {
+		reg.log = log
+	}
 	return &Service{pool: pool, clock: c, log: log, reg: reg, wake: wake}
 }
 
@@ -152,6 +156,10 @@ func (s *Service) ListOverrideRequests(ctx context.Context, req *corev1.ListOver
 	for _, x := range all {
 		k, ids, known, err := s.reg.owners(ctx, s.pool, now, x.Request)
 		if err != nil {
+			if unreadable(err) {
+				s.skipped(x.ID, x.Kind, "reading the owners")
+				continue
+			}
 			return nil, s.done("reading the owners", err)
 		}
 		mine := admin || containsID(ids, p.UserID)
@@ -160,12 +168,28 @@ func (s *Service) ListOverrideRequests(ctx context.Context, req *corev1.ListOver
 		}
 		m, err := s.message(ctx, s.pool, now, x, k, ids, known, nil)
 		if err != nil {
+			if unreadable(err) {
+				s.skipped(x.ID, x.Kind, "describing")
+				continue
+			}
 			return nil, s.done("describing", err)
 		}
 		m.Decidable = known && x.Status == Pending
 		out.Requests = append(out.Requests, m)
 	}
 	return out, nil
+}
+
+// unreadable tells an error that is about the one request (its record is gone, a value breaks a constraint) and not about
+// the database: the list leaves that request out instead of failing for everyone.
+func unreadable(err error) bool {
+	var pg *pgconn.PgError
+	return errors.Is(err, pgx.ErrNoRows) || errors.As(err, &pg)
+}
+
+// skipped logs a request the list left out; the log names the request and its kind, nothing of its content.
+func (s *Service) skipped(id, kind, step string) {
+	s.log.Warn("override: a request cannot be read and is left out", "request", id, "kind", kind, "step", step)
 }
 
 func containsID(ids []string, id string) bool {
@@ -290,18 +314,16 @@ func (s *Service) once(ctx context.Context, p session.Principal, req *corev1.Dec
 func (s *Service) decide(ctx context.Context, tx pgx.Tx, p session.Principal, req *corev1.DecideOverrideRequestRequest, reason string,
 	out *corev1.DecideOverrideRequestResponse, now time.Time) error {
 	var state string
-	err := tx.QueryRow(ctx, `SELECT status FROM override_requests WHERE request_id = $1::uuid FOR UPDATE`, req.GetRequestId()).Scan(&state)
+	admin := p.Roles.Has(authz.RoleSchoolAdmin)
+	// Read without a lock first: who owns the rule is settled before anything is locked, and a request the caller does not
+	// own answers like one that does not exist, so no ID can be probed.
+	x, err := s.read(ctx, tx, now, req.GetRequestId())
 	if errors.Is(err, pgx.ErrNoRows) {
+		if !admin {
+			return status.Error(codes.PermissionDenied, "owner")
+		}
 		return status.Error(codes.NotFound, "request")
 	}
-	if err != nil {
-		return err
-	}
-	rows, err := tx.Query(ctx, selectRequest+` WHERE r.request_id = $2::uuid`, day(now), req.GetRequestId())
-	if err != nil {
-		return err
-	}
-	x, err := pgx.CollectOneRow(rows, scanRow)
 	if err != nil {
 		return err
 	}
@@ -309,8 +331,25 @@ func (s *Service) decide(ctx context.Context, tx pgx.Tx, p session.Principal, re
 	if err != nil {
 		return err
 	}
-	if !p.Roles.Has(authz.RoleSchoolAdmin) && !containsID(ids, p.UserID) {
+	if !admin && !containsID(ids, p.UserID) {
 		return status.Error(codes.PermissionDenied, "owner")
+	}
+	// The locks of the command come first (the plan), then the request: the order of a command that asks again.
+	if known && k.Lock != nil {
+		if err := k.Lock(ctx, tx, now, x.Request); err != nil {
+			return err
+		}
+	}
+	err = tx.QueryRow(ctx, `SELECT status FROM override_requests WHERE request_id = $1::uuid FOR UPDATE`, req.GetRequestId()).Scan(&state)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return status.Error(codes.NotFound, "request")
+	}
+	if err != nil {
+		return err
+	}
+	// Read again under the lock: another person may have asked for the same meanwhile.
+	if x, err = s.read(ctx, tx, now, req.GetRequestId()); err != nil {
+		return err
 	}
 	if state != Pending {
 		return status.Error(codes.FailedPrecondition, "decided")
@@ -325,8 +364,8 @@ func (s *Service) decide(ctx context.Context, tx pgx.Tx, p session.Principal, re
 	next := Declined
 	if req.GetApprove() {
 		next = Approved
-		if err := k.Replay(ctx, tx, now, p, x.Request, reason, x.RequestedBy); err != nil {
-			return err
+		if err := k.Replay(ctx, tx, now, p, x.Request, reason, append([]string{x.RequestedBy}, x.Also...)); err != nil {
+			return s.replayFailed(x, err)
 		}
 	}
 	if _, err := tx.Exec(ctx, `
@@ -376,6 +415,25 @@ func (s *Service) decide(ctx context.Context, tx pgx.Tx, p session.Principal, re
 	return nil
 }
 
+// read reads one request with its names.
+func (s *Service) read(ctx context.Context, tx pgx.Tx, now time.Time, id string) (row, error) {
+	rows, err := tx.Query(ctx, selectRequest+` WHERE r.request_id = $2::uuid`, day(now), id)
+	if err != nil {
+		return row{}, err
+	}
+	return pgx.CollectOneRow(rows, scanRow)
+}
+
+// replayFailed keeps what the decider is told when the stored command fails: a status of the command as it is, a deadlock or
+// a cancelled call for the retry, and for any other error the reason `replay_failed` (logged) instead of an `internal` without one.
+func (s *Service) replayFailed(x row, err error) error {
+	if _, ok := status.FromError(err); ok || retryable(err) || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return err
+	}
+	s.log.Error("override: the stored command failed", "class", "replay", "request", x.ID, "kind", x.Kind)
+	return status.Error(codes.Internal, "replay_failed")
+}
+
 // Summary is the dashboard's line (slice 2D.4; UJ-17.S45): how many requests are open and who holds the oldest.
 func (r *Registry) Summary(ctx context.Context, db Querier, now time.Time) (int, *corev1.OldestRequest, error) {
 	rows, err := db.Query(ctx, `
@@ -394,7 +452,13 @@ func (r *Registry) Summary(ctx context.Context, db Querier, now time.Time) (int,
 	}
 	oldest := &corev1.OldestRequest{RequestedAt: timestamppb.New(open[0].RequestedAt), OwnerRole: corev1.OwnerRole_OWNER_ROLE_SCHOOL_ADMIN}
 	if k, ids, known, err := r.owners(ctx, db, now, open[0]); err != nil {
-		return 0, nil, err
+		// The oldest request cannot be read (its record is gone): the line still counts the open ones and names the school admin.
+		if !unreadable(err) {
+			return 0, nil, err
+		}
+		if r != nil && r.log != nil {
+			r.log.Warn("override: the oldest request cannot be read", "request", open[0].ID, "kind", open[0].Kind)
+		}
 	} else if known {
 		oldest.OwnerRole = k.Owner
 		if names, err := ownerNames(ctx, db, ids); err != nil {

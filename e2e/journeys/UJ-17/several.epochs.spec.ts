@@ -206,6 +206,12 @@ test.describe('UJ-17 several students at once', () => {
     await useSession(page, 'karin');
     const simon = await newPage();
     await signIn(simon, server, mail, staff('Simon Hunziker').email);
+    // Norah's mother (her own account is still only invited) and her coach Lukas Meier are signed in first: the setup below sends
+    // them notices, and the sign-in must be their only new mail.
+    const mirjamPage = await newPage();
+    await signInByLink(mirjamPage, server, mail, seed.roster.guardians.find((g) => g.name === 'Mirjam Keller')!.email);
+    const coachPage = await newPage();
+    await useSession(coachPage, 'lukas');
     const rpc = await rawRpc(page.request, server.url);
     let schulgarten: string;
     try {
@@ -222,7 +228,6 @@ test.describe('UJ-17 several students at once', () => {
     }
     await server.quiesce();
     const before = (await noticeTexts(simon)).length;
-
     await page.goto(`/modules/offerings/${schulgarten}`);
     await expect(page.getByTestId('offeringDetail.participant')).toHaveCount(1);
     await page.getByTestId('severalClass.open').click();
@@ -264,6 +269,14 @@ test.describe('UJ-17 several students at once', () => {
     expect(run[0]).toMatch(/^Karin Tobler hat .* in «Schulgarten» eingeschrieben\.$/);
     expect(run[0]!.split(', ')).toHaveLength(12);
     expect((await noticeTexts(simon)).length).toBeGreaterThan(before);
+
+    // Norah's mother has the notice of an enrolment by staff with the overlap; her coach, Lukas Meier, the one of her circle too.
+    expect((await noticeTexts(mirjamPage)).filter((n) => n.includes('Norah') && n.includes('«Schulgarten»'))).toEqual([
+      expect.stringContaining('Die Zeit überschneidet sich mit «Theater».'),
+    ]);
+    expect((await noticeTexts(coachPage)).filter((n) => n.includes('Norah') && n.includes('«Schulgarten»'))).toEqual([
+      expect.stringContaining('Norah'),
+    ]);
   });
 
   test('in the full Robotik-Labor the class filter and two searches keep the ticks; both carry Das Angebot ist voll, Einschreibefenster geschlossen and Ab OS 8; saved: 10 / 8 with the Ausnahme chip @UJ-17.E37', async ({
@@ -304,7 +317,12 @@ test.describe('UJ-17 several students at once', () => {
     await page.getByTestId('severalStudents.filter').selectOption({ label: 'OS 7/8' });
     // The filter lists only OS 7/8, the search narrows by name.
     await expect(page.getByTestId('severalStudents.row.name')).not.toHaveCount(0);
-    for (const text of await page.getByTestId('severalStudents.row.name').allTextContents()) expect(text).not.toBe('');
+    const inClass = new Set(seed.roster.students.filter((s) => s.class === 'OS 7/8').map((s) => s.name));
+    for (const text of await page.getByTestId('severalStudents.row.name').allTextContents()) {
+      expect(inClass.has(text.trim()), text).toBe(true);
+    }
+    // A student of another class is not listed.
+    await expect(row(page, 'severalStudents', 'Yara Sommer')).toHaveCount(0);
     await page.getByTestId('severalStudents.search').fill('Lara');
     await expect(page.getByTestId('severalStudents.row')).toHaveCount(1);
     await row(page, 'severalStudents', 'Lara Wenger').getByTestId('severalStudents.row.check').check();

@@ -207,3 +207,55 @@ func TestCancelPreviewTakesNoPlanLock(t *testing.T) {
 		t.Fatalf("a preview waited for the plans: %v %v", got, err)
 	}
 }
+
+// An open request to cancel an offering closes itself when the school admin cancels it directly; and a teacher who asked and
+// who is also the coach of an enrolled student is told as that coach (slice 2D.27; PROFILES §3).
+// UJ-14.E4
+func TestCancelRequest_closesAndTellsTheCoach(t *testing.T) {
+	s := newSite(t)
+	s.svc.Places = plans.NewService(s.pool, s.clk, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	adminID := s.only(authz.RoleSchoolAdmin, 0)
+	admin := s.as(adminID)
+	teacherID := s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Töpfern'`)
+	epoch2 := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
+	students := s.students(3)
+	s.exec(`UPDATE student_enrollments SET coach_user_id = $1::uuid WHERE student_id = $2::uuid`, teacherID, students[0])
+	cancel := func(who, offering, reason string) *epochsv1.CancelOfferingResponse {
+		t.Helper()
+		got, err := s.svc.CancelOffering(s.as(who), &epochsv1.CancelOfferingRequest{IdempotencyKey: key(), OfferingId: offering, OverrideReason: reason})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	// The school admin cancels directly while the request is open.
+	direct := s.released(admin, "G1", 0)
+	for _, st := range students {
+		s.enrol(st, epoch2, direct, "CONFIRMED")
+	}
+	asked := cancel(teacherID, direct, "Ich bin nicht da")
+	if !asked.Requested {
+		t.Fatalf("the request: %v", asked)
+	}
+	cancel(adminID, direct, "Direkt abgesagt")
+	if got := s.count(`SELECT count(*) FROM override_requests WHERE request_id = $1::uuid AND status = 'APPROVED' AND decision_reason = $2 AND decided_by = $3::uuid`,
+		asked.RequestId, override.ReasonSuperseded, adminID); got != 1 {
+		t.Fatalf("the request is not closed by the direct cancel: %d", got)
+	}
+	// The teacher asks, the school admin approves: the teacher has the decision, and the notice of the cancel as the coach.
+	approved := s.released(admin, "G2", 0)
+	for _, st := range students {
+		s.enrol(st, epoch2, approved, "CONFIRMED")
+	}
+	ask := cancel(teacherID, approved, "Ich bin nicht da")
+	requests := override.NewService(s.pool, s.clk, slog.New(slog.NewTextHandler(io.Discard, nil)), s.svc.Overrides(), nil)
+	if _, err := requests.DecideOverrideRequest(admin, &corev1.DecideOverrideRequestRequest{IdempotencyKey: key(), RequestId: ask.RequestId, Approve: true, Reason: "ja"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid AND related_id = $3::uuid`, offerings.KindOfferingCancelledPlan, teacherID, approved); got != 1 {
+		t.Errorf("the coach who asked has %d notices of the cancel, want 1", got)
+	}
+	if got := s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid AND related_id = $3::uuid`, offerings.KindOfferingCancelled, teacherID, approved); got != 0 {
+		t.Errorf("the teacher who asked has %d teacher notices of the cancel, want 0", got)
+	}
+}

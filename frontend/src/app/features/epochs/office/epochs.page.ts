@@ -11,7 +11,17 @@ import { Chip } from '../../../ui/chip';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { EpochsApi } from '../epochs.api';
-import { EpochDraft, STATE_LOOK, checkDraft, dayMonth, draftOf, emptyDraft, rangeText } from './epochs';
+import {
+  EpochDraft,
+  STATE_LOOK,
+  checkDraft,
+  dayMonth,
+  draftOf,
+  emptyDraft,
+  outsideYear,
+  rangeText,
+  windowTooEarly,
+} from './epochs';
 
 /** The status line below the form: a text and its parameters. */
 interface StatusLine {
@@ -40,11 +50,20 @@ export class EpochsPage {
 
   protected readonly value = value;
   protected readonly rangeText = rangeText;
+  protected outside(e: Epoch): boolean {
+    return outsideYear(e, this.yearFirst(), this.yearLast());
+  }
+  /** Only in the next school year: its window must open after the last day of the year of today. */
+  protected tooEarly(e: Epoch): boolean {
+    return !!this.years().find((y) => y.id === this.listedYear())?.next && windowTooEarly(e, this.years().find((y) => !y.next)?.lastDay);
+  }
   protected readonly look = STATE_LOOK;
 
   protected readonly epochs = signal<readonly Epoch[]>([]);
   protected readonly loaded = signal(false);
   protected readonly failed = signal(false);
+  /** The school year the listed epochs belong to (the list follows the choice once it is loaded). */
+  private readonly listedYear = signal('');
   private readonly yearFirst = signal<LocalDate | undefined>(undefined);
   private readonly yearLast = signal<LocalDate | undefined>(undefined);
   /** The school years to choose from (the one that holds today and the next one); one means no choice. */
@@ -172,6 +191,7 @@ export class EpochsPage {
       const answer = await this.api.listEpochs(this.yearId());
       this.years.set(answer.years);
       this.epochs.set(answer.epochs);
+      this.listedYear.set(answer.yearId);
       this.yearFirst.set(answer.yearFirstDay);
       this.yearLast.set(answer.yearLastDay);
       // ?epoch=<id> (the catalog's *Angebote aus Epoche kopieren*) opens that epoch, else the first.

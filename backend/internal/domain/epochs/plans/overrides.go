@@ -58,6 +58,7 @@ func (s *Service) UseOverrides(reg *override.Registry) *Service {
 			return describe(ctx, db, r, `-(SELECT count(*) FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 				WHERE en.offering_id = o.offering_id AND pl.student_id = $2::uuid AND en.status = 'CONFIRMED' AND NOT en.trial)::integer`)
 		},
+		Lock:   lockPlanOf,
 		Replay: s.replayWithdraw,
 		// Open pages of the student's circle drop the chip *Anfrage gesendet* whatever the owner decided.
 		Settled: func(ctx context.Context, tx pgx.Tx, now time.Time, r override.Request) error {
@@ -73,9 +74,22 @@ func (s *Service) UseOverrides(reg *override.Registry) *Service {
 			// A place over the maximum is one more confirmed student.
 			return describe(ctx, db, r, `coalesce((SELECT 1 WHERE $2::uuid IS NOT NULL), 1)`)
 		},
+		Lock:   lockPlanOf,
 		Replay: a.replayOverMaximum,
 	})
 	return s
+}
+
+// lockPlanOf takes the lock a command takes first, the plan of the student for the epoch of the offering, before the decision
+// locks the request (the order of a command that asks again while the plan is locked).
+func lockPlanOf(ctx context.Context, tx pgx.Tx, _ time.Time, r override.Request) error {
+	if r.StudentID == "" || r.TargetID == "" {
+		return nil
+	}
+	_, err := tx.Exec(ctx, `
+		SELECT 1 FROM epoch_plans WHERE student_id = $2::uuid
+		  AND epoch_id = (SELECT epoch_id FROM module_offerings WHERE offering_id = $1::uuid) FOR UPDATE`, r.TargetID, r.StudentID)
+	return err
 }
 
 // teachersOf lists the teachers of an offering.
@@ -101,7 +115,7 @@ func describe(ctx context.Context, db override.Querier, r override.Request, delt
 }
 
 // replayWithdraw runs the stored removal as the decider, with her reason.
-func (s *Service) replayWithdraw(ctx context.Context, tx pgx.Tx, now time.Time, decider session.Principal, r override.Request, reason, skip string) error {
+func (s *Service) replayWithdraw(ctx context.Context, tx pgx.Tx, now time.Time, decider session.Principal, r override.Request, reason string, skip []string) error {
 	var req epochsv1.WithdrawRequest
 	if err := proto.Unmarshal(r.Payload, &req); err != nil {
 		return err
@@ -113,7 +127,7 @@ func (s *Service) replayWithdraw(ctx context.Context, tx pgx.Tx, now time.Time, 
 // removedAfterWindow writes the audit row and the notices of an enrolment removed after the window with the owner's
 // reason (slice 2D.4; UJ-15.E2): the student herself, her guardians with custody or academic view, her coach and the
 // offering's teachers, never the actor and never `skip` (the requester, who gets the notice of the decision).
-func (s *Service) removedAfterWindow(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, offering, reason, skip string) error {
+func (s *Service) removedAfterWindow(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, offering, reason string, skip []string) error {
 	title, err := titleOf(ctx, tx, offering)
 	if err != nil {
 		return err

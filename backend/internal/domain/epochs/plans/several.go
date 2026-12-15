@@ -153,16 +153,27 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 	// each other in a cycle), then the offering, then the enrolments.
 	order := slices.Clone(eligible)
 	slices.Sort(order)
+	// A preview only reads: it makes no plan and takes no lock (a student without a plan has no enrolments and no overlap).
 	plansOf := map[string]string{}
 	for _, id := range order {
-		if plansOf[id], err = planFor(ctx, tx, now, id, epochID); err != nil {
+		if preview {
+			var plan string
+			err = tx.QueryRow(ctx, `SELECT coalesce((SELECT plan_id::text FROM epoch_plans WHERE student_id = $1::uuid AND epoch_id = $2::uuid), '')`,
+				id, epochID).Scan(&plan)
+			plansOf[id] = plan
+		} else {
+			plansOf[id], err = planFor(ctx, tx, now, id, epochID)
+		}
+		if err != nil {
 			return err
 		}
 	}
 	var l offeringLock
 	l.id = offeringID
-	if err := lockOfferings(ctx, tx, offeringID); err != nil {
-		return err
+	if !preview {
+		if err := lockOfferings(ctx, tx, offeringID); err != nil {
+			return err
+		}
 	}
 	if err := tx.QueryRow(ctx, `
 		SELECT o.epoch_id::text, o.module_id::text, m.title || coalesce(' · ' || o.group_label, ''), coalesce(o.personal_for_student_id::text, ''),
@@ -198,8 +209,10 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 		}
 		id := pu.res.StudentId
 		pu.plan = plansOf[id]
-		if pu.enrolment, pu.state, err = held(ctx, tx, pu.plan, l.id); err != nil {
-			return err
+		if pu.plan != "" {
+			if pu.enrolment, pu.state, err = heldBy(ctx, tx, pu.plan, l.id, !preview); err != nil {
+				return err
+			}
 		}
 		// A confirmed trial enrolment holds no place: the run turns it into a real one.
 		trial := false
@@ -216,7 +229,7 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 		if err != nil {
 			return err
 		}
-		overlap, err := overlapOf(ctx, tx, pu.plan, l.id, me)
+		overlap, err := overlapOf(ctx, tx, pu.plan, l.id, me, !preview)
 		if err != nil {
 			return err
 		}
@@ -354,8 +367,12 @@ func (a *AdminService) tellRun(ctx context.Context, tx pgx.Tx, p session.Princip
 
 // overlapOf names the choice of the plan that holds a window of the offering in real time, or nil: an active enrolment, or a
 // self module (which has no title here).
-func overlapOf(ctx context.Context, tx pgx.Tx, planID, offeringID string, me choice) (*epochsv1.OverlapInfo, error) {
-	active, err := activeChoices(ctx, tx, planID)
+func overlapOf(ctx context.Context, tx pgx.Tx, planID, offeringID string, me choice, lock bool) (*epochsv1.OverlapInfo, error) {
+	if planID == "" {
+		// A student who has no plan yet (a preview) has nothing that overlaps.
+		return nil, nil
+	}
+	active, err := readChoices(ctx, tx, planID, lock)
 	if err != nil {
 		return nil, err
 	}

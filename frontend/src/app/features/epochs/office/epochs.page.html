@@ -93,6 +93,16 @@
                       ><sk-icon name="lock" />{{ i18n.t('epochs.state.closed') }}</span
                     >
                   }
+                  @if (outside(e)) {
+                    <span skChip tone="warn" data-e2e="epochs.row.outsideYear"
+                      ><sk-icon name="alert" />{{ i18n.t('epochs.chip.outsideYear') }}</span
+                    >
+                  }
+                  @if (tooEarly(e)) {
+                    <span skChip tone="warn" data-e2e="epochs.row.windowEarly"
+                      ><sk-icon name="alert" />{{ i18n.t('epochs.chip.windowEarly') }}</span
+                    >
+                  }
                   @if (e.overridden) {
                     <span skChip tone="warn" data-e2e="epochs.row.override"
                       ><sk-icon name="alert" />{{ i18n.t('epochs.chip.override') }}</span

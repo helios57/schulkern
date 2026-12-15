@@ -71,6 +71,8 @@ export class OfferingInfoPage {
   protected readonly failed = signal(false);
   protected readonly notStudent = signal(false);
   protected readonly error = signal(false);
+  /** A removal found the window closed meanwhile: nothing was removed (slice 2D.27). */
+  protected readonly closedNow = signal(false);
   protected readonly busy = signal(false);
   /** The sheet *Trotzdem einschreiben* is open. */
   protected readonly sheet = signal(false);
@@ -409,7 +411,9 @@ export class OfferingInfoPage {
     const id = i.enrolment.id;
     const en = i.enrolment;
     await this.change(async () => {
-      await this.api.withdraw(crypto.randomUUID(), id);
+      const got = await this.api.withdraw(crypto.randomUUID(), id);
+      this.closedNow.set(got.warnings.length > 0);
+      if (got.warnings.length > 0) return;
       this.restore = restoreOf(en);
       this.done.set('');
       this.removed.set(undoable(this.api.behalf(), this.restore) ? this.title() : '');
@@ -439,6 +443,7 @@ export class OfferingInfoPage {
 
   private async change(call: () => Promise<void>): Promise<void> {
     this.busy.set(true);
+    this.closedNow.set(false);
     try {
       await call();
       this.error.set(false);

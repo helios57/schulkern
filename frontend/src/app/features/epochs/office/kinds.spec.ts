@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { OfferingType } from '../../../../gen/schulkern/epochs/v1/offerings';
-import { isDirty, kindRefusal, rowsOf, toSave, withAdded } from './kinds';
+import { isDirty, kindRefusal, mergeRows, rowsOf, toSave, withAdded } from './kinds';
 
 const builtin = (k: ModuleKind) => `built-in ${k}`;
 const stored = (id: string, label: string, kind: ModuleKind, colour = 0, uses = 0) =>
@@ -77,6 +77,25 @@ describe('the kinds of a grid', () => {
     expect(rows.map((r) => r.id)).toEqual(['a', 'b', '', '', '', '', '']);
     expect(rows[2]!.added).toBe(true);
     expect(rows[2]!.kind).toBe(guided);
+  });
+
+  it('keeps what was typed in the other rows when one stored Art is removed', () => {
+    const before = [stored('a', 'Input', guided, 8), stored('b', 'Werkstatt', guided, 3, 2)];
+    let rows = rowsOf(before, builtin).map((r) => (r.id === 'b' ? { ...r, label: 'Werkstatt neu' } : r));
+    rows = withAdded(rows, guided).map((r) => (r.added ? { ...r, label: 'Neu' } : r));
+    const left = [stored('b', 'Werkstatt', guided, 3, 1)];
+    const merged = mergeRows(rows, left, builtin);
+    expect(merged.map((r) => `${r.id}:${r.label}`)).toEqual([
+      'b:Werkstatt neu',
+      ':Neu',
+      `:built-in ${ModuleKind.MODULE_KIND_GUIDED_TASKS}`,
+      `:built-in ${ModuleKind.MODULE_KIND_TASKS}`,
+      `:built-in ${ModuleKind.MODULE_KIND_SELF}`,
+      `:built-in ${ModuleKind.MODULE_KIND_STUDY_TIME}`,
+    ]);
+    expect(merged[0]!.uses).toBe(1);
+    // When the last Art of a kind goes, the kind falls back to its built-in row.
+    expect(mergeRows(rowsOf(left, builtin), [], builtin).map((r) => r.id)).toEqual(['', '', '', '', '']);
   });
 
   it('reads the refusals of the server', () => {

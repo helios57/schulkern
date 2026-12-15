@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"time"
 
@@ -74,10 +75,14 @@ type Kind struct {
 	Owners func(ctx context.Context, db Querier, now time.Time, r Request) ([]string, error)
 	// Describe reads what the request changes.
 	Describe func(ctx context.Context, db Querier, now time.Time, r Request) (Detail, error)
+	// Lock takes the locks the command itself takes before it touches the request (the student's plan), in the same order, so
+	// that a decision and a second person who asks for the same wait for each other instead of deadlocking. Optional; it
+	// runs before the request is locked.
+	Lock func(ctx context.Context, tx pgx.Tx, now time.Time, r Request) error
 	// Replay runs the stored command as the decider with her reason, in the decision's transaction. An error stops
 	// the decision: nothing changes and the request stays open. The notices of the command leave out `skip`, the
-	// requester, who gets the notice of the decision instead.
-	Replay func(ctx context.Context, tx pgx.Tx, now time.Time, decider session.Principal, r Request, reason, skip string) error
+	// people who asked (the requester and those who asked for the same), who get the notice of the decision instead.
+	Replay func(ctx context.Context, tx pgx.Tx, now time.Time, decider session.Principal, r Request, reason string, skip []string) error
 	// Settled runs in the transaction of every decision, approved or declined, after the request is settled: the feature tells the
 	// live views of the people concerned that the request is no more (a student's page that shows *Anfrage gesendet*). Optional.
 	// RequestedSelf is the notice kind of a request that the student made herself (her own account asks), "" to use Requested.
@@ -93,6 +98,8 @@ type Kind struct {
 // and the zero value know no kind.
 type Registry struct {
 	kinds map[string]Kind
+	// log is where a request that cannot be read is reported; set by NewService.
+	log *slog.Logger
 }
 
 // NewRegistry returns an empty registry.
@@ -199,6 +206,39 @@ func (r *Registry) Create(ctx context.Context, tx pgx.Tx, now time.Time, n New) 
 		}
 	}
 	return id, changed(ctx, tx, now, id, append(owners, n.Requester)...)
+}
+
+// ReasonSuperseded is the decision text of a request that closed itself because what it asked for happened some other way
+// (an offering a teacher asked to cancel was cancelled by the school admin directly); the list shows it in the reader's language.
+const ReasonSuperseded = "superseded"
+
+// Supersede settles the open requests of a kind about a record as approved, in the transaction of the change that made them
+// pointless, and tells the live lists of everyone concerned. The people who asked are told by that change itself.
+func (r *Registry) Supersede(ctx context.Context, tx pgx.Tx, now time.Time, actor, kind, target string) error {
+	rows, err := tx.Query(ctx, `
+		UPDATE override_requests SET status = $4, decided_by = $2::uuid, decided_at = $5, decision_reason = $6, row_version = row_version + 1
+		WHERE kind = $1 AND target_id = $3::uuid AND status = 'PENDING'
+		RETURNING request_id::text, requested_by::text, also_requested_by::text[]`, kind, actor, target, Approved, now, ReasonSuperseded)
+	if err != nil {
+		return err
+	}
+	type closed struct {
+		id, by string
+		also   []string
+	}
+	list, err := pgx.CollectRows(rows, func(x pgx.CollectableRow) (c closed, err error) {
+		err = x.Scan(&c.id, &c.by, &c.also)
+		return c, err
+	})
+	if err != nil {
+		return err
+	}
+	for _, c := range list {
+		if err := changed(ctx, tx, now, c.id, append([]string{c.by, actor}, c.also...)...); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // changed sends the live event of a request: to the office, the owners and the requester. The payload is the
