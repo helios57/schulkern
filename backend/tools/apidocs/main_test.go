@@ -217,7 +217,7 @@ func readListFile(t *testing.T, body string) map[string]bool {
 func TestSamplesAndMarks(t *testing.T) {
 	for name, want := range map[string]string{
 		"idempotency_key": sampleKey, "student_id": sampleID, "id": sampleID, "first_name": "Mia", "last_name": "Beispiel",
-		"locale": "de-CH", "contact_email": "mia.beispiel@example.ch", "override_reason": "Schreibweise gemäss Pass",
+		"locale": "de-CH", "contact_email": "mia.beispiel@example.ch", "override_reason": "<free text in the person's own words>",
 		"start_date": sampleDate, "query": "Beispiel", "class_name": "3./4. Klasse", "title": "Beispiel",
 		"mobile_phone": "+41 79 000 00 00", "other": "Beispiel",
 	} {
@@ -304,5 +304,48 @@ func TestExamples_noDecisionsNoFixedKey(t *testing.T) {
 func TestOneLineCutsOnARune(t *testing.T) {
 	if got := oneLine(strings.Repeat("ü", 300)); len([]rune(got)) != 220 || !strings.HasSuffix(got, "...") {
 		t.Errorf("oneLine = %d runes", len([]rune(got)))
+	}
+}
+
+// A curl pastes into a shell: every line but the last ends with a backslash, and no line break is the two characters
+// backslash and n.
+func TestCurl_hasRealLineBreaks(t *testing.T) {
+	docs, _, err := build(loadMini(t), miniRights, "$URL")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range docs.Methods {
+		if strings.Contains(m.Curl, backslash+"n") {
+			t.Errorf("%s: the curl holds a backslash and an n: %q", m.Name, m.Curl)
+		}
+		lines := strings.Split(m.Curl, "\n")
+		if len(lines) < 2 {
+			t.Errorf("%s: the curl is one line: %q", m.Name, m.Curl)
+		}
+		for _, l := range lines[:len(lines)-1] {
+			if !strings.HasSuffix(l, " "+backslash) {
+				t.Errorf("%s: the line %q does not end with a backslash", m.Name, l)
+			}
+		}
+	}
+}
+
+func TestReasonsAndWarningsComeApart(t *testing.T) {
+	r, w := reasonsOf(`FAILED_PRECONDITION "STEP_UP_REQUIRED"; "type_in_use:<label>:<n>" and "plan_confirmed"; the warning "CLASH" and "RULE_GRADE"`)
+	if strings.Join(r, ",") != "step_up_required,type_in_use:<label>:<n>,plan_confirmed" || strings.Join(w, ",") != "CLASH,RULE_GRADE" {
+		t.Errorf("reasons %v, warnings %v", r, w)
+	}
+}
+
+func TestStripPointers_bareSliceIds(t *testing.T) {
+	for in, want := range map[string]string{
+		"Reads it (2D.12) at once.":                 "Reads it at once.",
+		"Reads it (slice 1A.10/1B.3/2A.7) at once.": "Reads it at once.",
+		"Reads it (the office, 2D.2) at once.":      "Reads it (the office) at once.",
+		"Lists 12.5 hours (not 2D) here.":           "Lists 12.5 hours (not 2D) here.",
+	} {
+		if got := stripPointers(in); got != want {
+			t.Errorf("stripPointers(%q) = %q, want %q", in, got, want)
+		}
 	}
 }

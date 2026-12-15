@@ -245,7 +245,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.mini.v1.MiniService/ListStudents": {
@@ -307,7 +308,8 @@
         "x-schulkern-roles": [
           "SECRETARY"
         ],
-        "x-schulkern-step-up": true
+        "x-schulkern-step-up": true,
+        "x-schulkern-warnings": []
       }
     }
   },

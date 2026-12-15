@@ -50,7 +50,7 @@ func authzRights(fullMethod string) (Rights, bool) {
 	}
 	return Rights{
 		Action: string(action), Row: authz.ActionRow(fullMethod), Roles: authz.AllowedRoles(fullMethod),
-		ReadOnly: authz.ReadOnlyRPC(fullMethod), BrowserOnly: authz.BrowserOnlyRPC(fullMethod), StepUp: authz.StepUpRPC(fullMethod),
+		ReadOnly: authz.ReadOnlyRPC(fullMethod), BrowserOnly: authz.BrowserOnlyRPC(fullMethod), StepUp: authz.StepUpRPC(fullMethod), StepUpWhen: authz.StepUpCondition(fullMethod),
 	}, true
 }
 

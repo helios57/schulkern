@@ -25,7 +25,7 @@ What a tool reads through a key goes to the provider of the tool, often abroad. 
 
 1. **Read first.** Call the calls marked *Nur lesen erlaubt* (`List…`, `Get…`) and look at what exists. Take every ID from an answer; never guess one.
 2. **Dry run.** Where a call has a preview (for example `preview` in `EnrolStudents`), use it: it answers what would change and writes nothing. Where there is none, try on a copy of the data or with one record. Warnings (section 3) are the second dry run: they say what is unusual before it is done.
-3. **Write.** Send the command with an `Idempotency-Key` (a new UUID per intended change; header or field `idempotency_key`). The same key never does a command twice, so a call that timed out can be repeated safely. A key that was already used returns the answer of the first call and changes nothing, even when the body differs: use a new key for every new change. A command without a key is `400` `idempotency_key`.
+3. **Write.** Send the command with an `Idempotency-Key` (a new UUID per intended change; header or field `idempotency_key`). The same key never does a command twice, so a call that timed out can be repeated safely. A key that was already used returns the answer of the first call and changes nothing, even when the body differs: use a new key for every new change; with another method, a used key answers `400` `idempotency_key`. A command without a key is `400` `idempotency_key`.
 4. **Check.** Read again and compare with what you meant to do. Every command made with a key is in the audit trail (*Protokoll*) as *über API: <name of the key>*, and the people concerned get their notices as if you had clicked.
 
 ## 3. Errors and Warnings

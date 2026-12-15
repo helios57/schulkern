@@ -21,7 +21,7 @@
 
 1. Read first: call the methods marked "read only" (List..., Get...) to see what exists. Never guess an ID.
 2. Dry run: a method that supports it answers what it would change without changing it; where there is none, test on a copy of the data.
-3. Write: send a command (a request with an idempotency_key) with an Idempotency-Key header or the field; the same key never does a command twice, so a retry after a timeout is safe. A key that was already used returns the answer of the first call and changes nothing, even when the body differs: use a new key (a new UUID) for every new change.
+3. Write: send a command (a request with an idempotency_key) with an Idempotency-Key header or the field; the same key never does a command twice, so a retry after a timeout is safe. A key that was already used returns the answer of the first call and changes nothing, even when the body differs: use a new key (a new UUID) for every new change. With another method, a key that was already used answers 400 idempotency_key.
 4. Check: read again and compare with what you meant to do. Every command with a key shows in the audit trail as "über API: <name of the key>".
 
 ## Errors and warnings
@@ -83,7 +83,7 @@
 
 - /api/v1/schulkern.core.v1.MasterDataService/ArchiveClass  [roles SCHOOL_ADMIN]: Archives a class without students (FAILED_PRECONDITION "class_in_use:<n>" otherwise): it leaves the lists and the forms.
 - /api/v1/schulkern.core.v1.MasterDataService/CorrectEmail  [roles SECRETARY,SCHOOL_ADMIN]: Corrects an address the mail server refused: the person is "Noch nicht eingeladen" again and the next wave reaches her.
-- /api/v1/schulkern.core.v1.MasterDataService/CreateStaff  [step-up; roles SCHOOL_ADMIN]: Adds a staff member by hand with roles.
+- /api/v1/schulkern.core.v1.MasterDataService/CreateStaff  [step-up when roles are given; roles SCHOOL_ADMIN]: Adds a staff member by hand with roles.
 - /api/v1/schulkern.core.v1.MasterDataService/CreateStudent  [roles SECRETARY,SCHOOL_ADMIN]: Adds a student by hand as a new person, with guardians: a guardian whose email is known is linked, never duplicated.
 - /api/v1/schulkern.core.v1.MasterDataService/ExportClassList  [roles SECRETARY,SCHOOL_ADMIN]: The class list of the students the filter selects, sorted by last name, with each guardian's rights, address, phone numbers and email; never the AHV number or the statistics data.
 - /api/v1/schulkern.core.v1.MasterDataService/GetCoaching  [read only; roles SECRETARY,SCHOOL_ADMIN]: Klassen und Coaches: the classes of the current year with grades, class teacher and size, every teacher with the number of coachees, the students with their coach, and the newest coach changes.

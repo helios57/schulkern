@@ -99,7 +99,13 @@
               }}</span>
             }
             @if (m.rights.stepUp) {
-              <span class="sk-chip" data-e2e="api.docs.mark.stepup">{{ i18n.t('account.api.docs.mark.stepup') }}</span>
+              <span class="sk-chip" data-e2e="api.docs.mark.stepup">{{
+                i18n.t(
+                  m.rights.stepUpWhen === 'roles'
+                    ? 'account.api.docs.mark.stepup.roles'
+                    : 'account.api.docs.mark.stepup'
+                )
+              }}</span>
             }
             @if (m.rights.readOnly) {
               <span class="sk-chip" data-e2e="api.docs.mark.read">{{ i18n.t('account.api.docs.mark.read') }}</span>
@@ -138,7 +144,14 @@
                     <td class="sk-num sk-docs-code" [attr.data-label]="i18n.t('account.api.docs.field')">
                       {{ f.json }}
                     </td>
-                    <td [attr.data-label]="i18n.t('account.api.docs.type')">{{ f.type }}</td>
+                    <td [attr.data-label]="i18n.t('account.api.docs.type')">
+                      {{ f.type }}
+                      @if (f.oneof) {
+                        <span class="sk-xs sk-muted" data-e2e="api.docs.oneof">{{
+                          i18n.t('account.api.docs.oneof', { group: f.oneof })
+                        }}</span>
+                      }
+                    </td>
                     <td [attr.data-label]="i18n.t('account.api.docs.description')">{{ f.description }}</td>
                   </tr>
                 }
@@ -154,6 +167,11 @@
           }
           @if (m.reasons.length > 0) {
             <li>{{ i18n.t('account.api.docs.errors.reasons', { reasons: m.reasons.join(', ') }) }}</li>
+          }
+          @if (m.warningCodes.length > 0) {
+            <li data-e2e="api.docs.warningcodes">
+              {{ i18n.t('account.api.docs.errors.warningcodes', { codes: m.warningCodes.join(', ') }) }}
+            </li>
           }
           @if (m.warnings) {
             <li data-e2e="api.docs.warnings">{{ i18n.t('account.api.docs.errors.warnings') }}</li>

@@ -30,6 +30,7 @@
     "name",
     "twin"
    ],
+   "warningCodes": [],
    "request": {
     "name": "AddStudentRequest",
     "fullName": "schulkern.mini.v1.AddStudentRequest",
@@ -108,7 +109,7 @@
      "key": "value"
     }
    },
-   "curl": "curl -X POST \\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\n  -H \"Content-Type: application/json\" \\n  -H \"Idempotency-Key: $(uuidgen)\" \\n  -d '{\"firstName\":\"Mia\",\"grade\":3,\"siblings\":\"1\",\"born\":\"2027-01-11T08:00:00+01:00\",\"labels\":{\"key\":\"value\"}}' \\n  $URL/api/v1/schulkern.mini.v1.MiniService/AddStudent"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -d '{\"firstName\":\"Mia\",\"grade\":3,\"siblings\":\"1\",\"born\":\"2027-01-11T08:00:00+01:00\",\"labels\":{\"key\":\"value\"}}' \\\n  $URL/api/v1/schulkern.mini.v1.MiniService/AddStudent"
   },
   {
    "service": "MiniService",
@@ -133,6 +134,7 @@
    },
    "codes": [],
    "reasons": [],
+   "warningCodes": [],
    "request": {
     "name": "ListStudentsRequest",
     "fullName": "schulkern.mini.v1.ListStudentsRequest",
@@ -166,7 +168,7 @@
    "example": {
     "state": "STATE_ENROLLED"
    },
-   "curl": "curl -X POST \\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\n  -H \"Content-Type: application/json\" \\n  -d '{\"state\":\"STATE_ENROLLED\"}' \\n  $URL/api/v1/schulkern.mini.v1.MiniService/ListStudents"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"state\":\"STATE_ENROLLED\"}' \\\n  $URL/api/v1/schulkern.mini.v1.MiniService/ListStudents"
   }
  ],
  "version": 1

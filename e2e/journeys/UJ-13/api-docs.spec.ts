@@ -53,7 +53,20 @@ test.describe('UJ-13 API documentation', () => {
     await expect(page.getByTestId('api.docs.curl')).toContainText(
       '/api/v1/schulkern.core.v1.MasterDataService/CreateStudent',
     );
+    // The curl pastes into a shell: real line breaks, each but the last ends with a backslash, the key in the header.
+    const curl = (await page.getByTestId('api.docs.curl').textContent()) ?? '';
+    const backslash = String.fromCharCode(92);
+    expect(curl).not.toContain(`${backslash}n`);
+    const curlLines = curl.split(String.fromCharCode(10));
+    expect(curlLines.length).toBeGreaterThan(3);
+    for (const line of curlLines.slice(0, -1)) expect(line.endsWith(` ${backslash}`)).toBe(true);
+    expect(curl).toContain('Idempotency-Key: $(uuidgen)');
     await shot('UJ-13.S14', 'ApiDocs');
+
+    // A oneof is marked: the school settings take one section.
+    await page.getByTestId('api.docs.search').fill('SaveSchoolSettings');
+    await page.locator(method('SettingsService/SaveSchoolSettings')).click();
+    await expect(page.getByTestId('api.docs.oneof').first()).toContainText('section');
 
     // Only the school admin; a step-up stays in the browser.
     await page.getByTestId('api.docs.search').fill('colour');

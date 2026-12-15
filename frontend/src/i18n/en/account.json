@@ -163,7 +163,7 @@
   "api.docs.mark.read": "Read-only allowed",
   "api.docs.mark.command": "Changes data",
   "api.docs.mark.feature": "Only with the feature {feature}",
-  "api.docs.idempotency": "A call with an idempotency key acts once: a key that was already used returns the answer of the first call and changes nothing, even when the body differs. Use a new key for every new change.",
+  "api.docs.idempotency": "A call with an idempotency key acts once: a key that was already used returns the answer of the first call and changes nothing, even when the body differs. Use a new key for every new change. With another method, a key that was already used answers 400 idempotency_key.",
   "api.docs.request": "Request",
   "api.docs.response": "Response",
   "api.docs.nofields": "No fields.",
@@ -178,5 +178,8 @@
   "api.docs.example": "Example",
   "api.docs.copy": "Copy",
   "api.docs.copied": "{what} copied.",
-  "api.docs.rights.upper": "The roles are an upper limit; a call can narrow them further (for example to the person's own coachees)."
+  "api.docs.rights.upper": "The roles are an upper limit; a call can narrow them further (for example to the person's own coachees).",
+  "api.docs.oneof": "one of “{group}”",
+  "api.docs.mark.stepup.roles": "Step-up when roles are given: browser only",
+  "api.docs.errors.warningcodes": "Warnings: {codes}"
 }

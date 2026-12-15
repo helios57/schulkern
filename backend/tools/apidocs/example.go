@@ -71,7 +71,7 @@ func sampleString(name string) string {
 	case strings.Contains(name, "email"):
 		return "mia.beispiel@example.ch"
 	case strings.Contains(name, "reason") || name == "message" || name == "comment" || name == "note":
-		return "Schreibweise gemäss Pass"
+		return "<free text in the person's own words>"
 	case strings.Contains(name, "date") || name == "from" || name == "until" || name == "day":
 		return sampleDate
 	case name == "query" || name == "search":
@@ -89,10 +89,18 @@ func sampleString(name string) string {
 // exampleOf is the example message; nested messages go two levels deep, then the field is left out.
 func exampleOf(md protoreflect.MessageDescriptor, depth int) any {
 	out := object{}
+	oneofSet := map[string]bool{}
 	for i := range md.Fields().Len() {
 		fd := md.Fields().Get(i)
 		if skipInExample(string(fd.Name())) {
 			continue
+		}
+		// Of a oneof only its first member is filled: two members would be refused as a request.
+		if o := fd.ContainingOneof(); o != nil && !o.IsSynthetic() {
+			if oneofSet[string(o.Name())] {
+				continue
+			}
+			oneofSet[string(o.Name())] = true
 		}
 		v, ok := exampleField(fd, depth)
 		if ok {
