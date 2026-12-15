@@ -35,7 +35,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "apidocs: -image is required")
 		os.Exit(2)
 	}
-	if err := run(*image, *out, *noErrors); err != nil {
+	if err := run(*image, *out, *noErrors, authzRights); err != nil {
 		fmt.Fprintln(os.Stderr, "apidocs:", err)
 		os.Exit(1)
 	}
@@ -74,7 +74,7 @@ func readList(path string) (map[string]bool, error) {
 	return out, sc.Err()
 }
 
-func run(image, out, noErrors string) error {
+func run(image, out, noErrors string, rights RightsFunc) error {
 	raw, err := os.ReadFile(image)
 	if err != nil {
 		return err
@@ -91,7 +91,7 @@ func run(image, out, noErrors string) error {
 	if err != nil {
 		return err
 	}
-	docs, problems, err := build(files, authzRights, "$SCHULKERN_URL")
+	docs, problems, err := build(files, rights, "$SCHULKERN_URL")
 	if err != nil {
 		return err
 	}
