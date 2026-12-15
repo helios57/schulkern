@@ -69,7 +69,9 @@ export class KindsPanel {
   private readonly drafts = new GridDrafts();
   private shown = '';
   /** The grid whose rows are on the page: set only after a successful load, so a failed or late load keeps nothing wrong. */
-  private loadedGrid = '';
+  private readonly loadedGrid = signal('');
+  /** False while another grid than the one shown is on the page: nothing can be changed, saved or removed then. */
+  protected readonly editable = computed(() => canEdit(this.loadedGrid(), this.gridId()));
 
   protected readonly builtin = (kind: ModuleKind): string => kindName(this.i18n, kind);
 
@@ -93,7 +95,7 @@ export class KindsPanel {
 
   /** Keeps the unsaved rows of the grid that is shown, before another one is loaded. */
   private stash(): void {
-    this.drafts.stash(this.shown, this.loadedGrid, this.dirty(), this.rows());
+    this.drafts.stash(this.shown, this.loadedGrid(), this.dirty(), this.rows());
   }
 
   private async load(grid: string): Promise<void> {
@@ -102,7 +104,7 @@ export class KindsPanel {
       // A late answer for a grid that is not shown any more is ignored.
       if (grid !== this.gridId()) return;
       this.take(types);
-      this.loadedGrid = grid;
+      this.loadedGrid.set(grid);
       const draft = this.drafts.restore(grid);
       if (draft) this.rows.set(draft);
       this.failed.set(false);
@@ -152,6 +154,7 @@ export class KindsPanel {
   }
 
   protected add(): void {
+    if (!this.editable()) return;
     this.rows.update((rows) => withAdded(rows, this.addKind()));
     this.note.set('');
   }
@@ -168,7 +171,7 @@ export class KindsPanel {
   }
 
   protected async save(): Promise<void> {
-    if (this.saving() || !this.dirty()) return;
+    if (this.saving() || !this.dirty() || !this.editable()) return;
     this.errors.set({});
     this.blocked.set({});
     const send = toSave(this.rows(), this.saved(), this.builtin);
@@ -209,6 +212,7 @@ export class KindsPanel {
   }
 
   protected async remove(r: KindRow): Promise<void> {
+    if (!this.editable()) return;
     if (r.id === '') {
       this.rows.update((rows) => rows.filter((x) => x.key !== r.key));
       return;

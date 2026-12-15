@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"google.golang.org/grpc/codes"
 
@@ -392,5 +393,38 @@ func TestEnrolStudents_aTrialBecomesARealPlace(t *testing.T) {
 	}
 	if s.count(`SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED' AND NOT trial`, offering) != 1 {
 		t.Fatal("the trial is still a trial")
+	}
+}
+
+// The preview of a run reads only: it makes no plan and holds no lock, so it never waits for a plan command (slice 2D.27).
+// UJ-17.S57
+func TestEnrolStudents_previewTakesNoPlanLock(t *testing.T) {
+	s := newSite(t)
+	people := s.students(2)
+	ids := []string{s.studentOf(people[0]), s.studentOf(people[1])}
+	admin := s.staff(authz.RoleSchoolAdmin)
+	offering := s.offer("Zeichnen", 2, 3, 3, 0, true)
+	if _, err := s.enrol(s.as(people[1]), offering, ""); err != nil {
+		t.Fatal(err)
+	}
+	plansBefore := s.count(`SELECT count(*) FROM epoch_plans`)
+	hold, err := s.pool.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = hold.Rollback(t.Context()) }()
+	for _, table := range []string{"epoch_plans", "enrolments", "module_offerings"} {
+		if _, err := hold.Exec(t.Context(), `SELECT 1 FROM `+table+` FOR UPDATE`); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ctx, cancel := context.WithTimeout(admin, 3*time.Second)
+	defer cancel()
+	got, err := s.run(ctx, offering, ids, "", true)
+	if err != nil || len(got.Results) != 2 {
+		t.Fatalf("a preview waited for a lock: %v %v", got, err)
+	}
+	if s.count(`SELECT count(*) FROM epoch_plans`) != plansBefore {
+		t.Fatal("a preview made a plan")
 	}
 }

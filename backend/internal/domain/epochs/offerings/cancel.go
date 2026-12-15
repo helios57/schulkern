@@ -123,7 +123,13 @@ func (s *Service) cancelIn(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 	}
 	// A request to cancel it that is still open has no point any more; the decision of an approved one settles itself.
 	if len(skip) == 0 && s.overrides != nil {
-		if err := s.overrides.Supersede(ctx, tx, now, p.UserID, KindCancelRequest, r.offering.Id); err != nil {
+		// Only the school admin is named as the one who closed it; a teacher who cancels an offering without enrolments closes it
+		// without a decider. The closure has no audit row of its own: the cancel is audited below, as with an approved request.
+		decider := ""
+		if p.Roles.Has(authz.RoleSchoolAdmin) {
+			decider = p.UserID
+		}
+		if err := s.overrides.Supersede(ctx, tx, now, decider, KindCancelRequest, r.offering.Id); err != nil {
 			return err
 		}
 	}

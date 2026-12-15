@@ -51,6 +51,9 @@ test.describe('UJ-17 the office unlocks another level for one student', () => {
     const retoPage = await newPage();
     await guardianAccepts(page, retoPage, server, mail, reto);
     await server.quiesce();
+    const neutralOf = async () =>
+      (await mail.to(reto.email)).filter((m) => m.subject === `Neue Mitteilung von ${seed.school.name}`);
+    const neutralBefore = (await neutralOf()).length;
     const lukasBefore = await noticeList(lukas);
     const andreaBefore = await noticeList(andrea);
 
@@ -86,8 +89,8 @@ test.describe('UJ-17 the office unlocks another level for one student', () => {
     expect(await noticeList(andrea)).toEqual(andreaBefore);
     // Reto has the notice too, and the neutral email, which names neither the child nor the grid.
     expect(await noticeTexts(retoPage)).toContain(TOLD);
-    const neutral = (await mail.to(reto.email)).filter((m) => m.subject === `Neue Mitteilung von ${seed.school.name}`);
-    expect(neutral.length).toBeGreaterThan(0);
+    const neutral = await neutralOf();
+    expect(neutral.length).toBeGreaterThan(neutralBefore);
     for (const m of neutral) expect(m.text).not.toMatch(new RegExp(`Mael|${upper}`));
     expect(await unlockAudit(page, server, 'STUDENT_GRID_UNLOCKED')).toEqual([` → ${upper} · ${YEAR}`]);
   });

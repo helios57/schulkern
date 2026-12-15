@@ -638,8 +638,22 @@ func TestSupersedeLockAndUnreadable(t *testing.T) {
 	if l, err := s.svc.ListOverrideRequests(karin, &corev1.ListOverrideRequestsRequest{}); err != nil || len(l.Requests) != 0 {
 		t.Fatalf("the list with an unreadable request: %v %v", l, err)
 	}
-	if n, oldest, err := s.reg.Summary(context.Background(), s.pool, s.clock.Now()); err != nil || n != 1 || oldest == nil {
-		t.Fatalf("the summary: %d %v %v", n, oldest, err)
+	if n, oldest, err := s.reg.Summary(context.Background(), s.pool, s.clock.Now()); err != nil || n != 0 || oldest != nil {
+		t.Fatalf("the summary leaves it out like the list: %d %v %v", n, oldest, err)
+	}
+	// A request without a decider closes the same way (a teacher cancelled the offering).
+	gone = false
+	other := ask()
+	if err := pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error {
+		return s.reg.Supersede(context.Background(), tx, s.clock.Now(), "", "test.cancel", target)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.count(`SELECT count(*) FROM override_requests WHERE request_id = $1::uuid AND status = 'APPROVED' AND decided_by IS NULL AND decision_reason = $2`, other, override.ReasonSuperseded); n != 1 {
+		t.Fatalf("the closure without a decider: %d", n)
+	}
+	if l, err := s.svc.ListOverrideRequests(karin, &corev1.ListOverrideRequestsRequest{Decided: true}); err != nil || len(l.Requests) == 0 {
+		t.Fatalf("the decided list: %v %v", l, err)
 	}
 }
 
@@ -678,8 +692,8 @@ func TestUnreadableOwnersAndFailingLocks(t *testing.T) {
 	if l, err := s.svc.ListOverrideRequests(karin, &corev1.ListOverrideRequestsRequest{}); err != nil || len(l.Requests) != 0 {
 		t.Fatalf("the list with owners that cannot be read: %v %v", l, err)
 	}
-	if n, oldest, err := s.reg.Summary(context.Background(), s.pool, s.clock.Now()); err != nil || n != 1 || oldest == nil || oldest.OwnerRole != corev1.OwnerRole_OWNER_ROLE_SCHOOL_ADMIN {
-		t.Fatalf("the summary: %d %v %v", n, oldest, err)
+	if n, oldest, err := s.reg.Summary(context.Background(), s.pool, s.clock.Now()); err != nil || n != 0 || oldest != nil {
+		t.Fatalf("the summary leaves out what cannot be read: %d %v %v", n, oldest, err)
 	}
 	locked := add("t.lock")
 	if _, err := s.decide(karin, locked, true, "ok"); !errors.Is(err, boom) && code(err) != codes.Internal {
