@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)` or is one of the raw-RPC denials named here (`UJ-17.E31`, `UJ-19.E5`, `E9` and `E10`), otherwise a Go integration test on the real binary or a CI check (all of UJ-12, every other raw-RPC denial, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The journeys of later features (UJ-03…UJ-10, UJ-18, UJ-19) get their boards and `(screens: …)` before their phase starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**241 requirements (205 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 767 steps · 15 personas**
+**244 requirements (208 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 773 steps · 15 personas**
 
 ## Journeys
 
@@ -169,6 +169,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-GOV-028` | MUST | The school's levels (*Stufen*) and grade labels | `UP-09`, `UP-12`, `UP-04` | `UJ-17.S71`, `UJ-17.E46`, `UJ-17.E50`, `UJ-17.S74`, `UJ-17.E52`, `UJ-17.S77`, `UJ-17.S76`, `UJ-17.E54` |
 | `REQ-CUST-GOV-029` | MUST | Classes in the settings | `UP-09`, `UP-12` | `UJ-17.S72`, `UJ-17.S73`, `UJ-17.E47`, `UJ-17.E48`, `UJ-17.E49`, `UJ-17.E51`, `UJ-17.E53` |
 | `REQ-CUST-GOV-030` | MUST | A deputy for a coach for a date range | `UP-12`, `UP-04`, `UP-03`, `UP-01` | `UJ-17.S81`, `UJ-16.S35`, `UJ-16.E29`, `UJ-17.E59`, `UJ-17.E60`, `UJ-17.E61` |
+| `REQ-CUST-GOV-031` | MUST | API access of the school | `UP-09`, `UP-04`, `UP-12`, `UP-01` | `UJ-17.S86`, `UJ-11.E23` |
 | `REQ-CUST-ADM-001` | MUST | Public inquiry form | `UP-13`, `UP-12` | `UJ-08.S1`, `UJ-08.E1` |
 | `REQ-CUST-ADM-002` | MUST | Pipeline & waitlist | `UP-12`, `UP-09` | `UJ-08.S2`, `UJ-08.S3`, `UJ-08.E3` |
 | `REQ-CUST-ADM-003` | MUST | Info events & trial days | `UP-13`, `UP-04`, `UP-12` | `UJ-08.S2`, `UJ-08.S6`, `UJ-08.E6` |
@@ -234,6 +235,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-TECH-RPC-011` | SHOULD | New-version reload | `UJ-12.S7` |
 | `REQ-TECH-RPC-012` | MUST | Design tokens & theme delivery | `UJ-11.S7`, `UJ-11.S8`, `UJ-11.S15`, `UJ-11.E7`, `UJ-11.E8` + CI token lint (no raw colours outside `tokens.css`), `UJ-11.E16`, `UJ-11.E17` |
 | `REQ-TECH-RPC-013` | MUST | Print view of every screen | `UJ-17.S61`, `UJ-17.S67` |
+| `REQ-TECH-RPC-014` | MUST | JSON API | `UJ-11.E24`, `UJ-11.E25`, `UJ-13.S13` |
 | `REQ-TECH-DB-001` | MUST | Temporal keys | `UJ-02.E2`, `UJ-10.S4`, `UJ-07.S3` |
 | `REQ-TECH-DB-002` | MUST | Schema invariants | `UJ-02.E1`, `UJ-02.E3`, `UJ-04.E1`, `UJ-14.S8` |
 | `REQ-TECH-DB-003` | MUST | Commit-ordered outbox | `UJ-03.E4`, `UJ-12.E6` + Go concurrency test (50 writers) |
@@ -256,6 +258,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-TECH-SEC-011` | MUST | Operator separation | `UJ-12.S1`, `UJ-11.S16` |
 | `REQ-TECH-SEC-012` | MUST | Public endpoints | `UJ-08.E1`, `UJ-13.E4`, `UJ-13.E5` |
 | `REQ-TECH-SEC-013` | MUST | Health tier scope | `UJ-08.S2`, `UJ-09.S7`, `UJ-02.S6` |
+| `REQ-TECH-SEC-014` | MUST | Personal API keys | `UJ-11.S22`, `UJ-11.E23`, `UJ-11.E24`, `UJ-11.E25`, `UJ-13.S13` |
 | `REQ-TECH-QA-001` | MUST | No mocks, no bypasses | CI forbidden-symbol scan on every push |
 | `REQ-TECH-QA-002` | MUST | Coverage | CI `go test -cover` gate (≥ 90 % on core packages) |
 | `REQ-TECH-QA-003` | MUST | Journey suite | CI: every step ID of a started phase has exactly one tagged test; the screen-coverage check of AGENTS.md §8; the phone project runs the steps listed under *Phone* in each journey header |

@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>API-Zugang</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" lang="de-CH" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <sc-if value="{{isStaff}}" hint-placeholder-val="{{ true }}">
+      <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><span class="sk-account-label">Ansicht</span><a href="Dashboard.dc.html" aria-current="true"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Schulleitung</a><a href="TeacherWeek.dc.html"><span style="width: 20px"></span>Lehrperson</a><span class="sk-account-sep" role="separator"></span><a href="Account.dc.html">Konto</a><a href="#api">API-Zugang</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    </sc-if>
+    <sc-if value="{{isFamily}}" hint-placeholder-val="{{ false }}">
+      <details class="sk-acct"><summary aria-label="Konto von Mirjam Keller"><span class="sk-avatar" aria-hidden="true">MK</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Mirjam Keller</strong><span class="sk-xs sk-muted">Mutter von Nora und Leo</span></div><a href="Account.dc.html">Konto</a><a href="#api">API-Zugang</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    </sc-if>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <sc-if value="{{isStaff}}" hint-placeholder-val="{{ true }}">
+    <nav class="sk-menu" aria-label="Hauptnavigation">
+      <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+      <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+      <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+      <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+      <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+    </nav>
+    <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></span></div>
+  </sc-if>
+  <sc-if value="{{isFamily}}" hint-placeholder-val="{{ false }}">
+    <nav class="sk-menu" aria-label="Hauptnavigation">
+      <a href="MyWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+      <a href="Planner.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+      <a href="Account.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+    </nav>
+    <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">MK</span><span><strong>Mirjam Keller</strong><span class="sk-xs sk-muted">Mutter von Nora und Leo</span></span></div>
+  </sc-if>
+
+  <main class="sk-main">
+    <header style="display: flex; flex-direction: column; gap: 4px">
+      <div class="sk-over"><a href="Account.dc.html">Konto</a> › API-Zugang</div>
+      <h1 class="sk-h1">API-Zugang</h1>
+      <p class="sk-sm sk-muted" style="margin: 0; max-width: 680px">Mit einem persönlichen API-Schlüssel kann ein Werkzeug wie Claude Code in deinem Namen arbeiten. Es hat genau deine Rechte, nicht mehr. Du kannst einen Schlüssel jederzeit widerrufen.</p>
+    </header>
+
+    <sc-if value="{{showOff}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-card" aria-labelledby="api-off" style="display: flex; flex-direction: column; gap: 8px">
+        <h2 class="sk-vh" id="api-off">API-Zugang nicht verfügbar</h2>
+        <div class="sk-empty" style="padding: 24px 8px">
+          <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>
+          <span class="sk-strong">{{offText}}</span>
+          <span class="sk-xs">Fragen dazu beantwortet das Sekretariat.</span>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{showKeys}}" hint-placeholder-val="{{ true }}">
+
+      <sc-if value="{{showCreated}}" hint-placeholder-val="{{ false }}">
+        <section class="sk-sheet" aria-labelledby="api-created" style="display: flex; flex-direction: column; gap: 12px">
+          <h2 class="sk-h3" id="api-created">Schlüssel «{{createdName}}» erstellt</h2>
+          <div class="sk-banner" role="alert">
+            <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
+            <span class="sk-strong">Kopiere den Schlüssel jetzt. Er wird nicht wieder angezeigt.</span>
+          </div>
+          <div class="sk-num" data-e2e="api-key-value" aria-label="Neuer API-Schlüssel" style="padding: 10px 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r); background: var(--sk-sunken); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--sk-fs-sm); overflow-wrap: anywhere; word-break: break-all">{{keyValue}}</div>
+          <div class="sk-actions">
+            <button type="button" class="sk-btn" onClick="{{copyKey}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h10v10H9zM5 15V5h10"/></svg>Kopieren</button>
+            <button type="button" class="sk-btn sk-btn--primary" onClick="{{done}}">Fertig</button>
+          </div>
+          <div class="sk-xs sk-muted" role="status">{{copyStatus}}</div>
+          <p class="sk-xs sk-muted" style="margin: 0">Bestätigt mit deinem zweiten Faktor. Gib den Schlüssel nur in das Werkzeug ein, für das du ihn erstellt hast.</p>
+        </section>
+      </sc-if>
+
+      <section class="sk-card" aria-labelledby="api-keys" style="display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px">
+          <h2 class="sk-h3" id="api-keys" style="flex: 1 1 160px; margin: 0">Meine Schlüssel</h2>
+          <sc-if value="{{canOpenCreate}}" hint-placeholder-val="{{ true }}">
+            <button type="button" class="sk-btn sk-btn--primary" onClick="{{openCreate}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Schlüssel erstellen</button>
+          </sc-if>
+        </div>
+
+        <sc-if value="{{hasKeys}}" hint-placeholder-val="{{ true }}">
+          <table class="sk-table sk-table--cards">
+            <thead>
+              <tr><th scope="col">Name</th><th scope="col">Modus</th><th scope="col">Rollen</th><th scope="col">Erstellt</th><th scope="col">Läuft ab</th><th scope="col">Zuletzt benutzt</th><th scope="col"><span class="sk-vh">Aktion</span></th></tr>
+            </thead>
+            <tbody>
+              <sc-for list="{{keys}}" as="k" hint-placeholder-count="2">
+                <tr>
+                  <td data-label="Name" style="overflow-wrap: anywhere">{{k.name}}</td>
+                  <td data-label="Modus">{{k.mode}}</td>
+                  <td data-label="Rollen">{{k.roles}}</td>
+                  <td data-label="Erstellt" class="sk-num">{{k.created}}</td>
+                  <td data-label="Läuft ab" class="sk-num">{{k.expires}}</td>
+                  <td data-label="Zuletzt benutzt" class="sk-num">{{k.used}}</td>
+                  <td data-label="" style="text-align: right"><button type="button" class="sk-btn sk-btn--danger" aria-label="{{k.revokeLabel}}" onClick="{{k.ask}}">Widerrufen</button></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </sc-if>
+
+        <sc-if value="{{confirming}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-banner" role="alertdialog" aria-labelledby="api-confirm-text" style="flex-wrap: wrap">
+            <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
+            <span id="api-confirm-text" style="flex: 1 1 200px; min-width: 0">{{confirmText}}</span>
+            <div class="sk-actions" style="flex: 1 1 100%">
+              <button type="button" class="sk-btn" onClick="{{cancelRevoke}}">Abbrechen</button>
+              <button type="button" class="sk-btn sk-btn--danger" onClick="{{revoke}}">Widerrufen</button>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{noKeys}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-empty">
+            <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg>
+            <span>Du hast noch keinen API-Schlüssel.</span>
+          </div>
+        </sc-if>
+        <div class="sk-sm" role="status">{{listStatus}}</div>
+      </section>
+
+      <sc-if value="{{showCreate}}" hint-placeholder-val="{{ false }}">
+        <section class="sk-sheet" aria-labelledby="api-new" style="display: flex; flex-direction: column; gap: 12px">
+          <h2 class="sk-h3" id="api-new">Neuer API-Schlüssel</h2>
+          <div class="sk-form">
+            <div class="sk-field">
+              <label class="sk-label" for="api-name">Name</label>
+              <input class="sk-input" id="api-name" type="text" autocomplete="off" maxlength="60" aria-invalid="{{nameInvalid}}" aria-describedby="api-name-help" value="{{dName}}" onChange="{{setName}}">
+              <div class="sk-help" id="api-name-help">Wofür ist der Schlüssel? Zum Beispiel «Claude Datenübernahme». Höchstens 60 Zeichen.</div>
+              <sc-if value="{{nameInvalid}}" hint-placeholder-val="{{ false }}"><div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Bitte einen Namen angeben.</div></sc-if>
+            </div>
+            <div class="sk-field">
+              <label class="sk-label" for="api-days">Ablauf in Tagen</label>
+              <input class="sk-input" id="api-days" type="number" inputmode="numeric" min="1" max="90" aria-invalid="{{daysInvalid}}" value="{{dDays}}" onChange="{{setDays}}" style="max-width: 140px">
+              <div class="sk-help">Höchstens 90 Tage. Danach funktioniert der Schlüssel nicht mehr.</div>
+              <sc-if value="{{daysInvalid}}" hint-placeholder-val="{{ false }}"><div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>{{daysError}}</div></sc-if>
+            </div>
+            <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0">
+              <legend class="sk-label" style="padding: 0">Modus</legend>
+              <label class="sk-check"><input type="radio" name="api-mode" checked="{{modeRead}}" onChange="{{pickRead}}"><span>Nur lesen <span class="sk-xs sk-muted">· das Werkzeug kann nichts ändern</span></span></label>
+              <label class="sk-check"><input type="radio" name="api-mode" checked="{{modeWrite}}" onChange="{{pickWrite}}"><span>Lesen und ändern <span class="sk-xs sk-muted">· wie wenn du selbst klickst</span></span></label>
+            </fieldset>
+            <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0">
+              <legend class="sk-label" style="padding: 0">Rollen</legend>
+              <label class="sk-check"><input type="checkbox" checked="{{roleAdmin}}" onChange="{{toggleAdmin}}"><span>Schulleitung</span></label>
+              <label class="sk-check"><input type="checkbox" checked="{{roleTeacher}}" onChange="{{toggleTeacher}}"><span>Lehrperson</span></label>
+              <div class="sk-help">Alle angekreuzt heisst: alle deine Rollen.</div>
+              <sc-if value="{{rolesInvalid}}" hint-placeholder-val="{{ false }}"><div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Bitte mindestens eine Rolle wählen.</div></sc-if>
+            </fieldset>
+            <div class="sk-banner" role="note">
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.500-3.500 8-8 9-4.500-1-8-4.500-8-9V6z"/></svg>
+              <span>Was ein Werkzeug mit diesem Schlüssel liest, geht an den Anbieter des Werkzeugs, oft ins Ausland. Gesundheitsdaten, Lohndaten und Aktionen mit Bestätigung gehen nie über einen Schlüssel. Arbeite für eine Datenübernahme zuerst an einer Kopie.</span>
+            </div>
+            <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg><span>Zum Erstellen fragen wir nach deinem zweiten Faktor: <a href="Totp.dc.html">«Bestätige, dass du es bist»</a>.</span></div>
+            <div class="sk-actions">
+              <button type="button" class="sk-btn" onClick="{{closeCreate}}">Abbrechen</button>
+              <button type="button" class="sk-btn sk-btn--primary" onClick="{{submit}}">Schlüssel erstellen</button>
+            </div>
+          </div>
+        </section>
+      </sc-if>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"state":{"editor":"enum","default":"list","options":["list","empty","create","created","off","off (Eltern)"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1300}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {};
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const SAMPLE = [
+      { id: 1, name: 'Claude Datenübernahme', write: true, admin: true, teacher: true, created: '11.01.2027', expires: '10.02.2027', used: '' },
+      { id: 2, name: 'Unterrichtsplanung', write: false, admin: false, teacher: true, created: '04.01.2027', expires: '03.02.2027', used: '08.01.2027, 16:20' }
+    ];
+    const blank = () => ({ name: '', days: '30', write: false, admin: true, teacher: true });
+    const pState = this.props.state ?? 'list';
+    if (this._p !== pState) {
+      this._p = pState;
+      Object.assign(this.state, {
+        view: pState === 'off (Eltern)' ? 'offFamily' : pState,
+        keys: pState === 'empty' ? [] : SAMPLE.slice(),
+        draft: blank(), err: {}, confirm: null, listStatus: '', copyStatus: '',
+        createdName: pState === 'created' ? 'Claude Datenübernahme' : ''
+      });
+    }
+    const st = this.state;
+    const d = st.draft;
+    const setD = (patch) => this.setState({ draft: Object.assign({}, st.draft, patch) });
+    const rolesText = (k) => (k.admin && k.teacher ? 'alle Rollen' : [k.admin ? 'Schulleitung' : '', k.teacher ? 'Lehrperson' : ''].filter(Boolean).join(', '));
+    const plusDays = (n) => { const t = new Date(Date.UTC(2027, 0, 11 + n)); return ('0' + t.getUTCDate()).slice(-2) + '.' + ('0' + (t.getUTCMonth() + 1)).slice(-2) + '.' + t.getUTCFullYear(); };
+    const off = st.view === 'off' || st.view === 'offFamily';
+    const confirmKey = st.keys.find((k) => k.id === st.confirm);
+    const daysNum = Number(String(d.days).trim());
+    const submit = () => {
+      const err = {
+        name: !d.name.trim(),
+        days: !(Number.isInteger(daysNum) && daysNum >= 1 && daysNum <= 90),
+        roles: !d.admin && !d.teacher
+      };
+      if (err.name || err.days || err.roles) { this.setState({ err: err }); return; }
+      const name = d.name.trim().slice(0, 60);
+      const key = { id: Date.now(), name: name, write: d.write, admin: d.admin, teacher: d.teacher, created: '11.01.2027', expires: plusDays(daysNum), used: '' };
+      this.setState({ keys: [key].concat(st.keys), view: 'created', createdName: name, draft: blank(), err: {}, listStatus: '', copyStatus: '' });
+    };
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1300px',
+
+      isStaff: st.view !== 'offFamily', isFamily: st.view === 'offFamily',
+      showOff: off, showKeys: !off,
+      offText: st.view === 'offFamily' ? 'Die Schule hat den API-Zugang für Eltern und Schülerinnen nicht eingeschaltet.' : 'Die Schule hat den API-Zugang nicht eingeschaltet.',
+
+      keys: st.keys.map((k) => ({
+        name: k.name,
+        mode: k.write ? 'Lesen und ändern' : 'Nur lesen',
+        roles: rolesText(k),
+        created: k.created, expires: k.expires,
+        used: k.used ? 'zuletzt ' + k.used : 'noch nie benutzt',
+        revokeLabel: 'Schlüssel «' + k.name + '» widerrufen',
+        ask: () => this.setState({ confirm: k.id, listStatus: '' })
+      })),
+      hasKeys: st.keys.length > 0, noKeys: st.keys.length === 0,
+      confirming: !!confirmKey,
+      confirmText: confirmKey ? 'Schlüssel «' + confirmKey.name + '» widerrufen? Werkzeuge, die ihn benutzen, verlieren sofort den Zugang.' : '',
+      cancelRevoke: () => this.setState({ confirm: null }),
+      revoke: () => this.setState({ keys: st.keys.filter((k) => k.id !== st.confirm), confirm: null, listStatus: confirmKey ? 'Schlüssel «' + confirmKey.name + '» widerrufen.' : '' }),
+      listStatus: st.listStatus,
+
+      canOpenCreate: st.view !== 'create',
+      openCreate: () => this.setState({ view: 'create', draft: blank(), err: {}, listStatus: '' }),
+      showCreate: st.view === 'create',
+      closeCreate: () => this.setState({ view: 'list', err: {} }),
+      dName: d.name, dDays: d.days,
+      setName: (e) => setD({ name: e.target.value.slice(0, 60) }),
+      setDays: (e) => setD({ days: e.target.value }),
+      nameInvalid: !!st.err.name, daysInvalid: !!st.err.days, rolesInvalid: !!st.err.roles,
+      daysError: daysNum > 90 ? 'Höchstens 90 Tage.' : 'Mindestens 1 Tag, höchstens 90 Tage.',
+      modeRead: !d.write, modeWrite: d.write,
+      pickRead: () => setD({ write: false }), pickWrite: () => setD({ write: true }),
+      roleAdmin: d.admin, roleTeacher: d.teacher,
+      toggleAdmin: () => setD({ admin: !d.admin }), toggleTeacher: () => setD({ teacher: !d.teacher }),
+      submit: submit,
+
+      showCreated: st.view === 'created',
+      createdName: st.createdName,
+      keyValue: 'skt_K7Q2M4XRZTBW3HZD6LNFAPCV5SJYAE2GUK4MQ7RXZTBW3HZD6LNF',
+      copyKey: () => this.setState({ copyStatus: 'Schlüssel kopiert.' }),
+      copyStatus: st.copyStatus,
+      done: () => this.setState({ view: 'list', copyStatus: '', listStatus: 'Schlüssel «' + st.createdName + '» ist bereit.' })
+    };
+  }
+}
+</script>
+</body>
+</html>

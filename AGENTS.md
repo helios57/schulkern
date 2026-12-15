@@ -8,14 +8,14 @@ Single source of truth for every coding agent (Claude Code loads it via [`CLAUDE
 2. **Who builds:** 100 % Claude Code. Users only review designs and test builds and send feedback; each item becomes a spec change, then code ([ADR-25](docs/DECISIONS.md)). Never add a step that needs a human, except users accepting a test build.
 3. **Modular:** a small core plus features that each work alone, and adapters to existing systems ([ADR-24](docs/DECISIONS.md)). A feature never imports another feature.
 4. **Trace:** every table, RPC, screen and test points to a `REQ-*` and a `UJ-xx.Sy/Ez` ([matrix](docs/user-journeys/00-TRACEABILITY-MATRIX.md)). No ID → extend the docs first or don't build it.
-5. **Decisions are settled:** [DECISIONS.md](docs/DECISIONS.md) (`ADR-01`…`ADR-28`). Change one only with new facts, in place.
+5. **Decisions are settled:** [DECISIONS.md](docs/DECISIONS.md) (`ADR-01`…`ADR-29`). Change one only with new facts, in place.
 6. **Small and working:** one Go binary + PostgreSQL, one installation per school, a short dependency list, no mocks. Build the simplest thing that passes the journey step (§7).
 7. **Port, don't reinvent:** auth, crypto, cookies, headers, `testdb` and `clock` come from `C:\workspace\lernja` (§3).
 8. **Never commit real personal data,** school names, IBANs or credentials. Use *Spiel-Schule*, the personas, and `@example.ch` / `@demo.schulkern.test` (the public demo's fictional role addresses on its own domain are the one exception, `REQ-TECH-QA-012`).
 
 ## 1. Numbers (Keep Current)
 
-241 requirements (205 MUST · 31 SHOULD · 5 COULD) · 15 personas · 19 journeys with 767 steps · 28 ADRs. MIT license; the repository is public since 2026-12-08 (the partner school approved open-sourcing).
+244 requirements (208 MUST · 31 SHOULD · 5 COULD) · 15 personas · 19 journeys with 773 steps · 29 ADRs. MIT license; the repository is public since 2026-12-08 (the partner school approved open-sourcing).
 
 ## 2. What to Read
 
@@ -28,7 +28,7 @@ Single source of truth for every coding agent (Claude Code loads it via [`CLAUDE
 | Feedback from test builds | [CLAUDE.md](CLAUDE.md) rule 8, then §8 |
 | Domain terms | [GLOSSARY.md](docs/GLOSSARY.md) |
 
-Architecture: [OVERVIEW](docs/architecture/OVERVIEW.md) · [REALTIME-AND-TRANSPORT](docs/architecture/REALTIME-AND-TRANSPORT.md) · [AUTH-AND-SECURITY](docs/architecture/AUTH-AND-SECURITY.md) · [DATA-MODEL](docs/architecture/DATA-MODEL.md) · [PROTO-CONTRACTS](docs/architecture/PROTO-CONTRACTS.md) · [FRONTEND-AND-UX](docs/architecture/FRONTEND-AND-UX.md) · [OPERATIONS-AND-DEPLOYMENT](docs/architecture/OPERATIONS-AND-DEPLOYMENT.md). People: [PROFILES.md](docs/user-profiles/PROFILES.md) (§3 = authorization contract).
+Architecture: [OVERVIEW](docs/architecture/OVERVIEW.md) · [REALTIME-AND-TRANSPORT](docs/architecture/REALTIME-AND-TRANSPORT.md) · [AUTH-AND-SECURITY](docs/architecture/AUTH-AND-SECURITY.md) · [DATA-MODEL](docs/architecture/DATA-MODEL.md) · [PROTO-CONTRACTS](docs/architecture/PROTO-CONTRACTS.md) · [FRONTEND-AND-UX](docs/architecture/FRONTEND-AND-UX.md) · [OPERATIONS-AND-DEPLOYMENT](docs/architecture/OPERATIONS-AND-DEPLOYMENT.md) · [API-AND-MCP](docs/architecture/API-AND-MCP.md). People: [PROFILES.md](docs/user-profiles/PROFILES.md) (§3 = authorization contract).
 
 ## 3. `lernja` Port Map (`C:\workspace\lernja`, Read-Only)
 

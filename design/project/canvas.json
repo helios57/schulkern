@@ -151,6 +151,23 @@
       "title": "Account and calendar export (phone)",
       "is_interactive": true
     },
+    "ApiAccess.dc.html": {
+      "x": 7800,
+      "y": 5340,
+      "w": 1280,
+      "h": 1300,
+      "title": "API access",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ApiAccessPhone.dc.html": {
+      "x": 9160,
+      "y": 5340,
+      "w": 390,
+      "h": 844,
+      "title": "API access (phone)",
+      "is_interactive": true
+    },
     "Notifications.dc.html": {
       "x": 3900,
       "y": 5340,
@@ -779,6 +796,8 @@
     "HomePhone.dc.html",
     "Account.dc.html",
     "AccountPhone.dc.html",
+    "ApiAccess.dc.html",
+    "ApiAccessPhone.dc.html",
     "Notifications.dc.html",
     "NotificationsPhone.dc.html",
     "Feedback.dc.html",
