@@ -277,13 +277,13 @@ func TestStripPointers(t *testing.T) {
 
 // An example never fills the decisions of a person, switches a preview on and leaves the key to the header of the curl.
 func TestExamples_noDecisionsNoFixedKey(t *testing.T) {
-	for _, name := range []string{"override_reason", "send_request", "confirm_class", "confirm"} {
+	for _, name := range []string{"override_reason"} {
 		if !skipInExample(name) {
 			t.Errorf("%s is left out of an example", name)
 		}
 	}
-	if skipInExample("reason") || skipInExample("preview") {
-		t.Error("reason and preview stay")
+	if skipInExample("send_request") || skipInExample("reason") || skipInExample("preview") {
+		t.Error("only the reason of an override is left out: the switches are placeholders of a template")
 	}
 	docs, _, err := build(loadMini(t), miniRights, "$URL")
 	if err != nil {
@@ -294,7 +294,7 @@ func TestExamples_noDecisionsNoFixedKey(t *testing.T) {
 	if strings.Contains(body, "overrideReason") || !strings.Contains(body, `"idempotencyKey":"<new UUID per change>"`) {
 		t.Errorf("example = %s", body)
 	}
-	if !strings.HasPrefix(add.Curl, "KEY=$(uuidgen)") || !strings.Contains(add.Curl, `-H "Idempotency-Key: $KEY"`) || strings.Contains(add.Curl, "idempotencyKey") || strings.Contains(add.Curl, "new UUID") {
+	if !strings.HasPrefix(add.Curl, `KEY=$(uuidgen); echo "Idempotency-Key: $KEY"`) || !strings.Contains(add.Curl, `-H "Idempotency-Key: $KEY"`) || strings.Contains(add.Curl, "idempotencyKey") || strings.Contains(add.Curl, "new UUID") {
 		t.Errorf("curl = %s", add.Curl)
 	}
 	if strings.Contains(docs.Methods[1].Curl, "Idempotency-Key") {

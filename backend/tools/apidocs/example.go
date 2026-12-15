@@ -104,7 +104,8 @@ func exampleOf(md protoreflect.MessageDescriptor, depth int) any {
 	oneofSet := map[string]bool{}
 	for i := range md.Fields().Len() {
 		fd := md.Fields().Get(i)
-		if skipInExample(string(fd.Name())) {
+		// A read lists with neutral filters: no limit, no offset.
+		if skipInExample(string(fd.Name())) || fd.Name() == "limit" || fd.Name() == "offset" {
 			continue
 		}
 		// Of a oneof only its first member is filled: two members would be refused as a request.
@@ -176,15 +177,8 @@ func exampleScalar(fd protoreflect.FieldDescriptor, depth int) (any, bool) {
 	return 1, true
 }
 
-// skipInExample reports the fields an example never fills: the override of a warning, the request to its owner and the
-// confirmations of a hard stop, and the switches that approve, accept, unlock, mark or mark everything are decisions of
-// a person, never a default to copy.
+// skipInExample reports the fields an example never fills: the reason for an override is a decision of a person, never a
+// default to copy. (The switches that decide are left to the person: a template shows each of them as a placeholder.)
 func skipInExample(name string) bool {
-	switch name {
-	case "override_reason", "send_request",
-		// A bool that decides a request or changes what is stored when set: never switched on by default.
-		"approve", "accept", "unlock", "done", "all", "trial":
-		return true
-	}
-	return strings.HasPrefix(name, "confirm")
+	return name == "override_reason"
 }

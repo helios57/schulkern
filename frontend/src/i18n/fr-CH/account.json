@@ -163,7 +163,7 @@
   "api.docs.mark.read": "Lecture seule autorisée",
   "api.docs.mark.command": "Modifie des données",
   "api.docs.mark.feature": "Seulement avec la fonction {feature}",
-  "api.docs.idempotency": "Un appel avec clé d'idempotence n'agit qu'une fois : une clé déjà utilisée renvoie la réponse du premier appel et ne change rien, même si le contenu diffère. Utilise une nouvelle clé pour chaque nouvelle modification. Avec une autre méthode, une clé déjà utilisée répond 400 idempotency_key.",
+  "api.docs.idempotency": "Un appel avec clé d'idempotence n'agit qu'une fois : une clé déjà utilisée renvoie la réponse du premier appel et ne change rien, même si le contenu diffère. Utilise une nouvelle clé pour chaque nouvelle modification. Avec une autre méthode, une clé déjà utilisée répond 400 idempotency_key. Ne répète jamais avec une nouvelle clé : lors d'une répétition, mets KEY sur la valeur affichée, n'exécute plus uuidgen pour la même modification. L'exemple d'une commande est un modèle : chaque espace réservé entre chevrons doit être remplacé par une valeur vérifiée ; copié tel quel, l'appel est refusé.",
   "api.docs.request": "Requête",
   "api.docs.response": "Réponse",
   "api.docs.nofields": "Aucun champ.",

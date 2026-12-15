@@ -163,7 +163,7 @@
   "api.docs.mark.read": "Nur lesen erlaubt",
   "api.docs.mark.command": "Ändert Daten",
   "api.docs.mark.feature": "Nur mit der Funktion {feature}",
-  "api.docs.idempotency": "Ein Aufruf mit Idempotenz-Schlüssel wirkt nur einmal: Ein Schlüssel, der schon benutzt wurde, gibt die Antwort des ersten Aufrufs zurück und ändert nichts, auch wenn der Inhalt anders ist. Nimm für jede neue Änderung einen neuen Schlüssel. Mit einer anderen Methode antwortet ein schon benutzter Schlüssel mit 400 idempotency_key.",
+  "api.docs.idempotency": "Ein Aufruf mit Idempotenz-Schlüssel wirkt nur einmal: Ein Schlüssel, der schon benutzt wurde, gibt die Antwort des ersten Aufrufs zurück und ändert nichts, auch wenn der Inhalt anders ist. Nimm für jede neue Änderung einen neuen Schlüssel. Mit einer anderen Methode antwortet ein schon benutzter Schlüssel mit 400 idempotency_key. Wiederhole nie mit einem neuen Schlüssel: Setze KEY bei einer Wiederholung auf den ausgegebenen Wert, führe uuidgen für dieselbe Änderung nie wieder aus. Das Beispiel eines Befehls ist eine Vorlage: Jeder Platzhalter in spitzen Klammern ist durch einen geprüften Wert zu ersetzen, unverändert kopiert wird der Aufruf abgelehnt.",
   "api.docs.request": "Anfrage",
   "api.docs.response": "Antwort",
   "api.docs.nofields": "Keine Felder.",

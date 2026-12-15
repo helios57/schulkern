@@ -17,7 +17,7 @@ Every call of Schulkern is also a JSON call. A tool such as Claude Code acts **i
      -d '{}' $SCHULKERN_URL/api/v1/schulkern.core.v1.SessionService/WhoAmI
    ```
 
-   Then tell Claude Code: *"Read `$SCHULKERN_URL/llms.txt` with the key in `$SCHULKERN_KEY` and tell me which calls you can make for me."* The answer shows the person's name and roles: that is who the tool acts as.
+   The two files are read with the key too, for example `curl -H "Authorization: Bearer $SCHULKERN_KEY" $SCHULKERN_URL/llms.txt`. Then tell Claude Code: *"Read `$SCHULKERN_URL/llms.txt` with the key in `$SCHULKERN_KEY` and tell me which calls you can make for me."* The answer shows the person's name and roles: that is who the tool acts as.
 
 What a tool reads through a key goes to the provider of the tool, often abroad. Health data, payroll fields and actions that need a second factor never go through a key (section 4).
 
@@ -27,6 +27,8 @@ What a tool reads through a key goes to the provider of the tool, often abroad. 
 2. **Dry run.** Where a call has a preview (for example `preview` in `EnrolStudents`), use it: it answers what would change and writes nothing. Where there is none, try on a copy of the data or with one record. Warnings (section 3) are the second dry run: they say what is unusual before it is done.
 3. **Write.** Send the command with an `Idempotency-Key` (a new UUID per intended change; header or field `idempotency_key`). The same key never does a command twice, so a call that timed out can be repeated safely. A key that was already used returns the answer of the first call and changes nothing, even when the body differs: use a new key for every new change; with another method, a used key answers `400` `idempotency_key`. A command without a key is `400` `idempotency_key`.
 4. **Check.** Read again and compare with what you meant to do. Every command made with a key is in the audit trail (*Protokoll*) as *über API: <name of the key>*, and the people concerned get their notices as if you had clicked.
+
+The examples of the documentation are templates, not calls: for a command every ID, every switch and every free text is a placeholder in angle brackets (`<id from a List... answer>`, `<true or false: ask the person>`), what would change or remove data is left out, and copied as it stands the call is refused with `400` and changes nothing. Replace each placeholder with a value you have read and checked; where a call saves a list or the flags of a guardian whole, read the current one first. Reads show examples that work as they stand.
 
 ## 3. Errors and Warnings
 
@@ -75,7 +77,7 @@ The *Spiel-Schule* has a student, *Mia Beispiel*, who joins the *3./4. Klasse*. 
 
 2. **Write:** add the student, once.
 
-   Make one new key for this change first (`KEY=$(uuidgen)`) and keep it for repeats of this very call. The curl examples of the documentation start with that line. On Windows use Git Bash (it has `uuidgen`), or in PowerShell `$KEY = [guid]::NewGuid().ToString()` and `"Idempotency-Key: $KEY"` with the body in double quotes; a tool such as Claude Code does this itself.
+   Make one new key for this change first (`KEY=$(uuidgen); echo "Idempotency-Key: $KEY"`) and keep it: **on a retry set `KEY` to the printed value, never run `uuidgen` again for the same change.** The curl examples of the documentation start with that line. On Windows use Git Bash (it has `uuidgen`), or in PowerShell `$KEY = [guid]::NewGuid().ToString()` and `"Idempotency-Key: $KEY"` with the body in double quotes; a tool such as Claude Code does this itself.
 
    ```sh
    curl -X POST -H "Authorization: Bearer $SCHULKERN_KEY" -H "Content-Type: application/json" \

@@ -65,7 +65,7 @@ func openAPI(d *Docs) ([]byte, error) {
 		if m.Command {
 			op["parameters"] = []any{map[string]any{
 				"name": "Idempotency-Key", "in": "header", "required": false, "schema": map[string]any{"type": "string", "format": "uuid"},
-				"description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+				"description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
 			}}
 		}
 		if m.Feature != "" {
@@ -85,6 +85,7 @@ func openAPI(d *Docs) ([]byte, error) {
 	}
 	doc := map[string]any{
 		"openapi": "3.1.0",
+		"servers": []any{map[string]any{"url": "/", "description": "The installation that serves this document."}},
 		"info": map[string]any{
 			"title":       "Schulkern JSON API",
 			"version":     "v1",

@@ -9,6 +9,8 @@
    "summary": "Adds a student.",
    "description": "Adds a student. INVALID_ARGUMENT \"name\" for an empty name; ALREADY_EXISTS \"twin\" for a repeat.",
    "command": true,
+   "template": true,
+   "notes": [],
    "overridable": true,
    "warnings": true,
    "rights": {
@@ -101,15 +103,15 @@
    },
    "example": {
     "idempotencyKey": "\u003cnew UUID per change\u003e",
-    "firstName": "Mia",
-    "grade": 3,
-    "siblings": "1",
-    "born": "2027-01-11T08:00:00+01:00",
+    "firstName": "\u003cfirst name\u003e",
+    "grade": "\u003cnumber\u003e",
+    "siblings": "\u003cnumber\u003e",
+    "born": "\u003ctime, RFC 3339\u003e",
     "labels": {
-     "key": "value"
+     "\u003ckey\u003e": "\u003cvalue\u003e"
     }
    },
-   "curl": "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"firstName\":\"Mia\",\"grade\":3,\"siblings\":\"1\",\"born\":\"2027-01-11T08:00:00+01:00\",\"labels\":{\"key\":\"value\"}}' \\\n  $URL/api/v1/schulkern.mini.v1.MiniService/AddStudent"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"firstName\":\"\u003cfirst name\u003e\",\"grade\":\"\u003cnumber\u003e\",\"siblings\":\"\u003cnumber\u003e\",\"born\":\"\u003ctime, RFC 3339\u003e\",\"labels\":{\"\u003ckey\u003e\":\"\u003cvalue\u003e\"}}' \\\n  $URL/api/v1/schulkern.mini.v1.MiniService/AddStudent"
   },
   {
    "service": "MiniService",
@@ -120,6 +122,8 @@
    "summary": "Lists the students.",
    "description": "Lists the students.",
    "command": false,
+   "template": false,
+   "notes": [],
    "overridable": false,
    "warnings": false,
    "rights": {

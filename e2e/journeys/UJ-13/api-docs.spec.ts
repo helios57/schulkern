@@ -48,7 +48,7 @@ test.describe('UJ-13 API documentation', () => {
     await expect(page.getByTestId('api.docs.errors')).toContainText(
       'INVALID_ARGUMENT, FAILED_PRECONDITION, PERMISSION_DENIED, ALREADY_EXISTS',
     );
-    await expect(page.getByTestId('api.docs.example')).toContainText('"firstName": "Mia"');
+    await expect(page.getByTestId('api.docs.example')).toContainText('"firstName": "<first name>"');
     await expect(page.getByTestId('api.docs.curl')).toContainText('curl -X POST');
     await expect(page.getByTestId('api.docs.curl')).toContainText(
       '/api/v1/schulkern.core.v1.MasterDataService/CreateStudent',
@@ -60,7 +60,9 @@ test.describe('UJ-13 API documentation', () => {
     const curlLines = curl.split(String.fromCharCode(10));
     expect(curlLines.length).toBeGreaterThan(3);
     for (const line of curlLines.slice(1, -1)) expect(line.endsWith(` ${backslash}`)).toBe(true);
-    expect(curl.startsWith('KEY=$(uuidgen)')).toBe(true);
+    expect(curl.startsWith('KEY=$(uuidgen); echo "Idempotency-Key: $KEY"')).toBe(true);
+    expect(curl).toContain('<id from a List... answer>');
+    expect(curl).toContain('never uuidgen again');
     expect(curl).toContain('Idempotency-Key: $KEY');
     await shot('UJ-13.S14', 'ApiDocs');
 

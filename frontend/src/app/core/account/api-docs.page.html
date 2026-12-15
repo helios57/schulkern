@@ -183,6 +183,9 @@
         </ul>
 
         <h3 class="sk-h3 sk-m0">{{ i18n.t('account.api.docs.example') }}</h3>
+        @for (n of m.notes; track n) {
+          <p class="sk-note sk-sm sk-m0" data-e2e="api.docs.note">{{ n }}</p>
+        }
         <pre class="sk-num sk-docs-pre" data-e2e="api.docs.example">{{ json(m.example) }}</pre>
         <pre class="sk-num sk-docs-pre" data-e2e="api.docs.curl">{{ m.curl }}</pre>
         <div class="sk-actions">

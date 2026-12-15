@@ -41,14 +41,17 @@ type Field struct {
 
 // Method is one RPC of the API.
 type Method struct {
-	Service     string   `json:"service"`
-	Package     string   `json:"package"`
-	Name        string   `json:"name"`
-	Path        string   `json:"path"`
-	Feature     string   `json:"feature,omitempty"`
-	Summary     string   `json:"summary"`
-	Description string   `json:"description"`
-	Command     bool     `json:"command"`
+	Service     string `json:"service"`
+	Package     string `json:"package"`
+	Name        string `json:"name"`
+	Path        string `json:"path"`
+	Feature     string `json:"feature,omitempty"`
+	Summary     string `json:"summary"`
+	Description string `json:"description"`
+	Command     bool   `json:"command"`
+	// Template: the example is a template, refused when copied literally (a command); Notes say what to read first.
+	Template    bool     `json:"template"`
+	Notes       []string `json:"notes"`
 	Overridable bool     `json:"overridable"`
 	Warnings    bool     `json:"warnings"`
 	Rights      Rights   `json:"rights"`
@@ -310,7 +313,18 @@ func build(files *protoregistry.Files, rights RightsFunc, curlHost string) (*Doc
 				m.Command = md.Input().Fields().ByName("idempotency_key") != nil
 				m.Overridable = md.Input().Fields().ByName("override_reason") != nil
 				m.Warnings = md.Output().Fields().ByName("warnings") != nil || strings.Contains(strings.ToLower(desc), "warning")
-				m.Example = exampleOf(md.Input(), 0)
+				m.Template = m.Command || !r.ReadOnly
+				if m.Template {
+					m.Example, m.Notes = templateOf(md.Input(), desc)
+				} else {
+					m.Example = exampleOf(md.Input(), 0)
+				}
+				if m.Notes == nil {
+					m.Notes = []string{}
+				}
+				if len(m.WarningCodes) > 0 {
+					m.Warnings = true
+				}
 				m.Curl = curlOf(m, curlHost)
 				d.Methods = append(d.Methods, m)
 			}
@@ -334,7 +348,7 @@ func curlOf(m Method, host string) string {
 	cont := " " + backslash + "\n  " // a line continued in the shell: a backslash, then a real line break
 	key, header := "", ""
 	if m.Command {
-		key = "KEY=$(uuidgen)   # once per intended change; reuse it for retries of this change\n"
+		key = "KEY=$(uuidgen); echo " + `"Idempotency-Key: $KEY"` + "   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\n"
 		header = cont + `-H "Idempotency-Key: $KEY"`
 	}
 	body, _ := compact(example)

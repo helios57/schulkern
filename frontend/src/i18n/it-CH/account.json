@@ -163,7 +163,7 @@
   "api.docs.mark.read": "Sola lettura consentita",
   "api.docs.mark.command": "Modifica dati",
   "api.docs.mark.feature": "Solo con la funzione {feature}",
-  "api.docs.idempotency": "Una chiamata con chiave di idempotenza agisce una sola volta: una chiave già usata restituisce la risposta della prima chiamata e non cambia nulla, anche se il contenuto è diverso. Usa una nuova chiave per ogni nuova modifica. Con un altro metodo, una chiave già usata risponde 400 idempotency_key.",
+  "api.docs.idempotency": "Una chiamata con chiave di idempotenza agisce una sola volta: una chiave già usata restituisce la risposta della prima chiamata e non cambia nulla, anche se il contenuto è diverso. Usa una nuova chiave per ogni nuova modifica. Con un altro metodo, una chiave già usata risponde 400 idempotency_key. Non ripetere mai con una nuova chiave: in caso di ripetizione imposta KEY sul valore stampato, non eseguire più uuidgen per la stessa modifica. L'esempio di un comando è un modello: ogni segnaposto tra parentesi angolari va sostituito con un valore verificato; copiato così com'è, la chiamata viene rifiutata.",
   "api.docs.request": "Richiesta",
   "api.docs.response": "Risposta",
   "api.docs.nofields": "Nessun campo.",
