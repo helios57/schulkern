@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/http/httptrace"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -707,36 +708,114 @@ func TestAPI_noBodyIsReadWhenItNeedNotBe(t *testing.T) {
 	}
 }
 
-// Slow bodies hold at most APIKeyBodyReads reads of a key and APIBodyReads in all; the next one waits (busy), and a
-// known key with a small body goes on once they end.
+// Only an authenticated person holds a body read, at most APIPersonBodyReads of hers (her keys together) and
+// APIBodyReads in all; the next one waits (busy), another person goes on, and all go on once they end.
 func TestAPI_bodyReadsAtOnce(t *testing.T) {
 	s := newAPISite(t, nil)
 	s.access(auth.APIAccessAll)
-	key := s.key(seed.Karin, auth.APIModeRead, authz.RoleSchoolAdmin)
-	if res, _, _ := s.call("schulkern.core.v1.SessionService/WhoAmI", key, "{}"); res.StatusCode != http.StatusOK {
-		t.Fatalf("first: %d", res.StatusCode)
+	karin := s.key(seed.Karin, auth.APIModeRead, authz.RoleSchoolAdmin)
+	other := s.key(seed.Karin, auth.APIModeRead, authz.RoleSchoolAdmin)
+	andrea := s.key(seed.Andrea, auth.APIModeRead, authz.RoleSecretary)
+	var karinID string
+	if err := s.pool.QueryRow(context.Background(), `SELECT user_id::text FROM users WHERE email = $1`, seed.Karin.Email).Scan(&karinID); err != nil {
+		t.Fatal(err)
 	}
-	hash := sha256.Sum256([]byte(key))
-	for range APIKeyBodyReads {
-		s.api.bodyReads.enter(hash)
+	person := sha256.Sum256([]byte(karinID))
+	for range APIPersonBodyReads {
+		s.api.bodyReads.enter(person)
 	}
-	if res, e, _ := s.call("schulkern.core.v1.SessionService/WhoAmI", key, "{}"); res.StatusCode != http.StatusTooManyRequests || e.Reason != "busy" {
-		t.Fatalf("the key's reads full: %d %+v", res.StatusCode, e)
+	for _, k := range []string{karin, other} {
+		if res, e, _ := s.call("schulkern.core.v1.SessionService/WhoAmI", k, "{}"); res.StatusCode != http.StatusTooManyRequests || e.Reason != "busy" {
+			t.Fatalf("Karin's reads full: %d %+v", res.StatusCode, e)
+		}
 	}
-	for range APIKeyBodyReads {
-		s.api.bodyReads.leave(hash)
+	if res, _, _ := s.call("schulkern.core.v1.SessionService/WhoAmI", andrea, "{}"); res.StatusCode != http.StatusOK {
+		t.Fatalf("another person: %d", res.StatusCode)
+	}
+	for range APIPersonBodyReads {
+		s.api.bodyReads.leave(person)
 	}
 	for i := range APIBodyReads {
 		s.api.bodyReads.enter([32]byte{byte(i), 2})
 	}
-	if res, e, _ := s.call("schulkern.core.v1.SessionService/WhoAmI", key, "{}"); res.StatusCode != http.StatusTooManyRequests || e.Reason != "busy" {
+	if res, e, _ := s.call("schulkern.core.v1.SessionService/WhoAmI", andrea, "{}"); res.StatusCode != http.StatusTooManyRequests || e.Reason != "busy" {
 		t.Fatalf("all reads full: %d %+v", res.StatusCode, e)
 	}
 	for i := range APIBodyReads {
 		s.api.bodyReads.leave([32]byte{byte(i), 2})
 	}
-	if res, _, _ := s.call("schulkern.core.v1.SessionService/WhoAmI", key, "{}"); res.StatusCode != http.StatusOK {
+	if res, _, _ := s.call("schulkern.core.v1.SessionService/WhoAmI", karin, "{}"); res.StatusCode != http.StatusOK {
 		t.Fatalf("after they ended: %d", res.StatusCode)
+	}
+	// The lookups at once: full, the next key waits.
+	for range APILookups {
+		s.api.lookups.enter(lookupSlot)
+	}
+	if res, e, _ := s.call("schulkern.core.v1.SessionService/WhoAmI", karin, "{}"); res.StatusCode != http.StatusTooManyRequests || e.Reason != "busy" {
+		t.Fatalf("the lookups full: %d %+v", res.StatusCode, e)
+	}
+	for range APILookups {
+		s.api.lookups.leave(lookupSlot)
+	}
+}
+
+// stall opens a connection that sends the head of a call with the key and one byte of a body of 100.
+func stall(t *testing.T, ctx context.Context, url, key string) net.Conn {
+	t.Helper()
+	conn, err := (&net.Dialer{}).DialContext(ctx, "tcp", strings.TrimPrefix(url, "http://"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { conn.Close() })
+	if limit, ok := ctx.Deadline(); ok {
+		_ = conn.SetDeadline(limit)
+	}
+	if _, err := fmt.Fprintf(conn, "POST /api/v1/schulkern.core.v1.SessionService/WhoAmI HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer %s\r\nContent-Length: 100\r\n\r\n{", key); err != nil {
+		t.Fatal(err)
+	}
+	return conn
+}
+
+// Eight slow bodies under random keys hold nothing (no key, no read): a known key still gets 200; and a kept-alive
+// connection serves its next request after the time limit of the one before, its deadlines cleared.
+func TestAPI_keylessSlowBodiesHoldNothingAndKeepAliveWorks(t *testing.T) {
+	s := newAPISite(t, nil)
+	s.access(auth.APIAccessAll)
+	s.api.timeout = 300 * time.Millisecond
+	key := s.key(seed.Karin, auth.APIModeRead, authz.RoleSchoolAdmin)
+	srv := httptest.NewServer(s.handler)
+	t.Cleanup(srv.Close)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	for i := range APIBodyReads {
+		conn := stall(t, ctx, srv.URL, "skt_"+strings.Repeat(string(rune('A'+i)), 52))
+		answer, err := io.ReadAll(io.LimitReader(conn, 12))
+		if err != nil || !strings.HasPrefix(string(answer), "HTTP/1.1 401") {
+			t.Fatalf("a random key with a slow body: %q %v", answer, err)
+		}
+	}
+	client := &http.Client{}
+	reused := false
+	call := func() {
+		trace := &httptrace.ClientTrace{GotConn: func(i httptrace.GotConnInfo) { reused = i.Reused }}
+		req, _ := http.NewRequestWithContext(httptrace.WithClientTrace(ctx, trace), "POST", srv.URL+APIPrefix+"schulkern.core.v1.SessionService/WhoAmI", strings.NewReader("{}"))
+		req.Header.Set("Authorization", "Bearer "+key)
+		res, err := client.Do(req)
+		if err != nil || res.StatusCode != http.StatusOK {
+			t.Fatalf("the known key: %v %v", res, err)
+		}
+		_, _ = io.Copy(io.Discard, res.Body)
+		res.Body.Close()
+	}
+	call()
+	// A slow body of the known key: the server cuts it at its limit, which is also past the deadline of the first call.
+	slow := stall(t, ctx, srv.URL, key)
+	if _, err := io.ReadAll(slow); err != nil {
+		t.Fatalf("the slow body is not cut by the server: %v", err)
+	}
+	call()
+	if !reused {
+		t.Fatal("the second call did not reuse the kept-alive connection")
 	}
 }
 
