@@ -133,8 +133,8 @@
               >
                 <span class="sk-xs sk-num" data-e2e="week.cell.code">{{ o.moduleCode }}</span>
                 <span class="sk-strong" lang="de" data-e2e="week.cell.title">{{ title0(o) }}</span>
-                @if (o.typeLabel) {
-                  <span class="sk-xs sk-strong" data-e2e="week.cell.art">{{ o.typeLabel }}</span>
+                @if (o.typeLabel || o.typeColour) {
+                  <span class="sk-xs sk-strong" data-e2e="week.cell.art">{{ o.typeLabel || kindText(o) }}</span>
                 }
                 <span class="sk-xs sk-pl-light" data-e2e="week.cell.meta">{{ meta(o) }}</span>
                 @if (c.state) {

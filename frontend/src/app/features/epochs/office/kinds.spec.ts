@@ -61,6 +61,17 @@ describe('the kinds of a grid', () => {
     expect(toSave(renamed, [], builtin).map((t) => t.label)).toEqual(['Input', 'Werkstatt']);
   });
 
+  it('stores a label typed exactly as the built-in one as no label', () => {
+    const rows = rowsOf([], builtin).map((r) =>
+      r.kind === guided ? { ...r, label: ` built-in ${guided} `, colour: 4 } : r,
+    );
+    expect(toSave(rows, [], builtin)).toEqual([{ id: '', label: '', kind: guided, colour: 4 }]);
+    const added = withAdded(rowsOf([], builtin), guided).map((r) =>
+      r.added ? { ...r, label: `built-in ${guided}` } : r,
+    );
+    expect(toSave(added, [], builtin)).toEqual([{ id: '', label: '', kind: guided, colour: 0 }]);
+  });
+
   it('puts a new row after the last row of its kind, so the list stays grouped', () => {
     const rows = withAdded(rowsOf([stored('a', 'Input', guided), stored('b', 'Werkstatt', guided)], builtin), guided);
     expect(rows.map((r) => r.id)).toEqual(['a', 'b', '', '', '', '', '']);
