@@ -192,6 +192,9 @@ func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest)
 			}
 			yearID = year.ID
 		}
+		if req.GetId() != "" && req.GetYearId() != "" && req.GetYearId() != yearID {
+			return errBadYear
+		}
 		if err := LockYear(ctx, tx, yearID); err != nil {
 			return err
 		}

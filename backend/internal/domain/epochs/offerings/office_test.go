@@ -2,10 +2,14 @@ package offerings_test
 
 import (
 	"context"
+	"errors"
+	"io"
+	"log/slog"
 	"slices"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
@@ -383,5 +387,70 @@ func TestListEpochOfferings_ignoresTheNextYear(t *testing.T) {
 	}
 	if mine, err := s.svc.ListMyOfferings(karin, &epochsv1.ListMyOfferingsRequest{}); err != nil || len(mine.Epochs) != 5 {
 		t.Errorf("the offering form lists %d epochs: %v", len(mine.GetEpochs()), err)
+	}
+}
+
+// failNth fails its nth query of any kind (counted from 1) and lets the rest through.
+type failNth struct {
+	offerings.Conn
+	n, at int
+}
+
+func (f *failNth) hit() bool { f.n++; return f.n == f.at }
+
+type failRow struct{}
+
+func (failRow) Scan(...any) error { return errors.New("the database failed") }
+
+func (f *failNth) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
+	if f.hit() {
+		return failRow{}
+	}
+	return f.Conn.QueryRow(ctx, sql, args...)
+}
+
+func (f *failNth) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {
+	if f.hit() {
+		return nil, errors.New("the database failed")
+	}
+	return f.Conn.Query(ctx, sql, args...)
+}
+
+// Whichever read of the catalog fails, the answer is INTERNAL, not a partial list.
+func TestListEpochOfferings_everyReadMayFail(t *testing.T) {
+	s := newSite(t)
+	karin := s.as(s.only(authz.RoleSchoolAdmin, 0))
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	epoch3 := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 3`)
+	for at := 1; at <= 30; at++ {
+		svc := offerings.NewServiceOn(&failNth{Conn: s.pool, at: at}, s.clk, log)
+		if _, err := svc.ListEpochOfferings(karin, &epochsv1.ListEpochOfferingsRequest{}); err != nil && code(err) != codes.Internal {
+			t.Errorf("read %d: %v", at, err)
+		}
+		if _, err := svc.ListEpochOfferings(karin, &epochsv1.ListEpochOfferingsRequest{EpochId: epoch3}); err != nil && code(err) != codes.Internal {
+			t.Errorf("epoch 3, read %d: %v", at, err)
+		}
+		if _, err := svc.ListMyOfferings(karin, &epochsv1.ListMyOfferingsRequest{}); err != nil && code(err) != codes.Internal {
+			t.Errorf("my offerings, read %d: %v", at, err)
+		}
+	}
+}
+
+// Every notice of the offerings renders in each locale for the variants of its parameters (the sole teacher, a
+// message, one or several offerings) and names the module.
+func TestRenderers_everyKindRenders(t *testing.T) {
+	variants := []notify.Params{
+		{Before: offerings.SoleTeacher, After: "1", Message: "Raumwechsel"},
+		{Before: "Töpfern", After: "3", Message: ""},
+		{Before: "2", After: "Töpfern", Message: "Raumwechsel"},
+	}
+	for kind, r := range offerings.Renderers() {
+		for _, l := range []i18n.Locale{i18n.DeCH, i18n.FrCH, i18n.ItCH, i18n.En} {
+			for _, p := range variants {
+				if text := r.Render(l, notify.View{Params: p}); text.What == "" && kind != "" {
+					t.Errorf("%s in %s with %v renders nothing", kind, l, p)
+				}
+			}
+		}
 	}
 }

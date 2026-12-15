@@ -69,6 +69,10 @@ func (s *Service) OpenJob(ctx context.Context, job jobs.Job) error {
 		if !from.Equal(opens) || !now.Before(until) {
 			return nil
 		}
+		// An epoch of the next school year takes no enrolments yet: nobody is told (slice 2D.26).
+		if ahead, err := catalog.YearAhead(ctx, tx, e.YearID, now); err != nil || ahead {
+			return err
+		}
 		today := now.In(clock.Zurich).Format(time.DateOnly)
 		rows, err := tx.Query(ctx, `
 			SELECT s.user_id::text FROM students s JOIN student_enrollments en ON en.student_id = s.student_id

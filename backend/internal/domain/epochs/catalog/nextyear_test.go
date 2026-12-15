@@ -2,9 +2,13 @@ package catalog_test
 
 import (
 	"context"
+	"errors"
+	"io"
+	"log/slog"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
@@ -117,5 +121,63 @@ func TestEpochsOfTheNextYear(t *testing.T) {
 	// An epoch that overlaps another one of the same year warns as ever.
 	if out, err := s.svc.SaveEpoch(s.admin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), YearId: next, Dates: nextYearDates(20, 30)}); err != nil || len(out.Warnings) != 1 || out.Epoch != nil {
 		t.Errorf("an overlap in the next year: %v %v", out, err)
+	}
+
+	// An epoch keeps its year: another year_id with an epoch ID is refused.
+	if _, err := s.svc.SaveEpoch(s.admin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), Id: saved.Epoch.Id, YearId: current, Dates: changed}); code(err) != codes.InvalidArgument || msg(err) != "year_id" {
+		t.Errorf("an epoch with another year: %v", err)
+	}
+	if _, err := s.svc.SaveEpoch(s.admin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), Id: saved.Epoch.Id, YearId: next, Dates: nextYearDates(17, 1)}); err != nil {
+		t.Errorf("an epoch with its own year: %v", err)
+	}
+	// A year that begins before today's is not "next" (the year after the running one only).
+	if _, ok, err := catalog.NextYear(ctx, s.pool, catalog.Year{Last: time.Date(2031, 1, 1, 0, 0, 0, 0, time.UTC)}); err != nil || ok {
+		t.Errorf("a year after 2031: %v %v", ok, err)
+	}
+	if _, found, err := catalog.ChooseYear(ctx, s.pool, time.Date(2031, 1, 1, 0, 0, 0, 0, time.UTC), ""); err != nil || found {
+		t.Errorf("no school year: %v %v", found, err)
+	}
+	if ahead, err := catalog.YearAhead(ctx, s.pool, next, time.Date(2027, 1, 11, 0, 0, 0, 0, time.UTC)); err != nil || !ahead {
+		t.Errorf("the next year is ahead: %v %v", ahead, err)
+	}
+	if ahead, err := catalog.YearAhead(ctx, s.pool, current, time.Date(2027, 1, 11, 0, 0, 0, 0, time.UTC)); err != nil || ahead {
+		t.Errorf("the running year is not ahead: %v %v", ahead, err)
+	}
+	if _, err := catalog.YearAhead(ctx, s.pool, key(), time.Now()); err == nil {
+		t.Error("a year that does not exist")
+	}
+}
+
+// failingConn fails its nth QueryRow (counted from 1) and lets the rest through.
+type failingConn struct {
+	catalog.Conn
+	n, failAt int
+}
+
+type failedRow struct{}
+
+func (failedRow) Scan(...any) error { return errors.New("the database failed") }
+
+func (f *failingConn) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
+	f.n++
+	if f.n == f.failAt {
+		return failedRow{}
+	}
+	return f.Conn.QueryRow(ctx, sql, args...)
+}
+
+// The reads of the years in ListEpochs fail one by one: the answer is INTERNAL each time.
+func TestListEpochs_yearReadsFail(t *testing.T) {
+	s := newSite(t)
+	s.clock.Set(at(2027, time.January, 11, 8, 0))
+	cases := map[string]struct {
+		failAt int
+		year   string
+	}{"the year of today": {1, ""}, "the year again": {2, ""}, "the next year": {3, ""}, "the next year of a named year": {2, key()}}
+	for name, c := range cases {
+		svc := catalog.NewServiceOn(&failingConn{Conn: s.pool, failAt: c.failAt}, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)))
+		if _, err := svc.ListEpochs(s.admin, &epochsv1.ListEpochsRequest{YearId: c.year}); code(err) != codes.Internal {
+			t.Errorf("%s: %v", name, err)
+		}
 	}
 }
