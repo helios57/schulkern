@@ -163,7 +163,7 @@
   "api.docs.mark.read": "Sola lettura consentita",
   "api.docs.mark.command": "Modifica dati",
   "api.docs.mark.feature": "Solo con la funzione {feature}",
-  "api.docs.idempotency": "Una chiamata con chiave di idempotenza agisce una sola volta: una chiave già usata restituisce la risposta della prima chiamata e non cambia nulla, anche se il contenuto è diverso. Usa una nuova chiave per ogni nuova modifica.",
+  "api.docs.idempotency": "Una chiamata con chiave di idempotenza agisce una sola volta: una chiave già usata restituisce la risposta della prima chiamata e non cambia nulla, anche se il contenuto è diverso. Usa una nuova chiave per ogni nuova modifica. Con un altro metodo, una chiave già usata risponde 400 idempotency_key.",
   "api.docs.request": "Richiesta",
   "api.docs.response": "Risposta",
   "api.docs.nofields": "Nessun campo.",
@@ -178,5 +178,8 @@
   "api.docs.example": "Esempio",
   "api.docs.copy": "Copia",
   "api.docs.copied": "{what} copiato.",
-  "api.docs.rights.upper": "I ruoli sono il limite massimo; una chiamata può restringerli ancora (per esempio ai propri coachee)."
+  "api.docs.rights.upper": "I ruoli sono il limite massimo; una chiamata può restringerli ancora (per esempio ai propri coachee).",
+  "api.docs.oneof": "uno di «{group}»",
+  "api.docs.mark.stepup.roles": "Step-up se si assegnano ruoli: solo nel browser",
+  "api.docs.errors.warningcodes": "Avvisi: {codes}"
 }

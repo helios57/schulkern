@@ -16,6 +16,7 @@ function method(service: string, name: string, roles: string[], text = ''): DocM
     rights: { action: 'a', row: 'r', roles, readOnly: false, browserOnly: false, stepUp: false },
     codes: [],
     reasons: [],
+    warningCodes: [],
     request: { name: 'Req', fullName: 'x.Req', description: '', fields: [] },
     response: { name: 'Res', fullName: 'x.Res', description: '', fields: [] },
     example: {},

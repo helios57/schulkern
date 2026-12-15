@@ -3552,18 +3552,20 @@
         "description": "Saves one section of the school settings; the section is the oneof.",
         "properties": {
           "apiAccess": {
-            "description": "The API access: one audit row (off, staff or all before and after); switching it off or to the staff tells each person whose valid key stops working (notice and neutral email), switching it on tells nobody. INVALID_ARGUMENT \"api_access\" for API_ACCESS_UNSPECIFIED.",
+            "description": "The API access: one audit row (off, staff or all before and after); switching it off or to the staff tells each person whose valid key stops working (notice and neutral email), switching it on tells nobody. INVALID_ARGUMENT \"api_access\" for API_ACCESS_UNSPECIFIED. Part of the oneof group section: set at most one field of the group.",
             "enum": [
               "API_ACCESS_UNSPECIFIED",
               "API_ACCESS_OFF",
               "API_ACCESS_STAFF",
               "API_ACCESS_ALL"
             ],
-            "type": "string"
+            "type": "string",
+            "x-schulkern-oneof": "section"
           },
           "calendar": {
             "$ref": "#/components/schemas/schulkern.core.v1.SchoolCalendar",
-            "description": "The year needs a first day and a later last day. Holidays without a name or a first day are left out; a holiday's last day before its first is the first."
+            "description": "The year needs a first day and a later last day. Holidays without a name or a first day are left out; a holiday's last day before its first is the first. Part of the oneof group section: set at most one field of the group.",
+            "x-schulkern-oneof": "section"
           },
           "expectedVersion": {
             "description": "The version the form opened with (SchoolSettings.version): a save over any other version is ABORTED \"stale\" (DATA-MODEL §1.6).",
@@ -3579,31 +3581,38 @@
           },
           "levels": {
             "$ref": "#/components/schemas/schulkern.core.v1.LevelList",
-            "description": "The levels and the own grade labels, both lists whole (one audit row for each list that changed; live; nobody gets a notice). INVALID_ARGUMENT, with the index of the entry in the request: level_name:\u003ci\u003e, level_range:\u003ci\u003e, level_duplicate:\u003ci\u003e, level_overlap:\u003ci\u003e:\u003cother i\u003e:\u003cfirst shared grade\u003e, level_unknown:\u003ci\u003e, levels; and by grade: grade_label_empty:\u003cgrade\u003e, grade_label_long:\u003cgrade\u003e, grade_label_taken:\u003cgrade\u003e:\u003cother grade\u003e, grade_label_grade (a grade outside 0-12, or named twice), level_in_use:\u003cname\u003e:\u003cgrids\u003e:\u003cstudents\u003e (a removed level that a time grid names or a student holds by hand), levels (over 13 levels), id (an ID that is not a UUID). Grades that no level holds are only a warning (without_level)."
+            "description": "The levels and the own grade labels, both lists whole (one audit row for each list that changed; live; nobody gets a notice). INVALID_ARGUMENT, with the index of the entry in the request: level_name:\u003ci\u003e, level_range:\u003ci\u003e, level_duplicate:\u003ci\u003e, level_overlap:\u003ci\u003e:\u003cother i\u003e:\u003cfirst shared grade\u003e, level_unknown:\u003ci\u003e, levels; and by grade: grade_label_empty:\u003cgrade\u003e, grade_label_long:\u003cgrade\u003e, grade_label_taken:\u003cgrade\u003e:\u003cother grade\u003e, grade_label_grade (a grade outside 0-12, or named twice), level_in_use:\u003cname\u003e:\u003cgrids\u003e:\u003cstudents\u003e (a removed level that a time grid names or a student holds by hand), levels (over 13 levels), id (an ID that is not a UUID). Grades that no level holds are only a warning (without_level). Part of the oneof group section: set at most one field of the group.",
+            "x-schulkern-oneof": "section"
           },
           "rooms": {
             "$ref": "#/components/schemas/schulkern.core.v1.RoomList",
-            "description": "The whole list of each."
+            "description": "The whole list of each. Part of the oneof group section: set at most one field of the group.",
+            "x-schulkern-oneof": "section"
           },
           "school": {
             "$ref": "#/components/schemas/schulkern.core.v1.SchoolIdentity",
-            "description": "The school's name, short name and privacy notice."
+            "description": "The school's name, short name and privacy notice. Part of the oneof group section: set at most one field of the group.",
+            "x-schulkern-oneof": "section"
           },
           "signIn": {
             "$ref": "#/components/schemas/schulkern.core.v1.SignInSettings",
-            "description": "The sign-in methods and the login grade."
+            "description": "The sign-in methods and the login grade. Part of the oneof group section: set at most one field of the group.",
+            "x-schulkern-oneof": "section"
           },
           "sites": {
             "$ref": "#/components/schemas/schulkern.core.v1.SiteList",
-            "description": "The sites, with the classes and rooms that move to another saved site."
+            "description": "The sites, with the classes and rooms that move to another saved site. Part of the oneof group section: set at most one field of the group.",
+            "x-schulkern-oneof": "section"
           },
           "subjects": {
             "$ref": "#/components/schemas/schulkern.core.v1.SubjectList",
-            "description": "The whole list of subjects."
+            "description": "The whole list of subjects. Part of the oneof group section: set at most one field of the group.",
+            "x-schulkern-oneof": "section"
           },
           "workloadBands": {
             "$ref": "#/components/schemas/schulkern.core.v1.WorkloadBandList",
-            "description": "The workload bands: exactly three, each with a lowest value above 0 and not above its highest, at most 99.9 WS; INVALID_ARGUMENT \"workload_bands:\u003cn\u003e\" names the first band to correct (1–3), \"workload_bands\" a list that is not three bands long."
+            "description": "The workload bands: exactly three, each with a lowest value above 0 and not above its highest, at most 99.9 WS; INVALID_ARGUMENT \"workload_bands:\u003cn\u003e\" names the first band to correct (1–3), \"workload_bands\" a list that is not three bands long. Part of the oneof group section: set at most one field of the group.",
+            "x-schulkern-oneof": "section"
           }
         },
         "type": "object"
@@ -9058,7 +9067,7 @@
         "type": "object"
       },
       "schulkern.epochs.v1.UpdateOfferingRequest": {
-        "description": "Changing an offering (2D.2). A draft is saved without a notice. A released offering is changed in the same way, with or without enrolments, without a reason: a change of time, room or teachers tells the families of the enrolled students, their coaches and the offering's teachers once each (old → new, with the optional message). A maximum below the confirmed students is the soft rule CAPACITY: without override_reason nothing is saved and the answer names it; with one it is saved, marked as an override and audited, and nobody loses a place.",
+        "description": "Changing an offering. A draft is saved without a notice. A released offering is changed in the same way, with or without enrolments, without a reason: a change of time, room or teachers tells the families of the enrolled students, their coaches and the offering's teachers once each (old → new, with the optional message). A maximum below the confirmed students is the soft rule CAPACITY: without override_reason nothing is saved and the answer names it; with one it is saved, marked as an override and audited, and nobody loses a place.",
         "properties": {
           "fields": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.OfferingFields",
@@ -9275,7 +9284,7 @@
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "api_disabled",
-          "STEP_UP_REQUIRED",
+          "step_up_required",
           "name",
           "expires_in_days",
           "mode",
@@ -9297,7 +9306,8 @@
           "SCHOOL_ADMIN",
           "DPO_AUDITOR"
         ],
-        "x-schulkern-step-up": true
+        "x-schulkern-step-up": true,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.account.v1.AccountService/EndAllSessions": {
@@ -9358,7 +9368,7 @@
         "x-schulkern-profiles-row": "Own account and notifications",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
-          "STEP_UP_REQUIRED",
+          "step_up_required",
           "idempotency_key"
         ],
         "x-schulkern-roles": [
@@ -9373,7 +9383,8 @@
           "SCHOOL_ADMIN",
           "DPO_AUDITOR"
         ],
-        "x-schulkern-step-up": true
+        "x-schulkern-step-up": true,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.account.v1.AccountService/EndSession": {
@@ -9449,7 +9460,8 @@
           "SCHOOL_ADMIN",
           "DPO_AUDITOR"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.account.v1.AccountService/GetSignInMethods": {
@@ -9521,7 +9533,8 @@
           "SCHOOL_ADMIN",
           "DPO_AUDITOR"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.account.v1.AccountService/ListApiKeys": {
@@ -9593,7 +9606,8 @@
           "SCHOOL_ADMIN",
           "DPO_AUDITOR"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.account.v1.AccountService/ListNotifications": {
@@ -9670,7 +9684,8 @@
           "SCHOOL_ADMIN",
           "DPO_AUDITOR"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.account.v1.AccountService/ListSessions": {
@@ -9742,7 +9757,8 @@
           "SCHOOL_ADMIN",
           "DPO_AUDITOR"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.account.v1.AccountService/MarkNotificationsRead": {
@@ -9823,7 +9839,8 @@
           "SCHOOL_ADMIN",
           "DPO_AUDITOR"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.account.v1.AccountService/RevokeApiKey": {
@@ -9901,7 +9918,8 @@
           "SCHOOL_ADMIN",
           "DPO_AUDITOR"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.account.v1.AccountService/SetAppearance": {
@@ -9978,7 +9996,8 @@
           "SCHOOL_ADMIN",
           "DPO_AUDITOR"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.AdapterService/ApplyRoster": {
@@ -10040,7 +10059,7 @@
         "x-schulkern-profiles-row": "Roster import/sync, exports, pupil lists",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
-          "STEP_UP_REQUIRED",
+          "step_up_required",
           "not_committable",
           "conflict"
         ],
@@ -10048,7 +10067,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": true
+        "x-schulkern-step-up": true,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.AdapterService/DryRunRoster": {
@@ -10118,7 +10138,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.AdapterService/GetSyncRun": {
@@ -10182,7 +10203,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.ChoreService/AddChore": {
@@ -10196,7 +10218,7 @@
                 "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "name": "Beispiel",
-                "note": "Schreibweise gemäss Pass"
+                "note": "\u003cfree text in the person's own words\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.AddChoreRequest"
@@ -10258,7 +10280,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.ChoreService/AssignChore": {
@@ -10346,7 +10369,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.ChoreService/ExportChoreGrid": {
@@ -10429,7 +10453,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.ChoreService/GetClassChores": {
@@ -10501,7 +10526,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.ChoreService/ListChoreClasses": {
@@ -10564,7 +10590,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.ChoreService/ListFamilyChores": {
@@ -10627,7 +10654,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.ChoreService/RemoveChore": {
@@ -10699,7 +10727,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.ChoreService/SetChoreCheck": {
@@ -10782,7 +10811,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.FamilyService/ListMyChildren": {
@@ -10850,7 +10880,8 @@
           "SCHOOL_ADMIN",
           "DPO_AUDITOR"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.FeedbackService/ListMine": {
@@ -10918,7 +10949,8 @@
           "SCHOOL_ADMIN",
           "DPO_AUDITOR"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.FeedbackService/Send": {
@@ -10929,7 +10961,7 @@
           "content": {
             "application/json": {
               "example": {
-                "note": "Schreibweise gemäss Pass",
+                "note": "\u003cfree text in the person's own words\u003e",
                 "route": "Beispiel",
                 "locale": "de-CH",
                 "viewport": "Beispiel",
@@ -10998,7 +11030,8 @@
           "SCHOOL_ADMIN",
           "DPO_AUDITOR"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.GovernanceService/ListAuditEntries": {
@@ -11078,7 +11111,8 @@
           "SCHOOL_ADMIN",
           "DPO_AUDITOR"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.GovernanceService/ListSchoolApiKeys": {
@@ -11141,7 +11175,8 @@
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.GovernanceService/RevokeSchoolApiKey": {
@@ -11210,7 +11245,8 @@
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.MasterDataService/ArchiveClass": {
@@ -11278,7 +11314,8 @@
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.MasterDataService/CorrectEmail": {
@@ -11351,7 +11388,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.MasterDataService/CreateStaff": {
@@ -11422,12 +11460,13 @@
         "x-schulkern-reasons": [
           "roles",
           "mail_domain:\u003cdomain\u003e",
-          "STEP_UP_REQUIRED"
+          "step_up_required"
         ],
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": true
+        "x-schulkern-step-up": true,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.MasterDataService/CreateStudent": {
@@ -11527,7 +11566,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.MasterDataService/ExportClassList": {
@@ -11597,7 +11637,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.MasterDataService/GetCoaching": {
@@ -11663,7 +11704,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.MasterDataService/GetDashboard": {
@@ -11723,7 +11765,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.MasterDataService/GetInvitations": {
@@ -11783,7 +11826,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.MasterDataService/GetPerson": {
@@ -11849,7 +11893,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.MasterDataService/InvitePeople": {
@@ -11920,7 +11965,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.MasterDataService/LinkGuardian": {
@@ -12003,7 +12049,8 @@
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.MasterDataService/ListClasses": {
@@ -12063,7 +12110,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.MasterDataService/ListPeople": {
@@ -12136,7 +12184,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.MasterDataService/LockAccount": {
@@ -12207,7 +12256,8 @@
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.MasterDataService/MoveCoachees": {
@@ -12223,7 +12273,7 @@
                   "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
                 ],
                 "coachUserId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "message": "Schreibweise gemäss Pass"
+                "message": "\u003cfree text in the person's own words\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.MoveCoacheesRequest"
@@ -12283,7 +12333,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.MasterDataService/RemoveCorrection": {
@@ -12349,7 +12400,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.MasterDataService/ResendInvitations": {
@@ -12420,7 +12472,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.MasterDataService/RestoreClass": {
@@ -12486,7 +12539,8 @@
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.MasterDataService/SaveClass": {
@@ -12564,7 +12618,8 @@
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.MasterDataService/SetGuardianFlags": {
@@ -12638,7 +12693,8 @@
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.MasterDataService/SetRoles": {
@@ -12708,13 +12764,14 @@
           "roles",
           "self",
           "last_admin",
-          "STEP_UP_REQUIRED",
+          "step_up_required",
           "not_admin"
         ],
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": true
+        "x-schulkern-step-up": true,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.MasterDataService/SetStudentLevel": {
@@ -12786,7 +12843,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.MasterDataService/UnlinkGuardian": {
@@ -12852,7 +12910,8 @@
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.MasterDataService/UnlockAccount": {
@@ -12921,7 +12980,8 @@
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.MasterDataService/UpdateGuardianContact": {
@@ -13007,7 +13067,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.MasterDataService/UpdateStudent": {
@@ -13101,7 +13162,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.OverrideService/DecideOverrideRequest": {
@@ -13115,7 +13177,7 @@
                 "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "requestId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "approve": false,
-                "reason": "Schreibweise gemäss Pass"
+                "reason": "\u003cfree text in the person's own words\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.DecideOverrideRequestRequest"
@@ -13181,7 +13243,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.OverrideService/ListOverrideRequests": {
@@ -13250,7 +13313,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.SessionService/WhoAmI": {
@@ -13320,7 +13384,8 @@
           "SCHOOL_ADMIN",
           "DPO_AUDITOR"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.SettingsService/DeleteTimeGrid": {
@@ -13393,7 +13458,8 @@
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.SettingsService/GetSchoolSettings": {
@@ -13463,7 +13529,8 @@
           "SCHOOL_ADMIN",
           "DPO_AUDITOR"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.SettingsService/SaveSchoolSettings": {
@@ -13480,109 +13547,7 @@
                   "name": "Beispiel",
                   "shortName": "Beispiel",
                   "privacyUrl": "Beispiel"
-                },
-                "calendar": {
-                  "firstDay": {
-                    "year": 2027,
-                    "month": 1,
-                    "day": 11
-                  },
-                  "lastDay": {
-                    "year": 2027,
-                    "month": 1,
-                    "day": 11
-                  },
-                  "holidays": [
-                    {
-                      "name": "Beispiel",
-                      "firstDay": {
-                        "year": 2027,
-                        "month": 1,
-                        "day": 11
-                      },
-                      "lastDay": {
-                        "year": 2027,
-                        "month": 1,
-                        "day": 11
-                      }
-                    }
-                  ],
-                  "yearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
-                },
-                "signIn": {
-                  "microsoft": false,
-                  "google": false,
-                  "loginGrade": 1
-                },
-                "rooms": {
-                  "rooms": [
-                    {
-                      "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                      "name": "Beispiel",
-                      "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                      "inUse": false,
-                      "uses": 1
-                    }
-                  ]
-                },
-                "subjects": {
-                  "subjects": [
-                    {
-                      "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                      "name": "Beispiel",
-                      "prefix": "Beispiel",
-                      "inUse": false,
-                      "uses": 1,
-                      "colour": 1
-                    }
-                  ]
-                },
-                "sites": {
-                  "sites": [
-                    {
-                      "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                      "name": "Beispiel",
-                      "inUse": false
-                    }
-                  ],
-                  "classes": [
-                    {
-                      "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                      "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
-                    }
-                  ],
-                  "rooms": [
-                    {
-                      "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                      "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
-                    }
-                  ]
-                },
-                "workloadBands": {
-                  "bands": [
-                    {
-                      "fromTenths": 1,
-                      "toTenths": 1
-                    }
-                  ]
-                },
-                "levels": {
-                  "levels": [
-                    {
-                      "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                      "name": "Beispiel",
-                      "gradeFrom": 1,
-                      "gradeTo": 1
-                    }
-                  ],
-                  "gradeLabels": [
-                    {
-                      "grade": 3,
-                      "label": "Beispiel"
-                    }
-                  ]
-                },
-                "apiAccess": "API_ACCESS_OFF"
+                }
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SaveSchoolSettingsRequest"
@@ -13641,7 +13606,8 @@
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.SettingsService/SaveTimeGrid": {
@@ -13718,7 +13684,8 @@
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.SettingsService/SaveTimeWindows": {
@@ -13808,7 +13775,8 @@
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.core.v1.SettingsService/SetSubjectColour": {
@@ -13880,7 +13848,8 @@
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/CancelOffering": {
@@ -13893,7 +13862,7 @@
               "example": {
                 "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "message": "Schreibweise gemäss Pass",
+                "message": "\u003cfree text in the person's own words\u003e",
                 "preview": true,
                 "onlyIfEmpty": false
               },
@@ -13961,7 +13930,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/CopyEpochOfferings": {
@@ -14033,7 +14003,8 @@
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/CopyOffering": {
@@ -14110,7 +14081,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/CreateOffering": {
@@ -14221,7 +14193,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/DeleteOfferingType": {
@@ -14292,7 +14265,8 @@
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/GetOffering": {
@@ -14364,7 +14338,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/GetWeekProgramme": {
@@ -14436,7 +14411,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/ListEpochOfferings": {
@@ -14504,7 +14480,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/ListEpochs": {
@@ -14570,7 +14547,8 @@
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/ListMyOfferings": {
@@ -14632,7 +14610,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/ListOfferingTypes": {
@@ -14707,7 +14686,8 @@
           "SCHOOL_ADMIN",
           "DPO_AUDITOR"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/ReleaseOffering": {
@@ -14783,7 +14763,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/SaveEpoch": {
@@ -14829,7 +14810,7 @@
                     "day": 11
                   }
                 },
-                "message": "Schreibweise gemäss Pass",
+                "message": "\u003cfree text in the person's own words\u003e",
                 "yearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -14899,7 +14880,8 @@
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/SaveOfferingTypes": {
@@ -14983,7 +14965,8 @@
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/SaveWeekProgramme": {
@@ -15072,7 +15055,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/SearchStudents": {
@@ -15136,7 +15120,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/UpdateOffering": {
@@ -15169,7 +15154,7 @@
                   "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                   "typeId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
                 },
-                "message": "Schreibweise gemäss Pass",
+                "message": "\u003cfree text in the person's own words\u003e",
                 "preview": true,
                 "teacherId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
@@ -15238,7 +15223,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.CoachService/ConfirmPlan": {
@@ -15252,7 +15238,7 @@
                 "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "note": "Schreibweise gemäss Pass"
+                "note": "\u003cfree text in the person's own words\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.ConfirmPlanRequest"
@@ -15319,7 +15305,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.CoachService/GetCoacheePlan": {
@@ -15392,7 +15379,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.CoachService/ListCoachees": {
@@ -15461,7 +15449,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.CoachService/ReturnPlan": {
@@ -15475,7 +15464,7 @@
                 "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "note": "Schreibweise gemäss Pass"
+                "note": "\u003cfree text in the person's own words\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.ReturnPlanRequest"
@@ -15540,7 +15529,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.CoachService/SetTargetBand": {
@@ -15617,7 +15607,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.EnrolmentAdminService/AddToWaitlist": {
@@ -15695,7 +15686,8 @@
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.EnrolmentAdminService/EnrolOverMaximum": {
@@ -15709,7 +15701,7 @@
                 "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "reason": "Schreibweise gemäss Pass"
+                "reason": "\u003cfree text in the person's own words\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.EnrolOverMaximumRequest"
@@ -15776,7 +15768,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.EnrolmentAdminService/EnrolStudents": {
@@ -15853,7 +15846,8 @@
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.EnrolmentAdminService/GetEnrolmentOverview": {
@@ -15925,7 +15919,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.EnrolmentAdminService/GetOfferingEnrolments": {
@@ -15996,7 +15991,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.EnrolmentAdminService/MoveEnrolment": {
@@ -16011,8 +16007,8 @@
                 "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "targetOfferingId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "reason": "Schreibweise gemäss Pass",
-                "message": "Schreibweise gemäss Pass"
+                "reason": "\u003cfree text in the person's own words\u003e",
+                "message": "\u003cfree text in the person's own words\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.MoveEnrolmentRequest"
@@ -16079,7 +16075,8 @@
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.EnrolmentAdminService/SendPlanReminder": {
@@ -16155,7 +16152,8 @@
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.ExportService/ExportEnrolments": {
@@ -16230,7 +16228,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.ExportService/ExportParticipants": {
@@ -16306,7 +16305,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.ExportService/GetExports": {
@@ -16377,7 +16377,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.ModuleService/ArchiveModule": {
@@ -16450,7 +16451,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.ModuleService/CreateModule": {
@@ -16538,7 +16540,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.ModuleService/DeleteModule": {
@@ -16613,7 +16616,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.ModuleService/GetModule": {
@@ -16683,7 +16687,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.ModuleService/ListAllModules": {
@@ -16747,7 +16752,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.ModuleService/ListMyModules": {
@@ -16811,7 +16817,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.ModuleService/RestoreModule": {
@@ -16884,7 +16891,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.ModuleService/SetModuleRules": {
@@ -16970,7 +16978,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.ModuleService/UpdateModule": {
@@ -17056,7 +17065,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.PlanService/ConvertTrial": {
@@ -17141,7 +17151,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.PlanService/DecideEnrolment": {
@@ -17155,7 +17166,7 @@
                 "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "enrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "accept": false,
-                "comment": "Schreibweise gemäss Pass"
+                "comment": "\u003cfree text in the person's own words\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.DecideEnrolmentRequest"
@@ -17218,7 +17229,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.PlanService/Enrol": {
@@ -17311,7 +17323,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.PlanService/GetOfferingInfo": {
@@ -17388,7 +17401,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.PlanService/GetPlan": {
@@ -17464,7 +17478,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.PlanService/GetWeekGrid": {
@@ -17540,7 +17555,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.PlanService/ListPendingEnrolments": {
@@ -17615,7 +17631,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.PlanService/SearchOfferings": {
@@ -17698,7 +17715,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.PlanService/SetAlternative": {
@@ -17784,7 +17802,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.PlanService/SetGridUnlock": {
@@ -17868,7 +17887,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.PlanService/SubmitPlan": {
@@ -17949,7 +17969,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.PlanService/Withdraw": {
@@ -17963,7 +17984,7 @@
                 "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "enrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "requestReason": "Schreibweise gemäss Pass"
+                "requestReason": "\u003cfree text in the person's own words\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.WithdrawRequest"
@@ -18036,7 +18057,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.SelfModuleService/DecideSelfModule": {
@@ -18050,7 +18072,7 @@
                 "idempotencyKey": "\u003cnew UUID per change\u003e",
                 "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "approve": false,
-                "comment": "Schreibweise gemäss Pass"
+                "comment": "\u003cfree text in the person's own words\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.DecideSelfModuleRequest"
@@ -18112,7 +18134,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.SelfModuleService/GetSelfModule": {
@@ -18185,7 +18208,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.SelfModuleService/ProposeSelfModule": {
@@ -18279,7 +18303,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.SelfModuleService/ResubmitSelfModule": {
@@ -18370,7 +18395,8 @@
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.TeacherService/FindStudents": {
@@ -18433,7 +18459,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.TeacherService/GetStudentWeekPlan": {
@@ -18506,7 +18533,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.TeacherService/GetTeacherOffering": {
@@ -18576,7 +18604,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.TeacherService/GetTeacherWeek": {
@@ -18646,7 +18675,8 @@
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false
+        "x-schulkern-step-up": false,
+        "x-schulkern-warnings": []
       }
     }
   },

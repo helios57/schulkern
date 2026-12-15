@@ -59,6 +59,7 @@ func openAPI(d *Docs) ([]byte, error) {
 			"x-schulkern-command":      m.Command,
 			"x-schulkern-codes":        m.Codes,
 			"x-schulkern-reasons":      m.Reasons,
+			"x-schulkern-warnings":     m.WarningCodes,
 		}
 		if m.Feature != "" {
 			op["x-schulkern-feature"] = m.Feature
@@ -146,6 +147,11 @@ func addSchema(schemas map[string]any, md protoreflect.MessageDescriptor) {
 		p := fieldSchema(schemas, fd)
 		if c := leading(fd); c != "" {
 			p["description"] = c
+		}
+		if o := fd.ContainingOneof(); o != nil && !o.IsSynthetic() {
+			p["x-schulkern-oneof"] = string(o.Name())
+			text, _ := p["description"].(string)
+			p["description"] = strings.TrimSpace(text + " Part of the oneof group " + string(o.Name()) + ": set at most one field of the group.")
 		}
 		props[fd.JSONName()] = p
 	}

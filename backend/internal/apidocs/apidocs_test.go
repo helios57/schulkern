@@ -7,7 +7,15 @@ import (
 	"testing"
 
 	"github.com/helios57/schulkern/backend/internal/apidocs"
+	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/reflect/protoregistry"
+
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
+	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/events/v1"
 )
 
 // The generated files (slice 1D.21; REQ-TECH-RPC-015): the OpenAPI document is valid OpenAPI 3.1 in structure and names
@@ -217,5 +225,41 @@ func TestExamples_carryNoDecisionsAndNoFixedKey(t *testing.T) {
 		if strings.Contains(m.Curl, "idempotencyKey") {
 			t.Errorf("%s: the curl holds the key in its body", m.Path)
 		}
+	}
+}
+
+// Every example decodes into its request type as protojson reads it: a oneof with two members, an unknown field or a
+// wrong kind of value is a mistake of the generator (and would fail a tool that copies the example).
+func TestExamples_decodeIntoTheirRequests(t *testing.T) {
+	var data struct {
+		Methods []struct {
+			Package string `json:"package"`
+			Service string `json:"service"`
+			Name    string `json:"name"`
+			Example any    `json:"example"`
+		} `json:"methods"`
+	}
+	if err := json.Unmarshal(apidocs.Methods, &data); err != nil {
+		t.Fatal(err)
+	}
+	decoded := 0
+	for _, m := range data.Methods {
+		sd, err := protoregistry.GlobalFiles.FindDescriptorByName(protoreflect.FullName(m.Package + "." + m.Service))
+		if err != nil {
+			t.Fatalf("%s.%s: %v", m.Package, m.Service, err)
+		}
+		md := sd.(protoreflect.ServiceDescriptor).Methods().ByName(protoreflect.Name(m.Name))
+		mt, err := protoregistry.GlobalTypes.FindMessageByName(md.Input().FullName())
+		if err != nil {
+			t.Fatalf("%s: %v", md.Input().FullName(), err)
+		}
+		body, _ := json.Marshal(m.Example)
+		if err := protojson.Unmarshal(body, mt.New().Interface()); err != nil {
+			t.Errorf("%s/%s: the example does not decode: %v\n%s", m.Service, m.Name, err, body)
+		}
+		decoded++
+	}
+	if decoded < 100 {
+		t.Errorf("only %d examples decoded", decoded)
 	}
 }

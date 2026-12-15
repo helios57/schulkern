@@ -13,6 +13,8 @@ export interface DocField {
   type: string;
   description: string;
   values?: string[];
+  /** The oneof group of the field: at most one field of the group is set. */
+  oneof?: string;
 }
 
 /** One message at the top of a method: what it asks or answers. */
@@ -32,6 +34,8 @@ export interface DocRights {
   readOnly: boolean;
   browserOnly: boolean;
   stepUp: boolean;
+  /** "roles": the step-up is asked for only when roles are given. */
+  stepUpWhen?: string;
 }
 
 /** One RPC of the API. */
@@ -49,6 +53,8 @@ export interface DocMethod {
   rights: DocRights;
   codes: string[];
   reasons: string[];
+  /** The warnings the comment names (CLASH, RULE_GRADE). */
+  warningCodes: string[];
   request: DocMessage;
   response: DocMessage;
   example: unknown;

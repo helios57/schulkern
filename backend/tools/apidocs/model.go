@@ -20,6 +20,8 @@ type Rights struct {
 	ReadOnly    bool `json:"readOnly"`
 	BrowserOnly bool `json:"browserOnly"`
 	StepUp      bool `json:"stepUp"`
+	// StepUpWhen says when a step-up is asked for, where not always ("roles": only when roles are given).
+	StepUpWhen string `json:"stepUpWhen,omitempty"`
 }
 
 // RightsFunc returns the rights of an RPC by its full method name ("/schulkern.core.v1.X/Y"); false: no rule.
@@ -32,6 +34,8 @@ type Field struct {
 	Type        string   `json:"type"`
 	Description string   `json:"description"`
 	Values      []string `json:"values,omitempty"`
+	// Oneof names the oneof group the field belongs to: at most one field of the group is set.
+	Oneof string `json:"oneof,omitempty"`
 }
 
 // Method is one RPC of the API.
@@ -49,10 +53,12 @@ type Method struct {
 	Rights      Rights   `json:"rights"`
 	Codes       []string `json:"codes"`
 	Reasons     []string `json:"reasons"`
-	Request     Message  `json:"request"`
-	Response    Message  `json:"response"`
-	Example     any      `json:"example"`
-	Curl        string   `json:"curl"`
+	// WarningCodes are the warnings the comment names (CLASH, RULE_GRADE): no reasons of an error.
+	WarningCodes []string `json:"warningCodes"`
+	Request      Message  `json:"request"`
+	Response     Message  `json:"response"`
+	Example      any      `json:"example"`
+	Curl         string   `json:"curl"`
 }
 
 // Message is the top level of a request or a response.
@@ -108,22 +114,33 @@ func codesOf(s string) []string {
 	return out
 }
 
-func reasonsOf(s string) []string {
-	out := []string{}
+// reasonsOf are the quoted keys of a comment as the API answers them: a reason in lower case ("STEP_UP_REQUIRED" is
+// step_up_required); the other upper case words (the warnings CLASH, RULE_GRADE) are no reasons and come apart.
+func reasonsOf(s string) (reasons, warnings []string) {
+	reasons, warnings = []string{}, []string{}
 	seen := map[string]bool{}
 	for _, m := range reasonRE.FindAllStringSubmatch(s, -1) {
-		if !seen[m[1]] {
-			seen[m[1]] = true
-			out = append(out, m[1])
+		key := m[1]
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		switch {
+		case key == "STEP_UP_REQUIRED":
+			reasons = append(reasons, strings.ToLower(key))
+		case key == strings.ToUpper(key):
+			warnings = append(warnings, key)
+		default:
+			reasons = append(reasons, key)
 		}
 	}
-	return out
+	return reasons, warnings
 }
 
 // pointerItem matches what only points into the project's own documents: the slice that built a thing, a requirement,
 // a journey step, an ADR. bareStep is a step number that follows such a pointer ("UJ-17.S57, S66, E37").
 var (
-	pointerItem = regexp.MustCompile(`(?i)^(?:slices? \d+[A-Z]?\.\d+(?:[–-][A-Z0-9.]+)?|UJ-\d+(?:\.[SE]\d+(?:[–-][SE]?\d+)?)?|REQ-[A-Z]+(?:-[A-Z0-9]+)*|ADR-\d+)$`)
+	pointerItem = regexp.MustCompile(`(?i)^(?:(?:slices? )?\d+[A-Z]\.\d+(?:[–/-][A-Z0-9.]+)*|slices? \d+[A-Z]?\.\d+(?:[–/-][A-Z0-9.]+)*|UJ-\d+(?:\.[SE]\d+(?:[–-][SE]?\d+)?)?|REQ-[A-Z]+(?:-[A-Z0-9]+)*|ADR-\d+)$`)
 	bareStep    = regexp.MustCompile(`^[SE]\d+(?:[–-][SE]?\d+)?$`)
 	parenRE     = regexp.MustCompile(`\s*\(([^()]*)\)`)
 )
@@ -223,7 +240,11 @@ func messageOf(md protoreflect.MessageDescriptor) Message {
 	m := Message{Name: string(md.Name()), FullName: string(md.FullName()), Description: leading(md), Fields: []Field{}}
 	for i := range md.Fields().Len() {
 		fd := md.Fields().Get(i)
-		m.Fields = append(m.Fields, Field{Name: string(fd.Name()), JSON: fd.JSONName(), Type: typeName(fd), Description: leading(fd), Values: enumValues(fd)})
+		f := Field{Name: string(fd.Name()), JSON: fd.JSONName(), Type: typeName(fd), Description: leading(fd), Values: enumValues(fd)}
+		if o := fd.ContainingOneof(); o != nil && !o.IsSynthetic() {
+			f.Oneof = string(o.Name())
+		}
+		m.Fields = append(m.Fields, f)
 	}
 	return m
 }
@@ -270,12 +291,13 @@ func build(files *protoregistry.Files, rights RightsFunc, curlHost string) (*Doc
 				m := Method{
 					Service: string(sd.Name()), Package: string(fd.Package()), Name: string(md.Name()),
 					Path: "/api/v1/" + string(sd.FullName()) + "/" + string(md.Name()), Feature: featureOf(string(fd.Package())),
-					Summary: summaryOf(desc), Description: desc, Rights: r, Codes: codesOf(desc), Reasons: reasonsOf(desc),
+					Summary: summaryOf(desc), Description: desc, Rights: r, Codes: codesOf(desc),
 					Request: messageOf(md.Input()), Response: messageOf(md.Output()),
 				}
 				if m.Codes == nil {
 					m.Codes = []string{}
 				}
+				m.Reasons, m.WarningCodes = reasonsOf(desc)
 				m.Command = md.Input().Fields().ByName("idempotency_key") != nil
 				m.Overridable = md.Input().Fields().ByName("override_reason") != nil
 				m.Warnings = md.Output().Fields().ByName("warnings") != nil
@@ -299,7 +321,7 @@ func (m Method) FullMethod() string {
 func curlOf(m Method, host string) string {
 	// The key goes in the header, a fresh one per call; the body of the example shows the field as a placeholder.
 	example := m.Example
-	cont := " \\n  " // a line continued in the shell
+	cont := " " + backslash + "\n  " // a line continued in the shell: a backslash, then a real line break
 	header := ""
 	if obj, ok := m.Example.(object); ok {
 		var rest object
@@ -317,3 +339,6 @@ func curlOf(m Method, host string) string {
 	return "curl -X POST" + cont + `-H "Authorization: Bearer $SCHULKERN_KEY"` + cont + `-H "Content-Type: application/json"` + header +
 		cont + "-d '" + body + "'" + cont + host + m.Path
 }
+
+// backslash is the character that continues a shell line.
+const backslash = string(rune(92))

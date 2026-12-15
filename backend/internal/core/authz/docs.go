@@ -54,6 +54,15 @@ var stepUp = map[string]bool{
 	"/schulkern.account.v1.AccountService/CreateApiKey":   true,
 }
 
+// StepUpCondition says when a marked RPC asks for the second factor: "roles" for CreateStaff, which asks only when the
+// new account gets roles; "" where it always asks.
+func StepUpCondition(fullMethod string) string {
+	if fullMethod == "/schulkern.core.v1.MasterDataService/CreateStaff" {
+		return "roles"
+	}
+	return ""
+}
+
 // StepUpRPC reports whether the RPC asks for a recent second factor.
 func StepUpRPC(fullMethod string) bool { return stepUp[fullMethod] }
 
