@@ -69,12 +69,13 @@ func (s *Service) done(what string, err error) error {
 }
 
 const selectRequest = `
-	SELECT r.request_id::text, r.kind, r.payload, r.warnings, r.status, r.student_id::text, coalesce(r.target_id::text, ''),
-	       r.requested_by::text, r.requested_at, coalesce(r.request_reason, ''),
-	       s.first_name || ' ' || s.last_name, coalesce(c.name, ''), ru.first_name || ' ' || ru.last_name,
-	       coalesce(du.first_name || ' ' || du.last_name, ''), r.decided_at, coalesce(r.decision_reason, '')
+	SELECT r.request_id::text, r.kind, r.payload, r.warnings, r.status, coalesce(r.student_id::text, ''), coalesce(r.target_id::text, ''),
+	       r.requested_by::text, r.also_requested_by::text[], r.requested_at, coalesce(r.request_reason, ''),
+	       coalesce(s.first_name || ' ' || s.last_name, ''), coalesce(c.name, ''), ru.first_name || ' ' || ru.last_name,
+	       coalesce(du.first_name || ' ' || du.last_name, ''), r.decided_at, coalesce(r.decision_reason, ''),
+	       s.user_id IS NOT DISTINCT FROM r.requested_by
 	FROM override_requests r
-	JOIN students s ON s.student_id = r.student_id
+	LEFT JOIN students s ON s.student_id = r.student_id
 	JOIN users ru ON ru.user_id = r.requested_by
 	LEFT JOIN users du ON du.user_id = r.decided_by
 	LEFT JOIN student_enrollments e ON e.student_id = r.student_id AND e.active_period @> $1::date
@@ -85,11 +86,12 @@ type row struct {
 	Request
 	student, class, requester, decider, decision string
 	decidedAt                                    *time.Time
+	self                                         bool
 }
 
 func scanRow(r pgx.CollectableRow) (x row, err error) {
-	err = r.Scan(&x.ID, &x.Kind, &x.Payload, &x.Warnings, &x.Status, &x.StudentID, &x.TargetID, &x.RequestedBy, &x.RequestedAt, &x.Reason,
-		&x.student, &x.class, &x.requester, &x.decider, &x.decidedAt, &x.decision)
+	err = r.Scan(&x.ID, &x.Kind, &x.Payload, &x.Warnings, &x.Status, &x.StudentID, &x.TargetID, &x.RequestedBy, &x.Also, &x.RequestedAt, &x.Reason,
+		&x.student, &x.class, &x.requester, &x.decider, &x.decidedAt, &x.decision, &x.self)
 	return x, err
 }
 
@@ -180,7 +182,7 @@ func (s *Service) message(ctx context.Context, db Querier, now time.Time, x row,
 	m := &corev1.OverrideRequest{
 		Id: x.ID, Kind: x.Kind, Status: statusOf(x.Status), RequesterName: x.requester, StudentId: x.StudentID, StudentName: x.student,
 		ClassName: x.class, TargetId: x.TargetID, Warnings: x.Warnings, RequestedAt: timestamppb.New(x.RequestedAt), RequestReason: x.Reason,
-		DeciderName: x.decider, DecisionReason: x.decision,
+		DeciderName: x.decider, DecisionReason: x.decision, Self: x.self,
 	}
 	if x.decidedAt != nil {
 		m.DecidedAt = timestamppb.New(*x.decidedAt)
@@ -346,22 +348,22 @@ func (s *Service) decide(ctx context.Context, tx pgx.Tx, p session.Principal, re
 		outcome = "approved"
 	}
 	if k.Decided != "" {
-		b := notify.NewBatch(p.UserID, now)
-		if _, err := b.Add(ctx, tx, notify.Notice{Kind: k.Decided, SubjectKind: notify.SubjectStudent, SubjectID: x.StudentID, RelatedID: x.TargetID,
-			Params: notify.Params{Before: outcome, After: d.Subject, Message: who, Subject: reason}}, x.RequestedBy); err != nil {
-			return err
-		}
-		if err := b.Close(ctx, tx); err != nil {
+		if err := tell(ctx, tx, now, p.UserID, k.Decided, x.StudentID, x.TargetID,
+			notify.Params{Before: outcome, After: d.Subject, Message: who, Subject: reason}, append([]string{x.RequestedBy}, x.Also...)); err != nil {
 			return err
 		}
 	}
 	if !req.GetApprove() {
+		subject, subjectID := audit.KindStudent, x.StudentID
+		if subjectID == "" {
+			subject, subjectID = audit.KindSchool, audit.SchoolID
+		}
 		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.OverrideDeclined,
-			SubjectKind: audit.KindStudent, SubjectID: x.StudentID, RelatedID: x.TargetID, Field: "request", Before: x.Kind, After: d.Subject, Reason: reason}); err != nil {
+			SubjectKind: subject, SubjectID: subjectID, RelatedID: x.TargetID, Field: "request", Before: x.Kind, After: d.Subject, Reason: reason}); err != nil {
 			return err
 		}
 	}
-	if err := changed(ctx, tx, now, x.ID, append(ids, x.RequestedBy, p.UserID)...); err != nil {
+	if err := changed(ctx, tx, now, x.ID, append(append(ids, x.RequestedBy, p.UserID), x.Also...)...); err != nil {
 		return err
 	}
 	x.Status, x.decider, x.decision = next, who, reason
@@ -377,7 +379,7 @@ func (s *Service) decide(ctx context.Context, tx pgx.Tx, p session.Principal, re
 // Summary is the dashboard's line (slice 2D.4; UJ-17.S45): how many requests are open and who holds the oldest.
 func (r *Registry) Summary(ctx context.Context, db Querier, now time.Time) (int, *corev1.OldestRequest, error) {
 	rows, err := db.Query(ctx, `
-		SELECT request_id::text, kind, payload, warnings, status, student_id::text, coalesce(target_id::text, ''), requested_by::text, requested_at,
+		SELECT request_id::text, kind, payload, warnings, status, coalesce(student_id::text, ''), coalesce(target_id::text, ''), requested_by::text, requested_at,
 		       coalesce(request_reason, '')
 		FROM override_requests WHERE status = 'PENDING' ORDER BY requested_at, request_id`)
 	if err != nil {

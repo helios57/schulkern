@@ -6,10 +6,7 @@ export function whatText(i18n: I18n, r: OverrideRequest): string {
   const params = { requester: r.requesterName, student: r.studentName, module: r.subject };
   switch (r.kind) {
     case 'epochs.withdraw':
-      return i18n.t(
-        r.requesterName === r.studentName ? 'requests.what.withdrawSelf' : 'requests.what.withdraw',
-        params,
-      );
+      return i18n.t(r.self ? 'requests.what.withdrawSelf' : 'requests.what.withdraw', params);
     case 'epochs.enrol_over_maximum':
       return i18n.t('requests.what.over', params);
     default:

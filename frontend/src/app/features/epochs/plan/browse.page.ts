@@ -178,6 +178,10 @@ export class BrowsePage {
   /** The school admin owns the rule of a place over the maximum herself: the sheet enrols at once. */
   private readonly session = inject(SessionStore);
   protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
+  /** Staff who own the rule of a removal after the window (the coach, the school admin) remove it with a reason; the secretary asks. */
+  protected readonly staffOwns = computed(
+    () => this.api.behalf() !== '' && this.session.view() !== Role.ROLE_SECRETARY,
+  );
   private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
   protected readonly over = computed(() => {
     const e = this.epoch();
@@ -521,11 +525,10 @@ export class BrowsePage {
     const c = this.closing();
     if (!c || this.busy()) return;
     await this.ask(async () => {
-      const staff = this.api.behalf() !== '';
       await this.api.withdraw(
         crypto.randomUUID(),
         c.enrolmentId,
-        staff ? { overrideReason: reason } : { sendRequest: true, requestReason: reason },
+        this.staffOwns() ? { overrideReason: reason } : { sendRequest: true, requestReason: reason },
       );
       this.closing.set(undefined);
     });
@@ -561,7 +564,7 @@ export class BrowsePage {
   }
 
   protected closedIntro(c: Card): string {
-    return this.i18n.t(this.api.behalf() ? 'plan.request.intro.override' : 'plan.request.intro.window', {
+    return this.i18n.t(this.staffOwns() ? 'plan.request.intro.override' : 'plan.request.intro.window', {
       title: c.title,
     });
   }

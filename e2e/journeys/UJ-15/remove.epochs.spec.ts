@@ -589,14 +589,14 @@ test.describe('UJ-15 remove and undo', () => {
     await row.click();
     const asked = w.lukas.getByTestId('request.card');
     await expect(asked).toHaveCount(1);
-    await expect(asked.getByTestId('request.what')).toHaveText(`Nora Keller möchte ${NORA.name} aus «Chor» abmelden.`);
+    await expect(asked.getByTestId('request.what')).toHaveText(`${NORA.name} möchte aus «Chor» abgemeldet werden.`);
     await expect(asked.getByTestId('request.warning')).toHaveText(['Einschreibefenster geschlossen']);
     await expect(asked.getByTestId('request.owner')).toHaveText('Besitzer: Coach Lukas Meier');
     await shot('UJ-15.E2', 'CoachPlans', w.lukas);
     await expect(w.office.getByTestId('requests.row')).toHaveCount(1);
     await expect(w.office.getByTestId('requests.row.owner')).toHaveText('Coach Lukas Meier');
     expect(await noticeTexts(w.lukas)).toContain(
-      `Nora Keller bittet darum, ${NORA.name} nach Fensterschluss aus «Chor» abzumelden.`,
+      `${NORA.name} bittet darum, nach Fensterschluss aus «Chor» abgemeldet zu werden.`,
     );
     await w.lukas.goto('/coachees');
     await row.click();
@@ -625,7 +625,9 @@ test.describe('UJ-15 remove and undo', () => {
     await server.quiesce();
     expect(await planChanged(NORA.email)).toBe(before.nora + 1);
     expect(await planChanged(seed.people.mirjam.email)).toBe(before.mirjam + 1);
-    expect((await noticeTexts(w.lukas)).filter((t) => t.includes('abgemeldet'))).toEqual([]);
+    expect((await noticeTexts(w.lukas)).filter((t) => t.includes('angenommen') || t.includes('Begründung'))).toEqual(
+      [],
+    );
 
     // One audit row names the removal with its reason; the request is listed as decided.
     await w.office.goto('/audit');

@@ -49,8 +49,10 @@ type Request struct {
 	// StudentID is the student whose rule it is; TargetID the record the request names (the offering), "" for none.
 	StudentID, TargetID string
 	RequestedBy         string
-	RequestedAt         time.Time
-	Reason              string
+	// Also are the further people who asked for the same while it was open.
+	Also        []string
+	RequestedAt time.Time
+	Reason      string
 }
 
 // Detail is what a request changes, for the list.
@@ -78,7 +80,9 @@ type Kind struct {
 	Replay func(ctx context.Context, tx pgx.Tx, now time.Time, decider session.Principal, r Request, reason, skip string) error
 	// Settled runs in the transaction of every decision, approved or declined, after the request is settled: the feature tells the
 	// live views of the people concerned that the request is no more (a student's page that shows *Anfrage gesendet*). Optional.
-	Settled func(ctx context.Context, tx pgx.Tx, now time.Time, r Request) error
+	// RequestedSelf is the notice kind of a request that the student made herself (her own account asks), "" to use Requested.
+	RequestedSelf string
+	Settled       func(ctx context.Context, tx pgx.Tx, now time.Time, r Request) error
 	// Requested and Decided are the kinds of the notices: the owners are told of a new request (Params.Before the
 	// student's name, After the title, Message the requester), the requester of the decision (Params.Before "approved"
 	// or "declined", After the title, Message the decider, Subject the reason). The feature registers their renderers.
@@ -125,7 +129,7 @@ func (r *Registry) Pending(ctx context.Context, db Querier, kind, student, targe
 	var id string
 	err := db.QueryRow(ctx, `
 		SELECT request_id::text FROM override_requests
-		WHERE status = 'PENDING' AND kind = $1 AND student_id = $2::uuid AND target_id IS NOT DISTINCT FROM NULLIF($3, '')::uuid
+		WHERE status = 'PENDING' AND kind = $1 AND student_id IS NOT DISTINCT FROM NULLIF($2, '')::uuid AND target_id IS NOT DISTINCT FROM NULLIF($3, '')::uuid
 		ORDER BY requested_at LIMIT 1`, kind, student, target).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", nil
@@ -137,6 +141,12 @@ func (r *Registry) Pending(ctx context.Context, db Querier, kind, student, targe
 // request's ID and whether this call made it. The commands of a feature use it, so that asking twice is one request.
 func (r *Registry) Ask(ctx context.Context, tx pgx.Tx, now time.Time, n New) (id string, created bool, err error) {
 	if id, err = r.Pending(ctx, tx, n.Kind, n.StudentID, n.TargetID); err != nil || id != "" {
+		if err == nil {
+			// Another person asks for the same: she is recorded and gets the decision as well.
+			_, err = tx.Exec(ctx, `
+				UPDATE override_requests SET also_requested_by = array_append(also_requested_by, $2::uuid)
+				WHERE request_id = $1::uuid AND requested_by <> $2::uuid AND NOT ($2::uuid = ANY(also_requested_by))`, id, n.Requester)
+		}
 		return id, false, err
 	}
 	id, err = r.Create(ctx, tx, now, n)
@@ -153,7 +163,7 @@ func (r *Registry) Create(ctx context.Context, tx pgx.Tx, now time.Time, n New) 
 	var id string
 	if err := tx.QueryRow(ctx, `
 		INSERT INTO override_requests (kind, payload, warnings, student_id, target_id, requested_by, requested_at, request_reason)
-		VALUES ($1, $2, $3, $4::uuid, NULLIF($5, '')::uuid, $6::uuid, $7, NULLIF($8, ''))
+		VALUES ($1, $2, $3, NULLIF($4, '')::uuid, NULLIF($5, '')::uuid, $6::uuid, $7, NULLIF($8, ''))
 		RETURNING request_id::text`, n.Kind, n.Payload, append([]string{}, n.Warnings...), n.StudentID, n.TargetID, n.Requester, now, n.Reason).Scan(&id); err != nil {
 		return "", err
 	}
@@ -164,9 +174,13 @@ func (r *Registry) Create(ctx context.Context, tx pgx.Tx, now time.Time, n New) 
 		return "", err
 	}
 	if k.Requested != "" {
-		var student, title, who string
-		if err := tx.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM students WHERE student_id = $1::uuid`, n.StudentID).Scan(&student); err != nil {
-			return "", err
+		var student, who string
+		var own bool
+		if n.StudentID != "" {
+			if err := tx.QueryRow(ctx, `SELECT first_name || ' ' || last_name, user_id IS NOT DISTINCT FROM $2::uuid FROM students WHERE student_id = $1::uuid`,
+				n.StudentID, n.Requester).Scan(&student, &own); err != nil {
+				return "", err
+			}
 		}
 		if err := tx.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, n.Requester).Scan(&who); err != nil {
 			return "", err
@@ -175,13 +189,12 @@ func (r *Registry) Create(ctx context.Context, tx pgx.Tx, now time.Time, n New) 
 		if err != nil {
 			return "", err
 		}
-		title = d.Subject
-		b := notify.NewBatch(n.Requester, now)
-		if _, err := b.Add(ctx, tx, notify.Notice{Kind: k.Requested, SubjectKind: notify.SubjectStudent, SubjectID: n.StudentID, RelatedID: n.TargetID,
-			Params: notify.Params{Before: student, After: title, Message: who, Subject: n.Reason}}, owners...); err != nil {
-			return "", err
+		kind := k.Requested
+		if own && k.RequestedSelf != "" {
+			kind = k.RequestedSelf
 		}
-		if err := b.Close(ctx, tx); err != nil {
+		if err := tell(ctx, tx, now, n.Requester, kind, n.StudentID, n.TargetID,
+			notify.Params{Before: student, After: d.Subject, Message: who, Subject: n.Reason}, owners); err != nil {
 			return "", err
 		}
 	}
@@ -221,4 +234,22 @@ func retried(run func() error) error {
 		}
 		return err
 	}
+}
+
+// tell writes a notice to the people: about the student when the request names one, else about each person's own account (the
+// request concerns a record, such as an offering, and no single student).
+func tell(ctx context.Context, tx pgx.Tx, now time.Time, actor, kind, student, target string, params notify.Params, people []string) error {
+	b := notify.NewBatch(actor, now)
+	if student != "" {
+		if _, err := b.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: target, Params: params}, people...); err != nil {
+			return err
+		}
+	} else {
+		for _, person := range people {
+			if _, err := b.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectAccount, SubjectID: person, RelatedID: target, Params: params}, person); err != nil {
+				return err
+			}
+		}
+	}
+	return b.Close(ctx, tx)
 }

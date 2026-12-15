@@ -990,11 +990,16 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 		}
 		return s.withdrawIn(ctx, tx, now, p, student, staff, req, "", out)
 	})
-	if err != nil {
+	// A warning is an answer, not a change: it was held back, nothing is stored, and the same key may come again with a reason.
+	if err != nil && !errors.Is(err, errWarned) {
 		return nil, s.done("withdrawing", err)
 	}
 	return out, nil
 }
+
+// errWarned ends the transaction of a Withdraw that only answered with a warning: nothing is written, nothing is stored
+// for the idempotency key.
+var errWarned = errors.New("plans: held back by a warning")
 
 // ownsRemoval tells whether the caller owns the rule of a removal after the window: the student's coach of the day and
 // the school admin.
@@ -1044,6 +1049,7 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 	// window; after it the coach owns the rule (a soft rule: a warning, a request to the coach, an override).
 	reason := strings.TrimSpace(req.GetOverrideReason())
 	overridden := false
+	var answer error
 	if state != Pending {
 		closed, err := openWindow(e, now)
 		if err != nil {
@@ -1075,12 +1081,15 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 					}
 				}
 				out.Requested, out.RequestId = true, id
-				out.Plan, err = planOf(ctx, tx, now, student, epochID)
-				return err
 			default:
-				out.Warnings = []string{WarnWindowClosed}
-				out.Plan, err = planOf(ctx, tx, now, student, epochID)
-				return err
+				out.Warnings, answer = []string{WarnWindowClosed}, errWarned
+			}
+			if !overridden {
+				// An answer, not a removal: the plan as it is; a warning is held back, a request is kept.
+				if out.Plan, err = planOf(ctx, tx, now, student, epochID); err != nil {
+					return err
+				}
+				return answer
 			}
 		}
 	}
@@ -1095,7 +1104,7 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 		}
 	}
 	// A decided request is the removal it asked for, also if the window is open again by the time it is replayed.
-	overridden = overridden || (reason != "" && staff)
+	overridden = overridden || (skip != "" && reason != "")
 	switch {
 	case overridden:
 		if err := s.touched(ctx, tx, now, student, offeringID); err != nil {

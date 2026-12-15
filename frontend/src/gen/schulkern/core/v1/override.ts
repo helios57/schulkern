@@ -132,6 +132,7 @@ export interface OverrideRequest {
   kind: string;
   status: OverrideStatus;
   requesterName: string;
+  /** Empty for a request that concerns no single student (an offering with many enrolments). */
   studentId: string;
   studentName: string;
   className: string;
@@ -155,6 +156,8 @@ export interface OverrideRequest {
   decisionReason: string;
   /** The caller may decide it: the owner of the rule or the school admin, and the feature of the kind is on. */
   decidable: boolean;
+  /** The requester is the student herself (her own account asks). */
+  self: boolean;
 }
 
 export interface DecideOverrideRequestRequest {
@@ -379,6 +382,7 @@ function createBaseOverrideRequest(): OverrideRequest {
     decidedAt: undefined,
     decisionReason: "",
     decidable: false,
+    self: false,
   };
 }
 
@@ -443,6 +447,9 @@ export const OverrideRequest: MessageFns<OverrideRequest> = {
     }
     if (message.decidable !== false) {
       writer.uint32(160).bool(message.decidable);
+    }
+    if (message.self !== false) {
+      writer.uint32(168).bool(message.self);
     }
     return writer;
   },
@@ -620,6 +627,14 @@ export const OverrideRequest: MessageFns<OverrideRequest> = {
             message.decidable = reader.bool();
             continue;
           }
+          case 21: {
+            if (tag !== 168) {
+              break;
+            }
+
+            message.self = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -712,6 +727,7 @@ export const OverrideRequest: MessageFns<OverrideRequest> = {
         ? globalThis.String(object.decision_reason)
         : "",
       decidable: isSet(object.decidable) ? globalThis.Boolean(object.decidable) : false,
+      self: isSet(object.self) ? globalThis.Boolean(object.self) : false,
     };
   },
 
@@ -777,6 +793,9 @@ export const OverrideRequest: MessageFns<OverrideRequest> = {
     if (message.decidable !== false) {
       obj.decidable = message.decidable;
     }
+    if (message.self !== false) {
+      obj.self = message.self;
+    }
     return obj;
   },
 
@@ -805,6 +824,7 @@ export const OverrideRequest: MessageFns<OverrideRequest> = {
     message.decidedAt = object.decidedAt ?? undefined;
     message.decisionReason = object.decisionReason ?? "";
     message.decidable = object.decidable ?? false;
+    message.self = object.self ?? false;
     return message;
   },
 };

@@ -112,7 +112,7 @@ func TestWithdrawAfterTheWindowIsARequest(t *testing.T) {
 		w.count(`SELECT count(*) FROM override_requests`) != 1 {
 		t.Fatalf("the same request twice: %v %v", again, err)
 	}
-	if w.noticeCount(plans.KindWithdrawRequested, w.coach) != 1 || w.noticeCount(plans.KindWithdrawRequested, w.studentUser) != 0 {
+	if w.noticeCount(plans.KindWithdrawRequestedSelf, w.coach) != 1 || w.noticeCount(plans.KindWithdrawRequestedSelf, w.studentUser) != 0 {
 		t.Fatal("the coach is told of the request, the student is not")
 	}
 	if w.count(`SELECT count(*) FROM override_requests WHERE warnings = '{WINDOW_CLOSED}' AND kind = $1 AND status = 'PENDING' AND target_id = $2::uuid AND student_id = $3::uuid`,
@@ -435,8 +435,8 @@ func TestRequestRenderers(t *testing.T) {
 			t.Errorf("%s %s: %+v", c.kind, c.before, got)
 		}
 	}
-	own := notify.View{Kind: plans.KindWithdrawRequested, Student: student(false, false), Params: notify.Params{Before: "Nora Keller", After: "Chor", Message: "Nora Keller"}}
-	if got := r[plans.KindWithdrawRequested].Render(i18n.DeCH, own); !strings.Contains(got.What, "Nora Keller bittet darum, nach Fensterschluss aus «Chor» abgemeldet zu werden.") {
+	own := notify.View{Kind: plans.KindWithdrawRequestedSelf, Student: student(false, false), Params: notify.Params{Before: "Nora Keller", After: "Chor", Message: "Nora Keller"}}
+	if got := r[plans.KindWithdrawRequestedSelf].Render(i18n.DeCH, own); !strings.Contains(got.What, "Nora Keller bittet darum, nach Fensterschluss aus «Chor» abgemeldet zu werden.") {
 		t.Errorf("a student who asks for herself: %+v", got)
 	}
 	for kind, renderer := range r {
@@ -525,6 +525,13 @@ func TestRequestsThatCannotBeRead(t *testing.T) {
 // A database that fails answers INTERNAL without detail (the command's transaction cannot begin).
 func TestRequestCommandsOnAFailingDatabase(t *testing.T) {
 	w := decideSite(t, 0)
+	// Without a session nothing is asked of the database at all.
+	if _, err := w.svc.Withdraw(context.Background(), &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: key()}); code(err) != codes.Unauthenticated {
+		t.Fatalf("withdraw without a session: %v", err)
+	}
+	if _, err := plans.NewAdminService(w.svc).EnrolOverMaximum(context.Background(), &epochsv1.EnrolOverMaximumRequest{}); code(err) != codes.Unauthenticated {
+		t.Fatalf("enrol over the maximum without a session: %v", err)
+	}
 	gone, cancel := context.WithCancel(w.as(w.admin))
 	cancel()
 	if _, err := w.svc.Withdraw(gone, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: key()}); code(err) != codes.Internal {
@@ -532,5 +539,55 @@ func TestRequestCommandsOnAFailingDatabase(t *testing.T) {
 	}
 	if _, err := plans.NewAdminService(w.svc).EnrolOverMaximum(gone, &epochsv1.EnrolOverMaximumRequest{IdempotencyKey: key(), OfferingId: w.offering, StudentId: w.student, Reason: "x"}); code(err) != codes.Internal {
 		t.Fatalf("enrol over the maximum: %v", err)
+	}
+}
+
+// A warning is an answer, not a change: nothing is stored for its idempotency key, so the same key may come again with a
+// reason or with a request (AGENTS.md §5).
+func TestAWarningStoresNothingForItsKey(t *testing.T) {
+	w := decideSite(t, 0)
+	first, err := w.enrol(w.as(w.studentUser), w.offering, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := w.enrol(w.as(w.studentUser), w.offer("Zeichnen", 3, 1, 1, 0, true), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.clock.Set(time.Date(2026, 10, 9, 18, 0, 0, 0, clock.Zurich))
+	call := func(who, enrolment, k string, edit func(*epochsv1.WithdrawRequest)) *epochsv1.WithdrawResponse {
+		t.Helper()
+		req := &epochsv1.WithdrawRequest{IdempotencyKey: k, EnrolmentId: enrolment}
+		if who != w.studentUser {
+			req.StudentId = w.student
+		}
+		if edit != nil {
+			edit(req)
+		}
+		got, err := w.svc.Withdraw(w.as(who), req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	// The student: the warning, then the same key with send_request stores the request.
+	k := key()
+	if got := call(w.studentUser, first.Enrolment.Id, k, nil); len(got.Warnings) != 1 || got.Requested {
+		t.Fatalf("the warning: %v", got)
+	}
+	if w.count(`SELECT count(*) FROM processed_commands WHERE idempotency_key = $1::uuid`, k) != 0 {
+		t.Fatal("a warning was stored for its key")
+	}
+	if got := call(w.studentUser, first.Enrolment.Id, k, func(r *epochsv1.WithdrawRequest) { r.SendRequest = true }); !got.Requested || w.count(`SELECT count(*) FROM override_requests`) != 1 {
+		t.Fatalf("the same key with a request: %v", got)
+	}
+	// The coach: the warning, then the same key with her reason removes it.
+	k = key()
+	if got := call(w.coach, second.Enrolment.Id, k, nil); len(got.Warnings) != 1 || len(got.Plan.Enrolments) != 2 {
+		t.Fatalf("the coach's warning: %v", got)
+	}
+	got := call(w.coach, second.Enrolment.Id, k, func(r *epochsv1.WithdrawRequest) { r.OverrideReason = "besprochen" })
+	if len(got.Warnings) != 0 || len(got.Plan.Enrolments) != 1 {
+		t.Fatalf("the same key with a reason: %v", got)
 	}
 }
