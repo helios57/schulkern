@@ -251,3 +251,11 @@ func TestCodesIgnoreTheCancelledState(t *testing.T) {
 		t.Errorf("codes = %v", got)
 	}
 }
+
+func TestLeadRE(t *testing.T) {
+	for in, want := range map[string]string{"Slice 2D.5 (UJ-17.S57, E37): the school admin enrols.": "the school admin enrols.", "Slice 1A.2: x": "x", "Slices are fine": ""} {
+		if got := leadRE.FindString(in); (want == "") != (got == "") || (want != "" && in[len(got):] != want) {
+			t.Errorf("leadRE(%q) = %q", in, got)
+		}
+	}
+}

@@ -25,8 +25,9 @@
 
 ## Errors and warnings
 
-- An error is JSON {code, reason, message, next_step, fields}; the HTTP status follows the code (INVALID_ARGUMENT 400, UNAUTHENTICATED 401, PERMISSION_DENIED 403, NOT_FOUND 404, ABORTED and ALREADY_EXISTS 409, FAILED_PRECONDITION 412, RESOURCE_EXHAUSTED 429, 413 for a body that is too large).
-- A warning is no error: the response lists warnings[], and the same call again with override_reason (staff who own the rule) or send_request (everyone else) goes through. Read the warning to the person before you override.
+- An error is JSON {code, reason, message, next_step, fields}; the HTTP status follows the code (INVALID_ARGUMENT 400, UNAUTHENTICATED 401, PERMISSION_DENIED 403, NOT_FOUND 404, ABORTED and ALREADY_EXISTS 409, FAILED_PRECONDITION 412, RESOURCE_EXHAUSTED 429, 413 for a body that is too large, 408 body_timeout for a body sent too slowly).
+- reason is a plain key, optionally with a count (plan_confirmed, grid_in_use:3). A key that carries a field, a list or a name (reason:first_name, room_in_use:A1) and a sentence of a service come in message, with reason empty; read message then.
+- A warning is no error: the response lists warnings[], and what the call did with it is in its description (some save the change as PENDING, some change nothing). Where the request has override_reason, staff who own the rule repeat the same call with a reason; where it has send_request, anyone else repeats it with send_request, which only sends a request to the owner of the rule and changes nothing yet. Read the warning to the person before you override.
 - 429 rate_limited carries retry_after (seconds). Limits: 20 calls a second per key (burst 40), 4 calls at once per key, a body of at most 512 KiB.
 
 ## Methods
@@ -156,7 +157,7 @@
 
 - /api/v1/schulkern.epochs.v1.EnrolmentAdminService/AddToWaitlist  [roles SCHOOL_ADMIN]: Puts a student who holds no active enrolment in the offering at the end of its waitlist (WAITLISTED, entered by the caller).
 - /api/v1/schulkern.epochs.v1.EnrolmentAdminService/EnrolOverMaximum  [roles TEACHER,SCHOOL_ADMIN]: Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason stored and audited, the *Ausnahme* chip).
-- /api/v1/schulkern.epochs.v1.EnrolmentAdminService/EnrolStudents  [roles SCHOOL_ADMIN]: Slice 2D.5: the school admin enrols several students in one offering in one transaction, after the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing.
+- /api/v1/schulkern.epochs.v1.EnrolmentAdminService/EnrolStudents  [roles SCHOOL_ADMIN]: The school admin enrols several students in one offering in one transaction, after the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing.
 - /api/v1/schulkern.epochs.v1.EnrolmentAdminService/GetEnrolmentOverview  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The limited released offerings of an epoch (a maximum or a minimum) with their requests, places, waitlist and whether their places are settled (`drawn`: the draw ran, or the window closed with everyone fitting; board ...
 - /api/v1/schulkern.epochs.v1.EnrolmentAdminService/GetOfferingEnrolments  [read only; roles SECRETARY,SCHOOL_ADMIN]: One offering with its participants, its waitlist in lottery order and, for the school admin, the students she can add (board OfferingDetail).
 - /api/v1/schulkern.epochs.v1.EnrolmentAdminService/MoveEnrolment  [roles SCHOOL_ADMIN]: Moves a confirmed student into another group of the module or another offering in the same window: the enrolment is CANCELLED (MOVED), she is CONFIRMED in the target (entered by the caller), a freed place goes to the ...
@@ -182,7 +183,7 @@
 
 ### PlanService
 
-- /api/v1/schulkern.epochs.v1.PlanService/ConvertTrial  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Turns the student's trial enrolment (PENDING or CONFIRMED) into a regular one: the flag is cleared and the normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED or CONFIRMED witho...
+- /api/v1/schulkern.epochs.v1.PlanService/ConvertTrial  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Turns the student's trial enrolment (PENDING or CONFIRMED) into a regular one: the flag is cleared and the normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED, WAITLISTED or CON...
 - /api/v1/schulkern.epochs.v1.PlanService/DecideEnrolment  [roles TEACHER,SCHOOL_ADMIN]: Accepts or rejects a PENDING enrolment (PROFILES §3, "Decide a pending enrolment"): only a teacher of the offering, the student's coach and the school admin; anyone else PERMISSION_DENIED.
 - /api/v1/schulkern.epochs.v1.PlanService/Enrol  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Picks an offering.
 - /api/v1/schulkern.epochs.v1.PlanService/GetOfferingInfo  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The offering page (board OfferingInfo): the module's texts, the topic, the week programme (only weeks with a text), the module's rules evaluated for the student and her own enrolment and plan.

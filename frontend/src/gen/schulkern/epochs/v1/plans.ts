@@ -6352,7 +6352,7 @@ export const PlanServiceDefinition = {
     /**
      * Turns the student's trial enrolment (PENDING or CONFIRMED) into a regular one: the flag is cleared
      * and the normal rules run again (warnings, places, the enrolment window), so the answer is
-     * REQUESTED or CONFIRMED without a warning, PENDING with one (after the window closed the warning is
+     * REQUESTED, WAITLISTED or CONFIRMED without a warning, PENDING with one (after the window closed the warning is
      * WINDOW_CLOSED). NOT_FOUND "enrolment" for one that is not hers, "epoch"; INVALID_ARGUMENT
      * "enrolment_id", "alternative_offering_id" (not a UUID, or not one of the offering's alternatives),
      * "student_id", "idempotency_key"; PERMISSION_DENIED "student" for a plan the caller may not change

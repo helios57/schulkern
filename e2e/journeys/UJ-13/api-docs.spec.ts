@@ -100,6 +100,13 @@ test.describe('UJ-13 API documentation', () => {
     const text = await llms.text();
     expect(text).toContain('Authorization: Bearer');
     expect(text).toContain('MasterDataService/CreateStudent');
+    // The work order and the limits.
+    expect(text).toContain('1. Read first');
+    expect(text).toContain('2. Dry run');
+    expect(text).toContain('3. Write');
+    expect(text).toContain('4. Check');
+    expect(text).toContain('20 calls a second per key');
+    expect(text).toContain('512 KiB');
 
     // Lukas sees by default only what he may call; CreateStudent only with all, and says so.
     const teacher = await newPage();

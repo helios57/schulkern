@@ -173,7 +173,7 @@
   "api.docs.errors": "Erreurs et avertissements",
   "api.docs.errors.codes": "Codes d'erreur : {codes}",
   "api.docs.errors.reasons": "Raisons et champs : {reasons}",
-  "api.docs.errors.warnings": "La réponse peut contenir des avertissements. Avec override_reason (personnel) ou send_request, le même appel passe quand même.",
+  "api.docs.errors.warnings": "La réponse peut contenir des avertissements ; la description dit ce qui s'est passé. Là où la requête a override_reason, le personnel qui possède la règle répète l'appel avec une raison ; send_request envoie seulement une demande à la personne qui possède la règle et ne change encore rien.",
   "api.docs.errors.common": "Toujours possible : UNAUTHENTICATED (pas de clé valable), PERMISSION_DENIED, RESOURCE_EXHAUSTED (trop d'appels, retry_after).",
   "api.docs.example": "Exemple",
   "api.docs.copy": "Copier",

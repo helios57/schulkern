@@ -2054,7 +2054,8 @@ export const CoachServiceDefinition = {
      * the caller). FAILED_PRECONDITION "not_submitted" for a plan in another state or no plan at all.
      * INVALID_ARGUMENT "override_reason" or "note" (more than 500 characters), "idempotency_key", "student_id" or
      * "epoch_id" (no UUID, or a key used before by another person or for another call); PERMISSION_DENIED "coachee"
-     * for a student who is not the caller's coachee; NOT_FOUND "epoch" for an epoch outside the current school year.
+     * for a student who is not the caller's coachee (the school admin passes for any enrolled student); NOT_FOUND
+     * "epoch" for an epoch outside the current school year.
      */
     confirmPlan: {
       name: "ConfirmPlan",
@@ -2069,8 +2070,8 @@ export const CoachServiceDefinition = {
      * note is required (INVALID_ARGUMENT "note", empty or more than 500 characters). The student, her guardians
      * and her coach are told (never the caller). FAILED_PRECONDITION "not_submitted" for a draft or no plan at all.
      * INVALID_ARGUMENT "idempotency_key", "student_id" or "epoch_id" (no UUID, or a key used before by another
-     * person or for another call); PERMISSION_DENIED "coachee" for a student who is not the caller's coachee;
-     * NOT_FOUND "epoch" for an epoch outside the current school year.
+     * person or for another call); PERMISSION_DENIED "coachee" for a student who is not the caller's coachee (the
+     * school admin passes for any enrolled student); NOT_FOUND "epoch" for an epoch outside the current school year.
      */
     returnPlan: {
       name: "ReturnPlan",
@@ -2085,8 +2086,8 @@ export const CoachServiceDefinition = {
      * for another value. The student, her guardians and her coach are told (old to new, never the caller), only
      * when the band changes; a student without a plan for the epoch gets one with the band. INVALID_ARGUMENT
      * "idempotency_key", "student_id" or "epoch_id" (no UUID, or a key used before by another person or for another
-     * call); PERMISSION_DENIED "coachee" for a student who is not the caller's coachee; NOT_FOUND "epoch" for an
-     * epoch outside the current school year.
+     * call); PERMISSION_DENIED "coachee" for a student who is not the caller's coachee (the school admin
+     * passes for any enrolled student); NOT_FOUND "epoch" for an epoch outside the current school year.
      */
     setTargetBand: {
       name: "SetTargetBand",

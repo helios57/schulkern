@@ -53,7 +53,7 @@ type AccountServiceClient interface {
 	// its subject (internal/core/authz, SeesStudent); an entry of a kind without a renderer (a feature
 	// that is off) is left out. A change arrives live as NotificationsChanged (scope user:<id>).
 	// INVALID_ARGUMENT "locale" (not de-CH, fr-CH, it-CH or en), "limit" (negative; above 200 it is cut to
-	// 200, not refused).
+	// 200, not refused); UNIMPLEMENTED "no notification list" on an installation without the notification list.
 	ListNotifications(ctx context.Context, in *ListNotificationsRequest, opts ...grpc.CallOption) (*ListNotificationsResponse, error)
 	// Marks the caller's own entries read: the given ones, or every listed one with all. An entry of
 	// another person answers PERMISSION_DENIED and marks nothing; one that does not exist or that the
@@ -232,7 +232,7 @@ type AccountServiceServer interface {
 	// its subject (internal/core/authz, SeesStudent); an entry of a kind without a renderer (a feature
 	// that is off) is left out. A change arrives live as NotificationsChanged (scope user:<id>).
 	// INVALID_ARGUMENT "locale" (not de-CH, fr-CH, it-CH or en), "limit" (negative; above 200 it is cut to
-	// 200, not refused).
+	// 200, not refused); UNIMPLEMENTED "no notification list" on an installation without the notification list.
 	ListNotifications(context.Context, *ListNotificationsRequest) (*ListNotificationsResponse, error)
 	// Marks the caller's own entries read: the given ones, or every listed one with all. An entry of
 	// another person answers PERMISSION_DENIED and marks nothing; one that does not exist or that the

@@ -3663,7 +3663,7 @@ export const EnrolmentAdminServiceDefinition = {
       options: {},
     },
     /**
-     * Slice 2D.5 (UJ-17.S57, S66, E37, E29): the school admin enrols several students in one offering in one transaction, after
+     * The school admin enrols several students in one offering in one transaction, after
      * the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing.
      * INVALID_ARGUMENT "offering_id", "student_ids" (none, not IDs or more than 300 different ones),
      * "override_reason" (over 500 characters, or empty when the run gives a student a warning and is no preview) and

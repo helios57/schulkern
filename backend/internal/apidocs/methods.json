@@ -432,7 +432,7 @@
    "name": "ListNotifications",
    "path": "/api/v1/schulkern.account.v1.AccountService/ListNotifications",
    "summary": "The caller's notification list: her own entries, newest first, read ones included, each with its text rendered on the server in the requested language through the renderer of its kind.",
-   "description": "The caller's notification list: her own entries, newest first, read ones included, each with its text rendered on the server in the requested language through the renderer of its kind. An entry is listed only while the caller may still see its subject (internal/core/authz, SeesStudent); an entry of a kind without a renderer (a feature that is off) is left out. A change arrives live as NotificationsChanged (scope user:\u003cid\u003e). INVALID_ARGUMENT \"locale\" (not de-CH, fr-CH, it-CH or en), \"limit\" (negative; above 200 it is cut to 200, not refused).",
+   "description": "The caller's notification list: her own entries, newest first, read ones included, each with its text rendered on the server in the requested language through the renderer of its kind. An entry is listed only while the caller may still see its subject (internal/core/authz, SeesStudent); an entry of a kind without a renderer (a feature that is off) is left out. A change arrives live as NotificationsChanged (scope user:\u003cid\u003e). INVALID_ARGUMENT \"locale\" (not de-CH, fr-CH, it-CH or en), \"limit\" (negative; above 200 it is cut to 200, not refused); UNIMPLEMENTED \"no notification list\" on an installation without the notification list.",
    "command": false,
    "overridable": false,
    "warnings": false,
@@ -456,7 +456,8 @@
     "stepUp": false
    },
    "codes": [
-    "INVALID_ARGUMENT"
+    "INVALID_ARGUMENT",
+    "UNIMPLEMENTED"
    ],
    "reasons": [
     "locale",
@@ -2183,7 +2184,7 @@
    "name": "CreateStaff",
    "path": "/api/v1/schulkern.core.v1.MasterDataService/CreateStaff",
    "summary": "Adds a staff member by hand with roles.",
-   "description": "Adds a staff member by hand with roles. No invitation is sent. ALREADY_EXISTS for a known email. Giving roles needs a second factor not older than 10 minutes: FAILED_PRECONDITION \"STEP_UP_REQUIRED\", so a key cannot do it.",
+   "description": "Adds a staff member by hand with roles. No invitation is sent. INVALID_ARGUMENT \"roles\" for an unknown role; ALREADY_EXISTS for a known email; FAILED_PRECONDITION \"mail_domain:\u003cdomain\u003e\" on a demo instance for an address outside its domain. Giving roles needs a second factor not older than 10 minutes: FAILED_PRECONDITION \"STEP_UP_REQUIRED\", so a key cannot do it.",
    "command": true,
    "overridable": false,
    "warnings": false,
@@ -2198,10 +2199,14 @@
     "stepUp": true
    },
    "codes": [
+    "INVALID_ARGUMENT",
     "ALREADY_EXISTS",
     "FAILED_PRECONDITION"
    ],
-   "reasons": [],
+   "reasons": [
+    "roles",
+    "mail_domain:\u003cdomain\u003e"
+   ],
    "request": {
     "name": "CreateStaffRequest",
     "fullName": "schulkern.core.v1.CreateStaffRequest",
@@ -2289,7 +2294,7 @@
    "name": "CreateStudent",
    "path": "/api/v1/schulkern.core.v1.MasterDataService/CreateStudent",
    "summary": "Adds a student by hand as a new person, with guardians: a guardian whose email is known is linked, never duplicated.",
-   "description": "Adds a student by hand as a new person, with guardians: a guardian whose email is known is linked, never duplicated. No invitation is sent. INVALID_ARGUMENT names the field: \"first_name\" or \"last_name\" (empty), \"grade\" (not 0 to 12), \"class_id\" (no UUID, unknown or not of the current school year), \"locale\" (not one of the four), \"email\" or \"birth_date\" (not valid), \"coach_user_id\" (not a teacher), \"guardians\" (more than 4), \"guardian_email\" (not valid), \"guardian_name\" (a new guardian needs both names); FAILED_PRECONDITION \"class_archived\"; PERMISSION_DENIED for a secretary who adds guardians; ALREADY_EXISTS \"email\" when a guardian's email is the address of a student's own sign-in account (a student's email may be shared with others: it is a contact address).",
+   "description": "Adds a student by hand as a new person, with guardians: a guardian whose email is known is linked, never duplicated. No invitation is sent. INVALID_ARGUMENT names the field: \"first_name\" or \"last_name\" (empty), \"grade\" (not 0 to 12), \"class_id\" (no UUID, unknown or not of the current school year), \"locale\" (not one of the four), \"email\" or \"birth_date\" (not valid), \"coach_user_id\" (not a teacher), \"guardians\" (more than 4), \"guardian_email\" (not valid), \"guardian_name\" (a new guardian needs both names); FAILED_PRECONDITION \"class_archived\" and \"mail_domain:\u003cdomain\u003e\" (on a demo instance, for an address outside its domain); PERMISSION_DENIED for a secretary who adds guardians; ALREADY_EXISTS \"email\" when a guardian's email is the address of a student's own sign-in account (a student's email may be shared with others: it is a contact address).",
    "command": true,
    "overridable": false,
    "warnings": false,
@@ -2322,7 +2327,8 @@
     "guardians",
     "guardian_email",
     "guardian_name",
-    "class_archived"
+    "class_archived",
+    "mail_domain:\u003cdomain\u003e"
    ],
    "request": {
     "name": "CreateStudentRequest",
@@ -4108,7 +4114,7 @@
    "name": "UpdateStudent",
    "path": "/api/v1/schulkern.core.v1.MasterDataService/UpdateStudent",
    "summary": "Changes a student's master data.",
-   "description": "Changes a student's master data. An imported field that then differs from the source is a local correction and needs a reason (INVALID_ARGUMENT \"reason:\u003cfield\u003e\" without one); a field set back to the source value drops its correction. Every change is audited; nobody is notified personally (PROFILES §3), the open pages follow live. INVALID_ARGUMENT \"first_name\", \"last_name\" (empty), \"locale\", \"email\", \"birth_date\" (not valid), \"reason:\u003cfield\u003e\" (no reason, or one over 500 characters), or the field of the statistics (see UpdateStudentRequest); NOT_FOUND \"not found\" for an unknown student; FAILED_PRECONDITION \"no_field_keys\" for an AHV number on an installation without field keys.",
+   "description": "Changes a student's master data. An imported field that then differs from the source is a local correction and needs a reason (INVALID_ARGUMENT \"reason:\u003cfield\u003e\" without one); a field set back to the source value drops its correction. Every change is audited; nobody is notified personally (PROFILES §3), the open pages follow live. INVALID_ARGUMENT \"first_name\", \"last_name\" (empty), \"locale\", \"email\", \"birth_date\" (not valid), \"reason:\u003cfield\u003e\" (no reason, or one over 500 characters), or the field of the statistics (see UpdateStudentRequest); NOT_FOUND \"not found\" for an unknown student; FAILED_PRECONDITION \"no_field_keys\" for an AHV number on an installation without field keys. Through an API key the AHV number is neither read nor changed: the stored one stays, whatever the request says.",
    "command": true,
    "overridable": false,
    "warnings": false,
@@ -6778,7 +6784,7 @@
    "path": "/api/v1/schulkern.epochs.v1.CoachService/ConfirmPlan",
    "feature": "epochs",
    "summary": "Confirms a SUBMITTED plan (CONFIRMED).",
-   "description": "Confirms a SUBMITTED plan (CONFIRMED). A total below the school's minimum is the soft rule WORKLOAD_LOW: without override_reason FAILED_PRECONDITION \"workload_low\"; with one the plan is confirmed with the *Ausnahme* chip and one audit row. The student, her guardians and her coach are told (never the caller). FAILED_PRECONDITION \"not_submitted\" for a plan in another state or no plan at all. INVALID_ARGUMENT \"override_reason\" or \"note\" (more than 500 characters), \"idempotency_key\", \"student_id\" or \"epoch_id\" (no UUID, or a key used before by another person or for another call); PERMISSION_DENIED \"coachee\" for a student who is not the caller's coachee; NOT_FOUND \"epoch\" for an epoch outside the current school year.",
+   "description": "Confirms a SUBMITTED plan (CONFIRMED). A total below the school's minimum is the soft rule WORKLOAD_LOW: without override_reason FAILED_PRECONDITION \"workload_low\"; with one the plan is confirmed with the *Ausnahme* chip and one audit row. The student, her guardians and her coach are told (never the caller). FAILED_PRECONDITION \"not_submitted\" for a plan in another state or no plan at all. INVALID_ARGUMENT \"override_reason\" or \"note\" (more than 500 characters), \"idempotency_key\", \"student_id\" or \"epoch_id\" (no UUID, or a key used before by another person or for another call); PERMISSION_DENIED \"coachee\" for a student who is not the caller's coachee (the school admin passes for any enrolled student); NOT_FOUND \"epoch\" for an epoch outside the current school year.",
    "command": true,
    "overridable": true,
    "warnings": false,
@@ -7110,7 +7116,7 @@
    "path": "/api/v1/schulkern.epochs.v1.CoachService/ReturnPlan",
    "feature": "epochs",
    "summary": "Sends a SUBMITTED or CONFIRMED plan back (DRAFT with the note; the enrolments are untouched).",
-   "description": "Sends a SUBMITTED or CONFIRMED plan back (DRAFT with the note; the enrolments are untouched). The note is required (INVALID_ARGUMENT \"note\", empty or more than 500 characters). The student, her guardians and her coach are told (never the caller). FAILED_PRECONDITION \"not_submitted\" for a draft or no plan at all. INVALID_ARGUMENT \"idempotency_key\", \"student_id\" or \"epoch_id\" (no UUID, or a key used before by another person or for another call); PERMISSION_DENIED \"coachee\" for a student who is not the caller's coachee; NOT_FOUND \"epoch\" for an epoch outside the current school year.",
+   "description": "Sends a SUBMITTED or CONFIRMED plan back (DRAFT with the note; the enrolments are untouched). The note is required (INVALID_ARGUMENT \"note\", empty or more than 500 characters). The student, her guardians and her coach are told (never the caller). FAILED_PRECONDITION \"not_submitted\" for a draft or no plan at all. INVALID_ARGUMENT \"idempotency_key\", \"student_id\" or \"epoch_id\" (no UUID, or a key used before by another person or for another call); PERMISSION_DENIED \"coachee\" for a student who is not the caller's coachee (the school admin passes for any enrolled student); NOT_FOUND \"epoch\" for an epoch outside the current school year.",
    "command": true,
    "overridable": false,
    "warnings": false,
@@ -7199,7 +7205,7 @@
    "path": "/api/v1/schulkern.epochs.v1.CoachService/SetTargetBand",
    "feature": "epochs",
    "summary": "Sets the target band of a plan to one of the school's three bands (1–3).",
-   "description": "Sets the target band of a plan to one of the school's three bands (1–3). INVALID_ARGUMENT \"band\" for another value. The student, her guardians and her coach are told (old to new, never the caller), only when the band changes; a student without a plan for the epoch gets one with the band. INVALID_ARGUMENT \"idempotency_key\", \"student_id\" or \"epoch_id\" (no UUID, or a key used before by another person or for another call); PERMISSION_DENIED \"coachee\" for a student who is not the caller's coachee; NOT_FOUND \"epoch\" for an epoch outside the current school year.",
+   "description": "Sets the target band of a plan to one of the school's three bands (1–3). INVALID_ARGUMENT \"band\" for another value. The student, her guardians and her coach are told (old to new, never the caller), only when the band changes; a student without a plan for the epoch gets one with the band. INVALID_ARGUMENT \"idempotency_key\", \"student_id\" or \"epoch_id\" (no UUID, or a key used before by another person or for another call); PERMISSION_DENIED \"coachee\" for a student who is not the caller's coachee (the school admin passes for any enrolled student); NOT_FOUND \"epoch\" for an epoch outside the current school year.",
    "command": true,
    "overridable": false,
    "warnings": false,
@@ -7433,7 +7439,7 @@
       "name": "send_request",
       "json": "sendRequest",
       "type": "bool",
-      "description": "Slice 2D.4: the caller owns the rule when she is the school admin or a teacher of the offering; anyone else who acts for the student (her coach) sends the request to the offering's teachers instead with send_request (the reason is theirs to read), otherwise PERMISSION_DENIED \"override\"."
+      "description": "The caller owns the rule when she is the school admin or a teacher of the offering; anyone else who acts for the student (her coach) sends the request to the offering's teachers instead with send_request (the reason is theirs to read), otherwise PERMISSION_DENIED \"override\"."
      }
     ]
    },
@@ -7477,8 +7483,8 @@
    "name": "EnrolStudents",
    "path": "/api/v1/schulkern.epochs.v1.EnrolmentAdminService/EnrolStudents",
    "feature": "epochs",
-   "summary": "Slice 2D.5: the school admin enrols several students in one offering in one transaction, after the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing.",
-   "description": "Slice 2D.5: the school admin enrols several students in one offering in one transaction, after the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing. INVALID_ARGUMENT \"offering_id\", \"student_ids\" (none, not IDs or more than 300 different ones), \"override_reason\" (over 500 characters, or empty when the run gives a student a warning and is no preview) and \"idempotency_key\"; NOT_FOUND \"offering\" for an offering that is not released; PERMISSION_DENIED \"school admin\" for anyone else. A student who is left out is no error: see StudentEnrolResult.skipped.",
+   "summary": "The school admin enrols several students in one offering in one transaction, after the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing.",
+   "description": "The school admin enrols several students in one offering in one transaction, after the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing. INVALID_ARGUMENT \"offering_id\", \"student_ids\" (none, not IDs or more than 300 different ones), \"override_reason\" (over 500 characters, or empty when the run gives a student a warning and is no preview) and \"idempotency_key\"; NOT_FOUND \"offering\" for an offering that is not released; PERMISSION_DENIED \"school admin\" for anyone else. A student who is left out is no error: see StudentEnrolResult.skipped.",
    "command": true,
    "overridable": true,
    "warnings": false,
@@ -8915,8 +8921,8 @@
    "name": "ConvertTrial",
    "path": "/api/v1/schulkern.epochs.v1.PlanService/ConvertTrial",
    "feature": "epochs",
-   "summary": "Turns the student's trial enrolment (PENDING or CONFIRMED) into a regular one: the flag is cleared and the normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED or CONFIRMED without a warning, PENDING with one (after the window closed the warning is WINDOW_CLOSED).",
-   "description": "Turns the student's trial enrolment (PENDING or CONFIRMED) into a regular one: the flag is cleared and the normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED or CONFIRMED without a warning, PENDING with one (after the window closed the warning is WINDOW_CLOSED). NOT_FOUND \"enrolment\" for one that is not hers, \"epoch\"; INVALID_ARGUMENT \"enrolment_id\", \"alternative_offering_id\" (not a UUID, or not one of the offering's alternatives), \"student_id\", \"idempotency_key\"; PERMISSION_DENIED \"student\" for a plan the caller may not change (staff on behalf may not convert); FAILED_PRECONDITION \"not_trial\" for a regular enrolment, \"window_not_open\" before the window and \"plan_confirmed\" on a plan the coach confirmed.",
+   "summary": "Turns the student's trial enrolment (PENDING or CONFIRMED) into a regular one: the flag is cleared and the normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED, WAITLISTED or CONFIRMED without a warning, PENDING with one (after the window closed the warning is WINDOW_CLOSED).",
+   "description": "Turns the student's trial enrolment (PENDING or CONFIRMED) into a regular one: the flag is cleared and the normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED, WAITLISTED or CONFIRMED without a warning, PENDING with one (after the window closed the warning is WINDOW_CLOSED). NOT_FOUND \"enrolment\" for one that is not hers, \"epoch\"; INVALID_ARGUMENT \"enrolment_id\", \"alternative_offering_id\" (not a UUID, or not one of the offering's alternatives), \"student_id\", \"idempotency_key\"; PERMISSION_DENIED \"student\" for a plan the caller may not change (staff on behalf may not convert); FAILED_PRECONDITION \"not_trial\" for a regular enrolment, \"window_not_open\" before the window and \"plan_confirmed\" on a plan the coach confirmed.",
    "command": true,
    "overridable": false,
    "warnings": false,

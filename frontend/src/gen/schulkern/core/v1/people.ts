@@ -12224,7 +12224,8 @@ export const MasterDataServiceDefinition = {
      * "grade" (not 0 to 12), "class_id" (no UUID, unknown or not of the current school year), "locale" (not one
      * of the four), "email" or "birth_date" (not valid), "coach_user_id" (not a teacher), "guardians" (more than
      * 4), "guardian_email" (not valid), "guardian_name" (a new guardian needs both names); FAILED_PRECONDITION
-     * "class_archived"; PERMISSION_DENIED for a secretary who adds guardians; ALREADY_EXISTS "email" when a
+     * "class_archived" and "mail_domain:<domain>" (on a demo instance, for an address outside its domain);
+     * PERMISSION_DENIED for a secretary who adds guardians; ALREADY_EXISTS "email" when a
      * guardian's email is the address of a student's own sign-in account (a student's email may be shared with
      * others: it is a contact address).
      */
@@ -12237,8 +12238,10 @@ export const MasterDataServiceDefinition = {
       options: {},
     },
     /**
-     * Adds a staff member by hand with roles. No invitation is sent. ALREADY_EXISTS for a known email. Giving roles needs
-     * a second factor not older than 10 minutes: FAILED_PRECONDITION "STEP_UP_REQUIRED", so a key cannot do it.
+     * Adds a staff member by hand with roles. No invitation is sent. INVALID_ARGUMENT "roles" for an unknown role;
+     * ALREADY_EXISTS for a known email; FAILED_PRECONDITION "mail_domain:<domain>" on a demo instance for an address
+     * outside its domain. Giving roles needs a second factor not older than 10 minutes: FAILED_PRECONDITION
+     * "STEP_UP_REQUIRED", so a key cannot do it.
      */
     createStaff: {
       name: "CreateStaff",
@@ -12256,6 +12259,7 @@ export const MasterDataServiceDefinition = {
      * "last_name" (empty), "locale", "email", "birth_date" (not valid), "reason:<field>" (no reason, or one over
      * 500 characters), or the field of the statistics (see UpdateStudentRequest); NOT_FOUND "not found" for an
      * unknown student; FAILED_PRECONDITION "no_field_keys" for an AHV number on an installation without field keys.
+     * Through an API key the AHV number is neither read nor changed: the stored one stays, whatever the request says.
      */
     updateStudent: {
       name: "UpdateStudent",
