@@ -1,6 +1,7 @@
 package apidocs_test
 
 import (
+	"bytes"
 	"encoding/json"
 	"os/exec"
 	"slices"
@@ -204,8 +205,12 @@ func TestExamples_carryNoDecisionsAndNoFixedKey(t *testing.T) {
 		switch x := v.(type) {
 		case map[string]any:
 			for k, e := range x {
-				if k == "overrideReason" || k == "sendRequest" || strings.HasPrefix(k, "confirm") || k == "approve" || k == "accept" || k == "unlock" || k == "done" || k == "all" || k == "trial" {
+				if k == "overrideReason" {
 					t.Errorf("%s: the example carries %s", path, k)
+				}
+				// A decision is a placeholder of a person, never a value to copy.
+				if (k == "sendRequest" || strings.HasPrefix(k, "confirm") || k == "approve" || k == "accept" || k == "unlock" || k == "done" || k == "all" || k == "trial") && e != "<true or false: ask the person>" {
+					t.Errorf("%s: the example sets %s to %v", path, k, e)
 				}
 				if k == "idempotencyKey" && e != "<new UUID per change>" {
 					t.Errorf("%s: a fixed idempotency key %v", path, e)
@@ -220,7 +225,7 @@ func TestExamples_carryNoDecisionsAndNoFixedKey(t *testing.T) {
 	}
 	for _, m := range data.Methods {
 		walk(m.Path, m.Example)
-		if m.Command && (!strings.HasPrefix(m.Curl, "KEY=$(uuidgen)") || !strings.Contains(m.Curl, `-H "Idempotency-Key: $KEY"`)) {
+		if m.Command && (!strings.HasPrefix(m.Curl, `KEY=$(uuidgen); echo "Idempotency-Key: $KEY"`) || !strings.Contains(m.Curl, `-H "Idempotency-Key: $KEY"`)) {
 			t.Errorf("%s: the curl makes no key once and sends it in the header", m.Path)
 		}
 		if !m.Command && strings.Contains(m.Curl, "uuidgen") {
@@ -232,39 +237,161 @@ func TestExamples_carryNoDecisionsAndNoFixedKey(t *testing.T) {
 	}
 }
 
-// Every example decodes into its request type as protojson reads it: a oneof with two members, an unknown field or a
-// wrong kind of value is a mistake of the generator (and would fail a tool that copies the example).
-func TestExamples_decodeIntoTheirRequests(t *testing.T) {
+// A read keeps an example that works as it stands (neutral filters); the example of a command is a template: copied
+// literally it is refused (a placeholder that protojson does not read, or an ID that is no UUID, which the server
+// answers with 400) and changes nothing; with each placeholder replaced by a valid dummy value it decodes into the
+// request type as protojson reads it (a oneof with two members, an unknown field or a wrong kind of value is a mistake of
+// the generator); and no bool of the request is left out silently.
+type methodData struct {
+	Package  string         `json:"package"`
+	Service  string         `json:"service"`
+	Name     string         `json:"name"`
+	Path     string         `json:"path"`
+	Example  map[string]any `json:"example"`
+	Template bool           `json:"template"`
+	Command  bool           `json:"command"`
+	Rights   struct {
+		BrowserOnly bool `json:"browserOnly"`
+	} `json:"rights"`
+}
+
+func methodsOf(t *testing.T) []methodData {
+	t.Helper()
 	var data struct {
-		Methods []struct {
-			Package string `json:"package"`
-			Service string `json:"service"`
-			Name    string `json:"name"`
-			Example any    `json:"example"`
-		} `json:"methods"`
+		Methods []methodData `json:"methods"`
 	}
 	if err := json.Unmarshal(apidocs.Methods, &data); err != nil {
 		t.Fatal(err)
 	}
+	return data.Methods
+}
+
+func inputOf(t *testing.T, m methodData) (protoreflect.MessageDescriptor, protoreflect.MessageType) {
+	t.Helper()
+	sd, err := protoregistry.GlobalFiles.FindDescriptorByName(protoreflect.FullName(m.Package + "." + m.Service))
+	if err != nil {
+		t.Fatalf("%s.%s: %v", m.Package, m.Service, err)
+	}
+	md := sd.(protoreflect.ServiceDescriptor).Methods().ByName(protoreflect.Name(m.Name)).Input()
+	mt, err := protoregistry.GlobalTypes.FindMessageByName(md.FullName())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return md, mt
+}
+
+// fill replaces every placeholder (a string that starts with "<") of the JSON of a message by a valid dummy value.
+func fill(md protoreflect.MessageDescriptor, v map[string]any) {
+	for k, e := range v {
+		fd := md.Fields().ByJSONName(k)
+		if fd == nil {
+			continue
+		}
+		v[k] = fillField(fd, e)
+	}
+}
+
+func fillField(fd protoreflect.FieldDescriptor, e any) any {
+	switch x := e.(type) {
+	case []any:
+		for i := range x {
+			x[i] = fillValue(fd, x[i])
+		}
+		return x
+	case map[string]any:
+		if fd.IsMap() {
+			out := map[string]any{}
+			for k, mv := range x {
+				out["key"] = fillValue(fd.MapValue(), mv)
+				_ = k
+			}
+			return out
+		}
+		fill(fd.Message(), x)
+		return x
+	}
+	return fillValue(fd, e)
+}
+
+func fillValue(fd protoreflect.FieldDescriptor, e any) any {
+	switch x := e.(type) {
+	case map[string]any:
+		fill(fd.Message(), x)
+		return x
+	case string:
+		if !strings.HasPrefix(x, "<") {
+			return x
+		}
+		switch fd.Kind() {
+		case protoreflect.BoolKind:
+			return true
+		case protoreflect.EnumKind:
+			return string(fd.Enum().Values().Get(1).Name())
+		case protoreflect.MessageKind, protoreflect.GroupKind:
+			if fd.Message().FullName() == "google.protobuf.Timestamp" {
+				return "2027-01-11T08:00:00Z"
+			}
+			return map[string]any{}
+		case protoreflect.BytesKind:
+			return ""
+		case protoreflect.StringKind:
+			if strings.HasPrefix(x, "<id from") || strings.HasPrefix(x, "<new UUID") {
+				return "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+			}
+			return "text"
+		}
+		return 1
+	}
+	return e
+}
+
+func TestExamples_readsWorkTemplatesAreRefused(t *testing.T) {
 	decoded := 0
-	for _, m := range data.Methods {
-		sd, err := protoregistry.GlobalFiles.FindDescriptorByName(protoreflect.FullName(m.Package + "." + m.Service))
-		if err != nil {
-			t.Fatalf("%s.%s: %v", m.Package, m.Service, err)
+	for _, m := range methodsOf(t) {
+		md, mt := inputOf(t, m)
+		raw := plainJSON(m.Example)
+		err := protojson.Unmarshal(raw, mt.New().Interface())
+		if !m.Template {
+			if err != nil {
+				t.Errorf("%s/%s: the example of a read does not decode: %v\n%s", m.Service, m.Name, err, raw)
+			}
+			continue
 		}
-		md := sd.(protoreflect.ServiceDescriptor).Methods().ByName(protoreflect.Name(m.Name))
-		mt, err := protoregistry.GlobalTypes.FindMessageByName(md.Input().FullName())
-		if err != nil {
-			t.Fatalf("%s: %v", md.Input().FullName(), err)
+		// (1) Copied literally a command is refused: protojson does not read it, or it names an ID that is no UUID, or it
+		// stays in the browser (a key never calls it). DryRunRoster carries files: its placeholders are no CSV and its
+		// parser refuses them.
+		refused := err != nil || strings.Contains(string(raw), "<id from") || m.Rights.BrowserOnly || m.Name == "DryRunRoster"
+		if !refused {
+			t.Errorf("%s/%s: the template would run as it stands: %s", m.Service, m.Name, raw)
 		}
-		body, _ := json.Marshal(m.Example)
-		if err := protojson.Unmarshal(body, mt.New().Interface()); err != nil {
-			t.Errorf("%s/%s: the example does not decode: %v\n%s", m.Service, m.Name, err, body)
+		// (2) With the placeholders replaced it decodes into the request type.
+		var generic map[string]any
+		_ = json.Unmarshal(raw, &generic)
+		fill(md, generic)
+		filled, _ := json.Marshal(generic)
+		if err := protojson.Unmarshal(filled, mt.New().Interface()); err != nil {
+			t.Errorf("%s/%s: the filled template does not decode: %v\n%s", m.Service, m.Name, err, filled)
+		}
+		// (3) Every bool of the request, but the ones of a oneof, appears: the preview as true, every other as a placeholder.
+		for i := range md.Fields().Len() {
+			fd := md.Fields().Get(i)
+			if fd.Kind() != protoreflect.BoolKind || fd.IsList() || fd.ContainingOneof() != nil && !fd.ContainingOneof().IsSynthetic() {
+				continue
+			}
+			got, ok := m.Example[fd.JSONName()]
+			switch {
+			case !ok:
+				t.Errorf("%s/%s: the bool %s is left out silently", m.Service, m.Name, fd.Name())
+			case fd.Name() == "preview" && got != true:
+				t.Errorf("%s/%s: preview is %v", m.Service, m.Name, got)
+			case fd.Name() != "preview" && got != "<true or false: ask the person>":
+				t.Errorf("%s/%s: the bool %s is %v, not the placeholder", m.Service, m.Name, fd.Name(), got)
+			}
 		}
 		decoded++
 	}
-	if decoded < 100 {
-		t.Errorf("only %d examples decoded", decoded)
+	if decoded < 60 {
+		t.Errorf("only %d templates checked", decoded)
 	}
 }
 
@@ -293,4 +420,13 @@ func TestCurls_parseAsShell(t *testing.T) {
 			t.Errorf("%s: one -d body expected", m.Path)
 		}
 	}
+}
+
+// plainJSON is the JSON of a value with < and > as they are (the placeholders are read as text).
+func plainJSON(v any) []byte {
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	enc.SetEscapeHTML(false)
+	_ = enc.Encode(v)
+	return b.Bytes()
 }

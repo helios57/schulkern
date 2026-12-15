@@ -48,6 +48,10 @@ export interface DocMethod {
   summary: string;
   description: string;
   command: boolean;
+  /** The example is a template: copied as it stands it is refused. */
+  template: boolean;
+  /** What to read first (a list saved whole, the flags of a guardian). */
+  notes: string[];
   overridable: boolean;
   warnings: boolean;
   rights: DocRights;

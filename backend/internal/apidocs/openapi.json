@@ -9224,7 +9224,7 @@
         "operationId": "AccountService_CreateApiKey",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -9238,11 +9238,11 @@
           "content": {
             "application/json": {
               "example": {
-                "name": "Beispiel",
-                "expiresInDays": 1,
-                "mode": "API_KEY_MODE_READ",
+                "name": "\u003cname\u003e",
+                "expiresInDays": "\u003cnumber\u003e",
+                "mode": "\u003cone of: API_KEY_MODE_READ, API_KEY_MODE_WRITE\u003e",
                 "roles": [
-                  "ROLE_GUARDIAN"
+                  "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
                 ]
               },
               "schema": {
@@ -9328,7 +9328,7 @@
         "operationId": "AccountService_EndAllSessions",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -9416,7 +9416,7 @@
         "operationId": "AccountService_EndSession",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -9430,7 +9430,7 @@
           "content": {
             "application/json": {
               "example": {
-                "sessionId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "sessionId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.account.v1.EndSessionRequest"
@@ -9655,7 +9655,6 @@
           "content": {
             "application/json": {
               "example": {
-                "limit": 1,
                 "locale": "de-CH"
               },
               "schema": {
@@ -9809,9 +9808,10 @@
             "application/json": {
               "example": {
                 "ids": [
-                  "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                  "\u003cid from a List... answer\u003e"
                 ],
-                "locale": "de-CH"
+                "all": "\u003ctrue or false: ask the person\u003e",
+                "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.account.v1.MarkNotificationsReadRequest"
@@ -9888,7 +9888,7 @@
         "operationId": "AccountService_RevokeApiKey",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -9902,7 +9902,7 @@
           "content": {
             "application/json": {
               "example": {
-                "keyId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "keyId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.account.v1.RevokeApiKeyRequest"
@@ -9982,11 +9982,11 @@
             "application/json": {
               "example": {
                 "appearance": {
-                  "scheme": "SCHEME_DEVICE",
-                  "contrast": "CONTRAST_NORMAL",
-                  "textSize": 1
+                  "scheme": "\u003cone of: SCHEME_DEVICE, SCHEME_LIGHT, SCHEME_DARK\u003e",
+                  "contrast": "\u003cone of: CONTRAST_NORMAL, CONTRAST_HIGH\u003e",
+                  "textSize": "\u003cnumber\u003e"
                 },
-                "locale": "de-CH"
+                "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.account.v1.SetAppearanceRequest"
@@ -10060,7 +10060,7 @@
           "content": {
             "application/json": {
               "example": {
-                "runId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "runId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.ApplyRosterRequest"
@@ -10132,8 +10132,8 @@
           "content": {
             "application/json": {
               "example": {
-                "studentsCsv": "",
-                "staffCsv": ""
+                "studentsCsv": "\u003cbase64\u003e",
+                "staffCsv": "\u003cbase64\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.DryRunRosterRequest"
@@ -10268,7 +10268,7 @@
         "operationId": "ChoreService_AddChore",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -10282,8 +10282,8 @@
           "content": {
             "application/json": {
               "example": {
-                "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "name": "Beispiel",
+                "classId": "\u003cid from a List... answer\u003e",
+                "name": "\u003cname\u003e",
                 "note": "\u003cfree text from the person\u003e"
               },
               "schema": {
@@ -10357,7 +10357,7 @@
         "operationId": "ChoreService_AssignChore",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -10371,17 +10371,17 @@
           "content": {
             "application/json": {
               "example": {
-                "choreId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "choreId": "\u003cid from a List... answer\u003e",
+                "studentId": "\u003cid from a List... answer\u003e",
                 "firstWeek": {
-                  "year": 2027,
-                  "month": 1,
-                  "day": 11
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
                 },
                 "lastWeek": {
-                  "year": 2027,
-                  "month": 1,
-                  "day": 11
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
                 }
               },
               "schema": {
@@ -10747,7 +10747,7 @@
         "operationId": "ChoreService_RemoveChore",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -10761,7 +10761,7 @@
           "content": {
             "application/json": {
               "example": {
-                "choreId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "choreId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.RemoveChoreRequest"
@@ -10832,7 +10832,7 @@
         "operationId": "ChoreService_SetChoreCheck",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -10846,12 +10846,13 @@
           "content": {
             "application/json": {
               "example": {
-                "assignmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "assignmentId": "\u003cid from a List... answer\u003e",
                 "weekStart": {
-                  "year": 2027,
-                  "month": 1,
-                  "day": 11
-                }
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "done": "\u003ctrue or false: ask the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SetChoreCheckRequest"
@@ -11070,12 +11071,12 @@
             "application/json": {
               "example": {
                 "note": "\u003cfree text from the person\u003e",
-                "route": "Beispiel",
-                "locale": "de-CH",
-                "viewport": "Beispiel",
+                "route": "\u003croute\u003e",
+                "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
+                "viewport": "\u003cviewport\u003e",
                 "image": {
-                  "data": "",
-                  "name": "Beispiel"
+                  "data": "\u003cbase64\u003e",
+                  "name": "\u003cname\u003e"
                 }
               },
               "schema": {
@@ -11166,8 +11167,7 @@
                   "Beispiel"
                 ],
                 "overridesOnly": false,
-                "pageToken": "Beispiel",
-                "limit": 1
+                "pageToken": "Beispiel"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.ListAuditEntriesRequest"
@@ -11296,7 +11296,7 @@
         "operationId": "GovernanceService_RevokeSchoolApiKey",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -11310,7 +11310,7 @@
           "content": {
             "application/json": {
               "example": {
-                "keyId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "keyId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.RevokeSchoolApiKeyRequest"
@@ -11378,7 +11378,7 @@
         "operationId": "MasterDataService_ArchiveClass",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -11392,7 +11392,7 @@
           "content": {
             "application/json": {
               "example": {
-                "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "classId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.ArchiveClassRequest"
@@ -11459,7 +11459,7 @@
         "operationId": "MasterDataService_CorrectEmail",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -11473,8 +11473,8 @@
           "content": {
             "application/json": {
               "example": {
-                "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "email": "mia.beispiel@example.ch"
+                "id": "\u003cid from a List... answer\u003e",
+                "email": "\u003cemail address\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.CorrectEmailRequest"
@@ -11545,7 +11545,7 @@
         "operationId": "MasterDataService_CreateStaff",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -11559,12 +11559,12 @@
           "content": {
             "application/json": {
               "example": {
-                "firstName": "Mia",
-                "lastName": "Beispiel",
-                "email": "mia.beispiel@example.ch",
-                "locale": "de-CH",
+                "firstName": "\u003cfirst name\u003e",
+                "lastName": "\u003clast name\u003e",
+                "email": "\u003cemail address\u003e",
+                "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
                 "roles": [
-                  "ROLE_GUARDIAN"
+                  "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
                 ]
               },
               "schema": {
@@ -11634,7 +11634,7 @@
         "operationId": "MasterDataService_CreateStudent",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -11648,23 +11648,23 @@
           "content": {
             "application/json": {
               "example": {
-                "firstName": "Mia",
-                "lastName": "Beispiel",
+                "firstName": "\u003cfirst name\u003e",
+                "lastName": "\u003clast name\u003e",
                 "birthDate": {
-                  "year": 2016,
-                  "month": 5,
-                  "day": 12
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
                 },
-                "locale": "de-CH",
-                "email": "mia.beispiel@example.ch",
-                "grade": 3,
-                "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "coachUserId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
+                "email": "\u003cemail address\u003e",
+                "grade": "\u003cnumber\u003e",
+                "classId": "\u003cid from a List... answer\u003e",
+                "coachUserId": "\u003cid from a List... answer\u003e",
                 "guardians": [
                   {
-                    "firstName": "Mia",
-                    "lastName": "Beispiel",
-                    "email": "mia.beispiel@example.ch"
+                    "firstName": "\u003cfirst name\u003e",
+                    "lastName": "\u003clast name\u003e",
+                    "email": "\u003cemail address\u003e"
                   }
                 ]
               },
@@ -11749,10 +11749,10 @@
           "content": {
             "application/json": {
               "example": {
-                "query": "Beispiel",
-                "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "status": "PERSON_STATUS_ACTIVE",
-                "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "query": "\u003cquery\u003e",
+                "classId": "\u003cid from a List... answer\u003e",
+                "status": "\u003cone of: PERSON_STATUS_ACTIVE, PERSON_STATUS_INVITED, PERSON_STATUS_NOT_INVITED, PERSON_STATUS_NO_LOGIN, PERSON_STATUS_LOCKED, PERSON_STATUS_UNDELIVERABLE\u003e",
+                "siteId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.ExportClassListRequest"
@@ -12079,7 +12079,7 @@
         "operationId": "MasterDataService_InvitePeople",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -12094,7 +12094,7 @@
             "application/json": {
               "example": {
                 "ids": [
-                  "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                  "\u003cid from a List... answer\u003e"
                 ]
               },
               "schema": {
@@ -12163,7 +12163,7 @@
         "operationId": "MasterDataService_LinkGuardian",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -12177,17 +12177,17 @@
           "content": {
             "application/json": {
               "example": {
-                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "firstName": "Mia",
-                "lastName": "Beispiel",
-                "email": "mia.beispiel@example.ch",
+                "studentId": "\u003cid from a List... answer\u003e",
+                "firstName": "\u003cfirst name\u003e",
+                "lastName": "\u003clast name\u003e",
+                "email": "\u003cemail address\u003e",
                 "flags": {
-                  "custody": false,
-                  "academicView": false,
-                  "billing": false,
-                  "pickup": false,
-                  "consentAuthority": false,
-                  "infoOnly": false
+                  "custody": "\u003ctrue or false: ask the person\u003e",
+                  "academicView": "\u003ctrue or false: ask the person\u003e",
+                  "billing": "\u003ctrue or false: ask the person\u003e",
+                  "pickup": "\u003ctrue or false: ask the person\u003e",
+                  "consentAuthority": "\u003ctrue or false: ask the person\u003e",
+                  "infoOnly": "\u003ctrue or false: ask the person\u003e"
                 }
               },
               "schema": {
@@ -12327,7 +12327,6 @@
                 "query": "Beispiel",
                 "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "status": "PERSON_STATUS_ACTIVE",
-                "limit": 1,
                 "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
               },
               "schema": {
@@ -12396,7 +12395,7 @@
         "operationId": "MasterDataService_LockAccount",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -12410,7 +12409,7 @@
           "content": {
             "application/json": {
               "example": {
-                "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "id": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.LockAccountRequest"
@@ -12480,7 +12479,7 @@
         "operationId": "MasterDataService_MoveCoachees",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -12495,9 +12494,9 @@
             "application/json": {
               "example": {
                 "studentIds": [
-                  "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                  "\u003cid from a List... answer\u003e"
                 ],
-                "coachUserId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "coachUserId": "\u003cid from a List... answer\u003e",
                 "message": "\u003cfree text from the person\u003e"
               },
               "schema": {
@@ -12569,7 +12568,7 @@
         "operationId": "MasterDataService_RemoveCorrection",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -12583,8 +12582,8 @@
           "content": {
             "application/json": {
               "example": {
-                "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "field": "Beispiel"
+                "id": "\u003cid from a List... answer\u003e",
+                "field": "\u003cfield\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.RemoveCorrectionRequest"
@@ -12648,7 +12647,7 @@
         "operationId": "MasterDataService_ResendInvitations",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -12662,8 +12661,8 @@
           "content": {
             "application/json": {
               "example": {
-                "waveId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "personId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "waveId": "\u003cid from a List... answer\u003e",
+                "personId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.ResendInvitationsRequest"
@@ -12732,7 +12731,7 @@
         "operationId": "MasterDataService_RestoreClass",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -12746,7 +12745,7 @@
           "content": {
             "application/json": {
               "example": {
-                "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "classId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.RestoreClassRequest"
@@ -12811,7 +12810,7 @@
         "operationId": "MasterDataService_SaveClass",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -12825,10 +12824,11 @@
           "content": {
             "application/json": {
               "example": {
-                "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "name": "Beispiel",
-                "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "classTeacherId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "classId": "\u003cid from a List... answer\u003e",
+                "name": "\u003cname\u003e",
+                "siteId": "\u003cid from a List... answer\u003e",
+                "classTeacherId": "\u003cid from a List... answer\u003e",
+                "confirmNoCoach": "\u003ctrue or false: ask the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SaveClassRequest"
@@ -12902,7 +12902,7 @@
         "operationId": "MasterDataService_SetGuardianFlags",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -12916,15 +12916,15 @@
           "content": {
             "application/json": {
               "example": {
-                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "guardianId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "studentId": "\u003cid from a List... answer\u003e",
+                "guardianId": "\u003cid from a List... answer\u003e",
                 "flags": {
-                  "custody": false,
-                  "academicView": false,
-                  "billing": false,
-                  "pickup": false,
-                  "consentAuthority": false,
-                  "infoOnly": false
+                  "custody": "\u003ctrue or false: ask the person\u003e",
+                  "academicView": "\u003ctrue or false: ask the person\u003e",
+                  "billing": "\u003ctrue or false: ask the person\u003e",
+                  "pickup": "\u003ctrue or false: ask the person\u003e",
+                  "consentAuthority": "\u003ctrue or false: ask the person\u003e",
+                  "infoOnly": "\u003ctrue or false: ask the person\u003e"
                 }
               },
               "schema": {
@@ -12989,7 +12989,7 @@
         "operationId": "MasterDataService_SetRoles",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -13003,9 +13003,9 @@
           "content": {
             "application/json": {
               "example": {
-                "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "id": "\u003cid from a List... answer\u003e",
                 "roles": [
-                  "ROLE_GUARDIAN"
+                  "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
                 ]
               },
               "schema": {
@@ -13078,7 +13078,7 @@
         "operationId": "MasterDataService_SetStudentLevel",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -13092,8 +13092,8 @@
           "content": {
             "application/json": {
               "example": {
-                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "levelId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "studentId": "\u003cid from a List... answer\u003e",
+                "levelId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SetStudentLevelRequest"
@@ -13163,7 +13163,7 @@
         "operationId": "MasterDataService_UnlinkGuardian",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -13177,8 +13177,8 @@
           "content": {
             "application/json": {
               "example": {
-                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "guardianId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "studentId": "\u003cid from a List... answer\u003e",
+                "guardianId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.UnlinkGuardianRequest"
@@ -13242,7 +13242,7 @@
         "operationId": "MasterDataService_UnlockAccount",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -13256,7 +13256,7 @@
           "content": {
             "application/json": {
               "example": {
-                "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "id": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.UnlockAccountRequest"
@@ -13324,7 +13324,7 @@
         "operationId": "MasterDataService_UpdateGuardianContact",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -13338,18 +13338,18 @@
           "content": {
             "application/json": {
               "example": {
-                "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "id": "\u003cid from a List... answer\u003e",
                 "address": {
-                  "street": "Beispielweg",
-                  "buildingNumber": "1",
-                  "postalCode": "1234",
-                  "town": "Beispielstadt",
-                  "countryCode": "CH"
+                  "street": "\u003cstreet\u003e",
+                  "buildingNumber": "\u003cbuilding number\u003e",
+                  "postalCode": "\u003cpostal code\u003e",
+                  "town": "\u003ctown\u003e",
+                  "countryCode": "\u003ccountry code\u003e"
                 },
                 "phones": [
                   {
-                    "kind": "PHONE_KIND_MOBILE",
-                    "number": "Beispiel"
+                    "kind": "\u003cone of: PHONE_KIND_MOBILE, PHONE_KIND_PRIVATE, PHONE_KIND_WORK\u003e",
+                    "number": "\u003cnumber\u003e"
                   }
                 ]
               },
@@ -13423,7 +13423,7 @@
         "operationId": "MasterDataService_UpdateStudent",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -13437,25 +13437,25 @@
           "content": {
             "application/json": {
               "example": {
-                "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "firstName": "Mia",
-                "lastName": "Beispiel",
+                "id": "\u003cid from a List... answer\u003e",
+                "firstName": "\u003cfirst name\u003e",
+                "lastName": "\u003clast name\u003e",
                 "birthDate": {
-                  "year": 2016,
-                  "month": 5,
-                  "day": 12
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
                 },
-                "email": "mia.beispiel@example.ch",
-                "locale": "de-CH",
+                "email": "\u003cemail address\u003e",
+                "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
                 "reasons": {
-                  "key": "value"
+                  "\u003ckey\u003e": "\u003cvalue\u003e"
                 },
                 "statistics": {
-                  "sex": "Beispiel",
-                  "nationality": "Beispiel",
-                  "firstLanguage": "Beispiel",
-                  "curriculumStatus": "Beispiel",
-                  "ahvNumber": "Beispiel"
+                  "sex": "\u003csex\u003e",
+                  "nationality": "\u003cnationality\u003e",
+                  "firstLanguage": "\u003cfirst language\u003e",
+                  "curriculumStatus": "\u003ccurriculum status\u003e",
+                  "ahvNumber": "\u003cahv number\u003e"
                 }
               },
               "schema": {
@@ -13530,7 +13530,7 @@
         "operationId": "OverrideService_DecideOverrideRequest",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -13544,7 +13544,8 @@
           "content": {
             "application/json": {
               "example": {
-                "requestId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "requestId": "\u003cid from a List... answer\u003e",
+                "approve": "\u003ctrue or false: ask the person\u003e",
                 "reason": "\u003cfree text from the person\u003e"
               },
               "schema": {
@@ -13765,7 +13766,7 @@
         "operationId": "SettingsService_DeleteTimeGrid",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -13779,8 +13780,8 @@
           "content": {
             "application/json": {
               "example": {
-                "expectedVersion": "1",
-                "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "expectedVersion": "\u003cnumber\u003e",
+                "gridId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.DeleteTimeGridRequest"
@@ -13923,7 +13924,7 @@
         "operationId": "SettingsService_SaveSchoolSettings",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -13937,11 +13938,11 @@
           "content": {
             "application/json": {
               "example": {
-                "expectedVersion": "1",
+                "expectedVersion": "\u003cnumber\u003e",
                 "school": {
-                  "name": "Beispiel",
-                  "shortName": "Beispiel",
-                  "privacyUrl": "Beispiel"
+                  "name": "\u003cname\u003e",
+                  "shortName": "\u003cshort name\u003e",
+                  "privacyUrl": "\u003cprivacy url\u003e"
                 }
               },
               "schema": {
@@ -14012,7 +14013,7 @@
         "operationId": "SettingsService_SaveTimeGrid",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -14026,11 +14027,11 @@
           "content": {
             "application/json": {
               "example": {
-                "expectedVersion": "1",
-                "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "name": "Beispiel",
-                "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "levelId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "expectedVersion": "\u003cnumber\u003e",
+                "gridId": "\u003cid from a List... answer\u003e",
+                "name": "\u003cname\u003e",
+                "siteId": "\u003cid from a List... answer\u003e",
+                "levelId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SaveTimeGridRequest"
@@ -14102,7 +14103,7 @@
         "operationId": "SettingsService_SaveTimeWindows",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -14116,24 +14117,24 @@
           "content": {
             "application/json": {
               "example": {
-                "expectedVersion": "1",
+                "expectedVersion": "\u003cnumber\u003e",
                 "timeWindows": [
                   {
-                    "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                    "weekday": 1,
-                    "position": 1,
-                    "startsAt": "Beispiel",
-                    "endsAt": "Beispiel",
-                    "kind": "TIME_WINDOW_KIND_MODULE",
-                    "label": "Beispiel",
-                    "inUse": false,
-                    "uses": 1,
-                    "enrolments": 1,
-                    "openUses": 1,
-                    "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                    "id": "\u003cid from a List... answer\u003e",
+                    "weekday": "\u003cnumber\u003e",
+                    "position": "\u003cnumber\u003e",
+                    "startsAt": "\u003cstarts at\u003e",
+                    "endsAt": "\u003cends at\u003e",
+                    "kind": "\u003cone of: TIME_WINDOW_KIND_MODULE, TIME_WINDOW_KIND_FIXED\u003e",
+                    "label": "\u003clabel\u003e",
+                    "inUse": "\u003ctrue or false: ask the person\u003e",
+                    "uses": "\u003cnumber\u003e",
+                    "enrolments": "\u003cnumber\u003e",
+                    "openUses": "\u003cnumber\u003e",
+                    "gridId": "\u003cid from a List... answer\u003e"
                   }
                 ],
-                "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "gridId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SaveTimeWindowsRequest"
@@ -14205,7 +14206,7 @@
         "operationId": "SettingsService_SetSubjectColour",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -14219,9 +14220,9 @@
           "content": {
             "application/json": {
               "example": {
-                "expectedVersion": "1",
-                "subjectId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "colour": 1
+                "expectedVersion": "\u003cnumber\u003e",
+                "subjectId": "\u003cid from a List... answer\u003e",
+                "colour": "\u003cnumber\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SetSubjectColourRequest"
@@ -14290,7 +14291,7 @@
         "operationId": "CatalogService_CancelOffering",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -14304,10 +14305,10 @@
           "content": {
             "application/json": {
               "example": {
-                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "offeringId": "\u003cid from a List... answer\u003e",
                 "message": "\u003cfree text from the person\u003e",
                 "preview": true,
-                "onlyIfEmpty": false
+                "onlyIfEmpty": "\u003ctrue or false: ask the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.CancelOfferingRequest"
@@ -14384,7 +14385,7 @@
         "operationId": "CatalogService_CopyEpochOfferings",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -14398,8 +14399,8 @@
           "content": {
             "application/json": {
               "example": {
-                "sourceEpochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "targetEpochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "sourceEpochId": "\u003cid from a List... answer\u003e",
+                "targetEpochId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.CopyEpochOfferingsRequest"
@@ -14469,7 +14470,7 @@
         "operationId": "CatalogService_CopyOffering",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -14483,8 +14484,8 @@
           "content": {
             "application/json": {
               "example": {
-                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "offeringId": "\u003cid from a List... answer\u003e",
+                "epochId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.CopyOfferingRequest"
@@ -14559,7 +14560,7 @@
         "operationId": "CatalogService_CreateOffering",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -14573,28 +14574,27 @@
           "content": {
             "application/json": {
               "example": {
-                "moduleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "moduleId": "\u003cid from a List... answer\u003e",
                 "fields": {
-                  "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                  "noFixedTime": false,
-                  "weekday": 1,
-                  "firstWindow": 1,
-                  "lastWindow": 1,
-                  "roomId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                  "maxParticipants": 1,
-                  "minParticipants": 1,
-                  "groupLabel": "Beispiel",
-                  "topic": "Beispiel",
-                  "passPercent": 1,
-                  "workloadTenths": 1,
-                  "secondTeacherId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                  "ownStart": "08:00",
-                  "ownEnd": "08:00",
-                  "personalForStudentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                  "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                  "typeId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                  "epochId": "\u003cid from a List... answer\u003e",
+                  "noFixedTime": "\u003ctrue or false: ask the person\u003e",
+                  "weekday": "\u003cnumber\u003e",
+                  "firstWindow": "\u003cnumber\u003e",
+                  "lastWindow": "\u003cnumber\u003e",
+                  "roomId": "\u003cid from a List... answer\u003e",
+                  "maxParticipants": "\u003cnumber\u003e",
+                  "minParticipants": "\u003cnumber\u003e",
+                  "groupLabel": "\u003cgroup label\u003e",
+                  "topic": "\u003ctopic\u003e",
+                  "passPercent": "\u003cnumber\u003e",
+                  "workloadTenths": "\u003cnumber\u003e",
+                  "secondTeacherId": "\u003cid from a List... answer\u003e",
+                  "ownStart": "\u003cown start\u003e",
+                  "ownEnd": "\u003cown end\u003e",
+                  "gridId": "\u003cid from a List... answer\u003e",
+                  "typeId": "\u003cid from a List... answer\u003e"
                 },
-                "teacherId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "teacherId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.CreateOfferingRequest"
@@ -14683,7 +14683,7 @@
         "operationId": "CatalogService_DeleteOfferingType",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -14697,7 +14697,7 @@
           "content": {
             "application/json": {
               "example": {
-                "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "id": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.DeleteOfferingTypeRequest"
@@ -15194,7 +15194,7 @@
         "operationId": "CatalogService_ReleaseOffering",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -15208,7 +15208,7 @@
           "content": {
             "application/json": {
               "example": {
-                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "offeringId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.ReleaseOfferingRequest"
@@ -15286,7 +15286,7 @@
         "operationId": "CatalogService_SaveEpoch",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -15300,42 +15300,42 @@
           "content": {
             "application/json": {
               "example": {
-                "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "id": "\u003cid from a List... answer\u003e",
                 "dates": {
                   "firstDay": {
-                    "year": 2027,
-                    "month": 1,
-                    "day": 11
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
                   },
                   "lastDay": {
-                    "year": 2027,
-                    "month": 1,
-                    "day": 11
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
                   },
                   "enrolmentFirstDay": {
-                    "year": 2027,
-                    "month": 1,
-                    "day": 11
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
                   },
                   "enrolmentLastDay": {
-                    "year": 2027,
-                    "month": 1,
-                    "day": 11
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
                   },
-                  "enrolmentClosesAt": "Beispiel",
+                  "enrolmentClosesAt": "\u003cenrolment closes at\u003e",
                   "closingFirstDay": {
-                    "year": 2027,
-                    "month": 1,
-                    "day": 11
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
                   },
                   "closingLastDay": {
-                    "year": 2027,
-                    "month": 1,
-                    "day": 11
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
                   }
                 },
                 "message": "\u003cfree text from the person\u003e",
-                "yearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "yearId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.SaveEpochRequest"
@@ -15417,7 +15417,7 @@
         "operationId": "CatalogService_SaveOfferingTypes",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -15431,15 +15431,15 @@
           "content": {
             "application/json": {
               "example": {
-                "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "gridId": "\u003cid from a List... answer\u003e",
                 "types": [
                   {
-                    "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                    "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                    "label": "Beispiel",
-                    "kind": "MODULE_KIND_GUIDED",
-                    "colour": 1,
-                    "uses": 1
+                    "id": "\u003cid from a List... answer\u003e",
+                    "gridId": "\u003cid from a List... answer\u003e",
+                    "label": "\u003clabel\u003e",
+                    "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME\u003e",
+                    "colour": "\u003cnumber\u003e",
+                    "uses": "\u003cnumber\u003e"
                   }
                 ]
               },
@@ -15514,7 +15514,7 @@
         "operationId": "CatalogService_SaveWeekProgramme",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -15528,16 +15528,16 @@
           "content": {
             "application/json": {
               "example": {
-                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "offeringId": "\u003cid from a List... answer\u003e",
                 "weeks": [
                   {
-                    "weekStart": "08:00",
+                    "weekStart": "\u003cweek start\u003e",
                     "texts": {
-                      "topic": "Beispiel",
-                      "input": "Beispiel",
-                      "tasks": "Beispiel",
-                      "handIn": "Beispiel",
-                      "timeNeeded": "Beispiel"
+                      "topic": "\u003ctopic\u003e",
+                      "input": "\u003cinput\u003e",
+                      "tasks": "\u003ctasks\u003e",
+                      "handIn": "\u003chand in\u003e",
+                      "timeNeeded": "\u003ctime needed\u003e"
                     }
                   }
                 ]
@@ -15682,7 +15682,7 @@
         "operationId": "CatalogService_UpdateOffering",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -15696,30 +15696,29 @@
           "content": {
             "application/json": {
               "example": {
-                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "offeringId": "\u003cid from a List... answer\u003e",
                 "fields": {
-                  "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                  "noFixedTime": false,
-                  "weekday": 1,
-                  "firstWindow": 1,
-                  "lastWindow": 1,
-                  "roomId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                  "maxParticipants": 1,
-                  "minParticipants": 1,
-                  "groupLabel": "Beispiel",
-                  "topic": "Beispiel",
-                  "passPercent": 1,
-                  "workloadTenths": 1,
-                  "secondTeacherId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                  "ownStart": "08:00",
-                  "ownEnd": "08:00",
-                  "personalForStudentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                  "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                  "typeId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                  "epochId": "\u003cid from a List... answer\u003e",
+                  "noFixedTime": "\u003ctrue or false: ask the person\u003e",
+                  "weekday": "\u003cnumber\u003e",
+                  "firstWindow": "\u003cnumber\u003e",
+                  "lastWindow": "\u003cnumber\u003e",
+                  "roomId": "\u003cid from a List... answer\u003e",
+                  "maxParticipants": "\u003cnumber\u003e",
+                  "minParticipants": "\u003cnumber\u003e",
+                  "groupLabel": "\u003cgroup label\u003e",
+                  "topic": "\u003ctopic\u003e",
+                  "passPercent": "\u003cnumber\u003e",
+                  "workloadTenths": "\u003cnumber\u003e",
+                  "secondTeacherId": "\u003cid from a List... answer\u003e",
+                  "ownStart": "\u003cown start\u003e",
+                  "ownEnd": "\u003cown end\u003e",
+                  "gridId": "\u003cid from a List... answer\u003e",
+                  "typeId": "\u003cid from a List... answer\u003e"
                 },
                 "message": "\u003cfree text from the person\u003e",
                 "preview": true,
-                "teacherId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "teacherId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.UpdateOfferingRequest"
@@ -15799,7 +15798,7 @@
         "operationId": "CoachService_ConfirmPlan",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -15813,8 +15812,8 @@
           "content": {
             "application/json": {
               "example": {
-                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "studentId": "\u003cid from a List... answer\u003e",
+                "epochId": "\u003cid from a List... answer\u003e",
                 "note": "\u003cfree text from the person\u003e"
               },
               "schema": {
@@ -16041,7 +16040,7 @@
         "operationId": "CoachService_ReturnPlan",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -16055,8 +16054,8 @@
           "content": {
             "application/json": {
               "example": {
-                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "studentId": "\u003cid from a List... answer\u003e",
+                "epochId": "\u003cid from a List... answer\u003e",
                 "note": "\u003cfree text from the person\u003e"
               },
               "schema": {
@@ -16133,7 +16132,7 @@
         "operationId": "CoachService_SetTargetBand",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -16147,9 +16146,9 @@
           "content": {
             "application/json": {
               "example": {
-                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "band": 1
+                "studentId": "\u003cid from a List... answer\u003e",
+                "epochId": "\u003cid from a List... answer\u003e",
+                "band": "\u003cnumber\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.SetTargetBandRequest"
@@ -16223,7 +16222,7 @@
         "operationId": "EnrolmentAdminService_AddToWaitlist",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -16237,8 +16236,8 @@
           "content": {
             "application/json": {
               "example": {
-                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "offeringId": "\u003cid from a List... answer\u003e",
+                "studentId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.AddToWaitlistRequest"
@@ -16314,7 +16313,7 @@
         "operationId": "EnrolmentAdminService_EnrolOverMaximum",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -16328,9 +16327,10 @@
           "content": {
             "application/json": {
               "example": {
-                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "reason": "\u003cfree text from the person\u003e"
+                "offeringId": "\u003cid from a List... answer\u003e",
+                "studentId": "\u003cid from a List... answer\u003e",
+                "reason": "\u003cfree text from the person\u003e",
+                "sendRequest": "\u003ctrue or false: ask the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.EnrolOverMaximumRequest"
@@ -16410,7 +16410,7 @@
         "operationId": "EnrolmentAdminService_EnrolStudents",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -16424,9 +16424,9 @@
           "content": {
             "application/json": {
               "example": {
-                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "offeringId": "\u003cid from a List... answer\u003e",
                 "studentIds": [
-                  "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                  "\u003cid from a List... answer\u003e"
                 ],
                 "preview": true
               },
@@ -16647,7 +16647,7 @@
         "operationId": "EnrolmentAdminService_MoveEnrolment",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -16661,9 +16661,9 @@
           "content": {
             "application/json": {
               "example": {
-                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "targetOfferingId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "offeringId": "\u003cid from a List... answer\u003e",
+                "studentId": "\u003cid from a List... answer\u003e",
+                "targetOfferingId": "\u003cid from a List... answer\u003e",
                 "reason": "\u003cfree text from the person\u003e",
                 "message": "\u003cfree text from the person\u003e"
               },
@@ -16743,7 +16743,7 @@
         "operationId": "EnrolmentAdminService_SendPlanReminder",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -16757,7 +16757,7 @@
           "content": {
             "application/json": {
               "example": {
-                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "epochId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.SendPlanReminderRequest"
@@ -16834,7 +16834,7 @@
           "content": {
             "application/json": {
               "example": {
-                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "epochId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.ExportEnrolmentsRequest"
@@ -16911,8 +16911,8 @@
           "content": {
             "application/json": {
               "example": {
-                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "format": "EXPORT_FORMAT_CSV"
+                "offeringId": "\u003cid from a List... answer\u003e",
+                "format": "\u003cone of: EXPORT_FORMAT_CSV, EXPORT_FORMAT_PDF\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.ExportParticipantsRequest"
@@ -17060,7 +17060,7 @@
         "operationId": "ModuleService_ArchiveModule",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -17074,7 +17074,7 @@
           "content": {
             "application/json": {
               "example": {
-                "moduleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "moduleId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.ArchiveModuleRequest"
@@ -17146,7 +17146,7 @@
         "operationId": "ModuleService_CreateModule",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -17161,17 +17161,17 @@
             "application/json": {
               "example": {
                 "fields": {
-                  "title": "Beispiel",
-                  "subjectId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                  "kind": "MODULE_KIND_GUIDED",
-                  "workloadTenths": 1,
-                  "description": "Beispiel",
-                  "completionCriteria": "Beispiel",
+                  "title": "\u003ctitle\u003e",
+                  "subjectId": "\u003cid from a List... answer\u003e",
+                  "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME\u003e",
+                  "workloadTenths": "\u003cnumber\u003e",
+                  "description": "\u003cdescription\u003e",
+                  "completionCriteria": "\u003ccompletion criteria\u003e",
                   "learningGoals": [
-                    "Beispiel"
+                    "\u003clearning goals\u003e"
                   ],
-                  "additionalInfo": "Beispiel",
-                  "code": "Beispiel"
+                  "additionalInfo": "\u003cadditional info\u003e",
+                  "code": "\u003ccode\u003e"
                 }
               },
               "schema": {
@@ -17247,7 +17247,7 @@
         "operationId": "ModuleService_DeleteModule",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -17261,7 +17261,7 @@
           "content": {
             "application/json": {
               "example": {
-                "moduleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "moduleId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.DeleteModuleRequest"
@@ -17539,7 +17539,7 @@
         "operationId": "ModuleService_RestoreModule",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -17553,7 +17553,7 @@
           "content": {
             "application/json": {
               "example": {
-                "moduleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "moduleId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.RestoreModuleRequest"
@@ -17625,7 +17625,7 @@
         "operationId": "ModuleService_SetModuleRules",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -17639,15 +17639,15 @@
           "content": {
             "application/json": {
               "example": {
-                "moduleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "moduleId": "\u003cid from a List... answer\u003e",
                 "rules": [
                   {
-                    "kind": "RULE_KIND_GRADE_RANGE",
-                    "gradeFrom": 1,
-                    "gradeTo": 1,
-                    "requiredModuleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                    "requiredModuleTitle": "Beispiel",
-                    "requiredModuleCode": "Beispiel"
+                    "kind": "\u003cone of: RULE_KIND_GRADE_RANGE, RULE_KIND_PREREQUISITE, RULE_KIND_AGREEMENT\u003e",
+                    "gradeFrom": "\u003cnumber\u003e",
+                    "gradeTo": "\u003cnumber\u003e",
+                    "requiredModuleId": "\u003cid from a List... answer\u003e",
+                    "requiredModuleTitle": "\u003crequired module title\u003e",
+                    "requiredModuleCode": "\u003crequired module code\u003e"
                   }
                 ]
               },
@@ -17724,7 +17724,7 @@
         "operationId": "ModuleService_UpdateModule",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -17738,19 +17738,19 @@
           "content": {
             "application/json": {
               "example": {
-                "moduleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "moduleId": "\u003cid from a List... answer\u003e",
                 "fields": {
-                  "title": "Beispiel",
-                  "subjectId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                  "kind": "MODULE_KIND_GUIDED",
-                  "workloadTenths": 1,
-                  "description": "Beispiel",
-                  "completionCriteria": "Beispiel",
+                  "title": "\u003ctitle\u003e",
+                  "subjectId": "\u003cid from a List... answer\u003e",
+                  "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME\u003e",
+                  "workloadTenths": "\u003cnumber\u003e",
+                  "description": "\u003cdescription\u003e",
+                  "completionCriteria": "\u003ccompletion criteria\u003e",
                   "learningGoals": [
-                    "Beispiel"
+                    "\u003clearning goals\u003e"
                   ],
-                  "additionalInfo": "Beispiel",
-                  "code": "Beispiel"
+                  "additionalInfo": "\u003cadditional info\u003e",
+                  "code": "\u003ccode\u003e"
                 }
               },
               "schema": {
@@ -17823,7 +17823,7 @@
         "operationId": "PlanService_ConvertTrial",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -17837,9 +17837,9 @@
           "content": {
             "application/json": {
               "example": {
-                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "enrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "alternativeOfferingId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "studentId": "\u003cid from a List... answer\u003e",
+                "enrolmentId": "\u003cid from a List... answer\u003e",
+                "alternativeOfferingId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.ConvertTrialRequest"
@@ -17923,7 +17923,7 @@
         "operationId": "PlanService_DecideEnrolment",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -17937,7 +17937,8 @@
           "content": {
             "application/json": {
               "example": {
-                "enrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "enrolmentId": "\u003cid from a List... answer\u003e",
+                "accept": "\u003ctrue or false: ask the person\u003e",
                 "comment": "\u003cfree text from the person\u003e"
               },
               "schema": {
@@ -18012,7 +18013,7 @@
         "operationId": "PlanService_Enrol",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -18026,11 +18027,11 @@
           "content": {
             "application/json": {
               "example": {
-                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "replaceEnrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "studentNote": "Beispiel",
-                "alternativeOfferingId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "studentId": "\u003cid from a List... answer\u003e",
+                "offeringId": "\u003cid from a List... answer\u003e",
+                "studentNote": "\u003cstudent note\u003e",
+                "alternativeOfferingId": "\u003cid from a List... answer\u003e",
+                "trial": "\u003ctrue or false: ask the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.EnrolRequest"
@@ -18518,7 +18519,7 @@
         "operationId": "PlanService_SetAlternative",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -18532,9 +18533,9 @@
           "content": {
             "application/json": {
               "example": {
-                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "enrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "alternativeOfferingId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "studentId": "\u003cid from a List... answer\u003e",
+                "enrolmentId": "\u003cid from a List... answer\u003e",
+                "alternativeOfferingId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.SetAlternativeRequest"
@@ -18617,7 +18618,7 @@
         "operationId": "PlanService_SetGridUnlock",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -18631,9 +18632,10 @@
           "content": {
             "application/json": {
               "example": {
-                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "studentId": "\u003cid from a List... answer\u003e",
+                "epochId": "\u003cid from a List... answer\u003e",
+                "gridId": "\u003cid from a List... answer\u003e",
+                "unlock": "\u003ctrue or false: ask the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.SetGridUnlockRequest"
@@ -18713,7 +18715,7 @@
         "operationId": "PlanService_SubmitPlan",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -18727,8 +18729,8 @@
           "content": {
             "application/json": {
               "example": {
-                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "studentId": "\u003cid from a List... answer\u003e",
+                "epochId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.SubmitPlanRequest"
@@ -18807,7 +18809,7 @@
         "operationId": "PlanService_Withdraw",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -18821,8 +18823,9 @@
           "content": {
             "application/json": {
               "example": {
-                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "enrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "studentId": "\u003cid from a List... answer\u003e",
+                "enrolmentId": "\u003cid from a List... answer\u003e",
+                "sendRequest": "\u003ctrue or false: ask the person\u003e",
                 "requestReason": "\u003cfree text from the person\u003e"
               },
               "schema": {
@@ -18909,7 +18912,7 @@
         "operationId": "SelfModuleService_DecideSelfModule",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -18923,7 +18926,8 @@
           "content": {
             "application/json": {
               "example": {
-                "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "id": "\u003cid from a List... answer\u003e",
+                "approve": "\u003ctrue or false: ask the person\u003e",
                 "comment": "\u003cfree text from the person\u003e"
               },
               "schema": {
@@ -19072,7 +19076,7 @@
         "operationId": "SelfModuleService_ProposeSelfModule",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -19086,15 +19090,15 @@
           "content": {
             "application/json": {
               "example": {
-                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "studentId": "\u003cid from a List... answer\u003e",
+                "epochId": "\u003cid from a List... answer\u003e",
                 "fields": {
-                  "title": "Beispiel",
-                  "goals": "Beispiel",
-                  "commitments": "Beispiel",
-                  "workloadTenths": 1,
-                  "weekday": 1,
-                  "window": 1
+                  "title": "\u003ctitle\u003e",
+                  "goals": "\u003cgoals\u003e",
+                  "commitments": "\u003ccommitments\u003e",
+                  "workloadTenths": "\u003cnumber\u003e",
+                  "weekday": "\u003cnumber\u003e",
+                  "window": "\u003cnumber\u003e"
                 }
               },
               "schema": {
@@ -19179,7 +19183,7 @@
         "operationId": "SelfModuleService_ResubmitSelfModule",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -19193,14 +19197,14 @@
           "content": {
             "application/json": {
               "example": {
-                "id": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "id": "\u003cid from a List... answer\u003e",
                 "fields": {
-                  "title": "Beispiel",
-                  "goals": "Beispiel",
-                  "commitments": "Beispiel",
-                  "workloadTenths": 1,
-                  "weekday": 1,
-                  "window": 1
+                  "title": "\u003ctitle\u003e",
+                  "goals": "\u003cgoals\u003e",
+                  "commitments": "\u003ccommitments\u003e",
+                  "workloadTenths": "\u003cnumber\u003e",
+                  "weekday": "\u003cnumber\u003e",
+                  "window": "\u003cnumber\u003e"
                 }
               },
               "schema": {
@@ -19562,6 +19566,12 @@
       }
     }
   },
+  "servers": [
+    {
+      "description": "The installation that serves this document.",
+      "url": "/"
+    }
+  ],
   "tags": [
     {
       "description": "The RPCs of schulkern.account.v1.AccountService.",

@@ -11,6 +11,8 @@ function method(service: string, name: string, roles: string[], text = ''): DocM
     summary: text,
     description: text,
     command: false,
+    template: false,
+    notes: [],
     overridable: false,
     warnings: false,
     rights: { action: 'a', row: 'r', roles, readOnly: false, browserOnly: false, stepUp: false },

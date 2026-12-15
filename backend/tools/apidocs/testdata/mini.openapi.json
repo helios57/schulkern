@@ -178,7 +178,7 @@
         "operationId": "MiniService_AddStudent",
         "parameters": [
           {
-            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once, reuse it for retries.",
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -192,12 +192,12 @@
           "content": {
             "application/json": {
               "example": {
-                "firstName": "Mia",
-                "grade": 3,
-                "siblings": "1",
-                "born": "2027-01-11T08:00:00+01:00",
+                "firstName": "\u003cfirst name\u003e",
+                "grade": "\u003cnumber\u003e",
+                "siblings": "\u003cnumber\u003e",
+                "born": "\u003ctime, RFC 3339\u003e",
                 "labels": {
-                  "key": "value"
+                  "\u003ckey\u003e": "\u003cvalue\u003e"
                 }
               },
               "schema": {
@@ -326,6 +326,12 @@
       }
     }
   },
+  "servers": [
+    {
+      "description": "The installation that serves this document.",
+      "url": "/"
+    }
+  ],
   "tags": [
     {
       "description": "The RPCs of schulkern.mini.v1.MiniService.",
