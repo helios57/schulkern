@@ -8,6 +8,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
@@ -161,5 +162,36 @@ func TestListAndActors(t *testing.T) {
 	}
 	if _, err := audit.Actors(ctx, pool); err == nil {
 		t.Fatal("Actors without a database")
+	}
+}
+
+// A row appended within a call made with a personal API key names the key (slice 1D.20), and the trace knows of it.
+func TestAppend_namesTheAPIKeyOfTheCall(t *testing.T) {
+	pool := testfx.NewPool(t)
+	ctx := context.Background()
+	var karin string
+	if err := pool.QueryRow(ctx, `SELECT user_id::text FROM users WHERE email = $1`, seed.Karin.Email).Scan(&karin); err != nil {
+		t.Fatal(err)
+	}
+	trace := &audit.Trace{Via: "Claude Datenübernahme"}
+	at := time.Date(2027, 1, 11, 7, 0, 0, 0, time.UTC)
+	if err := audit.Append(audit.WithTrace(ctx, trace), pool, at, audit.Entry{ActorUserID: karin, Action: audit.APICall,
+		SubjectKind: audit.KindSchool, SubjectID: audit.SchoolID, Field: "/x/Y", After: "OK"}); err != nil {
+		t.Fatal(err)
+	}
+	if !trace.Appended() {
+		t.Fatal("the trace does not know of the row")
+	}
+	rows, err := audit.Recent(ctx, pool, 1)
+	if err != nil || len(rows) != 1 || rows[0].ViaAPIKey != "Claude Datenübernahme" || rows[0].Action != audit.APICall {
+		t.Fatalf("Recent: %+v %v", rows, err)
+	}
+	// Without a trace, a row has no key.
+	if err := audit.Append(ctx, pool, at.Add(time.Minute), audit.Entry{ActorUserID: karin, Action: audit.APICall,
+		SubjectKind: audit.KindSchool, SubjectID: audit.SchoolID}); err != nil {
+		t.Fatal(err)
+	}
+	if rows, _ := audit.Recent(ctx, pool, 1); rows[0].ViaAPIKey != "" {
+		t.Fatalf("a row without a key: %+v", rows[0])
 	}
 }

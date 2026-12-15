@@ -225,3 +225,44 @@
     padding: 32px;
   }
 }
+
+/* Board ApiAccess (slice 1D.20): the own API keys, the form and the key shown once. */
+.sk-api-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sk-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sk-api-secret {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--sk-border-strong);
+  border-radius: var(--sk-r);
+  background: var(--sk-sunken);
+}
+
+.sk-api-key {
+  display: block;
+  padding: 10px 12px;
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-r);
+  background: var(--sk-surface);
+  font-family: ui-monospace, monospace;
+  font-size: var(--sk-fs-sm);
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  user-select: all;
+}

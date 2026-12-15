@@ -53,6 +53,11 @@ func StepUpHeld(ctx context.Context, tx Querier, sessionID string, now time.Time
 }
 
 func stepUp(ctx context.Context, db Querier, sessionID string, now time.Time, lock string) error {
+	if sessionID == "" {
+		// A call with a personal API key has no session and so no second factor: a sensitive action stays in the
+		// browser (slice 1D.20, REQ-TECH-SEC-014).
+		return ErrStepUpRequired
+	}
 	var at *time.Time
 	var hasFactor bool
 	err := db.QueryRow(ctx, `
@@ -312,6 +317,10 @@ func (s *Service) EndAllSessions(ctx context.Context, userID, currentID, key str
 			return err
 		}
 		if err := StepUp(ctx, tx, currentID, now); err != nil {
+			return err
+		}
+		// Every personal API key of the person ends with her sessions (slice 1D.20, REQ-TECH-SEC-014).
+		if err := revokeAllAPIKeys(ctx, tx, userID, now); err != nil {
 			return err
 		}
 		rows, err := tx.Query(ctx, `DELETE FROM auth_sessions WHERE user_id = $1::uuid AND `+ownScope("$2")+` RETURNING session_id::text`, userID, currentID)

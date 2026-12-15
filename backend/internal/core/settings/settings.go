@@ -175,6 +175,8 @@ type All struct {
 	// CanCreateNext is true while a year holds today and none follows it: the school admin may create the
 	// next year then.
 	CanCreateNext bool
+	// APIAccess is who may use personal API keys (slice 1D.20; REQ-CUST-GOV-031): "off", "staff" or "all".
+	APIAccess string
 }
 
 // ErrNotInitialised means the installation has no school yet (before `schulkern init`).
@@ -186,9 +188,9 @@ var ErrNotInitialised = errors.New("settings: the installation is not initialise
 func Read(ctx context.Context, db Querier, today time.Time) (All, error) {
 	var a All
 	err := db.QueryRow(ctx, `
-		SELECT name, short_name, coalesce(privacy_url, ''), sign_in_microsoft, sign_in_google, login_grade, version
+		SELECT name, short_name, coalesce(privacy_url, ''), sign_in_microsoft, sign_in_google, login_grade, version, api_access
 		FROM school_settings`).Scan(&a.School.Name, &a.School.ShortName, &a.School.PrivacyURL,
-		&a.SignIn.Microsoft, &a.SignIn.Google, &a.SignIn.LoginGrade, &a.Version)
+		&a.SignIn.Microsoft, &a.SignIn.Google, &a.SignIn.LoginGrade, &a.Version, &a.APIAccess)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return All{}, ErrNotInitialised
 	}
@@ -478,6 +480,17 @@ func SaveCalendar(ctx context.Context, tx DB, today time.Time, c Calendar) error
 			id, h.Name, h.First.Format(time.DateOnly), h.Last.Format(time.DateOnly)); err != nil {
 			return fmt.Errorf("settings: writing the holidays: %w", err)
 		}
+	}
+	return nil
+}
+
+// SaveAPIAccess writes who may use personal API keys: "off", "staff" or "all" (slice 1D.20).
+func SaveAPIAccess(ctx context.Context, tx DB, now time.Time, access string) error {
+	if access != "off" && access != "staff" && access != "all" {
+		return invalid("api_access")
+	}
+	if _, err := tx.Exec(ctx, `UPDATE school_settings SET api_access = $1, updated_at = $2`, access, now); err != nil {
+		return fmt.Errorf("settings: writing the API access: %w", err)
 	}
 	return nil
 }

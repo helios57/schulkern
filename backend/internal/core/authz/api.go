@@ -1,0 +1,110 @@
+package authz
+
+import "strings"
+
+// Personal API keys (slice 1D.20; REQ-TECH-SEC-014, ADR-29, API-AND-MCP §4): a call with a key is decided like a
+// call of its person (AllowRPC with her roles of the moment, only those the key holds), and two more marks decide
+// what a key never does and what a key that only reads may do.
+
+// browserOnly are the RPCs a key never calls (PERMISSION_DENIED "browser_only"): the keys themselves, the live
+// stream, the own sign-in methods, sessions and appearance (they belong to a browser session) and test-build
+// feedback (bound to the session's demo state).
+var browserOnly = map[string]bool{
+	"/schulkern.account.v1.AccountService/CreateApiKey":       true,
+	"/schulkern.account.v1.AccountService/ListApiKeys":        true,
+	"/schulkern.account.v1.AccountService/RevokeApiKey":       true,
+	"/schulkern.core.v1.GovernanceService/ListSchoolApiKeys":  true,
+	"/schulkern.core.v1.GovernanceService/RevokeSchoolApiKey": true,
+	"/schulkern.events.v1.EventService/Subscribe":             true,
+	"/schulkern.account.v1.AccountService/GetSignInMethods":   true,
+	"/schulkern.account.v1.AccountService/ListSessions":       true,
+	"/schulkern.account.v1.AccountService/EndSession":         true,
+	"/schulkern.account.v1.AccountService/EndAllSessions":     true,
+	"/schulkern.account.v1.AccountService/SetAppearance":      true,
+	"/schulkern.core.v1.FeedbackService/Send":                 true,
+	"/schulkern.core.v1.FeedbackService/ListMine":             true,
+}
+
+// browserOnlyPackages are the proto packages whose every RPC stays in the browser: the health tier and payroll,
+// whose sealed fields never leave the school through a key (ADR-29). Neither has an RPC yet; their slices keep
+// them here or name the single RPCs that may go through a key.
+var browserOnlyPackages = []string{"/schulkern.health.", "/schulkern.payroll."}
+
+// BrowserOnlyRPC reports whether a key may never call the RPC.
+func BrowserOnlyRPC(fullMethod string) bool {
+	if browserOnly[fullMethod] {
+		return true
+	}
+	for _, p := range browserOnlyPackages {
+		if strings.HasPrefix(fullMethod, p) {
+			return true
+		}
+	}
+	return false
+}
+
+// reads are the RPCs that only read: a key of the mode "read only" may call them and nothing else
+// (PERMISSION_DENIED "read_only_key"). An RPC whose request carries an idempotency_key is a command and never
+// listed (a test holds it). An export that records its run, a dry run that stores its upload and marking
+// notifications read write something, so they are not listed (slice 1D.23 decides on the dry run).
+var reads = map[string]bool{
+	"/schulkern.core.v1.SessionService/WhoAmI":                         true,
+	"/schulkern.account.v1.AccountService/ListNotifications":           true,
+	"/schulkern.account.v1.AccountService/GetSignInMethods":            true,
+	"/schulkern.account.v1.AccountService/ListSessions":                true,
+	"/schulkern.account.v1.AccountService/ListApiKeys":                 true,
+	"/schulkern.core.v1.FeedbackService/ListMine":                      true,
+	"/schulkern.core.v1.FamilyService/ListMyChildren":                  true,
+	"/schulkern.core.v1.MasterDataService/GetDashboard":                true,
+	"/schulkern.core.v1.MasterDataService/ListPeople":                  true,
+	"/schulkern.core.v1.MasterDataService/GetPerson":                   true,
+	"/schulkern.core.v1.MasterDataService/ListClasses":                 true,
+	"/schulkern.core.v1.MasterDataService/GetCoaching":                 true,
+	"/schulkern.core.v1.MasterDataService/GetInvitations":              true,
+	"/schulkern.core.v1.AdapterService/GetSyncRun":                     true,
+	"/schulkern.core.v1.SettingsService/GetSchoolSettings":             true,
+	"/schulkern.core.v1.GovernanceService/ListAuditEntries":            true,
+	"/schulkern.core.v1.GovernanceService/ListSchoolApiKeys":           true,
+	"/schulkern.core.v1.OverrideService/ListOverrideRequests":          true,
+	"/schulkern.core.v1.ChoreService/ListChoreClasses":                 true,
+	"/schulkern.core.v1.ChoreService/GetClassChores":                   true,
+	"/schulkern.core.v1.ChoreService/ListFamilyChores":                 true,
+	"/schulkern.core.v1.ChoreService/ExportChoreGrid":                  true,
+	"/schulkern.epochs.v1.CatalogService/ListEpochs":                   true,
+	"/schulkern.epochs.v1.CatalogService/ListMyOfferings":              true,
+	"/schulkern.epochs.v1.CatalogService/GetOffering":                  true,
+	"/schulkern.epochs.v1.CatalogService/GetWeekProgramme":             true,
+	"/schulkern.epochs.v1.CatalogService/ListEpochOfferings":           true,
+	"/schulkern.epochs.v1.CatalogService/SearchStudents":               true,
+	"/schulkern.epochs.v1.CatalogService/ListOfferingTypes":            true,
+	"/schulkern.epochs.v1.ModuleService/ListMyModules":                 true,
+	"/schulkern.epochs.v1.ModuleService/ListAllModules":                true,
+	"/schulkern.epochs.v1.ModuleService/GetModule":                     true,
+	"/schulkern.epochs.v1.PlanService/GetWeekGrid":                     true,
+	"/schulkern.epochs.v1.PlanService/GetPlan":                         true,
+	"/schulkern.epochs.v1.PlanService/SearchOfferings":                 true,
+	"/schulkern.epochs.v1.PlanService/GetOfferingInfo":                 true,
+	"/schulkern.epochs.v1.PlanService/ListPendingEnrolments":           true,
+	"/schulkern.epochs.v1.CoachService/ListCoachees":                   true,
+	"/schulkern.epochs.v1.CoachService/GetCoacheePlan":                 true,
+	"/schulkern.epochs.v1.TeacherService/GetTeacherWeek":               true,
+	"/schulkern.epochs.v1.TeacherService/GetTeacherOffering":           true,
+	"/schulkern.epochs.v1.TeacherService/FindStudents":                 true,
+	"/schulkern.epochs.v1.TeacherService/GetStudentWeekPlan":           true,
+	"/schulkern.epochs.v1.SelfModuleService/GetSelfModule":             true,
+	"/schulkern.epochs.v1.EnrolmentAdminService/GetEnrolmentOverview":  true,
+	"/schulkern.epochs.v1.EnrolmentAdminService/GetOfferingEnrolments": true,
+	"/schulkern.epochs.v1.ExportService/GetExports":                    true,
+}
+
+// ReadOnlyRPC reports whether the RPC only reads.
+func ReadOnlyRPC(fullMethod string) bool { return reads[fullMethod] }
+
+// ReadOnlyRPCs lists the RPCs that only read (the tests compare them with the generated code).
+func ReadOnlyRPCs() []string {
+	out := make([]string, 0, len(reads))
+	for m := range reads {
+		out = append(out, m)
+	}
+	return out
+}

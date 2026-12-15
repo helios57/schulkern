@@ -1638,7 +1638,10 @@ type AuditEntry struct {
 	Reason   string `protobuf:"bytes,11,opt,name=reason,proto3" json:"reason,omitempty"`
 	Override bool   `protobuf:"varint,12,opt,name=override,proto3" json:"override,omitempty"`
 	// The roles the actor's session held (none for the operator's CLI and an import), slice 1B.3.
-	ActorRoles    []Role `protobuf:"varint,13,rep,packed,name=actor_roles,json=actorRoles,proto3,enum=schulkern.core.v1.Role" json:"actor_roles,omitempty"`
+	ActorRoles []Role `protobuf:"varint,13,rep,packed,name=actor_roles,json=actorRoles,proto3,enum=schulkern.core.v1.Role" json:"actor_roles,omitempty"`
+	// The name of the personal API key the change was made with (slice 1D.20; the trail shows "über API:
+	// <name>"); empty for a change in the browser.
+	ViaApiKey     string `protobuf:"bytes,14,opt,name=via_api_key,json=viaApiKey,proto3" json:"via_api_key,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1762,6 +1765,13 @@ func (x *AuditEntry) GetActorRoles() []Role {
 		return x.ActorRoles
 	}
 	return nil
+}
+
+func (x *AuditEntry) GetViaApiKey() string {
+	if x != nil {
+		return x.ViaApiKey
+	}
+	return ""
 }
 
 type ListPeopleRequest struct {
@@ -6171,7 +6181,7 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\fepoch_number\x18\x01 \x01(\x05R\vepochNumber\x12:\n" +
 	"\x05state\x18\x02 \x01(\x0e2$.schulkern.core.v1.PlanStandingStateR\x05state\x12*\n" +
 	"\x11target_min_tenths\x18\x03 \x01(\x05R\x0ftargetMinTenths\x12*\n" +
-	"\x11target_max_tenths\x18\x04 \x01(\x05R\x0ftargetMaxTenths\"\xb9\x03\n" +
+	"\x11target_max_tenths\x18\x04 \x01(\x05R\x0ftargetMaxTenths\"\xd9\x03\n" +
 	"\n" +
 	"AuditEntry\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12*\n" +
@@ -6189,7 +6199,8 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\x06reason\x18\v \x01(\tR\x06reason\x12\x1a\n" +
 	"\boverride\x18\f \x01(\bR\boverride\x128\n" +
 	"\vactor_roles\x18\r \x03(\x0e2\x17.schulkern.core.v1.RoleR\n" +
-	"actorRoles\"\xdf\x01\n" +
+	"actorRoles\x12\x1e\n" +
+	"\vvia_api_key\x18\x0e \x01(\tR\tviaApiKey\"\xdf\x01\n" +
 	"\x11ListPeopleRequest\x121\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x1d.schulkern.core.v1.PersonKindR\x04kind\x12\x14\n" +
 	"\x05query\x18\x02 \x01(\tR\x05query\x12\x19\n" +

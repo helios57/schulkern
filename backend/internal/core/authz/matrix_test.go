@@ -119,6 +119,13 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.account.v1.AccountService/ListSessions":   everyone,
 	"/schulkern.account.v1.AccountService/EndSession":     everyone,
 	"/schulkern.account.v1.AccountService/EndAllSessions": everyone,
+	// Own API keys (slice 1D.20): every signed-in person, her own keys (the school's setting decides in the service).
+	"/schulkern.account.v1.AccountService/CreateApiKey": everyone,
+	"/schulkern.account.v1.AccountService/ListApiKeys":  everyone,
+	"/schulkern.account.v1.AccountService/RevokeApiKey": everyone,
+	// API access of the school and every key of the school (slice 1D.20): ✓ school admin, – everyone else.
+	"/schulkern.core.v1.GovernanceService/ListSchoolApiKeys":  schoolAdmin,
+	"/schulkern.core.v1.GovernanceService/RevokeSchoolApiKey": schoolAdmin,
 	// School settings: the reads are data the UI needs, for every signed-in role (PROTO-CONTRACTS
 	// §5); saving is the row "School settings, rooms, subjects, time windows, epochs of the year":
 	// ✓ school admin, – everyone else.

@@ -171,6 +171,8 @@ func (s *Service) Register(r *jobs.Runner) {
 	r.Register(JobSessionEnded, s.sendSessionEnded)
 	r.Register(JobRecoveryLink, s.sendRecoveryLink)
 	r.Register(JobAdminRecovered, s.sendAdminRecovered)
+	r.Register(JobAPIKeyCreated, s.sendAPIKeyCreated)
+	r.Register(JobAPIKeyRevoked, s.sendAPIKeyRevoked)
 }
 
 // newToken returns a new 256-bit secret as URL-safe text.

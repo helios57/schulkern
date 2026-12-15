@@ -18,13 +18,20 @@ import (
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
 
-// Principal is who the socket of a call belongs to: the session its ticket was issued for. The
-// transport (internal/httpapi) puts it into the call's context.
+// Principal is who a call belongs to: the session the socket's ticket was issued for, or a personal API key
+// (slice 1D.20, ADR-29). The transport (internal/httpapi) puts it into the call's context.
 type Principal struct {
 	UserID    string
 	SessionID string
 	Roles     authz.Role
+	// APIKeyID and APIKeyName name the personal API key of a call over /api/v1 (no SessionID then): Roles are
+	// the person's roles of the moment that the key holds.
+	APIKeyID   string
+	APIKeyName string
 }
+
+// ViaAPIKey reports whether the call came with a personal API key instead of a browser session.
+func (p Principal) ViaAPIKey() bool { return p.APIKeyID != "" }
 
 type principalKey struct{}
 
@@ -36,7 +43,7 @@ func WithPrincipal(ctx context.Context, p Principal) context.Context {
 // PrincipalFrom returns the principal of a call; ok is false for a call without one.
 func PrincipalFrom(ctx context.Context) (Principal, bool) {
 	p, ok := ctx.Value(principalKey{}).(Principal)
-	return p, ok && p.SessionID != ""
+	return p, ok && (p.SessionID != "" || p.APIKeyID != "")
 }
 
 // Service implements SessionService.
@@ -91,7 +98,15 @@ func (s *Service) WhoAmI(ctx context.Context, _ *corev1.WhoAmIRequest) (*corev1.
 	if !ok {
 		return nil, status.Error(codes.Unauthenticated, "no session")
 	}
-	id, err := s.auth.SessionIdentity(ctx, p.SessionID)
+	var id auth.Identity
+	var err error
+	if p.ViaAPIKey() {
+		// A key has no session: the person as she is now, with the roles the key acts with.
+		id, err = s.auth.UserIdentity(ctx, p.UserID)
+		id.Roles = p.Roles
+	} else {
+		id, err = s.auth.SessionIdentity(ctx, p.SessionID)
+	}
 	if errors.Is(err, auth.ErrNoSession) {
 		return nil, status.Error(codes.Unauthenticated, "no session")
 	}

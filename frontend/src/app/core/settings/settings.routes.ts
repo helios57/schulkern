@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import { accountDictionary } from '../account/account.i18n';
 import { I18n } from '../i18n/i18n';
 import { peopleDictionary } from '../people/people.i18n';
 import { SettingsApi } from './settings.api';
@@ -17,6 +18,8 @@ export const settingsRoutes: Routes = [
     resolve: {
       texts: () => inject(I18n).register('settings', settingsDictionary),
       people: () => inject(I18n).register('people', peopleDictionary),
+      // The texts of a personal API key (slice 1D.20) name the keys of the school in the card API-Zugang.
+      account: () => inject(I18n).register('account', accountDictionary),
     },
     children: [
       { path: '', loadComponent: () => import('./settings.page').then((m) => m.SettingsPage) },

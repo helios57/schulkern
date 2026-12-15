@@ -63,6 +63,15 @@ var rpcRules = map[string]Action{
 	"/schulkern.account.v1.AccountService/ListSessions":   ActionOwnSession,
 	"/schulkern.account.v1.AccountService/EndSession":     ActionOwnSession,
 	"/schulkern.account.v1.AccountService/EndAllSessions": ActionOwnSession,
+	// The own API keys (slice 1D.20): every signed-in person, her own keys only; the service checks the school's
+	// setting and the step-up. A key never calls them (BrowserOnlyRPC).
+	"/schulkern.account.v1.AccountService/CreateApiKey": ActionOwnSession,
+	"/schulkern.account.v1.AccountService/ListApiKeys":  ActionOwnSession,
+	"/schulkern.account.v1.AccountService/RevokeApiKey": ActionOwnSession,
+	// Every key of the school (slice 1D.20): the row "API access of the school and every key of the school", the
+	// school admin alone.
+	"/schulkern.core.v1.GovernanceService/ListSchoolApiKeys":  ActionSettings,
+	"/schulkern.core.v1.GovernanceService/RevokeSchoolApiKey": ActionSettings,
 	// The school settings (slice 1B.1): everyone signed in reads them, the school admin saves them.
 	"/schulkern.core.v1.SettingsService/GetSchoolSettings":  ActionSettingsRead,
 	"/schulkern.core.v1.SettingsService/SaveSchoolSettings": ActionSettings,

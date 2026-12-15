@@ -30,6 +30,9 @@ const (
 	AccountService_ListSessions_FullMethodName          = "/schulkern.account.v1.AccountService/ListSessions"
 	AccountService_EndSession_FullMethodName            = "/schulkern.account.v1.AccountService/EndSession"
 	AccountService_EndAllSessions_FullMethodName        = "/schulkern.account.v1.AccountService/EndAllSessions"
+	AccountService_CreateApiKey_FullMethodName          = "/schulkern.account.v1.AccountService/CreateApiKey"
+	AccountService_ListApiKeys_FullMethodName           = "/schulkern.account.v1.AccountService/ListApiKeys"
+	AccountService_RevokeApiKey_FullMethodName          = "/schulkern.account.v1.AccountService/RevokeApiKey"
 )
 
 // AccountServiceClient is the client API for AccountService service.
@@ -70,6 +73,21 @@ type AccountServiceClient interface {
 	// answers FAILED_PRECONDITION "STEP_UP_REQUIRED" and changes nothing; the page asks for the code and
 	// sends the same request again (UJ-11.S12, REQ-TECH-SEC-010).
 	EndAllSessions(ctx context.Context, in *EndAllSessionsRequest, opts ...grpc.CallOption) (*EndAllSessionsResponse, error)
+	// Creates a personal API key (slice 1D.20; REQ-TECH-SEC-014, ADR-29; UJ-11.S22, E23) while the school's API
+	// access allows the caller's roles (REQ-CUST-GOV-031), else PERMISSION_DENIED "api_disabled". With a second
+	// factor older than 10 minutes it answers FAILED_PRECONDITION "STEP_UP_REQUIRED" and creates nothing; the
+	// page asks for the code and sends the same request again. INVALID_ARGUMENT "name" (empty or longer than 60
+	// characters), "expires_in_days" (outside 1-90), "roles" (a role the caller does not hold), "idempotency_key".
+	// The answer holds the key once; a repeated idempotency key answers the key's data without it. The person
+	// gets the email "Ein API-Schlüssel wurde erstellt". A call with an API key answers PERMISSION_DENIED
+	// "browser_only" (as every RPC of the keys).
+	CreateApiKey(ctx context.Context, in *CreateApiKeyRequest, opts ...grpc.CallOption) (*CreateApiKeyResponse, error)
+	// The caller's keys, newest first, the revoked and expired ones of the last 30 days included (marked), never
+	// a key's value; and whether the school's setting allows her keys now.
+	ListApiKeys(ctx context.Context, in *ListApiKeysRequest, opts ...grpc.CallOption) (*ListApiKeysResponse, error)
+	// Revokes one of the caller's keys at once; a call with it then answers 401. NOT_FOUND for a key that is not
+	// hers. Revoking a revoked key changes nothing. Nobody is told (PROFILES §3).
+	RevokeApiKey(ctx context.Context, in *RevokeApiKeyRequest, opts ...grpc.CallOption) (*RevokeApiKeyResponse, error)
 }
 
 type accountServiceClient struct {
@@ -150,6 +168,36 @@ func (c *accountServiceClient) EndAllSessions(ctx context.Context, in *EndAllSes
 	return out, nil
 }
 
+func (c *accountServiceClient) CreateApiKey(ctx context.Context, in *CreateApiKeyRequest, opts ...grpc.CallOption) (*CreateApiKeyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateApiKeyResponse)
+	err := c.cc.Invoke(ctx, AccountService_CreateApiKey_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) ListApiKeys(ctx context.Context, in *ListApiKeysRequest, opts ...grpc.CallOption) (*ListApiKeysResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListApiKeysResponse)
+	err := c.cc.Invoke(ctx, AccountService_ListApiKeys_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) RevokeApiKey(ctx context.Context, in *RevokeApiKeyRequest, opts ...grpc.CallOption) (*RevokeApiKeyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RevokeApiKeyResponse)
+	err := c.cc.Invoke(ctx, AccountService_RevokeApiKey_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AccountServiceServer is the server API for AccountService service.
 // All implementations must embed UnimplementedAccountServiceServer
 // for forward compatibility.
@@ -188,6 +236,21 @@ type AccountServiceServer interface {
 	// answers FAILED_PRECONDITION "STEP_UP_REQUIRED" and changes nothing; the page asks for the code and
 	// sends the same request again (UJ-11.S12, REQ-TECH-SEC-010).
 	EndAllSessions(context.Context, *EndAllSessionsRequest) (*EndAllSessionsResponse, error)
+	// Creates a personal API key (slice 1D.20; REQ-TECH-SEC-014, ADR-29; UJ-11.S22, E23) while the school's API
+	// access allows the caller's roles (REQ-CUST-GOV-031), else PERMISSION_DENIED "api_disabled". With a second
+	// factor older than 10 minutes it answers FAILED_PRECONDITION "STEP_UP_REQUIRED" and creates nothing; the
+	// page asks for the code and sends the same request again. INVALID_ARGUMENT "name" (empty or longer than 60
+	// characters), "expires_in_days" (outside 1-90), "roles" (a role the caller does not hold), "idempotency_key".
+	// The answer holds the key once; a repeated idempotency key answers the key's data without it. The person
+	// gets the email "Ein API-Schlüssel wurde erstellt". A call with an API key answers PERMISSION_DENIED
+	// "browser_only" (as every RPC of the keys).
+	CreateApiKey(context.Context, *CreateApiKeyRequest) (*CreateApiKeyResponse, error)
+	// The caller's keys, newest first, the revoked and expired ones of the last 30 days included (marked), never
+	// a key's value; and whether the school's setting allows her keys now.
+	ListApiKeys(context.Context, *ListApiKeysRequest) (*ListApiKeysResponse, error)
+	// Revokes one of the caller's keys at once; a call with it then answers 401. NOT_FOUND for a key that is not
+	// hers. Revoking a revoked key changes nothing. Nobody is told (PROFILES §3).
+	RevokeApiKey(context.Context, *RevokeApiKeyRequest) (*RevokeApiKeyResponse, error)
 	mustEmbedUnimplementedAccountServiceServer()
 }
 
@@ -218,6 +281,15 @@ func (UnimplementedAccountServiceServer) EndSession(context.Context, *EndSession
 }
 func (UnimplementedAccountServiceServer) EndAllSessions(context.Context, *EndAllSessionsRequest) (*EndAllSessionsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method EndAllSessions not implemented")
+}
+func (UnimplementedAccountServiceServer) CreateApiKey(context.Context, *CreateApiKeyRequest) (*CreateApiKeyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateApiKey not implemented")
+}
+func (UnimplementedAccountServiceServer) ListApiKeys(context.Context, *ListApiKeysRequest) (*ListApiKeysResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListApiKeys not implemented")
+}
+func (UnimplementedAccountServiceServer) RevokeApiKey(context.Context, *RevokeApiKeyRequest) (*RevokeApiKeyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RevokeApiKey not implemented")
 }
 func (UnimplementedAccountServiceServer) mustEmbedUnimplementedAccountServiceServer() {}
 func (UnimplementedAccountServiceServer) testEmbeddedByValue()                        {}
@@ -366,6 +438,60 @@ func _AccountService_EndAllSessions_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AccountService_CreateApiKey_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateApiKeyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).CreateApiKey(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_CreateApiKey_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).CreateApiKey(ctx, req.(*CreateApiKeyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_ListApiKeys_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListApiKeysRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).ListApiKeys(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_ListApiKeys_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).ListApiKeys(ctx, req.(*ListApiKeysRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_RevokeApiKey_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RevokeApiKeyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).RevokeApiKey(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_RevokeApiKey_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).RevokeApiKey(ctx, req.(*RevokeApiKeyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AccountService_ServiceDesc is the grpc.ServiceDesc for AccountService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -400,6 +526,18 @@ var AccountService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "EndAllSessions",
 			Handler:    _AccountService_EndAllSessions_Handler,
+		},
+		{
+			MethodName: "CreateApiKey",
+			Handler:    _AccountService_CreateApiKey_Handler,
+		},
+		{
+			MethodName: "ListApiKeys",
+			Handler:    _AccountService_ListApiKeys_Handler,
+		},
+		{
+			MethodName: "RevokeApiKey",
+			Handler:    _AccountService_RevokeApiKey_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

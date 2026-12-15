@@ -795,5 +795,12 @@
   "audit.offeringType.changed": "Kind \"{before}\" → \"{after}\" ({colour})",
   "audit.offeringType.builtin": "default label",
   "trail.action.OVERRIDE_DECLINED": "Request declined",
-  "trail.change.overrideDeclined": "Request declined: {offering}"
+  "trail.change.overrideDeclined": "Request declined: {offering}",
+  "trail.action.API_CALL": "API call",
+  "trail.change.apiCall": "{method}: {code}",
+  "audit.apiAccess": "API access: {before} → {after}",
+  "audit.apiAccess.off": "Off",
+  "audit.apiAccess.staff": "Staff only",
+  "audit.apiAccess.all": "All roles",
+  "audit.viaApi": "through the API: {name}"
 }

@@ -88,7 +88,12 @@ func Lock(ctx context.Context, db TxDB, now time.Time, actor Actor, id string) (
 	if _, err := db.Exec(ctx, `DELETE FROM invitations WHERE user_id = $1::uuid`, userID); err != nil {
 		return nil, false, fmt.Errorf("people: ending an invitation: %w", err)
 	}
-	rows, err := db.Query(ctx, `DELETE FROM auth_sessions WHERE user_id = $1::uuid RETURNING session_id::text`, userID)
+	// Its personal API keys end with the sessions, for good (slice 1D.20, REQ-TECH-SEC-014): an unlock does not
+	// bring them back.
+	rows, err := db.Query(ctx, `
+		WITH keys AS (
+			UPDATE api_keys SET revoked_at = $2, revoked_by = NULLIF($3, '')::uuid WHERE user_id = $1::uuid AND revoked_at IS NULL)
+		DELETE FROM auth_sessions WHERE user_id = $1::uuid RETURNING session_id::text`, userID, now, actor.UserID)
 	if err != nil {
 		return nil, false, fmt.Errorf("people: ending sessions: %w", err)
 	}

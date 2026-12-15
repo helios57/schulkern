@@ -1,0 +1,458 @@
+package httpapi
+
+import (
+	"context"
+	"errors"
+	"io"
+	"log/slog"
+	"math"
+	"net/http"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+	"unicode"
+
+	wsgrpc "github.com/helios57/NgGoRPC/wsgrpc/v2"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/session"
+)
+
+// The JSON API (slice 1D.20; REQ-TECH-RPC-014, REQ-TECH-SEC-014, ADR-29, API-AND-MCP): every unary RPC is also
+// POST /api/v1/{package.Service}/{Method} with a personal key, protojson in and out. The registered service runs
+// through the same chain as over the socket (feature switch, authz, the service); there is no handler per RPC.
+
+const (
+	// APIPrefix is where the JSON API answers.
+	APIPrefix = "/api/v1/"
+	// APIMaxBody is the largest JSON body; APIMaxMessage the largest request as Protobuf (MaxPayloadSize of wsgrpc).
+	APIMaxBody    = 512 << 10
+	APIMaxMessage = 256 << 10
+	// APIRate and APIBurst are the rate limit per key: calls per second, and the calls at once.
+	APIRate  = 20
+	APIBurst = 40
+	// apiChannel is what the last use of a key names for this transport.
+	apiChannel = "api"
+)
+
+// APIKeys is what the API needs from the session engine (internal/core/auth).
+type APIKeys interface {
+	AuthenticateAPIKey(ctx context.Context, key, channel string) (auth.APIIdentity, error)
+	RecordAPICall(ctx context.Context, userID string, roles authz.Role, method, code string) error
+}
+
+type apiMethod struct {
+	desc *grpc.MethodDesc
+	srv  any
+}
+
+// API serves the JSON API. It is a grpc.ServiceRegistrar: Registrar hands every service to it and to wsgrpc.
+type API struct {
+	keys    APIKeys
+	clock   clock.Clock
+	log     *slog.Logger
+	off     func(fullMethod string) bool
+	limiter keyBuckets
+
+	mu      sync.RWMutex
+	methods map[string]apiMethod
+	streams map[string]bool
+}
+
+// NewAPI returns the API. off reports the methods of a disabled feature (feature.Registry.Unimplemented), as for
+// NewRPCServer; nil means none.
+func NewAPI(keys APIKeys, c clock.Clock, log *slog.Logger, off func(fullMethod string) bool) *API {
+	if off == nil {
+		off = func(string) bool { return false }
+	}
+	return &API{keys: keys, clock: c, log: log, off: off, methods: map[string]apiMethod{}, streams: map[string]bool{}}
+}
+
+// RegisterService records the unary methods of a service (a streaming one is not in the API).
+func (a *API) RegisterService(sd *grpc.ServiceDesc, ss any) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for i := range sd.Methods {
+		m := &sd.Methods[i]
+		a.methods["/"+sd.ServiceName+"/"+m.MethodName] = apiMethod{desc: m, srv: ss}
+	}
+	for i := range sd.Streams {
+		a.streams["/"+sd.ServiceName+"/"+sd.Streams[i].StreamName] = true
+	}
+}
+
+// Registrar registers every service with the socket's server and with the API, so a new RPC is in both.
+func Registrar(ws *wsgrpc.Server, api *API) grpc.ServiceRegistrar { return both{ws, api} }
+
+type both struct {
+	ws  *wsgrpc.Server
+	api *API
+}
+
+func (b both) RegisterService(sd *grpc.ServiceDesc, ss any) {
+	b.ws.RegisterService(sd, ss)
+	b.api.RegisterService(sd, ss)
+}
+
+// apiError is the JSON form of an error (API-AND-MCP §2).
+type apiError struct {
+	Code       string   `json:"code"`
+	Reason     string   `json:"reason"`
+	Message    string   `json:"message"`
+	NextStep   string   `json:"next_step,omitempty"`
+	Fields     []string `json:"fields"`
+	RetryAfter int      `json:"retry_after,omitempty"`
+}
+
+// httpStatus maps a gRPC code to the HTTP status of the API (API-AND-MCP §2).
+func httpStatus(c codes.Code) int {
+	switch c {
+	case codes.OK:
+		return http.StatusOK
+	case codes.InvalidArgument, codes.OutOfRange:
+		return http.StatusBadRequest
+	case codes.Unauthenticated:
+		return http.StatusUnauthorized
+	case codes.PermissionDenied:
+		return http.StatusForbidden
+	case codes.NotFound:
+		return http.StatusNotFound
+	case codes.AlreadyExists, codes.Aborted:
+		return http.StatusConflict
+	case codes.FailedPrecondition:
+		return http.StatusPreconditionFailed
+	case codes.ResourceExhausted:
+		return http.StatusTooManyRequests
+	case codes.Canceled:
+		return 499
+	case codes.Unimplemented:
+		return http.StatusNotImplemented
+	case codes.Unavailable:
+		return http.StatusServiceUnavailable
+	case codes.DeadlineExceeded:
+		return http.StatusGatewayTimeout
+	}
+	return http.StatusInternalServerError
+}
+
+// codeName is the name of a gRPC code as the API writes it: PERMISSION_DENIED.
+func codeName(c codes.Code) string {
+	switch c {
+	case codes.Canceled:
+		return "CANCELLED"
+	case codes.OK:
+		return "OK"
+	}
+	var b strings.Builder
+	for i, r := range c.String() {
+		if unicode.IsUpper(r) && i > 0 {
+			b.WriteByte('_')
+		}
+		b.WriteRune(unicode.ToUpper(r))
+	}
+	return b.String()
+}
+
+// messages are the English sentences per code; nextSteps the way forward of the API's own reasons.
+var messages = map[codes.Code]string{
+	codes.InvalidArgument:    "The request has a value to correct.",
+	codes.OutOfRange:         "A value is out of range.",
+	codes.Unauthenticated:    "The API key is missing or not valid (unknown, revoked or expired, or its account is locked).",
+	codes.PermissionDenied:   "The key's person may not do this.",
+	codes.NotFound:           "Not found.",
+	codes.AlreadyExists:      "It exists already.",
+	codes.Aborted:            "Something changed meanwhile: read it again and retry.",
+	codes.FailedPrecondition: "A precondition does not hold.",
+	codes.ResourceExhausted:  "Too many calls or too large a request.",
+	codes.Unimplemented:      "The feature is not enabled in this installation.",
+	codes.Unavailable:        "The server is not available; retry later.",
+	codes.DeadlineExceeded:   "The call took too long.",
+	codes.Internal:           "Internal error.",
+	codes.Canceled:           "The call was cancelled.",
+}
+
+var nextSteps = map[string]string{
+	"step_up_required": "Do this in the browser: Schulkern asks for the second factor there.",
+	"browser_only":     "Do this in the browser: it never goes through an API key.",
+	"read_only_key":    "Use a key with the mode \"read and change\" (Konto > API-Zugang).",
+	"api_disabled":     "The school admin switches the API access on under Einstellungen > API-Zugang.",
+	"idempotency_key":  "Send a UUID as the header Idempotency-Key or as idempotency_key in the body.",
+	"rate_limited":     "Wait retry_after seconds, then retry.",
+	"body_too_large":   "Send a smaller request: at most 512 KiB of JSON and 256 KiB as Protobuf.",
+}
+
+// reasonOf is the key of a status message ("plan_confirmed", "grid_in_use:3"), in lower case; "" for a
+// sentence ("permission denied").
+func reasonOf(msg string) string {
+	if msg == "" || strings.ContainsAny(msg, " \t\n") {
+		return ""
+	}
+	return strings.ToLower(msg)
+}
+
+// fieldOf names the field of an INVALID_ARGUMENT reason ("name", "level_name:2" → "level_name").
+func fieldOf(reason string) []string {
+	head, _, _ := strings.Cut(reason, ":")
+	for _, r := range head {
+		if !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '_') {
+			return []string{}
+		}
+	}
+	if head == "" {
+		return []string{}
+	}
+	return []string{head}
+}
+
+// writeAPIError writes err as the JSON of the API.
+func writeAPIError(w http.ResponseWriter, err error) {
+	st, _ := status.FromError(err)
+	writeAPIStatus(w, httpStatus(st.Code()), st.Code(), st.Message(), 0)
+}
+
+func writeAPIStatus(w http.ResponseWriter, httpCode int, c codes.Code, msg string, retryAfter int) {
+	reason := reasonOf(msg)
+	e := apiError{Code: codeName(c), Reason: reason, Message: messages[c], NextStep: nextSteps[reason], Fields: []string{}, RetryAfter: retryAfter}
+	if e.Message == "" {
+		e.Message = "Error."
+	}
+	if reason == "" && c != codes.Internal && c != codes.Unknown {
+		e.Message = msg // a sentence of the service (never a body, a name or a reason of a person)
+		if msg == "" {
+			e.Message = messages[c]
+		}
+	}
+	if c == codes.InvalidArgument {
+		e.Fields = fieldOf(reason)
+	}
+	if retryAfter > 0 {
+		w.Header().Set("Retry-After", strconv.Itoa(retryAfter))
+	}
+	writeJSON(w, httpCode, e)
+}
+
+// errDecode is the error of a body that is not the request as JSON.
+var errDecode = status.Error(codes.InvalidArgument, "body")
+
+// serve is POST /api/v1/{service}/{method}.
+func (a *API) serve(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	fullMethod := "/" + r.PathValue("service") + "/" + r.PathValue("method")
+	secret, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !ok || secret == "" {
+		writeAPIStatus(w, http.StatusUnauthorized, codes.Unauthenticated, "invalid_key", 0)
+		return
+	}
+	// The body first, bounded: a body over the limit runs nothing, not even the key's last use.
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, APIMaxBody))
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) {
+		writeAPIStatus(w, http.StatusRequestEntityTooLarge, codes.ResourceExhausted, "body_too_large", 0)
+		return
+	}
+	if err != nil {
+		writeAPIStatus(w, http.StatusBadRequest, codes.InvalidArgument, "body", 0)
+		return
+	}
+	id, err := a.keys.AuthenticateAPIKey(r.Context(), strings.TrimSpace(secret), apiChannel)
+	var disabled *auth.APIDisabledError
+	switch {
+	case errors.Is(err, auth.ErrAPIKeyInvalid):
+		writeAPIStatus(w, http.StatusUnauthorized, codes.Unauthenticated, "invalid_key", 0)
+		return
+	case errors.As(err, &disabled):
+		writeAPIStatus(w, http.StatusForbidden, codes.PermissionDenied, "api_disabled", 0)
+		return
+	case err != nil:
+		a.log.Error("api: reading a key failed", "class", "database")
+		writeAPIStatus(w, http.StatusInternalServerError, codes.Internal, "internal", 0)
+		return
+	}
+	if wait := a.limiter.take(id.KeyID, a.clock.Now()); wait > 0 {
+		writeAPIStatus(w, http.StatusTooManyRequests, codes.ResourceExhausted, "rate_limited", wait)
+		return
+	}
+	a.mu.RLock()
+	m, unary := a.methods[fullMethod]
+	stream := a.streams[fullMethod]
+	a.mu.RUnlock()
+	if !unary && !stream {
+		writeAPIStatus(w, http.StatusNotFound, codes.NotFound, "no_such_method", 0)
+		return
+	}
+	code := a.call(r.Context(), w, id, fullMethod, m, stream, body)
+	a.log.Info("api: call", "method", fullMethod, "key", id.KeyID, "code", codeName(code))
+}
+
+// call runs one method for the key's person and writes the answer; it returns the code of the answer.
+func (a *API) call(ctx context.Context, w http.ResponseWriter, id auth.APIIdentity, fullMethod string, m apiMethod, stream bool, body []byte) codes.Code {
+	fail := func(err error) codes.Code {
+		writeAPIError(w, err)
+		return status.Code(err)
+	}
+	// The chain of NewRPCServer: a disabled feature first, for everyone; then authz, deny by default.
+	if a.off(fullMethod) {
+		return fail(status.Error(codes.Unimplemented, "the feature is not enabled"))
+	}
+	if !authz.AllowRPC(authz.Subject{UserID: id.UserID, Roles: id.Roles}, fullMethod) {
+		return fail(status.Error(codes.PermissionDenied, "permission denied"))
+	}
+	// The hard stops of a key (REQ-TECH-SEC-014).
+	if stream || authz.BrowserOnlyRPC(fullMethod) {
+		return fail(status.Error(codes.PermissionDenied, "browser_only"))
+	}
+	read := authz.ReadOnlyRPC(fullMethod)
+	if !read && id.Mode != auth.APIModeWrite {
+		return fail(status.Error(codes.PermissionDenied, "read_only_key"))
+	}
+	trace := &audit.Trace{Via: id.Name}
+	ctx = audit.WithTrace(session.WithPrincipal(ctx, session.Principal{UserID: id.UserID, Roles: id.Roles, APIKeyID: id.KeyID, APIKeyName: id.Name}), trace)
+	key := ""
+	dec := func(msg any) error {
+		pm, ok := msg.(proto.Message)
+		if !ok {
+			return status.Error(codes.Internal, "internal")
+		}
+		if len(strings.TrimSpace(string(body))) > 0 {
+			if err := protojson.Unmarshal(body, pm); err != nil {
+				return errDecode
+			}
+		}
+		if proto.Size(pm) > APIMaxMessage {
+			return errTooLarge
+		}
+		key = idempotency(pm, keyFromHeader(ctx))
+		if !read && hasIdempotencyKey(pm) && key == "" {
+			return status.Error(codes.InvalidArgument, "idempotency_key")
+		}
+		return nil
+	}
+	resp, err := m.desc.Handler(m.srv, ctx, dec, nil)
+	code := status.Code(err)
+	if !read && !errors.Is(err, errTooLarge) && !errors.Is(err, errDecode) && !trace.Appended() {
+		// A command made with a key leaves a trace, also one that failed (never a body).
+		if rerr := a.keys.RecordAPICall(context.WithoutCancel(ctx), id.UserID, id.Roles, fullMethod, codeName(code)); rerr != nil {
+			a.log.Error("api: recording a call failed", "class", "database")
+		}
+	}
+	switch {
+	case errors.Is(err, errTooLarge):
+		writeAPIStatus(w, http.StatusRequestEntityTooLarge, codes.ResourceExhausted, "body_too_large", 0)
+		return codes.ResourceExhausted
+	case err != nil:
+		return fail(err)
+	}
+	out, err := protojson.Marshal(resp.(proto.Message))
+	if err != nil {
+		return fail(status.Error(codes.Internal, "internal"))
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(out)
+	return codes.OK
+}
+
+// errTooLarge is the error of a request above APIMaxMessage.
+var errTooLarge = status.Error(codes.ResourceExhausted, "body_too_large")
+
+type headerKey struct{}
+
+// keyFromHeader is the Idempotency-Key header of the call (put into the context by the route).
+func keyFromHeader(ctx context.Context) string {
+	k, _ := ctx.Value(headerKey{}).(string)
+	return k
+}
+
+// hasIdempotencyKey reports whether the request has the field idempotency_key (a command, PROTO-CONTRACTS §2).
+func hasIdempotencyKey(m proto.Message) bool {
+	return idempotencyField(m) != nil
+}
+
+func idempotencyField(m proto.Message) protoreflect.FieldDescriptor {
+	f := m.ProtoReflect().Descriptor().Fields().ByName("idempotency_key")
+	if f == nil || f.Kind() != protoreflect.StringKind || f.IsList() {
+		return nil
+	}
+	return f
+}
+
+// idempotency fills the request's idempotency_key from the header when the body has none, and returns it.
+func idempotency(m proto.Message, header string) string {
+	f := idempotencyField(m)
+	if f == nil {
+		return ""
+	}
+	r := m.ProtoReflect()
+	if v := r.Get(f).String(); v != "" {
+		return v
+	}
+	if header != "" {
+		r.Set(f, protoreflect.ValueOfString(header))
+	}
+	return header
+}
+
+// route registers the API on the mux.
+func (a *API) route(mux *http.ServeMux) {
+	mux.HandleFunc("POST "+APIPrefix+"{service}/{method}", func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), headerKey{}, strings.TrimSpace(r.Header.Get("Idempotency-Key")))
+		a.serve(w, r.WithContext(ctx))
+	})
+}
+
+// keyBuckets is the rate limit per key: a token bucket of APIBurst tokens that fills with APIRate per second, in
+// memory (like the Limiter, per process). The instant is the injected clock's.
+type keyBuckets struct {
+	mu        sync.Mutex
+	buckets   map[string]*bucket
+	lastSweep time.Time
+}
+
+type bucket struct {
+	tokens float64
+	at     time.Time
+}
+
+// bucketIdle is how long an unused full bucket is kept.
+const bucketIdle = time.Minute
+
+// take spends a token of the key at now; it returns 0 when the call may go, else the seconds to wait.
+func (k *keyBuckets) take(key string, now time.Time) int {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if k.buckets == nil {
+		k.buckets = map[string]*bucket{}
+	}
+	if now.Sub(k.lastSweep) >= bucketIdle || now.Before(k.lastSweep) {
+		k.lastSweep = now
+		for id, b := range k.buckets {
+			if now.Sub(b.at) >= bucketIdle {
+				delete(k.buckets, id)
+			}
+		}
+	}
+	b, ok := k.buckets[key]
+	if !ok {
+		b = &bucket{tokens: APIBurst, at: now}
+		k.buckets[key] = b
+	}
+	if now.After(b.at) {
+		b.tokens = math.Min(APIBurst, b.tokens+now.Sub(b.at).Seconds()*APIRate)
+		b.at = now
+	}
+	if b.tokens >= 1 {
+		b.tokens--
+		return 0
+	}
+	return max(1, int(math.Ceil((1-b.tokens)/APIRate)))
+}

@@ -51,3 +51,12 @@ func EncodeUserJob(userID string, ended ...string) []byte { return encodeUserJob
 func (s *Service) SendRecoveryLinkStep(ctx context.Context, payload []byte) error {
 	return s.sendRecoveryLink(ctx, jobs.Job{Payload: payload})
 }
+func EncodeKeyJob(userID, keyID, actorID string) []byte { return encodeKeyJob(userID, keyID, actorID) }
+
+// SendAPIKeyJob runs the handler of JobAPIKeyCreated (created) or JobAPIKeyRevoked with a payload.
+func (s *Service) SendAPIKeyJob(ctx context.Context, created bool, payload []byte) error {
+	if created {
+		return s.sendAPIKeyCreated(ctx, jobs.Job{Payload: payload})
+	}
+	return s.sendAPIKeyRevoked(ctx, jobs.Job{Payload: payload})
+}

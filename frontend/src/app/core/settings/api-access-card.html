@@ -1,0 +1,74 @@
+<section class="sk-card sk-st-card" aria-labelledby="st-t-api" data-e2e="settings.api">
+  <div class="sk-st-head">
+    <h2 class="sk-h3" id="st-t-api">{{ i18n.t('settings.api.title') }}</h2>
+  </div>
+  <p class="sk-note sk-sm sk-m0" data-e2e="settings.api.privacy">{{ i18n.t('settings.api.privacy') }}</p>
+  <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('settings.api.title')" data-e2e="settings.api.choice">
+    @for (c of choices; track c.value) {
+      <button type="button" [attr.aria-pressed]="current() === c.value" (click)="pick(c.value)" [attr.data-e2e]="c.e2e">
+        {{ i18n.t(c.key) }}
+      </button>
+    }
+  </div>
+  <p class="sk-sm sk-m0" data-e2e="settings.api.current">{{ i18n.t('settings.api.now', { value: label(saved()) }) }}</p>
+  @if (changed()) {
+    <div class="sk-actions">
+      <button skButton (click)="cancel()" data-e2e="settings.api.cancel">{{ i18n.t('settings.cancel') }}</button>
+      <button skButton variant="primary" [disabled]="saving()" (click)="save()" data-e2e="settings.api.save">
+        {{ i18n.t('settings.save') }}
+      </button>
+    </div>
+  }
+  @if (error(); as e) {
+    <p class="sk-error sk-m0" role="alert" data-e2e="settings.api.error"><sk-icon name="alert" /> {{ e }}</p>
+  }
+  <div class="sk-xs sk-muted" role="status" data-e2e="settings.api.status">{{ status() }}</div>
+
+  <h3 class="sk-h3" id="st-t-api-keys">{{ i18n.t('settings.api.keys') }}</h3>
+  @if (failed()) {
+    <p class="sk-error sk-m0" role="alert" data-e2e="settings.api.keys.failed">
+      {{ i18n.t('settings.api.keys.failed') }}
+    </p>
+  }
+  @if (loaded()) {
+    @if (valid().length === 0) {
+      <p class="sk-sm sk-muted sk-m0" data-e2e="settings.api.keys.empty">{{ i18n.t('settings.api.keys.empty') }}</p>
+    } @else {
+      <ul class="sk-ac-devices" aria-labelledby="st-t-api-keys" data-e2e="settings.api.keys">
+        @for (k of valid(); track k.id) {
+          <li class="sk-ac-device" data-e2e="settings.api.key">
+            <div class="sk-ac-device-text">
+              <span class="sk-sm"
+                ><strong data-e2e="settings.api.key.owner">{{ owner(k) }}</strong> ·
+                <span data-e2e="settings.api.key.name">{{ k.name }}</span></span
+              >
+              <span class="sk-xs sk-muted" data-e2e="settings.api.key.meta">{{ meta(k) }}</span>
+              @if (confirming() === k.id) {
+                <span class="sk-sm" role="status" data-e2e="settings.api.key.question">{{ question(k) }}</span>
+              }
+            </div>
+            @if (confirming() === k.id) {
+              <span class="sk-ac-confirm">
+                <button skButton (click)="confirming.set(null)" data-e2e="settings.api.key.revoke.cancel">
+                  {{ i18n.t('settings.cancel') }}
+                </button>
+                <button skButton variant="danger" (click)="revoke(k)" data-e2e="settings.api.key.revoke.confirm">
+                  {{ i18n.t('account.api.revoke') }}
+                </button>
+              </span>
+            } @else {
+              <button
+                skButton
+                [attr.aria-label]="i18n.t('account.api.revokeLabel', { name: k.name })"
+                (click)="confirming.set(k.id)"
+                data-e2e="settings.api.key.revoke"
+              >
+                {{ i18n.t('account.api.revoke') }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  }
+</section>

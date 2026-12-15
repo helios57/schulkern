@@ -159,3 +159,31 @@ func TestWhoAmI_reportsThePreferences(t *testing.T) {
 		t.Fatalf("failing grade labels: %v", err)
 	}
 }
+
+// A call with a personal API key (slice 1D.20) has no session: WhoAmI reads the person as she is now, with the roles
+// the key acts with; a locked account is UNAUTHENTICATED.
+func TestWhoAmI_ofAPersonalAPIKey(t *testing.T) {
+	pool := testfx.NewPool(t)
+	clk := clocktest.NewFakeClock(testfx.FixtureStart())
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	svc := auth.New(auth.Options{Pool: pool, Clock: clk, Log: log})
+	var userID string
+	if err := pool.QueryRow(context.Background(), `SELECT user_id::text FROM users WHERE email = $1`, seed.Karin.Email).Scan(&userID); err != nil {
+		t.Fatal(err)
+	}
+	p := session.Principal{UserID: userID, Roles: authz.RoleSchoolAdmin, APIKeyID: "key", APIKeyName: "Claude Datenübernahme"}
+	if got, ok := session.PrincipalFrom(session.WithPrincipal(context.Background(), p)); !ok || !got.ViaAPIKey() {
+		t.Fatal("a principal of a key is one")
+	}
+	who := session.New(svc, clk, nil)
+	got, err := who.WhoAmI(session.WithPrincipal(context.Background(), p), &corev1.WhoAmIRequest{})
+	if err != nil || got.Email != seed.Karin.Email || !slices.Equal(got.Roles, []corev1.Role{corev1.Role_ROLE_SCHOOL_ADMIN}) {
+		t.Fatalf("WhoAmI of a key: %v %v", got, err)
+	}
+	if _, err := pool.Exec(context.Background(), `UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`, userID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := who.WhoAmI(session.WithPrincipal(context.Background(), p), &corev1.WhoAmIRequest{}); status.Code(err) != codes.Unauthenticated {
+		t.Fatalf("a locked account: %v", err)
+	}
+}

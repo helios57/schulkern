@@ -27,6 +27,334 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type CreateApiKeyRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID per form: the retry after the step-up sends the same one.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// At most 60 characters.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// 1-90; 0 means the default of 30.
+	ExpiresInDays int32         `protobuf:"varint,3,opt,name=expires_in_days,json=expiresInDays,proto3" json:"expires_in_days,omitempty"`
+	Mode          v1.ApiKeyMode `protobuf:"varint,4,opt,name=mode,proto3,enum=schulkern.core.v1.ApiKeyMode" json:"mode,omitempty"`
+	// A part of the caller's roles; empty means all of them.
+	Roles         []v1.Role `protobuf:"varint,5,rep,packed,name=roles,proto3,enum=schulkern.core.v1.Role" json:"roles,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateApiKeyRequest) Reset() {
+	*x = CreateApiKeyRequest{}
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateApiKeyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateApiKeyRequest) ProtoMessage() {}
+
+func (x *CreateApiKeyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateApiKeyRequest.ProtoReflect.Descriptor instead.
+func (*CreateApiKeyRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *CreateApiKeyRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *CreateApiKeyRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CreateApiKeyRequest) GetExpiresInDays() int32 {
+	if x != nil {
+		return x.ExpiresInDays
+	}
+	return 0
+}
+
+func (x *CreateApiKeyRequest) GetMode() v1.ApiKeyMode {
+	if x != nil {
+		return x.Mode
+	}
+	return v1.ApiKeyMode(0)
+}
+
+func (x *CreateApiKeyRequest) GetRoles() []v1.Role {
+	if x != nil {
+		return x.Roles
+	}
+	return nil
+}
+
+type CreateApiKeyResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Key   *v1.ApiKey             `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	// "skt_" and 52 characters; only in the first answer, never again.
+	Secret        string `protobuf:"bytes,2,opt,name=secret,proto3" json:"secret,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateApiKeyResponse) Reset() {
+	*x = CreateApiKeyResponse{}
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateApiKeyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateApiKeyResponse) ProtoMessage() {}
+
+func (x *CreateApiKeyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateApiKeyResponse.ProtoReflect.Descriptor instead.
+func (*CreateApiKeyResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *CreateApiKeyResponse) GetKey() *v1.ApiKey {
+	if x != nil {
+		return x.Key
+	}
+	return nil
+}
+
+func (x *CreateApiKeyResponse) GetSecret() string {
+	if x != nil {
+		return x.Secret
+	}
+	return ""
+}
+
+type ListApiKeysRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListApiKeysRequest) Reset() {
+	*x = ListApiKeysRequest{}
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListApiKeysRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListApiKeysRequest) ProtoMessage() {}
+
+func (x *ListApiKeysRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListApiKeysRequest.ProtoReflect.Descriptor instead.
+func (*ListApiKeysRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{2}
+}
+
+type ListApiKeysResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Keys  []*v1.ApiKey           `protobuf:"bytes,1,rep,name=keys,proto3" json:"keys,omitempty"`
+	// The school's setting allows the caller's roles: she may create keys, and her keys work.
+	Allowed bool `protobuf:"varint,2,opt,name=allowed,proto3" json:"allowed,omitempty"`
+	// Why not: "off" (the school has not switched the API access on) or "staff" (only the staff may use it).
+	Reason string `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	// The caller's roles as a key may hold them (the choice of the form).
+	Roles         []v1.Role `protobuf:"varint,4,rep,packed,name=roles,proto3,enum=schulkern.core.v1.Role" json:"roles,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListApiKeysResponse) Reset() {
+	*x = ListApiKeysResponse{}
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListApiKeysResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListApiKeysResponse) ProtoMessage() {}
+
+func (x *ListApiKeysResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListApiKeysResponse.ProtoReflect.Descriptor instead.
+func (*ListApiKeysResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ListApiKeysResponse) GetKeys() []*v1.ApiKey {
+	if x != nil {
+		return x.Keys
+	}
+	return nil
+}
+
+func (x *ListApiKeysResponse) GetAllowed() bool {
+	if x != nil {
+		return x.Allowed
+	}
+	return false
+}
+
+func (x *ListApiKeysResponse) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *ListApiKeysResponse) GetRoles() []v1.Role {
+	if x != nil {
+		return x.Roles
+	}
+	return nil
+}
+
+type RevokeApiKeyRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	IdempotencyKey string                 `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	KeyId          string                 `protobuf:"bytes,2,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *RevokeApiKeyRequest) Reset() {
+	*x = RevokeApiKeyRequest{}
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevokeApiKeyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevokeApiKeyRequest) ProtoMessage() {}
+
+func (x *RevokeApiKeyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevokeApiKeyRequest.ProtoReflect.Descriptor instead.
+func (*RevokeApiKeyRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *RevokeApiKeyRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *RevokeApiKeyRequest) GetKeyId() string {
+	if x != nil {
+		return x.KeyId
+	}
+	return ""
+}
+
+type RevokeApiKeyResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RevokeApiKeyResponse) Reset() {
+	*x = RevokeApiKeyResponse{}
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevokeApiKeyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevokeApiKeyResponse) ProtoMessage() {}
+
+func (x *RevokeApiKeyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevokeApiKeyResponse.ProtoReflect.Descriptor instead.
+func (*RevokeApiKeyResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{5}
+}
+
 type GetSignInMethodsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -35,7 +363,7 @@ type GetSignInMethodsRequest struct {
 
 func (x *GetSignInMethodsRequest) Reset() {
 	*x = GetSignInMethodsRequest{}
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[0]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -47,7 +375,7 @@ func (x *GetSignInMethodsRequest) String() string {
 func (*GetSignInMethodsRequest) ProtoMessage() {}
 
 func (x *GetSignInMethodsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[0]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -60,7 +388,7 @@ func (x *GetSignInMethodsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSignInMethodsRequest.ProtoReflect.Descriptor instead.
 func (*GetSignInMethodsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{0}
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{6}
 }
 
 type GetSignInMethodsResponse struct {
@@ -81,7 +409,7 @@ type GetSignInMethodsResponse struct {
 
 func (x *GetSignInMethodsResponse) Reset() {
 	*x = GetSignInMethodsResponse{}
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[1]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -93,7 +421,7 @@ func (x *GetSignInMethodsResponse) String() string {
 func (*GetSignInMethodsResponse) ProtoMessage() {}
 
 func (x *GetSignInMethodsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[1]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -106,7 +434,7 @@ func (x *GetSignInMethodsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSignInMethodsResponse.ProtoReflect.Descriptor instead.
 func (*GetSignInMethodsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{1}
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GetSignInMethodsResponse) GetEmail() string {
@@ -152,7 +480,7 @@ type ListSessionsRequest struct {
 
 func (x *ListSessionsRequest) Reset() {
 	*x = ListSessionsRequest{}
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[2]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -164,7 +492,7 @@ func (x *ListSessionsRequest) String() string {
 func (*ListSessionsRequest) ProtoMessage() {}
 
 func (x *ListSessionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[2]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -177,7 +505,7 @@ func (x *ListSessionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSessionsRequest.ProtoReflect.Descriptor instead.
 func (*ListSessionsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{2}
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{8}
 }
 
 type ListSessionsResponse struct {
@@ -191,7 +519,7 @@ type ListSessionsResponse struct {
 
 func (x *ListSessionsResponse) Reset() {
 	*x = ListSessionsResponse{}
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[3]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -203,7 +531,7 @@ func (x *ListSessionsResponse) String() string {
 func (*ListSessionsResponse) ProtoMessage() {}
 
 func (x *ListSessionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[3]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -216,7 +544,7 @@ func (x *ListSessionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSessionsResponse.ProtoReflect.Descriptor instead.
 func (*ListSessionsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{3}
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ListSessionsResponse) GetSessions() []*AccountSession {
@@ -250,7 +578,7 @@ type AccountSession struct {
 
 func (x *AccountSession) Reset() {
 	*x = AccountSession{}
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[4]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -262,7 +590,7 @@ func (x *AccountSession) String() string {
 func (*AccountSession) ProtoMessage() {}
 
 func (x *AccountSession) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[4]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -275,7 +603,7 @@ func (x *AccountSession) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountSession.ProtoReflect.Descriptor instead.
 func (*AccountSession) Descriptor() ([]byte, []int) {
-	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{4}
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *AccountSession) GetId() string {
@@ -323,7 +651,7 @@ type EndSessionRequest struct {
 
 func (x *EndSessionRequest) Reset() {
 	*x = EndSessionRequest{}
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[5]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -335,7 +663,7 @@ func (x *EndSessionRequest) String() string {
 func (*EndSessionRequest) ProtoMessage() {}
 
 func (x *EndSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[5]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -348,7 +676,7 @@ func (x *EndSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EndSessionRequest.ProtoReflect.Descriptor instead.
 func (*EndSessionRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{5}
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *EndSessionRequest) GetIdempotencyKey() string {
@@ -373,7 +701,7 @@ type EndSessionResponse struct {
 
 func (x *EndSessionResponse) Reset() {
 	*x = EndSessionResponse{}
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[6]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -385,7 +713,7 @@ func (x *EndSessionResponse) String() string {
 func (*EndSessionResponse) ProtoMessage() {}
 
 func (x *EndSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[6]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -398,7 +726,7 @@ func (x *EndSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EndSessionResponse.ProtoReflect.Descriptor instead.
 func (*EndSessionResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{6}
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{12}
 }
 
 type EndAllSessionsRequest struct {
@@ -410,7 +738,7 @@ type EndAllSessionsRequest struct {
 
 func (x *EndAllSessionsRequest) Reset() {
 	*x = EndAllSessionsRequest{}
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[7]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -422,7 +750,7 @@ func (x *EndAllSessionsRequest) String() string {
 func (*EndAllSessionsRequest) ProtoMessage() {}
 
 func (x *EndAllSessionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[7]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -435,7 +763,7 @@ func (x *EndAllSessionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EndAllSessionsRequest.ProtoReflect.Descriptor instead.
 func (*EndAllSessionsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{7}
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *EndAllSessionsRequest) GetIdempotencyKey() string {
@@ -453,7 +781,7 @@ type EndAllSessionsResponse struct {
 
 func (x *EndAllSessionsResponse) Reset() {
 	*x = EndAllSessionsResponse{}
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[8]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -465,7 +793,7 @@ func (x *EndAllSessionsResponse) String() string {
 func (*EndAllSessionsResponse) ProtoMessage() {}
 
 func (x *EndAllSessionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[8]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -478,7 +806,7 @@ func (x *EndAllSessionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EndAllSessionsResponse.ProtoReflect.Descriptor instead.
 func (*EndAllSessionsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{8}
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{14}
 }
 
 type SetAppearanceRequest struct {
@@ -492,7 +820,7 @@ type SetAppearanceRequest struct {
 
 func (x *SetAppearanceRequest) Reset() {
 	*x = SetAppearanceRequest{}
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[9]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -504,7 +832,7 @@ func (x *SetAppearanceRequest) String() string {
 func (*SetAppearanceRequest) ProtoMessage() {}
 
 func (x *SetAppearanceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[9]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -517,7 +845,7 @@ func (x *SetAppearanceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetAppearanceRequest.ProtoReflect.Descriptor instead.
 func (*SetAppearanceRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{9}
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *SetAppearanceRequest) GetAppearance() *v1.Appearance {
@@ -543,7 +871,7 @@ type SetAppearanceResponse struct {
 
 func (x *SetAppearanceResponse) Reset() {
 	*x = SetAppearanceResponse{}
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[10]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -555,7 +883,7 @@ func (x *SetAppearanceResponse) String() string {
 func (*SetAppearanceResponse) ProtoMessage() {}
 
 func (x *SetAppearanceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[10]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -568,7 +896,7 @@ func (x *SetAppearanceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetAppearanceResponse.ProtoReflect.Descriptor instead.
 func (*SetAppearanceResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{10}
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *SetAppearanceResponse) GetSaved() *AppearanceChanged {
@@ -593,7 +921,7 @@ type AppearanceChanged struct {
 
 func (x *AppearanceChanged) Reset() {
 	*x = AppearanceChanged{}
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[11]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -605,7 +933,7 @@ func (x *AppearanceChanged) String() string {
 func (*AppearanceChanged) ProtoMessage() {}
 
 func (x *AppearanceChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[11]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -618,7 +946,7 @@ func (x *AppearanceChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AppearanceChanged.ProtoReflect.Descriptor instead.
 func (*AppearanceChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{11}
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *AppearanceChanged) GetAppearance() *v1.Appearance {
@@ -654,7 +982,7 @@ type ListNotificationsRequest struct {
 
 func (x *ListNotificationsRequest) Reset() {
 	*x = ListNotificationsRequest{}
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[12]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -666,7 +994,7 @@ func (x *ListNotificationsRequest) String() string {
 func (*ListNotificationsRequest) ProtoMessage() {}
 
 func (x *ListNotificationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[12]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -679,7 +1007,7 @@ func (x *ListNotificationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListNotificationsRequest.ProtoReflect.Descriptor instead.
 func (*ListNotificationsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{12}
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ListNotificationsRequest) GetLimit() int32 {
@@ -708,7 +1036,7 @@ type ListNotificationsResponse struct {
 
 func (x *ListNotificationsResponse) Reset() {
 	*x = ListNotificationsResponse{}
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[13]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -720,7 +1048,7 @@ func (x *ListNotificationsResponse) String() string {
 func (*ListNotificationsResponse) ProtoMessage() {}
 
 func (x *ListNotificationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[13]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -733,7 +1061,7 @@ func (x *ListNotificationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListNotificationsResponse.ProtoReflect.Descriptor instead.
 func (*ListNotificationsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{13}
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ListNotificationsResponse) GetNotifications() []*Notification {
@@ -772,7 +1100,7 @@ type Notification struct {
 
 func (x *Notification) Reset() {
 	*x = Notification{}
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[14]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -784,7 +1112,7 @@ func (x *Notification) String() string {
 func (*Notification) ProtoMessage() {}
 
 func (x *Notification) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[14]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -797,7 +1125,7 @@ func (x *Notification) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Notification.ProtoReflect.Descriptor instead.
 func (*Notification) Descriptor() ([]byte, []int) {
-	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{14}
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *Notification) GetId() string {
@@ -870,7 +1198,7 @@ type MarkNotificationsReadRequest struct {
 
 func (x *MarkNotificationsReadRequest) Reset() {
 	*x = MarkNotificationsReadRequest{}
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[15]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -882,7 +1210,7 @@ func (x *MarkNotificationsReadRequest) String() string {
 func (*MarkNotificationsReadRequest) ProtoMessage() {}
 
 func (x *MarkNotificationsReadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[15]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -895,7 +1223,7 @@ func (x *MarkNotificationsReadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkNotificationsReadRequest.ProtoReflect.Descriptor instead.
 func (*MarkNotificationsReadRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{15}
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *MarkNotificationsReadRequest) GetIds() []string {
@@ -931,7 +1259,7 @@ type MarkNotificationsReadResponse struct {
 
 func (x *MarkNotificationsReadResponse) Reset() {
 	*x = MarkNotificationsReadResponse{}
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[16]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -943,7 +1271,7 @@ func (x *MarkNotificationsReadResponse) String() string {
 func (*MarkNotificationsReadResponse) ProtoMessage() {}
 
 func (x *MarkNotificationsReadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[16]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -956,7 +1284,7 @@ func (x *MarkNotificationsReadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkNotificationsReadResponse.ProtoReflect.Descriptor instead.
 func (*MarkNotificationsReadResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{16}
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *MarkNotificationsReadResponse) GetMarked() []*Notification {
@@ -983,7 +1311,7 @@ type NotificationsChanged struct {
 
 func (x *NotificationsChanged) Reset() {
 	*x = NotificationsChanged{}
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[17]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -995,7 +1323,7 @@ func (x *NotificationsChanged) String() string {
 func (*NotificationsChanged) ProtoMessage() {}
 
 func (x *NotificationsChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_account_v1_account_proto_msgTypes[17]
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1008,14 +1336,33 @@ func (x *NotificationsChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NotificationsChanged.ProtoReflect.Descriptor instead.
 func (*NotificationsChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{17}
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{23}
 }
 
 var File_schulkern_account_v1_account_proto protoreflect.FileDescriptor
 
 const file_schulkern_account_v1_account_proto_rawDesc = "" +
 	"\n" +
-	"\"schulkern/account/v1/account.proto\x12\x14schulkern.account.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/core/v1/session.proto\"\x19\n" +
+	"\"schulkern/account/v1/account.proto\x12\x14schulkern.account.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a schulkern/core/v1/api_keys.proto\x1a\x1fschulkern/core/v1/session.proto\"\xdc\x01\n" +
+	"\x13CreateApiKeyRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12&\n" +
+	"\x0fexpires_in_days\x18\x03 \x01(\x05R\rexpiresInDays\x121\n" +
+	"\x04mode\x18\x04 \x01(\x0e2\x1d.schulkern.core.v1.ApiKeyModeR\x04mode\x12-\n" +
+	"\x05roles\x18\x05 \x03(\x0e2\x17.schulkern.core.v1.RoleR\x05roles\"[\n" +
+	"\x14CreateApiKeyResponse\x12+\n" +
+	"\x03key\x18\x01 \x01(\v2\x19.schulkern.core.v1.ApiKeyR\x03key\x12\x16\n" +
+	"\x06secret\x18\x02 \x01(\tR\x06secret\"\x14\n" +
+	"\x12ListApiKeysRequest\"\xa5\x01\n" +
+	"\x13ListApiKeysResponse\x12-\n" +
+	"\x04keys\x18\x01 \x03(\v2\x19.schulkern.core.v1.ApiKeyR\x04keys\x12\x18\n" +
+	"\aallowed\x18\x02 \x01(\bR\aallowed\x12\x16\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason\x12-\n" +
+	"\x05roles\x18\x04 \x03(\x0e2\x17.schulkern.core.v1.RoleR\x05roles\"U\n" +
+	"\x13RevokeApiKeyRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x15\n" +
+	"\x06key_id\x18\x02 \x01(\tR\x05keyId\"\x16\n" +
+	"\x14RevokeApiKeyResponse\"\x19\n" +
 	"\x17GetSignInMethodsRequest\"\xd8\x01\n" +
 	"\x18GetSignInMethodsResponse\x12\x14\n" +
 	"\x05email\x18\x01 \x01(\tR\x05email\x12\x1a\n" +
@@ -1078,7 +1425,7 @@ const file_schulkern_account_v1_account_proto_rawDesc = "" +
 	"\x1dMarkNotificationsReadResponse\x12:\n" +
 	"\x06marked\x18\x01 \x03(\v2\".schulkern.account.v1.NotificationR\x06marked\x12\x16\n" +
 	"\x06unread\x18\x02 \x01(\x05R\x06unread\"\x16\n" +
-	"\x14NotificationsChanged2\x9b\x06\n" +
+	"\x14NotificationsChanged2\xcd\b\n" +
 	"\x0eAccountService\x12h\n" +
 	"\rSetAppearance\x12*.schulkern.account.v1.SetAppearanceRequest\x1a+.schulkern.account.v1.SetAppearanceResponse\x12t\n" +
 	"\x11ListNotifications\x12..schulkern.account.v1.ListNotificationsRequest\x1a/.schulkern.account.v1.ListNotificationsResponse\x12\x80\x01\n" +
@@ -1087,7 +1434,10 @@ const file_schulkern_account_v1_account_proto_rawDesc = "" +
 	"\fListSessions\x12).schulkern.account.v1.ListSessionsRequest\x1a*.schulkern.account.v1.ListSessionsResponse\x12_\n" +
 	"\n" +
 	"EndSession\x12'.schulkern.account.v1.EndSessionRequest\x1a(.schulkern.account.v1.EndSessionResponse\x12k\n" +
-	"\x0eEndAllSessions\x12+.schulkern.account.v1.EndAllSessionsRequest\x1a,.schulkern.account.v1.EndAllSessionsResponseBSZQgithub.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1;accountv1b\x06proto3"
+	"\x0eEndAllSessions\x12+.schulkern.account.v1.EndAllSessionsRequest\x1a,.schulkern.account.v1.EndAllSessionsResponse\x12e\n" +
+	"\fCreateApiKey\x12).schulkern.account.v1.CreateApiKeyRequest\x1a*.schulkern.account.v1.CreateApiKeyResponse\x12b\n" +
+	"\vListApiKeys\x12(.schulkern.account.v1.ListApiKeysRequest\x1a).schulkern.account.v1.ListApiKeysResponse\x12e\n" +
+	"\fRevokeApiKey\x12).schulkern.account.v1.RevokeApiKeyRequest\x1a*.schulkern.account.v1.RevokeApiKeyResponseBSZQgithub.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1;accountv1b\x06proto3"
 
 var (
 	file_schulkern_account_v1_account_proto_rawDescOnce sync.Once
@@ -1101,58 +1451,78 @@ func file_schulkern_account_v1_account_proto_rawDescGZIP() []byte {
 	return file_schulkern_account_v1_account_proto_rawDescData
 }
 
-var file_schulkern_account_v1_account_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
+var file_schulkern_account_v1_account_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
 var file_schulkern_account_v1_account_proto_goTypes = []any{
-	(*GetSignInMethodsRequest)(nil),       // 0: schulkern.account.v1.GetSignInMethodsRequest
-	(*GetSignInMethodsResponse)(nil),      // 1: schulkern.account.v1.GetSignInMethodsResponse
-	(*ListSessionsRequest)(nil),           // 2: schulkern.account.v1.ListSessionsRequest
-	(*ListSessionsResponse)(nil),          // 3: schulkern.account.v1.ListSessionsResponse
-	(*AccountSession)(nil),                // 4: schulkern.account.v1.AccountSession
-	(*EndSessionRequest)(nil),             // 5: schulkern.account.v1.EndSessionRequest
-	(*EndSessionResponse)(nil),            // 6: schulkern.account.v1.EndSessionResponse
-	(*EndAllSessionsRequest)(nil),         // 7: schulkern.account.v1.EndAllSessionsRequest
-	(*EndAllSessionsResponse)(nil),        // 8: schulkern.account.v1.EndAllSessionsResponse
-	(*SetAppearanceRequest)(nil),          // 9: schulkern.account.v1.SetAppearanceRequest
-	(*SetAppearanceResponse)(nil),         // 10: schulkern.account.v1.SetAppearanceResponse
-	(*AppearanceChanged)(nil),             // 11: schulkern.account.v1.AppearanceChanged
-	(*ListNotificationsRequest)(nil),      // 12: schulkern.account.v1.ListNotificationsRequest
-	(*ListNotificationsResponse)(nil),     // 13: schulkern.account.v1.ListNotificationsResponse
-	(*Notification)(nil),                  // 14: schulkern.account.v1.Notification
-	(*MarkNotificationsReadRequest)(nil),  // 15: schulkern.account.v1.MarkNotificationsReadRequest
-	(*MarkNotificationsReadResponse)(nil), // 16: schulkern.account.v1.MarkNotificationsReadResponse
-	(*NotificationsChanged)(nil),          // 17: schulkern.account.v1.NotificationsChanged
-	(*timestamppb.Timestamp)(nil),         // 18: google.protobuf.Timestamp
-	(*v1.Appearance)(nil),                 // 19: schulkern.core.v1.Appearance
+	(*CreateApiKeyRequest)(nil),           // 0: schulkern.account.v1.CreateApiKeyRequest
+	(*CreateApiKeyResponse)(nil),          // 1: schulkern.account.v1.CreateApiKeyResponse
+	(*ListApiKeysRequest)(nil),            // 2: schulkern.account.v1.ListApiKeysRequest
+	(*ListApiKeysResponse)(nil),           // 3: schulkern.account.v1.ListApiKeysResponse
+	(*RevokeApiKeyRequest)(nil),           // 4: schulkern.account.v1.RevokeApiKeyRequest
+	(*RevokeApiKeyResponse)(nil),          // 5: schulkern.account.v1.RevokeApiKeyResponse
+	(*GetSignInMethodsRequest)(nil),       // 6: schulkern.account.v1.GetSignInMethodsRequest
+	(*GetSignInMethodsResponse)(nil),      // 7: schulkern.account.v1.GetSignInMethodsResponse
+	(*ListSessionsRequest)(nil),           // 8: schulkern.account.v1.ListSessionsRequest
+	(*ListSessionsResponse)(nil),          // 9: schulkern.account.v1.ListSessionsResponse
+	(*AccountSession)(nil),                // 10: schulkern.account.v1.AccountSession
+	(*EndSessionRequest)(nil),             // 11: schulkern.account.v1.EndSessionRequest
+	(*EndSessionResponse)(nil),            // 12: schulkern.account.v1.EndSessionResponse
+	(*EndAllSessionsRequest)(nil),         // 13: schulkern.account.v1.EndAllSessionsRequest
+	(*EndAllSessionsResponse)(nil),        // 14: schulkern.account.v1.EndAllSessionsResponse
+	(*SetAppearanceRequest)(nil),          // 15: schulkern.account.v1.SetAppearanceRequest
+	(*SetAppearanceResponse)(nil),         // 16: schulkern.account.v1.SetAppearanceResponse
+	(*AppearanceChanged)(nil),             // 17: schulkern.account.v1.AppearanceChanged
+	(*ListNotificationsRequest)(nil),      // 18: schulkern.account.v1.ListNotificationsRequest
+	(*ListNotificationsResponse)(nil),     // 19: schulkern.account.v1.ListNotificationsResponse
+	(*Notification)(nil),                  // 20: schulkern.account.v1.Notification
+	(*MarkNotificationsReadRequest)(nil),  // 21: schulkern.account.v1.MarkNotificationsReadRequest
+	(*MarkNotificationsReadResponse)(nil), // 22: schulkern.account.v1.MarkNotificationsReadResponse
+	(*NotificationsChanged)(nil),          // 23: schulkern.account.v1.NotificationsChanged
+	(v1.ApiKeyMode)(0),                    // 24: schulkern.core.v1.ApiKeyMode
+	(v1.Role)(0),                          // 25: schulkern.core.v1.Role
+	(*v1.ApiKey)(nil),                     // 26: schulkern.core.v1.ApiKey
+	(*timestamppb.Timestamp)(nil),         // 27: google.protobuf.Timestamp
+	(*v1.Appearance)(nil),                 // 28: schulkern.core.v1.Appearance
 }
 var file_schulkern_account_v1_account_proto_depIdxs = []int32{
-	18, // 0: schulkern.account.v1.GetSignInMethodsResponse.password_set_at:type_name -> google.protobuf.Timestamp
-	4,  // 1: schulkern.account.v1.ListSessionsResponse.sessions:type_name -> schulkern.account.v1.AccountSession
-	18, // 2: schulkern.account.v1.AccountSession.last_seen_at:type_name -> google.protobuf.Timestamp
-	19, // 3: schulkern.account.v1.SetAppearanceRequest.appearance:type_name -> schulkern.core.v1.Appearance
-	11, // 4: schulkern.account.v1.SetAppearanceResponse.saved:type_name -> schulkern.account.v1.AppearanceChanged
-	19, // 5: schulkern.account.v1.AppearanceChanged.appearance:type_name -> schulkern.core.v1.Appearance
-	14, // 6: schulkern.account.v1.ListNotificationsResponse.notifications:type_name -> schulkern.account.v1.Notification
-	18, // 7: schulkern.account.v1.Notification.created_at:type_name -> google.protobuf.Timestamp
-	14, // 8: schulkern.account.v1.MarkNotificationsReadResponse.marked:type_name -> schulkern.account.v1.Notification
-	9,  // 9: schulkern.account.v1.AccountService.SetAppearance:input_type -> schulkern.account.v1.SetAppearanceRequest
-	12, // 10: schulkern.account.v1.AccountService.ListNotifications:input_type -> schulkern.account.v1.ListNotificationsRequest
-	15, // 11: schulkern.account.v1.AccountService.MarkNotificationsRead:input_type -> schulkern.account.v1.MarkNotificationsReadRequest
-	0,  // 12: schulkern.account.v1.AccountService.GetSignInMethods:input_type -> schulkern.account.v1.GetSignInMethodsRequest
-	2,  // 13: schulkern.account.v1.AccountService.ListSessions:input_type -> schulkern.account.v1.ListSessionsRequest
-	5,  // 14: schulkern.account.v1.AccountService.EndSession:input_type -> schulkern.account.v1.EndSessionRequest
-	7,  // 15: schulkern.account.v1.AccountService.EndAllSessions:input_type -> schulkern.account.v1.EndAllSessionsRequest
-	10, // 16: schulkern.account.v1.AccountService.SetAppearance:output_type -> schulkern.account.v1.SetAppearanceResponse
-	13, // 17: schulkern.account.v1.AccountService.ListNotifications:output_type -> schulkern.account.v1.ListNotificationsResponse
-	16, // 18: schulkern.account.v1.AccountService.MarkNotificationsRead:output_type -> schulkern.account.v1.MarkNotificationsReadResponse
-	1,  // 19: schulkern.account.v1.AccountService.GetSignInMethods:output_type -> schulkern.account.v1.GetSignInMethodsResponse
-	3,  // 20: schulkern.account.v1.AccountService.ListSessions:output_type -> schulkern.account.v1.ListSessionsResponse
-	6,  // 21: schulkern.account.v1.AccountService.EndSession:output_type -> schulkern.account.v1.EndSessionResponse
-	8,  // 22: schulkern.account.v1.AccountService.EndAllSessions:output_type -> schulkern.account.v1.EndAllSessionsResponse
-	16, // [16:23] is the sub-list for method output_type
-	9,  // [9:16] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	24, // 0: schulkern.account.v1.CreateApiKeyRequest.mode:type_name -> schulkern.core.v1.ApiKeyMode
+	25, // 1: schulkern.account.v1.CreateApiKeyRequest.roles:type_name -> schulkern.core.v1.Role
+	26, // 2: schulkern.account.v1.CreateApiKeyResponse.key:type_name -> schulkern.core.v1.ApiKey
+	26, // 3: schulkern.account.v1.ListApiKeysResponse.keys:type_name -> schulkern.core.v1.ApiKey
+	25, // 4: schulkern.account.v1.ListApiKeysResponse.roles:type_name -> schulkern.core.v1.Role
+	27, // 5: schulkern.account.v1.GetSignInMethodsResponse.password_set_at:type_name -> google.protobuf.Timestamp
+	10, // 6: schulkern.account.v1.ListSessionsResponse.sessions:type_name -> schulkern.account.v1.AccountSession
+	27, // 7: schulkern.account.v1.AccountSession.last_seen_at:type_name -> google.protobuf.Timestamp
+	28, // 8: schulkern.account.v1.SetAppearanceRequest.appearance:type_name -> schulkern.core.v1.Appearance
+	17, // 9: schulkern.account.v1.SetAppearanceResponse.saved:type_name -> schulkern.account.v1.AppearanceChanged
+	28, // 10: schulkern.account.v1.AppearanceChanged.appearance:type_name -> schulkern.core.v1.Appearance
+	20, // 11: schulkern.account.v1.ListNotificationsResponse.notifications:type_name -> schulkern.account.v1.Notification
+	27, // 12: schulkern.account.v1.Notification.created_at:type_name -> google.protobuf.Timestamp
+	20, // 13: schulkern.account.v1.MarkNotificationsReadResponse.marked:type_name -> schulkern.account.v1.Notification
+	15, // 14: schulkern.account.v1.AccountService.SetAppearance:input_type -> schulkern.account.v1.SetAppearanceRequest
+	18, // 15: schulkern.account.v1.AccountService.ListNotifications:input_type -> schulkern.account.v1.ListNotificationsRequest
+	21, // 16: schulkern.account.v1.AccountService.MarkNotificationsRead:input_type -> schulkern.account.v1.MarkNotificationsReadRequest
+	6,  // 17: schulkern.account.v1.AccountService.GetSignInMethods:input_type -> schulkern.account.v1.GetSignInMethodsRequest
+	8,  // 18: schulkern.account.v1.AccountService.ListSessions:input_type -> schulkern.account.v1.ListSessionsRequest
+	11, // 19: schulkern.account.v1.AccountService.EndSession:input_type -> schulkern.account.v1.EndSessionRequest
+	13, // 20: schulkern.account.v1.AccountService.EndAllSessions:input_type -> schulkern.account.v1.EndAllSessionsRequest
+	0,  // 21: schulkern.account.v1.AccountService.CreateApiKey:input_type -> schulkern.account.v1.CreateApiKeyRequest
+	2,  // 22: schulkern.account.v1.AccountService.ListApiKeys:input_type -> schulkern.account.v1.ListApiKeysRequest
+	4,  // 23: schulkern.account.v1.AccountService.RevokeApiKey:input_type -> schulkern.account.v1.RevokeApiKeyRequest
+	16, // 24: schulkern.account.v1.AccountService.SetAppearance:output_type -> schulkern.account.v1.SetAppearanceResponse
+	19, // 25: schulkern.account.v1.AccountService.ListNotifications:output_type -> schulkern.account.v1.ListNotificationsResponse
+	22, // 26: schulkern.account.v1.AccountService.MarkNotificationsRead:output_type -> schulkern.account.v1.MarkNotificationsReadResponse
+	7,  // 27: schulkern.account.v1.AccountService.GetSignInMethods:output_type -> schulkern.account.v1.GetSignInMethodsResponse
+	9,  // 28: schulkern.account.v1.AccountService.ListSessions:output_type -> schulkern.account.v1.ListSessionsResponse
+	12, // 29: schulkern.account.v1.AccountService.EndSession:output_type -> schulkern.account.v1.EndSessionResponse
+	14, // 30: schulkern.account.v1.AccountService.EndAllSessions:output_type -> schulkern.account.v1.EndAllSessionsResponse
+	1,  // 31: schulkern.account.v1.AccountService.CreateApiKey:output_type -> schulkern.account.v1.CreateApiKeyResponse
+	3,  // 32: schulkern.account.v1.AccountService.ListApiKeys:output_type -> schulkern.account.v1.ListApiKeysResponse
+	5,  // 33: schulkern.account.v1.AccountService.RevokeApiKey:output_type -> schulkern.account.v1.RevokeApiKeyResponse
+	24, // [24:34] is the sub-list for method output_type
+	14, // [14:24] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_account_v1_account_proto_init() }
@@ -1166,7 +1536,7 @@ func file_schulkern_account_v1_account_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_account_v1_account_proto_rawDesc), len(file_schulkern_account_v1_account_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   18,
+			NumMessages:   24,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

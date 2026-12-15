@@ -35,6 +35,8 @@ type View struct {
 	Student *Student
 	// Reader is who reads the list.
 	Reader authz.Subject
+	// By is who made the change, with the role ("Karin Tobler (Schulleitung)"), as the entry names her.
+	By string
 }
 
 // Text is an entry as the list shows it: the topic, what changed and the app's path of its subject.
@@ -67,8 +69,28 @@ func NewRegistry() *Registry {
 	r.Register(KindChoreAssigned, Renderer{AboutStudent: true, Render: renderChore})
 	r.Register(KindClassTeacherChanged, Renderer{Render: renderClassTeacher})
 	r.Register(KindStudentLevel, Renderer{AboutStudent: true, Render: renderLevel})
+	r.Register(KindAPIKeyRevoked, Renderer{Render: renderAPIKeyRevoked})
+	r.Register(KindAPIAccessNarrowed, Renderer{Render: renderAPIAccess})
 	return r
 }
+
+// renderAPIKeyRevoked: "Dein API-Schlüssel «Unterrichtsplanung» wurde von Karin Tobler (Schulleitung) widerrufen."
+func renderAPIKeyRevoked(l i18n.Locale, v View) Text {
+	return Text{Topic: i18n.T(l, i18n.NoticeTopicAPI, nil), Link: APIKeysPath,
+		What: i18n.T(l, i18n.NoticeAPIKeyRevoked, map[string]string{"name": v.Params.Subject, "by": v.By})}
+}
+
+// renderAPIAccess: "Die Schule hat den API-Zugang ausgeschaltet. Deine API-Schlüssel wirken nicht mehr."
+func renderAPIAccess(l i18n.Locale, v View) Text {
+	key := i18n.NoticeAPIAccessOff
+	if v.Params.After == "staff" {
+		key = i18n.NoticeAPIAccessStaff
+	}
+	return Text{Topic: i18n.T(l, i18n.NoticeTopicAPI, nil), Link: APIKeysPath, What: i18n.T(l, key, nil)}
+}
+
+// APIKeysPath is the app's page of the own API keys (Konto › API-Zugang).
+const APIKeysPath = "/account/api"
 
 // renderLevel: "Timo hat jetzt die Stufe Mittelstufe (bis Ende Schuljahr 2026/27)." or, after a reset, "Timo hat wieder die Stufe
 // Unterstufe.". The student reads "Du hast", everyone else the child's first name.
@@ -216,6 +238,11 @@ func renderRoles(l i18n.Locale, v View) Text {
 var rolePriority = []authz.Role{
 	authz.RoleSchoolAdmin, authz.RoleSecretary, authz.RoleFinanceAdmin, authz.RoleDPOAuditor, authz.RoleTeacher,
 	authz.RoleCareStaff, authz.RoleKitchenStaff, authz.RoleBusDriver, authz.RoleStudentOS, authz.RoleGuardian,
+}
+
+// By is who made a change, with the role she is named with ("Karin Tobler (Schulleitung)"); the school for none.
+func By(l i18n.Locale, firstName, lastName string, roles authz.Role) string {
+	return by(l, firstName, lastName, roles)
 }
 
 // by is who made a change, with the role she is named with; the school for none.

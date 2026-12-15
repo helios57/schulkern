@@ -20,6 +20,55 @@ export const protobufFileName = "schulkern/core/v1/settings.proto";
  * ADR-27; UJ-17.S24, S50, S51, S62, E10). The theme joins with its slice.
  */
 
+/** The school's API access (REQ-CUST-GOV-031): who may use personal API keys. */
+export enum ApiAccess {
+  API_ACCESS_UNSPECIFIED = 0,
+  /** API_ACCESS_OFF - Nobody (the default). */
+  API_ACCESS_OFF = 1,
+  /** API_ACCESS_STAFF - The staff roles; a key of a guardian or a student does not work. */
+  API_ACCESS_STAFF = 2,
+  /** API_ACCESS_ALL - Every role. */
+  API_ACCESS_ALL = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function apiAccessFromJSON(object: any): ApiAccess {
+  switch (object) {
+    case 0:
+    case "API_ACCESS_UNSPECIFIED":
+      return ApiAccess.API_ACCESS_UNSPECIFIED;
+    case 1:
+    case "API_ACCESS_OFF":
+      return ApiAccess.API_ACCESS_OFF;
+    case 2:
+    case "API_ACCESS_STAFF":
+      return ApiAccess.API_ACCESS_STAFF;
+    case 3:
+    case "API_ACCESS_ALL":
+      return ApiAccess.API_ACCESS_ALL;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return ApiAccess.UNRECOGNIZED;
+  }
+}
+
+export function apiAccessToJSON(object: ApiAccess): string {
+  switch (object) {
+    case ApiAccess.API_ACCESS_UNSPECIFIED:
+      return "API_ACCESS_UNSPECIFIED";
+    case ApiAccess.API_ACCESS_OFF:
+      return "API_ACCESS_OFF";
+    case ApiAccess.API_ACCESS_STAFF:
+      return "API_ACCESS_STAFF";
+    case ApiAccess.API_ACCESS_ALL:
+      return "API_ACCESS_ALL";
+    case ApiAccess.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 export enum TimeWindowKind {
   TIME_WINDOW_KIND_UNSPECIFIED = 0,
   /** TIME_WINDOW_KIND_MODULE - Takes offerings. */
@@ -248,6 +297,8 @@ export interface SchoolSettings {
     | undefined;
   /** True while the school admin may create the next school year: a year holds today and none follows it. */
   canCreateNextYear: boolean;
+  /** Who may use personal API keys (slice 1D.20; REQ-CUST-GOV-031). */
+  apiAccess: ApiAccess;
 }
 
 /**
@@ -330,6 +381,13 @@ export interface SaveSchoolSettingsRequest {
      * grade_label_grade. Grades that no level holds are only a warning (without_level).
      */
     { $case: "levels"; levels: LevelList }
+    | //
+    /**
+     * The API access (slice 1D.20; REQ-CUST-GOV-031; UJ-17.S86): one audit row (off, staff or all before and
+     * after); switching it off or to the staff tells each person whose valid key stops working (notice and
+     * neutral email), switching it on tells nobody. INVALID_ARGUMENT "api_access" for API_ACCESS_UNSPECIFIED.
+     */
+    { $case: "apiAccess"; apiAccess: ApiAccess }
     | undefined;
 }
 
@@ -2184,6 +2242,7 @@ function createBaseSchoolSettings(): SchoolSettings {
     timeGrids: [],
     nextCalendar: undefined,
     canCreateNextYear: false,
+    apiAccess: 0,
   };
 }
 
@@ -2233,6 +2292,9 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     }
     if (message.canCreateNextYear !== false) {
       writer.uint32(112).bool(message.canCreateNextYear);
+    }
+    if (message.apiAccess !== 0) {
+      writer.uint32(120).int32(message.apiAccess);
     }
     return writer;
   },
@@ -2362,6 +2424,14 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
             message.canCreateNextYear = reader.bool();
             continue;
           }
+          case 15: {
+            if (tag !== 120) {
+              break;
+            }
+
+            message.apiAccess = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2418,6 +2488,11 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
         : isSet(object.can_create_next_year)
         ? globalThis.Boolean(object.can_create_next_year)
         : false,
+      apiAccess: isSet(object.apiAccess)
+        ? apiAccessFromJSON(object.apiAccess)
+        : isSet(object.api_access)
+        ? apiAccessFromJSON(object.api_access)
+        : 0,
     };
   },
 
@@ -2465,6 +2540,9 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     if (message.canCreateNextYear !== false) {
       obj.canCreateNextYear = message.canCreateNextYear;
     }
+    if (message.apiAccess !== 0) {
+      obj.apiAccess = apiAccessToJSON(message.apiAccess);
+    }
     return obj;
   },
 
@@ -2495,6 +2573,7 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
       ? SchoolCalendar.fromPartial(object.nextCalendar)
       : undefined;
     message.canCreateNextYear = object.canCreateNextYear ?? false;
+    message.apiAccess = object.apiAccess ?? 0;
     return message;
   },
 };
@@ -3150,6 +3229,9 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       case "levels":
         LevelList.encode(message.section.levels, writer.uint32(82).fork()).join();
         break;
+      case "apiAccess":
+        writer.uint32(88).int32(message.section.apiAccess);
+        break;
     }
     return writer;
   },
@@ -3250,6 +3332,14 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
             message.section = { $case: "levels", levels: LevelList.decode(reader, reader.uint32()) };
             continue;
           }
+          case 11: {
+            if (tag !== 88) {
+              break;
+            }
+
+            message.section = { $case: "apiAccess", apiAccess: reader.int32() as any };
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3294,6 +3384,10 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
         ? { $case: "workloadBands", workloadBands: WorkloadBandList.fromJSON(object.workload_bands) }
         : isSet(object.levels)
         ? { $case: "levels", levels: LevelList.fromJSON(object.levels) }
+        : isSet(object.apiAccess)
+        ? { $case: "apiAccess", apiAccess: apiAccessFromJSON(object.apiAccess) }
+        : isSet(object.api_access)
+        ? { $case: "apiAccess", apiAccess: apiAccessFromJSON(object.api_access) }
         : undefined,
     };
   },
@@ -3322,6 +3416,8 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       obj.workloadBands = WorkloadBandList.toJSON(message.section.workloadBands);
     } else if (message.section?.$case === "levels") {
       obj.levels = LevelList.toJSON(message.section.levels);
+    } else if (message.section?.$case === "apiAccess") {
+      obj.apiAccess = apiAccessToJSON(message.section.apiAccess);
     }
     return obj;
   },
@@ -3384,6 +3480,12 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       case "levels": {
         if (object.section?.levels !== undefined && object.section?.levels !== null) {
           message.section = { $case: "levels", levels: LevelList.fromPartial(object.section.levels) };
+        }
+        break;
+      }
+      case "apiAccess": {
+        if (object.section?.apiAccess !== undefined && object.section?.apiAccess !== null) {
+          message.section = { $case: "apiAccess", apiAccess: object.section.apiAccess };
         }
         break;
       }

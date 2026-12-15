@@ -54,6 +54,13 @@ const MOVED: Readonly<Record<string, I18nKey>> = {
   room_site: 'people.audit.roomSite',
 };
 
+/** The school's API access as the trail stores it (slice 1D.20). */
+const API_ACCESS: Readonly<Record<string, I18nKey>> = {
+  off: 'people.audit.apiAccess.off',
+  staff: 'people.audit.apiAccess.staff',
+  all: 'people.audit.apiAccess.all',
+};
+
 /** The name of each action of the trail (the chip of the Aktion column). */
 const ACTIONS: Readonly<Record<string, I18nKey>> = {
   PERSON_CREATED: 'people.trail.action.PERSON_CREATED',
@@ -73,6 +80,8 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   STUDENT_GRID_UNLOCKED: 'people.trail.action.STUDENT_GRID_UNLOCKED',
   STUDENT_GRID_UNLOCK_REMOVED: 'people.trail.action.STUDENT_GRID_UNLOCK_REMOVED',
   SETTINGS_CHANGED: 'people.trail.action.SETTINGS_CHANGED',
+  // Slice 1D.20: a command made with a personal API key whose service wrote no row of its own.
+  API_CALL: 'people.trail.action.API_CALL',
   STATISTICS_CHANGED: 'people.trail.action.STATISTICS_CHANGED',
   CONTACT_CHANGED: 'people.trail.action.CONTACT_CHANGED',
   CLASS_LIST_EXPORTED: 'people.trail.action.CLASS_LIST_EXPORTED',
@@ -347,6 +356,12 @@ export class AuditText {
 
   /** A change of the school settings, without a person's name. */
   settings(entry: AuditEntry): string {
+    if (entry.field === 'api_access') {
+      return this.i18n.t('people.audit.apiAccess', {
+        before: this.apiAccess(entry.before),
+        after: this.apiAccess(entry.after),
+      });
+    }
     const list = LIST_ENTRIES[entry.field];
     if (list) {
       if (!entry.before) return this.i18n.t(list.added, { name: entry.after });
@@ -410,6 +425,17 @@ export class AuditText {
     return this.i18n.t('people.audit.settings', { section: section ? this.i18n.t(section) : entry.field });
   }
 
+  /** The school's API access as the trail stores it (off, staff, all), in the reader's words. */
+  apiAccess(value: string): string {
+    const key = API_ACCESS[value];
+    return key ? this.i18n.t(key) : value;
+  }
+
+  /** "über API: Claude Datenübernahme" for a change made with a personal API key (slice 1D.20); '' otherwise. */
+  via(entry: AuditEntry): string {
+    return entry.viaApiKey ? this.i18n.t('people.audit.viaApi', { name: entry.viaApiKey }) : '';
+  }
+
   /** The time of an entry: "11.01.2027, 08:00" in Zurich. */
   when(entry: AuditEntry): string {
     return zurichDateTime(entry.at);
@@ -447,6 +473,8 @@ export class AuditText {
   change(entry: AuditEntry): string {
     const child = this.named(entry.relatedName);
     switch (entry.action) {
+      case 'API_CALL':
+        return this.i18n.t('people.trail.change.apiCall', { method: entry.field, code: entry.after });
       case 'FIELD_CORRECTED':
       case 'PERSON_UPDATED':
       case 'CORRECTION_REMOVED':

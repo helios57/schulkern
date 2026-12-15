@@ -795,5 +795,12 @@
   "audit.offeringType.changed": "Tipo «{before}» → «{after}» ({colour})",
   "audit.offeringType.builtin": "nome standard",
   "trail.action.OVERRIDE_DECLINED": "Richiesta respinta",
-  "trail.change.overrideDeclined": "Richiesta respinta: {offering}"
+  "trail.change.overrideDeclined": "Richiesta respinta: {offering}",
+  "trail.action.API_CALL": "Chiamata API",
+  "trail.change.apiCall": "{method}: {code}",
+  "audit.apiAccess": "Accesso API: {before} → {after}",
+  "audit.apiAccess.off": "Disattivato",
+  "audit.apiAccess.staff": "Solo il personale",
+  "audit.apiAccess.all": "Tutti i ruoli",
+  "audit.viaApi": "tramite API: {name}"
 }

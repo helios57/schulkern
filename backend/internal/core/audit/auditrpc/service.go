@@ -22,6 +22,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
@@ -42,6 +43,9 @@ type Service struct {
 	corev1.UnimplementedGovernanceServiceServer
 	pool *pgxpool.Pool
 	log  *slog.Logger
+	// keys and clock serve the keys of the school (slice 1D.20, WithKeys).
+	keys  *auth.Service
+	clock clock.Clock
 }
 
 // NewService returns the service.
@@ -103,7 +107,7 @@ func Entry(r audit.Row) *corev1.AuditEntry {
 	return &corev1.AuditEntry{
 		Id: r.ID, At: timestamppb.New(r.At), ActorName: r.ActorName, ActorRoles: session.Roles(r.ActorRoles),
 		Action: string(r.Action), SubjectKind: kindProto(r.SubjectKind), SubjectName: r.SubjectName, RelatedName: r.RelatedName,
-		Field: r.Field, Before: r.Before, After: r.After, Reason: r.Reason, Override: r.Override,
+		Field: r.Field, Before: r.Before, After: r.After, Reason: r.Reason, Override: r.Override, ViaApiKey: r.ViaAPIKey,
 	}
 }
 

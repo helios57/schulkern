@@ -24,6 +24,12 @@ export const accountRoutes: Routes = [
     loadComponent: () => import('./appearance.page').then((m) => m.AppearancePage),
   },
   {
+    // Konto › API-Zugang (slice 1D.20, board ApiAccess): the own personal API keys.
+    path: 'api',
+    resolve: texts,
+    loadComponent: () => import('./api-access.page').then((m) => m.ApiAccessPage),
+  },
+  {
     path: 'factor',
     resolve: { texts: () => inject(I18n).register('auth', authDictionary) },
     data: { done: '/account' },
