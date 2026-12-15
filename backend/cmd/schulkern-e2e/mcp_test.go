@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"uuid"
@@ -120,5 +121,58 @@ func TestMCP_protocolAndRightsErrors(t *testing.T) {
 	}
 	if n := students(); n != before {
 		t.Fatalf("%d students after the refusals, %d before", n, before)
+	}
+}
+
+// A command over /mcp leaves the same trace as the same command over /api/v1: the rows of the admin trail carry
+// the key's name (audit.Trace.Via) and the people concerned get the same notices.
+func TestMCP_aCallLeavesTheSameTraceAndNoticesAsTheAPI(t *testing.T) {
+	h := apiHarness(t, "")
+	karin := h.rpcAs(seed.Karin)
+	h.setAccess(karin, corev1.ApiAccess_API_ACCESS_ALL)
+	const name = "Claude Datenübernahme"
+	key := h.apiKey(karin, name, corev1.ApiKeyMode_API_KEY_MODE_WRITE)
+
+	var coaching corev1.GetCoachingResponse
+	unary(t, karin, "/schulkern.core.v1.MasterDataService/GetCoaching", &corev1.GetCoachingRequest{}, &coaching)
+	petra := slices.IndexFunc(coaching.Coaches, func(c *corev1.CoachSummary) bool { return c.Name == "Petra Lang" })
+	lukas := slices.IndexFunc(coaching.Coaches, func(c *corev1.CoachSummary) bool { return c.Name == "Lukas Meier" })
+	student := slices.IndexFunc(coaching.Coachees, func(c *corev1.Coachee) bool { return c.LastName == seed.Nora.LastName && c.Grade == 10 })
+	if petra < 0 || lukas < 0 || student < 0 {
+		t.Fatalf("Petra Lang %d, Lukas Meier %d, Nora %d", petra, lukas, student)
+	}
+	studentID := coaching.Coachees[student].StudentId
+	const method = "schulkern.core.v1.MasterDataService/MoveCoachees"
+	trail := func() (all, viaKey int) {
+		return h.count(`SELECT count(*) FROM admin_audit_log`), h.count(`SELECT count(*) FROM admin_audit_log WHERE via_api_key = $1`, name)
+	}
+	notices := func() int { return h.count(`SELECT count(*) FROM notifications WHERE kind = 'core.coach_changed'`) }
+
+	// Over MCP: Nora moves to Petra.
+	all0, via0 := trail()
+	n0 := notices()
+	moved := h.mcpTool(key, "call", map[string]any{
+		"method": method, "idempotency_key": uuid.New().String(),
+		"input": map[string]any{"studentIds": []string{studentID}, "coachUserId": coaching.Coaches[petra].UserId},
+	})
+	if moved.Status != http.StatusOK || moved.Result["isError"] == true {
+		t.Fatalf("MoveCoachees over MCP: %s", moved.Raw)
+	}
+	all1, via1 := trail()
+	n1 := notices()
+	mcpRows, mcpNotices := all1-all0, n1-n0
+	if mcpRows < 1 || via1-via0 != mcpRows || mcpNotices < 1 {
+		t.Fatalf("over MCP: %d rows of which %d carry the key's name, %d notices", mcpRows, via1-via0, mcpNotices)
+	}
+
+	// Over /api/v1: Nora moves back to Lukas.
+	a := h.api(key, "/"+method, `{"studentIds":["`+studentID+`"],"coachUserId":"`+coaching.Coaches[lukas].UserId+`"}`, "Idempotency-Key", uuid.New().String())
+	if a.Status != http.StatusOK {
+		t.Fatalf("MoveCoachees over the API: %+v", a)
+	}
+	all2, via2 := trail()
+	if apiRows := all2 - all1; apiRows != mcpRows || via2-via1 != mcpRows || notices()-n1 != mcpNotices {
+		t.Fatalf("over the API: %d rows (%d with the key's name), %d notices; over MCP %d rows, %d notices",
+			apiRows, via2-via1, notices()-n1, mcpRows, mcpNotices)
 	}
 }

@@ -415,7 +415,7 @@ func (s *Service) RevokeSchoolAPIKey(ctx context.Context, actor authz.Subject, k
 
 // AuthenticateAPIKey decides a call with a key at the clock's instant: ErrAPIKeyInvalid for a key that does not
 // work, *APIDisabledError when the school's setting does not allow the roles. It writes the last use (at most once
-// a minute) with the channel ("api" or "mcp").
+// a minute, and at once when the channel changes) with the channel ("api" or "mcp").
 func (s *Service) AuthenticateAPIKey(ctx context.Context, key, channel string) (APIIdentity, error) {
 	if !wellFormed(key) {
 		return APIIdentity{}, ErrAPIKeyInvalid
@@ -427,12 +427,13 @@ func (s *Service) AuthenticateAPIKey(ctx context.Context, key, channel string) (
 	var expires time.Time
 	var revoked bool
 	var used *time.Time
+	var usedChannel string
 	err := s.pool.QueryRow(ctx, `
 		SELECT k.key_id::text, k.user_id::text, k.name, k.mode, k.roles, u.roles, u.status, k.expires_at,
-		       k.revoked_at IS NOT NULL, k.last_used_at, coalesce((SELECT api_access FROM school_settings), 'off')
+		       k.revoked_at IS NOT NULL, k.last_used_at, coalesce(k.last_used_channel, ''), coalesce((SELECT api_access FROM school_settings), 'off')
 		FROM api_keys k JOIN users u USING (user_id)
 		WHERE k.key_hash = $1`, hashToken(key)).
-		Scan(&id.KeyID, &id.UserID, &id.Name, &id.Mode, &keyRoles, &person, &status, &expires, &revoked, &used, &access)
+		Scan(&id.KeyID, &id.UserID, &id.Name, &id.Mode, &keyRoles, &person, &status, &expires, &revoked, &used, &usedChannel, &access)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return APIIdentity{}, ErrAPIKeyInvalid
 	}
@@ -447,10 +448,10 @@ func (s *Service) AuthenticateAPIKey(ctx context.Context, key, channel string) (
 		return APIIdentity{}, &APIDisabledError{Reason: reason}
 	}
 	id.Roles = roles
-	if used == nil || now.Sub(*used) >= apiKeyUsedEvery {
+	if used == nil || now.Sub(*used) >= apiKeyUsedEvery || usedChannel != channel {
 		if _, err := s.pool.Exec(ctx, `
 			UPDATE api_keys SET last_used_at = $2, last_used_channel = $3
-			WHERE key_id = $1::uuid AND (last_used_at IS NULL OR last_used_at <= $4)`,
+			WHERE key_id = $1::uuid AND (last_used_at IS NULL OR last_used_at <= $4 OR last_used_channel IS DISTINCT FROM $3)`,
 			id.KeyID, now, channel, now.Add(-apiKeyUsedEvery)); err != nil {
 			return APIIdentity{}, fmt.Errorf("auth: writing the last use of an API key: %w", err)
 		}

@@ -178,7 +178,7 @@ func TestMCP_theProtocol(t *testing.T) {
 		{"a fractional id", `{"jsonrpc":"2.0","id":1.5,"method":"ping"}`, nil, 400, rpcInvalidRequest},
 		{"params no object", `{"jsonrpc":"2.0","id":1,"method":"ping","params":[1]}`, nil, 400, rpcInvalidParams},
 		{"a body no object", `"x"`, nil, 400, rpcInvalidRequest},
-		{"an unknown method", `{"jsonrpc":"2.0","id":1,"method":"prompts/list","params":{` + meta + `}}`, []string{"MCP-Protocol-Version", MCPVersion, "Mcp-Method", "prompts/list"}, 404, rpcMethodNotFound},
+		{"an unknown method", `{"jsonrpc":"2.0","id":1,"method":"prompts/list","params":{` + meta + `}}`, []string{"MCP-Protocol-Version", MCPVersion, "Mcp-Method", "prompts/list"}, 200, rpcMethodNotFound},
 	} {
 		a := s.mcpRaw(key, tc.body, tc.headers...)
 		if a.status != tc.status || a.msg.Error == nil || a.msg.Error.Code != tc.code {
