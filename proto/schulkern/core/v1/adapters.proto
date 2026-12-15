@@ -128,6 +128,8 @@ message SyncRun {
   int32 overrides_kept = 20;
   // People the run creates (or created) who have no invitation yet.
   repeated RosterNewPerson not_invited = 21;
+  // Name of the API key the dry run came through (slice 1D.23); empty for a run made in the browser.
+  string created_via_api_key = 22;
 }
 
 // A problem of the files. code is one of: encoding, missing_column (column), columns (a row with

@@ -70,6 +70,14 @@ export class RosterApi {
     return answer.run!;
   }
 
+  /** A stored run by its ID (a dry run made through the API opens from its link, slice 1D.23). */
+  async get(runId: string): Promise<SyncRun | undefined> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.getSyncRun, { runId }),
+    );
+    return answer.run;
+  }
+
   /** The newest committed run, if there is one. */
   async latest(): Promise<SyncRun | undefined> {
     const answer = await firstValueFrom(

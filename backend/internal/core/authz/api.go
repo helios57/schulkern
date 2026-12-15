@@ -62,6 +62,7 @@ var reads = map[string]bool{
 	"/schulkern.core.v1.MasterDataService/GetCoaching":                 true,
 	"/schulkern.core.v1.MasterDataService/GetInvitations":              true,
 	"/schulkern.core.v1.AdapterService/GetSyncRun":                     true,
+	"/schulkern.core.v1.AdapterService/DryRunRoster":                   true,
 	"/schulkern.core.v1.SettingsService/GetSchoolSettings":             true,
 	"/schulkern.core.v1.GovernanceService/ListAuditEntries":            true,
 	"/schulkern.core.v1.GovernanceService/ListSchoolApiKeys":           true,

@@ -263,6 +263,8 @@
   "import.check.title": "Vérifier l'essai",
   "import.check.lead": "Essai du {when} · students.csv {students} lignes · staff.csv {staff} lignes.",
   "import.check.nothingChanged": "Rien n'a encore été modifié.",
+  "import.viaApi": "Essai à blanc par l'API : {name}",
+  "import.noRun": "Cet essai à blanc n'existe plus : les essais sont supprimés après 24 heures. Veuillez en faire un nouveau.",
   "import.counts": "Résultat en chiffres",
   "import.count.new": "Nouveaux",
   "import.count.changed": "Modifiés",

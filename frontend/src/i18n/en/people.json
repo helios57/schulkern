@@ -263,6 +263,8 @@
   "import.check.title": "Check the dry run",
   "import.check.lead": "Dry run of {when} · students.csv {students} rows · staff.csv {staff} rows.",
   "import.check.nothingChanged": "Nothing has been changed yet.",
+  "import.viaApi": "Dry run through the API: {name}",
+  "import.noRun": "This dry run no longer exists: dry runs are removed after 24 hours. Please make a new dry run.",
   "import.counts": "The result in numbers",
   "import.count.new": "New",
   "import.count.changed": "Changed",

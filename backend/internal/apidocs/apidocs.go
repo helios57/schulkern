@@ -27,6 +27,8 @@ var (
 	GuideStart []byte
 	//go:embed guide-warnings.md
 	GuideWarnings []byte
+	//go:embed guide-import.md
+	GuideImport []byte
 	//go:embed guide-glossary.md
 	GuideGlossary []byte
 	//go:embed personas.md

@@ -25,6 +25,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/reflect/protoregistry"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
@@ -55,6 +56,8 @@ type APIKeys interface {
 	AuthenticateAPIKey(ctx context.Context, key, channel string) (auth.APIIdentity, error)
 	RecordAPICall(ctx context.Context, userID string, roles authz.Role, method, code string) error
 	APIAccessSetting(ctx context.Context) (string, error)
+	// ForgetCommand removes the stored answer of a command key: the throwaway key of a dry run.
+	ForgetCommand(ctx context.Context, key string) error
 }
 
 // accessCache keeps the school's API access in memory for accessFor; AccessChanged forgets it.
@@ -532,12 +535,15 @@ var recordedCodes = map[codes.Code]bool{codes.PermissionDenied: true, codes.Fail
 // call runs one method for the key's person and writes the answer; it returns the code of the answer.
 func (a *API) call(ctx context.Context, w http.ResponseWriter, id auth.APIIdentity, fullMethod string, m apiMethod, stream bool, body []byte) codes.Code {
 	read := authz.ReadOnlyRPC(fullMethod)
+	// A dry run (REQ-TECH-RPC-017) sets preview on a request that has it and writes nothing, so it counts as a read.
+	dry := dryRunOf(ctx)
+	quiet := read || dry
 	trace := &audit.Trace{Via: id.Name}
 	ctx = audit.WithTrace(session.WithPrincipal(ctx, session.Principal{UserID: id.UserID, Roles: id.Roles, APIKeyID: id.KeyID, APIKeyName: id.Name}), trace)
 	// record leaves the row of a command: a failure that matters always (a row the service wrote before it failed
 	// went with its rollback), a success only when its service wrote none.
 	record := func(code codes.Code) {
-		if read || (code == codes.OK && trace.Appended()) || (code != codes.OK && !recordedCodes[code]) {
+		if quiet || (code == codes.OK && trace.Appended()) || (code != codes.OK && !recordedCodes[code]) {
 			return
 		}
 		if !a.rows.due(id.UserID, fullMethod+" "+codeName(code), a.clock.Now()) {
@@ -565,9 +571,10 @@ func (a *API) call(ctx context.Context, w http.ResponseWriter, id auth.APIIdenti
 	if stream || authz.BrowserOnlyRPC(fullMethod) {
 		return fail(status.Error(codes.PermissionDenied, "browser_only"))
 	}
-	if !read && id.Mode != auth.APIModeWrite {
+	if !quiet && id.Mode != auth.APIModeWrite {
 		return fail(status.Error(codes.PermissionDenied, "read_only_key"))
 	}
+	throwaway := ""
 	dec := func(msg any) error {
 		pm, ok := msg.(proto.Message)
 		if !ok {
@@ -581,14 +588,34 @@ func (a *API) call(ctx context.Context, w http.ResponseWriter, id auth.APIIdenti
 		if proto.Size(pm) > APIMaxMessage {
 			return errTooLarge
 		}
+		if dry {
+			f := previewField(pm.ProtoReflect().Descriptor())
+			if f == nil {
+				return errDryRunUnsupported
+			}
+			pm.ProtoReflect().Set(f, protoreflect.ValueOfBool(true))
+			// A service stores the answer of a command under its key even for a preview: the dry run gets a key of its own,
+			// which no real command can meet, and the row is removed after the call.
+			if kf := idempotencyField(pm); kf != nil {
+				throwaway = uuid.New().String()
+				pm.ProtoReflect().Set(kf, protoreflect.ValueOfString(throwaway))
+			}
+		}
 		// The key of a command, from the body or the header Idempotency-Key, is a UUID (PROTO-CONTRACTS §2).
 		key := idempotency(pm, keyFromHeader(ctx))
-		if _, err := uuid.Parse(key); err != nil && (key != "" || (!read && hasIdempotencyKey(pm))) {
+		if _, err := uuid.Parse(key); err != nil && (key != "" || (!quiet && hasIdempotencyKey(pm))) {
 			return status.Error(codes.InvalidArgument, "idempotency_key")
 		}
 		return nil
 	}
 	resp, err := m.desc.Handler(m.srv, ctx, dec, nil)
+	if throwaway != "" {
+		fctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), recordTimeout)
+		if ferr := a.keys.ForgetCommand(fctx, throwaway); ferr != nil {
+			a.log.Error("api: removing the key of a dry run failed", "class", "database")
+		}
+		cancel()
+	}
 	switch {
 	case errors.Is(err, errTooLarge):
 		writeAPIStatus(w, http.StatusRequestEntityTooLarge, codes.ResourceExhausted, "body_too_large", 0)
@@ -611,6 +638,47 @@ func (a *API) call(ctx context.Context, w http.ResponseWriter, id auth.APIIdenti
 var errTooLarge = status.Error(codes.ResourceExhausted, "body_too_large")
 
 type headerKey struct{}
+
+// dryKey carries the dry run of a call (the header Schulkern-Dry-Run: 1 or the MCP argument dry_run).
+type dryKey struct{}
+
+// DryRunHeader asks for a dry run of the call: preview is set on a request that has it, else dry_run_unsupported.
+const DryRunHeader = "Schulkern-Dry-Run"
+
+// errDryRunUnsupported is the answer for a method without a preview.
+var errDryRunUnsupported = status.Error(codes.InvalidArgument, "dry_run_unsupported")
+
+func dryRunOf(ctx context.Context) bool {
+	d, _ := ctx.Value(dryKey{}).(bool)
+	return d
+}
+
+// previewField is the field preview (bool) of a request, nil when the request has none: the method knows a dry run.
+func previewField(d protoreflect.MessageDescriptor) protoreflect.FieldDescriptor {
+	f := d.Fields().ByName("preview")
+	if f == nil || f.Kind() != protoreflect.BoolKind || f.IsList() {
+		return nil
+	}
+	return f
+}
+
+// supportsDryRun reports whether the request of the method "/package.Service/Method" has a preview.
+func supportsDryRun(fullMethod string) bool {
+	svc, method, ok := strings.Cut(strings.TrimPrefix(fullMethod, "/"), "/")
+	if !ok {
+		return false
+	}
+	d, err := protoregistry.GlobalFiles.FindDescriptorByName(protoreflect.FullName(svc))
+	if err != nil {
+		return false
+	}
+	sd, ok := d.(protoreflect.ServiceDescriptor)
+	if !ok {
+		return false
+	}
+	md := sd.Methods().ByName(protoreflect.Name(method))
+	return md != nil && previewField(md.Input()) != nil
+}
 
 // keyFromHeader is the Idempotency-Key header of the call (put into the context by the route).
 func keyFromHeader(ctx context.Context) string {
@@ -652,6 +720,7 @@ func (a *API) route(mux *http.ServeMux, origin string) {
 	a.mcpRoute(mux, origin)
 	mux.HandleFunc("POST "+APIPrefix+"{service}/{method}", func(w http.ResponseWriter, r *http.Request) {
 		ctx := context.WithValue(r.Context(), headerKey{}, strings.TrimSpace(r.Header.Get("Idempotency-Key")))
+		ctx = context.WithValue(ctx, dryKey{}, strings.TrimSpace(r.Header.Get(DryRunHeader)) == "1")
 		a.serve(w, r.WithContext(ctx))
 	})
 }

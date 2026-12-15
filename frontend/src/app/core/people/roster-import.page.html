@@ -39,7 +39,11 @@
 
 @if (problem(); as p) {
   <p class="sk-error" role="alert" data-e2e="people.import.failed">
-    {{ i18n.t(p === 'tooLarge' ? 'people.import.tooLarge' : 'people.import.failed') }}
+    {{
+      i18n.t(
+        p === 'tooLarge' ? 'people.import.tooLarge' : p === 'noRun' ? 'people.import.noRun' : 'people.import.failed'
+      )
+    }}
   </p>
 }
 
@@ -229,6 +233,12 @@
             <span data-e2e="people.import.unchanged">{{ i18n.t('people.import.check.nothingChanged') }}</span>
           }
         </p>
+        @if (r.createdViaApiKey) {
+          <p class="sk-sm sk-m0" data-e2e="people.import.via">
+            <sk-icon name="info" />
+            {{ i18n.t('people.import.viaApi', { name: r.createdViaApiKey }) }}
+          </p>
+        }
       </div>
 
       <ul class="sk-ri-counts" [attr.aria-label]="i18n.t('people.import.counts')" data-e2e="people.import.counts">

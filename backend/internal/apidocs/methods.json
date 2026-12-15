@@ -909,7 +909,7 @@
    "summary": "Reads both roster files, compares them with the school's people and stores the run with the files and its report.",
    "description": "Reads both roster files, compares them with the school's people and stores the run with the files and its report. Nothing else changes; the caller's earlier dry runs are replaced, so only her newest one can be committed, and the files are removed after 24 hours unless it is committed first. INVALID_ARGUMENT \"files\" unless both files are there, \"too_large\" for a file over 120 KiB. FAILED_PRECONDITION \"no_field_keys\" while the installation has no SCHULKERN_FIELD_KEYS (the files are stored sealed). A file the runner cannot read (encoding, a missing column) is no error: the report names the problem and the run cannot be committed.",
    "command": false,
-   "template": true,
+   "template": false,
    "notes": [],
    "overridable": false,
    "warnings": false,
@@ -920,7 +920,7 @@
      "SECRETARY",
      "SCHOOL_ADMIN"
     ],
-    "readOnly": false,
+    "readOnly": true,
     "browserOnly": false,
     "stepUp": false
    },
@@ -967,10 +967,10 @@
     ]
    },
    "example": {
-    "studentsCsv": "\u003cbase64\u003e",
-    "staffCsv": "\u003cbase64\u003e"
+    "studentsCsv": "",
+    "staffCsv": ""
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentsCsv\":\"\u003cbase64\u003e\",\"staffCsv\":\"\u003cbase64\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.AdapterService/DryRunRoster"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentsCsv\":\"\",\"staffCsv\":\"\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.AdapterService/DryRunRoster"
   },
   {
    "service": "AdapterService",

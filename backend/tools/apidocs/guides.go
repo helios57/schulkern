@@ -17,7 +17,7 @@ type guide struct {
 	name, text string
 }
 
-// guideFiles reads the sources and returns the four guides.
+// guideFiles reads the sources and returns the guides.
 func guideFiles(readme, glossary, profiles string) ([]guide, error) {
 	read := func(path string) (string, error) {
 		raw, err := os.ReadFile(path)
@@ -31,6 +31,10 @@ func guideFiles(readme, glossary, profiles string) ([]guide, error) {
 		return nil, err
 	}
 	warnings, err := section(start, "## 3. Errors and Warnings")
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", readme, err)
+	}
+	importing, err := section(start, "## 7. Importing People")
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", readme, err)
 	}
@@ -49,6 +53,7 @@ func guideFiles(readme, glossary, profiles string) ([]guide, error) {
 	return []guide{
 		{"guide-start.md", start},
 		{"guide-warnings.md", warnings},
+		{"guide-import.md", importing},
 		{"guide-glossary.md", gloss},
 		{"personas.md", "# Personas\n\nThe fictional people of the *Spiel-Schule*: use them in examples, never real people.\n\n" + personas},
 	}, nil

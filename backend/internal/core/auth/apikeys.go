@@ -486,6 +486,15 @@ func (s *Service) RecordAPICall(ctx context.Context, userID string, roles authz.
 	return nil
 }
 
+// ForgetCommand removes the stored answer of a command key. The API gives every dry run a key of its own (a random UUID
+// that no command can meet) because a service stores the answer of a preview under it; the dry run then leaves no row.
+func (s *Service) ForgetCommand(ctx context.Context, key string) error {
+	if _, err := s.pool.Exec(ctx, `DELETE FROM processed_commands WHERE idempotency_key = $1::uuid`, key); err != nil {
+		return fmt.Errorf("auth: forgetting a command key: %w", err)
+	}
+	return nil
+}
+
 // revokeAllAPIKeys revokes every valid key of the person (Alle Sitzungen abmelden) in the command's transaction.
 func revokeAllAPIKeys(ctx context.Context, tx dbtx, userID string, now time.Time) error {
 	_, err := tx.Exec(ctx, `UPDATE api_keys SET revoked_at = $2, revoked_by = $1::uuid WHERE user_id = $1::uuid AND revoked_at IS NULL`, userID, now)

@@ -124,6 +124,8 @@ type mcpCall struct {
 	req    rpcRequest
 	params map[string]json.RawMessage
 	legacy bool
+	// origin is the installation's base URL (SCHULKERN_BASE_URL), for the links of a result; empty when unset.
+	origin string
 }
 
 // serveMCP is POST /mcp: the Origin, then the key, the body and the rate as for /api/v1, then one JSON-RPC message.
@@ -135,7 +137,7 @@ func (a *API) serveMCP(w http.ResponseWriter, r *http.Request, origin string) {
 		return
 	}
 	a.begin(w, r, mcpChannel, func(ctx context.Context, id auth.APIIdentity, hash [32]byte, body []byte) {
-		c := &mcpCall{a: a, ctx: ctx, id: id, hash: hash}
+		c := &mcpCall{a: a, ctx: ctx, id: id, hash: hash, origin: strings.TrimRight(origin, "/")}
 		status, resp := c.handle(r.Header, body)
 		a.log.Info("mcp: request", "method", c.logMethod(), "key", id.KeyID, "status", status)
 		if resp == nil {
@@ -393,8 +395,20 @@ var mcpTools = []map[string]any{
 			"method":          map[string]any{"type": "string", "description": "The method as find_methods names it."},
 			"input":           map[string]any{"type": "object", "description": "The request as JSON (describe_method gives its schema); {} when it has no fields."},
 			"idempotency_key": map[string]any{"type": "string", "description": "A UUID for a command (the header Idempotency-Key of the API)."},
+			"dry_run":         map[string]any{"type": "boolean", "description": "true: only check what the call would do and change nothing (the header Schulkern-Dry-Run: 1); a method without a dry run answers dry_run_unsupported. describe_method says dryRun."},
 		}, "required": []string{"method"}, "additionalProperties": false},
 		"annotations": map[string]any{"readOnlyHint": false, "destructiveHint": true, "idempotentHint": false},
+	},
+	{
+		"name": "import_file", "title": "Import files",
+		"description": "Takes over people from the roster files of the old system (kind roster: students.csv and staff.csv as text, each at most 120 KiB). With dry_run true (the default) it only checks: the answer is the run_id, the counts, the problems with file, line and column, and the link to the page Personen-Import, where the person applies the run. With dry_run false it asks to apply the run, which needs a second factor and so is only done in the browser: the answer is step_up_required with the same link. Read the report with the person before she applies it.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
+			"kind":    map[string]any{"type": "string", "enum": []string{"roster"}, "description": "The kind of the files; only roster."},
+			"files":   map[string]any{"type": "object", "description": "The files as text: {\"students.csv\": \"…\", \"staff.csv\": \"…\"}, UTF-8, the separator ; or ,.", "additionalProperties": map[string]any{"type": "string"}},
+			"dry_run": map[string]any{"type": "boolean", "description": "true (default): check only. false: ask to apply (the person does it in the browser)."},
+			"run_id":  map[string]any{"type": "string", "description": "With dry_run false: the run of an earlier dry run; without it the files are checked first."},
+		}, "required": []string{"kind"}, "additionalProperties": false},
+		"annotations": map[string]any{"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false},
 	},
 }
 
@@ -408,6 +422,7 @@ var mcpResources = []mcpResource{
 	{"schulkern://guide/start", "guide-start", "Working with the Schulkern API", "Set-up, the order read, dry run, write, check, what never goes through a key, the limits and a worked example.", apidocs.GuideStart},
 	{"schulkern://guide/warnings", "guide-warnings", "Errors and warnings", "How errors, reasons and warnings look and how to retry with an override or a request.", apidocs.GuideWarnings},
 	{"schulkern://guide/glossary", "guide-glossary", "Glossary", "The Swiss school terms and their names in the API.", apidocs.GuideGlossary},
+	{"schulkern://guide/import", "guide-import", "Importing people", "The roster files, the dry run with import_file, the report and applying it in the browser.", apidocs.GuideImport},
 	{"schulkern://personas", "personas", "Personas", "The fictional people of the Spiel-Schule for examples.", apidocs.Personas},
 }
 
@@ -463,15 +478,22 @@ func (c *mcpCall) toolsCall() (int, *rpcResponse) {
 			}
 			input = raw
 		}
-		status, body := c.run(m.full, input, key)
+		dry := false
+		if raw, has := args["dry_run"]; has && string(raw) != "null" && json.Unmarshal(raw, &dry) != nil {
+			return c.fail(http.StatusOK, rpcInvalidParams, "Invalid params: dry_run is a boolean.", nil)
+		}
+		status, body := c.run(m.full, input, key, dry)
 		return c.apiResult(status, body)
+	case "import_file":
+		return c.importFile(args)
 	}
 	return c.fail(http.StatusOK, rpcInvalidParams, "No such tool: see tools/list.", map[string]any{"name": name})
 }
 
 // run calls one method through the path of /api/v1 and returns its HTTP status and JSON.
-func (c *mcpCall) run(fullMethod string, input []byte, idempotencyKey string) (int, []byte) {
+func (c *mcpCall) run(fullMethod string, input []byte, idempotencyKey string, dry bool) (int, []byte) {
 	ctx := context.WithValue(c.ctx, headerKey{}, strings.TrimSpace(idempotencyKey))
+	ctx = context.WithValue(ctx, dryKey{}, dry)
 	out := &bufferedResponse{header: http.Header{}}
 	c.a.slotted(ctx, out, c.hash, c.id, fullMethod, input)
 	if out.status == 0 || out.overflow {
@@ -509,7 +531,7 @@ func (c *mcpCall) toolResult(v any, isError bool) (int, *rpcResponse) {
 
 // whoami is WhoAmI through the API, the key and the school year.
 func (c *mcpCall) whoami() (int, *rpcResponse) {
-	status, body := c.run("/schulkern.core.v1.SessionService/WhoAmI", []byte("{}"), "")
+	status, body := c.run("/schulkern.core.v1.SessionService/WhoAmI", []byte("{}"), "", false)
 	if status != http.StatusOK {
 		return c.apiResult(status, body)
 	}
@@ -619,6 +641,7 @@ func (c *mcpCall) describe(m *docMethod) map[string]any {
 	delete(entry, "curl")
 	entry["method"] = m.name
 	entry["mayCall"] = c.mayCall(m.full)
+	entry["dryRun"] = supportsDryRun(m.full)
 	d := docs()
 	entry["requestSchema"] = d.schema(m.path, true)
 	entry["responseSchema"] = d.schema(m.path, false)
