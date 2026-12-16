@@ -437,6 +437,7 @@ test.describe('UJ-16 teachers enrol several students', () => {
     const teacher = (await noticeTexts(petra)).filter((n) => n.includes('Geografie'));
     expect(teacher).toHaveLength(1);
     expect(teacher[0]).toContain('angefragt');
+    for (const name of ['Leo Keller', 'Mael Wyss', 'Anna Nussbaum']) expect(teacher[0]).toContain(name);
     expect(teacher[0]).not.toContain('eingeschrieben');
     await lukas.goto('/notifications');
     await expect(lukas.getByTestId('notifications.list').or(lukas.getByTestId('notifications.empty'))).toBeVisible();

@@ -3714,8 +3714,8 @@ export const EnrolmentAdminServiceDefinition = {
      * 2D.20; in any offering) and owns only the warnings of her own coachees, but never a place over the maximum (CAPACITY):
      * their entries are CONFIRMED with the exception, every other entry with a warning, and her coachee over the maximum, is
      * saved PENDING with the reason as her optional note and waits for the offering's teachers or the coach. In an offering
-     * with a maximum whose draw has not run (window open or not yet open) her entries are REQUESTED, as a family's are, and the
-     * draw decides; a student who holds a request, a drawn place or a waitlist place is left out (skipped "enrolled"). The reason
+     * with a maximum whose places are not settled (the draw has not run, also after the window closed while requests wait for
+     * it) her entries are REQUESTED, as a family's are, and the draw decides; a student who holds a request, a drawn place or a waitlist place is left out (skipped "enrolled"). The reason
      * is required as soon as an entry she owns has a warning.
      * INVALID_ARGUMENT "offering_id", "student_ids" (none, not IDs or more than 300 different ones),
      * "override_reason" (over 500 characters, or empty when the run gives a student she owns a warning and is no preview) and
