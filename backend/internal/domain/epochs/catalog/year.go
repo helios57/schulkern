@@ -149,6 +149,12 @@ func (s *Service) SetYearPlanningDate(ctx context.Context, req *epochsv1.SetYear
 			if !any || date.After(Day(last)) {
 				return errYearDate
 			}
+			// A year that is not the year of today yet takes no enrolments before it begins: a date before its first day is no date.
+			if ahead, _, err := YearAheadUntil(ctx, tx, year.ID, now); err != nil {
+				return err
+			} else if ahead && date.Before(year.First) {
+				return errYearDate
+			}
 		}
 		before, err := YearPlanning(ctx, tx, year.ID)
 		if err != nil {
@@ -239,17 +245,24 @@ func TellYearOpen(ctx context.Context, tx pgx.Tx, now time.Time, yearID string, 
 	if from == nil || !from.Equal(date) || sent != nil {
 		return nil
 	}
-	// Everybody who belongs to the school year: enrolled at any time in it, not only today (a date before the first day of the
-	// year tells the students who start on it).
+	// Nothing to open once the last window has closed: nobody is told and the year stays unmarked.
+	if last, any, err := LastClose(ctx, tx, yearID); err != nil {
+		return err
+	} else if !any || !last.After(now) {
+		return nil
+	}
+	// Everybody who belongs to the school year from the date on: enrolled at some time between the date and the end of the
+	// year, not only today (a date before the first day of the year tells the students who start on it); who left before the date
+	// is not told.
 	rows, err := tx.Query(ctx, `
 		SELECT DISTINCT u FROM (
 		    SELECT s.user_id::text AS u FROM students s JOIN student_enrollments se ON se.student_id = s.student_id
-		            JOIN academic_years y ON y.academic_year_id = $1::uuid AND se.active_period && y.period
+		            JOIN academic_years y ON y.academic_year_id = $1::uuid AND se.active_period && daterange($2::date, upper(y.period))
 		    UNION ALL SELECT g.user_id::text FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
 		            JOIN student_enrollments se ON se.student_id = sg.student_id
-		            JOIN academic_years y ON y.academic_year_id = $1::uuid AND se.active_period && y.period AND sg.valid_period && y.period
+		            JOIN academic_years y ON y.academic_year_id = $1::uuid AND se.active_period && daterange($2::date, upper(y.period)) AND sg.valid_period && daterange($2::date, upper(y.period))
 		            WHERE (sg.custody OR sg.academic_view) AND NOT sg.info_only) x
-		WHERE u IS NOT NULL ORDER BY u`, yearID)
+		WHERE u IS NOT NULL ORDER BY u`, yearID, dayText(date))
 	if err != nil {
 		return err
 	}

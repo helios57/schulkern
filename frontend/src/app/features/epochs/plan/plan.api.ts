@@ -30,6 +30,8 @@ const OFFERING_EVENT = 'schulkern.epochs.v1.OfferingChanged';
 const TYPES_EVENT = 'schulkern.epochs.v1.OfferingTypesChanged';
 /** The live event of a plan the coach confirmed, returned or gave a new band (scope: the student's circle; slice 2C.1). */
 const PLAN_EVENT = 'schulkern.epochs.v1.PlanChanged';
+/** The live event of a change of the date of the year planning (scope school; slice 2D.21): the epoch choice and the plan change. */
+const YEAR_EVENT = 'schulkern.epochs.v1.YearPlanningChanged';
 
 /**
  * The PlanService (slice 2B.1): the week grid, the plan and the picks of a student. `changes` moves
@@ -64,6 +66,7 @@ export class PlanApi {
     const live = events?.of(OFFERING_EVENT).subscribe(bump);
     const plans = events?.of(PLAN_EVENT).subscribe(bump);
     const types = events?.of(TYPES_EVENT).subscribe(bump);
+    const year = events?.of(YEAR_EVENT).subscribe(bump);
     const settings = events?.of(SETTINGS_CHANGED).subscribe(bump);
     const snapshots = events?.snapshots.subscribe(bump);
     // A guardian's rights or links changed (UJ-17.S54): the children are read again and the pages load again.
@@ -76,6 +79,7 @@ export class PlanApi {
       live?.unsubscribe();
       plans?.unsubscribe();
       types?.unsubscribe();
+      year?.unsubscribe();
       settings?.unsubscribe();
       snapshots?.unsubscribe();
     });

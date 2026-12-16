@@ -194,30 +194,39 @@ func TestSetYearPlanningDate_tellsAtTheDate(t *testing.T) {
 	if n := s.count(`SELECT count(*) FROM background_jobs WHERE kind = $1`, catalog.JobYearPlanningOpen); told == 0 || n != 0 {
 		t.Fatalf("at once: %d notices, %d jobs", told, n)
 	}
-	if _, err := s.setYear(ld(2026, 10, 6)); err != nil || s.notices() != told {
+	// Saving the same date again under a new key sends nothing more.
+	if _, err := s.setYear(ld(2026, 8, 10)); err != nil || s.notices() != told {
 		t.Fatalf("saved again: %v %d", err, s.notices())
 	}
 
-	// A second clone of the story: a date in the future, moved before it is reached.
+	// The second clone of UJ-17.E63: 17.08.2026 saved on 2026-08-12 and moved to 19.08.2026 on 2026-08-14: nothing after quiesce on
+	// 2026-08-17, the one notice on 2026-08-19.
 	s = newSite(t)
-	if _, err := s.setYear(ld(2026, 10, 12)); err != nil {
+	s.clock.Set(at(2026, time.August, 12, 9, 0))
+	if _, err := s.setYear(ld(2026, 8, 17)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.setYear(ld(2026, 10, 14)); err != nil {
+	s.clock.Set(at(2026, time.August, 14, 9, 0))
+	if _, err := s.setYear(ld(2026, 8, 19)); err != nil {
 		t.Fatal(err)
 	}
 	if n := s.count(`SELECT count(*) FROM background_jobs WHERE kind = $1 AND status = 'QUEUED'`, catalog.JobYearPlanningOpen); n != 2 {
 		t.Fatalf("one job per date: %d", n)
 	}
-	s.clock.Set(at(2026, time.October, 12, 8, 0))
+	s.clock.Set(at(2026, time.August, 17, 8, 0))
 	s.runJobs()
 	if s.notices() != 0 {
-		t.Fatalf("told at the first date after it moved: %d", s.notices())
+		t.Fatalf("told on the first date after it moved: %d", s.notices())
 	}
-	s.clock.Set(at(2026, time.October, 14, 8, 0))
+	s.clock.Set(at(2026, time.August, 19, 8, 0))
 	s.runJobs()
 	if s.notices() == 0 {
-		t.Fatal("nobody told at the new date")
+		t.Fatal("nobody told on the new date")
+	}
+	first := s.notices()
+	s.runJobs()
+	if s.notices() != first {
+		t.Fatalf("told twice: %d then %d", first, s.notices())
 	}
 	// A payload that cannot be read ends the job.
 	if err := s.svc.YearOpenJob(context.Background(), jobs.Job{Payload: []byte{0xff}}); err != nil {
@@ -411,5 +420,57 @@ func (s *site) runJobs() {
 	r.Register(catalog.JobYearPlanningOpen, s.svc.YearOpenJob)
 	if _, err := r.RunDue(context.Background()); err != nil {
 		s.t.Fatal(err)
+	}
+}
+
+// A date for a school year that has not begun is no date before its first day; a date reached after the last window closed
+// tells nobody and leaves the year unmarked; people who left before the date are not told.
+func TestTellYearOpen_limits(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	// Who left before the date: her enrolment ends before 2026-10-20.
+	var leaver string
+	if err := s.pool.QueryRow(ctx, `SELECT st.user_id::text FROM students st JOIN student_enrollments se USING (student_id)
+		WHERE st.user_id IS NOT NULL ORDER BY st.user_id LIMIT 1`).Scan(&leaver); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(ctx, `UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2026-09-01')
+		WHERE student_id = (SELECT student_id FROM students WHERE user_id = $1::uuid)`, leaver); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.setYear(ld(2026, 10, 6)); err != nil {
+		t.Fatal(err)
+	}
+	if s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, catalog.KindYearPlanningOpen, leaver) != 0 || s.notices() == 0 {
+		t.Fatal("a student who left before the date was told, or nobody was")
+	}
+
+	// After the close of the last window nothing is sent and the year stays unmarked.
+	s = newSite(t)
+	if _, err := s.setYear(ld(2027, 3, 1)); err != nil {
+		t.Fatal(err)
+	}
+	s.clock.Set(at(2027, time.May, 1, 8, 0))
+	s.runJobs()
+	if s.notices() != 0 || s.count(`SELECT count(*) FROM epoch_year_settings WHERE opened_notice_at IS NOT NULL`) != 0 {
+		t.Fatal("a date reached after the last window closed told somebody or marked the year")
+	}
+}
+
+// UJ-17.E63 (Go side): the year after the running one takes no enrolments before it begins, so a date before its first day is
+// refused, as one after the last window.
+func TestSetYearPlanningDate_nextYear(t *testing.T) {
+	s := newSite(t)
+	s.clock.Set(at(2027, time.January, 11, 8, 0))
+	var next string
+	if err := s.pool.QueryRow(context.Background(), `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)') RETURNING academic_year_id::text`).Scan(&next); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.svc.SaveEpoch(s.admin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), YearId: next, Dates: nextYearDates(16, 1)}); err != nil {
+		t.Fatal(err)
+	}
+	_, err := s.svc.SetYearPlanningDate(s.admin, &epochsv1.SetYearPlanningDateRequest{IdempotencyKey: key(), YearId: next, Date: ld(2027, 7, 1)})
+	if code(err) != codes.InvalidArgument || msg(err) != "year_planning_date" {
+		t.Fatalf("a date before the year begins: %v", err)
 	}
 }
