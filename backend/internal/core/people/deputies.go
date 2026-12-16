@@ -25,8 +25,12 @@ import (
 // ErrTeacherLocked: the deputy's account is locked.
 var ErrTeacherLocked = errors.New("people: the teacher's account is locked")
 
-// DeputyOverlapError: the coach has a deputy already on one of the days; ID names it.
-type DeputyOverlapError struct{ ID string }
+// DeputyOverlapError: the coach has a deputy already on one of the days; ID, Name, First and Last name it (empty when
+// only the database's constraint found it, in a race).
+type DeputyOverlapError struct {
+	ID, Name    string
+	First, Last time.Time
+}
 
 func (e *DeputyOverlapError) Error() string { return "people: the coach has a deputy on these days" }
 
@@ -131,27 +135,46 @@ func SetCoachDeputy(ctx context.Context, db TxDB, now, today time.Time, actor Ac
 	if _, err := db.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('coach_deputy:' || $1))`, in.CoachUserID); err != nil {
 		return DeputyChange{}, err
 	}
-	var other string
+	// Another person on a period that has started takes over from today: the days before stay the old deputy's.
+	started := old != nil && old.First.Before(today)
+	first := in.First
+	if started && old.UserID != in.DeputyUserID {
+		first = today
+	}
+	var other DeputyOverlapError
 	err = db.QueryRow(ctx, `
-		SELECT deputy_id::text FROM coach_deputies
-		WHERE coach_user_id = $1::uuid AND period && daterange($2::date, $3::date, '[]') AND deputy_id::text <> $4
-		ORDER BY lower(period) LIMIT 1`, in.CoachUserID, in.First.Format(time.DateOnly), in.Last.Format(time.DateOnly), in.ID).Scan(&other)
+		SELECT d.deputy_id::text, u.first_name || ' ' || u.last_name, lower(d.period), upper(d.period) - 1
+		FROM coach_deputies d JOIN users u ON u.user_id = d.deputy_user_id
+		WHERE d.coach_user_id = $1::uuid AND d.period && daterange($2::date, $3::date, '[]') AND d.deputy_id::text <> $4
+		ORDER BY lower(d.period) LIMIT 1`, in.CoachUserID, first.Format(time.DateOnly), in.Last.Format(time.DateOnly), in.ID).
+		Scan(&other.ID, &other.Name, &other.First, &other.Last)
 	if err == nil {
-		return DeputyChange{}, &DeputyOverlapError{ID: other}
+		return DeputyChange{}, &other
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return DeputyChange{}, fmt.Errorf("people: reading the deputies: %w", err)
 	}
-	d := Deputy{ID: in.ID, CoachUserID: in.CoachUserID, UserID: in.DeputyUserID, Name: name, First: in.First, Last: in.Last}
+	d := Deputy{ID: in.ID, CoachUserID: in.CoachUserID, UserID: in.DeputyUserID, Name: name, First: first, Last: in.Last}
 	if old != nil && old.UserID == d.UserID && old.First.Equal(d.First) && old.Last.Equal(d.Last) {
 		return DeputyChange{Deputy: d}, nil
 	}
-	if old == nil {
+	if started && old.UserID != d.UserID {
+		// The days that have passed keep their deputy (what she decided stays hers): her period ends yesterday, and the new
+		// deputy gets a period of her own.
+		if _, err := db.Exec(ctx, `UPDATE coach_deputies SET period = daterange(lower(period), $2::date, '[)') WHERE deputy_id = $1::uuid`,
+			old.ID, today.Format(time.DateOnly)); err != nil {
+			return DeputyChange{}, fmt.Errorf("people: ending the deputy: %w", err)
+		}
+		d.ID = ""
+	}
+	if d.ID == "" {
 		err = db.QueryRow(ctx, `
 			INSERT INTO coach_deputies (coach_user_id, deputy_user_id, period, set_by, set_at)
 			VALUES ($1::uuid, $2::uuid, daterange($3::date, $4::date, '[]'), NULLIF($5, '')::uuid, $6)
 			RETURNING deputy_id::text`, d.CoachUserID, d.UserID, d.First.Format(time.DateOnly), d.Last.Format(time.DateOnly), actor.UserID, now).Scan(&d.ID)
 	} else {
+		// The same deputy (a started period keeps its first day, so the days that have passed stay covered), or a period
+		// that has not started.
 		_, err = db.Exec(ctx, `
 			UPDATE coach_deputies SET deputy_user_id = $2::uuid, period = daterange($3::date, $4::date, '[]'),
 			       set_by = NULLIF($5, '')::uuid, set_at = $6
@@ -193,7 +216,8 @@ func SetCoachDeputy(ctx context.Context, db TxDB, now, today time.Time, actor Ac
 	return DeputyChange{Deputy: d, Users: users}, nil
 }
 
-// RemoveCoachDeputy removes a deputy whose period has not ended; ErrNotFound for an unknown or ended one.
+// RemoveCoachDeputy removes a deputy whose period has not ended (one that has started ends yesterday); ErrNotFound for an
+// unknown or ended one.
 func RemoveCoachDeputy(ctx context.Context, db TxDB, now, today time.Time, actor Actor, id string, batch *notify.Batch) (DeputyChange, error) {
 	if !isUUID(id) {
 		return DeputyChange{}, ErrNotFound
@@ -206,7 +230,12 @@ func RemoveCoachDeputy(ctx context.Context, db TxDB, now, today time.Time, actor
 	if err := db.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, d.CoachUserID).Scan(&coachName); err != nil {
 		return DeputyChange{}, fmt.Errorf("people: reading the coach: %w", err)
 	}
-	if _, err := db.Exec(ctx, `DELETE FROM coach_deputies WHERE deputy_id = $1::uuid`, id); err != nil {
+	// A period that has started ends yesterday, so what the deputy did stays hers; one that has not started goes.
+	sql := `DELETE FROM coach_deputies WHERE deputy_id = $1::uuid AND $2::date IS NOT NULL`
+	if d.First.Before(today) {
+		sql = `UPDATE coach_deputies SET period = daterange(lower(period), $2::date, '[)') WHERE deputy_id = $1::uuid`
+	}
+	if _, err := db.Exec(ctx, sql, id, today.Format(time.DateOnly)); err != nil {
 		return DeputyChange{}, fmt.Errorf("people: removing the deputy: %w", err)
 	}
 	if err := audit.Append(ctx, db, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.CoachDeputySet,

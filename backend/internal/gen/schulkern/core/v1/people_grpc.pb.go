@@ -100,11 +100,13 @@ type MasterDataServiceClient interface {
 	// the coach's coachees of that day. One audit row; the deputy (the old and the new one when it changes), the coach and
 	// the family of each of the coach's coachees are told, one notice per child. INVALID_ARGUMENT "coach" for an unknown
 	// coach, "deputy_invalid" for the coach herself or someone without the teacher role, "period" for a last day before
-	// the first or before today, "deputy_overlap:<deputy_id>" when the coach has another deputy on one of the days (the ID
-	// of that one); FAILED_PRECONDITION "teacher_locked" for a locked deputy; NOT_FOUND for an unknown or ended deputy_id.
+	// the first or before today, or a change that moves the first day into the past (a started period keeps its first
+	// day), "deputy_overlap:<deputy_id>|<name>|<first day>|<last day>" when the coach has another deputy on one of the days
+	// (that one, the days as YYYY-MM-DD); FAILED_PRECONDITION "teacher_locked" for a locked deputy; NOT_FOUND for an unknown
+	// or ended deputy_id. Another deputy on a started period takes over from today: the days that have passed keep theirs.
 	SetCoachDeputy(ctx context.Context, in *SetCoachDeputyRequest, opts ...grpc.CallOption) (*SetCoachDeputyResponse, error)
-	// Removes a coach's deputy whose period has not ended (slice 2D.19, UJ-17.E61): told and audited as in SetCoachDeputy;
-	// NOT_FOUND for an unknown or ended one.
+	// Removes a coach's deputy whose period has not ended (slice 2D.19, UJ-17.E61): one that has started ends yesterday, so
+	// the days that have passed stay hers; told and audited as in SetCoachDeputy; NOT_FOUND for an unknown or ended one.
 	RemoveCoachDeputy(ctx context.Context, in *RemoveCoachDeputyRequest, opts ...grpc.CallOption) (*RemoveCoachDeputyResponse, error)
 	// Creates or changes a class of the school year in the settings (slice 1D.17, UJ-17.S72, S73, E48, E49,
 	// E53): name, site and class teacher; one audit row per changed field. A rename of an imported class
@@ -575,11 +577,13 @@ type MasterDataServiceServer interface {
 	// the coach's coachees of that day. One audit row; the deputy (the old and the new one when it changes), the coach and
 	// the family of each of the coach's coachees are told, one notice per child. INVALID_ARGUMENT "coach" for an unknown
 	// coach, "deputy_invalid" for the coach herself or someone without the teacher role, "period" for a last day before
-	// the first or before today, "deputy_overlap:<deputy_id>" when the coach has another deputy on one of the days (the ID
-	// of that one); FAILED_PRECONDITION "teacher_locked" for a locked deputy; NOT_FOUND for an unknown or ended deputy_id.
+	// the first or before today, or a change that moves the first day into the past (a started period keeps its first
+	// day), "deputy_overlap:<deputy_id>|<name>|<first day>|<last day>" when the coach has another deputy on one of the days
+	// (that one, the days as YYYY-MM-DD); FAILED_PRECONDITION "teacher_locked" for a locked deputy; NOT_FOUND for an unknown
+	// or ended deputy_id. Another deputy on a started period takes over from today: the days that have passed keep theirs.
 	SetCoachDeputy(context.Context, *SetCoachDeputyRequest) (*SetCoachDeputyResponse, error)
-	// Removes a coach's deputy whose period has not ended (slice 2D.19, UJ-17.E61): told and audited as in SetCoachDeputy;
-	// NOT_FOUND for an unknown or ended one.
+	// Removes a coach's deputy whose period has not ended (slice 2D.19, UJ-17.E61): one that has started ends yesterday, so
+	// the days that have passed stay hers; told and audited as in SetCoachDeputy; NOT_FOUND for an unknown or ended one.
 	RemoveCoachDeputy(context.Context, *RemoveCoachDeputyRequest) (*RemoveCoachDeputyResponse, error)
 	// Creates or changes a class of the school year in the settings (slice 1D.17, UJ-17.S72, S73, E48, E49,
 	// E53): name, site and class teacher; one audit row per changed field. A rename of an imported class

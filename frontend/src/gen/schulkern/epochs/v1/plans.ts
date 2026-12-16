@@ -6765,8 +6765,7 @@ export const PlanServiceDefinition = {
      * window opens; "window_closed" when the choice to replace holds a place (not PENDING) after the window
      * closed; "rejected" for an offering whose enrolment was rejected (only staff who decide enrol her again)
      * and for replacing a rejected enrolment; "plan_confirmed" when the student or a guardian changes a plan
-     * the coach confirmed (slice 2D.6): it is binding, and nothing changes; staff on behalf are not refused;
-     * "epoch_over" for an epoch that has ended, for everyone (slice 2D.19).
+     * the coach confirmed (slice 2D.6): it is binding, and nothing changes; staff on behalf are not refused.
      */
     enrol: {
       name: "Enrol",

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -134,7 +135,9 @@ func (s *Service) deputyError(err error, what string) error {
 		if overlap.ID == "" {
 			return status.Error(codes.InvalidArgument, "deputy_overlap")
 		}
-		return status.Error(codes.InvalidArgument, "deputy_overlap:"+overlap.ID)
+		// The deputy already set and her days: deputy_overlap:<id>|<name>|<first day>|<last day>.
+		return status.Error(codes.InvalidArgument, "deputy_overlap:"+strings.Join([]string{overlap.ID, overlap.Name,
+			overlap.First.Format(time.DateOnly), overlap.Last.Format(time.DateOnly)}, "|"))
 	case errors.Is(err, ErrTeacherLocked):
 		return status.Error(codes.FailedPrecondition, "teacher_locked")
 	}

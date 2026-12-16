@@ -150,6 +150,17 @@ export async function noticeWhat(page: Page): Promise<string[]> {
   return page.getByTestId('notifications.entry.what').allTextContents();
 }
 
+/** The notice with the text on the page's notification list (open it with noticeWhat first) names who made the change. */
+export async function toldBy(page: Page, text: string, by: string): Promise<void> {
+  await expect(
+    page
+      .getByTestId('notifications.entry')
+      .filter({ has: page.getByTestId('notifications.entry.what').getByText(text, { exact: true }) })
+      .first()
+      .getByTestId('notifications.entry.by'),
+  ).toContainText(by);
+}
+
 /** Lukas Meier's row in the coach list of *Klassen und Coaches*, chosen. */
 export async function pickLukas(page: Page): Promise<void> {
   await page.goto('/people/classes');

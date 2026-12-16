@@ -141,9 +141,10 @@ export class PlannerPage {
   protected readonly windowOpen = computed(() => this.epoch()?.state === EpochState.EPOCH_STATE_ENROLMENT_OPEN);
   protected readonly canPick = computed(() => this.canAct() && this.windowOpen() && !this.binding());
   /**
-   * Staff who decide (the coach, her deputy, the school admin) still pick for the student after the window closed, until
-   * the epoch ended: the closed window is a warning in the sheet before saving, and they accept their own entry with a
-   * comment (UJ-16.S35). Removing stays with the window.
+   * Staff who decide (the coach, her deputy, the school admin) still pick for the student after the window closed, also in
+   * an epoch of the school year that has ended (REQ-CUST-ACAD-040: the coach's actions, no other stop): the closed window is
+   * a warning in the sheet before saving, and they accept their own entry with a comment (UJ-16.S35). Removing stays with
+   * the window.
    */
   protected readonly lateStaff = computed(() => {
     const e = this.epoch();
@@ -153,7 +154,9 @@ export class PlannerPage {
       this.decides() &&
       this.canAct() &&
       !this.binding() &&
-      (e.state === EpochState.EPOCH_STATE_RUNNING || (e.state === EpochState.EPOCH_STATE_PLANNED && e.enrolmentClosed))
+      (e.state === EpochState.EPOCH_STATE_RUNNING ||
+        e.state === EpochState.EPOCH_STATE_DONE ||
+        (e.state === EpochState.EPOCH_STATE_PLANNED && e.enrolmentClosed))
     );
   });
   /** The coach confirmed the plan: the student and her guardians only read it (slice 2D.6; UJ-15.S37). */

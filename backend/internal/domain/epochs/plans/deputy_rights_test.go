@@ -1,6 +1,7 @@
 package plans_test
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -8,6 +9,8 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
@@ -119,11 +122,13 @@ func TestCoachDeputy_decisions(t *testing.T) {
 		}
 	}
 
-	// After the epoch ended nobody enrols in it, not even staff who decide.
+	// After the epoch ended the deputy still enrols for the coach (REQ-CUST-ACAD-040: no other stop); the closed window is the
+	// warning she accepts with her comment.
+	late := w.offer("Theater", 2, 1, 1, 0, true)
 	w.clock.Set(time.Date(2026, 12, 19, 9, 0, 0, 0, clock.Zurich))
 	d.period("in")
-	if _, err := w.behalf(w.outsider, free, "", false); code(err) != codes.FailedPrecondition {
-		t.Fatalf("an ended epoch: %v", err)
+	if got, err := w.behalf(w.outsider, late, "nachgetragen", false); err != nil || got.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED {
+		t.Fatalf("an ended epoch: %v %v", got, err)
 	}
 }
 
@@ -192,5 +197,43 @@ func TestCoachDeputy_unlocks(t *testing.T) {
 	}
 	if err := many(); err != nil {
 		t.Fatalf("several in the period: %v", err)
+	}
+}
+
+// Removing a deputy whose period started keeps the days that have passed (slice 2D.19): what she decided stays decided
+// as the coach.
+func TestCoachDeputy_removalKeepsThePast(t *testing.T) {
+	w := decideSite(t, 0)
+	w.mustExec(`INSERT INTO coach_deputies (coach_user_id, deputy_user_id, period, set_at) VALUES ($1::uuid, $2::uuid, daterange('2026-10-05', '2026-10-20', '[]'), $3)`,
+		w.coach, w.outsider, w.clock.Now())
+	id := w.pending(w.studentUser)
+	got, err := w.decide(w.outsider, id, true, "")
+	if err != nil || got.Decided.DecidedByRole != "coach" {
+		t.Fatalf("decided as the coach: %v %v", got, err)
+	}
+	w.clock.Set(time.Date(2026, 10, 7, 9, 0, 0, 0, clock.Zurich))
+	admin := w.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin))
+	deputyID := w.id(`SELECT deputy_id::text FROM coach_deputies`)
+	tx, err := w.pool.Begin(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := w.clock.Now()
+	today := time.Date(2026, 10, 7, 0, 0, 0, 0, time.UTC)
+	if _, err := people.RemoveCoachDeputy(context.Background(), tx, now, today, people.Actor{UserID: admin, Roles: authz.RoleSchoolAdmin}, deputyID, notify.NewBatch(admin, now)); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if w.count(`SELECT count(*) FROM enrolments en WHERE en.enrolment_id = $1::uuid
+		AND acts_as_coach($2::uuid, en.decided_by, (en.decided_at AT TIME ZONE 'Europe/Zurich')::date)`, id, w.coach) != 1 {
+		t.Fatal("the decision lost its coach")
+	}
+	if w.count(`SELECT count(*) FROM coach_deputies WHERE period = daterange('2026-10-05', '2026-10-07')`) != 1 {
+		t.Fatal("the period does not end yesterday")
+	}
+	if _, err := plans.NewCoachService(w.svc).SetTargetBand(w.as(w.outsider), &epochsv1.SetTargetBandRequest{IdempotencyKey: key(), StudentId: w.student, Band: 1}); code(err) != codes.PermissionDenied {
+		t.Fatalf("after the removal: %v", err)
 	}
 }
