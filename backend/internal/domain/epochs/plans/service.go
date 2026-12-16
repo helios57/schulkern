@@ -431,6 +431,7 @@ func (s *Service) GetPlan(ctx context.Context, req *epochsv1.GetPlanRequest) (*e
 		if err != nil {
 			return nil, s.done("reading the school year", err)
 		}
+		out.CurrentYear = current
 		if out.GridUnlocks, err = gridUnlocksOf(ctx, s.pool, now, student, e, canAct && current); err != nil {
 			return nil, s.done("reading the grid unlocks", err)
 		}
@@ -717,6 +718,21 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 		epochID, _, _, err := visible()
 		if err != nil {
 			return err
+		}
+		// Staff enrol only in an epoch of the school year that holds today (as an unlock, slice 2D.13): an earlier year's
+		// plans are read-only (slice 2D.19).
+		if staff {
+			named, err := epochByID(ctx, tx, now, epochID)
+			if err != nil {
+				return err
+			}
+			current, err := inCurrentYear(ctx, tx, now, named)
+			if err != nil {
+				return err
+			}
+			if !current {
+				return status.Error(codes.FailedPrecondition, "year_over")
+			}
 		}
 		e, err := epochOf(ctx, tx, now, epochID)
 		if err != nil {

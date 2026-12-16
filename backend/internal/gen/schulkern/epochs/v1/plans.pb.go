@@ -868,7 +868,10 @@ type GetPlanResponse struct {
 	Level *v1.StudentLevel `protobuf:"bytes,7,opt,name=level,proto3" json:"level,omitempty"`
 	// The grids unlocked for her in the school year of the epoch and, for staff who may unlock, the grids to choose from
 	// (slice 2D.13; REQ-CUST-ACAD-042); can_unlock only for staff who act for the student.
-	GridUnlocks   *GridUnlocks `protobuf:"bytes,8,opt,name=grid_unlocks,json=gridUnlocks,proto3" json:"grid_unlocks,omitempty"`
+	GridUnlocks *GridUnlocks `protobuf:"bytes,8,opt,name=grid_unlocks,json=gridUnlocks,proto3" json:"grid_unlocks,omitempty"`
+	// For staff who act for the student: the epoch belongs to the school year that holds today, the only one staff enrol
+	// in (slice 2D.19; Enrol answers "year_over" otherwise).
+	CurrentYear   bool `protobuf:"varint,9,opt,name=current_year,json=currentYear,proto3" json:"current_year,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -957,6 +960,13 @@ func (x *GetPlanResponse) GetGridUnlocks() *GridUnlocks {
 		return x.GridUnlocks
 	}
 	return nil
+}
+
+func (x *GetPlanResponse) GetCurrentYear() bool {
+	if x != nil {
+		return x.CurrentYear
+	}
+	return false
 }
 
 // A time grid to switch to or to unlock for a student.
@@ -3492,7 +3502,7 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\x0eGetPlanRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x19\n" +
-	"\bepoch_id\x18\x02 \x01(\tR\aepochId\"\xd0\x02\n" +
+	"\bepoch_id\x18\x02 \x01(\tR\aepochId\"\xf3\x02\n" +
 	"\x0fGetPlanResponse\x12-\n" +
 	"\x04plan\x18\x01 \x01(\v2\x19.schulkern.epochs.v1.PlanR\x04plan\x12\x17\n" +
 	"\acan_act\x18\x02 \x01(\bR\x06canAct\x12\x1d\n" +
@@ -3502,7 +3512,8 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\fstudent_name\x18\x05 \x01(\tR\vstudentName\x12\x18\n" +
 	"\adecides\x18\x06 \x01(\bR\adecides\x127\n" +
 	"\x05level\x18\a \x01(\v2!.schulkern.common.v1.StudentLevelR\x05level\x12C\n" +
-	"\fgrid_unlocks\x18\b \x01(\v2 .schulkern.epochs.v1.GridUnlocksR\vgridUnlocks\"0\n" +
+	"\fgrid_unlocks\x18\b \x01(\v2 .schulkern.epochs.v1.GridUnlocksR\vgridUnlocks\x12!\n" +
+	"\fcurrent_year\x18\t \x01(\bR\vcurrentYear\"0\n" +
 	"\n" +
 	"GridOption\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +

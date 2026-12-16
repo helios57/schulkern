@@ -111,6 +111,8 @@ export class PlannerPage {
   protected readonly behalfName = signal('');
   /** Staff who decide accept their own entry with a warning in the same step. */
   protected readonly decides = signal(false);
+  /** Staff act for the student in the school year that holds today (slice 2D.19): an earlier year's plan takes no pick. */
+  protected readonly currentYear = signal(false);
   /** The grids unlocked for the student and, for staff who act for her, the choice (slice 2D.13). */
   protected readonly gridUnlocks = signal<GridUnlocks | undefined>(undefined);
   protected readonly behalfFirst = computed(() => this.behalfName().split(' ')[0] ?? '');
@@ -152,6 +154,7 @@ export class PlannerPage {
       !!e &&
       !!this.behalfName() &&
       this.decides() &&
+      this.currentYear() &&
       this.canAct() &&
       !this.binding() &&
       (e.state === EpochState.EPOCH_STATE_RUNNING ||
@@ -302,6 +305,7 @@ export class PlannerPage {
       this.coach.set(answer.coachName);
       this.behalfName.set(answer.onBehalf ? answer.studentName : '');
       this.decides.set(answer.decides);
+      this.currentYear.set(answer.currentYear);
       this.gridUnlocks.set(answer.gridUnlocks);
       if (answer.plan) this.model.set(new PlanModel(grid, answer.plan));
       this.notStudent.set(false);
