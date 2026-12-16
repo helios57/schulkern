@@ -27,6 +27,7 @@ import (
 const (
 	outcomeBehalf          = "behalf"
 	outcomeBehalfPending   = "behalf_pending"
+	outcomeBehalfRequested = "behalf_requested"
 	outcomeBehalfRemoved   = "behalf_removed"
 	outcomeBehalfSubmitted = "behalf_submitted"
 )

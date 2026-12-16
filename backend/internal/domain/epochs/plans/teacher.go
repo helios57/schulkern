@@ -222,11 +222,12 @@ func (t *TeacherService) GetTeacherOffering(ctx context.Context, req *epochsv1.G
 	// Who may enrol several students here (slice 2D.20): the school admin and a teacher of the offering any students, a class
 	// teacher the students of her own classes.
 	classTeacher := ""
-	out.CanEnrol = !readOnly
+	out.CanEnrol = !readOnly && out.Offering.GetStatus() == epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED
 	if readOnly {
 		// Not a teacher of the offering: only as the class teacher of some class.
 		classTeacher = p.UserID
-		if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM classes WHERE class_teacher_user_id = $1::uuid)`, p.UserID).Scan(&out.CanEnrol); err != nil {
+		if err := s.pool.QueryRow(ctx, `SELECT $2 AND EXISTS (SELECT 1 FROM classes WHERE class_teacher_user_id = $1::uuid)`, p.UserID,
+			out.Offering.GetStatus() == epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED).Scan(&out.CanEnrol); err != nil {
 			return nil, s.done("finding the class", err)
 		}
 	}

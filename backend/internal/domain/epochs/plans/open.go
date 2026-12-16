@@ -138,6 +138,7 @@ func DrawRenderers() map[string]notify.Renderer {
 
 		outcomeBehalf:          {i18n.NoticeStaffBehalfOwn, i18n.NoticeStaffBehalf},
 		outcomeBehalfPending:   {i18n.NoticeStaffBehalfWaitOwn, i18n.NoticeStaffBehalfWait},
+		outcomeBehalfRequested: {i18n.NoticeStaffBehalfRequestedOwn, i18n.NoticeStaffBehalfRequested},
 		outcomeBehalfRemoved:   {i18n.NoticeStaffRemovedOwn, i18n.NoticeStaffRemoved},
 		outcomeBehalfSubmitted: {i18n.NoticeStaffSubmittedOwn, i18n.NoticeStaffSubmitted},
 		outcomeBehalfClash:     {i18n.NoticeStaffBehalfClashOwn, i18n.NoticeStaffBehalfClash},

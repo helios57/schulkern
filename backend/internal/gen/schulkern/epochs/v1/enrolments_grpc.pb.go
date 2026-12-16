@@ -74,17 +74,21 @@ type EnrolmentAdminServiceClient interface {
 	EnrolOverMaximum(ctx context.Context, in *EnrolOverMaximumRequest, opts ...grpc.CallOption) (*EnrolOverMaximumResponse, error)
 	// The school admin, a teacher of the offering and a class teacher enrol several students in one offering in one transaction,
 	// after the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes
-	// nothing. The school admin and a teacher of the offering own every warning (CONFIRMED with the exception and the reason). A
-	// class teacher enrols only students of her own class (slice 2D.20; in any offering) and owns only the warnings of her own
-	// coachees: their entries are CONFIRMED with the exception, every other entry with a warning is saved PENDING with the reason
-	// as her optional note and waits for the offering's teacher or the coach. The reason is required as soon as an entry she owns
-	// has a warning.
+	// nothing. The school admin and a teacher of the offering own every warning and place a student at once (CONFIRMED with the
+	// exception and the reason; over the maximum with the reason). A class teacher enrols only students of her own class (slice
+	// 2D.20; in any offering) and owns only the warnings of her own coachees, but never a place over the maximum (CAPACITY):
+	// their entries are CONFIRMED with the exception, every other entry with a warning, and her coachee over the maximum, is
+	// saved PENDING with the reason as her optional note and waits for the offering's teachers or the coach. In an offering
+	// with a maximum whose draw has not run (window open or not yet open) her entries are REQUESTED, as a family's are, and the
+	// draw decides; a student who holds a request, a drawn place or a waitlist place is left out (skipped "enrolled"). The reason
+	// is required as soon as an entry she owns has a warning.
 	// INVALID_ARGUMENT "offering_id", "student_ids" (none, not IDs or more than 300 different ones),
 	// "override_reason" (over 500 characters, or empty when the run gives a student she owns a warning and is no preview) and
-	// "idempotency_key"; NOT_FOUND "offering" for an offering that is not released; PERMISSION_DENIED "class" for the whole
-	// run when a teacher who does not teach the offering names a student outside her own class (or one who is not enrolled
-	// today), and "teacher" for anyone who is neither a teacher nor the school admin (the secretary, students, guardians).
-	// A student who is left out is no error: see StudentEnrolResult.skipped.
+	// "idempotency_key"; NOT_FOUND "offering" for an offering that is not released. PERMISSION_DENIED: the interceptor refuses
+	// everyone who is neither a teacher nor the school admin (the secretary, students, guardians); the service refuses with
+	// "class" the whole run of a teacher who does not teach the offering when a student is outside her own class or not
+	// enrolled today. The answer carries the roster of the offering (`offering`) only for the office. A student who is left out
+	// is no error: see StudentEnrolResult.skipped.
 	EnrolStudents(ctx context.Context, in *EnrolStudentsRequest, opts ...grpc.CallOption) (*EnrolStudentsResponse, error)
 	// The admin's reminder (slice 2C.5; UJ-02.S5): every student enrolled today whose plan for the epoch is
 	// missing or a draft gets one neutral notice and email, her own account and her guardians with custody
@@ -230,17 +234,21 @@ type EnrolmentAdminServiceServer interface {
 	EnrolOverMaximum(context.Context, *EnrolOverMaximumRequest) (*EnrolOverMaximumResponse, error)
 	// The school admin, a teacher of the offering and a class teacher enrol several students in one offering in one transaction,
 	// after the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes
-	// nothing. The school admin and a teacher of the offering own every warning (CONFIRMED with the exception and the reason). A
-	// class teacher enrols only students of her own class (slice 2D.20; in any offering) and owns only the warnings of her own
-	// coachees: their entries are CONFIRMED with the exception, every other entry with a warning is saved PENDING with the reason
-	// as her optional note and waits for the offering's teacher or the coach. The reason is required as soon as an entry she owns
-	// has a warning.
+	// nothing. The school admin and a teacher of the offering own every warning and place a student at once (CONFIRMED with the
+	// exception and the reason; over the maximum with the reason). A class teacher enrols only students of her own class (slice
+	// 2D.20; in any offering) and owns only the warnings of her own coachees, but never a place over the maximum (CAPACITY):
+	// their entries are CONFIRMED with the exception, every other entry with a warning, and her coachee over the maximum, is
+	// saved PENDING with the reason as her optional note and waits for the offering's teachers or the coach. In an offering
+	// with a maximum whose draw has not run (window open or not yet open) her entries are REQUESTED, as a family's are, and the
+	// draw decides; a student who holds a request, a drawn place or a waitlist place is left out (skipped "enrolled"). The reason
+	// is required as soon as an entry she owns has a warning.
 	// INVALID_ARGUMENT "offering_id", "student_ids" (none, not IDs or more than 300 different ones),
 	// "override_reason" (over 500 characters, or empty when the run gives a student she owns a warning and is no preview) and
-	// "idempotency_key"; NOT_FOUND "offering" for an offering that is not released; PERMISSION_DENIED "class" for the whole
-	// run when a teacher who does not teach the offering names a student outside her own class (or one who is not enrolled
-	// today), and "teacher" for anyone who is neither a teacher nor the school admin (the secretary, students, guardians).
-	// A student who is left out is no error: see StudentEnrolResult.skipped.
+	// "idempotency_key"; NOT_FOUND "offering" for an offering that is not released. PERMISSION_DENIED: the interceptor refuses
+	// everyone who is neither a teacher nor the school admin (the secretary, students, guardians); the service refuses with
+	// "class" the whole run of a teacher who does not teach the offering when a student is outside her own class or not
+	// enrolled today. The answer carries the roster of the offering (`offering`) only for the office. A student who is left out
+	// is no error: see StudentEnrolResult.skipped.
 	EnrolStudents(context.Context, *EnrolStudentsRequest) (*EnrolStudentsResponse, error)
 	// The admin's reminder (slice 2C.5; UJ-02.S5): every student enrolled today whose plan for the epoch is
 	// missing or a draft gets one neutral notice and email, her own account and her guardians with custody
