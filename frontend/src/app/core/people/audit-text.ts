@@ -4,7 +4,7 @@ import { I18n, I18nKey } from '../i18n/i18n';
 import { ROLE_KEYS } from '../shell/shell';
 import { CURRICULA, PHONE_KINDS, SEXES, countryName, formatPhone, languageName } from './contact';
 import { PALETTE_NAMES } from '../settings/palette';
-import { FIELD_KEYS, STATUS, flagKeys, zurichDateTime } from './labels';
+import { FIELD_KEYS, STATUS, flagKeys, numericDate, zurichDateTime } from './labels';
 import { deputyDays } from './deputy-days';
 
 /** The fields of a student's statistics as the audit row names them (slice 1A.10). */
@@ -408,6 +408,14 @@ export class AuditText {
         before: shown(was.colour),
         after: shown(is.colour),
       });
+    }
+    // Slice 2D.21: the date *Einschreibung für das ganze Schuljahr ab* of a school year (before and after as 2026-08-17, "" for none).
+    if (entry.field === 'year_planning') {
+      const shown = (iso: string) => {
+        const [year, month, day] = iso.split('-').map(Number);
+        return year && month && day ? numericDate({ year, month, day }) : this.i18n.t('people.none');
+      };
+      return this.i18n.t('people.audit.yearPlanning', { before: shown(entry.before), after: shown(entry.after) });
     }
     // Slice 2D.11: the kinds (*Arten*) of a time grid.
     if (entry.field === 'offering_type') {

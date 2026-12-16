@@ -524,5 +524,16 @@
   "unlockMany.notUnlockable": "Dieses Raster kann nicht freigeschaltet werden.",
   "coach.deputy.title": "In Stellvertretung für {coach} · bis {last}",
   "week.deputyFor": "Vertretung für {coach}",
-  "week.todo.deputyPlans": "Plan bestätigen: {names}"
+  "week.todo.deputyPlans": "Plan bestätigen: {names}",
+  "year.plan.title": "Einschreibung für das ganze Schuljahr",
+  "year.plan.label": "Einschreibung für das ganze Schuljahr ab",
+  "year.plan.help": "Ab diesem Tag kann man in jede Epoche einschreiben, deren Fenster noch nicht geschlossen ist; jede Epoche behält ihr Fenster für Ergänzungen.",
+  "year.plan.error.late": "Das Datum muss vor dem Schluss des letzten Einschreibefensters des Schuljahres liegen.",
+  "error.date": "Bitte ein Datum als TT.MM.JJJJ eingeben.",
+  "year.plan.save": "Speichern",
+  "year.plan.clear": "Datum entfernen",
+  "year.plan.saved": "Gespeichert um {time}.",
+  "year.plan.cleared": "Datum entfernt um {time}.",
+  "year.plan.failed": "Nicht gespeichert: Der Server hat nicht geantwortet. Bitte nochmals versuchen.",
+  "year.plan.line": "Jahresplanung ab {date}"
 }

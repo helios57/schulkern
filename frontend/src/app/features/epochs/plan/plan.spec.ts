@@ -1,5 +1,5 @@
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
-import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import {
@@ -14,17 +14,70 @@ import {
   PlanModel,
   alternativeRefused,
   bound,
+  choosable,
   confirmedHint,
   epochOver,
+  epochTag,
   mayChange,
   planConfirmed,
   restoreFor,
   undoable,
   restoreOf,
+  takesEnrolments,
   tenths,
   trialChip,
+  waitsToOpen,
   weekdayOf,
 } from './plan';
+
+const epochOf = (state: EpochState, extra: Partial<Epoch> = {}): Epoch => ({
+  id: 'e',
+  number: 3,
+  state,
+  closingWeekNow: false,
+  enrolmentClosed: false,
+  overridden: false,
+  offeringCount: 0,
+  releasedCount: 0,
+  yearPlanningOpen: false,
+  dates: undefined,
+  enrolmentFrom: undefined,
+  ...extra,
+});
+
+describe('the epoch choice of the year planning (slice 2D.21)', () => {
+  const day = { year: 2026, month: 8, day: 17 };
+
+  it('takes enrolments inside the window and, before it, from the date of the year planning', () => {
+    expect(takesEnrolments(epochOf(EpochState.EPOCH_STATE_ENROLMENT_OPEN))).toBe(true);
+    expect(takesEnrolments(epochOf(EpochState.EPOCH_STATE_PLANNED, { yearPlanningOpen: true }))).toBe(true);
+    expect(takesEnrolments(epochOf(EpochState.EPOCH_STATE_PLANNED))).toBe(false);
+    expect(takesEnrolments(undefined)).toBe(false);
+    expect(waitsToOpen(epochOf(EpochState.EPOCH_STATE_PLANNED))).toBe(true);
+    expect(waitsToOpen(epochOf(EpochState.EPOCH_STATE_PLANNED, { yearPlanningOpen: true }))).toBe(false);
+    expect(waitsToOpen(epochOf(EpochState.EPOCH_STATE_PLANNED, { enrolmentClosed: true }))).toBe(false);
+    expect(waitsToOpen(undefined)).toBe(false);
+  });
+
+  it('tags an epoch as open, closed, or from the first day it takes enrolments', () => {
+    expect(epochTag(epochOf(EpochState.EPOCH_STATE_PLANNED, { yearPlanningOpen: true })).key).toBe('plan.epochs.open');
+    expect(epochTag(epochOf(EpochState.EPOCH_STATE_RUNNING)).key).toBe('plan.epochs.closed');
+    expect(epochTag(epochOf(EpochState.EPOCH_STATE_PLANNED, { enrolmentClosed: true })).key).toBe('plan.epochs.closed');
+    expect(epochTag(epochOf(EpochState.EPOCH_STATE_PLANNED, { enrolmentFrom: day }))).toEqual({
+      key: 'plan.epochs.from',
+      params: { date: '17.08.2026' },
+      tone: 'neutral',
+    });
+    expect(
+      epochTag(epochOf(EpochState.EPOCH_STATE_PLANNED, { dates: { enrolmentFirstDay: day } as Epoch['dates'] })).params,
+    ).toEqual({ date: '17.08.2026' });
+  });
+
+  it('offers the epochs that have not ended', () => {
+    const list = [epochOf(EpochState.EPOCH_STATE_DONE), epochOf(EpochState.EPOCH_STATE_RUNNING)];
+    expect(choosable(list)).toEqual([list[1]]);
+  });
+});
 
 const window = (weekday: number, position: number, fixed = false) => ({
   weekday,

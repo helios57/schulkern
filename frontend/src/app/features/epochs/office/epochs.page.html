@@ -36,7 +36,61 @@
 }
 
 @if (loaded()) {
+  <section class="sk-card sk-ep-plan" aria-labelledby="ep-plan-title" data-e2e="epochs.year.plan">
+    <form class="sk-form" novalidate (submit)="$event.preventDefault(); savePlanning()">
+      <h2 class="sk-h3 sk-m0" id="ep-plan-title">{{ i18n.t('epochs.year.plan.title') }}</h2>
+      <sk-field
+        [label]="i18n.t('epochs.year.plan.label')"
+        [help]="i18n.t('epochs.year.plan.help')"
+        [error]="
+          planningError() === 'year_planning_date'
+            ? i18n.t('epochs.year.plan.error.late')
+            : planningError() === 'date'
+              ? i18n.t('epochs.error.date')
+              : undefined
+        "
+      >
+        <input
+          skInput
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [placeholder]="i18n.t('epochs.form.datePlaceholder')"
+          [value]="planningDraft()"
+          (input)="planningDraft.set(value($event)); planningError.set(null); planningStatus.set(null)"
+          data-e2e="epochs.year.plan.date"
+        />
+      </sk-field>
+      <div class="sk-actions">
+        @if (planningFrom()) {
+          <button
+            skButton
+            type="button"
+            [disabled]="planningSaving()"
+            (click)="savePlanning(true)"
+            data-e2e="epochs.year.plan.clear"
+          >
+            {{ i18n.t('epochs.year.plan.clear') }}
+          </button>
+        }
+        <button skButton variant="primary" type="submit" [disabled]="planningSaving()" data-e2e="epochs.year.plan.save">
+          {{ i18n.t('epochs.year.plan.save') }}
+        </button>
+      </div>
+      <div class="sk-xs sk-muted" role="status" data-e2e="epochs.year.plan.status">
+        @if (planningStatus(); as s) {
+          {{ i18n.t(s.key, s.params) }}
+        }
+      </div>
+    </form>
+  </section>
+
   <section [attr.aria-label]="i18n.t('epochs.list', { year: year() })">
+    @if (planningFrom(); as from) {
+      <div class="sk-sm sk-strong" data-e2e="epochs.year.plan.line">
+        <sk-icon name="calendar" />{{ i18n.t('epochs.year.plan.line', { date: numeric(from) }) }}
+      </div>
+    }
     <div class="sk-ep-scroll">
       <table class="sk-table sk-table--cards">
         <thead>

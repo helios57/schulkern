@@ -6305,6 +6305,12 @@
       "json": "years",
       "type": "EpochYear[]",
       "description": "The years to choose from: the one that holds today and, once it exists, the next one. Empty without a year."
+     },
+     {
+      "name": "year_planning_from",
+      "json": "yearPlanningFrom",
+      "type": "LocalDate",
+      "description": "The date *Einschreibung für das ganze Schuljahr ab* of the school year listed; unset without one."
      }
     ]
    },
@@ -7101,6 +7107,102 @@
     "query": "Beispiel"
    },
    "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"query\":\"Beispiel\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/SearchStudents"
+  },
+  {
+   "service": "CatalogService",
+   "package": "schulkern.epochs.v1",
+   "name": "SetYearPlanningDate",
+   "path": "/api/v1/schulkern.epochs.v1.CatalogService/SetYearPlanningDate",
+   "feature": "epochs",
+   "summary": "Sets, moves or clears the date *Einschreibung für das ganze Schuljahr ab* of a school year.",
+   "description": "Sets, moves or clears the date *Einschreibung für das ganze Schuljahr ab* of a school year. From that day every epoch of the year whose enrolment window has not closed takes enrolments in its released offerings as inside its window (no WINDOW_CLOSED; a limited offering stays REQUESTED until the draw at that epoch's own window close); each epoch keeps its window, its draw and its plan. No date clears it: the epochs take enrolments only from their windows again and every enrolment made stays. School admin only. A change is audited (field year_planning) and reaches open clients live (YearPlanningChanged); nobody is told of it, except that the job epochs.year_planning_open sends the one neutral notice *Einschreibung für das ganze Schuljahr offen* to the students with a login and the guardians with custody or academic view when the date is reached (at once for a date of today or earlier; once sent, never again for the year). INVALID_ARGUMENT names the field: \"idempotency_key\" (no UUID, or used by another command), \"year_id\" (no UUID, or not the school year of today or the one after it), \"date\" (impossible), \"year_planning_date\" (after the close of the last enrolment window of the school year, or the year has no epoch).",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": true,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "year_id",
+    "date",
+    "year_planning_date"
+   ],
+   "warningCodes": [
+    "WINDOW_CLOSED"
+   ],
+   "request": {
+    "name": "SetYearPlanningDateRequest",
+    "fullName": "schulkern.epochs.v1.SetYearPlanningDateRequest",
+    "description": "Sets, moves or clears the date of the year planning.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4)."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The school year: the one that holds today or the one after it; empty for the one that holds today."
+     },
+     {
+      "name": "date",
+      "json": "date",
+      "type": "LocalDate",
+      "description": "The first day every epoch of the year whose window has not closed takes enrolments; unset clears the date."
+     }
+    ]
+   },
+   "response": {
+    "name": "SetYearPlanningDateResponse",
+    "fullName": "schulkern.epochs.v1.SetYearPlanningDateResponse",
+    "description": "The year planning as saved.",
+    "fields": [
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The school year the date belongs to (UUID)."
+     },
+     {
+      "name": "year_planning_from",
+      "json": "yearPlanningFrom",
+      "type": "LocalDate",
+      "description": "The date as saved; unset when it was cleared."
+     },
+     {
+      "name": "saved_at",
+      "json": "savedAt",
+      "type": "timestamp",
+      "description": "When it was saved (the server's clock)."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "yearId": "\u003cid from a List... answer\u003e",
+    "date": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    }
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\",\"date\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/SetYearPlanningDate"
   },
   {
    "service": "CatalogService",
@@ -10078,6 +10180,12 @@
       "json": "currentYear",
       "type": "bool",
       "description": "For staff who act for the student: the epoch belongs to the school year that holds today, the only one staff enrol in (Enrol answers \"year_over\" otherwise)."
+     },
+     {
+      "name": "year_planning_from",
+      "json": "yearPlanningFrom",
+      "type": "LocalDate",
+      "description": "The date *Einschreibung für das ganze Schuljahr ab* of the epoch's school year; unset without one."
      }
     ]
    },
@@ -10436,6 +10544,12 @@
       "json": "types",
       "type": "OfferingType[]",
       "description": "The Arten of the student's time grid, for the filter *Art*: stored ones only, by position; the built-in labels of the kinds without one are the client's."
+     },
+     {
+      "name": "epochs",
+      "json": "epochs",
+      "type": "Epoch[]",
+      "description": "The epochs of the school year of the epoch searched, by number, for the epoch choice."
      }
     ]
    },

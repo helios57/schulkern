@@ -31,13 +31,13 @@ export function epochLabel(i18n: I18n, e: Epoch): string {
 /** The enrolment window of an epoch as the released card says it: "offen bis 09.10.2026, 18:00", "ab 30.11.2026". */
 export function windowText(i18n: I18n, e: Epoch | undefined): string {
   if (!e) return '';
-  if (e.state === EpochState.EPOCH_STATE_ENROLMENT_OPEN)
+  if (e.state === EpochState.EPOCH_STATE_ENROLMENT_OPEN || e.yearPlanningOpen)
     return i18n.t('modules.offer.window.open', {
       day: date(e.dates?.enrolmentLastDay, true),
       time: e.dates?.enrolmentClosesAt ?? '',
     });
   if (e.state === EpochState.EPOCH_STATE_PLANNED && !e.enrolmentClosed)
-    return i18n.t('modules.offer.window.from', { day: date(e.dates?.enrolmentFirstDay, true) });
+    return i18n.t('modules.offer.window.from', { day: date(e.enrolmentFrom ?? e.dates?.enrolmentFirstDay, true) });
   return i18n.t('modules.offer.window.closed');
 }
 

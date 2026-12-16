@@ -26,6 +26,14 @@ func (s *Service) SearchOfferings(ctx context.Context, req *epochsv1.SearchOffer
 		return nil, s.done("finding the epoch", err)
 	}
 	out := &epochsv1.SearchOfferingsResponse{Epoch: catalog.EpochProto(e, now)}
+	// The epochs of its school year, for the epoch choice (slice 2D.21).
+	year, err := catalog.List(ctx, s.pool, e.YearID)
+	if err != nil {
+		return nil, s.done("listing the epochs", err)
+	}
+	for _, y := range year {
+		out.Epochs = append(out.Epochs, catalog.EpochProto(y, now))
+	}
 	all, err := releasedOfferings(ctx, s.pool, e.ID, student, catalog.Day(now))
 	if err != nil {
 		return nil, s.done("listing the offerings", err)

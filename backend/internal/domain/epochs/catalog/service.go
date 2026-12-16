@@ -106,6 +106,13 @@ func (s *Service) ListEpochs(ctx context.Context, req *epochsv1.ListEpochsReques
 		return nil, s.internal("listing")
 	}
 	out.YearFirstDay, out.YearLastDay = dateProto(year.First), dateProto(year.Last)
+	planning, err := YearPlanning(ctx, s.pool, year.ID)
+	if err != nil {
+		return nil, s.internal("reading the year planning")
+	}
+	if !planning.IsZero() {
+		out.YearPlanningFrom = dateProto(planning)
+	}
 	for _, e := range list {
 		out.Epochs = append(out.Epochs, epochProto(e, now))
 	}
@@ -378,9 +385,13 @@ func EpochProto(e Epoch, now time.Time) *epochsv1.Epoch { return epochProto(e, n
 // epochProto is the wire form of an epoch with its state at now.
 func epochProto(e Epoch, now time.Time) *epochsv1.Epoch {
 	st := e.StatusAt(now)
-	return &epochsv1.Epoch{
+	out := &epochsv1.Epoch{
 		Id: e.ID, Number: int32(e.Number), Dates: datesProto(e.Dates), State: states[st.State],
 		ClosingWeekNow: st.ClosingWeekNow, EnrolmentClosed: st.EnrolmentClosed, Overridden: e.Overridden,
-		OfferingCount: int32(e.Offerings), ReleasedCount: int32(e.Released),
+		OfferingCount: int32(e.Offerings), ReleasedCount: int32(e.Released), YearPlanningOpen: e.YearPlanningOpen(now),
 	}
+	if from, ok := e.EnrolFrom(now); ok {
+		out.EnrolmentFrom = dateProto(from)
+	}
+	return out
 }

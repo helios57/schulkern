@@ -22,6 +22,7 @@ import {
   planConfirmed,
   rejectedBy,
   restoreOf,
+  takesEnrolments,
   undoable,
   tenths,
   trialChip,
@@ -91,7 +92,7 @@ export class OfferingInfoPage {
   private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
   protected readonly offering = computed(() => this.info()?.offering);
   /** The enrolment window of the epoch is open: a place can be asked for and an alternative named. */
-  protected readonly windowOpen = computed(() => this.info()?.epoch?.state === EpochState.EPOCH_STATE_ENROLMENT_OPEN);
+  protected readonly windowOpen = computed(() => takesEnrolments(this.info()?.epoch));
   /**
    * A pick is possible from the opening of the window until the epoch is over; after the window closed it carries
    * the warning *Einschreibefenster geschlossen* and waits for a decision (slice 2C.4; UJ-02.E6).
@@ -101,7 +102,7 @@ export class OfferingInfoPage {
     return (
       !!e &&
       !this.binding() &&
-      (e.state === EpochState.EPOCH_STATE_ENROLMENT_OPEN ||
+      (takesEnrolments(e) ||
         e.state === EpochState.EPOCH_STATE_RUNNING ||
         (e.state === EpochState.EPOCH_STATE_PLANNED && e.enrolmentClosed))
     );
@@ -267,6 +268,8 @@ export class OfferingInfoPage {
     const i = this.info();
     if (i?.enrolment?.status !== EnrolmentStatus.ENROLMENT_STATUS_REQUESTED) return '';
     const day = date(i.epoch?.dates?.enrolmentLastDay, false);
+    // Before the window of its epoch opens (the year planning, slice 2D.21): the draw is at the close of that window.
+    if (i.epoch?.yearPlanningOpen) return this.i18n.t('plan.info.asked.year', { n: String(i.epoch.number) });
     const alt = i.alternatives.find((a) => a.offeringId === i.enrolment?.alternativeOfferingId);
     return alt
       ? this.i18n.t('plan.info.asked.alt', { date: day, alt: alt.title })

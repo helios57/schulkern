@@ -27,11 +27,14 @@ import {
   offeringTitle,
   planConfirmed,
   restoreOf,
+  takesEnrolments,
   undoable,
   tenths,
   trialChip,
+  waitsToOpen,
   weekdayOf,
 } from './plan';
+import { EpochChoice } from './epoch-choice';
 import { SchoolGrids } from './school-grids';
 import { PlanApi } from './plan.api';
 import { stateKey } from './self-module';
@@ -71,7 +74,7 @@ interface Option {
  */
 @Component({
   selector: 'sk-planner-page',
-  imports: [Chip, EnrolSheet, GridUnlockPanel, Icon, RouterLink, UndoToast],
+  imports: [Chip, EnrolSheet, EpochChoice, GridUnlockPanel, Icon, RouterLink, UndoToast],
   templateUrl: './planner.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -140,7 +143,9 @@ export class PlannerPage {
     return name && this.schoolGrids.many() ? this.i18n.t('plan.grid.caption', { name }) : '';
   });
   /** Choosing is possible: the enrolment window of the epoch is open and the plan is the caller's to change. */
-  protected readonly windowOpen = computed(() => this.epoch()?.state === EpochState.EPOCH_STATE_ENROLMENT_OPEN);
+  protected readonly windowOpen = computed(() => takesEnrolments(this.epoch()));
+  /** The epochs of the school year for the epoch choice (slice 2D.21). */
+  protected readonly epochs = computed(() => this.model()?.grid.epochs ?? []);
   protected readonly canPick = computed(() => this.canAct() && this.windowOpen() && !this.binding());
   /**
    * Staff who decide (the coach, her deputy, the school admin) still pick for the student after the window closed, also in
@@ -203,11 +208,8 @@ export class PlannerPage {
     if (p?.state !== PlanState.PLAN_STATE_CONFIRMED || !p.coachNote) return '';
     return this.i18n.t('plan.confirmed.note', { coach: this.coach(), note: p.coachNote });
   });
-  /** The window has not opened yet. */
-  protected readonly pre = computed(() => {
-    const e = this.epoch();
-    return !!e && e.state === EpochState.EPOCH_STATE_PLANNED && !e.enrolmentClosed;
-  });
+  /** The window has not opened yet, and the year planning has not opened the epoch either. */
+  protected readonly pre = computed(() => waitsToOpen(this.epoch()));
   private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
 
   /** "Epoche 2 · 26.10.–18.12.2026". */
@@ -238,7 +240,7 @@ export class PlannerPage {
     if (!e || !d) return '';
     if (this.windowOpen())
       return this.i18n.t('plan.over.until', this.when(d.enrolmentLastDay, d.enrolmentClosesAt, false));
-    if (this.pre()) return this.i18n.t('plan.over.from', this.when(d.enrolmentFirstDay, '', true));
+    if (this.pre()) return this.i18n.t('plan.over.from', this.when(e.enrolmentFrom ?? d.enrolmentFirstDay, '', true));
     return this.i18n.t('plan.over.closed');
   });
 
@@ -296,10 +298,17 @@ export class PlannerPage {
     return { day: wd ? this.i18n.t(DAYS[wd - 1]) : '', date: date(d, withYear), time };
   }
 
-  private async load(): Promise<void> {
+  /** The epoch choice (slice 2D.21): the plan and the grid of another epoch of the school year. */
+  protected async chooseEpoch(id: string): Promise<void> {
+    if (id === this.epoch()?.id) return;
+    this.removed.set(undefined);
+    await this.load(id);
+  }
+
+  private async load(epochId?: string): Promise<void> {
     try {
       // A reload keeps the epoch on the screen: the window of the epoch to plan moves on when one closes.
-      const grid = await this.api.grid(this.model()?.grid.epoch?.id ?? this.epochParam);
+      const grid = await this.api.grid(epochId ?? this.model()?.grid.epoch?.id ?? this.epochParam);
       const answer = await this.api.plan(grid.epoch?.id ?? '');
       this.canAct.set(answer.canAct);
       this.coach.set(answer.coachName);

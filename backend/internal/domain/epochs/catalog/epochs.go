@@ -52,6 +52,9 @@ type Epoch struct {
 	Offerings int
 	// Released is the number of its released offerings (slice 2D.2): a change of its dates tells people.
 	Released int
+	// YearPlanningFrom is the date of the year planning of the epoch's school year (slice 2D.21; REQ-CUST-ACAD-045): from that
+	// day the epoch takes enrolments before its window opens; the zero time without one.
+	YearPlanningFrom time.Time
 }
 
 // State is the state of an epoch, from its dates and the clock alone.
@@ -144,6 +147,30 @@ func (d Dates) StatusAt(now time.Time) Status {
 		return Status{State: EnrolmentOpen}
 	}
 	return Status{State: Planned, EnrolmentClosed: true}
+}
+
+// YearPlanningOpen reports whether the epoch takes enrolments before its own window opens, because the date of the year
+// planning has been reached (slice 2D.21): once the window has opened the window's own rules apply, as before it.
+func (e Epoch) YearPlanningOpen(now time.Time) bool {
+	if e.YearPlanningFrom.IsZero() {
+		return false
+	}
+	opens, _ := e.Window()
+	return now.Before(opens) && !Day(now).Before(e.YearPlanningFrom)
+}
+
+// EnrolFrom is the first day the epoch takes enrolments while its window has not opened: the opening of its window, or the
+// date of the year planning when that is earlier; ok is false once the window has opened.
+func (e Epoch) EnrolFrom(now time.Time) (day time.Time, ok bool) {
+	opens, _ := e.Window()
+	if !now.Before(opens) {
+		return time.Time{}, false
+	}
+	day = e.EnrolFirst
+	if !e.YearPlanningFrom.IsZero() && e.YearPlanningFrom.Before(day) {
+		day = e.YearPlanningFrom
+	}
+	return day, true
 }
 
 // Planning is the epoch being planned at now, the one every default looks at (the dashboard card, the person
@@ -332,16 +359,21 @@ const selectEpoch = `
 	       lower(enrolment_window), upper(enrolment_window), lower(closing_week), upper(closing_week) - 1,
 	       draw_seed, override_reason IS NOT NULL,
 	       (SELECT count(*) FROM module_offerings o WHERE o.epoch_id = epochs.epoch_id AND o.status <> 'CANCELLED')::integer,
-	       (SELECT count(*) FROM module_offerings o WHERE o.epoch_id = epochs.epoch_id AND o.status = 'RELEASED')::integer
+	       (SELECT count(*) FROM module_offerings o WHERE o.epoch_id = epochs.epoch_id AND o.status = 'RELEASED')::integer,
+	       (SELECT y.year_planning_from FROM epoch_year_settings y WHERE y.academic_year_id = epochs.academic_year_id)
 	FROM epochs`
 
 func scanEpoch(row pgx.Row) (Epoch, error) {
 	var e Epoch
 	var opens, closes time.Time
+	var planning *time.Time
 	err := row.Scan(&e.ID, &e.YearID, &e.Number, &e.First, &e.Last, &opens, &closes, &e.ClosingFirst, &e.ClosingLast,
-		&e.DrawSeed, &e.Overridden, &e.Offerings, &e.Released)
+		&e.DrawSeed, &e.Overridden, &e.Offerings, &e.Released, &planning)
 	if err != nil {
 		return Epoch{}, err
+	}
+	if planning != nil {
+		e.YearPlanningFrom = *planning
 	}
 	e.EnrolFirst, e.EnrolLast = Day(opens), Day(closes)
 	e.ClosesAt = closes.In(clock.Zurich).Format("15:04")

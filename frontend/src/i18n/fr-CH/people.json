@@ -835,5 +835,6 @@
   "classes.deputy.error.locked": "Le compte de cette enseignante ou de cet enseignant est bloqué.",
   "classes.deputy.error.failed": "Le remplacement n'a pas pu être enregistré. Veuillez réessayer.",
   "trail.action.COACH_DEPUTY_SET": "Remplacement",
-  "trail.change.deputy": "Remplacement : {before} → {after}"
+  "trail.change.deputy": "Remplacement : {before} → {after}",
+  "audit.yearPlanning": "Inscription pour toute l'année scolaire dès le : {before} → {after}"
 }

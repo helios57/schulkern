@@ -318,5 +318,11 @@
   "request.enrol": "Enrol with reason",
   "request.sent": "Request sent",
   "request.error": "That did not work. Please try again.",
-  "search.act.over": "Enrol over the maximum"
+  "search.act.over": "Enrol over the maximum",
+  "epochs.label": "Choose an epoch",
+  "epochs.name": "Epoch {n}",
+  "epochs.open": "Enrolment open",
+  "epochs.closed": "Window closed",
+  "epochs.from": "Enrolment from {date}",
+  "info.asked.year": "The place is drawn when the enrolment window of epoch {n} closes."
 }

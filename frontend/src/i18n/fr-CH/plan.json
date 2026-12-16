@@ -318,5 +318,11 @@
   "request.enrol": "Inscrire avec motif",
   "request.sent": "Demande envoyée",
   "request.error": "Cela n'a pas fonctionné. Merci de réessayer.",
-  "search.act.over": "Inscrire au-delà du maximum"
+  "search.act.over": "Inscrire au-delà du maximum",
+  "epochs.label": "Choisir l'époque",
+  "epochs.name": "Époque {n}",
+  "epochs.open": "Inscription ouverte",
+  "epochs.closed": "Fenêtre fermée",
+  "epochs.from": "Inscription dès le {date}",
+  "info.asked.year": "La place est tirée au sort à la fermeture de la fenêtre d'inscription de l'époque {n}."
 }

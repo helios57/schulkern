@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import type { LocalDate } from '../../../../gen/schulkern/common/v1/types';
 import { Epoch, EpochState, EpochYear } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { zurichTime } from '../../../core/format/zurich-time';
+import { EventStream } from '../../../core/rpc/events';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { numericDate, parseDate, value } from '../../../core/people/labels';
 import { Button } from '../../../ui/button';
@@ -22,6 +23,9 @@ import {
   rangeText,
   windowTooEarly,
 } from './epochs';
+
+/** The live event of a change of the date of the year planning (scope school; slice 2D.21). */
+const YEAR_EVENT = 'schulkern.epochs.v1.YearPlanningChanged';
 
 /** The status line below the form: a text and its parameters. */
 interface StatusLine {
@@ -49,6 +53,7 @@ export class EpochsPage {
   private readonly asked = inject(ActivatedRoute).snapshot.queryParamMap.get('epoch');
 
   protected readonly value = value;
+  protected readonly numeric = numericDate;
   protected readonly rangeText = rangeText;
   protected outside(e: Epoch): boolean {
     return outsideYear(e, this.yearFirst(), this.yearLast());
@@ -79,6 +84,14 @@ export class EpochsPage {
   /** The last day of the school year that holds today, as the window of the next year must open after it. */
   protected readonly currentLast = computed(() => numericDate(this.years().find((y) => !y.next)?.lastDay));
   protected readonly yearRange = computed(() => rangeText(this.yearFirst(), this.yearLast()));
+  /** The date *Einschreibung für das ganze Schuljahr ab* saved for the school year shown (slice 2D.21); unset without one. */
+  protected readonly planningFrom = signal<LocalDate | undefined>(undefined);
+  /** The date in its field, as typed (dd.MM.yyyy). */
+  protected readonly planningDraft = signal('');
+  protected readonly planningStatus = signal<StatusLine | null>(null);
+  protected readonly planningError = signal<'date' | 'year_planning_date' | null>(null);
+  protected readonly planningSaving = signal(false);
+  private planningKey = crypto.randomUUID();
   /** "2026/27"; "" without a school year. */
   protected readonly year = computed(() => {
     const a = this.yearFirst();
@@ -148,6 +161,11 @@ export class EpochsPage {
 
   constructor() {
     void this.load(true);
+    // A change of the date by another window of the school admin shows here at once (slice 2D.21).
+    const live = inject(EventStream, { optional: true })
+      ?.of(YEAR_EVENT)
+      .subscribe(() => void this.load(false));
+    inject(DestroyRef).onDestroy(() => live?.unsubscribe());
   }
 
   /**
@@ -186,6 +204,9 @@ export class EpochsPage {
     const id = this.years().find((y) => y.next === next)?.id ?? '';
     if (id === this.yearId() || (!next && this.yearId() === '')) return;
     this.yearId.set(next ? id : '');
+    this.planningDraft.set('');
+    this.planningStatus.set(null);
+    this.planningError.set(null);
     await this.load(true);
   }
 
@@ -197,6 +218,12 @@ export class EpochsPage {
       this.listedYear.set(answer.yearId);
       this.yearFirst.set(answer.yearFirstDay);
       this.yearLast.set(answer.yearLastDay);
+      this.planningFrom.set(answer.yearPlanningFrom);
+      // The field follows the saved date unless the admin is typing another one.
+      if (this.planningDraft() === '' || this.planningDraft() === numericDate(this.planningFromWas)) {
+        this.planningDraft.set(numericDate(answer.yearPlanningFrom));
+      }
+      this.planningFromWas = answer.yearPlanningFrom;
       // ?epoch=<id> (the catalog's *Angebote aus Epoche kopieren*) opens that epoch, else the first.
       const asked = answer.epochs.find((e) => e.id === this.asked);
       const first = asked ?? answer.epochs[0];
@@ -210,6 +237,41 @@ export class EpochsPage {
       this.failed.set(true);
     } finally {
       this.loaded.set(true);
+    }
+  }
+
+  private planningFromWas: LocalDate | undefined;
+
+  /** Saves the date of the year planning; an empty field clears it (UJ-17.S82, E63). */
+  protected async savePlanning(clear = false): Promise<void> {
+    if (this.planningSaving()) return;
+    const typed = clear ? '' : this.planningDraft().trim();
+    const date = typed ? parseDate(typed) : undefined;
+    if (typed && !date) {
+      this.planningError.set('date');
+      this.planningStatus.set(null);
+      return;
+    }
+    this.planningSaving.set(true);
+    try {
+      const answer = await this.api.setYearPlanningDate(this.planningKey, this.yearId(), date);
+      this.planningKey = crypto.randomUUID();
+      this.planningError.set(null);
+      await this.load(false);
+      this.planningDraft.set(numericDate(answer.yearPlanningFrom));
+      this.planningStatus.set({
+        key: answer.yearPlanningFrom ? 'epochs.year.plan.saved' : 'epochs.year.plan.cleared',
+        params: { time: answer.savedAt ? zurichTime(answer.savedAt.toISOString()) : '' },
+      });
+    } catch (error) {
+      console.warn('saving the year planning failed', error);
+      const invalid = error instanceof GrpcError && error.code === GrpcStatus.INVALID_ARGUMENT;
+      this.planningError.set(invalid && error.message === 'year_planning_date' ? 'year_planning_date' : null);
+      this.planningStatus.set(invalid ? null : { key: 'epochs.year.plan.failed' });
+      if (invalid && error.message !== 'year_planning_date') this.planningError.set('date');
+      this.planningKey = crypto.randomUUID();
+    } finally {
+      this.planningSaving.set(false);
     }
   }
 

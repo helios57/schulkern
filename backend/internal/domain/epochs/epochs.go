@@ -48,7 +48,8 @@ func Feature() feature.Feature {
 			// A cancel ends the enrolments of the offering and a raised maximum promotes its waitlist (slice 2D.3).
 			offeringsSvc := offerings.NewService(r.Pool, r.Clock, r.Log)
 			offeringsSvc.Places = planner
-			r.Service(&epochsv1.CatalogService_ServiceDesc, catalogServer{catalog.NewService(r.Pool, r.Clock, r.Log), offeringsSvc, kinds.NewService(r.Pool, r.Clock, r.Log), plans.NewRuleService(planner)})
+			catalogSvc := catalog.NewService(r.Pool, r.Clock, r.Log)
+			r.Service(&epochsv1.CatalogService_ServiceDesc, catalogServer{catalogSvc, offeringsSvc, kinds.NewService(r.Pool, r.Clock, r.Log), plans.NewRuleService(planner)})
 			r.Service(&epochsv1.ModuleService_ServiceDesc, modules.NewService(r.Pool, r.Clock, r.Log))
 			// A change of what a student sees tells her live streams, and the grids unlocked for her are their scopes (slice 2D.13).
 			if r.Events != nil {
@@ -71,6 +72,8 @@ func Feature() feature.Feature {
 			r.Job(catalog.JobEnrolmentOpen, planner.OpenJob)
 			// The draw at the close of the window (slice 2B.5).
 			r.Job(catalog.JobDraw, planner.DrawJob)
+			// The notice that enrolment for the whole school year opened, at the date the school admin set (slice 2D.21).
+			r.Job(catalog.JobYearPlanningOpen, catalogSvc.YearOpenJob)
 			plans.RegisterTopic()
 			plans.RegisterRequestTopics()
 			offerings.RegisterTopics()
@@ -79,6 +82,7 @@ func Feature() feature.Feature {
 			if r.Notices != nil {
 				r.Notices.Register(plans.KindEnrolmentOpen, plans.Renderer())
 				r.Notices.Register(catalog.KindEpochChanged, catalog.Renderer())
+				r.Notices.Register(catalog.KindYearPlanningOpen, catalog.YearRenderer())
 				for kind, renderer := range offerings.Renderers() {
 					r.Notices.Register(kind, renderer)
 				}

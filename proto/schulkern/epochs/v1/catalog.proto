@@ -35,6 +35,19 @@ service CatalogService {
   // epoch of the year is the soft rule EPOCHS_OVERLAP: without override_reason nothing is saved and the
   // answer names the overlap; with one the epoch is saved, marked as an override and audited.
   rpc SaveEpoch(SaveEpochRequest) returns (SaveEpochResponse);
+  // Sets, moves or clears the date *Einschreibung für das ganze Schuljahr ab* of a school year (slice 2D.21;
+  // REQ-CUST-ACAD-045; ADR-27). From that day every epoch of the year whose enrolment window has not closed takes
+  // enrolments in its released offerings as inside its window (no WINDOW_CLOSED; a limited offering stays REQUESTED
+  // until the draw at that epoch's own window close); each epoch keeps its window, its draw and its plan. No date
+  // clears it: the epochs take enrolments only from their windows again and every enrolment made stays. School
+  // admin only. A change is audited (field year_planning) and reaches open clients live (YearPlanningChanged);
+  // nobody is told of it, except that the job epochs.year_planning_open sends the one neutral notice *Einschreibung
+  // für das ganze Schuljahr offen* to the students with a login and the guardians with custody or academic view
+  // when the date is reached (at once for a date of today or earlier; once sent, never again for the year).
+  // INVALID_ARGUMENT names the field: "idempotency_key" (no UUID, or used by another command), "year_id" (no
+  // UUID, or not the school year of today or the one after it), "date" (impossible), "year_planning_date" (after
+  // the close of the last enrolment window of the school year, or the year has no epoch).
+  rpc SetYearPlanningDate(SetYearPlanningDateRequest) returns (SetYearPlanningDateResponse);
 
   // The offerings (slice 2A.4, REQ-CUST-ACAD-007; PROFILES §3, "Epochs: catalog and offerings"). A
   // teacher offers any module of the catalog with herself as its teacher and changes and releases her
@@ -591,6 +604,12 @@ message Epoch {
   int32 offering_count = 8;
   // Its released offerings (slice 2D.2): a change of its dates tells students, guardians and teachers.
   int32 released_count = 9;
+  // The epoch takes enrolments before its own window opens, because the date of the year planning (slice 2D.21;
+  // REQ-CUST-ACAD-045) has been reached and its window has not closed. False inside the window and after it.
+  bool year_planning_open = 10;
+  // The first day the epoch takes enrolments while its window has not opened: the opening of its window, or the
+  // date of the year planning when that is earlier; unset once the window has opened or closed.
+  schulkern.common.v1.LocalDate enrolment_from = 11;
 }
 
 // Asks for the epochs of a school year.
@@ -624,6 +643,8 @@ message ListEpochsResponse {
   string year_id = 4;
   // The years to choose from: the one that holds today and, once it exists, the next one. Empty without a year.
   repeated EpochYear years = 5;
+  // The date *Einschreibung für das ganze Schuljahr ab* of the school year listed (slice 2D.21); unset without one.
+  schulkern.common.v1.LocalDate year_planning_from = 6;
 }
 
 // Creates or changes an epoch.
@@ -643,6 +664,33 @@ message SaveEpochRequest {
   // that holds today. For an existing epoch it must be empty or the epoch's own year (INVALID_ARGUMENT
   // "year_id" otherwise). An epoch outside the days of its year is INVALID_ARGUMENT "outside_year".
   string year_id = 6;
+}
+
+// Sets, moves or clears the date of the year planning.
+message SetYearPlanningDateRequest {
+  // A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4).
+  string idempotency_key = 1;
+  // The school year: the one that holds today or the one after it; empty for the one that holds today.
+  string year_id = 2;
+  // The first day every epoch of the year whose window has not closed takes enrolments; unset clears the date.
+  schulkern.common.v1.LocalDate date = 3;
+}
+
+// The year planning as saved.
+message SetYearPlanningDateResponse {
+  // The school year the date belongs to (UUID).
+  string year_id = 1;
+  // The date as saved; unset when it was cleared.
+  schulkern.common.v1.LocalDate year_planning_from = 2;
+  // When it was saved (the server's clock).
+  google.protobuf.Timestamp saved_at = 3;
+}
+
+// The live event of a change of the date of the year planning (scope school): the school year's ID only. Open
+// clients load the epochs and the plans again.
+message YearPlanningChanged {
+  // The ID of the school year (UUID) whose date changed.
+  string year_id = 1;
 }
 
 // The other epoch the dates overlap and the days both would run.

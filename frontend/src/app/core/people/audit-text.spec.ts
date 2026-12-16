@@ -43,6 +43,20 @@ describe('the texts of the audit trail', () => {
     expect(text.change({ ...change, before: 'x', after: '' })).toContain('"before":"people.none"');
   });
 
+  it('names the date of the year planning before and after, none as people.none (slice 2D.21)', () => {
+    const change = entry({
+      action: 'SETTINGS_CHANGED',
+      override: false,
+      field: 'year_planning',
+      before: '',
+      after: '2026-08-17',
+    });
+    expect(text.change(change)).toBe('people.audit.yearPlanning{"before":"people.none","after":"17.08.2026"}');
+    expect(text.change({ ...change, before: '2026-08-17', after: '' })).toBe(
+      'people.audit.yearPlanning{"before":"17.08.2026","after":"people.none"}',
+    );
+  });
+
   it('names the API key of a change, the API access and a call without a row of its own (slice 1D.20)', () => {
     expect(text.via(entry({}))).toBe('');
     expect(text.via(entry({ viaApiKey: 'Claude Datenübernahme' }))).toBe(

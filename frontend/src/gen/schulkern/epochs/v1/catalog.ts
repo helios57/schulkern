@@ -545,6 +545,16 @@ export interface Epoch {
   offeringCount: number;
   /** Its released offerings (slice 2D.2): a change of its dates tells students, guardians and teachers. */
   releasedCount: number;
+  /**
+   * The epoch takes enrolments before its own window opens, because the date of the year planning (slice 2D.21;
+   * REQ-CUST-ACAD-045) has been reached and its window has not closed. False inside the window and after it.
+   */
+  yearPlanningOpen: boolean;
+  /**
+   * The first day the epoch takes enrolments while its window has not opened: the opening of its window, or the
+   * date of the year planning when that is earlier; unset once the window has opened or closed.
+   */
+  enrolmentFrom: LocalDate | undefined;
 }
 
 /** Asks for the epochs of a school year. */
@@ -588,6 +598,8 @@ export interface ListEpochsResponse {
   yearId: string;
   /** The years to choose from: the one that holds today and, once it exists, the next one. Empty without a year. */
   years: EpochYear[];
+  /** The date *Einschreibung für das ganze Schuljahr ab* of the school year listed (slice 2D.21); unset without one. */
+  yearPlanningFrom: LocalDate | undefined;
 }
 
 /** Creates or changes an epoch. */
@@ -612,6 +624,37 @@ export interface SaveEpochRequest {
    * that holds today. For an existing epoch it must be empty or the epoch's own year (INVALID_ARGUMENT
    * "year_id" otherwise). An epoch outside the days of its year is INVALID_ARGUMENT "outside_year".
    */
+  yearId: string;
+}
+
+/** Sets, moves or clears the date of the year planning. */
+export interface SetYearPlanningDateRequest {
+  /** A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4). */
+  idempotencyKey: string;
+  /** The school year: the one that holds today or the one after it; empty for the one that holds today. */
+  yearId: string;
+  /** The first day every epoch of the year whose window has not closed takes enrolments; unset clears the date. */
+  date: LocalDate | undefined;
+}
+
+/** The year planning as saved. */
+export interface SetYearPlanningDateResponse {
+  /** The school year the date belongs to (UUID). */
+  yearId: string;
+  /** The date as saved; unset when it was cleared. */
+  yearPlanningFrom:
+    | LocalDate
+    | undefined;
+  /** When it was saved (the server's clock). */
+  savedAt: Date | undefined;
+}
+
+/**
+ * The live event of a change of the date of the year planning (scope school): the school year's ID only. Open
+ * clients load the epochs and the plans again.
+ */
+export interface YearPlanningChanged {
+  /** The ID of the school year (UUID) whose date changed. */
   yearId: string;
 }
 
@@ -4587,6 +4630,8 @@ function createBaseEpoch(): Epoch {
     overridden: false,
     offeringCount: 0,
     releasedCount: 0,
+    yearPlanningOpen: false,
+    enrolmentFrom: undefined,
   };
 }
 
@@ -4618,6 +4663,12 @@ export const Epoch: MessageFns<Epoch> = {
     }
     if (message.releasedCount !== 0) {
       writer.uint32(72).int32(message.releasedCount);
+    }
+    if (message.yearPlanningOpen !== false) {
+      writer.uint32(80).bool(message.yearPlanningOpen);
+    }
+    if (message.enrolmentFrom !== undefined) {
+      LocalDate.encode(message.enrolmentFrom, writer.uint32(90).fork()).join();
     }
     return writer;
   },
@@ -4707,6 +4758,22 @@ export const Epoch: MessageFns<Epoch> = {
             message.releasedCount = reader.int32();
             continue;
           }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.yearPlanningOpen = reader.bool();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.enrolmentFrom = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4746,6 +4813,16 @@ export const Epoch: MessageFns<Epoch> = {
         : isSet(object.released_count)
         ? globalThis.Number(object.released_count)
         : 0,
+      yearPlanningOpen: isSet(object.yearPlanningOpen)
+        ? globalThis.Boolean(object.yearPlanningOpen)
+        : isSet(object.year_planning_open)
+        ? globalThis.Boolean(object.year_planning_open)
+        : false,
+      enrolmentFrom: isSet(object.enrolmentFrom)
+        ? LocalDate.fromJSON(object.enrolmentFrom)
+        : isSet(object.enrolment_from)
+        ? LocalDate.fromJSON(object.enrolment_from)
+        : undefined,
     };
   },
 
@@ -4778,6 +4855,12 @@ export const Epoch: MessageFns<Epoch> = {
     if (message.releasedCount !== 0) {
       obj.releasedCount = Math.round(message.releasedCount);
     }
+    if (message.yearPlanningOpen !== false) {
+      obj.yearPlanningOpen = message.yearPlanningOpen;
+    }
+    if (message.enrolmentFrom !== undefined) {
+      obj.enrolmentFrom = LocalDate.toJSON(message.enrolmentFrom);
+    }
     return obj;
   },
 
@@ -4797,6 +4880,10 @@ export const Epoch: MessageFns<Epoch> = {
     message.overridden = object.overridden ?? false;
     message.offeringCount = object.offeringCount ?? 0;
     message.releasedCount = object.releasedCount ?? 0;
+    message.yearPlanningOpen = object.yearPlanningOpen ?? false;
+    message.enrolmentFrom = (object.enrolmentFrom !== undefined && object.enrolmentFrom !== null)
+      ? LocalDate.fromPartial(object.enrolmentFrom)
+      : undefined;
     return message;
   },
 };
@@ -5004,7 +5091,14 @@ export const EpochYear: MessageFns<EpochYear> = {
 };
 
 function createBaseListEpochsResponse(): ListEpochsResponse {
-  return { epochs: [], yearFirstDay: undefined, yearLastDay: undefined, yearId: "", years: [] };
+  return {
+    epochs: [],
+    yearFirstDay: undefined,
+    yearLastDay: undefined,
+    yearId: "",
+    years: [],
+    yearPlanningFrom: undefined,
+  };
 }
 
 export const ListEpochsResponse: MessageFns<ListEpochsResponse> = {
@@ -5023,6 +5117,9 @@ export const ListEpochsResponse: MessageFns<ListEpochsResponse> = {
     }
     for (const v of message.years) {
       EpochYear.encode(v!, writer.uint32(42).fork()).join();
+    }
+    if (message.yearPlanningFrom !== undefined) {
+      LocalDate.encode(message.yearPlanningFrom, writer.uint32(50).fork()).join();
     }
     return writer;
   },
@@ -5080,6 +5177,14 @@ export const ListEpochsResponse: MessageFns<ListEpochsResponse> = {
             message.years.push(EpochYear.decode(reader, reader.uint32()));
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.yearPlanningFrom = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5111,6 +5216,11 @@ export const ListEpochsResponse: MessageFns<ListEpochsResponse> = {
         ? globalThis.String(object.year_id)
         : "",
       years: globalThis.Array.isArray(object?.years) ? object.years.map((e: any) => EpochYear.fromJSON(e)) : [],
+      yearPlanningFrom: isSet(object.yearPlanningFrom)
+        ? LocalDate.fromJSON(object.yearPlanningFrom)
+        : isSet(object.year_planning_from)
+        ? LocalDate.fromJSON(object.year_planning_from)
+        : undefined,
     };
   },
 
@@ -5131,6 +5241,9 @@ export const ListEpochsResponse: MessageFns<ListEpochsResponse> = {
     if (message.years?.length) {
       obj.years = message.years.map((e) => EpochYear.toJSON(e));
     }
+    if (message.yearPlanningFrom !== undefined) {
+      obj.yearPlanningFrom = LocalDate.toJSON(message.yearPlanningFrom);
+    }
     return obj;
   },
 
@@ -5148,6 +5261,9 @@ export const ListEpochsResponse: MessageFns<ListEpochsResponse> = {
       : undefined;
     message.yearId = object.yearId ?? "";
     message.years = object.years?.map((e) => EpochYear.fromPartial(e)) || [];
+    message.yearPlanningFrom = (object.yearPlanningFrom !== undefined && object.yearPlanningFrom !== null)
+      ? LocalDate.fromPartial(object.yearPlanningFrom)
+      : undefined;
     return message;
   },
 };
@@ -5310,6 +5426,303 @@ export const SaveEpochRequest: MessageFns<SaveEpochRequest> = {
       : undefined;
     message.overrideReason = object.overrideReason ?? "";
     message.message = object.message ?? "";
+    message.yearId = object.yearId ?? "";
+    return message;
+  },
+};
+
+function createBaseSetYearPlanningDateRequest(): SetYearPlanningDateRequest {
+  return { idempotencyKey: "", yearId: "", date: undefined };
+}
+
+export const SetYearPlanningDateRequest: MessageFns<SetYearPlanningDateRequest> = {
+  encode(message: SetYearPlanningDateRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.yearId !== "") {
+      writer.uint32(18).string(message.yearId);
+    }
+    if (message.date !== undefined) {
+      LocalDate.encode(message.date, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetYearPlanningDateRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetYearPlanningDateRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.yearId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.date = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetYearPlanningDateRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      yearId: isSet(object.yearId)
+        ? globalThis.String(object.yearId)
+        : isSet(object.year_id)
+        ? globalThis.String(object.year_id)
+        : "",
+      date: isSet(object.date) ? LocalDate.fromJSON(object.date) : undefined,
+    };
+  },
+
+  toJSON(message: SetYearPlanningDateRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.yearId !== "") {
+      obj.yearId = message.yearId;
+    }
+    if (message.date !== undefined) {
+      obj.date = LocalDate.toJSON(message.date);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetYearPlanningDateRequest>): SetYearPlanningDateRequest {
+    return SetYearPlanningDateRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetYearPlanningDateRequest>): SetYearPlanningDateRequest {
+    const message = createBaseSetYearPlanningDateRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.yearId = object.yearId ?? "";
+    message.date = (object.date !== undefined && object.date !== null) ? LocalDate.fromPartial(object.date) : undefined;
+    return message;
+  },
+};
+
+function createBaseSetYearPlanningDateResponse(): SetYearPlanningDateResponse {
+  return { yearId: "", yearPlanningFrom: undefined, savedAt: undefined };
+}
+
+export const SetYearPlanningDateResponse: MessageFns<SetYearPlanningDateResponse> = {
+  encode(message: SetYearPlanningDateResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.yearId !== "") {
+      writer.uint32(10).string(message.yearId);
+    }
+    if (message.yearPlanningFrom !== undefined) {
+      LocalDate.encode(message.yearPlanningFrom, writer.uint32(18).fork()).join();
+    }
+    if (message.savedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.savedAt), writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetYearPlanningDateResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetYearPlanningDateResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.yearId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.yearPlanningFrom = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.savedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetYearPlanningDateResponse {
+    return {
+      yearId: isSet(object.yearId)
+        ? globalThis.String(object.yearId)
+        : isSet(object.year_id)
+        ? globalThis.String(object.year_id)
+        : "",
+      yearPlanningFrom: isSet(object.yearPlanningFrom)
+        ? LocalDate.fromJSON(object.yearPlanningFrom)
+        : isSet(object.year_planning_from)
+        ? LocalDate.fromJSON(object.year_planning_from)
+        : undefined,
+      savedAt: isSet(object.savedAt)
+        ? fromJsonTimestamp(object.savedAt)
+        : isSet(object.saved_at)
+        ? fromJsonTimestamp(object.saved_at)
+        : undefined,
+    };
+  },
+
+  toJSON(message: SetYearPlanningDateResponse): unknown {
+    const obj: any = {};
+    if (message.yearId !== "") {
+      obj.yearId = message.yearId;
+    }
+    if (message.yearPlanningFrom !== undefined) {
+      obj.yearPlanningFrom = LocalDate.toJSON(message.yearPlanningFrom);
+    }
+    if (message.savedAt !== undefined) {
+      obj.savedAt = message.savedAt.toISOString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetYearPlanningDateResponse>): SetYearPlanningDateResponse {
+    return SetYearPlanningDateResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetYearPlanningDateResponse>): SetYearPlanningDateResponse {
+    const message = createBaseSetYearPlanningDateResponse();
+    message.yearId = object.yearId ?? "";
+    message.yearPlanningFrom = (object.yearPlanningFrom !== undefined && object.yearPlanningFrom !== null)
+      ? LocalDate.fromPartial(object.yearPlanningFrom)
+      : undefined;
+    message.savedAt = object.savedAt ?? undefined;
+    return message;
+  },
+};
+
+function createBaseYearPlanningChanged(): YearPlanningChanged {
+  return { yearId: "" };
+}
+
+export const YearPlanningChanged: MessageFns<YearPlanningChanged> = {
+  encode(message: YearPlanningChanged, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.yearId !== "") {
+      writer.uint32(10).string(message.yearId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): YearPlanningChanged {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseYearPlanningChanged();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.yearId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): YearPlanningChanged {
+    return {
+      yearId: isSet(object.yearId)
+        ? globalThis.String(object.yearId)
+        : isSet(object.year_id)
+        ? globalThis.String(object.year_id)
+        : "",
+    };
+  },
+
+  toJSON(message: YearPlanningChanged): unknown {
+    const obj: any = {};
+    if (message.yearId !== "") {
+      obj.yearId = message.yearId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<YearPlanningChanged>): YearPlanningChanged {
+    return YearPlanningChanged.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<YearPlanningChanged>): YearPlanningChanged {
+    const message = createBaseYearPlanningChanged();
     message.yearId = object.yearId ?? "";
     return message;
   },
@@ -5613,6 +6026,28 @@ export const CatalogServiceDefinition = {
       requestType: SaveEpochRequest as typeof SaveEpochRequest,
       requestStream: false,
       responseType: SaveEpochResponse as typeof SaveEpochResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Sets, moves or clears the date *Einschreibung für das ganze Schuljahr ab* of a school year (slice 2D.21;
+     * REQ-CUST-ACAD-045; ADR-27). From that day every epoch of the year whose enrolment window has not closed takes
+     * enrolments in its released offerings as inside its window (no WINDOW_CLOSED; a limited offering stays REQUESTED
+     * until the draw at that epoch's own window close); each epoch keeps its window, its draw and its plan. No date
+     * clears it: the epochs take enrolments only from their windows again and every enrolment made stays. School
+     * admin only. A change is audited (field year_planning) and reaches open clients live (YearPlanningChanged);
+     * nobody is told of it, except that the job epochs.year_planning_open sends the one neutral notice *Einschreibung
+     * für das ganze Schuljahr offen* to the students with a login and the guardians with custody or academic view
+     * when the date is reached (at once for a date of today or earlier; once sent, never again for the year).
+     * INVALID_ARGUMENT names the field: "idempotency_key" (no UUID, or used by another command), "year_id" (no
+     * UUID, or not the school year of today or the one after it), "date" (impossible), "year_planning_date" (after
+     * the close of the last enrolment window of the school year, or the year has no epoch).
+     */
+    setYearPlanningDate: {
+      name: "SetYearPlanningDate",
+      requestType: SetYearPlanningDateRequest as typeof SetYearPlanningDateRequest,
+      requestStream: false,
+      responseType: SetYearPlanningDateResponse as typeof SetYearPlanningDateResponse,
       responseStream: false,
       options: {},
     },

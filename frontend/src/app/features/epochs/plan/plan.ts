@@ -7,7 +7,7 @@ import {
   PlanState,
 } from '../../../../gen/schulkern/epochs/v1/plans';
 import { GrpcError, GrpcStatus } from 'nggorpc';
-import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { SelfModule, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
@@ -208,6 +208,44 @@ export function bound(plan: Plan | undefined, behalf: string): boolean {
 /** A guardian changes the plan of a child without a login only with more than information rights; the student always does. */
 export function mayChange(child: { infoOnly: boolean; hasLogin: boolean } | undefined): boolean {
   return !child || (!child.infoOnly && !child.hasLogin);
+}
+
+/** The epoch takes enrolments now: its window is open, or the date of the year planning opened it before (slice 2D.21). */
+export function takesEnrolments(epoch: Pick<Epoch, 'state' | 'yearPlanningOpen'> | undefined): boolean {
+  return epoch?.state === EpochState.EPOCH_STATE_ENROLMENT_OPEN || !!epoch?.yearPlanningOpen;
+}
+
+/** The window of the epoch has not opened and the year planning has not either: the epoch waits for its first day. */
+export function waitsToOpen(epoch: Epoch | undefined): boolean {
+  return !!epoch && epoch.state === EpochState.EPOCH_STATE_PLANNED && !epoch.enrolmentClosed && !takesEnrolments(epoch);
+}
+
+/** What the epoch choice says of an epoch: *Einschreibung offen*, *Fenster geschlossen* or *Einschreibung ab 17.08.2026*. */
+export interface EpochTag {
+  key: 'plan.epochs.open' | 'plan.epochs.closed' | 'plan.epochs.from';
+  params: Record<string, string>;
+  tone: 'ok' | 'neutral' | 'warn';
+}
+
+/** "17.08.2026". */
+const day = (d: { year: number; month: number; day: number } | undefined): string =>
+  d ? `${String(d.day).padStart(2, '0')}.${String(d.month).padStart(2, '0')}.${d.year}` : '';
+
+/** The tag of an epoch in the epoch choice (slice 2D.21; UJ-15.S40, E29). */
+export function epochTag(e: Epoch): EpochTag {
+  if (takesEnrolments(e)) return { key: 'plan.epochs.open', params: {}, tone: 'ok' };
+  if (waitsToOpen(e))
+    return {
+      key: 'plan.epochs.from',
+      params: { date: day(e.enrolmentFrom ?? e.dates?.enrolmentFirstDay) },
+      tone: 'neutral',
+    };
+  return { key: 'plan.epochs.closed', params: {}, tone: 'warn' };
+}
+
+/** The epochs the choice offers: those that have not ended. */
+export function choosable(epochs: readonly Epoch[]): readonly Epoch[] {
+  return epochs.filter((e) => e.state !== EpochState.EPOCH_STATE_DONE);
 }
 
 /** The epoch is over: nothing of its plan changes any more, so a confirmed plan needs no way forward. */
