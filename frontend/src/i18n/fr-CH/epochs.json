@@ -535,5 +535,17 @@
   "year.plan.saved": "Enregistré à {time}.",
   "year.plan.cleared": "Date supprimée à {time}.",
   "year.plan.failed": "Non enregistré : le serveur n'a pas répondu. Veuillez réessayer.",
-  "year.plan.line": "Planification annuelle dès le {date}"
+  "year.plan.line": "Planification annuelle dès le {date}",
+  "series.open": "Désinscrire de la série",
+  "series.open.label": "Désinscrire de la série : {title}",
+  "series.title": "Désinscrire de la série « {title} »",
+  "series.from.label": "Désinscrire à partir de",
+  "series.from": "dès l’époque {n}",
+  "series.ending": "Prend fin : époque {list}.",
+  "series.staying": "Reste : époque {list}.",
+  "series.reason": "Motif",
+  "series.reason.missing": "Merci d’indiquer un motif.",
+  "series.failed": "La désinscription n’a pas pu être enregistrée. Réessaie.",
+  "series.confirm": "Désinscrire",
+  "series.cancel": "Annuler"
 }

@@ -43,6 +43,8 @@ const (
 	PlanService_Enrol_FullMethodName                 = "/schulkern.epochs.v1.PlanService/Enrol"
 	PlanService_EnrolSeries_FullMethodName           = "/schulkern.epochs.v1.PlanService/EnrolSeries"
 	PlanService_Withdraw_FullMethodName              = "/schulkern.epochs.v1.PlanService/Withdraw"
+	PlanService_RemoveFromSeries_FullMethodName      = "/schulkern.epochs.v1.PlanService/RemoveFromSeries"
+	PlanService_GetSeriesEnrolments_FullMethodName   = "/schulkern.epochs.v1.PlanService/GetSeriesEnrolments"
 	PlanService_SearchOfferings_FullMethodName       = "/schulkern.epochs.v1.PlanService/SearchOfferings"
 	PlanService_GetOfferingInfo_FullMethodName       = "/schulkern.epochs.v1.PlanService/GetOfferingInfo"
 	PlanService_SetAlternative_FullMethodName        = "/schulkern.epochs.v1.PlanService/SetAlternative"
@@ -112,8 +114,27 @@ type PlanServiceClient interface {
 	// "student" for a plan the caller may not change; "override" for an override_reason from anyone but the
 	// student's coach or the school admin. FAILED_PRECONDITION "plan_confirmed" for the student or a guardian
 	// on a confirmed plan, as for Enrol; "rejected" for a rejected enrolment (a rejection stands);
-	// "window_not_open" before the window opens.
+	// "window_not_open" before the window opens; "series_whole_year" for an enrolment of a whole-year series (*Nur für
+	// alle Epochen*, slice 2D.23; REQ-CUST-ACAD-047), for every caller: the family asks the coach or the offering's
+	// teacher, who use RemoveFromSeries.
 	Withdraw(ctx context.Context, in *WithdrawRequest, opts ...grpc.CallOption) (*WithdrawResponse, error)
+	// Removes a student from a whole-year series (*Nur für alle Epochen*) from an epoch on (slice 2D.23; REQ-CUST-ACAD-047;
+	// ADR-27; *Aus der Reihe abmelden*): every active enrolment of hers in an offering of the series of offering_id whose
+	// epoch number is from_epoch_number or later and has not ended ends, in one transaction. The enrolment of an epoch that
+	// has not started becomes CANCELLED with cancel_reason REMOVED, the one of the running epoch WITHDRAWN; the earlier
+	// epochs stay, and the plan keeps its state (a confirmed plan stays confirmed). One audit row (REMOVED_ON_BEHALF, with
+	// the reason) per enrolment. The student's family, her coach and the teachers of the offerings concerned are told once
+	// each, with who did it and why; the caller is not. The student's coach of the day (also her deputy), a teacher for
+	// the offerings she teaches, and the school admin. INVALID_ARGUMENT "idempotency_key", "offering_id", "student_id",
+	// "from_epoch_number" (below 1), "reason" (empty or over 500 characters), "period" (an epoch that has ended) and
+	// "series" for an offering in no whole-year series. NOT_FOUND "offering" and "enrolment" (the student holds nothing
+	// from that epoch on). PERMISSION_DENIED "not_owner" for anyone else.
+	RemoveFromSeries(ctx context.Context, in *RemoveFromSeriesRequest, opts ...grpc.CallOption) (*RemoveFromSeriesResponse, error)
+	// The enrolments a student holds in the whole-year series of an offering and which of them end for a choice of the
+	// first epoch (board CoachPlans, the panel of RemoveFromSeries; slice 2D.23). Read by whoever may call
+	// RemoveFromSeries for them. INVALID_ARGUMENT "offering_id", "student_id", "series" (not a whole-year series).
+	// NOT_FOUND "offering". PERMISSION_DENIED "not_owner".
+	GetSeriesEnrolments(ctx context.Context, in *GetSeriesEnrolmentsRequest, opts ...grpc.CallOption) (*GetSeriesEnrolmentsResponse, error)
 	// The search list (board Browse): every released offering of the epoch that matches the text and the
 	// filters, all on one page, with the student's plan. A draft, a cancelled offering and a personal one
 	// are never listed. Outside the filters nothing is hidden: an offering whose window the plan holds is
@@ -246,6 +267,26 @@ func (c *planServiceClient) Withdraw(ctx context.Context, in *WithdrawRequest, o
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(WithdrawResponse)
 	err := c.cc.Invoke(ctx, PlanService_Withdraw_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *planServiceClient) RemoveFromSeries(ctx context.Context, in *RemoveFromSeriesRequest, opts ...grpc.CallOption) (*RemoveFromSeriesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RemoveFromSeriesResponse)
+	err := c.cc.Invoke(ctx, PlanService_RemoveFromSeries_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *planServiceClient) GetSeriesEnrolments(ctx context.Context, in *GetSeriesEnrolmentsRequest, opts ...grpc.CallOption) (*GetSeriesEnrolmentsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetSeriesEnrolmentsResponse)
+	err := c.cc.Invoke(ctx, PlanService_GetSeriesEnrolments_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -400,8 +441,27 @@ type PlanServiceServer interface {
 	// "student" for a plan the caller may not change; "override" for an override_reason from anyone but the
 	// student's coach or the school admin. FAILED_PRECONDITION "plan_confirmed" for the student or a guardian
 	// on a confirmed plan, as for Enrol; "rejected" for a rejected enrolment (a rejection stands);
-	// "window_not_open" before the window opens.
+	// "window_not_open" before the window opens; "series_whole_year" for an enrolment of a whole-year series (*Nur für
+	// alle Epochen*, slice 2D.23; REQ-CUST-ACAD-047), for every caller: the family asks the coach or the offering's
+	// teacher, who use RemoveFromSeries.
 	Withdraw(context.Context, *WithdrawRequest) (*WithdrawResponse, error)
+	// Removes a student from a whole-year series (*Nur für alle Epochen*) from an epoch on (slice 2D.23; REQ-CUST-ACAD-047;
+	// ADR-27; *Aus der Reihe abmelden*): every active enrolment of hers in an offering of the series of offering_id whose
+	// epoch number is from_epoch_number or later and has not ended ends, in one transaction. The enrolment of an epoch that
+	// has not started becomes CANCELLED with cancel_reason REMOVED, the one of the running epoch WITHDRAWN; the earlier
+	// epochs stay, and the plan keeps its state (a confirmed plan stays confirmed). One audit row (REMOVED_ON_BEHALF, with
+	// the reason) per enrolment. The student's family, her coach and the teachers of the offerings concerned are told once
+	// each, with who did it and why; the caller is not. The student's coach of the day (also her deputy), a teacher for
+	// the offerings she teaches, and the school admin. INVALID_ARGUMENT "idempotency_key", "offering_id", "student_id",
+	// "from_epoch_number" (below 1), "reason" (empty or over 500 characters), "period" (an epoch that has ended) and
+	// "series" for an offering in no whole-year series. NOT_FOUND "offering" and "enrolment" (the student holds nothing
+	// from that epoch on). PERMISSION_DENIED "not_owner" for anyone else.
+	RemoveFromSeries(context.Context, *RemoveFromSeriesRequest) (*RemoveFromSeriesResponse, error)
+	// The enrolments a student holds in the whole-year series of an offering and which of them end for a choice of the
+	// first epoch (board CoachPlans, the panel of RemoveFromSeries; slice 2D.23). Read by whoever may call
+	// RemoveFromSeries for them. INVALID_ARGUMENT "offering_id", "student_id", "series" (not a whole-year series).
+	// NOT_FOUND "offering". PERMISSION_DENIED "not_owner".
+	GetSeriesEnrolments(context.Context, *GetSeriesEnrolmentsRequest) (*GetSeriesEnrolmentsResponse, error)
 	// The search list (board Browse): every released offering of the epoch that matches the text and the
 	// filters, all on one page, with the student's plan. A draft, a cancelled offering and a personal one
 	// are never listed. Outside the filters nothing is hidden: an offering whose window the plan holds is
@@ -504,6 +564,12 @@ func (UnimplementedPlanServiceServer) EnrolSeries(context.Context, *EnrolSeriesR
 }
 func (UnimplementedPlanServiceServer) Withdraw(context.Context, *WithdrawRequest) (*WithdrawResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Withdraw not implemented")
+}
+func (UnimplementedPlanServiceServer) RemoveFromSeries(context.Context, *RemoveFromSeriesRequest) (*RemoveFromSeriesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RemoveFromSeries not implemented")
+}
+func (UnimplementedPlanServiceServer) GetSeriesEnrolments(context.Context, *GetSeriesEnrolmentsRequest) (*GetSeriesEnrolmentsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetSeriesEnrolments not implemented")
 }
 func (UnimplementedPlanServiceServer) SearchOfferings(context.Context, *SearchOfferingsRequest) (*SearchOfferingsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SearchOfferings not implemented")
@@ -639,6 +705,42 @@ func _PlanService_Withdraw_Handler(srv interface{}, ctx context.Context, dec fun
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(PlanServiceServer).Withdraw(ctx, req.(*WithdrawRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PlanService_RemoveFromSeries_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RemoveFromSeriesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PlanServiceServer).RemoveFromSeries(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PlanService_RemoveFromSeries_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PlanServiceServer).RemoveFromSeries(ctx, req.(*RemoveFromSeriesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PlanService_GetSeriesEnrolments_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetSeriesEnrolmentsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PlanServiceServer).GetSeriesEnrolments(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PlanService_GetSeriesEnrolments_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PlanServiceServer).GetSeriesEnrolments(ctx, req.(*GetSeriesEnrolmentsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -831,6 +933,14 @@ var PlanService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Withdraw",
 			Handler:    _PlanService_Withdraw_Handler,
+		},
+		{
+			MethodName: "RemoveFromSeries",
+			Handler:    _PlanService_RemoveFromSeries_Handler,
+		},
+		{
+			MethodName: "GetSeriesEnrolments",
+			Handler:    _PlanService_GetSeriesEnrolments_Handler,
 		},
 		{
 			MethodName: "SearchOfferings",

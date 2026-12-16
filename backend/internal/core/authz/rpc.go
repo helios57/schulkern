@@ -174,6 +174,10 @@ var rpcRules = map[string]Action{
 	// Deciding pending enrolments and the teacher's week (slice 2C.2): the service decides whose offering or coachee.
 	"/schulkern.epochs.v1.PlanService/ListPendingEnrolments": ActionDecideEnrolment,
 	"/schulkern.epochs.v1.PlanService/DecideEnrolment":       ActionDecideEnrolment,
+	// Removing a student from a whole-year series (slice 2D.23): her coach of the day, the teachers of the offerings and the school admin;
+	// the service decides.
+	"/schulkern.epochs.v1.PlanService/RemoveFromSeries":      ActionDecideEnrolment,
+	"/schulkern.epochs.v1.PlanService/GetSeriesEnrolments":   ActionDecideEnrolment,
 	"/schulkern.epochs.v1.TeacherService/GetTeacherWeek":     ActionDecideEnrolment,
 	"/schulkern.epochs.v1.TeacherService/GetTeacherOffering": ActionStudentPlansRead,
 	// The week plan of any student, read-only (slice 2D.9): every teacher and the school admin.

@@ -419,10 +419,12 @@ export class AuditText {
     }
     // Slice 2D.22: the epochs of a series of offerings (*Reihe*), before and after as "2–5", "" for none.
     if (entry.field === 'offering_series') {
-      return this.i18n.t('people.audit.offeringSeries', {
-        before: entry.before || this.i18n.t('people.none'),
-        after: entry.after || this.i18n.t('people.none'),
-      });
+      // A trailing "*" marks *Nur für alle Epochen* (slice 2D.23).
+      const span = (v: string) =>
+        v.endsWith('*')
+          ? `${v.slice(0, -1)} · ${this.i18n.t('modules.series.whole')}`
+          : v || this.i18n.t('people.none');
+      return this.i18n.t('people.audit.offeringSeries', { before: span(entry.before), after: span(entry.after) });
     }
     // Slice 2D.11: the kinds (*Arten*) of a time grid.
     if (entry.field === 'offering_type') {

@@ -215,6 +215,16 @@ a{color:inherit}
               </sc-if>
             </section>
           </sc-if>
+          <section class="sk-card" aria-label="Aus der Reihe «Theater» abmelden" style="display: flex; flex-direction: column; gap: 8px">
+            <div class="sk-sm sk-muted sk-num">Theater · Reihe: Epoche 1 – 5 · Nur für alle Epochen</div>
+            <button type="button" class="sk-btn" style="align-self: flex-start">Aus der Reihe abmelden</button>
+            <h3 class="sk-h3" style="margin: 0">Aus der Reihe «Theater» abmelden</h3>
+            <div class="sk-field"><label class="sk-label" for="cs-from">Abmelden ab</label><select id="cs-from" class="sk-input"><option>ab Epoche 3</option><option>ab Epoche 4</option><option>ab Epoche 5</option></select></div>
+            <div class="sk-sm">Endet: Epoche 3, 4, 5.</div>
+            <div class="sk-sm sk-muted">Bleibt: Epoche 1, 2.</div>
+            <div class="sk-field"><label class="sk-label" for="cs-reason">Begründung</label><textarea id="cs-reason" class="sk-input" rows="2">Nora wechselt auf ihren Wunsch in die Holzwerkstatt.</textarea><div class="sk-error" role="alert">Bitte eine Begründung angeben.</div></div>
+            <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary">Abmelden</button><button type="button" class="sk-btn">Abbrechen</button></div>
+          </section>
           <sc-if value="{{hasClash}}" hint-placeholder-val="{{ false }}">
             <div class="sk-banner" role="status">
               <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>

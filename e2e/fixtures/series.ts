@@ -69,12 +69,18 @@ export async function seriesWorld(admin: RawRpc): Promise<SeriesWorld> {
 }
 
 /** Links the offerings as a series as the school admin of `rpc`. */
-export async function linkSeries(rpc: RawRpc, offeringId: string, linkedOfferingIds: string[]): Promise<void> {
+export async function linkSeries(
+  rpc: RawRpc,
+  offeringId: string,
+  linkedOfferingIds: string[],
+  wholeYear = false,
+): Promise<void> {
   await firstValueFrom(
     rpc.transport.request(catalog, catalog.methods.saveOfferingSeries, {
       idempotencyKey: crypto.randomUUID(),
       offeringId,
       linkedOfferingIds,
+      wholeYear,
     }),
   );
 }

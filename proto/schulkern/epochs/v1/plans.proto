@@ -82,8 +82,27 @@ service PlanService {
   // "student" for a plan the caller may not change; "override" for an override_reason from anyone but the
   // student's coach or the school admin. FAILED_PRECONDITION "plan_confirmed" for the student or a guardian
   // on a confirmed plan, as for Enrol; "rejected" for a rejected enrolment (a rejection stands);
-  // "window_not_open" before the window opens.
+  // "window_not_open" before the window opens; "series_whole_year" for an enrolment of a whole-year series (*Nur für
+  // alle Epochen*, slice 2D.23; REQ-CUST-ACAD-047), for every caller: the family asks the coach or the offering's
+  // teacher, who use RemoveFromSeries.
   rpc Withdraw(WithdrawRequest) returns (WithdrawResponse);
+  // Removes a student from a whole-year series (*Nur für alle Epochen*) from an epoch on (slice 2D.23; REQ-CUST-ACAD-047;
+  // ADR-27; *Aus der Reihe abmelden*): every active enrolment of hers in an offering of the series of offering_id whose
+  // epoch number is from_epoch_number or later and has not ended ends, in one transaction. The enrolment of an epoch that
+  // has not started becomes CANCELLED with cancel_reason REMOVED, the one of the running epoch WITHDRAWN; the earlier
+  // epochs stay, and the plan keeps its state (a confirmed plan stays confirmed). One audit row (REMOVED_ON_BEHALF, with
+  // the reason) per enrolment. The student's family, her coach and the teachers of the offerings concerned are told once
+  // each, with who did it and why; the caller is not. The student's coach of the day (also her deputy), a teacher for
+  // the offerings she teaches, and the school admin. INVALID_ARGUMENT "idempotency_key", "offering_id", "student_id",
+  // "from_epoch_number" (below 1), "reason" (empty or over 500 characters), "period" (an epoch that has ended) and
+  // "series" for an offering in no whole-year series. NOT_FOUND "offering" and "enrolment" (the student holds nothing
+  // from that epoch on). PERMISSION_DENIED "not_owner" for anyone else.
+  rpc RemoveFromSeries(RemoveFromSeriesRequest) returns (RemoveFromSeriesResponse);
+  // The enrolments a student holds in the whole-year series of an offering and which of them end for a choice of the
+  // first epoch (board CoachPlans, the panel of RemoveFromSeries; slice 2D.23). Read by whoever may call
+  // RemoveFromSeries for them. INVALID_ARGUMENT "offering_id", "student_id", "series" (not a whole-year series).
+  // NOT_FOUND "offering". PERMISSION_DENIED "not_owner".
+  rpc GetSeriesEnrolments(GetSeriesEnrolmentsRequest) returns (GetSeriesEnrolmentsResponse);
   // The search list (board Browse): every released offering of the epoch that matches the text and the
   // filters, all on one page, with the student's plan. A draft, a cancelled offering and a personal one
   // are never listed. Outside the filters nothing is hidden: an offering whose window the plan holds is
@@ -827,4 +846,54 @@ message DecideEnrolmentRequest {
 message DecideEnrolmentResponse {
   // The enrolment after the decision, with its new status.
   PendingEnrolment decided = 1;
+}
+
+// Removes a student from a whole-year series from an epoch on.
+message RemoveFromSeriesRequest {
+  // A UUID per confirmation: a retry saves once (PROTO-CONTRACTS §4).
+  string idempotency_key = 1;
+  // The student (UUID).
+  string student_id = 2;
+  // Any offering of the series (UUID).
+  string offering_id = 3;
+  // The number of the first epoch that ends; the epochs before it stay. It is not an epoch that has ended.
+  int32 from_epoch_number = 4;
+  // Why; required, at most 500 characters.
+  string reason = 5;
+}
+
+// The epochs that ended.
+message RemoveFromSeriesResponse {
+  // The numbers of the epochs whose enrolment ended, in order.
+  repeated int32 epoch_numbers = 1;
+}
+
+// Asks what a student holds in a whole-year series.
+message GetSeriesEnrolmentsRequest {
+  // The student (UUID).
+  string student_id = 1;
+  // Any offering of the series (UUID).
+  string offering_id = 2;
+}
+
+// One enrolment of the student in an offering of the series.
+message SeriesEnrolment {
+  // The number of the epoch.
+  int32 epoch_number = 1;
+  // The offering of that epoch (UUID).
+  string offering_id = 2;
+  // The state of the enrolment.
+  EnrolmentStatus status = 3;
+  // The epoch has started: ending it counts as withdrawn.
+  bool started = 4;
+  // The epoch has ended: it cannot be chosen and stays.
+  bool ended = 5;
+}
+
+// What the student holds in the series.
+message GetSeriesEnrolmentsResponse {
+  // The title of the module of the series.
+  string title = 1;
+  // The active enrolments of the student in the series, by epoch.
+  repeated SeriesEnrolment enrolments = 2;
 }

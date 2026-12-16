@@ -535,5 +535,17 @@
   "year.plan.saved": "Salvato alle {time}.",
   "year.plan.cleared": "Data rimossa alle {time}.",
   "year.plan.failed": "Non salvato: il server non ha risposto. Riprovare.",
-  "year.plan.line": "Pianificazione annuale dal {date}"
+  "year.plan.line": "Pianificazione annuale dal {date}",
+  "series.open": "Disiscrivere dalla serie",
+  "series.open.label": "Disiscrivere dalla serie: {title}",
+  "series.title": "Disiscrivere dalla serie «{title}»",
+  "series.from.label": "Disiscrivere dall’epoca",
+  "series.from": "dall’epoca {n}",
+  "series.ending": "Termina: epoca {list}.",
+  "series.staying": "Resta: epoca {list}.",
+  "series.reason": "Motivazione",
+  "series.reason.missing": "Indica una motivazione.",
+  "series.failed": "La disiscrizione non ha potuto essere salvata. Riprova.",
+  "series.confirm": "Disiscrivere",
+  "series.cancel": "Annulla"
 }

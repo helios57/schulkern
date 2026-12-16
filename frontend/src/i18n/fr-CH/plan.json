@@ -332,5 +332,9 @@
   "series.epochs.one": "Époque {list}",
   "series.epochs.other": "Époques {list}",
   "series.done.one": "Inscription faite pour 1 époque : {epochs}.",
-  "series.done.other": "Inscription faite pour {n} époques : {epochs}."
+  "series.done.other": "Inscription faite pour {n} époques : {epochs}.",
+  "series.lineWhole": "Série : époque {from} – {to} · Toute l’année uniquement",
+  "series.enrolWhole": "S’inscrire pour toute l’année",
+  "series.wholeEnrol": "Seuls le coach ou l’enseignant·e peuvent te désinscrire.",
+  "series.wholeStop": "Parle à ton coach ou à l’enseignant·e si tu veux arrêter."
 }

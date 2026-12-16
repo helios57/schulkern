@@ -221,6 +221,8 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.PlanService/UnlockGridForStudents": gridUnlockers,
 	"/schulkern.epochs.v1.PlanService/ListPendingEnrolments": moduleWriters,
 	"/schulkern.epochs.v1.PlanService/DecideEnrolment":       moduleWriters,
+	"/schulkern.epochs.v1.PlanService/RemoveFromSeries":      moduleWriters,
+	"/schulkern.epochs.v1.PlanService/GetSeriesEnrolments":   moduleWriters,
 	"/schulkern.epochs.v1.TeacherService/GetTeacherWeek":     moduleWriters,
 	"/schulkern.epochs.v1.TeacherService/GetTeacherOffering": planReaders,
 	// The week plan of any student, read-only (slice 2D.9; row "Plan of any student, read-only, in any epoch"):

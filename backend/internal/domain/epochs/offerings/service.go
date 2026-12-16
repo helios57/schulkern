@@ -772,6 +772,10 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 		if r.offering.Series != nil && (f.epoch != r.offering.Fields.EpochId || f.personal != r.offering.PersonalStudentId) {
 			return status.Error(codes.FailedPrecondition, "in_series")
 		}
+		// A whole-year series takes no maximum before the one draw of its places exists (slice 2D.23; REQ-CUST-ACAD-047).
+		if r.offering.Series != nil && r.offering.Series.WholeYear && f.max > 0 {
+			return seriesInvalid()
+		}
 		if r.status != Draft && f.epoch != r.offering.Fields.EpochId {
 			return status.Error(codes.FailedPrecondition, "epoch_fixed")
 		}

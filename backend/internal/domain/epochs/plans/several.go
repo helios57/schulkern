@@ -121,6 +121,10 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 	} else if err != nil {
 		return err
 	}
+	// An entry of one epoch would split the year of a whole-year series: its students enrol through Enrol or EnrolSeries.
+	if err := refuseWholeYear(ctx, tx, offeringID); err != nil {
+		return err
+	}
 	rt, err := a.rightsOf(ctx, tx, p, now, offeringID, ids)
 	if err != nil {
 		return err

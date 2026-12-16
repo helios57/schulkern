@@ -127,6 +127,8 @@ const (
 	// {alt} (the one she is in now) and {note}.
 	NoticeMovedOwn Key = "notice.moved_own"
 	NoticeMoved    Key = "notice.moved"
+	// NoticeSeriesRemoved tells that staff removed a student from a whole-year series from an epoch on (slice 2D.23).
+	NoticeSeriesRemoved Key = "notice.series_removed"
 )
 
 func init() {
@@ -220,6 +222,7 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeOfferingCancelledPlan:        "«{module}» ({time}) ist abgesagt. Das Zeitfenster ist im Plan wieder frei.{note}",
 		NoticeMovedOwn:                     "Du bist von «{module}» nach «{alt}» verschoben worden.{note}",
 		NoticeMoved:                        "{student} ist von «{module}» nach «{alt}» verschoben worden.{note}",
+		NoticeSeriesRemoved:                "{actor} hat {student} ab Epoche {epoch} von «{module}» abgemeldet: {reason}",
 	},
 	FrCH: {
 		NoticeTopicOfferings:               "Modules",
@@ -302,6 +305,7 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeOfferingCancelledPlan:        "« {module} » ({time}) est annulé. La plage horaire est de nouveau libre dans le plan.{note}",
 		NoticeMovedOwn:                     "Tu as été déplacé·e de « {module} » vers « {alt} ».{note}",
 		NoticeMoved:                        "{student} a été déplacé·e de « {module} » vers « {alt} ».{note}",
+		NoticeSeriesRemoved:                "{actor} a désinscrit {student} à partir de l'époque {epoch} de « {module} » : {reason}",
 	},
 	ItCH: {
 		NoticeTopicOfferings:               "Moduli",
@@ -384,6 +388,7 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeOfferingCancelledPlan:        "«{module}» ({time}) è annullato. La fascia oraria è di nuovo libera nel piano.{note}",
 		NoticeMovedOwn:                     "Sei stato/a spostato/a da «{module}» a «{alt}».{note}",
 		NoticeMoved:                        "{student} è stato/a spostato/a da «{module}» a «{alt}».{note}",
+		NoticeSeriesRemoved:                "{actor} ha disiscritto {student} dall'epoca {epoch} di «{module}»: {reason}",
 	},
 	En: {
 		NoticeTopicOfferings:               "Modules",
@@ -466,5 +471,6 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeOfferingCancelledPlan:        "“{module}” ({time}) is cancelled. The time slot is free again in the plan.{note}",
 		NoticeMovedOwn:                     "You were moved from “{module}” to “{alt}”.{note}",
 		NoticeMoved:                        "{student} was moved from “{module}” to “{alt}”.{note}",
+		NoticeSeriesRemoved:                "{actor} removed {student} from “{module}” from epoch {epoch} on: {reason}",
 	},
 }

@@ -535,5 +535,17 @@
   "year.plan.saved": "Saved at {time}.",
   "year.plan.cleared": "Date removed at {time}.",
   "year.plan.failed": "Not saved: the server did not answer. Please try again.",
-  "year.plan.line": "Year planning from {date}"
+  "year.plan.line": "Year planning from {date}",
+  "series.open": "Remove from the series",
+  "series.open.label": "Remove from the series: {title}",
+  "series.title": "Remove from the series “{title}”",
+  "series.from.label": "Remove from",
+  "series.from": "from epoch {n}",
+  "series.ending": "Ends: epoch {list}.",
+  "series.staying": "Stays: epoch {list}.",
+  "series.reason": "Reason",
+  "series.reason.missing": "Please give a reason.",
+  "series.failed": "The removal could not be saved. Please try again.",
+  "series.confirm": "Remove",
+  "series.cancel": "Cancel"
 }

@@ -166,12 +166,16 @@ type CatalogServiceClient interface {
 	// or changes the series it is in: linked_offering_ids are all its other members, so an offering left out is
 	// unlinked (slice 2D.22; REQ-CUST-ACAD-046; ADR-27). The teachers of the offering and the school admin; a teacher
 	// links only offerings she teaches. At most one offering of an epoch belongs to a series, and an offering is in
-	// one series only. Saving a series that is as it was changes nothing. One audit row (SETTINGS_CHANGED, field
-	// offering_series, before and after the epochs of the series as "2–5", empty for none); every offering it links or
+	// one series only. Saving a series that is as it was (members and whole_year) changes nothing. One audit row (SETTINGS_CHANGED, field
+	// offering_series, before and after the epochs of the series as "2–5", empty for none, with " *" after them for a
+	// whole-year series); every offering it links or
 	// unlinks reaches open clients live (OfferingChanged); nobody is notified (PROFILES §3, live only).
 	// INVALID_ARGUMENT names the field: "idempotency_key", "offering_id", "linked_offering_ids" (not UUIDs), and
 	// "series_invalid" for a different module, a different school year, a cancelled offering, a second offering of
-	// one epoch, an offering that is in another series, or no linked offering at all. NOT_FOUND "offering" as for
+	// one epoch, an offering that is in another series, or no linked offering at all; with whole_year also for a draft
+	// offering or one with a maximum (slice 2D.23; REQ-CUST-ACAD-047). FAILED_PRECONDITION "series_has_enrolments" when
+	// the series, or an offering it would hold, has active enrolments and the save marks it whole_year, clears the mark,
+	// adds or removes an offering of a whole-year series or dissolves it. NOT_FOUND "offering" as for
 	// GetOffering; PERMISSION_DENIED "not_teacher" for someone who does not teach the offering (or a linked one) and is
 	// not the school admin; FAILED_PRECONDITION "cancelled" for a cancelled offering.
 	SaveOfferingSeries(ctx context.Context, in *SaveOfferingSeriesRequest, opts ...grpc.CallOption) (*SaveOfferingSeriesResponse, error)
@@ -595,12 +599,16 @@ type CatalogServiceServer interface {
 	// or changes the series it is in: linked_offering_ids are all its other members, so an offering left out is
 	// unlinked (slice 2D.22; REQ-CUST-ACAD-046; ADR-27). The teachers of the offering and the school admin; a teacher
 	// links only offerings she teaches. At most one offering of an epoch belongs to a series, and an offering is in
-	// one series only. Saving a series that is as it was changes nothing. One audit row (SETTINGS_CHANGED, field
-	// offering_series, before and after the epochs of the series as "2–5", empty for none); every offering it links or
+	// one series only. Saving a series that is as it was (members and whole_year) changes nothing. One audit row (SETTINGS_CHANGED, field
+	// offering_series, before and after the epochs of the series as "2–5", empty for none, with " *" after them for a
+	// whole-year series); every offering it links or
 	// unlinks reaches open clients live (OfferingChanged); nobody is notified (PROFILES §3, live only).
 	// INVALID_ARGUMENT names the field: "idempotency_key", "offering_id", "linked_offering_ids" (not UUIDs), and
 	// "series_invalid" for a different module, a different school year, a cancelled offering, a second offering of
-	// one epoch, an offering that is in another series, or no linked offering at all. NOT_FOUND "offering" as for
+	// one epoch, an offering that is in another series, or no linked offering at all; with whole_year also for a draft
+	// offering or one with a maximum (slice 2D.23; REQ-CUST-ACAD-047). FAILED_PRECONDITION "series_has_enrolments" when
+	// the series, or an offering it would hold, has active enrolments and the save marks it whole_year, clears the mark,
+	// adds or removes an offering of a whole-year series or dissolves it. NOT_FOUND "offering" as for
 	// GetOffering; PERMISSION_DENIED "not_teacher" for someone who does not teach the offering (or a linked one) and is
 	// not the school admin; FAILED_PRECONDITION "cancelled" for a cancelled offering.
 	SaveOfferingSeries(context.Context, *SaveOfferingSeriesRequest) (*SaveOfferingSeriesResponse, error)

@@ -36,6 +36,7 @@ func RegisterTopic() {
 	notify.RegisterTopic(KindStaffEnrolment, i18n.NoticeTopicStaffEnrolment)
 	notify.RegisterTopic(KindPromoted, i18n.NoticeTopicDraw)
 	notify.RegisterTopic(KindMoved, i18n.NoticeTopicStaffEnrolment)
+	notify.RegisterTopic(KindSeriesRemoved, i18n.NoticeTopicStaffEnrolment)
 	notify.RegisterTopic(KindStaffEnrolments, i18n.NoticeTopicStaffEnrolment)
 	notify.RegisterTopic(KindPlanSubmitted, i18n.NoticeTopicPlan)
 	notify.RegisterTopic(KindPlanReopened, i18n.NoticeTopicPlan)
@@ -174,6 +175,14 @@ func DrawRenderers() map[string]notify.Renderer {
 				note = " «" + v.Params.Message + "»"
 			}
 			t.What = i18n.T(l, key, map[string]string{"student": name, "module": v.Params.Before, "alt": v.Params.After, "note": note})
+			return t
+		}},
+		KindSeriesRemoved: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicStaffEnrolment, nil), Link: "/plan"}
+			if v.Student != nil {
+				t.What = i18n.T(l, i18n.NoticeSeriesRemoved, map[string]string{"actor": v.Params.Message, "student": v.Student.FirstName,
+					"epoch": v.Params.Before, "module": v.Params.After, "reason": v.Params.Subject})
+			}
 			return t
 		}},
 		KindPromoted: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {

@@ -59,6 +59,8 @@ test.describe('UJ-14 a series of offerings over several epochs', () => {
     await expect(simon.getByTestId('offeringEdit.series')).toBeVisible();
     await expect(simon.getByTestId('offeringEdit.series.line')).toHaveCount(0);
     await simon.getByTestId('offeringEdit.series.open').click();
+    // *Nur für alle Epochen* is off (slice 2D.23).
+    await expect(simon.getByTestId('offeringEdit.series.whole')).not.toBeChecked();
     const choices = simon.getByTestId('offeringEdit.series.choice');
     await expect(choices).toHaveCount(3);
     await expect(simon.getByTestId('offeringEdit.series.choices')).toContainText('Epoche 3');
@@ -131,6 +133,7 @@ test.describe('UJ-14 a series of offerings over several epochs', () => {
             idempotencyKey: crypto.randomUUID(),
             offeringId: world.garten[2]!,
             linkedOfferingIds: linked,
+            wholeYear: false,
           }),
         ),
       );

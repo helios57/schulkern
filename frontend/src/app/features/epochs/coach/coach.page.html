@@ -362,6 +362,21 @@
                                 >«{{ h.enrolment.studentNote }}»</span
                               >
                             }
+                            @if (!readOnly() && h.offering.series?.wholeYear) {
+                              <span class="sk-xs" data-e2e="coach.cell.whole">{{
+                                i18n.t('plan.series.lineWhole', {
+                                  from: h.offering.series?.firstEpoch,
+                                  to: h.offering.series?.lastEpoch,
+                                })
+                              }}</span>
+                              <sk-series-removal
+                                [studentId]="selected()"
+                                [offeringId]="h.offering.id"
+                                [title]="title(h.offering)"
+                                [epochNumber]="h.offering.epochNumber"
+                                (removed)="levelSaved()"
+                              />
+                            }
                             @if (h.enrolment.trial) {
                               <span class="sk-xs" data-e2e="coach.cell.trial">{{
                                 i18n.t('epochs.coach.cell.trial')

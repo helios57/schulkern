@@ -265,7 +265,7 @@ export interface OfferingSeries {
   firstEpoch: number;
   /** The number of the last epoch of the series that a reader sees. */
   lastEpoch: number;
-  /** Nur für alle Epochen*; false in every series until slice 2D.23. */
+  /** Nur für alle Epochen* (slice 2D.23; REQ-CUST-ACAD-047): an enrolment covers every offering of the series whose epoch has not ended, and the family cannot remove single epochs. */
   wholeYear: boolean;
   /** The numbers of the epochs of the series that a reader sees, in order: its released offerings and the offering itself. */
   epochs: number[];

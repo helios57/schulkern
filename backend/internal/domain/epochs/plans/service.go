@@ -710,8 +710,10 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 	return out, nil
 }
 
-// enrolIn is the body of Enrol in the transaction of its command; EnrolSeries (slice 2D.22) runs it once per epoch.
-func (s *Service) enrolIn(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, req *epochsv1.EnrolRequest, out *epochsv1.EnrolResponse) error {
+// enrolOne is the body of Enrol for one offering in the transaction of its command; EnrolSeries (slice 2D.22) runs it once per
+// epoch. series is nil for a pick of the caller: an offering of a whole-year series is then not enrolled alone (errWholeYear,
+// slice 2D.23). A pick of a series action names the flag its caller read, and an offering whose series changed since is refused.
+func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, req *epochsv1.EnrolRequest, out *epochsv1.EnrolResponse, series *bool) error {
 	note := strings.TrimSpace(req.GetStudentNote())
 	student, staff, err := actorOf(ctx, tx, now, p, req.GetStudentId())
 	if err != nil {
@@ -789,6 +791,14 @@ func (s *Service) enrolIn(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 	epochID, moduleID, max, err := visible()
 	if err != nil {
 		return err
+	}
+	// The mark *Nur für alle Epochen* is read under the offering's lock, which the change of a series also takes (slice 2D.23).
+	if _, whole, err := seriesFlag(ctx, tx, req.GetOfferingId()); err != nil {
+		return err
+	} else if series == nil && whole {
+		return errWholeYear
+	} else if series != nil && *series != whole {
+		return status.Error(codes.Aborted, "series_changed")
 	}
 	// Staff who may decide about this enrolment (the student's coach, the offering's teachers, the school
 	// admin) accept their own entry in the same call; the secretary's waits for them (slice 2C.3).
@@ -1022,6 +1032,9 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 	}
 	out := &epochsv1.WithdrawResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "Withdraw", out, func(tx pgx.Tx, now time.Time) error {
+		if err := wholeYearFirst(ctx, tx, now, p, req.GetStudentId(), req.GetEnrolmentId()); err != nil {
+			return err
+		}
 		student, staff, err := actorOf(ctx, tx, now, p, req.GetStudentId())
 		if err != nil {
 			return err
@@ -1076,6 +1089,11 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 		if err := notBound(ctx, tx, `SELECT state FROM epoch_plans WHERE plan_id = $1::uuid FOR UPDATE`, planID); err != nil {
 			return err
 		}
+	}
+	// One epoch of a whole-year series is never removed alone (slice 2D.23; REQ-CUST-ACAD-047): for every caller, staff on behalf
+	// included, the way forward is RemoveFromSeries.
+	if err := refuseWholeYear(ctx, tx, offeringID); err != nil {
+		return err
 	}
 	// A rejection stands: withdrawing and enrolling again would get around it.
 	if state == Rejected {

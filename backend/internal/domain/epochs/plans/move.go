@@ -112,6 +112,9 @@ func (a *AdminService) MoveEnrolment(ctx context.Context, req *epochsv1.MoveEnro
 		if err != nil {
 			return err
 		}
+		if err := refuseWholeYear(ctx, tx, source, target); err != nil {
+			return err
+		}
 		targets, err := moveTargets(ctx, tx, catalog.Day(now), source, student)
 		if err != nil {
 			return err

@@ -311,5 +311,10 @@
   "series.saved": "La serie è salvata: epoca {from} – {to}.",
   "series.dissolved": "La serie è sciolta.",
   "series.failed": "Non è stato possibile salvare la serie. Riprova.",
-  "series.pickOne": "Scegli almeno un'epoca."
+  "series.pickOne": "Scegli almeno un'epoca.",
+  "series.whole": "Solo per tutte le epoche",
+  "series.wholeHelp": "Chi si iscrive è iscritto/a a tutte le epoche della serie; possono disiscriverla solo il coach, i docenti dell’offerta e la direzione, con una motivazione.",
+  "series.hasEnrolments": "La serie ha già delle iscrizioni. «Solo per tutte le epoche» è possibile solo prima che qualcuno si iscriva; altrimenti forma una nuova serie con offerte senza iscrizioni.",
+  "series.invalidWhole": "«Solo per tutte le epoche» accetta solo offerte pubblicate senza massimo.",
+  "series.lineWhole": "Serie: epoca {from} – {to} · Solo per tutte le epoche"
 }

@@ -35,7 +35,10 @@
         }
         @if (offering()?.series; as series) {
           <span class="sk-chip sk-num" data-e2e="info.series">{{
-            i18n.t('plan.series.line', { from: series.firstEpoch, to: series.lastEpoch })
+            i18n.t(series.wholeYear ? 'plan.series.lineWhole' : 'plan.series.line', {
+              from: series.firstEpoch,
+              to: series.lastEpoch,
+            })
           }}</span>
         }
         @if (state(); as s) {
@@ -269,27 +272,40 @@
         }
         @if (canSeries()) {
           <div class="sk-vstack sk-vstack--tight" data-e2e="info.series.enrol">
-            <label class="sk-sm" for="oi-series-from">{{ i18n.t('plan.series.fromLabel') }}</label>
-            <select
-              id="oi-series-from"
-              class="sk-input"
-              [disabled]="busy()"
-              (change)="seriesFrom.set(+value($event))"
-              data-e2e="info.series.from"
-            >
-              @for (n of seriesStarts(); track n) {
-                <option [value]="n" [selected]="n === seriesStart()">{{ i18n.t('plan.series.from', { n }) }}</option>
-              }
-            </select>
+            @if (!whole()) {
+              <label class="sk-sm" for="oi-series-from">{{ i18n.t('plan.series.fromLabel') }}</label>
+              <select
+                id="oi-series-from"
+                class="sk-input"
+                [disabled]="busy()"
+                (change)="seriesFrom.set(+value($event))"
+                data-e2e="info.series.from"
+              >
+                @for (n of seriesStarts(); track n) {
+                  <option [value]="n" [selected]="n === seriesStart()">{{ i18n.t('plan.series.from', { n }) }}</option>
+                }
+              </select>
+            }
             <button
               type="button"
               class="sk-btn sk-btn--block"
+              [class.sk-btn--primary]="whole()"
               [disabled]="busy()"
               (click)="enrolSeries()"
               data-e2e="info.series.act"
             >
-              {{ i18n.t('plan.series.enrol') }}
+              {{ i18n.t(whole() ? 'plan.series.enrolWhole' : 'plan.series.enrol') }}
             </button>
+            @if (whole()) {
+              <div class="sk-notice-line" role="status" data-e2e="info.series.whole.hint">
+                <sk-icon name="lock" /><span>{{ i18n.t('plan.series.wholeEnrol') }}</span>
+              </div>
+            }
+          </div>
+        }
+        @if (whole() && info()?.enrolment) {
+          <div class="sk-notice-line" role="status" data-e2e="info.series.whole.stop">
+            <sk-icon name="lock" /><span>{{ i18n.t('plan.series.wholeStop') }}</span>
           </div>
         }
         @if (seriesDone()) {

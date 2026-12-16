@@ -186,6 +186,7 @@ export class OfferingInfoPage {
   protected readonly canRemove = computed(
     () =>
       !this.binding() &&
+      !this.whole() &&
       (this.windowOpen() || this.info()?.enrolment?.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING),
   );
   /** The coach confirmed the plan: the student and her guardians only read the offering (slice 2D.6; UJ-15.S37). */
@@ -302,7 +303,7 @@ export class OfferingInfoPage {
 
   protected readonly action = computed<Action>(() => {
     const i = this.info();
-    return i ? actionOf(i, this.canPick()) : '';
+    return i && !this.whole() ? actionOf(i, this.canPick()) : '';
   });
   protected readonly actionLabel = computed(() => {
     switch (this.action()) {
@@ -323,18 +324,29 @@ export class OfferingInfoPage {
       ? warningLines(this.i18n, i.warnings, i.rules, i.clashWith)
       : [];
   });
-  /** The epochs of the series from this offering's epoch on: the choices of *Für alle Epochen einschreiben* (slice 2D.22). */
+  /** The offering is in a series marked *Nur für alle Epochen* (slice 2D.23): one action enrols in all, no single epoch is removed. */
+  protected readonly whole = computed(() => !!this.offering()?.series?.wholeYear);
+  /** The epochs of the series from this offering's epoch on: the choices of *Für alle Epochen einschreiben* (slice 2D.22); all of a whole-year series. */
   protected readonly seriesStarts = computed(() => {
     const o = this.offering();
     const epochs = o?.series?.epochs ?? [];
-    return epochs.length > 1 ? epochs.filter((n) => n >= (o?.epochNumber ?? 0)) : [];
+    return epochs.length > 1
+      ? o?.series?.wholeYear
+        ? [...epochs]
+        : epochs.filter((n) => n >= (o?.epochNumber ?? 0))
+      : [];
   });
   /** The epoch the series action starts from: the one chosen, else this offering's own. */
   protected readonly seriesFrom = signal(0);
   protected readonly seriesStart = computed(() => this.seriesFrom() || this.seriesStarts()[0] || 0);
   /** The enrolment in the whole series is offered while a single one is. */
   protected readonly canSeries = computed(
-    () => this.seriesStarts().length > 0 && this.canPick() && !this.trial() && !this.rejectedBy(),
+    () =>
+      this.seriesStarts().length > 0 &&
+      this.canPick() &&
+      !this.trial() &&
+      !this.rejectedBy() &&
+      (!this.whole() || !this.info()?.enrolment),
   );
   /** *In 3 Epochen eingeschrieben: Epoche 3, 4, 5.* after the action. */
   protected readonly seriesDone = signal('');

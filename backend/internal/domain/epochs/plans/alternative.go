@@ -138,6 +138,9 @@ func (s *Service) SetAlternative(ctx context.Context, req *epochsv1.SetAlternati
 		if err := notBound(ctx, tx, `SELECT state FROM epoch_plans WHERE plan_id = $1::uuid FOR UPDATE`, planID); err != nil {
 			return err
 		}
+		if err := refuseWholeYear(ctx, tx, offeringID); err != nil {
+			return err
+		}
 		if state != Requested {
 			return status.Error(codes.FailedPrecondition, "not_requested")
 		}

@@ -164,12 +164,14 @@ export class ModulesApi {
     idempotencyKey: string,
     offeringId: string,
     linkedOfferingIds: string[],
+    wholeYear = false,
   ): Promise<Offering | undefined> {
     const answer = await firstValueFrom(
       this.transport.request(this.catalog, this.catalog.methods.saveOfferingSeries, {
         idempotencyKey,
         offeringId,
         linkedOfferingIds,
+        wholeYear,
       }),
     );
     return answer.offering;

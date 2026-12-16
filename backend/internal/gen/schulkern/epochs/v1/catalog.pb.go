@@ -1390,8 +1390,12 @@ type SaveOfferingSeriesRequest struct {
 	OfferingId string `protobuf:"bytes,2,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
 	// All other offerings of the series (UUIDs); one per epoch, none in the epoch of offering_id.
 	LinkedOfferingIds []string `protobuf:"bytes,3,rep,name=linked_offering_ids,json=linkedOfferingIds,proto3" json:"linked_offering_ids,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// *Nur für alle Epochen* (slice 2D.23; REQ-CUST-ACAD-047): an enrolment in the series covers every offering of it
+	// whose epoch has not ended, and only the coach, the offering's teachers and the school admin remove the student,
+	// with a reason. Only a series without active enrolments can be marked or cleared.
+	WholeYear     bool `protobuf:"varint,4,opt,name=whole_year,json=wholeYear,proto3" json:"whole_year,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SaveOfferingSeriesRequest) Reset() {
@@ -1443,6 +1447,13 @@ func (x *SaveOfferingSeriesRequest) GetLinkedOfferingIds() []string {
 		return x.LinkedOfferingIds
 	}
 	return nil
+}
+
+func (x *SaveOfferingSeriesRequest) GetWholeYear() bool {
+	if x != nil {
+		return x.WholeYear
+	}
+	return false
 }
 
 // The offering after the save.
@@ -3602,12 +3613,14 @@ const file_schulkern_epochs_v1_catalog_proto_rawDesc = "" +
 	"\fepoch_number\x18\x02 \x01(\x05R\vepochNumber\x12\x1f\n" +
 	"\vgroup_label\x18\x03 \x01(\tR\n" +
 	"groupLabel\x12\x16\n" +
-	"\x06linked\x18\x04 \x01(\bR\x06linked\"\x95\x01\n" +
+	"\x06linked\x18\x04 \x01(\bR\x06linked\"\xb4\x01\n" +
 	"\x19SaveOfferingSeriesRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1f\n" +
 	"\voffering_id\x18\x02 \x01(\tR\n" +
 	"offeringId\x12.\n" +
-	"\x13linked_offering_ids\x18\x03 \x03(\tR\x11linkedOfferingIds\"W\n" +
+	"\x13linked_offering_ids\x18\x03 \x03(\tR\x11linkedOfferingIds\x12\x1d\n" +
+	"\n" +
+	"whole_year\x18\x04 \x01(\bR\twholeYear\"W\n" +
 	"\x1aSaveOfferingSeriesResponse\x129\n" +
 	"\boffering\x18\x01 \x01(\v2\x1d.schulkern.epochs.v1.OfferingR\boffering\"i\n" +
 	"\x1dDissolveOfferingSeriesRequest\x12'\n" +

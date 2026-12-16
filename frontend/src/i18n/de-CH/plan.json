@@ -332,5 +332,9 @@
   "series.epochs.one": "Epoche {list}",
   "series.epochs.other": "Epoche {list}",
   "series.done.one": "In 1 Epoche eingeschrieben: {epochs}.",
-  "series.done.other": "In {n} Epochen eingeschrieben: {epochs}."
+  "series.done.other": "In {n} Epochen eingeschrieben: {epochs}.",
+  "series.lineWhole": "Reihe: Epoche {from} – {to} · Nur für alle Epochen",
+  "series.enrolWhole": "Für das ganze Jahr einschreiben",
+  "series.wholeEnrol": "Abmelden geht nur über den Coach oder die Lehrperson.",
+  "series.wholeStop": "Sprich mit deinem Coach oder der Lehrperson, wenn du aufhören möchtest."
 }
