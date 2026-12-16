@@ -290,6 +290,7 @@
   "tm.back": "Start",
   "tm.places.of": "{n} von {max}",
   "tm.places.n": "{n} Teilnehmende",
+  "tm.minReached": "Minimum erreicht",
   "tm.participants": "Teilnehmende",
   "tm.participants.none": "Noch niemand bestätigt.",
   "tm.asking": "Platz angefragt oder Warteliste",

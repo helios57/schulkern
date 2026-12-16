@@ -37,6 +37,8 @@ export class SeveralPanel {
   readonly pool = input.required<readonly Candidate[]>();
   /** The roster after a run. */
   readonly saved = output<GetOfferingEnrolmentsResponse>();
+  /** The panel opens: a page that reads its pool lazily asks for it now (TeacherModule, slice 2D.20). */
+  readonly opening = output<void>();
 
   protected readonly open = signal(false);
   protected readonly query = signal('');
@@ -88,7 +90,10 @@ export class SeveralPanel {
 
   protected toggleOpen(): void {
     this.open.set(!this.open());
-    if (this.open()) this.note.set('');
+    if (this.open()) {
+      this.note.set('');
+      this.opening.emit();
+    }
   }
 
   protected isPicked(id: string): boolean {

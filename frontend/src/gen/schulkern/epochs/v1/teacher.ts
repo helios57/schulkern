@@ -135,6 +135,11 @@ export interface GetTeacherWeekResponse {
 export interface GetTeacherOfferingRequest {
   /** The id of the offering (UUID). */
   offeringId: string;
+  /**
+   * Also list the students she may enrol (pool): asked when a panel of *Schülerinnen und Schüler hinzufügen* opens, not on
+   * every read (slice 2D.20).
+   */
+  withPool: boolean;
 }
 
 /** A student who takes part: confirmed, or asking for a place, or on the waitlist. */
@@ -151,6 +156,10 @@ export interface OfferingParticipant {
   status: EnrolmentStatus;
   /** Whether it is a trial enrolment (Schnuppern). */
   trial: boolean;
+  /** The display name of the staff member who entered her (slice 2D.20); empty when she enrolled herself. */
+  enteredByName: string;
+  /** Her enrolment carries the exception: a warning was set aside with a reason. */
+  exception: boolean;
 }
 
 /** One offering with its participants and the enrolments waiting for a decision. */
@@ -181,11 +190,11 @@ export interface GetTeacherOfferingResponse {
   readOnly: boolean;
   /**
    * True when the caller may enrol several students here (EnrolStudents, slice 2D.20): a teacher of the offering, the
-   * school admin, and a class teacher for her own class.
+   * school admin, and a class teacher (for her own class).
    */
   canEnrol: boolean;
   /**
-   * For can_enrol: the students she may offer, each with the state she holds in this offering (CONFIRMED among them): everyone
+   * With with_pool and can_enrol: the students she may offer, each with the state she holds in this offering (CONFIRMED among them): everyone
    * enrolled in the school today for a teacher of the offering and the school admin, the students of her own classes for a class
    * teacher; a personal offering lists only its student. Empty otherwise.
    */
@@ -989,13 +998,16 @@ export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
 };
 
 function createBaseGetTeacherOfferingRequest(): GetTeacherOfferingRequest {
-  return { offeringId: "" };
+  return { offeringId: "", withPool: false };
 }
 
 export const GetTeacherOfferingRequest: MessageFns<GetTeacherOfferingRequest> = {
   encode(message: GetTeacherOfferingRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.offeringId !== "") {
       writer.uint32(10).string(message.offeringId);
+    }
+    if (message.withPool !== false) {
+      writer.uint32(16).bool(message.withPool);
     }
     return writer;
   },
@@ -1021,6 +1033,14 @@ export const GetTeacherOfferingRequest: MessageFns<GetTeacherOfferingRequest> = 
             message.offeringId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.withPool = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1040,6 +1060,11 @@ export const GetTeacherOfferingRequest: MessageFns<GetTeacherOfferingRequest> = 
         : isSet(object.offering_id)
         ? globalThis.String(object.offering_id)
         : "",
+      withPool: isSet(object.withPool)
+        ? globalThis.Boolean(object.withPool)
+        : isSet(object.with_pool)
+        ? globalThis.Boolean(object.with_pool)
+        : false,
     };
   },
 
@@ -1047,6 +1072,9 @@ export const GetTeacherOfferingRequest: MessageFns<GetTeacherOfferingRequest> = 
     const obj: any = {};
     if (message.offeringId !== "") {
       obj.offeringId = message.offeringId;
+    }
+    if (message.withPool !== false) {
+      obj.withPool = message.withPool;
     }
     return obj;
   },
@@ -1057,12 +1085,22 @@ export const GetTeacherOfferingRequest: MessageFns<GetTeacherOfferingRequest> = 
   fromPartial(object: DeepPartial<GetTeacherOfferingRequest>): GetTeacherOfferingRequest {
     const message = createBaseGetTeacherOfferingRequest();
     message.offeringId = object.offeringId ?? "";
+    message.withPool = object.withPool ?? false;
     return message;
   },
 };
 
 function createBaseOfferingParticipant(): OfferingParticipant {
-  return { studentId: "", name: "", className: "", coachName: "", status: 0, trial: false };
+  return {
+    studentId: "",
+    name: "",
+    className: "",
+    coachName: "",
+    status: 0,
+    trial: false,
+    enteredByName: "",
+    exception: false,
+  };
 }
 
 export const OfferingParticipant: MessageFns<OfferingParticipant> = {
@@ -1084,6 +1122,12 @@ export const OfferingParticipant: MessageFns<OfferingParticipant> = {
     }
     if (message.trial !== false) {
       writer.uint32(48).bool(message.trial);
+    }
+    if (message.enteredByName !== "") {
+      writer.uint32(58).string(message.enteredByName);
+    }
+    if (message.exception !== false) {
+      writer.uint32(64).bool(message.exception);
     }
     return writer;
   },
@@ -1149,6 +1193,22 @@ export const OfferingParticipant: MessageFns<OfferingParticipant> = {
             message.trial = reader.bool();
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.enteredByName = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.exception = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1181,6 +1241,12 @@ export const OfferingParticipant: MessageFns<OfferingParticipant> = {
         : "",
       status: isSet(object.status) ? enrolmentStatusFromJSON(object.status) : 0,
       trial: isSet(object.trial) ? globalThis.Boolean(object.trial) : false,
+      enteredByName: isSet(object.enteredByName)
+        ? globalThis.String(object.enteredByName)
+        : isSet(object.entered_by_name)
+        ? globalThis.String(object.entered_by_name)
+        : "",
+      exception: isSet(object.exception) ? globalThis.Boolean(object.exception) : false,
     };
   },
 
@@ -1204,6 +1270,12 @@ export const OfferingParticipant: MessageFns<OfferingParticipant> = {
     if (message.trial !== false) {
       obj.trial = message.trial;
     }
+    if (message.enteredByName !== "") {
+      obj.enteredByName = message.enteredByName;
+    }
+    if (message.exception !== false) {
+      obj.exception = message.exception;
+    }
     return obj;
   },
 
@@ -1218,6 +1290,8 @@ export const OfferingParticipant: MessageFns<OfferingParticipant> = {
     message.coachName = object.coachName ?? "";
     message.status = object.status ?? 0;
     message.trial = object.trial ?? false;
+    message.enteredByName = object.enteredByName ?? "";
+    message.exception = object.exception ?? false;
     return message;
   },
 };

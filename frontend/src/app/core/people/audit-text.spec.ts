@@ -218,6 +218,13 @@ describe('the texts of the audit trail', () => {
     expect(text.change(entry({ action: 'ENROLLED_ON_BEHALF', before: 'REJECTED', after: 'Chor' }))).toBe(
       'people.trail.change.enrolledOnBehalfRejected{"offering":"Chor"}',
     );
+    // The rules set aside follow the state: "CLASH" alone, or "REJECTED CLASH,WINDOW_CLOSED" for a revived entry.
+    expect(text.change(entry({ action: 'ENROLLED_ON_BEHALF', before: 'CLASH', after: 'Chor' }))).toBe(
+      'people.trail.change.enrolledOnBehalf{"offering":"Chor"}',
+    );
+    expect(text.change(entry({ action: 'ENROLLED_ON_BEHALF', before: 'REJECTED CLASH', after: 'Chor' }))).toBe(
+      'people.trail.change.enrolledOnBehalfRejected{"offering":"Chor"}',
+    );
     expect(text.change(entry({ action: 'REMOVED_ON_BEHALF', before: 'Chor' }))).toBe(
       'people.trail.change.removedOnBehalf{"offering":"Chor"}',
     );

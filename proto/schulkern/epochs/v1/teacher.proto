@@ -132,6 +132,9 @@ message GetTeacherWeekResponse {
 message GetTeacherOfferingRequest {
   // The id of the offering (UUID).
   string offering_id = 1;
+  // Also list the students she may enrol (pool): asked when a panel of *Schülerinnen und Schüler hinzufügen* opens, not on
+  // every read (slice 2D.20).
+  bool with_pool = 2;
 }
 
 // A student who takes part: confirmed, or asking for a place, or on the waitlist.
@@ -148,6 +151,10 @@ message OfferingParticipant {
   EnrolmentStatus status = 5;
   // Whether it is a trial enrolment (Schnuppern).
   bool trial = 6;
+  // The display name of the staff member who entered her (slice 2D.20); empty when she enrolled herself.
+  string entered_by_name = 7;
+  // Her enrolment carries the exception: a warning was set aside with a reason.
+  bool exception = 8;
 }
 
 // One offering with its participants and the enrolments waiting for a decision.
@@ -167,9 +174,9 @@ message GetTeacherOfferingResponse {
   // server refuses every other decision as well.
   bool read_only = 5;
   // True when the caller may enrol several students here (EnrolStudents, slice 2D.20): a teacher of the offering, the
-  // school admin, and a class teacher for her own class.
+  // school admin, and a class teacher (for her own class).
   bool can_enrol = 6;
-  // For can_enrol: the students she may offer, each with the state she holds in this offering (CONFIRMED among them): everyone
+  // With with_pool and can_enrol: the students she may offer, each with the state she holds in this offering (CONFIRMED among them): everyone
   // enrolled in the school today for a teacher of the offering and the school admin, the students of her own classes for a class
   // teacher; a personal offering lists only its student. Empty otherwise.
   repeated Candidate pool = 7;

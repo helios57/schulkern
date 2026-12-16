@@ -153,7 +153,7 @@ func DrawRenderers() map[string]notify.Renderer {
 		// Told to a teacher of the offering once for a whole run of several students (slice 2D.5).
 		KindStaffEnrolments: {Render: func(l i18n.Locale, v notify.View) notify.Text {
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicStaffEnrolment, nil), Link: "/",
-				What: i18n.T(l, i18n.NoticeStaffEnrolments, map[string]string{"actor": v.Params.Message, "students": v.Params.Before, "module": v.Params.After})}
+				What: staffEnrolments(l, v)}
 		}},
 		KindMoved: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicStaffEnrolment, nil), Link: "/"}
@@ -193,4 +193,14 @@ func DrawRenderers() map[string]notify.Renderer {
 			return t
 		}},
 	}
+}
+
+// staffEnrolments is the one notice of a run for a teacher of the offering: who enrolled whom, and which entries wait for her decision
+// (Params.Subject, slice 2D.20).
+func staffEnrolments(l i18n.Locale, v notify.View) string {
+	key := i18n.NoticeStaffEnrolments
+	if v.Params.Subject != "" {
+		key = i18n.NoticeStaffEnrolmentsWait
+	}
+	return i18n.T(l, key, map[string]string{"actor": v.Params.Message, "students": v.Params.Before, "module": v.Params.After, "waiting": v.Params.Subject})
 }

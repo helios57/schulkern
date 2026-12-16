@@ -253,11 +253,14 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 			warnings = append(warnings, WarnCapacity)
 			pu.over, pu.at = true, taken+placed
 		}
-		// A warning she does not own is the owner's decision: the entry waits (ADR-23), and holds no place.
+		// A warning she does not own is the owner's decision: the entry waits (ADR-23), and holds no place. A class teacher
+		// owns the warnings of her coachees, but not a place over the maximum: that is the offering's teachers' (as in
+		// EnrolOverMaximum, where a coach asks them).
 		if len(warnings) > 0 && !rt.owns {
 			if pu.owns, err = asCoach(ctx, tx, now, id, p.UserID); err != nil {
 				return err
 			}
+			pu.owns = pu.owns && !slices.Contains(warnings, WarnCapacity)
 			if !pu.owns {
 				if pu.enrolment != "" && slices.Contains([]string{Pending, Requested, Waitlisted, Confirmed}, pu.state) {
 					pu.res.Skipped = SkipEnrolled
@@ -394,8 +397,12 @@ func (a *AdminService) tellRun(ctx context.Context, tx pgx.Tx, p session.Princip
 	}
 	b := notify.NewBatch(p.UserID, now)
 	names := make([]string, 0, len(told))
+	var waiting []string
 	for _, pu := range told {
 		names = append(names, pu.res.Name)
+		if pu.pending {
+			waiting = append(waiting, pu.res.Name)
+		}
 		circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), pu.res.StudentId)
 		if err != nil {
 			return err
@@ -426,10 +433,7 @@ func (a *AdminService) tellRun(ctx context.Context, tx pgx.Tx, p session.Princip
 		}
 		scopes := []string{events.ScopeOffice}
 		if pu.pending {
-			// The teachers' *Zu erledigen* grows live, and each hears of the waiting entry as she would of the secretary's.
-			if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindStaffEnrolment, SubjectKind: notify.SubjectStudent, SubjectID: pu.res.StudentId, RelatedID: l.id, Params: prm}, teachers...); err != nil {
-				return err
-			}
+			// The teachers' *Zu erledigen* grows live; they hear of the waiting entry in their one notice of the run.
 			circle = append(slices.Clone(circle), teachers...)
 		}
 		for _, u := range circle {
@@ -443,7 +447,7 @@ func (a *AdminService) tellRun(ctx context.Context, tx pgx.Tx, p session.Princip
 	}
 	for _, t := range teachers {
 		if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindStaffEnrolments, SubjectKind: notify.SubjectAccount, SubjectID: t, RelatedID: l.id,
-			Params: notify.Params{Before: strings.Join(names, ", "), After: l.title, Message: actor}}, t); err != nil {
+			Params: notify.Params{Before: strings.Join(names, ", "), After: l.title, Message: actor, Subject: strings.Join(waiting, ", ")}}, t); err != nil {
 			return err
 		}
 	}
