@@ -1,10 +1,18 @@
 import { GrpcStatus } from 'nggorpc';
 import { expect, test } from '../../fixtures';
 import { withRpc } from '../../fixtures/catalog';
-import { useSession } from '../../fixtures/login';
+import { signInByLink, useSession } from '../../fixtures/login';
 import { RULE_GRADE, ruleRefusal, siteIds } from '../../fixtures/rules';
-import { OBERSTUFE_PAVILLON, UNLOCK_DAY, noticeList, unlockRefusal, unlockWorld } from '../../fixtures/unlock';
-import { studentIds } from '../../fixtures/week';
+import { seed } from '../../fixtures/seed';
+import {
+  OBERSTUFE_PAVILLON,
+  UNLOCK_DAY,
+  noticeList,
+  unlockAudit,
+  unlockRefusal,
+  unlockWorld,
+} from '../../fixtures/unlock';
+import { guardianAccepts, studentIds } from '../../fixtures/week';
 
 // UJ-16.E27: the plan of a coachee shows a grid by the school's rule without *Aufheben* and offers nothing to unlock (slice
 // 2D.17, feature epochs, board CoachPlans; REQ-CUST-ACAD-043). Mael Wyss (grade 6, 3./4. Klasse at Pavillon, coach Lukas
@@ -17,6 +25,7 @@ test.describe('UJ-16 the plan of the coach shows a grid by the school’s rule',
     page,
     newPage,
     server,
+    mail,
     shot,
   }) => {
     await server.clock.set(UNLOCK_DAY);
@@ -31,9 +40,18 @@ test.describe('UJ-16 the plan of the coach shows a grid by the school’s rule',
       return { ...world, mael: (await studentIds(admin)).get('Mael Wyss')! };
     });
     await server.quiesce();
-    const lukas = await newPage();
+    const [lukas, sandra, reto] = await Promise.all([newPage(), newPage(), newPage()]);
     await useSession(lukas, 'lukas');
-    const before = await noticeList(lukas);
+    await signInByLink(sandra, server, mail, 'sandra@example.ch');
+    await guardianAccepts(
+      page,
+      reto,
+      server,
+      mail,
+      seed.roster.guardians.find((g) => g.name === 'Reto Wyss')!,
+    );
+    await server.quiesce();
+    const before = [await noticeList(lukas), await noticeList(sandra), await noticeList(reto)];
 
     await lukas.goto('/coachees');
     await expect(lukas.getByTestId('coach.over')).toContainText('Epoche 3');
@@ -53,6 +71,9 @@ test.describe('UJ-16 the plan of the coach shows a grid by the school’s rule',
       );
     });
     await server.quiesce();
-    expect(await noticeList(lukas)).toEqual(before);
+    expect([await noticeList(lukas), await noticeList(sandra), await noticeList(reto)]).toEqual(before);
+    // No unlock row was written: no audit row of an unlock or its removal.
+    expect(await unlockAudit(page, server, 'STUDENT_GRID_UNLOCKED')).toEqual([]);
+    expect(await unlockAudit(page, server, 'STUDENT_GRID_UNLOCK_REMOVED')).toEqual([]);
   });
 });

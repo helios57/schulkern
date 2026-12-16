@@ -206,7 +206,12 @@ func (s *Service) SetGridUnlock(ctx context.Context, req *epochsv1.SetGridUnlock
 		if err := tx.QueryRow(ctx, `SELECT name FROM academic_years WHERE academic_year_id = $1::uuid`, e.YearID).Scan(&yearName); err != nil {
 			return err
 		}
-		if family, err = s.told(ctx, tx, p, now, req, name, yearName); err != nil {
+		// A grid the school's rule still shows to her stays visible: taking the unlock back changes nothing she sees, so nobody is told it is gone.
+		var ruled bool
+		if err := tx.QueryRow(ctx, `SELECT student_grid_by_rule($1::uuid, $2::uuid, $3::date)`, req.GetStudentId(), req.GetGridId(), day).Scan(&ruled); err != nil {
+			return err
+		}
+		if family, err = s.told(ctx, tx, p, now, req, name, yearName, !req.GetUnlock() && ruled); err != nil {
 			return err
 		}
 		if out.GridUnlocks, err = gridUnlocksOf(ctx, tx, now, req.GetStudentId(), e, true); err != nil {
@@ -226,7 +231,7 @@ func (s *Service) SetGridUnlock(ctx context.Context, req *epochsv1.SetGridUnlock
 // told writes the audit row and the notices of an unlock or its removal, and sends the live event of the plan to the
 // student's circle and the office, and, because planChangedFor adds the scope teachers, every teacher. It returns the accounts whose live streams follow the new grids: the
 // student and her guardians with custody or academic view, not the coach.
-func (s *Service) told(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, req *epochsv1.SetGridUnlockRequest, grid, year string) ([]string, error) {
+func (s *Service) told(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, req *epochsv1.SetGridUnlockRequest, grid, year string, unchanged bool) ([]string, error) {
 	action, entry := audit.StudentGridUnlocked, audit.Entry{After: grid + " · " + year}
 	outcome := outcomeUnlocked
 	if !req.GetUnlock() {
@@ -241,13 +246,16 @@ func (s *Service) told(ctx context.Context, tx pgx.Tx, p session.Principal, now 
 	if err != nil {
 		return nil, err
 	}
-	b := notify.NewBatch(p.UserID, now)
-	if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindGridUnlock, SubjectKind: notify.SubjectStudent, SubjectID: req.GetStudentId(), RelatedID: req.GetGridId(),
-		Params: notify.Params{Before: outcome, After: grid, Subject: year}}, circle...); err != nil {
-		return nil, err
-	}
-	if err := b.Close(ctx, tx); err != nil {
-		return nil, err
+	// unchanged: the unlock is gone but the rule still shows the grid, so nothing she sees changed and nobody is told.
+	if !unchanged {
+		b := notify.NewBatch(p.UserID, now)
+		if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindGridUnlock, SubjectKind: notify.SubjectStudent, SubjectID: req.GetStudentId(), RelatedID: req.GetGridId(),
+			Params: notify.Params{Before: outcome, After: grid, Subject: year}}, circle...); err != nil {
+			return nil, err
+		}
+		if err := b.Close(ctx, tx); err != nil {
+			return nil, err
+		}
 	}
 	scopes := []string{events.ScopeOffice}
 	for _, u := range circle {

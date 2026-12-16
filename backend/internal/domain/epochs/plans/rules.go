@@ -147,24 +147,65 @@ func (r *RuleService) ListGridGradeRules(ctx context.Context, req *epochsv1.List
 	return &epochsv1.ListGridGradeRulesResponse{Rules: list}, nil
 }
 
-// sightOf lists the students enrolled on the day with whether they see the grid then (her own grid, an unlock or the rule).
-func sightOf(ctx context.Context, db catalog.DB, day, grid, year string) (map[string]bool, error) {
+// sight is whether a student sees a grid in any epoch that is not over, and a day of such an epoch on which she is enrolled
+// (the day of the epoch nearest to today, as student_sees_offering reads it): the one that shows it, else the first.
+type sight struct {
+	sees bool
+	day  string
+}
+
+// sightOf lists, for every student enrolled on the day of an epoch that is not over, whether she sees the grid in one of
+// them (her own grid, an unlock or the rule). The epochs are those of every school year that still has one, so a rule saved in the
+// summer break, while the window of the next year's first epoch is open, reaches the students of that year.
+func sightOf(ctx context.Context, db catalog.DB, now time.Time, grid string) (map[string]sight, error) {
+	today := catalog.Day(now).Format(time.DateOnly)
 	rows, err := db.Query(ctx, `
-		SELECT se.student_id::text, student_sees_grid(se.student_id, $1::uuid, $2::uuid, $3::date)
-		FROM student_enrollments se WHERE se.active_period @> $3::date`, grid, year, day)
+		SELECT DISTINCT e.academic_year_id::text, least(greatest($1::date, lower(e.active_period)), upper(e.active_period) - 1)::text
+		FROM epochs e WHERE upper(e.active_period) > $1::date ORDER BY 2, 1`, today)
 	if err != nil {
 		return nil, err
 	}
-	out := map[string]bool{}
-	for rows.Next() {
-		var id string
-		var sees bool
-		if err := rows.Scan(&id, &sees); err != nil {
+	type pair struct{ year, day string }
+	pairs, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (pair, error) {
+		var p pair
+		return p, r.Scan(&p.year, &p.day)
+	})
+	if err != nil {
+		return nil, err
+	}
+	if len(pairs) == 0 { // no epoch ahead: the day of today in no year, as an unlock needs one
+		pairs = []pair{{noYear, today}}
+	}
+	out := map[string]sight{}
+	for _, p := range pairs {
+		rows, err := db.Query(ctx, `
+			SELECT se.student_id::text, student_sees_grid(se.student_id, $1::uuid, $2::uuid, $3::date)
+			FROM student_enrollments se WHERE se.active_period @> $3::date`, grid, p.year, p.day)
+		if err != nil {
 			return nil, err
 		}
-		out[id] = sees
+		for rows.Next() {
+			var id string
+			var sees bool
+			if err := rows.Scan(&id, &sees); err != nil {
+				rows.Close()
+				return nil, err
+			}
+			cur, seen := out[id]
+			switch {
+			case !seen || (sees && !cur.sees):
+				out[id] = sight{sees: sees, day: p.day}
+			case sees:
+				cur.sees = true
+				out[id] = cur
+			}
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 const noYear = "00000000-0000-0000-0000-000000000000"
@@ -255,14 +296,7 @@ func (r *RuleService) SaveGridGradeRules(ctx context.Context, req *epochsv1.Save
 			out.Rules, err = ruleList(ctx, tx, now, grid)
 			return err
 		}
-		day := catalog.Day(now).Format(time.DateOnly)
-		year := noYear
-		if y, ok, err := catalog.YearOf(ctx, tx, catalog.Day(now)); err != nil {
-			return err
-		} else if ok {
-			year = y.ID
-		}
-		was, err := sightOf(ctx, tx, day, grid, year)
+		was, err := sightOf(ctx, tx, now, grid)
 		if err != nil {
 			return err
 		}
@@ -274,7 +308,7 @@ func (r *RuleService) SaveGridGradeRules(ctx context.Context, req *epochsv1.Save
 				return err
 			}
 		}
-		now2, err := sightOf(ctx, tx, day, grid, year)
+		now2, err := sightOf(ctx, tx, now, grid)
 		if err != nil {
 			return err
 		}
@@ -301,7 +335,7 @@ func (r *RuleService) SaveGridGradeRules(ctx context.Context, req *epochsv1.Save
 // grid or no longer do, and the live events. It returns the accounts whose live streams follow the new grids: the students and
 // their guardians with custody or academic view, not the coaches.
 func (s *Service) toldRules(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, grid, name string,
-	before, after []ruleRow, was, is map[string]bool) ([]string, error) {
+	before, after []ruleRow, was, is map[string]sight) ([]string, error) {
 	was0, _ := json.Marshal(gridRulesAudit{Grid: name, Rules: ruleTexts(before)})
 	is0, _ := json.Marshal(gridRulesAudit{Grid: name, Rules: ruleTexts(after)})
 	if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged,
@@ -311,7 +345,7 @@ func (s *Service) toldRules(ctx context.Context, tx pgx.Tx, p session.Principal,
 	}
 	var changed []string
 	for id, now2 := range is {
-		if was[id] != now2 {
+		if was[id].sees != now2.sees {
 			changed = append(changed, id)
 		}
 	}
@@ -324,7 +358,7 @@ func (s *Service) toldRules(ctx context.Context, tx pgx.Tx, p session.Principal,
 		if err := tx.QueryRow(ctx, `
 			SELECT se.grade::int, (SELECT label FROM grade_labels gl WHERE gl.grade = se.grade)
 			FROM student_enrollments se WHERE se.student_id = $1::uuid AND se.active_period @> $2::date`,
-			id, catalog.Day(now).Format(time.DateOnly)).Scan(&grade, &own); err != nil {
+			id, is[id].day).Scan(&grade, &own); err != nil {
 			return nil, err
 		}
 		subject := strconv.Itoa(grade)
@@ -332,7 +366,7 @@ func (s *Service) toldRules(ctx context.Context, tx pgx.Tx, p session.Principal,
 			subject += ":" + *own
 		}
 		outcome := outcomeRuleHidden
-		if is[id] {
+		if is[id].sees {
 			outcome = outcomeRuleShown
 		}
 		family, err := s.family(ctx, tx, now, id)

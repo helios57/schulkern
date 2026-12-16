@@ -16,15 +16,18 @@ import (
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
-// sandra is Mael's mother of the roster (UP-02): she has an account, Reto, who is invited, has none yet.
+// settingsService is the prefix of the settings RPCs.
+const settingsService = "/schulkern.core.v1.SettingsService/"
+
+// sandra is Mael's mother of the roster (UP-02): she has an account; Reto, who is invited only, has none, so she searches for Mael (UJ-17.E62).
 var sandra = seed.Person{Persona: "UP-02", Email: "sandra@example.ch", FirstName: "Sandra", LastName: "Wyss",
 	Roles: authz.RoleGuardian, Status: auth.StatusActive, Locale: i18n.DeCH}
 
 // UJ-17.E62 (slice 2D.17, REQ-CUST-ACAD-043): the school's rule *Auch sichtbar für* follows the grade of the school year of the
 // epoch. The rule shows *Oberstufe Pavillon* to grade 6 at the Pavillon. The school year 2027/28 with its Epoch 1 is created
-// through the settings and the epoch dialog, and *Töpfern* is released on the grid in it. On 2027-08-16, before the roster's
-// change of grades, neither Leo (UP-01) nor Mael (UP-02) is enrolled in 2027/28 and neither sees *Töpfern*; once every student of
-// *3./4. Klasse* is one grade up (Leo 6, Mael 7), the search of Leo's mother lists *Töpfern* and the search for Mael does not.
+// through the settings and the epoch dialog, and *Schach* is released on the grid in it. On 2027-08-16, before the roster's
+// change of grades, neither Leo (UP-01) nor Mael (UP-02) is enrolled in 2027/28 and neither sees *Schach*; once every student of
+// *3./4. Klasse* is one grade up (Leo 6, Mael 7), the search of Leo's mother lists *Schach* and the search for Mael does not.
 // Nobody was told on either side of the change of year.
 //
 // @UJ-17.E62
@@ -33,24 +36,57 @@ func TestGridRule_followsTheGradeOfTheSchoolYear(t *testing.T) {
 	h.setClock(zurich(2026, 12, 8, 9))
 	karin, mirjam, wyss := h.rpcAs(seed.Karin), h.rpcAs(seed.Mirjam), h.rpcAs(sandra)
 
-	// The Pavillon with the class *3./4. Klasse* and the grid *Oberstufe Pavillon* (a level of its own) with the offering *Töpfern*.
+	// The Pavillon with the class *3./4. Klasse*, the grid *Oberstufe Pavillon* (a level of its own) with its window and the
+	// offering *Schach*, all through the services as the school admin does it.
 	leo := h.text(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
 	mael := h.text(`SELECT student_id::text FROM students WHERE first_name = 'Mael' AND last_name = 'Wyss'`)
-	h.text(`INSERT INTO sites (name) VALUES ('Hauptgebäude') RETURNING site_id::text`)
-	site := h.text(`INSERT INTO sites (name) VALUES ('Pavillon') RETURNING site_id::text`)
-	h.exec(`UPDATE classes SET site_id = $1::uuid WHERE name = '3./4. Klasse'`, site)
+	settings := func() *corev1.SchoolSettings {
+		var got corev1.GetSchoolSettingsResponse
+		unary(t, karin, settingsService+"GetSchoolSettings", &corev1.GetSchoolSettingsRequest{}, &got)
+		return got.GetSettings()
+	}
+	save := func(section *corev1.SaveSchoolSettingsRequest_Sites) *corev1.SchoolSettings {
+		var saved corev1.SaveSchoolSettingsResponse
+		unary(t, karin, settingsService+"SaveSchoolSettings", &corev1.SaveSchoolSettingsRequest{IdempotencyKey: uuid.New().String(),
+			ExpectedVersion: settings().GetVersion(), Section: section}, &saved)
+		return saved.GetSettings()
+	}
+	named := save(&corev1.SaveSchoolSettingsRequest_Sites{Sites: &corev1.SiteList{Sites: []*corev1.Site{{Name: "Hauptgebäude"}, {Name: "Pavillon"}}}})
+	var site string
+	for _, x := range named.GetSites() {
+		if x.GetName() == "Pavillon" {
+			site = x.GetId()
+		}
+	}
+	var classes corev1.ListClassesResponse
+	unary(t, karin, "/schulkern.core.v1.MasterDataService/ListClasses", &corev1.ListClassesRequest{}, &classes)
+	var pavilion []*corev1.SiteAssignment
+	for _, c := range classes.GetClasses() {
+		if c.GetName() == "3./4. Klasse" {
+			pavilion = append(pavilion, &corev1.SiteAssignment{Id: c.GetId(), SiteId: site})
+		}
+	}
+	save(&corev1.SaveSchoolSettingsRequest_Sites{Sites: &corev1.SiteList{Sites: named.GetSites(), Classes: pavilion}})
 	level := h.text(`SELECT level_id::text FROM school_levels l WHERE NOT EXISTS (
 		SELECT 1 FROM student_enrollments se WHERE se.student_id IN ($1::uuid, $2::uuid) AND se.grade + 1 BETWEEN l.grade_from AND l.grade_to
 		    OR se.student_id IN ($1::uuid, $2::uuid) AND se.grade BETWEEN l.grade_from AND l.grade_to) ORDER BY grade_from DESC LIMIT 1`, leo, mael)
-	upper := h.text(`INSERT INTO time_grids (name, site_id, level_id) VALUES ('Oberstufe Pavillon', $1::uuid, $2::uuid) RETURNING time_grid_id::text`, site, level)
-	h.exec(`INSERT INTO time_windows (grid_id, weekday, position, starts_at, ends_at, kind) VALUES ($1::uuid, 4, 1, '13:15', '14:45', 'MODULE')`, upper)
+	var grid corev1.SaveTimeGridResponse
+	unary(t, karin, settingsService+"SaveTimeGrid", &corev1.SaveTimeGridRequest{IdempotencyKey: uuid.New().String(), ExpectedVersion: settings().GetVersion(),
+		Name: "Oberstufe Pavillon", SiteId: site, LevelId: level}, &grid)
+	upper := grid.GetGridId()
+	unary(t, karin, settingsService+"SaveTimeWindows", &corev1.SaveTimeWindowsRequest{IdempotencyKey: uuid.New().String(), ExpectedVersion: settings().GetVersion(),
+		GridId: upper, TimeWindows: []*corev1.TimeWindow{{Weekday: 4, Position: 1, StartsAt: "13:15", EndsAt: "14:45", Kind: corev1.TimeWindowKind_TIME_WINDOW_KIND_MODULE}}},
+		&corev1.SaveTimeWindowsResponse{})
 	unary(t, karin, catalogService+"SaveGridGradeRules", &epochsv1.SaveGridGradeRulesRequest{IdempotencyKey: uuid.New().String(), GridId: upper,
 		Rules: []*epochsv1.GridGradeRule{{Grade: 6}}}, &epochsv1.SaveGridGradeRulesResponse{})
+	var chess epochsv1.CreateModuleResponse
+	unary(t, karin, "/schulkern.epochs.v1.ModuleService/CreateModule", &epochsv1.CreateModuleRequest{IdempotencyKey: uuid.New().String(), Fields: &epochsv1.ModuleFields{
+		Title: "Schach", Kind: epochsv1.ModuleKind_MODULE_KIND_GUIDED, WorkloadTenths: 10, Description: "Schach: der Inhalt des Moduls."}}, &chess)
 
 	// The school year 2027/28 and its Epoch 1, as the school admin creates them, with a released offering of the grid.
 	var current corev1.GetSchoolSettingsResponse
-	unary(t, karin, "/schulkern.core.v1.SettingsService/GetSchoolSettings", &corev1.GetSchoolSettingsRequest{}, &current)
-	unary(t, karin, "/schulkern.core.v1.SettingsService/SaveSchoolSettings", &corev1.SaveSchoolSettingsRequest{
+	unary(t, karin, settingsService+"GetSchoolSettings", &corev1.GetSchoolSettingsRequest{}, &current)
+	unary(t, karin, settingsService+"SaveSchoolSettings", &corev1.SaveSchoolSettingsRequest{
 		IdempotencyKey: uuid.New().String(), ExpectedVersion: current.GetSettings().GetVersion(),
 		Section: &corev1.SaveSchoolSettingsRequest_Calendar{Calendar: &corev1.SchoolCalendar{FirstDay: week(2027, 8, 16), LastDay: week(2028, 7, 31)}},
 	}, &corev1.SaveSchoolSettingsResponse{})
@@ -67,16 +103,16 @@ func TestGridRule_followsTheGradeOfTheSchoolYear(t *testing.T) {
 		FirstDay: week(2027, 8, 16), LastDay: week(2027, 10, 1), EnrolmentFirstDay: week(2027, 7, 5), EnrolmentLastDay: week(2027, 7, 9),
 		EnrolmentClosesAt: "12:00", ClosingFirstDay: week(2027, 9, 27), ClosingLastDay: week(2027, 10, 1)}}, &saved)
 	epoch1 := saved.Epoch.GetId()
-	module, teacher := h.text(`SELECT module_id::text FROM modules WHERE title = 'Töpfern'`), h.text(`SELECT owner_user_id::text FROM modules WHERE title = 'Töpfern'`)
+	teacher := h.text(`SELECT owner_user_id::text FROM modules WHERE title = 'Töpfern'`)
 	var made epochsv1.CreateOfferingResponse
-	unary(t, karin, catalogService+"CreateOffering", &epochsv1.CreateOfferingRequest{IdempotencyKey: uuid.New().String(), TeacherId: teacher, ModuleId: module,
+	unary(t, karin, catalogService+"CreateOffering", &epochsv1.CreateOfferingRequest{IdempotencyKey: uuid.New().String(), TeacherId: teacher, ModuleId: chess.GetModule().GetId(),
 		Fields: &epochsv1.OfferingFields{EpochId: epoch1, Weekday: 4, FirstWindow: 1, LastWindow: 1, GridId: upper}}, &made)
 	unary(t, karin, catalogService+"ReleaseOffering", &epochsv1.ReleaseOfferingRequest{IdempotencyKey: uuid.New().String(), OfferingId: made.Offering.Id,
 		OverrideReason: "test"}, &epochsv1.ReleaseOfferingResponse{})
 
 	found := func(parent *testfx.RPC, child string) bool {
 		var hits epochsv1.SearchOfferingsResponse
-		unary(t, parent, planService+"SearchOfferings", &epochsv1.SearchOfferingsRequest{StudentId: child, EpochId: epoch1, Query: "Töpfern"}, &hits)
+		unary(t, parent, planService+"SearchOfferings", &epochsv1.SearchOfferingsRequest{StudentId: child, EpochId: epoch1, Query: "Schach"}, &hits)
 		for _, hit := range hits.Hits {
 			if hit.Offering.Id == made.Offering.Id {
 				return true
