@@ -41,6 +41,7 @@ func alternativesFor(ctx context.Context, db querier, today time.Time, studentID
 		  AND coalesce(a.starts_at, afw.starts_at) < coalesce(o.ends_at, olw.ends_at)
 		  AND (a.personal_for_student_id IS NULL OR a.personal_for_student_id = $2::uuid)
 		  AND student_sees_offering($2::uuid, a.offering_id, $3::date)
+		  AND NOT EXISTS (SELECT 1 FROM offering_series s WHERE s.series_id = a.series_id AND s.whole_year)
 		  AND NOT EXISTS (SELECT 1 FROM enrolments x JOIN epoch_plans pl ON pl.plan_id = x.plan_id
 		                  WHERE pl.student_id = $2::uuid AND x.offering_id = a.offering_id AND x.status <> 'CANCELLED')
 		ORDER BY m.title, a.group_label, a.offering_id`, offeringID, studentID, today.Format(time.DateOnly))

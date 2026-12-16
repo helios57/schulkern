@@ -199,13 +199,17 @@ func TestWholeYearSeries_rejectEndsTheYear(t *testing.T) {
 		t.Fatalf("a foreign teacher: %v", err)
 	}
 	got, err := w.svc.DecideEnrolment(w.as(w.teacherID), &epochsv1.DecideEnrolmentRequest{IdempotencyKey: key(), EnrolmentId: pending, Comment: "Kein Platz im Atelier"})
-	if err != nil || got.Decided.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CANCELLED {
+	if err != nil || got.Decided.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_REJECTED {
 		t.Fatalf("reject: %v %v", got, err)
 	}
-	if w.active() != 0 {
-		t.Fatalf("%d epochs left in the series", w.active())
+	if w.active() != 1 || w.count(`SELECT count(*) FROM enrolments WHERE status = 'REJECTED' AND offering_id = $1::uuid`, w.offerings[0]) != 1 {
+		t.Fatalf("%d epochs left in the series, want only the rejected one", w.active())
 	}
-	if n := w.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'REMOVED_ON_BEHALF' AND reason = 'Kein Platz im Atelier'`); n != 5 {
+	// The rejection stands: a new enrolment is refused, the later epochs are ended.
+	if _, err := w.svc.Enrol(w.nora, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: w.offerings[0]}); code(err) != codes.FailedPrecondition || msg(err) != "rejected" {
+		t.Errorf("enrolling again after the rejection: %v", err)
+	}
+	if n := w.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'REMOVED_ON_BEHALF' AND reason = 'Kein Platz im Atelier'`); n != 4 {
 		t.Errorf("audit rows: %d", n)
 	}
 	for who, user := range map[string]string{"nora": w.noraUser, "coach": w.coachID} {
