@@ -485,39 +485,103 @@ func TestTellYearOpen_limits(t *testing.T) {
 	}
 }
 
-// UJ-17.S85 (Go side): a date in the summer break, in the window of the next school year that opens before the year begins, is
-// accepted; its notice waits until the next year is the year of today and the date is reached, and goes to the students of the next year.
+// UJ-17.S85 (Go side): a date of the next school year inside the running one is accepted; its notice waits until the next year is
+// the year of today and goes to the students of the next year and their guardians, not to a student who leaves at the end of the
+// running year, nor to guardians who have no child in the next year.
 func TestSetYearPlanningDate_nextYearNotice(t *testing.T) {
 	s := newSite(t)
+	ctx := context.Background()
 	s.clock.Set(at(2027, time.January, 11, 8, 0))
 	var next string
-	if err := s.pool.QueryRow(context.Background(), `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)') RETURNING academic_year_id::text`).Scan(&next); err != nil {
+	if err := s.pool.QueryRow(ctx, `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)') RETURNING academic_year_id::text`).Scan(&next); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.svc.SaveEpoch(s.admin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), YearId: next, Dates: nextYearDates(16, 1)}); err != nil {
 		t.Fatal(err)
 	}
-	// The students with a login who go on into the next year.
-	if _, err := s.pool.Exec(context.Background(), `
+	// Norah leaves at the end of 2026/27; every other student goes on, and the guardians' links run on.
+	var leaver, leaverUser string
+	if err := s.pool.QueryRow(ctx, `SELECT student_id::text, user_id::text FROM students WHERE first_name = 'Norah' AND last_name = 'Keller'`).Scan(&leaver, &leaverUser); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(ctx, `
 		INSERT INTO student_enrollments (student_id, active_period, grade, class_id, coach_user_id)
 		SELECT se.student_id, daterange('2027-08-16', '2028-08-01'), se.grade + 1, se.class_id, se.coach_user_id
-		FROM student_enrollments se JOIN students st USING (student_id) WHERE st.user_id IS NOT NULL AND se.active_period @> '2027-01-11'::date`); err != nil {
+		FROM student_enrollments se WHERE se.active_period @> '2027-01-11'::date AND se.student_id <> $1::uuid`, leaver); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.svc.SetYearPlanningDate(s.admin, &epochsv1.SetYearPlanningDateRequest{IdempotencyKey: key(), YearId: next, Date: ld(2027, 7, 5)}); err != nil {
+	// 2027-06-01 lies inside 2026/27.
+	if _, err := s.svc.SetYearPlanningDate(s.admin, &epochsv1.SetYearPlanningDateRequest{IdempotencyKey: key(), YearId: next, Date: ld(2027, 6, 1)}); err != nil {
 		t.Fatal(err)
 	}
+	s.clock.Set(at(2027, time.June, 2, 8, 0))
+	s.runJobs()
 	if s.notices() != 0 {
-		t.Fatalf("told before the year begins: %d", s.notices())
+		t.Fatalf("told while the running year is the year of today: %d", s.notices())
 	}
 	s.clock.Set(at(2027, time.July, 3, 8, 0))
 	s.runJobs()
-	if s.notices() != 0 {
-		t.Fatalf("told before the date: %d", s.notices())
+
+	told := map[string]int{}
+	rows, err := s.pool.Query(ctx, `SELECT user_id::text FROM notifications WHERE kind = $1`, catalog.KindYearPlanningOpen)
+	if err != nil {
+		t.Fatal(err)
 	}
-	s.clock.Set(at(2027, time.July, 5, 8, 0))
-	s.runJobs()
-	if s.notices() == 0 {
-		t.Fatal("nobody told on the date")
+	for rows.Next() {
+		var u string
+		if err := rows.Scan(&u); err != nil {
+			t.Fatal(err)
+		}
+		told[u]++
 	}
+	rows.Close()
+	// The exact set: the students of 2027/28 with an account and the guardians with custody or academic view of them.
+	want := map[string]bool{}
+	exp, err := s.pool.Query(ctx, `
+		SELECT st.user_id::text FROM students st JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period && '[2027-08-16,2028-08-01)'::daterange
+		WHERE st.user_id IN (SELECT user_id FROM users WHERE status <> 'NOT_INVITED')
+		UNION
+		SELECT g.user_id::text FROM guardians g JOIN student_guardians sg ON sg.guardian_id = g.guardian_id AND sg.valid_period && '[2027-08-16,2028-08-01)'::daterange
+		JOIN student_enrollments se ON se.student_id = sg.student_id AND se.active_period && '[2027-08-16,2028-08-01)'::daterange
+		WHERE g.user_id IN (SELECT user_id FROM users WHERE status <> 'NOT_INVITED') AND (sg.custody OR sg.academic_view) AND NOT sg.info_only`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for exp.Next() {
+		var u string
+		if err := exp.Scan(&u); err != nil {
+			t.Fatal(err)
+		}
+		want[u] = true
+	}
+	exp.Close()
+	if len(want) == 0 || len(told) != len(want) {
+		t.Fatalf("told %d people, want %d", len(told), len(want))
+	}
+	for u, n := range told {
+		if !want[u] || n != 1 {
+			t.Errorf("%s was told %d times, expected %v", u, n, want[u])
+		}
+	}
+	if told[leaverUser] != 0 {
+		t.Error("the student who leaves was told")
+	}
+	// Guardians of the leaver alone have no child in the next year and are not told.
+	alone, err := s.pool.Query(ctx, `
+		SELECT g.user_id::text FROM guardians g JOIN student_guardians sg ON sg.guardian_id = g.guardian_id
+		WHERE g.user_id IS NOT NULL AND sg.student_id = $1::uuid
+		  AND NOT EXISTS (SELECT 1 FROM student_guardians o WHERE o.guardian_id = g.guardian_id AND o.student_id <> $1::uuid)`, leaver)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for alone.Next() {
+		var u string
+		if err := alone.Scan(&u); err != nil {
+			t.Fatal(err)
+		}
+		if told[u] != 0 {
+			t.Errorf("a guardian of the leaver alone was told")
+		}
+	}
+	alone.Close()
 }

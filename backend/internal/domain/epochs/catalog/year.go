@@ -245,16 +245,16 @@ func TellYearOpen(ctx context.Context, tx pgx.Tx, now time.Time, yearID string, 
 	} else if !any || !last.After(now) {
 		return nil
 	}
-	// Everybody who belongs to the school year from the date on: enrolled at some time between the date and the end of the
-	// year, not only today (a date before the first day of the year tells the students who start on it); who left before the date
+	// Everybody who belongs to the school year from the date on: enrolled at some time between the date (or the first day of the
+	// year, when the date lies before it) and the end of the year, not only today (a date before the first day of the year tells the students who start on it); who left before the date
 	// is not told.
 	rows, err := tx.Query(ctx, `
 		SELECT DISTINCT u FROM (
 		    SELECT s.user_id::text AS u FROM students s JOIN student_enrollments se ON se.student_id = s.student_id
-		            JOIN academic_years y ON y.academic_year_id = $1::uuid AND se.active_period && daterange($2::date, upper(y.period))
+		            JOIN academic_years y ON y.academic_year_id = $1::uuid AND se.active_period && daterange(greatest($2::date, lower(y.period)), upper(y.period))
 		    UNION ALL SELECT g.user_id::text FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
 		            JOIN student_enrollments se ON se.student_id = sg.student_id
-		            JOIN academic_years y ON y.academic_year_id = $1::uuid AND se.active_period && daterange($2::date, upper(y.period)) AND sg.valid_period && daterange($2::date, upper(y.period))
+		            JOIN academic_years y ON y.academic_year_id = $1::uuid AND se.active_period && daterange(greatest($2::date, lower(y.period)), upper(y.period)) AND sg.valid_period && daterange(greatest($2::date, lower(y.period)), upper(y.period))
 		            WHERE (sg.custody OR sg.academic_view) AND NOT sg.info_only) x
 		WHERE u IS NOT NULL ORDER BY u`, yearID, dayText(date))
 	if err != nil {
