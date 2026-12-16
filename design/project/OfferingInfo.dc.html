@@ -50,6 +50,7 @@ a{color:inherit}
           <span class="sk-chip">{{kind}}</span>
           <span class="sk-chip sk-num">{{wsLabel}}</span>
           <sc-if value="{{isSeries}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-num">Reihe: Epoche 2 – 5</span></sc-if>
+          <sc-if value="{{isWhole}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-num">Reihe: Epoche 1 – 5 · Nur für alle Epochen</span></sc-if>
           <sc-if value="{{isOwn}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2"/></svg>eigene Zeit</span></sc-if>
           <sc-if value="{{isTrial}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Schnuppern</span></sc-if>
           <sc-if value="{{trialAsked}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Schnuppern · wartet auf Entscheid</span></sc-if>
@@ -228,6 +229,13 @@ a{color:inherit}
             <div class="sk-sm" role="status">In 3 Epochen eingeschrieben: Epoche 3, 4, 5.</div>
           </div>
         </sc-if>
+        <sc-if value="{{isWhole}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <button type="button" class="sk-btn sk-btn--primary sk-btn--block">Für das ganze Jahr einschreiben</button>
+            <div class="sk-notice-line" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg><span>Abmelden geht nur über den Coach oder die Lehrperson.</span></div>
+            <div class="sk-notice-line" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg><span>Sprich mit deinem Coach oder der Lehrperson, wenn du aufhören möchtest.</span></div>
+          </div>
+        </sc-if>
         <sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
           <div class="sk-actions">
             <a href="Planner.dc.html" class="sk-btn sk-btn--primary">Zum Wochenplan</a>
@@ -379,7 +387,7 @@ class Component extends DCLogic {
       alts: Object.keys(altLabels).map((id) => ({ id: id, label: altLabels[id], on: st.alt === id, pick: () => this.setState({ alt: id }) })),
       showWarn: !!warn && !done && !isRej, warnTitle: w[0], warnText: w[1],
       note: st.note, setNote: (e) => this.setState({ note: e.target.value }),
-      hasTopic: !!o.topic, topic: o.topic || '', isSeries: o.title === 'Töpfern',
+      hasTopic: !!o.topic, topic: o.topic || '', isSeries: o.title === 'Töpfern', isWhole: o.title === 'Theater',
       hasCriteria: !!o.criteria, criteria: o.criteria || '', hasInfo: !!o.info, info: o.info || '',
       hasGoals: !!(o.goals && o.goals.length), goals: (o.goals || []).map((t) => ({ text: t })),
       isTrial: isTrial, trialAsked: trialAsked, trialOpen: !trialAsked,

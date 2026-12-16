@@ -278,8 +278,14 @@
                     }
                     @if (o.offering.series; as series) {
                       <span class="sk-xs sk-muted sk-num" data-e2e="plan.option.series">{{
-                        i18n.t('plan.series.line', { from: series.firstEpoch, to: series.lastEpoch })
+                        i18n.t(series.wholeYear ? 'plan.series.lineWhole' : 'plan.series.line', {
+                          from: series.firstEpoch,
+                          to: series.lastEpoch,
+                        })
                       }}</span>
+                      @if (series.wholeYear && o.on) {
+                        <span class="sk-xs" data-e2e="plan.option.whole">{{ i18n.t('plan.series.wholeStop') }}</span>
+                      }
                     }
                   </span>
                 </button>
@@ -334,7 +340,7 @@
             ><sk-icon [name]="chip.tone === 'ok' ? 'check' : 'clock'" />{{ i18n.t(chip.key) }}</span
           >
         }
-        @if (canPick()) {
+        @if (canPick() && !n.offering.series?.wholeYear) {
           <button
             type="button"
             class="sk-btn sk-btn--ghost sk-pl-remove"

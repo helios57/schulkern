@@ -311,5 +311,10 @@
   "series.saved": "La série est enregistrée : époque {from} – {to}.",
   "series.dissolved": "La série est dissoute.",
   "series.failed": "La série n'a pas pu être enregistrée. Veuillez réessayer.",
-  "series.pickOne": "Choisissez au moins une époque."
+  "series.pickOne": "Choisissez au moins une époque.",
+  "series.whole": "Toute l’année uniquement",
+  "series.wholeHelp": "Qui s’inscrit est inscrit·e à toutes les époques de la série ; seuls le coach, les enseignant·es de l’offre et la direction peuvent la désinscrire, avec un motif.",
+  "series.hasEnrolments": "La série a déjà des inscriptions. « Toute l’année uniquement » n’est possible qu’avant la première inscription ; sinon, forme une nouvelle série d’offres sans inscriptions.",
+  "series.invalidWhole": "« Toute l’année uniquement » n’accepte que des offres publiées sans maximum.",
+  "series.lineWhole": "Série : époque {from} – {to} · Toute l’année uniquement"
 }

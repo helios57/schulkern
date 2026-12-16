@@ -14,7 +14,8 @@ import (
 )
 
 // AuditField is the field of the audit row of a series (action SETTINGS_CHANGED, subject the school, related the series): the
-// epochs it holds before and after as "2–5" (the first and the last number), empty for none.
+// epochs it holds before and after as "2–5" (the first and the last number), empty for none, with a "*" after them for a
+// whole-year series (Describe).
 const AuditField = "offering_series"
 
 // Querier is what the reads need from the database: a pool or a transaction.
@@ -32,6 +33,14 @@ func Span(numbers []int32) string {
 		lo, hi = min(lo, n), max(hi, n)
 	}
 	return fmt.Sprintf("%d–%d", lo, hi)
+}
+
+// Describe is Span with a trailing "*" for a whole-year series (*Nur für alle Epochen*, slice 2D.23): the text of the audit row.
+func Describe(numbers []int32, whole bool) string {
+	if whole && len(numbers) > 0 {
+		return Span(numbers) + "*"
+	}
+	return Span(numbers)
 }
 
 // Viewer is who reads the series. With a student, a member shows only when she sees its offering (student_sees_offering on

@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { GrpcError } from 'nggorpc';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { SeriesChoice } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { I18n } from '../../../core/i18n/i18n';
@@ -20,7 +21,12 @@ import { ModulesApi } from './modules.api';
       <h2 class="sk-h3 sk-m0" id="oe-series-title">{{ i18n.t('modules.series.title') }}</h2>
       @if (offering().series; as s) {
         <div class="sk-sm sk-strong" data-e2e="offeringEdit.series.line">
-          {{ i18n.t('modules.series.line', { from: s.firstEpoch, to: s.lastEpoch }) }}
+          {{
+            i18n.t(s.wholeYear ? 'modules.series.lineWhole' : 'modules.series.line', {
+              from: s.firstEpoch,
+              to: s.lastEpoch,
+            })
+          }}
         </div>
       }
       @if (choices().length === 0) {
@@ -56,6 +62,13 @@ import { ModulesApi } from './modules.api';
               </label>
             }
           </fieldset>
+          <label class="sk-check">
+            <input type="checkbox" [checked]="whole()" (change)="toggleWhole()" data-e2e="offeringEdit.series.whole" />
+            <span class="sk-strong">{{ i18n.t('modules.series.whole') }}</span>
+          </label>
+          <div class="sk-xs sk-muted" data-e2e="offeringEdit.series.whole.help">
+            {{ i18n.t('modules.series.wholeHelp') }}
+          </div>
           <div class="sk-actions">
             <button
               skButton
@@ -86,7 +99,7 @@ import { ModulesApi } from './modules.api';
       }
       @if (failed()) {
         <div class="sk-error" role="alert" data-e2e="offeringEdit.series.failed">
-          {{ i18n.t(pickOne() ? 'modules.series.pickOne' : 'modules.series.failed') }}
+          {{ i18n.t(failure()) }}
         </div>
       }
     </section>
@@ -107,6 +120,16 @@ export class SeriesForm {
   protected readonly status = signal('');
   protected readonly failed = signal(false);
   protected readonly pickOne = signal(false);
+  /** *Nur für alle Epochen* is ticked (slice 2D.23). */
+  protected readonly whole = signal(false);
+  /** The server's refusal of the last save, by its key. */
+  private readonly refusal = signal('');
+  protected readonly failure = computed(() => {
+    if (this.pickOne()) return 'modules.series.pickOne';
+    if (this.refusal() === 'series_has_enrolments') return 'modules.series.hasEnrolments';
+    if (this.refusal() === 'series_invalid' && this.whole()) return 'modules.series.invalidWhole';
+    return 'modules.series.failed';
+  });
   private loads = 0;
 
   constructor() {
@@ -131,7 +154,10 @@ export class SeriesForm {
       this.offering.set(form.offering);
       this.choices.set(form.seriesChoices);
       // The open choice keeps what the teacher ticked; a closed one starts from the series as it is.
-      if (!this.open()) this.picked.set(new Set(form.seriesChoices.filter((c) => c.linked).map((c) => c.offeringId)));
+      if (!this.open()) {
+        this.picked.set(new Set(form.seriesChoices.filter((c) => c.linked).map((c) => c.offeringId)));
+        this.whole.set(!!form.offering.series?.wholeYear);
+      }
     } catch (error) {
       console.warn('the series did not load', error);
     }
@@ -147,16 +173,23 @@ export class SeriesForm {
     this.failed.set(false);
   }
 
+  protected toggleWhole(): void {
+    this.whole.update((w) => !w);
+    this.status.set('');
+    this.failed.set(false);
+  }
+
   protected async save(): Promise<void> {
     if (this.saving()) return;
     this.failed.set(false);
+    this.refusal.set('');
     this.pickOne.set(this.picked().size === 0);
     if (this.picked().size === 0) {
       this.failed.set(true);
       return;
     }
     await this.run(async () => {
-      const o = await this.api.saveSeries(crypto.randomUUID(), this.offeringId(), [...this.picked()]);
+      const o = await this.api.saveSeries(crypto.randomUUID(), this.offeringId(), [...this.picked()], this.whole());
       this.status.set(
         o?.series ? this.i18n.t('modules.series.saved', { from: o.series.firstEpoch, to: o.series.lastEpoch }) : '',
       );
@@ -167,6 +200,7 @@ export class SeriesForm {
     if (this.saving()) return;
     this.failed.set(false);
     this.pickOne.set(false);
+    this.refusal.set('');
     await this.run(async () => {
       await this.api.dissolveSeries(crypto.randomUUID(), this.offeringId());
       this.status.set(this.i18n.t('modules.series.dissolved'));
@@ -181,6 +215,7 @@ export class SeriesForm {
       this.open.set(false);
     } catch (error) {
       console.warn('the series was not saved', error);
+      this.refusal.set(error instanceof GrpcError ? error.message : '');
       this.failed.set(true);
     } finally {
       this.saving.set(false);

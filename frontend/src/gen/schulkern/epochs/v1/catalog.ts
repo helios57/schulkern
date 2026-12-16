@@ -303,6 +303,12 @@ export interface SaveOfferingSeriesRequest {
   offeringId: string;
   /** All other offerings of the series (UUIDs); one per epoch, none in the epoch of offering_id. */
   linkedOfferingIds: string[];
+  /**
+   * Nur für alle Epochen* (slice 2D.23; REQ-CUST-ACAD-047): an enrolment in the series covers every offering of it
+   * whose epoch has not ended, and only the coach, the offering's teachers and the school admin remove the student,
+   * with a reason. Only a series without active enrolments can be marked or cleared.
+   */
+  wholeYear: boolean;
 }
 
 /** The offering after the save. */
@@ -2816,7 +2822,7 @@ export const SeriesChoice: MessageFns<SeriesChoice> = {
 };
 
 function createBaseSaveOfferingSeriesRequest(): SaveOfferingSeriesRequest {
-  return { idempotencyKey: "", offeringId: "", linkedOfferingIds: [] };
+  return { idempotencyKey: "", offeringId: "", linkedOfferingIds: [], wholeYear: false };
 }
 
 export const SaveOfferingSeriesRequest: MessageFns<SaveOfferingSeriesRequest> = {
@@ -2829,6 +2835,9 @@ export const SaveOfferingSeriesRequest: MessageFns<SaveOfferingSeriesRequest> = 
     }
     for (const v of message.linkedOfferingIds) {
       writer.uint32(26).string(v!);
+    }
+    if (message.wholeYear !== false) {
+      writer.uint32(32).bool(message.wholeYear);
     }
     return writer;
   },
@@ -2870,6 +2879,14 @@ export const SaveOfferingSeriesRequest: MessageFns<SaveOfferingSeriesRequest> = 
             message.linkedOfferingIds.push(reader.string());
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.wholeYear = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2899,6 +2916,11 @@ export const SaveOfferingSeriesRequest: MessageFns<SaveOfferingSeriesRequest> = 
         : globalThis.Array.isArray(object?.linked_offering_ids)
         ? object.linked_offering_ids.map((e: any) => globalThis.String(e))
         : [],
+      wholeYear: isSet(object.wholeYear)
+        ? globalThis.Boolean(object.wholeYear)
+        : isSet(object.whole_year)
+        ? globalThis.Boolean(object.whole_year)
+        : false,
     };
   },
 
@@ -2913,6 +2935,9 @@ export const SaveOfferingSeriesRequest: MessageFns<SaveOfferingSeriesRequest> = 
     if (message.linkedOfferingIds?.length) {
       obj.linkedOfferingIds = message.linkedOfferingIds;
     }
+    if (message.wholeYear !== false) {
+      obj.wholeYear = message.wholeYear;
+    }
     return obj;
   },
 
@@ -2924,6 +2949,7 @@ export const SaveOfferingSeriesRequest: MessageFns<SaveOfferingSeriesRequest> = 
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.offeringId = object.offeringId ?? "";
     message.linkedOfferingIds = object.linkedOfferingIds?.map((e) => e) || [];
+    message.wholeYear = object.wholeYear ?? false;
     return message;
   },
 };
@@ -6738,12 +6764,16 @@ export const CatalogServiceDefinition = {
      * or changes the series it is in: linked_offering_ids are all its other members, so an offering left out is
      * unlinked (slice 2D.22; REQ-CUST-ACAD-046; ADR-27). The teachers of the offering and the school admin; a teacher
      * links only offerings she teaches. At most one offering of an epoch belongs to a series, and an offering is in
-     * one series only. Saving a series that is as it was changes nothing. One audit row (SETTINGS_CHANGED, field
-     * offering_series, before and after the epochs of the series as "2–5", empty for none); every offering it links or
+     * one series only. Saving a series that is as it was (members and whole_year) changes nothing. One audit row (SETTINGS_CHANGED, field
+     * offering_series, before and after the epochs of the series as "2–5", empty for none, with " *" after them for a
+     * whole-year series); every offering it links or
      * unlinks reaches open clients live (OfferingChanged); nobody is notified (PROFILES §3, live only).
      * INVALID_ARGUMENT names the field: "idempotency_key", "offering_id", "linked_offering_ids" (not UUIDs), and
      * "series_invalid" for a different module, a different school year, a cancelled offering, a second offering of
-     * one epoch, an offering that is in another series, or no linked offering at all. NOT_FOUND "offering" as for
+     * one epoch, an offering that is in another series, or no linked offering at all; with whole_year also for a draft
+     * offering or one with a maximum (slice 2D.23; REQ-CUST-ACAD-047). FAILED_PRECONDITION "series_has_enrolments" when
+     * the series, or an offering it would hold, has active enrolments and the save marks it whole_year, clears the mark,
+     * adds or removes an offering of a whole-year series or dissolves it. NOT_FOUND "offering" as for
      * GetOffering; PERMISSION_DENIED "not_teacher" for someone who does not teach the offering (or a linked one) and is
      * not the school admin; FAILED_PRECONDITION "cancelled" for a cancelled offering.
      */

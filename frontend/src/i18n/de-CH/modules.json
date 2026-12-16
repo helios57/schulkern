@@ -311,5 +311,10 @@
   "series.saved": "Die Reihe ist gespeichert: Epoche {from} – {to}.",
   "series.dissolved": "Die Reihe ist aufgelöst.",
   "series.failed": "Die Reihe konnte nicht gespeichert werden. Bitte versuche es noch einmal.",
-  "series.pickOne": "Wähle mindestens eine Epoche."
+  "series.pickOne": "Wähle mindestens eine Epoche.",
+  "series.whole": "Nur für alle Epochen",
+  "series.wholeHelp": "Wer sich einschreibt, ist in allen Epochen der Reihe eingeschrieben; abmelden können nur der Coach, die Lehrpersonen des Angebots und die Schulleitung, mit Begründung.",
+  "series.hasEnrolments": "Die Reihe hat schon Einschreibungen. «Nur für alle Epochen» geht nur, bevor sich jemand einschreibt; bilde sonst eine neue Reihe aus Angeboten ohne Einschreibungen.",
+  "series.invalidWhole": "«Nur für alle Epochen» nimmt nur freigegebene Angebote ohne Höchstzahl.",
+  "series.lineWhole": "Reihe: Epoche {from} – {to} · Nur für alle Epochen"
 }

@@ -921,6 +921,56 @@ export interface DecideEnrolmentResponse {
   decided: PendingEnrolment | undefined;
 }
 
+/** Removes a student from a whole-year series from an epoch on. */
+export interface RemoveFromSeriesRequest {
+  /** A UUID per confirmation: a retry saves once (PROTO-CONTRACTS §4). */
+  idempotencyKey: string;
+  /** The student (UUID). */
+  studentId: string;
+  /** Any offering of the series (UUID). */
+  offeringId: string;
+  /** The number of the first epoch that ends; the epochs before it stay. It is not an epoch that has ended. */
+  fromEpochNumber: number;
+  /** Why; required, at most 500 characters. */
+  reason: string;
+}
+
+/** The epochs that ended. */
+export interface RemoveFromSeriesResponse {
+  /** The numbers of the epochs whose enrolment ended, in order. */
+  epochNumbers: number[];
+}
+
+/** Asks what a student holds in a whole-year series. */
+export interface GetSeriesEnrolmentsRequest {
+  /** The student (UUID). */
+  studentId: string;
+  /** Any offering of the series (UUID). */
+  offeringId: string;
+}
+
+/** One enrolment of the student in an offering of the series. */
+export interface SeriesEnrolment {
+  /** The number of the epoch. */
+  epochNumber: number;
+  /** The offering of that epoch (UUID). */
+  offeringId: string;
+  /** The state of the enrolment. */
+  status: EnrolmentStatus;
+  /** The epoch has started: ending it counts as withdrawn. */
+  started: boolean;
+  /** The epoch has ended: it cannot be chosen and stays. */
+  ended: boolean;
+}
+
+/** What the student holds in the series. */
+export interface GetSeriesEnrolmentsResponse {
+  /** The title of the module of the series. */
+  title: string;
+  /** The active enrolments of the student in the series, by epoch. */
+  enrolments: SeriesEnrolment[];
+}
+
 function createBaseGridWindow(): GridWindow {
   return { weekday: 0, position: 0, startsAt: "", endsAt: "", fixed: false, label: "" };
 }
@@ -7037,6 +7087,563 @@ export const DecideEnrolmentResponse: MessageFns<DecideEnrolmentResponse> = {
   },
 };
 
+function createBaseRemoveFromSeriesRequest(): RemoveFromSeriesRequest {
+  return { idempotencyKey: "", studentId: "", offeringId: "", fromEpochNumber: 0, reason: "" };
+}
+
+export const RemoveFromSeriesRequest: MessageFns<RemoveFromSeriesRequest> = {
+  encode(message: RemoveFromSeriesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    if (message.offeringId !== "") {
+      writer.uint32(26).string(message.offeringId);
+    }
+    if (message.fromEpochNumber !== 0) {
+      writer.uint32(32).int32(message.fromEpochNumber);
+    }
+    if (message.reason !== "") {
+      writer.uint32(42).string(message.reason);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RemoveFromSeriesRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRemoveFromSeriesRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.fromEpochNumber = reader.int32();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.reason = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RemoveFromSeriesRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+      fromEpochNumber: isSet(object.fromEpochNumber)
+        ? globalThis.Number(object.fromEpochNumber)
+        : isSet(object.from_epoch_number)
+        ? globalThis.Number(object.from_epoch_number)
+        : 0,
+      reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
+    };
+  },
+
+  toJSON(message: RemoveFromSeriesRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    if (message.fromEpochNumber !== 0) {
+      obj.fromEpochNumber = Math.round(message.fromEpochNumber);
+    }
+    if (message.reason !== "") {
+      obj.reason = message.reason;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RemoveFromSeriesRequest>): RemoveFromSeriesRequest {
+    return RemoveFromSeriesRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RemoveFromSeriesRequest>): RemoveFromSeriesRequest {
+    const message = createBaseRemoveFromSeriesRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.studentId = object.studentId ?? "";
+    message.offeringId = object.offeringId ?? "";
+    message.fromEpochNumber = object.fromEpochNumber ?? 0;
+    message.reason = object.reason ?? "";
+    return message;
+  },
+};
+
+function createBaseRemoveFromSeriesResponse(): RemoveFromSeriesResponse {
+  return { epochNumbers: [] };
+}
+
+export const RemoveFromSeriesResponse: MessageFns<RemoveFromSeriesResponse> = {
+  encode(message: RemoveFromSeriesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.epochNumbers.length !== 0) {
+      writer.uint32(10).fork();
+      for (const v of message.epochNumbers) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RemoveFromSeriesResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRemoveFromSeriesResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag === 8) {
+              message.epochNumbers.push(reader.int32());
+
+              continue;
+            }
+
+            if (tag === 10) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.epochNumbers.push(reader.int32());
+              }
+
+              continue;
+            }
+
+            break;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RemoveFromSeriesResponse {
+    return {
+      epochNumbers: globalThis.Array.isArray(object?.epochNumbers)
+        ? object.epochNumbers.map((e: any) => globalThis.Number(e))
+        : globalThis.Array.isArray(object?.epoch_numbers)
+        ? object.epoch_numbers.map((e: any) => globalThis.Number(e))
+        : [],
+    };
+  },
+
+  toJSON(message: RemoveFromSeriesResponse): unknown {
+    const obj: any = {};
+    if (message.epochNumbers?.length) {
+      obj.epochNumbers = message.epochNumbers.map((e) => Math.round(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RemoveFromSeriesResponse>): RemoveFromSeriesResponse {
+    return RemoveFromSeriesResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RemoveFromSeriesResponse>): RemoveFromSeriesResponse {
+    const message = createBaseRemoveFromSeriesResponse();
+    message.epochNumbers = object.epochNumbers?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseGetSeriesEnrolmentsRequest(): GetSeriesEnrolmentsRequest {
+  return { studentId: "", offeringId: "" };
+}
+
+export const GetSeriesEnrolmentsRequest: MessageFns<GetSeriesEnrolmentsRequest> = {
+  encode(message: GetSeriesEnrolmentsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.offeringId !== "") {
+      writer.uint32(18).string(message.offeringId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetSeriesEnrolmentsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetSeriesEnrolmentsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetSeriesEnrolmentsRequest {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetSeriesEnrolmentsRequest): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetSeriesEnrolmentsRequest>): GetSeriesEnrolmentsRequest {
+    return GetSeriesEnrolmentsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetSeriesEnrolmentsRequest>): GetSeriesEnrolmentsRequest {
+    const message = createBaseGetSeriesEnrolmentsRequest();
+    message.studentId = object.studentId ?? "";
+    message.offeringId = object.offeringId ?? "";
+    return message;
+  },
+};
+
+function createBaseSeriesEnrolment(): SeriesEnrolment {
+  return { epochNumber: 0, offeringId: "", status: 0, started: false, ended: false };
+}
+
+export const SeriesEnrolment: MessageFns<SeriesEnrolment> = {
+  encode(message: SeriesEnrolment, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.epochNumber !== 0) {
+      writer.uint32(8).int32(message.epochNumber);
+    }
+    if (message.offeringId !== "") {
+      writer.uint32(18).string(message.offeringId);
+    }
+    if (message.status !== 0) {
+      writer.uint32(24).int32(message.status);
+    }
+    if (message.started !== false) {
+      writer.uint32(32).bool(message.started);
+    }
+    if (message.ended !== false) {
+      writer.uint32(40).bool(message.ended);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SeriesEnrolment {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSeriesEnrolment();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.epochNumber = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.started = reader.bool();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.ended = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SeriesEnrolment {
+    return {
+      epochNumber: isSet(object.epochNumber)
+        ? globalThis.Number(object.epochNumber)
+        : isSet(object.epoch_number)
+        ? globalThis.Number(object.epoch_number)
+        : 0,
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+      status: isSet(object.status) ? enrolmentStatusFromJSON(object.status) : 0,
+      started: isSet(object.started) ? globalThis.Boolean(object.started) : false,
+      ended: isSet(object.ended) ? globalThis.Boolean(object.ended) : false,
+    };
+  },
+
+  toJSON(message: SeriesEnrolment): unknown {
+    const obj: any = {};
+    if (message.epochNumber !== 0) {
+      obj.epochNumber = Math.round(message.epochNumber);
+    }
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    if (message.status !== 0) {
+      obj.status = enrolmentStatusToJSON(message.status);
+    }
+    if (message.started !== false) {
+      obj.started = message.started;
+    }
+    if (message.ended !== false) {
+      obj.ended = message.ended;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SeriesEnrolment>): SeriesEnrolment {
+    return SeriesEnrolment.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SeriesEnrolment>): SeriesEnrolment {
+    const message = createBaseSeriesEnrolment();
+    message.epochNumber = object.epochNumber ?? 0;
+    message.offeringId = object.offeringId ?? "";
+    message.status = object.status ?? 0;
+    message.started = object.started ?? false;
+    message.ended = object.ended ?? false;
+    return message;
+  },
+};
+
+function createBaseGetSeriesEnrolmentsResponse(): GetSeriesEnrolmentsResponse {
+  return { title: "", enrolments: [] };
+}
+
+export const GetSeriesEnrolmentsResponse: MessageFns<GetSeriesEnrolmentsResponse> = {
+  encode(message: GetSeriesEnrolmentsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.title !== "") {
+      writer.uint32(10).string(message.title);
+    }
+    for (const v of message.enrolments) {
+      SeriesEnrolment.encode(v!, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetSeriesEnrolmentsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetSeriesEnrolmentsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.enrolments.push(SeriesEnrolment.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetSeriesEnrolmentsResponse {
+    return {
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      enrolments: globalThis.Array.isArray(object?.enrolments)
+        ? object.enrolments.map((e: any) => SeriesEnrolment.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: GetSeriesEnrolmentsResponse): unknown {
+    const obj: any = {};
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.enrolments?.length) {
+      obj.enrolments = message.enrolments.map((e) => SeriesEnrolment.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetSeriesEnrolmentsResponse>): GetSeriesEnrolmentsResponse {
+    return GetSeriesEnrolmentsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetSeriesEnrolmentsResponse>): GetSeriesEnrolmentsResponse {
+    const message = createBaseGetSeriesEnrolmentsResponse();
+    message.title = object.title ?? "";
+    message.enrolments = object.enrolments?.map((e) => SeriesEnrolment.fromPartial(e)) || [];
+    return message;
+  },
+};
+
 /**
  * The epoch plan of a student and the enrolments in it. Authorization row: "Epoch plan: build and
  * submit" (PROFILES §3): a student plans her own epoch; a guardian acts for a child without a login and
@@ -7134,13 +7741,50 @@ export const PlanServiceDefinition = {
      * "student" for a plan the caller may not change; "override" for an override_reason from anyone but the
      * student's coach or the school admin. FAILED_PRECONDITION "plan_confirmed" for the student or a guardian
      * on a confirmed plan, as for Enrol; "rejected" for a rejected enrolment (a rejection stands);
-     * "window_not_open" before the window opens.
+     * "window_not_open" before the window opens; "series_whole_year" for an enrolment of a whole-year series (*Nur für
+     * alle Epochen*, slice 2D.23; REQ-CUST-ACAD-047), for every caller: the family asks the coach or the offering's
+     * teacher, who use RemoveFromSeries.
      */
     withdraw: {
       name: "Withdraw",
       requestType: WithdrawRequest as typeof WithdrawRequest,
       requestStream: false,
       responseType: WithdrawResponse as typeof WithdrawResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Removes a student from a whole-year series (*Nur für alle Epochen*) from an epoch on (slice 2D.23; REQ-CUST-ACAD-047;
+     * ADR-27; *Aus der Reihe abmelden*): every active enrolment of hers in an offering of the series of offering_id whose
+     * epoch number is from_epoch_number or later and has not ended ends, in one transaction. The enrolment of an epoch that
+     * has not started becomes CANCELLED with cancel_reason REMOVED, the one of the running epoch WITHDRAWN; the earlier
+     * epochs stay, and the plan keeps its state (a confirmed plan stays confirmed). One audit row (REMOVED_ON_BEHALF, with
+     * the reason) per enrolment. The student's family, her coach and the teachers of the offerings concerned are told once
+     * each, with who did it and why; the caller is not. The student's coach of the day (also her deputy), a teacher for
+     * the offerings she teaches, and the school admin. INVALID_ARGUMENT "idempotency_key", "offering_id", "student_id",
+     * "from_epoch_number" (below 1), "reason" (empty or over 500 characters), "period" (an epoch that has ended) and
+     * "series" for an offering in no whole-year series. NOT_FOUND "offering" and "enrolment" (the student holds nothing
+     * from that epoch on). PERMISSION_DENIED "not_owner" for anyone else.
+     */
+    removeFromSeries: {
+      name: "RemoveFromSeries",
+      requestType: RemoveFromSeriesRequest as typeof RemoveFromSeriesRequest,
+      requestStream: false,
+      responseType: RemoveFromSeriesResponse as typeof RemoveFromSeriesResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The enrolments a student holds in the whole-year series of an offering and which of them end for a choice of the
+     * first epoch (board CoachPlans, the panel of RemoveFromSeries; slice 2D.23). Read by whoever may call
+     * RemoveFromSeries for them. INVALID_ARGUMENT "offering_id", "student_id", "series" (not a whole-year series).
+     * NOT_FOUND "offering". PERMISSION_DENIED "not_owner".
+     */
+    getSeriesEnrolments: {
+      name: "GetSeriesEnrolments",
+      requestType: GetSeriesEnrolmentsRequest as typeof GetSeriesEnrolmentsRequest,
+      requestStream: false,
+      responseType: GetSeriesEnrolmentsResponse as typeof GetSeriesEnrolmentsResponse,
       responseStream: false,
       options: {},
     },

@@ -462,7 +462,8 @@ export class PlannerPage {
   protected async pick(cell: Cell, o: Offering): Promise<void> {
     if (!(this.canPick() || this.lateStaff()) || this.busy()) return;
     const own = cell.held.find((h) => h.offering.id === o.id);
-    if (own) return this.canPick() ? this.drop([own]) : undefined;
+    // One epoch of a whole-year series is never removed alone: the way forward is the coach or the offering's teacher (the hint is on the card).
+    if (own) return this.canPick() && !own.offering.series?.wholeYear ? this.drop([own]) : undefined;
     // An approved self module holds its window too (UJ-15.S21): the pick replaces neither.
     if (cell.held.length > 1 || cell.selfs.length > 0) {
       this.sheet.set({ offering: o, lines: [this.clashLine(cell.held, cell.selfs)], replace: '' });
@@ -582,7 +583,8 @@ export class PlannerPage {
 
   /** *Frei lassen*: removes the choices of the cell. */
   protected async free(cell: Cell): Promise<void> {
-    if (!this.canPick() || this.busy() || cell.held.length === 0) return;
+    if (!this.canPick() || this.busy() || cell.held.length === 0 || cell.held.some((h) => h.offering.series?.wholeYear))
+      return;
     await this.drop(cell.held);
   }
 

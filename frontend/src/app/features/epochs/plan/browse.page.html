@@ -167,7 +167,10 @@
               <span class="sk-sm sk-muted sk-num" data-e2e="browse.card.places">{{ c.places }}</span>
               @if (c.hit.offering!.series; as series) {
                 <span class="sk-sm sk-muted sk-num" data-e2e="browse.card.series">{{
-                  i18n.t('plan.series.line', { from: series.firstEpoch, to: series.lastEpoch })
+                  i18n.t(series.wholeYear ? 'plan.series.lineWhole' : 'plan.series.line', {
+                    from: series.firstEpoch,
+                    to: series.lastEpoch,
+                  })
                 }}</span>
               }
             </a>

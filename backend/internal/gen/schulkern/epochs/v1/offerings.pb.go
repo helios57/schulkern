@@ -643,7 +643,7 @@ type OfferingSeries struct {
 	FirstEpoch int32 `protobuf:"varint,2,opt,name=first_epoch,json=firstEpoch,proto3" json:"first_epoch,omitempty"`
 	// The number of the last epoch of the series that a reader sees.
 	LastEpoch int32 `protobuf:"varint,3,opt,name=last_epoch,json=lastEpoch,proto3" json:"last_epoch,omitempty"`
-	// *Nur für alle Epochen*; false in every series until slice 2D.23.
+	// *Nur für alle Epochen* (slice 2D.23; REQ-CUST-ACAD-047): an enrolment covers every offering of the series whose epoch has not ended, and the family cannot remove single epochs.
 	WholeYear bool `protobuf:"varint,4,opt,name=whole_year,json=wholeYear,proto3" json:"whole_year,omitempty"`
 	// The numbers of the epochs of the series that a reader sees, in order: its released offerings and the offering itself.
 	Epochs []int32 `protobuf:"varint,5,rep,packed,name=epochs,proto3" json:"epochs,omitempty"`

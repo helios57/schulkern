@@ -157,6 +157,7 @@ a{color:inherit}
                       <sc-if value="{{o.hasTopic}}" hint-placeholder-val="{{ false }}"><span class="sk-xs">Thema: {{o.topic}}</span></sc-if>
                       <sc-if value="{{o.hasMeta}}" hint-placeholder-val="{{ true }}"><span class="sk-xs sk-muted">{{o.meta}}</span></sc-if>
                       <sc-if value="{{o.isSeries}}" hint-placeholder-val="{{ false }}"><span class="sk-xs sk-muted sk-num">Reihe: Epoche 2 – 5</span></sc-if>
+                      <sc-if value="{{o.isWhole}}" hint-placeholder-val="{{ false }}"><span class="sk-xs sk-muted sk-num">Reihe: Epoche 1 – 5 · Nur für alle Epochen</span><span class="sk-xs">Sprich mit deinem Coach oder der Lehrperson, wenn du aufhören möchtest.</span></sc-if>
                       <sc-if value="{{o.hasChip}}" hint-placeholder-val="{{ false }}"><span class="{{o.chipCls}}" style="align-self: flex-start; margin-top: 2px; white-space: normal"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{o.chipIcon}}"/></svg>{{o.chip}}</span></sc-if>
                       <sc-if value="{{o.hasPlain}}" hint-placeholder-val="{{ false }}"><span class="sk-xs sk-muted sk-num">{{o.plain}}</span></sc-if>
                     </span>
@@ -352,7 +353,7 @@ class Component extends DCLogic {
       const lead = o.own ? 'eigene Zeit ' + o.own + (o.ws ? ' · ' + fmt(o.ws) + ' WS' : '') : (o.len === 2 ? 'bis ' + until : '') + (o.len === 2 && o.ws ? ' · ' : '') + (o.ws ? fmt(o.ws) + ' WS' : '');
       return {
         title: o.title, titleCls: 'sk-strong', on: on, locked: readonly, pick: choose(o, false), dot: dotStyle(on),
-        hasMeta: true, meta: (lead ? lead + ' · ' : '') + o.kind, isSeries: o.title === 'Töpfern',
+        hasMeta: true, meta: (lead ? lead + ' · ' : '') + o.kind, isSeries: o.title === 'Töpfern', isWhole: o.title === 'Theater' && on,
         hasChip: !!chip, chip: chip, chipCls: cls, chipIcon: icon, hasPlain: !!plain, plain: plain,
         hasTopic: !!o.topic, topic: o.topic || '', hasInfo: !o.study, infoLabel: 'Details zu ' + o.title
       };

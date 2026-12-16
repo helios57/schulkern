@@ -66,6 +66,12 @@ func (s *Service) CancelOffering(ctx context.Context, req *epochsv1.CancelOfferi
 // the notice to the offering's teachers leaves out `skip`, the people who asked, who get the notice of the decision instead.
 func (s *Service) cancelIn(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, req *epochsv1.CancelOfferingRequest,
 	reason, message string, skip []string, out *epochsv1.CancelOfferingResponse) error {
+	// A change of a series of the module runs alone (the order of series.go: this lock, then the offerings).
+	if !req.GetPreview() && isUUID(req.GetOfferingId()) {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('series:' || module_id::text)) FROM module_offerings WHERE offering_id = $1::uuid`, req.GetOfferingId()); err != nil {
+			return err
+		}
+	}
 	r, err := lockFor(ctx, tx, p, req.GetOfferingId())
 	if err != nil {
 		return err
@@ -107,6 +113,11 @@ func (s *Service) cancelIn(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 	if _, err := tx.Exec(ctx, `
 		UPDATE module_offerings SET status = $2, updated_at = $3, row_version = row_version + 1
 		WHERE offering_id = $1::uuid`, r.offering.Id, Cancelled, now); err != nil {
+		return err
+	}
+	// The cancelled offering leaves its series (slice 2D.23; REQ-CUST-ACAD-047): the other members stay, and a series that is left
+	// with one offering ends.
+	if err := leaveSeries(ctx, tx, now, p, r.offering); err != nil {
 		return err
 	}
 	var students []string

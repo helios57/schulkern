@@ -535,5 +535,17 @@
   "year.plan.saved": "Gespeichert um {time}.",
   "year.plan.cleared": "Datum entfernt um {time}.",
   "year.plan.failed": "Nicht gespeichert: Der Server hat nicht geantwortet. Bitte nochmals versuchen.",
-  "year.plan.line": "Jahresplanung ab {date}"
+  "year.plan.line": "Jahresplanung ab {date}",
+  "series.open": "Aus der Reihe abmelden",
+  "series.open.label": "Aus der Reihe abmelden: {title}",
+  "series.title": "Aus der Reihe «{title}» abmelden",
+  "series.from.label": "Abmelden ab",
+  "series.from": "ab Epoche {n}",
+  "series.ending": "Endet: Epoche {list}.",
+  "series.staying": "Bleibt: Epoche {list}.",
+  "series.reason": "Begründung",
+  "series.reason.missing": "Bitte eine Begründung angeben.",
+  "series.failed": "Die Abmeldung konnte nicht gespeichert werden. Bitte versuche es noch einmal.",
+  "series.confirm": "Abmelden",
+  "series.cancel": "Abbrechen"
 }
