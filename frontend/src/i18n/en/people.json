@@ -836,5 +836,6 @@
   "classes.deputy.error.failed": "The deputy could not be saved. Please try again.",
   "trail.action.COACH_DEPUTY_SET": "Deputy",
   "trail.change.deputy": "Deputy: {before} → {after}",
-  "audit.yearPlanning": "Enrolment for the whole school year from: {before} → {after}"
+  "audit.yearPlanning": "Enrolment for the whole school year from: {before} → {after}",
+  "audit.offeringSeries": "Offering series: {before} → {after}"
 }

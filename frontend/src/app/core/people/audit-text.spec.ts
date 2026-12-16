@@ -43,6 +43,20 @@ describe('the texts of the audit trail', () => {
     expect(text.change({ ...change, before: 'x', after: '' })).toContain('"before":"people.none"');
   });
 
+  it('names the epochs of a series before and after, none as people.none (slice 2D.22)', () => {
+    const change = entry({
+      action: 'SETTINGS_CHANGED',
+      override: false,
+      field: 'offering_series',
+      before: '',
+      after: '2–5',
+    });
+    expect(text.change(change)).toBe('people.audit.offeringSeries{"before":"people.none","after":"2–5"}');
+    expect(text.change({ ...change, before: '2–5', after: '' })).toBe(
+      'people.audit.offeringSeries{"before":"2–5","after":"people.none"}',
+    );
+  });
+
   it('names the date of the year planning before and after, none as people.none (slice 2D.21)', () => {
     const change = entry({
       action: 'SETTINGS_CHANGED',

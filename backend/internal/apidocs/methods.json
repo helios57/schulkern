@@ -6022,6 +6022,81 @@
   {
    "service": "CatalogService",
    "package": "schulkern.epochs.v1",
+   "name": "DissolveOfferingSeries",
+   "path": "/api/v1/schulkern.epochs.v1.CatalogService/DissolveOfferingSeries",
+   "feature": "epochs",
+   "summary": "Dissolves the series an offering is in: every offering of it is unlinked, and nobody's enrolments change.",
+   "description": "Dissolves the series an offering is in: every offering of it is unlinked, and nobody's enrolments change. Audited and live as SaveOfferingSeries; nobody is notified. The teachers of the offering and the school admin. INVALID_ARGUMENT \"idempotency_key\", \"offering_id\", \"series_invalid\" for an offering that is in no series. NOT_FOUND \"offering\" and PERMISSION_DENIED \"not_teacher\" as for SaveOfferingSeries.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.modules.write",
+    "row": "Epochs: catalog and offerings",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "offering_id",
+    "series_invalid",
+    "offering",
+    "not_teacher"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "DissolveOfferingSeriesRequest",
+    "fullName": "schulkern.epochs.v1.DissolveOfferingSeriesRequest",
+    "description": "Dissolves the series of an offering.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID per click: a retry saves once (PROTO-CONTRACTS §4)."
+     },
+     {
+      "name": "offering_id",
+      "json": "offeringId",
+      "type": "string",
+      "description": "The offering whose series is dissolved (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "DissolveOfferingSeriesResponse",
+    "fullName": "schulkern.epochs.v1.DissolveOfferingSeriesResponse",
+    "description": "The offering after the dissolve.",
+    "fields": [
+     {
+      "name": "offering",
+      "json": "offering",
+      "type": "Offering",
+      "description": "The offering, in no series."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "offeringId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/DissolveOfferingSeries"
+  },
+  {
+   "service": "CatalogService",
+   "package": "schulkern.epochs.v1",
    "name": "GetOffering",
    "path": "/api/v1/schulkern.epochs.v1.CatalogService/GetOffering",
    "feature": "epochs",
@@ -6078,6 +6153,12 @@
       "json": "offering",
       "type": "Offering",
       "description": "The offering."
+     },
+     {
+      "name": "series_choices",
+      "json": "seriesChoices",
+      "type": "SeriesChoice[]",
+      "description": "The offerings the form could link it with: per other epoch of its school year one offering of the same module that the caller may change and that is in no other series, the one in its series first, else the first by group and creation. Only for an offering the caller may change."
      }
     ]
    },
@@ -6861,6 +6942,93 @@
     "gridId": "\u003cid from a List... answer\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"gridId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/SaveGridGradeRules"
+  },
+  {
+   "service": "CatalogService",
+   "package": "schulkern.epochs.v1",
+   "name": "SaveOfferingSeries",
+   "path": "/api/v1/schulkern.epochs.v1.CatalogService/SaveOfferingSeries",
+   "feature": "epochs",
+   "summary": "Links an offering with offerings of the same module in other epochs of its school year as a series (*Reihe*), or changes the series it is in: linked_offering_ids are all its other members, so an offering left out is unlinked.",
+   "description": "Links an offering with offerings of the same module in other epochs of its school year as a series (*Reihe*), or changes the series it is in: linked_offering_ids are all its other members, so an offering left out is unlinked. The teachers of the offering and the school admin; a teacher links only offerings she teaches. At most one offering of an epoch belongs to a series, and an offering is in one series only. Saving a series that is as it was changes nothing. One audit row (SETTINGS_CHANGED, field offering_series, before and after the epochs of the series as \"2–5\", empty for none); every offering it links or unlinks reaches open clients live (OfferingChanged); nobody is notified (PROFILES §3, live only). INVALID_ARGUMENT names the field: \"idempotency_key\", \"offering_id\", \"linked_offering_ids\" (not UUIDs), and \"series_invalid\" for a different module, a different school year, a cancelled offering, a second offering of one epoch, an offering that is in another series, or no linked offering at all. NOT_FOUND \"offering\" as for GetOffering; PERMISSION_DENIED \"not_teacher\" for someone who does not teach the offering (or a linked one) and is not the school admin; FAILED_PRECONDITION \"cancelled\" for a cancelled offering.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.modules.write",
+    "row": "Epochs: catalog and offerings",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "offering_id",
+    "linked_offering_ids",
+    "series_invalid",
+    "offering",
+    "not_teacher",
+    "cancelled"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveOfferingSeriesRequest",
+    "fullName": "schulkern.epochs.v1.SaveOfferingSeriesRequest",
+    "description": "Links offerings into a series, or changes a series.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID per save: a retry saves once (PROTO-CONTRACTS §4)."
+     },
+     {
+      "name": "offering_id",
+      "json": "offeringId",
+      "type": "string",
+      "description": "The offering whose series is saved (UUID)."
+     },
+     {
+      "name": "linked_offering_ids",
+      "json": "linkedOfferingIds",
+      "type": "string[]",
+      "description": "All other offerings of the series (UUIDs); one per epoch, none in the epoch of offering_id."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveOfferingSeriesResponse",
+    "fullName": "schulkern.epochs.v1.SaveOfferingSeriesResponse",
+    "description": "The offering after the save.",
+    "fields": [
+     {
+      "name": "offering",
+      "json": "offering",
+      "type": "Offering",
+      "description": "The offering with its series."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "offeringId": "\u003cid from a List... answer\u003e",
+    "linkedOfferingIds": [
+     "\u003cid from a List... answer\u003e"
+    ]
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"\u003cid from a List... answer\u003e\",\"linkedOfferingIds\":[\"\u003cid from a List... answer\u003e\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/SaveOfferingSeries"
   },
   {
    "service": "CatalogService",
@@ -9907,6 +10075,110 @@
     "trial": "\u003ctrue or false: ask the person\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"offeringId\":\"\u003cid from a List... answer\u003e\",\"studentNote\":\"\u003cstudent note\u003e\",\"alternativeOfferingId\":\"\u003cid from a List... answer\u003e\",\"trial\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/Enrol"
+  },
+  {
+   "service": "PlanService",
+   "package": "schulkern.epochs.v1",
+   "name": "EnrolSeries",
+   "path": "/api/v1/schulkern.epochs.v1.PlanService/EnrolSeries",
+   "feature": "epochs",
+   "summary": "Enrols the student in every offering of the series (*Reihe*) of an offering from an epoch on: one enrolment per epoch of the series whose number is from_epoch_number or later, in the order of the epochs, each as Enrol makes it under the rules of its own epoch (warnings, places, the draw, the year planning of REQ-CUST-ACAD-045); an epoch the student holds the offering in already keeps its enrolment.",
+   "description": "Enrols the student in every offering of the series (*Reihe*) of an offering from an epoch on: one enrolment per epoch of the series whose number is from_epoch_number or later, in the order of the epochs, each as Enrol makes it under the rules of its own epoch (warnings, places, the draw, the year planning of REQ-CUST-ACAD-045); an epoch the student holds the offering in already keeps its enrolment. All or nothing: one refusal ends the whole action and nothing is enrolled. INVALID_ARGUMENT \"offering_id\", \"student_id\", \"idempotency_key\", \"from_epoch_number\" (below 1, or after the last epoch of the series the student may enrol in) and \"series\" for an offering in no series. NOT_FOUND \"offering\" and \"epoch\" as for Enrol. PERMISSION_DENIED \"student\" and \"on_behalf\" as for Enrol. FAILED_PRECONDITION \"plan_confirmed\" when the plan of one of those epochs is confirmed and the student or a guardian acts, and the other codes of Enrol for the epoch that refuses.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": true,
+   "rights": {
+    "action": "epochs.plan.build",
+    "row": "Epoch plan: build and submit",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "offering_id",
+    "student_id",
+    "idempotency_key",
+    "from_epoch_number",
+    "series",
+    "offering",
+    "epoch",
+    "student",
+    "on_behalf",
+    "plan_confirmed"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "EnrolSeriesRequest",
+    "fullName": "schulkern.epochs.v1.EnrolSeriesRequest",
+    "description": "Enrols in the offerings of a series.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID per tap: a retry saves once (PROTO-CONTRACTS §4)."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "Empty for the caller's own."
+     },
+     {
+      "name": "offering_id",
+      "json": "offeringId",
+      "type": "string",
+      "description": "Any offering of the series."
+     },
+     {
+      "name": "from_epoch_number",
+      "json": "fromEpochNumber",
+      "type": "int32",
+      "description": "The number of the first epoch to enrol in; the epochs before it are left out."
+     }
+    ]
+   },
+   "response": {
+    "name": "EnrolSeriesResponse",
+    "fullName": "schulkern.epochs.v1.EnrolSeriesResponse",
+    "description": "The enrolments of a series action.",
+    "fields": [
+     {
+      "name": "enrolments",
+      "json": "enrolments",
+      "type": "Enrolment[]",
+      "description": "One enrolment per epoch enrolled in, in the order of the epochs."
+     },
+     {
+      "name": "epoch_numbers",
+      "json": "epochNumbers",
+      "type": "int32[]",
+      "description": "The number of the epoch of each enrolment, in the same order."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "offeringId": "\u003cid from a List... answer\u003e",
+    "fromEpochNumber": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"offeringId\":\"\u003cid from a List... answer\u003e\",\"fromEpochNumber\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/EnrolSeries"
   },
   {
    "service": "PlanService",

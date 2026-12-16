@@ -276,6 +276,11 @@
                     @if (o.limit) {
                       <span class="sk-xs sk-muted sk-num" data-e2e="plan.option.limit">{{ o.limit }}</span>
                     }
+                    @if (o.offering.series; as series) {
+                      <span class="sk-xs sk-muted sk-num" data-e2e="plan.option.series">{{
+                        i18n.t('plan.series.line', { from: series.firstEpoch, to: series.lastEpoch })
+                      }}</span>
+                    }
                   </span>
                 </button>
                 @if (o.info) {

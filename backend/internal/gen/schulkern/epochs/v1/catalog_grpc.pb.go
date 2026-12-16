@@ -24,26 +24,28 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	CatalogService_ListEpochs_FullMethodName          = "/schulkern.epochs.v1.CatalogService/ListEpochs"
-	CatalogService_SaveEpoch_FullMethodName           = "/schulkern.epochs.v1.CatalogService/SaveEpoch"
-	CatalogService_SetYearPlanningDate_FullMethodName = "/schulkern.epochs.v1.CatalogService/SetYearPlanningDate"
-	CatalogService_ListMyOfferings_FullMethodName     = "/schulkern.epochs.v1.CatalogService/ListMyOfferings"
-	CatalogService_GetOffering_FullMethodName         = "/schulkern.epochs.v1.CatalogService/GetOffering"
-	CatalogService_CreateOffering_FullMethodName      = "/schulkern.epochs.v1.CatalogService/CreateOffering"
-	CatalogService_UpdateOffering_FullMethodName      = "/schulkern.epochs.v1.CatalogService/UpdateOffering"
-	CatalogService_ReleaseOffering_FullMethodName     = "/schulkern.epochs.v1.CatalogService/ReleaseOffering"
-	CatalogService_CopyOffering_FullMethodName        = "/schulkern.epochs.v1.CatalogService/CopyOffering"
-	CatalogService_CancelOffering_FullMethodName      = "/schulkern.epochs.v1.CatalogService/CancelOffering"
-	CatalogService_GetWeekProgramme_FullMethodName    = "/schulkern.epochs.v1.CatalogService/GetWeekProgramme"
-	CatalogService_SaveWeekProgramme_FullMethodName   = "/schulkern.epochs.v1.CatalogService/SaveWeekProgramme"
-	CatalogService_ListEpochOfferings_FullMethodName  = "/schulkern.epochs.v1.CatalogService/ListEpochOfferings"
-	CatalogService_CopyEpochOfferings_FullMethodName  = "/schulkern.epochs.v1.CatalogService/CopyEpochOfferings"
-	CatalogService_SearchStudents_FullMethodName      = "/schulkern.epochs.v1.CatalogService/SearchStudents"
-	CatalogService_ListOfferingTypes_FullMethodName   = "/schulkern.epochs.v1.CatalogService/ListOfferingTypes"
-	CatalogService_SaveOfferingTypes_FullMethodName   = "/schulkern.epochs.v1.CatalogService/SaveOfferingTypes"
-	CatalogService_DeleteOfferingType_FullMethodName  = "/schulkern.epochs.v1.CatalogService/DeleteOfferingType"
-	CatalogService_ListGridGradeRules_FullMethodName  = "/schulkern.epochs.v1.CatalogService/ListGridGradeRules"
-	CatalogService_SaveGridGradeRules_FullMethodName  = "/schulkern.epochs.v1.CatalogService/SaveGridGradeRules"
+	CatalogService_ListEpochs_FullMethodName             = "/schulkern.epochs.v1.CatalogService/ListEpochs"
+	CatalogService_SaveEpoch_FullMethodName              = "/schulkern.epochs.v1.CatalogService/SaveEpoch"
+	CatalogService_SetYearPlanningDate_FullMethodName    = "/schulkern.epochs.v1.CatalogService/SetYearPlanningDate"
+	CatalogService_ListMyOfferings_FullMethodName        = "/schulkern.epochs.v1.CatalogService/ListMyOfferings"
+	CatalogService_GetOffering_FullMethodName            = "/schulkern.epochs.v1.CatalogService/GetOffering"
+	CatalogService_CreateOffering_FullMethodName         = "/schulkern.epochs.v1.CatalogService/CreateOffering"
+	CatalogService_UpdateOffering_FullMethodName         = "/schulkern.epochs.v1.CatalogService/UpdateOffering"
+	CatalogService_ReleaseOffering_FullMethodName        = "/schulkern.epochs.v1.CatalogService/ReleaseOffering"
+	CatalogService_CopyOffering_FullMethodName           = "/schulkern.epochs.v1.CatalogService/CopyOffering"
+	CatalogService_CancelOffering_FullMethodName         = "/schulkern.epochs.v1.CatalogService/CancelOffering"
+	CatalogService_SaveOfferingSeries_FullMethodName     = "/schulkern.epochs.v1.CatalogService/SaveOfferingSeries"
+	CatalogService_DissolveOfferingSeries_FullMethodName = "/schulkern.epochs.v1.CatalogService/DissolveOfferingSeries"
+	CatalogService_GetWeekProgramme_FullMethodName       = "/schulkern.epochs.v1.CatalogService/GetWeekProgramme"
+	CatalogService_SaveWeekProgramme_FullMethodName      = "/schulkern.epochs.v1.CatalogService/SaveWeekProgramme"
+	CatalogService_ListEpochOfferings_FullMethodName     = "/schulkern.epochs.v1.CatalogService/ListEpochOfferings"
+	CatalogService_CopyEpochOfferings_FullMethodName     = "/schulkern.epochs.v1.CatalogService/CopyEpochOfferings"
+	CatalogService_SearchStudents_FullMethodName         = "/schulkern.epochs.v1.CatalogService/SearchStudents"
+	CatalogService_ListOfferingTypes_FullMethodName      = "/schulkern.epochs.v1.CatalogService/ListOfferingTypes"
+	CatalogService_SaveOfferingTypes_FullMethodName      = "/schulkern.epochs.v1.CatalogService/SaveOfferingTypes"
+	CatalogService_DeleteOfferingType_FullMethodName     = "/schulkern.epochs.v1.CatalogService/DeleteOfferingType"
+	CatalogService_ListGridGradeRules_FullMethodName     = "/schulkern.epochs.v1.CatalogService/ListGridGradeRules"
+	CatalogService_SaveGridGradeRules_FullMethodName     = "/schulkern.epochs.v1.CatalogService/SaveGridGradeRules"
 )
 
 // CatalogServiceClient is the client API for CatalogService service.
@@ -160,6 +162,24 @@ type CatalogServiceClient interface {
 	// row is an override. One audit row (slice 2A.8, UJ-14.S16). `preview` writes nothing and answers the
 	// warnings; `only_if_empty` answers the enrolment count and writes nothing when it holds any.
 	CancelOffering(ctx context.Context, in *CancelOfferingRequest, opts ...grpc.CallOption) (*CancelOfferingResponse, error)
+	// Links an offering with offerings of the same module in other epochs of its school year as a series (*Reihe*),
+	// or changes the series it is in: linked_offering_ids are all its other members, so an offering left out is
+	// unlinked (slice 2D.22; REQ-CUST-ACAD-046; ADR-27). The teachers of the offering and the school admin; a teacher
+	// links only offerings she teaches. At most one offering of an epoch belongs to a series, and an offering is in
+	// one series only. Saving a series that is as it was changes nothing. One audit row (SETTINGS_CHANGED, field
+	// offering_series, before and after the epochs of the series as "2–5", empty for none); every offering it links or
+	// unlinks reaches open clients live (OfferingChanged); nobody is notified (PROFILES §3, live only).
+	// INVALID_ARGUMENT names the field: "idempotency_key", "offering_id", "linked_offering_ids" (not UUIDs), and
+	// "series_invalid" for a different module, a different school year, a cancelled offering, a second offering of
+	// one epoch, an offering that is in another series, or no linked offering at all. NOT_FOUND "offering" as for
+	// GetOffering; PERMISSION_DENIED "not_teacher" for someone who does not teach the offering (or a linked one) and is
+	// not the school admin; FAILED_PRECONDITION "cancelled" for a cancelled offering.
+	SaveOfferingSeries(ctx context.Context, in *SaveOfferingSeriesRequest, opts ...grpc.CallOption) (*SaveOfferingSeriesResponse, error)
+	// Dissolves the series an offering is in: every offering of it is unlinked, and nobody's enrolments change (slice
+	// 2D.22). Audited and live as SaveOfferingSeries; nobody is notified. The teachers of the offering and the school
+	// admin. INVALID_ARGUMENT "idempotency_key", "offering_id", "series_invalid" for an offering that is in no series.
+	// NOT_FOUND "offering" and PERMISSION_DENIED "not_teacher" as for SaveOfferingSeries.
+	DissolveOfferingSeries(ctx context.Context, in *DissolveOfferingSeriesRequest, opts ...grpc.CallOption) (*DissolveOfferingSeriesResponse, error)
 	// The week programme of an offering (slice 2A.10, UJ-14.S24): one entry per school week of its epoch
 	// with the texts (empty for a week without any). Everyone who may see the offering reads it:
 	// INVALID_ARGUMENT "offering_id" (no UUID); NOT_FOUND "offering" as for GetOffering.
@@ -331,6 +351,26 @@ func (c *catalogServiceClient) CancelOffering(ctx context.Context, in *CancelOff
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CancelOfferingResponse)
 	err := c.cc.Invoke(ctx, CatalogService_CancelOffering_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *catalogServiceClient) SaveOfferingSeries(ctx context.Context, in *SaveOfferingSeriesRequest, opts ...grpc.CallOption) (*SaveOfferingSeriesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SaveOfferingSeriesResponse)
+	err := c.cc.Invoke(ctx, CatalogService_SaveOfferingSeries_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *catalogServiceClient) DissolveOfferingSeries(ctx context.Context, in *DissolveOfferingSeriesRequest, opts ...grpc.CallOption) (*DissolveOfferingSeriesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DissolveOfferingSeriesResponse)
+	err := c.cc.Invoke(ctx, CatalogService_DissolveOfferingSeries_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -551,6 +591,24 @@ type CatalogServiceServer interface {
 	// row is an override. One audit row (slice 2A.8, UJ-14.S16). `preview` writes nothing and answers the
 	// warnings; `only_if_empty` answers the enrolment count and writes nothing when it holds any.
 	CancelOffering(context.Context, *CancelOfferingRequest) (*CancelOfferingResponse, error)
+	// Links an offering with offerings of the same module in other epochs of its school year as a series (*Reihe*),
+	// or changes the series it is in: linked_offering_ids are all its other members, so an offering left out is
+	// unlinked (slice 2D.22; REQ-CUST-ACAD-046; ADR-27). The teachers of the offering and the school admin; a teacher
+	// links only offerings she teaches. At most one offering of an epoch belongs to a series, and an offering is in
+	// one series only. Saving a series that is as it was changes nothing. One audit row (SETTINGS_CHANGED, field
+	// offering_series, before and after the epochs of the series as "2–5", empty for none); every offering it links or
+	// unlinks reaches open clients live (OfferingChanged); nobody is notified (PROFILES §3, live only).
+	// INVALID_ARGUMENT names the field: "idempotency_key", "offering_id", "linked_offering_ids" (not UUIDs), and
+	// "series_invalid" for a different module, a different school year, a cancelled offering, a second offering of
+	// one epoch, an offering that is in another series, or no linked offering at all. NOT_FOUND "offering" as for
+	// GetOffering; PERMISSION_DENIED "not_teacher" for someone who does not teach the offering (or a linked one) and is
+	// not the school admin; FAILED_PRECONDITION "cancelled" for a cancelled offering.
+	SaveOfferingSeries(context.Context, *SaveOfferingSeriesRequest) (*SaveOfferingSeriesResponse, error)
+	// Dissolves the series an offering is in: every offering of it is unlinked, and nobody's enrolments change (slice
+	// 2D.22). Audited and live as SaveOfferingSeries; nobody is notified. The teachers of the offering and the school
+	// admin. INVALID_ARGUMENT "idempotency_key", "offering_id", "series_invalid" for an offering that is in no series.
+	// NOT_FOUND "offering" and PERMISSION_DENIED "not_teacher" as for SaveOfferingSeries.
+	DissolveOfferingSeries(context.Context, *DissolveOfferingSeriesRequest) (*DissolveOfferingSeriesResponse, error)
 	// The week programme of an offering (slice 2A.10, UJ-14.S24): one entry per school week of its epoch
 	// with the texts (empty for a week without any). Everyone who may see the offering reads it:
 	// INVALID_ARGUMENT "offering_id" (no UUID); NOT_FOUND "offering" as for GetOffering.
@@ -657,6 +715,12 @@ func (UnimplementedCatalogServiceServer) CopyOffering(context.Context, *CopyOffe
 }
 func (UnimplementedCatalogServiceServer) CancelOffering(context.Context, *CancelOfferingRequest) (*CancelOfferingResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CancelOffering not implemented")
+}
+func (UnimplementedCatalogServiceServer) SaveOfferingSeries(context.Context, *SaveOfferingSeriesRequest) (*SaveOfferingSeriesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveOfferingSeries not implemented")
+}
+func (UnimplementedCatalogServiceServer) DissolveOfferingSeries(context.Context, *DissolveOfferingSeriesRequest) (*DissolveOfferingSeriesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DissolveOfferingSeries not implemented")
 }
 func (UnimplementedCatalogServiceServer) GetWeekProgramme(context.Context, *GetWeekProgrammeRequest) (*GetWeekProgrammeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetWeekProgramme not implemented")
@@ -889,6 +953,42 @@ func _CatalogService_CancelOffering_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CatalogService_SaveOfferingSeries_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveOfferingSeriesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).SaveOfferingSeries(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_SaveOfferingSeries_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).SaveOfferingSeries(ctx, req.(*SaveOfferingSeriesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CatalogService_DissolveOfferingSeries_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DissolveOfferingSeriesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).DissolveOfferingSeries(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_DissolveOfferingSeries_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).DissolveOfferingSeries(ctx, req.(*DissolveOfferingSeriesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _CatalogService_GetWeekProgramme_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetWeekProgrammeRequest)
 	if err := dec(in); err != nil {
@@ -1115,6 +1215,14 @@ var CatalogService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CancelOffering",
 			Handler:    _CatalogService_CancelOffering_Handler,
+		},
+		{
+			MethodName: "SaveOfferingSeries",
+			Handler:    _CatalogService_SaveOfferingSeries_Handler,
+		},
+		{
+			MethodName: "DissolveOfferingSeries",
+			Handler:    _CatalogService_DissolveOfferingSeries_Handler,
 		},
 		{
 			MethodName: "GetWeekProgramme",

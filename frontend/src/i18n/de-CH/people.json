@@ -836,5 +836,6 @@
   "classes.deputy.error.failed": "Die Stellvertretung konnte nicht gespeichert werden. Bitte nochmals versuchen.",
   "trail.action.COACH_DEPUTY_SET": "Stellvertretung",
   "trail.change.deputy": "Stellvertretung: {before} → {after}",
-  "audit.yearPlanning": "Einschreibung für das ganze Schuljahr ab: {before} → {after}"
+  "audit.yearPlanning": "Einschreibung für das ganze Schuljahr ab: {before} → {after}",
+  "audit.offeringSeries": "Reihe von Angeboten: {before} → {after}"
 }

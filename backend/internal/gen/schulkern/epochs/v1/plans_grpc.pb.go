@@ -41,6 +41,7 @@ const (
 	PlanService_GetWeekGrid_FullMethodName           = "/schulkern.epochs.v1.PlanService/GetWeekGrid"
 	PlanService_GetPlan_FullMethodName               = "/schulkern.epochs.v1.PlanService/GetPlan"
 	PlanService_Enrol_FullMethodName                 = "/schulkern.epochs.v1.PlanService/Enrol"
+	PlanService_EnrolSeries_FullMethodName           = "/schulkern.epochs.v1.PlanService/EnrolSeries"
 	PlanService_Withdraw_FullMethodName              = "/schulkern.epochs.v1.PlanService/Withdraw"
 	PlanService_SearchOfferings_FullMethodName       = "/schulkern.epochs.v1.PlanService/SearchOfferings"
 	PlanService_GetOfferingInfo_FullMethodName       = "/schulkern.epochs.v1.PlanService/GetOfferingInfo"
@@ -92,6 +93,17 @@ type PlanServiceClient interface {
 	// the coach confirmed (slice 2D.6): it is binding, and nothing changes; staff on behalf are not refused;
 	// "year_over" when staff enrol in an epoch of another school year than the one that holds today (slice 2D.19).
 	Enrol(ctx context.Context, in *EnrolRequest, opts ...grpc.CallOption) (*EnrolResponse, error)
+	// Enrols the student in every offering of the series (*Reihe*) of an offering from an epoch on (slice 2D.22;
+	// REQ-CUST-ACAD-046; ADR-27): one enrolment per epoch of the series whose number is from_epoch_number or later, in
+	// the order of the epochs, each as Enrol makes it under the rules of its own epoch (warnings, places, the draw, the
+	// year planning of REQ-CUST-ACAD-045); an epoch the student holds the offering in already keeps its enrolment. All
+	// or nothing: one refusal ends the whole action and nothing is enrolled. INVALID_ARGUMENT "offering_id",
+	// "student_id", "idempotency_key", "from_epoch_number" (below 1, or after the last epoch of the series the student
+	// may enrol in) and "series" for an offering in no series. NOT_FOUND "offering" and "epoch" as for Enrol.
+	// PERMISSION_DENIED "student" and "on_behalf" as for Enrol. FAILED_PRECONDITION "plan_confirmed" when the plan of
+	// one of those epochs is confirmed and the student or a guardian acts, and the other codes of Enrol for the epoch
+	// that refuses.
+	EnrolSeries(ctx context.Context, in *EnrolSeriesRequest, opts ...grpc.CallOption) (*EnrolSeriesResponse, error)
 	// Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED); a PENDING one at
 	// any time. After the window the answer is the warning WINDOW_CLOSED and nothing is removed, unless
 	// send_request or override_reason is set (see WithdrawRequest). INVALID_ARGUMENT "enrolment_id",
@@ -214,6 +226,16 @@ func (c *planServiceClient) Enrol(ctx context.Context, in *EnrolRequest, opts ..
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(EnrolResponse)
 	err := c.cc.Invoke(ctx, PlanService_Enrol_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *planServiceClient) EnrolSeries(ctx context.Context, in *EnrolSeriesRequest, opts ...grpc.CallOption) (*EnrolSeriesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EnrolSeriesResponse)
+	err := c.cc.Invoke(ctx, PlanService_EnrolSeries_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -359,6 +381,17 @@ type PlanServiceServer interface {
 	// the coach confirmed (slice 2D.6): it is binding, and nothing changes; staff on behalf are not refused;
 	// "year_over" when staff enrol in an epoch of another school year than the one that holds today (slice 2D.19).
 	Enrol(context.Context, *EnrolRequest) (*EnrolResponse, error)
+	// Enrols the student in every offering of the series (*Reihe*) of an offering from an epoch on (slice 2D.22;
+	// REQ-CUST-ACAD-046; ADR-27): one enrolment per epoch of the series whose number is from_epoch_number or later, in
+	// the order of the epochs, each as Enrol makes it under the rules of its own epoch (warnings, places, the draw, the
+	// year planning of REQ-CUST-ACAD-045); an epoch the student holds the offering in already keeps its enrolment. All
+	// or nothing: one refusal ends the whole action and nothing is enrolled. INVALID_ARGUMENT "offering_id",
+	// "student_id", "idempotency_key", "from_epoch_number" (below 1, or after the last epoch of the series the student
+	// may enrol in) and "series" for an offering in no series. NOT_FOUND "offering" and "epoch" as for Enrol.
+	// PERMISSION_DENIED "student" and "on_behalf" as for Enrol. FAILED_PRECONDITION "plan_confirmed" when the plan of
+	// one of those epochs is confirmed and the student or a guardian acts, and the other codes of Enrol for the epoch
+	// that refuses.
+	EnrolSeries(context.Context, *EnrolSeriesRequest) (*EnrolSeriesResponse, error)
 	// Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED); a PENDING one at
 	// any time. After the window the answer is the warning WINDOW_CLOSED and nothing is removed, unless
 	// send_request or override_reason is set (see WithdrawRequest). INVALID_ARGUMENT "enrolment_id",
@@ -466,6 +499,9 @@ func (UnimplementedPlanServiceServer) GetPlan(context.Context, *GetPlanRequest) 
 func (UnimplementedPlanServiceServer) Enrol(context.Context, *EnrolRequest) (*EnrolResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Enrol not implemented")
 }
+func (UnimplementedPlanServiceServer) EnrolSeries(context.Context, *EnrolSeriesRequest) (*EnrolSeriesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method EnrolSeries not implemented")
+}
 func (UnimplementedPlanServiceServer) Withdraw(context.Context, *WithdrawRequest) (*WithdrawResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Withdraw not implemented")
 }
@@ -567,6 +603,24 @@ func _PlanService_Enrol_Handler(srv interface{}, ctx context.Context, dec func(i
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(PlanServiceServer).Enrol(ctx, req.(*EnrolRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PlanService_EnrolSeries_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EnrolSeriesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PlanServiceServer).EnrolSeries(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PlanService_EnrolSeries_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PlanServiceServer).EnrolSeries(ctx, req.(*EnrolSeriesRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -769,6 +823,10 @@ var PlanService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Enrol",
 			Handler:    _PlanService_Enrol_Handler,
+		},
+		{
+			MethodName: "EnrolSeries",
+			Handler:    _PlanService_EnrolSeries_Handler,
 		},
 		{
 			MethodName: "Withdraw",

@@ -694,6 +694,12 @@
       }
     </section>
 
+    @if (offering(); as saved) {
+      @if (saved.status !== cancelledStatus && !saved.personalStudentId) {
+        <sk-series-form [offeringId]="saved.id" />
+      }
+    }
+
     @if (released()) {
       <section
         class="sk-card sk-vstack sk-vstack--tight"

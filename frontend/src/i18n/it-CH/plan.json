@@ -324,5 +324,13 @@
   "epochs.open": "Iscrizione aperta",
   "epochs.closed": "Finestra chiusa",
   "epochs.from": "Iscrizione dal {date}",
-  "info.asked.year": "Il posto viene sorteggiato alla chiusura della finestra di iscrizione dell'epoca {n}."
+  "info.asked.year": "Il posto viene sorteggiato alla chiusura della finestra di iscrizione dell'epoca {n}.",
+  "series.line": "Serie: epoca {from} – {to}",
+  "series.enrol": "Iscriversi a tutte le epoche",
+  "series.from": "dall'epoca {n}",
+  "series.fromLabel": "Iscriversi a tutte le epoche, a partire",
+  "series.epochs.one": "Epoca {list}",
+  "series.epochs.other": "Epoche {list}",
+  "series.done.one": "Iscrizione effettuata per 1 epoca: {epochs}.",
+  "series.done.other": "Iscrizione effettuata per {n} epoche: {epochs}."
 }

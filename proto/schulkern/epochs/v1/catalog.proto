@@ -123,6 +123,24 @@ service CatalogService {
   // row is an override. One audit row (slice 2A.8, UJ-14.S16). `preview` writes nothing and answers the
   // warnings; `only_if_empty` answers the enrolment count and writes nothing when it holds any.
   rpc CancelOffering(CancelOfferingRequest) returns (CancelOfferingResponse);
+  // Links an offering with offerings of the same module in other epochs of its school year as a series (*Reihe*),
+  // or changes the series it is in: linked_offering_ids are all its other members, so an offering left out is
+  // unlinked (slice 2D.22; REQ-CUST-ACAD-046; ADR-27). The teachers of the offering and the school admin; a teacher
+  // links only offerings she teaches. At most one offering of an epoch belongs to a series, and an offering is in
+  // one series only. Saving a series that is as it was changes nothing. One audit row (SETTINGS_CHANGED, field
+  // offering_series, before and after the epochs of the series as "2–5", empty for none); every offering it links or
+  // unlinks reaches open clients live (OfferingChanged); nobody is notified (PROFILES §3, live only).
+  // INVALID_ARGUMENT names the field: "idempotency_key", "offering_id", "linked_offering_ids" (not UUIDs), and
+  // "series_invalid" for a different module, a different school year, a cancelled offering, a second offering of
+  // one epoch, an offering that is in another series, or no linked offering at all. NOT_FOUND "offering" as for
+  // GetOffering; PERMISSION_DENIED "not_teacher" for someone who does not teach the offering (or a linked one) and is
+  // not the school admin; FAILED_PRECONDITION "cancelled" for a cancelled offering.
+  rpc SaveOfferingSeries(SaveOfferingSeriesRequest) returns (SaveOfferingSeriesResponse);
+  // Dissolves the series an offering is in: every offering of it is unlinked, and nobody's enrolments change (slice
+  // 2D.22). Audited and live as SaveOfferingSeries; nobody is notified. The teachers of the offering and the school
+  // admin. INVALID_ARGUMENT "idempotency_key", "offering_id", "series_invalid" for an offering that is in no series.
+  // NOT_FOUND "offering" and PERMISSION_DENIED "not_teacher" as for SaveOfferingSeries.
+  rpc DissolveOfferingSeries(DissolveOfferingSeriesRequest) returns (DissolveOfferingSeriesResponse);
   // The week programme of an offering (slice 2A.10, UJ-14.S24): one entry per school week of its epoch
   // with the texts (empty for a week without any). Everyone who may see the offering reads it:
   // INVALID_ARGUMENT "offering_id" (no UUID); NOT_FOUND "offering" as for GetOffering.
@@ -367,6 +385,52 @@ message GetOfferingRequest {
 // The offering asked for.
 message GetOfferingResponse {
   // The offering.
+  Offering offering = 1;
+  // The offerings the form could link it with (slice 2D.22): per other epoch of its school year one offering of the
+  // same module that the caller may change and that is in no other series, the one in its series first, else the
+  // first by group and creation. Only for an offering the caller may change.
+  repeated SeriesChoice series_choices = 2;
+}
+
+// An offering of another epoch that can be linked into a series.
+message SeriesChoice {
+  // The id of the offering (UUID).
+  string offering_id = 1;
+  // The number of its epoch in the school year.
+  int32 epoch_number = 2;
+  // Its group label; empty for none.
+  string group_label = 3;
+  // It is in the series of the offering of the request already.
+  bool linked = 4;
+}
+
+// Links offerings into a series, or changes a series.
+message SaveOfferingSeriesRequest {
+  // A UUID per save: a retry saves once (PROTO-CONTRACTS §4).
+  string idempotency_key = 1;
+  // The offering whose series is saved (UUID).
+  string offering_id = 2;
+  // All other offerings of the series (UUIDs); one per epoch, none in the epoch of offering_id.
+  repeated string linked_offering_ids = 3;
+}
+
+// The offering after the save.
+message SaveOfferingSeriesResponse {
+  // The offering with its series.
+  Offering offering = 1;
+}
+
+// Dissolves the series of an offering.
+message DissolveOfferingSeriesRequest {
+  // A UUID per click: a retry saves once (PROTO-CONTRACTS §4).
+  string idempotency_key = 1;
+  // The offering whose series is dissolved (UUID).
+  string offering_id = 2;
+}
+
+// The offering after the dissolve.
+message DissolveOfferingSeriesResponse {
+  // The offering, in no series.
   Offering offering = 1;
 }
 

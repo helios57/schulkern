@@ -296,5 +296,20 @@
   "offer.handOver.help": "Die bisherige und die neue Lehrperson werden informiert.",
   "offer.handOver.locked": "Das Konto dieser Lehrperson ist gesperrt. Bitte eine andere Lehrperson wählen.",
   "offer.art": "Art",
-  "offer.art.help": "So heisst und sieht das Angebot in diesem Raster aus. Eine Art ändert keine Regel."
+  "offer.art.help": "So heisst und sieht das Angebot in diesem Raster aus. Eine Art ändert keine Regel.",
+  "series.title": "Reihe über mehrere Epochen",
+  "series.line": "Reihe: Epoche {from} – {to}",
+  "series.help": "Verbinde dieses Angebot mit den Angeboten desselben Moduls in anderen Epochen des Schuljahrs. Wer sich dann für alle Epochen einschreibt, wird in jedes Angebot der Reihe eingeschrieben.",
+  "series.none": "Es gibt in den anderen Epochen dieses Schuljahrs kein weiteres Angebot dieses Moduls, das du verbinden kannst.",
+  "series.open": "Reihe bilden",
+  "series.change": "Reihe ändern",
+  "series.save": "Reihe speichern",
+  "series.dissolve": "Reihe auflösen",
+  "series.epoch": "Epoche {n}",
+  "series.epochGroup": "Epoche {n} · {group}",
+  "series.pick": "Epochen der Reihe",
+  "series.saved": "Die Reihe ist gespeichert: Epoche {from} – {to}.",
+  "series.dissolved": "Die Reihe ist aufgelöst.",
+  "series.failed": "Die Reihe konnte nicht gespeichert werden. Bitte versuche es noch einmal.",
+  "series.pickOne": "Wähle mindestens eine Epoche."
 }

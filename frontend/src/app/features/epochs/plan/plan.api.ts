@@ -8,6 +8,7 @@ import {
 } from '../../../../gen/schulkern/epochs/v1/enrolments';
 import {
   EnrolResponse,
+  EnrolSeriesResponse,
   GetOfferingInfoResponse,
   GetPlanResponse,
   GetWeekGridResponse,
@@ -174,6 +175,18 @@ export class PlanApi {
         studentNote,
         alternativeOfferingId,
         trial,
+      }),
+    );
+  }
+
+  /** *Für alle Epochen einschreiben*: every offering of the series of the offering from an epoch on (slice 2D.22). */
+  enrolSeries(idempotencyKey: string, offeringId: string, fromEpochNumber: number): Promise<EnrolSeriesResponse> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.enrolSeries, {
+        idempotencyKey,
+        studentId: this.child(),
+        offeringId,
+        fromEpochNumber,
       }),
     );
   }

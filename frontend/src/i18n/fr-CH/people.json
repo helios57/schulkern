@@ -836,5 +836,6 @@
   "classes.deputy.error.failed": "Le remplacement n'a pas pu être enregistré. Veuillez réessayer.",
   "trail.action.COACH_DEPUTY_SET": "Remplacement",
   "trail.change.deputy": "Remplacement : {before} → {after}",
-  "audit.yearPlanning": "Inscription pour toute l'année scolaire dès le : {before} → {after}"
+  "audit.yearPlanning": "Inscription pour toute l'année scolaire dès le : {before} → {after}",
+  "audit.offeringSeries": "Série d'offres : {before} → {after}"
 }

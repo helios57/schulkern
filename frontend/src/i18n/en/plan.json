@@ -324,5 +324,13 @@
   "epochs.open": "Enrolment open",
   "epochs.closed": "Window closed",
   "epochs.from": "Enrolment from {date}",
-  "info.asked.year": "The place is drawn when the enrolment window of epoch {n} closes."
+  "info.asked.year": "The place is drawn when the enrolment window of epoch {n} closes.",
+  "series.line": "Series: Epoch {from} – {to}",
+  "series.enrol": "Enrol in all epochs",
+  "series.from": "from Epoch {n}",
+  "series.fromLabel": "Enrol in all epochs, starting",
+  "series.epochs.one": "Epoch {list}",
+  "series.epochs.other": "Epochs {list}",
+  "series.done.one": "Enrolled in 1 epoch: {epochs}.",
+  "series.done.other": "Enrolled in {n} epochs: {epochs}."
 }

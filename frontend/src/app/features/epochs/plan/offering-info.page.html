@@ -33,6 +33,11 @@
         @if (ownTime()) {
           <span class="sk-chip" data-e2e="info.own"><sk-icon name="clock" />{{ i18n.t('plan.search.ownTime') }}</span>
         }
+        @if (offering()?.series; as series) {
+          <span class="sk-chip sk-num" data-e2e="info.series">{{
+            i18n.t('plan.series.line', { from: series.firstEpoch, to: series.lastEpoch })
+          }}</span>
+        }
         @if (state(); as s) {
           <span skChip [tone]="s.tone" data-e2e="info.state"><sk-icon [name]="s.icon" />{{ i18n.t(s.key) }}</span>
         }
@@ -261,6 +266,34 @@
           >
             {{ actionLabel() }}
           </button>
+        }
+        @if (canSeries()) {
+          <div class="sk-vstack sk-vstack--tight" data-e2e="info.series.enrol">
+            <label class="sk-sm" for="oi-series-from">{{ i18n.t('plan.series.fromLabel') }}</label>
+            <select
+              id="oi-series-from"
+              class="sk-input"
+              [disabled]="busy()"
+              (change)="seriesFrom.set(+value($event))"
+              data-e2e="info.series.from"
+            >
+              @for (n of seriesStarts(); track n) {
+                <option [value]="n" [selected]="n === seriesStart()">{{ i18n.t('plan.series.from', { n }) }}</option>
+              }
+            </select>
+            <button
+              type="button"
+              class="sk-btn sk-btn--block"
+              [disabled]="busy()"
+              (click)="enrolSeries()"
+              data-e2e="info.series.act"
+            >
+              {{ i18n.t('plan.series.enrol') }}
+            </button>
+          </div>
+        }
+        @if (seriesDone()) {
+          <div class="sk-sm" role="status" data-e2e="info.series.done">{{ seriesDone() }}</div>
         }
         @if (canTrial()) {
           <button
