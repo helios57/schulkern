@@ -10374,7 +10374,7 @@
    "warnings": false,
    "rights": {
     "action": "epochs.grid.unlock",
-    "row": "Unlock the offerings of another level for one student or for several at once",
+    "row": "Unlock the offerings of another level for one student",
     "roles": [
      "TEACHER",
      "SECRETARY",
@@ -10565,7 +10565,7 @@
    "warnings": false,
    "rights": {
     "action": "epochs.grid.unlock",
-    "row": "Unlock the offerings of another level for one student or for several at once",
+    "row": "Unlock the offerings of another level for one student",
     "roles": [
      "TEACHER",
      "SECRETARY",

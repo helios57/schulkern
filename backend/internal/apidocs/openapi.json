@@ -18954,7 +18954,7 @@
     },
     "/api/v1/schulkern.epochs.v1.PlanService/SetGridUnlock": {
       "post": {
-        "description": "Shows the offerings of another time grid to one student for the school year of the epoch, or takes that back (unlock false): her enrolments stay. Only the student's coach, the secretary and the school admin; anyone else, and a student who is not enrolled today or later, PERMISSION_DENIED \"student\". FAILED_PRECONDITION \"grid_not_unlockable\" for the default grid, a grid of another site than her class's, a student whose class has no site and her own grid; \"year_over\" for an epoch of another school year than the current one; \"unlock_same\" when the grid is unlocked already (or not unlocked, for the removal). INVALID_ARGUMENT \"student_id\", \"grid_id\" (not a UUID), \"epoch_id\", \"idempotency_key\"; NOT_FOUND \"grid\" for an unknown grid, \"epoch\". The student and her guardians are told, and the coach when someone else acted; one audit row; their live streams follow the new grids (AuthzFactsChanged).\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Unlock the offerings of another level for one student or for several at once\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Shows the offerings of another time grid to one student for the school year of the epoch, or takes that back (unlock false): her enrolments stay. Only the student's coach, the secretary and the school admin; anyone else, and a student who is not enrolled today or later, PERMISSION_DENIED \"student\". FAILED_PRECONDITION \"grid_not_unlockable\" for the default grid, a grid of another site than her class's, a student whose class has no site and her own grid; \"year_over\" for an epoch of another school year than the current one; \"unlock_same\" when the grid is unlocked already (or not unlocked, for the removal). INVALID_ARGUMENT \"student_id\", \"grid_id\" (not a UUID), \"epoch_id\", \"idempotency_key\"; NOT_FOUND \"grid\" for an unknown grid, \"epoch\". The student and her guardians are told, and the coach when someone else acted; one audit row; their live streams follow the new grids (AuthzFactsChanged).\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Unlock the offerings of another level for one student\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "PlanService_SetGridUnlock",
         "parameters": [
           {
@@ -19025,7 +19025,7 @@
         ],
         "x-schulkern-command": true,
         "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "Unlock the offerings of another level for one student or for several at once",
+        "x-schulkern-profiles-row": "Unlock the offerings of another level for one student",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "student",
@@ -19145,7 +19145,7 @@
     },
     "/api/v1/schulkern.epochs.v1.PlanService/UnlockGridForStudents": {
       "post": {
-        "description": "Shows the offerings of one time grid to several students at once for the current school year: the coach for her own coachees, the secretary and the school admin for any student. Every student is handled as SetGridUnlock does, but one that cannot get the grid is skipped with a reason (`own_grid`, `other_site`, `already_visible`) and named in the result; the others are unlocked. With preview true nothing is written: without grid_id the answer lists the grids that at least one of the students may get (choices), with grid_id the result of each student as a save would give it. PERMISSION_DENIED \"student\" for the whole call when one student is not the caller's coachee (a coach) or not enrolled today or later, and for every other role, nothing is unlocked. FAILED_PRECONDITION \"grid_not_unlockable\" for the default grid, \"year_over\" for an epoch of another school year than the current one. INVALID_ARGUMENT \"student_ids\" (empty, not UUIDs, more than 300), \"grid_id\", \"epoch_id\", \"idempotency_key\"; NOT_FOUND \"grid\", \"epoch\". One audit row per unlocked student, her family told one notice each and every coach who did not act one notice for the run naming her students, in the same transaction; the live streams follow (AuthzFactsChanged, PlanChanged).\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Unlock the offerings of another level for one student or for several at once\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Shows the offerings of one time grid to several students at once for the current school year: the coach for her own coachees, the secretary and the school admin for any student. Every student is handled as SetGridUnlock does, but one that cannot get the grid is skipped with a reason (`own_grid`, `other_site`, `already_visible`) and named in the result; the others are unlocked. With preview true nothing is written: without grid_id the answer lists the grids that at least one of the students may get (choices), with grid_id the result of each student as a save would give it. PERMISSION_DENIED \"student\" for the whole call when one student is not the caller's coachee (a coach) or not enrolled today or later, and for every other role, nothing is unlocked. FAILED_PRECONDITION \"grid_not_unlockable\" for the default grid, \"year_over\" for an epoch of another school year than the current one. INVALID_ARGUMENT \"student_ids\" (empty, not UUIDs, more than 300), \"grid_id\", \"epoch_id\", \"idempotency_key\"; NOT_FOUND \"grid\", \"epoch\". One audit row per unlocked student, her family told one notice each and every coach who did not act one notice for the run naming her students, in the same transaction; the live streams follow (AuthzFactsChanged, PlanChanged).\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Unlock the offerings of another level for one student\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "PlanService_UnlockGridForStudents",
         "parameters": [
           {
@@ -19218,7 +19218,7 @@
         ],
         "x-schulkern-command": true,
         "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "Unlock the offerings of another level for one student or for several at once",
+        "x-schulkern-profiles-row": "Unlock the offerings of another level for one student",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "student",
