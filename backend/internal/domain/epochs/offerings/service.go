@@ -768,6 +768,10 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 		if err != nil {
 			return err
 		}
+		// A member of a series stays in its epoch and for everyone: leaving the series is the way forward.
+		if r.offering.Series != nil && (f.epoch != r.offering.Fields.EpochId || f.personal != r.offering.PersonalStudentId) {
+			return status.Error(codes.FailedPrecondition, "in_series")
+		}
 		if r.status != Draft && f.epoch != r.offering.Fields.EpochId {
 			return status.Error(codes.FailedPrecondition, "epoch_fixed")
 		}
