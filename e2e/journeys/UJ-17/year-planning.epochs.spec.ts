@@ -65,15 +65,18 @@ test.describe('UJ-17 the school year opens for enrolment', () => {
     expect(await withRpc(page, server, yearAudit)).toEqual([' → 2026-08-17']);
     await server.quiesce();
     expect((await mail.recipients()).length).toBe(sentBefore);
+    // Her mother has an account already; on 2026-08-10 her list is empty.
+    const mirjam = await newPage();
+    await signInByLink(mirjam, server, mail, seed.people.mirjam.email);
+    expect(await noticeList(mirjam)).toEqual([]);
 
     // Nora and her mother have their accounts from the first day of the school year on.
     await setDay(server, '2026-08-17', '06:00');
     const nora = await newPage();
     await noraAccepts(page, nora, server, mail);
-    const mirjam = await newPage();
-    await signInByLink(mirjam, server, mail, seed.people.mirjam.email);
 
-    // On 2026-08-17 both get the one neutral notice, her mother one for both children.
+    // The job runs at the first instant of the day (the clock stood at 06:00 when Nora accepted): both have the one neutral notice,
+    // her mother one for both children.
     await setDay(server, '2026-08-17', '08:00');
     expect(await noticeTexts(nora)).toEqual([NOTICE]);
     expect(await noticeTexts(mirjam)).toEqual([NOTICE]);
@@ -88,7 +91,7 @@ test.describe('UJ-17 the school year opens for enrolment', () => {
     await expect(page.getByTestId('epochs.year.plan.line')).toHaveText('Jahresplanung ab 24.08.2026');
     await setDay(server, '2026-08-24', '01:00');
     expect(await noticeList(nora)).toEqual([NOTICE]);
-    expect(await noticeList(mirjam)).toEqual([NOTICE]);
+    expect(await neutral(server.database, seed.people.mirjam.email)).toBe(1);
     expect(await withRpc(page, server, yearAudit)).toEqual([' → 2026-08-17', '2026-08-17 → 2026-08-24']);
   });
 

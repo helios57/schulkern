@@ -6020,6 +6020,8 @@ export const CatalogServiceDefinition = {
      * FAILED_PRECONDITION "no_year" without a school year to put a new epoch in. An overlap with another
      * epoch of the year is the soft rule EPOCHS_OVERLAP: without override_reason nothing is saved and the
      * answer names the overlap; with one the epoch is saved, marked as an override and audited.
+     * The date of the year planning (SetYearPlanningDate) is not touched by a save: when a window moves before the date or
+     * the last window closes earlier, the date stays as set and an epoch whose window has closed takes no enrolments through it.
      */
     saveEpoch: {
       name: "SaveEpoch",

@@ -169,3 +169,68 @@ func (s *site) confirmEpochPlan(student context.Context, studentID string, epoch
 		s.t.Fatal(err)
 	}
 }
+
+// UJ-15.S40 (Go side): the draw at the close of the window of Epoch 3 settles the requests of Epoch 3 only; the requests of the
+// students in Epoch 4, entered through the year planning too, wait for the draw of Epoch 4 with their plan unchanged (ADR-27).
+func TestDraw_yearPlanningSettlesOneEpoch(t *testing.T) {
+	s := newSite(t)
+	s.yearPlanning(&commonv1.LocalDate{Year: 2026, Month: 10, Day: 6})
+	users := s.users(2)
+	three := s.offerInEpoch(3, "Töpfern", 2, 4, 4, 1)
+	four := s.offerInEpoch(4, "Zeichnen", 2, 3, 3, 1)
+	for _, u := range users {
+		for _, o := range []string{three, four} {
+			got, err := s.enrol(s.as(u), o, "")
+			if err != nil || got.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_REQUESTED {
+				t.Fatalf("a request in %s: %v %v", o, got, err)
+			}
+		}
+	}
+	snapshot := func(offering string) string {
+		return s.id(`SELECT coalesce(string_agg(status, ',' ORDER BY status), '') FROM enrolments WHERE offering_id = $1::uuid`, offering)
+	}
+	if snapshot(three) != "REQUESTED,REQUESTED" || snapshot(four) != "REQUESTED,REQUESTED" {
+		t.Fatalf("before the draw: %s | %s", snapshot(three), snapshot(four))
+	}
+	epoch3 := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 3`)
+	dates3 := mustDates(t, s, epoch3)
+	// The draw job of the epoch, queued when its window was saved (SaveEpoch).
+	if err := catalog.ScheduleDraw(context.Background(), s.pool, s.clock.Now(), epoch3, dates3); err != nil {
+		t.Fatal(err)
+	}
+	_, closes := dates3.Window()
+	s.clock.Set(closes)
+	r := jobs.NewRunner(s.pool, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	r.Register(catalog.JobDraw, s.svc.DrawJob)
+	if _, err := r.RunDue(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := snapshot(three); got != "CONFIRMED,WAITLISTED" {
+		t.Fatalf("Epoch 3 after its draw: %s", got)
+	}
+	if got := snapshot(four); got != "REQUESTED,REQUESTED" {
+		t.Fatalf("Epoch 4 before its draw: %s", got)
+	}
+	if n := s.id(`SELECT count(*)::text FROM draw_runs`); n != "1" {
+		t.Fatalf("%s draw runs", n)
+	}
+}
+
+// users are the first n accounts of students.
+func (s *site) users(n int) []string {
+	s.t.Helper()
+	rows, err := s.pool.Query(context.Background(), `SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT $1`, n)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var u string
+		if err := rows.Scan(&u); err != nil {
+			s.t.Fatal(err)
+		}
+		out = append(out, u)
+	}
+	return out
+}

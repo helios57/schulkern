@@ -2,6 +2,8 @@ package catalog_test
 
 import (
 	"context"
+	"io"
+	"log/slog"
 	"testing"
 	"time"
 
@@ -136,14 +138,7 @@ func TestSetYearPlanningDate(t *testing.T) {
 	if open := list().GetEpochs()[2]; !open.GetYearPlanningOpen() || open.GetEnrolmentFrom().GetDay() != 20 {
 		t.Fatalf("epoch 3 on the date: %v", open)
 	}
-	run := func() {
-		t.Helper()
-		for _, j := range s.yearJobs() {
-			if err := s.svc.YearOpenJob(context.Background(), j); err != nil {
-				t.Fatal(err)
-			}
-		}
-	}
+	run := s.runJobs
 	run()
 	told := s.notices()
 	var students, guardians int
@@ -189,7 +184,10 @@ func TestSetYearPlanningDate(t *testing.T) {
 // tells nobody twice. A date moved before it is reached tells at the new date, and the first date's job finds it gone.
 func TestSetYearPlanningDate_tellsAtTheDate(t *testing.T) {
 	s := newSite(t)
-	if _, err := s.setYear(ld(2026, 10, 6)); err != nil {
+	// The third clone of UJ-17.E63: the date of the day, 2026-08-10, before the school year begins, goes out at once to the
+	// students and guardians of the year.
+	s.clock.Set(at(2026, time.August, 10, 9, 0))
+	if _, err := s.setYear(ld(2026, 8, 10)); err != nil {
 		t.Fatal(err)
 	}
 	told := s.notices()
@@ -212,20 +210,12 @@ func TestSetYearPlanningDate_tellsAtTheDate(t *testing.T) {
 		t.Fatalf("one job per date: %d", n)
 	}
 	s.clock.Set(at(2026, time.October, 12, 8, 0))
-	for _, j := range s.yearJobs() {
-		if err := s.svc.YearOpenJob(context.Background(), j); err != nil {
-			t.Fatal(err)
-		}
-	}
+	s.runJobs()
 	if s.notices() != 0 {
 		t.Fatalf("told at the first date after it moved: %d", s.notices())
 	}
 	s.clock.Set(at(2026, time.October, 14, 8, 0))
-	for _, j := range s.yearJobs() {
-		if err := s.svc.YearOpenJob(context.Background(), j); err != nil {
-			t.Fatal(err)
-		}
-	}
+	s.runJobs()
 	if s.notices() == 0 {
 		t.Fatal("nobody told at the new date")
 	}
@@ -242,8 +232,9 @@ func TestYearRenderer_isNeutral(t *testing.T) {
 			t.Fatalf("%s: %+v", l, text)
 		}
 	}
+	// The words, with no parameter: no child and no module can be in them.
 	text := catalog.YearRenderer().Render(i18n.DeCH, notify.View{Kind: catalog.KindYearPlanningOpen})
-	if text.Topic == "" || text.What == "" || text.Link != "/plan" {
+	if text.Topic != "Einschreibung offen" || text.What != "Einschreibung für das ganze Schuljahr offen" {
 		t.Fatalf("%+v", text)
 	}
 }
@@ -266,11 +257,7 @@ func TestSetYearPlanningDate_edges(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.clock.Set(at(2026, time.October, 21, 8, 0))
-	for _, j := range s.yearJobs() {
-		if err := s.svc.YearOpenJob(context.Background(), j); err != nil {
-			t.Fatal(err)
-		}
-	}
+	s.runJobs()
 	if s.notices() != 0 {
 		t.Fatalf("told with no date: %d", s.notices())
 	}
@@ -315,4 +302,114 @@ func yearJobPayload(t *testing.T, s *site) []byte {
 		t.Fatal(err)
 	}
 	return payload
+}
+
+// UJ-17.S82 (Go side): the notice goes to the students with a login and the guardians with custody or academic view, once
+// each, and to nobody else; it holds no child and no module.
+func TestTellYearOpen_recipients(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	two, err := s.pool.Query(ctx, `
+		SELECT g.guardian_id::text, g.user_id::text FROM guardians g WHERE g.user_id IS NOT NULL
+		  AND (SELECT count(*) FROM student_guardians sg WHERE sg.guardian_id = g.guardian_id) = 1 ORDER BY g.guardian_id LIMIT 2`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	type guardian struct{ id, user string }
+	var singles []guardian
+	for two.Next() {
+		var g guardian
+		if err := two.Scan(&g.id, &g.user); err != nil {
+			t.Fatal(err)
+		}
+		singles = append(singles, g)
+	}
+	two.Close()
+	if len(singles) != 2 {
+		t.Fatalf("%d guardians with one child and a login", len(singles))
+	}
+	// One is information only, the other has neither custody nor academic view.
+	if _, err := s.pool.Exec(ctx, `UPDATE student_guardians SET info_only = true WHERE guardian_id = $1::uuid`, singles[0].id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(ctx, `UPDATE student_guardians SET custody = false, academic_view = false, info_only = false WHERE guardian_id = $1::uuid`, singles[1].id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.setYear(ld(2026, 10, 6)); err != nil {
+		t.Fatal(err)
+	}
+	told := map[string]int{}
+	rows, err := s.pool.Query(ctx, `SELECT user_id::text FROM notifications WHERE kind = $1`, catalog.KindYearPlanningOpen)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for rows.Next() {
+		var u string
+		if err := rows.Scan(&u); err != nil {
+			t.Fatal(err)
+		}
+		told[u]++
+	}
+	rows.Close()
+	// The expected set, written down apart from the code: students with a login enrolled in the year, guardians with a qualifying link, both
+	// only once invited (nobody not yet invited has an account to read it).
+	want := map[string]bool{}
+	exp, err := s.pool.Query(ctx, `
+		SELECT st.user_id::text FROM students st JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period && (SELECT period FROM academic_years LIMIT 1)
+		WHERE st.user_id IS NOT NULL AND st.user_id IN (SELECT user_id FROM users WHERE status <> 'NOT_INVITED')
+		UNION
+		SELECT g.user_id::text FROM guardians g JOIN student_guardians sg ON sg.guardian_id = g.guardian_id AND sg.valid_period && (SELECT period FROM academic_years LIMIT 1)
+		JOIN student_enrollments se ON se.student_id = sg.student_id AND se.active_period && (SELECT period FROM academic_years LIMIT 1)
+		WHERE g.user_id IN (SELECT user_id FROM users WHERE status <> 'NOT_INVITED') AND (sg.custody OR sg.academic_view) AND NOT sg.info_only`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for exp.Next() {
+		var u string
+		if err := exp.Scan(&u); err != nil {
+			t.Fatal(err)
+		}
+		want[u] = true
+	}
+	exp.Close()
+	if len(want) == 0 || len(told) != len(want) {
+		t.Fatalf("told %d people, want %d", len(told), len(want))
+	}
+	for u, n := range told {
+		if !want[u] || n != 1 {
+			t.Errorf("%s was told %d times, expected %v", u, n, want[u])
+		}
+	}
+	for _, g := range singles {
+		if told[g.user] != 0 {
+			t.Errorf("the guardian %s was told though her link does not qualify", g.id)
+		}
+	}
+	// A student without a login is not told: nobody is told who has no account to read it.
+	if n := s.count(`SELECT count(*) FROM students WHERE user_id IS NULL`); n == 0 {
+		t.Fatal("the fixture has no student without a login")
+	}
+	// A guardian of two children gets one notice.
+	var mirjam string
+	if err := s.pool.QueryRow(ctx, `SELECT g.user_id::text FROM guardians g WHERE g.user_id IS NOT NULL
+		AND (SELECT count(*) FROM student_guardians sg WHERE sg.guardian_id = g.guardian_id AND sg.custody AND NOT sg.info_only) >= 2 LIMIT 1`).Scan(&mirjam); err != nil {
+		t.Fatal(err)
+	}
+	if told[mirjam] != 1 {
+		t.Fatalf("a guardian of two children was told %d times", told[mirjam])
+	}
+	// The notice is about the own account and holds no child, no module and no parameter.
+	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND (subject_kind <> 'ACCOUNT' OR subject_id <> user_id OR related_id IS NOT NULL OR length(payload) > 0)`, catalog.KindYearPlanningOpen); n != 0 {
+		t.Fatalf("%d notices name something", n)
+	}
+}
+
+// runJobs runs the due jobs through the jobs runner on the settable clock, as quiesce does.
+func (s *site) runJobs() {
+	s.t.Helper()
+	r := jobs.NewRunner(s.pool, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	r.Register(catalog.JobYearPlanningOpen, s.svc.YearOpenJob)
+	if _, err := r.RunDue(context.Background()); err != nil {
+		s.t.Fatal(err)
+	}
 }

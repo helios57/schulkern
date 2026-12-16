@@ -72,6 +72,8 @@ type CatalogServiceClient interface {
 	// FAILED_PRECONDITION "no_year" without a school year to put a new epoch in. An overlap with another
 	// epoch of the year is the soft rule EPOCHS_OVERLAP: without override_reason nothing is saved and the
 	// answer names the overlap; with one the epoch is saved, marked as an override and audited.
+	// The date of the year planning (SetYearPlanningDate) is not touched by a save: when a window moves before the date or
+	// the last window closes earlier, the date stays as set and an epoch whose window has closed takes no enrolments through it.
 	SaveEpoch(ctx context.Context, in *SaveEpochRequest, opts ...grpc.CallOption) (*SaveEpochResponse, error)
 	// Sets, moves or clears the date *Einschreibung für das ganze Schuljahr ab* of a school year (slice 2D.21;
 	// REQ-CUST-ACAD-045; ADR-27). From that day every epoch of the year whose enrolment window has not closed takes
@@ -461,6 +463,8 @@ type CatalogServiceServer interface {
 	// FAILED_PRECONDITION "no_year" without a school year to put a new epoch in. An overlap with another
 	// epoch of the year is the soft rule EPOCHS_OVERLAP: without override_reason nothing is saved and the
 	// answer names the overlap; with one the epoch is saved, marked as an override and audited.
+	// The date of the year planning (SetYearPlanningDate) is not touched by a save: when a window moves before the date or
+	// the last window closes earlier, the date stays as set and an epoch whose window has closed takes no enrolments through it.
 	SaveEpoch(context.Context, *SaveEpochRequest) (*SaveEpochResponse, error)
 	// Sets, moves or clears the date *Einschreibung für das ganze Schuljahr ab* of a school year (slice 2D.21;
 	// REQ-CUST-ACAD-045; ADR-27). From that day every epoch of the year whose enrolment window has not closed takes

@@ -239,14 +239,17 @@ func TellYearOpen(ctx context.Context, tx pgx.Tx, now time.Time, yearID string, 
 	if from == nil || !from.Equal(date) || sent != nil {
 		return nil
 	}
-	today := Day(now).Format(time.DateOnly)
+	// Everybody who belongs to the school year: enrolled at any time in it, not only today (a date before the first day of the
+	// year tells the students who start on it).
 	rows, err := tx.Query(ctx, `
 		SELECT DISTINCT u FROM (
-		    SELECT s.user_id::text AS u FROM students s JOIN student_enrollments se ON se.student_id = s.student_id AND se.active_period @> $1::date
+		    SELECT s.user_id::text AS u FROM students s JOIN student_enrollments se ON se.student_id = s.student_id
+		            JOIN academic_years y ON y.academic_year_id = $1::uuid AND se.active_period && y.period
 		    UNION ALL SELECT g.user_id::text FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
-		            JOIN student_enrollments se ON se.student_id = sg.student_id AND se.active_period @> $1::date
-		            WHERE sg.valid_period @> $1::date AND (sg.custody OR sg.academic_view) AND NOT sg.info_only) x
-		WHERE u IS NOT NULL ORDER BY u`, today)
+		            JOIN student_enrollments se ON se.student_id = sg.student_id
+		            JOIN academic_years y ON y.academic_year_id = $1::uuid AND se.active_period && y.period AND sg.valid_period && y.period
+		            WHERE (sg.custody OR sg.academic_view) AND NOT sg.info_only) x
+		WHERE u IS NOT NULL ORDER BY u`, yearID)
 	if err != nil {
 		return err
 	}

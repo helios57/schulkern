@@ -46,7 +46,26 @@ a{color:inherit}
       </div>
     </div>
 
+    <!-- Date of the year planning (slice 2D.21): from this day every epoch whose window has not closed takes enrolments -->
+    <section class="sk-card" aria-labelledby="ep-plan-title" style="max-width: 560px">
+      <form class="sk-form" novalidate>
+        <h2 class="sk-h3" id="ep-plan-title" style="margin: 0">Einschreibung für das ganze Schuljahr</h2>
+        <div class="sk-field">
+          <label class="sk-label" for="ep-plan-date">Einschreibung für das ganze Schuljahr ab</label>
+          <input class="sk-input" id="ep-plan-date" type="text" inputmode="numeric" placeholder="TT.MM.JJJJ" value="17.08.2026">
+          <div class="sk-help">Ab diesem Tag kann man in jede Epoche einschreiben, deren Fenster noch nicht geschlossen ist; jede Epoche behält ihr Fenster für Ergänzungen.</div>
+          <div class="sk-error" role="alert" style="display: none">Das Datum muss vor dem Schluss des letzten Einschreibefensters des Schuljahres liegen.</div>
+        </div>
+        <div class="sk-actions">
+          <button type="button" class="sk-btn">Datum entfernen</button>
+          <button type="submit" class="sk-btn sk-btn--primary">Speichern</button>
+        </div>
+        <div class="sk-xs sk-muted" role="status">Gespeichert um 09:00.</div>
+      </form>
+    </section>
+
     <section aria-label="Epochen des Schuljahres 2026/27">
+      <div class="sk-sm sk-strong">Jahresplanung ab 17.08.2026</div>
       <div style="overflow-x: auto">
         <table class="sk-table sk-table--cards">
           <thead>
