@@ -234,3 +234,22 @@ func (s *site) users(n int) []string {
 	}
 	return out
 }
+
+// The reminder of the admin stays tied to the window of its epoch: under the year planning a later epoch whose window has not
+// opened is still refused (window_not_open), and the epoch with the open window is still reminded (REQ-CUST-ACAD-045).
+func TestSendPlanReminder_yearPlanning(t *testing.T) {
+	s := newSite(t)
+	admin := plans.NewAdminService(s.svc)
+	office := s.staff(authz.RoleSchoolAdmin)
+	s.yearPlanning(&commonv1.LocalDate{Year: 2026, Month: 10, Day: 6})
+	remind := func(number int) error {
+		_, err := admin.SendPlanReminder(office, &epochsv1.SendPlanReminderRequest{IdempotencyKey: key(), EpochId: s.id(`SELECT epoch_id::text FROM epochs WHERE number = $1`, number)})
+		return err
+	}
+	if err := remind(3); code(err) != codes.FailedPrecondition {
+		t.Fatalf("Epoch 3 before its window: %v", err)
+	}
+	if err := remind(2); err != nil {
+		t.Fatalf("Epoch 2 inside its window: %v", err)
+	}
+}

@@ -427,13 +427,13 @@ export class BrowsePage {
     };
   }
 
-  /** Shows the filters as the address says, with the changes: a new address, no new history entry. */
   /** The epoch choice (slice 2D.21): the list of another epoch of the school year. */
   protected chooseEpoch(id: string): void {
     if (id === this.epoch()?.id) return;
     this.show({ epoch: id });
   }
 
+  /** Shows the filters as the address says, with the changes: a new address, no new history entry. */
   private show(change: Partial<Filters>): void {
     void this.router.navigate([], {
       relativeTo: this.route,

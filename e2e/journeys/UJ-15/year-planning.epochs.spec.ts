@@ -46,6 +46,8 @@ test.describe('UJ-15 Nora plans the later epochs at the start of the school year
     const lukas = await newPage();
     await useSession(lukas, 'lukas');
     const lukasBefore = await noticeList(lukas);
+    const noraBefore = await noticeList(page);
+    const sentBefore = (await mail.recipients()).length;
 
     // Lukas has the Epoch 3 list of his coachees open; it follows Nora's picks without a reload.
     await lukas.goto('/coachees');
@@ -113,6 +115,9 @@ test.describe('UJ-15 Nora plans the later epochs at the start of the school year
 
     // Nobody is told.
     expect(await noticeList(lukas)).toEqual(lukasBefore);
+    await server.quiesce();
+    expect(await noticeList(page)).toEqual(noraBefore);
+    expect((await mail.recipients()).length).toBe(sentBefore);
   });
 
   test('before the date Epoch 3 reads Einschreibung ab 18.08.2026 without an action; Schulgarten of Epoch 1 waits with WINDOW_CLOSED; Lukas confirms the Epoch 4 plan with Trotzdem bestätigen, which stops Nora there only @UJ-15.E29', async ({
