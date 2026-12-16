@@ -6,9 +6,12 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
+	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 
+	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
@@ -98,9 +101,29 @@ func TestGridRules_showAGridToAGrade(t *testing.T) {
 	if s.auditRows("SETTINGS_CHANGED") < 1 {
 		t.Error("an audit row")
 	}
+	// Exactly the families of the students the rule reaches: her grade at the Pavillon, not on the grid as their own; no coach.
+	rows, err := s.pool.Query(context.Background(), `
+		SELECT DISTINCT u FROM (
+		    SELECT st.user_id::text AS u FROM students st
+		    UNION SELECT g.user_id::text FROM guardians g JOIN student_guardians sg USING (guardian_id)
+		          WHERE sg.valid_period @> $1::date AND (sg.custody OR sg.academic_view) AND NOT sg.info_only) x
+		WHERE u IS NOT NULL AND u IN (
+		    SELECT st.user_id::text FROM students st JOIN student_enrollments se USING (student_id)
+		    WHERE se.active_period @> $1::date AND se.grade = $2::int AND student_site_id(se.student_id, $1::date) = $3::uuid AND student_grid_id(se.student_id, $1::date) <> $4::uuid
+		    UNION SELECT g.user_id::text FROM guardians g JOIN student_guardians sg USING (guardian_id) JOIN student_enrollments se USING (student_id)
+		    WHERE sg.valid_period @> $1::date AND (sg.custody OR sg.academic_view) AND NOT sg.info_only
+		      AND se.active_period @> $1::date AND se.grade = $2::int AND student_site_id(se.student_id, $1::date) = $3::uuid AND student_grid_id(se.student_id, $1::date) <> $4::uuid)
+		ORDER BY u`, "2026-10-06", grade, w.site, w.upper)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reached, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatal(err)
+	}
 	slices.Sort(facts)
-	if !slices.Equal(slices.Compact(facts), slices.Compact(slices.Sorted(slices.Values(family)))) && !slices.Contains(facts, w.user) {
-		t.Errorf("the streams follow: %v", facts)
+	if !slices.Equal(slices.Compact(facts), reached) || slices.Contains(facts, w.coach) || !slices.Contains(reached, w.user) {
+		t.Errorf("the streams of the families follow, not the coach's: %v, want %v", facts, reached)
 	}
 
 	// The same list again changes nothing; she enrols; the rule is removed: hidden for others, her enrolment keeps it visible.
@@ -152,6 +175,14 @@ func TestGridRules_ownGridAndSiteMove(t *testing.T) {
 	if _, err := s.saveRules(admin, w.allSites, &epochsv1.GridGradeRule{Grade: grade}); err != nil {
 		t.Fatal(err)
 	}
+	// A rule for every site shows the grid wherever her class is.
+	if s.count(`SELECT CASE WHEN student_grid_by_rule($1::uuid, $2::uuid, '2026-12-01') THEN 1 ELSE 0 END`, w.student, w.allSites) != 1 {
+		t.Error("the rule of every site shows the grid at the Hauptgebäude too")
+	}
+	s.mustExec(`UPDATE classes SET site_id = $2::uuid WHERE class_id = (SELECT class_id FROM student_enrollments WHERE student_id = $1::uuid LIMIT 1)`, w.student, w.site)
+	if s.count(`SELECT CASE WHEN student_grid_by_rule($1::uuid, $2::uuid, '2026-12-01') THEN 1 ELSE 0 END`, w.student, w.allSites) != 1 {
+		t.Error("and at the Pavillon")
+	}
 	list, err := plans.NewRuleService(s.svc).ListGridGradeRules(admin, &epochsv1.ListGridGradeRulesRequest{GridId: w.allSites})
 	if err != nil || len(list.Rules) != 1 || list.Rules[0].SiteId != "" {
 		t.Errorf("list: %v %v", list, err)
@@ -171,7 +202,6 @@ func TestGridRules_streamsFollow(t *testing.T) {
 	w := s.unlockWorld()
 	svc := events.NewService(s.pool, events.NewHub()).WithClock(clocktest.NewFakeClock(s.clock.Now()))
 	svc.AddGridSource(plans.UnlockedGrids)
-	other := s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL AND student_id <> $1::uuid ORDER BY user_id LIMIT 1`, w.student)
 	scope := events.GridScope(w.upper, w.year)
 	has := func(user string) bool {
 		return slices.Contains(svc.ScopesOf(context.Background(), session.Principal{UserID: user, SessionID: "s", Roles: authz.RoleGuardian}), scope)
@@ -186,7 +216,6 @@ func TestGridRules_streamsFollow(t *testing.T) {
 	if !has(w.user) || has(w.coach) {
 		t.Errorf("after the rule: student %t, coach %t", has(w.user), has(w.coach))
 	}
-	_ = other
 	s.mustExec(`UPDATE classes SET site_id = $2::uuid WHERE class_id = (SELECT class_id FROM student_enrollments WHERE student_id = $1::uuid LIMIT 1)`, w.student, w.first)
 	if has(w.user) {
 		t.Error("a move of her class ends it")
@@ -233,5 +262,72 @@ func TestGridRules_noticeTexts(t *testing.T) {
 	}
 	if got := render.Render(i18n.DeCH, notify.View{Params: shown("6")}); got.What != "" || got.Topic == "" {
 		t.Errorf("a notice without a student: %+v", got)
+	}
+}
+
+// REQ-CUST-ACAD-043: a rule saved in the summer break, while the window of the next school year's first epoch is open, reaches
+// the students of that year: their families are told and their streams follow, although nobody is enrolled today.
+func TestGridRules_reachTheNextYearInTheBreak(t *testing.T) {
+	s := newSite(t)
+	w := s.unlockWorld()
+	var mu sync.Mutex
+	var facts []string
+	s.svc.OnFactsChanged(func(_ context.Context, ids []string) {
+		mu.Lock()
+		facts = append(facts, ids...)
+		mu.Unlock()
+	})
+	grade := int32(s.count(`SELECT grade::integer FROM student_enrollments WHERE student_id = $1::uuid LIMIT 1`, w.student))
+	year := s.id(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)') RETURNING academic_year_id::text`)
+	s.mustExec(`INSERT INTO epochs (academic_year_id, number, active_period, enrolment_window, closing_week, draw_seed)
+		VALUES ($1::uuid, 1, '[2027-08-16,2027-10-02)', tstzrange('2027-07-26T00:00+02', '2027-08-13T12:00+02'), '[2027-09-27,2027-10-02)', 1)`, year)
+	class := s.id(`INSERT INTO classes (academic_year_id, name, class_teacher_user_id, site_id)
+		SELECT $2::uuid, c.name || ' 27', c.class_teacher_user_id, c.site_id FROM student_enrollments se JOIN classes c USING (class_id)
+		WHERE se.student_id = $1::uuid LIMIT 1 RETURNING class_id::text`, w.student, year)
+	s.mustExec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id, coach_user_id)
+		SELECT student_id, '[2027-08-16,)', grade, $2::uuid, coach_user_id FROM student_enrollments WHERE student_id = $1::uuid ORDER BY lower(active_period) LIMIT 1`, w.student, class)
+	s.mustExec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-08-01') WHERE student_id = $1::uuid AND class_id <> $2::uuid`, w.student, class)
+	s.clock.Set(time.Date(2027, 8, 2, 10, 0, 0, 0, clock.Zurich))
+	if got := s.count(`SELECT count(*)::integer FROM student_enrollments WHERE student_id = $1::uuid AND active_period @> '2027-08-02'::date`, w.student); got != 0 {
+		t.Fatalf("%d enrolments today: not a break", got)
+	}
+
+	if _, err := s.saveRules(s.as(w.admin), w.upper, &epochsv1.GridGradeRule{Grade: grade}); err != nil {
+		t.Fatal(err)
+	}
+	family := slices.DeleteFunc(s.concerned(w.coach, []string{w.user}, nil), func(u string) bool { return u == w.coach })
+	for _, u := range family {
+		if s.noticesAbout(u, plans.KindGridRule, w.student) != 1 {
+			t.Errorf("one notice for %s", u)
+		}
+	}
+	slices.Sort(facts)
+	slices.Sort(family)
+	if len(family) == 0 || !slices.Equal(slices.Compact(facts), family) {
+		t.Errorf("the streams follow: %v, want %v", facts, family)
+	}
+}
+
+// UJ-16.S33 with UJ-17.S79: taking an unlock back while the school's rule still shows the grid changes nothing she sees, so
+// nobody is told that the grid is gone; the audit row of the removal is still written.
+func TestGridRules_aRemovedUnlockUnderARuleTellsNobody(t *testing.T) {
+	s := newSite(t)
+	w := s.unlockWorld()
+	grade := int32(s.count(`SELECT grade::integer FROM student_enrollments WHERE student_id = $1::uuid LIMIT 1`, w.student))
+	if _, err := s.unlock(s.as(w.coach), w, w.upper, true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.saveRules(s.as(w.admin), w.upper, &epochsv1.GridGradeRule{Grade: grade}); err != nil {
+		t.Fatal(err)
+	}
+	told := s.count(`SELECT count(*)::integer FROM notifications`)
+	if _, err := s.unlock(s.as(w.coach), w, w.upper, false); err != nil {
+		t.Fatal(err)
+	}
+	if s.count(`SELECT count(*)::integer FROM notifications`) != told || s.noticesAbout(w.user, plans.KindGridUnlock, w.student) != 1 {
+		t.Error("nobody is told that the grid is gone")
+	}
+	if s.auditRows("STUDENT_GRID_UNLOCK_REMOVED") != 1 || !s.seesOffering(w.user, w.offering) {
+		t.Error("the removal is audited and the rule still shows the offering")
 	}
 }

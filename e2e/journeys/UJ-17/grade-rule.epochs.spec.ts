@@ -28,10 +28,11 @@ import {
   cell,
   noticeList,
   showThursday,
+  unlockRefusal,
   titlesIn,
   unlockWorld,
 } from '../../fixtures/unlock';
-import { guardianAccepts } from '../../fixtures/week';
+import { guardianAccepts, studentIds } from '../../fixtures/week';
 
 // UJ-17.S79, E57, E58: the school shows the offerings of another grid to a grade (slice 2D.17, feature epochs, boards
 // TimeWindows and Planner; REQ-CUST-ACAD-043, ADR-23, ADR-27). Mael Wyss (4. Klasse = grade 6, 3./4. Klasse at Pavillon,
@@ -53,6 +54,8 @@ const PARENTS = [
 
 interface World {
   grids: Record<string, string>;
+  epochId: string;
+  mael: string;
   /** Sandra, with Mael's planner. */
   sandra: Page;
   /** Reto, the other parent, who accepted his invitation. */
@@ -68,7 +71,10 @@ async function setUp(fx: { page: Page; server: Server; mail: Mail; newPage: () =
   await server.clock.set(UNLOCK_DAY);
   await server.quiesce();
   await useSession(page, 'karin');
-  const grids = await withRpc(page, server, async (admin) => (await unlockWorld(admin)).grids);
+  const made = await withRpc(page, server, async (admin) => {
+    const world = await unlockWorld(admin);
+    return { grids: world.grids, epochId: world.epochId, mael: (await studentIds(admin)).get('Mael Wyss')! };
+  });
   const [sandra, reto, mirjam] = await Promise.all([newPage(), newPage(), newPage()]);
   await signInByLink(sandra, server, mail, 'sandra@example.ch');
   await signInByLink(mirjam, server, mail, seed.people.mirjam.email);
@@ -86,12 +92,12 @@ async function setUp(fx: { page: Page; server: Server; mail: Mail; newPage: () =
     parents.push({ child: p.child, page: parent });
   }
   await server.quiesce();
-  for (const who of [sandra, mirjam]) {
+  for (const who of [sandra, reto, mirjam]) {
     await who.goto('/plan');
     await expect(who.getByTestId('plan.grid')).toBeVisible();
     await showThursday(who);
   }
-  return { grids, sandra, reto, mirjam, parents };
+  return { ...made, sandra, reto, mirjam, parents };
 }
 
 test.describe('UJ-17 the school shows the offerings of another grid to a grade', () => {
@@ -111,10 +117,9 @@ test.describe('UJ-17 the school shows the offerings of another grid to a grade',
     const neutralOf = async () =>
       (await mail.to(retoAddress)).filter((m) => m.subject === `Neue Mitteilung von ${seed.school.name}`);
     const neutralBefore = (await neutralOf()).length;
-    await expect(w.sandra.getByTestId('planner.grid')).toHaveText('Zeitraster: Mittelstufe Pavillon');
-    await w.sandra.goto('/plan');
-    await showThursday(w.sandra);
-    await expect(titlesIn(cell(w.sandra, 4, 3))).toHaveCount(0);
+    await expect(w.reto.getByTestId('planner.grid')).toHaveText('Zeitraster: Mittelstufe Pavillon');
+    await showThursday(w.reto);
+    await expect(titlesIn(cell(w.reto, 4, 3))).toHaveCount(0);
 
     // UP-09 opens Zeitfenster, picks the grid and adds the grade; the site of the line is fixed.
     await openGrid(page, upper);
@@ -132,12 +137,12 @@ test.describe('UJ-17 the school shows the offerings of another grid to a grade',
     await expect(page.getByTestId('tw.grid.scope')).toHaveText('Pavillon · Oberstufe · auch 4. Klasse');
     await shot('UJ-17.S79', 'TimeWindows', page);
 
-    // Live in Sandra's planner: Fotografie and Schach with their real times, nothing unlocked; Mirjam's planner for Leo is unchanged.
-    await showThursday(w.sandra);
-    await expect(titlesIn(cell(w.sandra, 4, 3))).toHaveText(['Fotografie', 'Schach']);
-    await expect(cell(w.sandra, 4, 3).getByTestId('plan.option.meta').first()).toContainText('13:15–14:45');
-    await expect(w.sandra.getByTestId('unlock.line')).toHaveCount(0);
-    await shot('UJ-17.S79', 'Planner', w.sandra);
+    // Live in Reto's planner: Fotografie and Schach with their real times, nothing unlocked; Mirjam's planner for Leo is unchanged.
+    await showThursday(w.reto);
+    await expect(titlesIn(cell(w.reto, 4, 3))).toHaveText(['Fotografie', 'Schach']);
+    await expect(cell(w.reto, 4, 3).getByTestId('plan.option.meta').first()).toContainText('13:15–14:45');
+    await expect(w.reto.getByTestId('unlock.line')).toHaveCount(0);
+    await shot('UJ-17.S79', 'Planner', w.reto);
     await expect(titlesIn(cell(w.mirjam, 4, 3))).toHaveCount(0);
 
     // Both parents of Mael and the parents of the other three children are told by Karin Tobler; the push text names no child.
@@ -146,7 +151,7 @@ test.describe('UJ-17 the school shows the offerings of another grid to a grade',
     expect(await noticeTexts(w.reto)).toContain(told('Mael'));
     for (const p of w.parents) expect(await noticeTexts(p.page)).toContain(told(p.child));
     await server.quiesce();
-    // The neutral email and the push text name neither the child nor the grid.
+    // The neutral email names neither the child nor the grid; the push uses the same neutral topic text (the renderer's topic, asserted in the Go test of the notice).
     const neutral = await neutralOf();
     expect(neutral.length).toBeGreaterThan(neutralBefore);
     for (const m of neutral) expect(m.text).not.toMatch(new RegExp(`Mael|${upper}`));
@@ -212,6 +217,15 @@ test.describe('UJ-17 the school shows the offerings of another grid to a grade',
         rpc.close();
       }
     }
+    // UP-04's SetGridUnlock for Mael with the grid the rule shows him is refused: grid_not_unlockable.
+    const rpcLukas = await rawRpc(lukas.request, server.url);
+    try {
+      expect(await unlockRefusal(rpcLukas, w.mael, w.epochId, upperId)).toBe(
+        `${GrpcStatus.FAILED_PRECONDITION}:grid_not_unlockable`,
+      );
+    } finally {
+      rpcLukas.close();
+    }
     expect(await ruleAudit(page, server)).toEqual(auditBefore);
     expect(await withRpc(page, server, (rpc) => ruleList(rpc, upperId))).toEqual([
       `${RULE_GRADE}/${sites['Pavillon']!}`,
@@ -227,6 +241,13 @@ test.describe('UJ-17 the school shows the offerings of another grid to a grade',
     expect(await ruleAudit(page, server)).toHaveLength(auditBefore.length + 1);
     await server.quiesce();
     expect([await noticeList(w.sandra), await noticeList(w.reto)]).toEqual(noticesBefore);
+
+    // The office opens Mael's plan: the grid by the rule shows as such, without Aufheben.
+    await andrea.goto(`/plan?student=${w.mael}`);
+    await expect(andrea.getByTestId('plan.behalf')).toContainText('Plan von Mael Wyss');
+    await expect(andrea.getByTestId('unlock.rule.line')).toHaveText(`Sichtbar nach Regel der Schule: ${upper}`);
+    await expect(andrea.getByTestId('unlock.remove')).toHaveCount(0);
+    await shot('UJ-17.E57', 'Planner', andrea);
 
     // The class moves to the Hauptgebäude: Schach of the Pavillon is gone for Mael, without a notice, his enrolment in Fotografie
     // stays, and the rule stays as it was.
