@@ -149,12 +149,6 @@ func (s *Service) SetYearPlanningDate(ctx context.Context, req *epochsv1.SetYear
 			if !any || date.After(Day(last)) {
 				return errYearDate
 			}
-			// A year that is not the year of today yet takes no enrolments before it begins: a date before its first day is no date.
-			if ahead, _, err := YearAheadUntil(ctx, tx, year.ID, now); err != nil {
-				return err
-			} else if ahead && date.Before(year.First) {
-				return errYearDate
-			}
 		}
 		before, err := YearPlanning(ctx, tx, year.ID)
 		if err != nil {
@@ -298,10 +292,6 @@ func (s *Service) YearOpenJob(ctx context.Context, job jobs.Job) error {
 			return err
 		}
 		if ahead {
-			// Never before the date itself.
-			if again.Before(first) {
-				again = first
-			}
 			return jobs.Enqueue(ctx, tx, now, jobs.New{Feature: "epochs", Kind: JobYearPlanningOpen, Payload: job.Payload, RunAt: again,
 				IdempotencyKey: JobYearPlanningOpen + ":" + yearID + ":" + strconv.FormatInt(first.Unix(), 10) + ":" + strconv.FormatInt(again.Unix(), 10)})
 		}
