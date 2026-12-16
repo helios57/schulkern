@@ -119,6 +119,9 @@ func Fill(ctx context.Context, db Querier, v Viewer, offerings ...*epochsv1.Offe
 				SELECT o.series_id::text, count(DISTINCT pl.student_id)::integer
 				FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN module_offerings o ON o.offering_id = en.offering_id
 				WHERE o.series_id = ANY($1::uuid[]) AND en.status IN ('PENDING', 'REQUESTED', 'CONFIRMED', 'WAITLISTED')
+				AND coalesce((SELECT en2.status FROM enrolments en2 JOIN epoch_plans pl2 ON pl2.plan_id = en2.plan_id
+					JOIN module_offerings o2 ON o2.offering_id = en2.offering_id JOIN epochs e2 ON e2.epoch_id = o2.epoch_id
+					WHERE o2.series_id = o.series_id AND pl2.student_id = pl.student_id ORDER BY e2.number DESC LIMIT 1), '') NOT IN ('CANCELLED', 'REJECTED')
 				GROUP BY o.series_id`, whole)
 			if err != nil {
 				return err

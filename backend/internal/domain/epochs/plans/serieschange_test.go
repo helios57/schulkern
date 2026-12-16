@@ -411,3 +411,77 @@ func TestSeriesDraw_requestsThatFit(t *testing.T) {
 		t.Fatalf("without a maximum: %v", got)
 	}
 }
+
+// UJ-14.S30 (Go side): a student who was removed from the series from an epoch on is not enrolled in an epoch that joins later and is
+// told nothing; the student who stays is.
+func TestSeriesJoin_removedFromAnEpochOnStaysOut(t *testing.T) {
+	w := newPlacesWorld(t)
+	if err := w.save(true, w.offs[0], w.offs[1], w.offs[2]); err != nil {
+		t.Fatal(err)
+	}
+	gone, stays := w.users[0], w.users[1]
+	for _, u := range []string{gone, stays} {
+		if _, err := w.enrol(w.as(u), w.offs[0], ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := w.svc.RemoveFromSeries(w.as(w.coachOf(w.students[0])), &epochsv1.RemoveFromSeriesRequest{IdempotencyKey: key(), StudentId: w.students[0],
+		OfferingId: w.offs[0], FromEpochNumber: 3, Reason: "Umzug"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := w.states(gone); !slices.Equal(got, []string{"CONFIRMED", "CANCELLED", "CANCELLED", "NONE"}) {
+		t.Fatalf("after the removal: %v", got)
+	}
+	// Before the epochs started it is REMOVED, never WITHDRAWN (UJ-16.S39).
+	if n := w.count(`SELECT count(*) FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id WHERE pl.student_id = $1::uuid AND en.status = 'CANCELLED' AND en.cancel_reason = 'REMOVED'`, w.students[0]); n != 2 {
+		t.Fatalf("%d enrolments are REMOVED", n)
+	}
+	about := func() int {
+		return w.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND subject_id = $2::uuid`, plans.KindSeriesAdded, w.students[0])
+	}
+	before := about()
+	if err := w.save(true, w.offs[0], w.offs[1], w.offs[2], w.offs[3]); err != nil {
+		t.Fatal(err)
+	}
+	if got := w.states(gone); !slices.Equal(got, []string{"CONFIRMED", "CANCELLED", "CANCELLED", "NONE"}) {
+		t.Fatalf("she was enrolled in the joining epoch: %v", got)
+	}
+	if got := w.states(stays); !slices.Equal(got, []string{"CONFIRMED", "CONFIRMED", "CONFIRMED", "CONFIRMED"}) {
+		t.Fatalf("the student who stays: %v", got)
+	}
+	if after := about(); after != before {
+		t.Errorf("her family and coach were told: %d -> %d", before, after)
+	}
+	if n := w.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND subject_id = $2::uuid`, plans.KindSeriesAdded, w.students[1]); n == 0 {
+		t.Error("the student who stays was not told")
+	}
+}
+
+// UJ-14.E27 (Go side): the notice that a whole-year series was loosened gives the epochs a student stays in as a range only when they
+// follow each other, else lists them.
+func TestSeriesLoosened_epochsThatDoNotFollow(t *testing.T) {
+	w := newPlacesWorld(t)
+	user := w.users[0]
+	if _, err := w.enrol(w.as(user), w.offs[0], ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.svc.RemoveFromSeries(w.as(w.coachOf(w.students[0])), &epochsv1.RemoveFromSeriesRequest{IdempotencyKey: key(), StudentId: w.students[0],
+		OfferingId: w.offs[0], FromEpochNumber: 3, OnlyThisEpoch: true, Reason: "Lager"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.off.DissolveOfferingSeries(w.admin, &epochsv1.DissolveOfferingSeriesRequest{IdempotencyKey: key(), OfferingId: w.offs[0]}); err != nil {
+		t.Fatal(err)
+	}
+	var payload []byte
+	if err := w.pool.QueryRow(context.Background(), `SELECT payload FROM notifications WHERE kind = $1 AND user_id = $2::uuid ORDER BY created_at DESC LIMIT 1`,
+		plans.KindSeriesLoosened, user).Scan(&payload); err != nil {
+		t.Fatal(err)
+	}
+	p2, err := notify.ParseParams(payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p2.After != "2, 4, 5" {
+		t.Fatalf("epochs that do not follow each other: %q", p2.After)
+	}
+}

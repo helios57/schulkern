@@ -396,7 +396,8 @@ func positionOf(run string, i int) int {
 
 // JoinSeries enrols every student of a whole-year series in an offering that joined it (offerings.Places, slice 2D.24;
 // REQ-CUST-ACAD-047; UJ-14.S30): in the state of her series enrolment (the latest epoch's one that is not pending; her place on
-// the waitlist stays the same; a student whose series enrolments all wait as PENDING is skipped), entered by p; a clash it causes is only the warning CLASH. One audit row per enrolment; the
+// the waitlist stays the same; a student whose series enrolments all wait as PENDING is skipped, and so is one whose enrolment in the
+// series' last epoch is CANCELLED or REJECTED: she was removed from the series from an epoch on), entered by p; a clash it causes is only the warning CLASH. One audit row per enrolment; the
 // student's family and coach are told, never p, and the plan reaches the people who read it live.
 func (s *Service) JoinSeries(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, seriesID, offeringID string) error {
 	var epoch string
@@ -408,7 +409,11 @@ func (s *Service) JoinSeries(ctx context.Context, tx pgx.Tx, now time.Time, p se
 	students, err := stringsOf(ctx, tx, `
 		SELECT DISTINCT pl.student_id::text FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 		JOIN module_offerings o ON o.offering_id = en.offering_id
-		WHERE o.series_id = $1::uuid AND o.offering_id <> $2::uuid AND en.status IN `+activeStates+` ORDER BY 1`, seriesID, offeringID)
+		WHERE o.series_id = $1::uuid AND o.offering_id <> $2::uuid AND en.status IN `+activeStates+`
+		AND coalesce((SELECT en2.status FROM enrolments en2 JOIN epoch_plans pl2 ON pl2.plan_id = en2.plan_id
+			JOIN module_offerings o2 ON o2.offering_id = en2.offering_id JOIN epochs e2 ON e2.epoch_id = o2.epoch_id
+			WHERE o2.series_id = o.series_id AND o2.offering_id <> $2::uuid AND pl2.student_id = pl.student_id
+			ORDER BY e2.number DESC LIMIT 1), '') NOT IN ('CANCELLED', 'REJECTED') ORDER BY 1`, seriesID, offeringID)
 	if err != nil || len(students) == 0 {
 		return err
 	}
@@ -547,8 +552,8 @@ func (s *Service) SeriesLoosened(ctx context.Context, tx pgx.Tx, now time.Time, 
 			numbers[i] = fmt.Sprint(n)
 		}
 		after := strings.Join(numbers, ", ")
-		if all && len(x.numbers) > 1 {
-			after = fmt.Sprintf("%d–%d", x.numbers[0], x.numbers[len(x.numbers)-1])
+		if n := len(x.numbers); all && n > 1 && x.numbers[n-1]-x.numbers[0] == int32(n-1) {
+			after = fmt.Sprintf("%d–%d", x.numbers[0], x.numbers[n-1]) // contiguous epochs only; else they are listed
 		}
 		for _, u := range circle {
 			told[u] = true
