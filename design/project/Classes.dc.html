@@ -123,6 +123,24 @@ a{color:inherit}
             <span class="sk-sm sk-muted sk-num">{{coacheeCount}}</span>
           </div>
 
+          <div style="display: flex; flex-direction: column; gap: 8px; padding: 8px 0; border-top: 1px solid var(--sk-border)">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px">
+              <span class="sk-sm" style="flex: 1 1 200px">Stellvertretung: Petra Lang · 02.11.–13.11.2026</span>
+              <button class="sk-btn sk-btn--ghost" type="button" style="min-height: 44px">Ändern</button>
+              <button class="sk-btn sk-btn--ghost" type="button" style="min-height: 44px">Entfernen</button>
+            </div>
+            <form style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px">
+              <p class="sk-strong" style="flex: 1 1 100%; margin: 0">Stellvertretung für {{coachName}} eintragen</p>
+              <div class="sk-field" style="flex: 1 1 160px; min-width: 0"><label class="sk-label" for="cl-dep">Stellvertretung</label><select class="sk-input" id="cl-dep"><option>Lehrperson wählen</option><option selected>Simon Hunziker</option></select></div>
+              <div class="sk-field" style="flex: 1 1 160px; min-width: 0"><label class="sk-label" for="cl-dep-first">Erster Tag</label><input class="sk-input" id="cl-dep-first" type="text" value="10.11.2026" placeholder="TT.MM.JJJJ"></div>
+              <div class="sk-field" style="flex: 1 1 160px; min-width: 0"><label class="sk-label" for="cl-dep-last">Letzter Tag</label><input class="sk-input" id="cl-dep-last" type="text" value="20.11.2026" placeholder="TT.MM.JJJJ"></div>
+              <p class="sk-sm" role="alert" style="flex: 1 1 100%; margin: 0; color: var(--sk-danger)">Lukas Meier hat vom 02.11. bis 13.11.2026 schon eine Stellvertretung: Petra Lang.</p>
+              <p class="sk-notice-line" style="flex: 1 1 100%">Die Stellvertretung, Lukas Meier und die Familien der Coachees werden informiert.</p>
+              <div style="display: flex; flex-wrap: wrap; gap: 8px"><button class="sk-btn sk-btn--primary" type="submit" style="min-height: 44px">Speichern</button><button class="sk-btn sk-btn--ghost" type="button" style="min-height: 44px">Abbrechen</button></div>
+            </form>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px"><button class="sk-btn" type="button" style="min-height: 44px">Stellvertretung eintragen</button></div>
+          </div>
+
           <sc-if value="{{hasCoachees}}" hint-placeholder-val="{{ true }}">
             <label class="sk-check"><input type="checkbox" checked="{{allSel}}" onChange="{{toggleAll}}">Alle auswählen</label>
             <ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0 12px; border-top: 1px solid var(--sk-border)">
