@@ -172,6 +172,9 @@ func TestEnrolStudents_classTeacher(t *testing.T) {
 			}
 		}
 	}
+	if s.count(`SELECT count(*)::integer FROM admin_audit_log WHERE action = 'ENROLLED_ON_BEHALF' AND override AND before_value = 'CLASH' AND subject_id = $1::uuid`, w.leo) != 1 {
+		t.Error("leo's audit row names the rule CLASH")
+	}
 	if s.count(`SELECT count(*)::integer FROM enrolments WHERE offering_id = $1::uuid AND entered_by = $2::uuid`, w.zeichnen, w.lukas) != 9 ||
 		s.auditRows("ENROLLED_ON_BEHALF")-audited != 9 ||
 		s.count(`SELECT count(*)::integer FROM admin_audit_log WHERE action = 'ENROLLED_ON_BEHALF' AND override AND reason = 'Zeichnen für die ganze Klasse'`) != 1 {

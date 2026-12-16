@@ -173,7 +173,7 @@ const (
 	// The actions of slice 2C.3 (subject the student, related the offering, field "offering").
 
 	// EnrolledOnBehalf: staff enrolled a student (after the offering's title; before REJECTED when the entry
-	// replaced a rejected one; reason the decider's comment and override when she accepted a warning).
+	// replaced a rejected one, then the rules set aside as a comma list: "REJECTED CLASH,WINDOW_CLOSED"; reason the decider's comment and override when she accepted a warning).
 	EnrolledOnBehalf Action = "ENROLLED_ON_BEHALF"
 	// RemovedOnBehalf: staff removed a student's enrolment (before the offering's title).
 	RemovedOnBehalf Action = "REMOVED_ON_BEHALF"

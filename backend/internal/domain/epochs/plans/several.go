@@ -336,9 +336,13 @@ func (a *AdminService) saveOne(ctx context.Context, tx pgx.Tx, p session.Princip
 	if err != nil {
 		return err
 	}
+	// Before: REJECTED for a revived entry, then the rules set aside (slice 2D.20): "REJECTED CLASH,WINDOW_CLOSED".
 	before := ""
 	if pu.revive {
 		before = Rejected
+	}
+	if pu.warned {
+		before = strings.TrimSpace(before + " " + strings.Join(warnings, ","))
 	}
 	entry := audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.EnrolledOnBehalf,
 		SubjectKind: audit.KindStudent, SubjectID: pu.res.StudentId, RelatedID: l.id, Field: "offering", Before: before, After: l.title,
