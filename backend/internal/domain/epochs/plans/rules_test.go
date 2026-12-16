@@ -331,3 +331,53 @@ func TestGridRules_aRemovedUnlockUnderARuleTellsNobody(t *testing.T) {
 		t.Error("the removal is audited and the rule still shows the offering")
 	}
 }
+
+// REQ-CUST-ACAD-043: a rule change that hides the grid in one school year and shows it in another is a change. A student in grade g
+// now and g+1 next year, with the rule moving from g to g+1, is told once (the notice follows the first year that flipped) and her
+// streams follow, although she sees the grid before and after in one of the two years.
+func TestGridRules_aChangeInOneYearAndTheOtherIsAChange(t *testing.T) {
+	s := newSite(t)
+	w := s.unlockWorld()
+	var mu sync.Mutex
+	var facts []string
+	s.svc.OnFactsChanged(func(_ context.Context, ids []string) {
+		mu.Lock()
+		facts = append(facts, ids...)
+		mu.Unlock()
+	})
+	grade := int32(s.count(`SELECT grade::integer FROM student_enrollments WHERE student_id = $1::uuid LIMIT 1`, w.student))
+	year := s.id(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)') RETURNING academic_year_id::text`)
+	s.mustExec(`INSERT INTO epochs (academic_year_id, number, active_period, enrolment_window, closing_week, draw_seed)
+		VALUES ($1::uuid, 1, '[2027-08-16,2027-10-02)', tstzrange('2027-06-14T00:00+02', '2027-06-25T12:00+02'), '[2027-09-27,2027-10-02)', 1)`, year)
+	class := s.id(`INSERT INTO classes (academic_year_id, name, class_teacher_user_id, site_id)
+		SELECT $2::uuid, c.name || ' 27', c.class_teacher_user_id, c.site_id FROM student_enrollments se JOIN classes c USING (class_id)
+		WHERE se.student_id = $1::uuid LIMIT 1 RETURNING class_id::text`, w.student, year)
+	s.mustExec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-08-16') WHERE student_id = $1::uuid`, w.student)
+	s.mustExec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id, coach_user_id)
+		SELECT student_id, '[2027-08-16,)', grade + 1, $2::uuid, coach_user_id FROM student_enrollments WHERE student_id = $1::uuid ORDER BY lower(active_period) LIMIT 1`, w.student, class)
+	admin := s.as(w.admin)
+
+	// Grade g sees the grid this year, not the next: the first save is a change for her.
+	if _, err := s.saveRules(admin, w.upper, &epochsv1.GridGradeRule{Grade: grade}); err != nil {
+		t.Fatal(err)
+	}
+	family := slices.DeleteFunc(s.concerned(w.coach, []string{w.user}, nil), func(u string) bool { return u == w.coach })
+	for _, u := range family {
+		if s.noticesAbout(u, plans.KindGridRule, w.student) != 1 {
+			t.Fatalf("one notice for %s after the first save", u)
+		}
+	}
+	facts = nil
+	// The rule moves to g+1: hidden this year, shown next year. She sees the grid before and after in one year, and it is a change.
+	if _, err := s.saveRules(admin, w.upper, &epochsv1.GridGradeRule{Grade: grade + 1}); err != nil {
+		t.Fatal(err)
+	}
+	for _, u := range family {
+		if s.noticesAbout(u, plans.KindGridRule, w.student) != 2 {
+			t.Errorf("a second notice for %s", u)
+		}
+		if !slices.Contains(facts, u) {
+			t.Errorf("the streams of %s follow: %v", u, facts)
+		}
+	}
+}
