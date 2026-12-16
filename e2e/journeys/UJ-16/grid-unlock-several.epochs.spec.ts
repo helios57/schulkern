@@ -147,7 +147,9 @@ test.describe('UJ-16 the coach unlocks another level for several coachees', () =
     expect(await noticeTexts(mirjam)).toContain(told('Leo'));
     await expect(mirjam.getByTestId('notifications.entry.by').first()).toContainText('Lukas Meier');
     expect(await noticeTexts(sandra)).toContain(told('Mael'));
+    await expect(sandra.getByTestId('notifications.entry.by').first()).toContainText('Lukas Meier');
     expect(await noticeTexts(retoPage)).toContain(told('Mael'));
+    await expect(retoPage.getByTestId('notifications.entry.by').first()).toContainText('Lukas Meier');
     await server.quiesce();
     expect(await noticeList(lukas)).toEqual(lukasBefore);
     expect(await unlockAudit(page, server, 'STUDENT_GRID_UNLOCKED')).toEqual([

@@ -96,8 +96,9 @@
         }
       </tbody>
     </table>
-    @if (unlockFor(); as cl) {
-      @if (unlockPanel(); as panel) {
+    @if (unlockPanel(); as panel) {
+      <!-- One panel per class: another class starts with a fresh one (nothing unticked or chosen carries over). -->
+      @for (cl of unlockList(); track cl.id) {
         <ng-container [ngComponentOutlet]="panel" [ngComponentOutletInputs]="unlockInputs()" />
       }
     }

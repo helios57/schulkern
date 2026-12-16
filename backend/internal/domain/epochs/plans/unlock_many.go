@@ -134,7 +134,6 @@ func (s *Service) unlockRun(ctx context.Context, tx pgx.Tx, p session.Principal,
 	if gridID == "" {
 		return nil, s.choices(ctx, tx, e, day, ids, out)
 	}
-	var unlocked []*epochsv1.GridUnlockResult
 	for _, id := range ids {
 		r := &epochsv1.GridUnlockResult{StudentId: id}
 		if err := tx.QueryRow(ctx, `
@@ -149,12 +148,8 @@ func (s *Service) unlockRun(ctx context.Context, tx pgx.Tx, p session.Principal,
 			return nil, err
 		}
 		out.Results = append(out.Results, r)
-		if r.Skipped == "" {
-			unlocked = append(unlocked, r)
-		}
 	}
 	if !req.GetPreview() {
-		unlocked = unlocked[:0]
 		for _, r := range out.Results {
 			if r.Skipped != "" {
 				continue
@@ -170,6 +165,11 @@ func (s *Service) unlockRun(ctx context.Context, tx pgx.Tx, p session.Principal,
 				r.Skipped = SkipAlreadyVisible
 				continue
 			}
+		}
+	}
+	var unlocked []*epochsv1.GridUnlockResult
+	for _, r := range out.Results {
+		if r.Skipped == "" {
 			unlocked = append(unlocked, r)
 		}
 	}
