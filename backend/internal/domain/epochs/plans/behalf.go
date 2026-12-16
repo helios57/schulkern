@@ -141,6 +141,20 @@ func (s *Service) tellCircle(ctx context.Context, tx pgx.Tx, p session.Principal
 		return err
 	}
 	everyone := append(circle, teachers...)
+	// An entry that waits for a decision goes to the deciders: also the coach's deputy of the day (slice 2D.19; PROFILES §3).
+	if kind == KindStaffEnrolment && params.Before == outcomeBehalfPending {
+		coach, err := coachOf(ctx, tx, student, now)
+		if err != nil {
+			return err
+		}
+		deputy, err := deputyOf(ctx, tx, now, coach)
+		if err != nil {
+			return err
+		}
+		if deputy != "" && !slices.Contains(everyone, deputy) {
+			everyone = append(everyone, deputy)
+		}
+	}
 	b := notify.NewBatch(p.UserID, now)
 	if _, err := b.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: offering, Params: params},
 		slices.DeleteFunc(slices.Clone(everyone), func(u string) bool { return slices.Contains(skip, u) })...); err != nil {

@@ -23,6 +23,8 @@ import { unlockAudit } from '../../fixtures/unlock';
 
 const daniel = seed.roster.staff.find((s) => s.name === 'Daniel Ryser')!;
 const MODULE = 'Bewegung und Entspannung';
+/** Petra Lang's own coachees. */
+const OWN = seed.roster.students.filter((s) => s.coach === 'Petra Lang').length;
 const COMMENT = 'Wunsch von Nora, Lukas ist im Lager';
 
 /** The world of UJ-16.S35 on 05.11.2026: the plans, the deputy appointed on 06.10. */
@@ -56,11 +58,6 @@ test.describe('UJ-16 the coach deputy', () => {
     const w = await deputyWorld(server, mail, newPage, { search: true, mirjam: true });
     const teacher = await newPage();
     await signIn(teacher, server, mail, daniel.email);
-    const [mirjamBefore, lukasBefore, teacherBefore] = [
-      (await noticeWhat(w.mirjam!)).length,
-      (await noticeWhat(w.lukas)).length,
-      (await noticeWhat(teacher)).length,
-    ];
     const epoch = w.world.epoch;
 
     // Start: Plan bestätigen: Jonas Flury, Vertretung für Lukas Meier.
@@ -85,10 +82,32 @@ test.describe('UJ-16 the coach deputy', () => {
     await expect(
       section.getByTestId('coach.row').filter({ hasText: JONAS.name }).getByTestId('coach.row.state'),
     ).toHaveText('Eingereicht');
+    // Her own coachees stay listed above it.
+    await expect(w.petra.getByTestId('coach.row')).toHaveCount(10 + OWN);
+    await expect(w.petra.getByTestId('coach.row').filter({ hasText: 'Noah Stucki' })).toHaveCount(1);
+    await expect(section.getByTestId('coach.row').filter({ hasText: 'Noah Stucki' })).toHaveCount(0);
     await shot('UJ-16.S35', 'CoachPlans', w.petra);
 
+    // As the coach she sets Jonas Flury's target band 22–24.
+    await section.getByTestId('coach.row').filter({ hasText: JONAS.name }).click();
+    await expect(w.petra.getByTestId('coach.detail.state')).toHaveText('Eingereicht');
+    await w.petra.getByTestId('coach.band').nth(1).click();
+    await expect(w.petra.getByTestId('coach.band').nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await w.petra.goto(`/coachees?epoch=${epoch}`);
+    await expect(
+      w.petra.getByTestId('coach.deputy').getByTestId('coach.row').filter({ hasText: JONAS.name }),
+    ).toContainText('Ziel 22–24');
+    // The coach is told of the band as when another person acts.
+    await server.quiesce();
+    expect((await noticeWhat(w.lukas)).some((t) => t.includes('22–24'))).toBe(true);
+    const [mirjamBefore, lukasBefore, teacherBefore] = [
+      (await noticeWhat(w.mirjam!)).length,
+      (await noticeWhat(w.lukas)).length,
+      (await noticeWhat(teacher)).length,
+    ];
+
     // Nora's plan with the coach's actions; *Für Nora einschreiben* in Epoch 2.
-    await section.getByTestId('coach.row').filter({ hasText: NORA.name }).click();
+    await w.petra.getByTestId('coach.deputy').getByTestId('coach.row').filter({ hasText: NORA.name }).click();
     await expect(w.petra.getByTestId('coach.detail.state')).toHaveText('Bestätigt');
     await expect(w.petra.getByTestId('coach.send')).toBeVisible();
     await w.petra.getByTestId('coach.enrol').click();

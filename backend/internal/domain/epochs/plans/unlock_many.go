@@ -225,6 +225,9 @@ func (s *Service) tellUnlocks(ctx context.Context, tx pgx.Tx, p session.Principa
 		if err != nil {
 			return nil, err
 		}
+		// The coach's deputy is not told of an unlock (slice 2D.19): PROFILES §3 names the deputy only in the rows that say so
+		// (the decisions, the requests and the deputy's own appointment); the row of an unlock names the family and the coach.
+		// When the deputy unlocks, the coach is told as when another person acts (the batch leaves out only the actor).
 		coach, err := coachOf(ctx, tx, r.StudentId, now)
 		if err != nil {
 			return nil, err

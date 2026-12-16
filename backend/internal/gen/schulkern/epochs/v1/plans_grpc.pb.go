@@ -89,7 +89,8 @@ type PlanServiceClient interface {
 	// window opens; "window_closed" when the choice to replace holds a place (not PENDING) after the window
 	// closed; "rejected" for an offering whose enrolment was rejected (only staff who decide enrol her again)
 	// and for replacing a rejected enrolment; "plan_confirmed" when the student or a guardian changes a plan
-	// the coach confirmed (slice 2D.6): it is binding, and nothing changes; staff on behalf are not refused.
+	// the coach confirmed (slice 2D.6): it is binding, and nothing changes; staff on behalf are not refused;
+	// "epoch_over" for an epoch that has ended, for everyone (slice 2D.19).
 	Enrol(ctx context.Context, in *EnrolRequest, opts ...grpc.CallOption) (*EnrolResponse, error)
 	// Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED); a PENDING one at
 	// any time. After the window the answer is the warning WINDOW_CLOSED and nothing is removed, unless
@@ -355,7 +356,8 @@ type PlanServiceServer interface {
 	// window opens; "window_closed" when the choice to replace holds a place (not PENDING) after the window
 	// closed; "rejected" for an offering whose enrolment was rejected (only staff who decide enrol her again)
 	// and for replacing a rejected enrolment; "plan_confirmed" when the student or a guardian changes a plan
-	// the coach confirmed (slice 2D.6): it is binding, and nothing changes; staff on behalf are not refused.
+	// the coach confirmed (slice 2D.6): it is binding, and nothing changes; staff on behalf are not refused;
+	// "epoch_over" for an epoch that has ended, for everyone (slice 2D.19).
 	Enrol(context.Context, *EnrolRequest) (*EnrolResponse, error)
 	// Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED); a PENDING one at
 	// any time. After the window the answer is the warning WINDOW_CLOSED and nothing is removed, unless

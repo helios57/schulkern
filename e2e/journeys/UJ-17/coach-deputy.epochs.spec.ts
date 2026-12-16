@@ -297,15 +297,15 @@ test.describe('UJ-17 a deputy for a coach', () => {
       signIn(petra, server, mail, PETRA.email),
       signInByLink(sandra, server, mail, 'sandra@example.ch'),
     ]);
-    const jonas = await withRpc(andrea, server, async (rpc) => {
-      await appointPetra(rpc);
-      return (await studentIds(rpc)).get(JONAS.name)!;
-    });
+    const jonas = await withRpc(andrea, server, async (rpc) => (await studentIds(rpc)).get(JONAS.name)!);
     await server.clock.set(IN_PERIOD);
     await server.quiesce();
 
-    // Petra Lang has Coachees open with the section.
+    // Petra Lang has Coachees open; the office appoints her (as in UJ-17.S81) and the section appears live.
     await petra.goto('/coachees');
+    await expect(petra.getByTestId('coach.row').first()).toBeVisible();
+    await expect(petra.getByTestId('coach.deputy')).toHaveCount(0);
+    await withRpc(andrea, server, appointPetra);
     await expect(petra.getByTestId('coach.deputy.title')).toHaveText(
       'In Stellvertretung für Lukas Meier · bis 13.11.2026',
     );

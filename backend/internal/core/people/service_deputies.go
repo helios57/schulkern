@@ -3,6 +3,7 @@ package people
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -88,6 +89,26 @@ func (s *Service) RemoveCoachDeputy(ctx context.Context, req *corev1.RemoveCoach
 	s.facts(change.Users...)
 	s.wake()
 	return out, nil
+}
+
+// withDeputies adds to the accounts of a coach change the deputies of those coaches today (REALTIME-AND-TRANSPORT §3:
+// AuthzFactsChanged for the coaches before and after and their deputies of the day). A database that cannot tell leaves
+// them out: their streams keep the scopes they have.
+func (s *Service) withDeputies(ctx context.Context, users []string) []string {
+	ids := slices.DeleteFunc(slices.Clone(users), func(id string) bool { return !isUUID(id) })
+	if len(ids) == 0 {
+		return users
+	}
+	rows, err := s.pool.Query(ctx, `SELECT DISTINCT deputy_user_id::text FROM coach_deputies WHERE coach_user_id = ANY($1::uuid[]) AND period @> $2::date`,
+		ids, s.today().Format(time.DateOnly))
+	if err != nil {
+		return users
+	}
+	deputies, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return users
+	}
+	return append(slices.Clone(users), deputies...)
 }
 
 // deputyChanged sends the live event of a deputy's change to the office and to the deputies and the coach concerned:

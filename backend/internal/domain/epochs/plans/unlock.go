@@ -264,6 +264,9 @@ func (s *Service) told(ctx context.Context, tx pgx.Tx, p session.Principal, now 
 	if err := planChanged(ctx, tx, now, scopes, req.GetStudentId()); err != nil {
 		return nil, err
 	}
+	// The coach's deputy is not told of an unlock (slice 2D.19): PROFILES §3 names the deputy only in the rows that say so
+	// (the decisions, the requests and the deputy's own appointment); the row of an unlock names the family and the coach.
+	// When the deputy unlocks, the coach is told as when another person acts (the batch leaves out only the actor).
 	coach, err := coachOf(ctx, tx, req.GetStudentId(), now)
 	if err != nil {
 		return nil, err
