@@ -516,7 +516,10 @@ func (x *GetTeacherWeekResponse) GetGrids() []*GridOption {
 type GetTeacherOfferingRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The id of the offering (UUID).
-	OfferingId    string `protobuf:"bytes,1,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
+	OfferingId string `protobuf:"bytes,1,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
+	// Also list the students she may enrol (pool): asked when a panel of *Schülerinnen und Schüler hinzufügen* opens, not on
+	// every read (slice 2D.20).
+	WithPool      bool `protobuf:"varint,2,opt,name=with_pool,json=withPool,proto3" json:"with_pool,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -558,6 +561,13 @@ func (x *GetTeacherOfferingRequest) GetOfferingId() string {
 	return ""
 }
 
+func (x *GetTeacherOfferingRequest) GetWithPool() bool {
+	if x != nil {
+		return x.WithPool
+	}
+	return false
+}
+
 // A student who takes part: confirmed, or asking for a place, or on the waitlist.
 type OfferingParticipant struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -572,7 +582,11 @@ type OfferingParticipant struct {
 	// The state of her enrolment: confirmed, asking for a place or on the waitlist.
 	Status EnrolmentStatus `protobuf:"varint,5,opt,name=status,proto3,enum=schulkern.epochs.v1.EnrolmentStatus" json:"status,omitempty"`
 	// Whether it is a trial enrolment (Schnuppern).
-	Trial         bool `protobuf:"varint,6,opt,name=trial,proto3" json:"trial,omitempty"`
+	Trial bool `protobuf:"varint,6,opt,name=trial,proto3" json:"trial,omitempty"`
+	// The display name of the staff member who entered her (slice 2D.20); empty when she enrolled herself.
+	EnteredByName string `protobuf:"bytes,7,opt,name=entered_by_name,json=enteredByName,proto3" json:"entered_by_name,omitempty"`
+	// Her enrolment carries the exception: a warning was set aside with a reason.
+	Exception     bool `protobuf:"varint,8,opt,name=exception,proto3" json:"exception,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -649,6 +663,20 @@ func (x *OfferingParticipant) GetTrial() bool {
 	return false
 }
 
+func (x *OfferingParticipant) GetEnteredByName() string {
+	if x != nil {
+		return x.EnteredByName
+	}
+	return ""
+}
+
+func (x *OfferingParticipant) GetException() bool {
+	if x != nil {
+		return x.Exception
+	}
+	return false
+}
+
 // One offering with its participants and the enrolments waiting for a decision.
 type GetTeacherOfferingResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -667,9 +695,9 @@ type GetTeacherOfferingResponse struct {
 	// server refuses every other decision as well.
 	ReadOnly bool `protobuf:"varint,5,opt,name=read_only,json=readOnly,proto3" json:"read_only,omitempty"`
 	// True when the caller may enrol several students here (EnrolStudents, slice 2D.20): a teacher of the offering, the
-	// school admin, and a class teacher for her own class.
+	// school admin, and a class teacher (for her own class).
 	CanEnrol bool `protobuf:"varint,6,opt,name=can_enrol,json=canEnrol,proto3" json:"can_enrol,omitempty"`
-	// For can_enrol: the students she may offer, each with the state she holds in this offering (CONFIRMED among them): everyone
+	// With with_pool and can_enrol: the students she may offer, each with the state she holds in this offering (CONFIRMED among them): everyone
 	// enrolled in the school today for a teacher of the offering and the school admin, the students of her own classes for a class
 	// teacher; a personal offering lists only its student. Empty otherwise.
 	Pool          []*Candidate `protobuf:"bytes,7,rep,name=pool,proto3" json:"pool,omitempty"`
@@ -791,10 +819,11 @@ const file_schulkern_epochs_v1_teacher_proto_rawDesc = "" +
 	"\apending\x18\x06 \x03(\v2%.schulkern.epochs.v1.PendingEnrolmentR\apending\x12I\n" +
 	"\fself_modules\x18\a \x03(\v2&.schulkern.epochs.v1.PendingSelfModuleR\vselfModules\x12\x17\n" +
 	"\agrid_id\x18\b \x01(\tR\x06gridId\x125\n" +
-	"\x05grids\x18\t \x03(\v2\x1f.schulkern.epochs.v1.GridOptionR\x05grids\"<\n" +
+	"\x05grids\x18\t \x03(\v2\x1f.schulkern.epochs.v1.GridOptionR\x05grids\"Y\n" +
 	"\x19GetTeacherOfferingRequest\x12\x1f\n" +
 	"\voffering_id\x18\x01 \x01(\tR\n" +
-	"offeringId\"\xda\x01\n" +
+	"offeringId\x12\x1b\n" +
+	"\twith_pool\x18\x02 \x01(\bR\bwithPool\"\xa0\x02\n" +
 	"\x13OfferingParticipant\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +
@@ -804,7 +833,9 @@ const file_schulkern_epochs_v1_teacher_proto_rawDesc = "" +
 	"\n" +
 	"coach_name\x18\x04 \x01(\tR\tcoachName\x12<\n" +
 	"\x06status\x18\x05 \x01(\x0e2$.schulkern.epochs.v1.EnrolmentStatusR\x06status\x12\x14\n" +
-	"\x05trial\x18\x06 \x01(\bR\x05trial\"\x86\x03\n" +
+	"\x05trial\x18\x06 \x01(\bR\x05trial\x12&\n" +
+	"\x0fentered_by_name\x18\a \x01(\tR\renteredByName\x12\x1c\n" +
+	"\texception\x18\b \x01(\bR\texception\"\x86\x03\n" +
 	"\x1aGetTeacherOfferingResponse\x120\n" +
 	"\x05epoch\x18\x01 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x129\n" +
 	"\boffering\x18\x02 \x01(\v2\x1d.schulkern.epochs.v1.OfferingR\boffering\x12L\n" +

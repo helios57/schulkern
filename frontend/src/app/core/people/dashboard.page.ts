@@ -228,7 +228,7 @@ export class DashboardPage {
         return this.i18n.t('people.trail.change.enrolledOverMaximum', { offering: entry.after });
       case 'ENROLLED_ON_BEHALF':
         return this.i18n.t(
-          entry.before === 'REJECTED'
+          entry.before.startsWith('REJECTED')
             ? 'people.trail.change.enrolledOnBehalfRejected'
             : 'people.trail.change.enrolledOnBehalf',
           { offering: entry.after },

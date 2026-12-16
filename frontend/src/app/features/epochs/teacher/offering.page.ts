@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { GrpcError, GrpcStatus } from 'nggorpc';
+import { Candidate } from '../../../../gen/schulkern/epochs/v1/enrolments';
 import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
 import { GetTeacherOfferingResponse } from '../../../../gen/schulkern/epochs/v1/teacher';
 import { I18n } from '../../../core/i18n/i18n';
@@ -43,6 +44,9 @@ export class TeacherOfferingPage {
   protected readonly failed = signal(false);
   protected readonly denied = signal(false);
   protected readonly decisions = new DecisionList();
+  /** The students a panel offers: read when the first panel opens and after each run, not on every live reload. */
+  protected readonly pool = signal<readonly Candidate[]>([]);
+  private poolAsked = false;
   protected readonly st = EnrolmentStatus;
   private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
 
@@ -62,6 +66,12 @@ export class TeacherOfferingPage {
           ws: o.workloadTenths > 0 ? tenths(o.workloadTenths, this.decimal()) : '0',
         })
       : '';
+  });
+  /** The offering has a minimum and the confirmed students reach it. */
+  protected readonly minReached = computed(() => {
+    const o = this.offering();
+    const min = o?.fields?.minParticipants ?? 0;
+    return !!o && min > 0 && o.enrolled >= min;
   });
   protected readonly places = computed(() => {
     const o = this.offering();
@@ -90,8 +100,11 @@ export class TeacherOfferingPage {
 
   private async load(): Promise<void> {
     try {
-      const d = await this.api.offering(this.id());
+      const withPool = this.poolAsked;
+      const d = await this.api.offering(this.id(), withPool);
       this.data.set(d);
+      // An answer to a read made before the panel opened has no students: it must not empty the list.
+      if (withPool) this.pool.set(d.pool);
       this.decisions.merge(d.pending);
       this.failed.set(false);
       this.denied.set(false);
@@ -112,6 +125,13 @@ export class TeacherOfferingPage {
 
   /** A run saved: the participants and the waiting decisions are read again. */
   protected enrolled(): void {
+    void this.load();
+  }
+
+  /** A panel opens: the students it offers are read once, and with every later read. */
+  protected opening(): void {
+    if (this.poolAsked) return;
+    this.poolAsked = true;
     void this.load();
   }
 

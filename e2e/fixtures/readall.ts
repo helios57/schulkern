@@ -46,7 +46,9 @@ export async function elinWaits(w: SofiaWorld, server: Server, elin: Page): Prom
 
 /** What the person of the page reads of an offering (TeacherService.GetTeacherOffering). */
 export function readOffering(rpc: RawRpc, offeringId: string) {
-  return firstValueFrom(rpc.transport.request(teacher, teacher.methods.getTeacherOffering, { offeringId }));
+  return firstValueFrom(
+    rpc.transport.request(teacher, teacher.methods.getTeacherOffering, { offeringId, withPool: false }),
+  );
 }
 
 /** The office's roster of an offering: its participants and its waitlist. */

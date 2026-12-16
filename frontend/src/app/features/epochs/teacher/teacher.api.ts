@@ -58,9 +58,9 @@ export class TeacherApi {
     return answer.students;
   }
 
-  offering(offeringId: string): Promise<GetTeacherOfferingResponse> {
+  offering(offeringId: string, withPool = false): Promise<GetTeacherOfferingResponse> {
     return firstValueFrom(
-      this.transport.request(this.service, this.service.methods.getTeacherOffering, { offeringId }),
+      this.transport.request(this.service, this.service.methods.getTeacherOffering, { offeringId, withPool }),
     );
   }
 }

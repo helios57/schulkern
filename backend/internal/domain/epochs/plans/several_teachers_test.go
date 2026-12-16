@@ -83,7 +83,7 @@ func TestEnrolStudents_classTeacher(t *testing.T) {
 	// Leo (his coachee) and Anna (Ruth Ammann's) each hold *Töpfern*, which overlaps *Zeichnen*... on another weekday: make them clash.
 	s.exec(`UPDATE module_offerings SET weekday = 3, first_window = 1, last_window = 1 WHERE offering_id = $1::uuid`, w.toepfern)
 	if r, err := admin.EnrolStudents(s.staff(authz.RoleSchoolAdmin), &epochsv1.EnrolStudentsRequest{IdempotencyKey: key(), OfferingId: w.toepfern,
-		StudentIds: []string{w.leo, w.anna}, OverrideReason: "r"}); err != nil || r.Enrolled != 2 {
+		StudentIds: []string{w.leo, w.anna, w.rafael}, OverrideReason: "r"}); err != nil || r.Enrolled != 3 {
 		t.Fatalf("setup: %v %v", r, err)
 	}
 	lukas := s.as(w.lukas)
@@ -127,7 +127,7 @@ func TestEnrolStudents_classTeacher(t *testing.T) {
 		t.Fatalf("preview: %v %v", pre, err)
 	}
 	for _, r := range pre.Results {
-		clash := r.StudentId == w.leo || r.StudentId == w.anna
+		clash := r.StudentId == w.leo || r.StudentId == w.anna || r.StudentId == w.rafael
 		if clash != slices.Contains(r.Warnings, plans.WarnClash) || (!clash && len(r.Warnings) != 0) {
 			t.Errorf("%s: %v", r.Name, r.Warnings)
 		}
@@ -152,7 +152,7 @@ func TestEnrolStudents_classTeacher(t *testing.T) {
 
 	// The whole class with one reason: seven without a warning, Leo confirmed with the exception, Anna waiting with the note.
 	got, err := run(lukas, w.zeichnen, w.class, "Zeichnen für die ganze Klasse", false)
-	if err != nil || got.Enrolled != 9 || got.Offering == nil || got.Offering.Offering.Enrolled != 8 {
+	if err != nil || got.Enrolled != 9 || got.Offering == nil || got.Offering.Offering.Enrolled != 7 {
 		t.Fatalf("the class: %v %v", got, err)
 	}
 	for _, id := range w.class {
@@ -162,9 +162,9 @@ func TestEnrolStudents_classTeacher(t *testing.T) {
 			if st != "CONFIRMED" || !ex || note != "" {
 				t.Errorf("leo: %s %q %v", st, note, ex)
 			}
-		case w.anna:
+		case w.anna, w.rafael:
 			if st != "PENDING" || ex || note != "Zeichnen für die ganze Klasse" {
-				t.Errorf("anna: %s %q %v", st, note, ex)
+				t.Errorf("%s: %s %q %v", id, st, note, ex)
 			}
 		default:
 			if st != "CONFIRMED" || ex {
@@ -184,17 +184,20 @@ func TestEnrolStudents_classTeacher(t *testing.T) {
 	if s.notices(w.lukas, plans.KindStaffEnrolment)+s.notices(w.lukas, plans.KindStaffEnrolments) != 0 {
 		t.Error("the actor was told")
 	}
-	if s.notices(w.ruth, plans.KindStaffEnrolments) != 1 || s.notices(w.ruth, plans.KindStaffEnrolment) != 1 {
+	// One notice for the run, which names the entry that waits (and no notice of its own for it).
+	if s.notices(w.ruth, plans.KindStaffEnrolments) != 1 || s.notices(w.ruth, plans.KindStaffEnrolment) != 0 ||
+		s.count(`SELECT count(*)::integer FROM notifications WHERE user_id = $1::uuid AND kind = $2 AND convert_from(payload, 'UTF8') LIKE '%Anna Nussbaum%' AND convert_from(payload, 'UTF8') LIKE '%Rafael Oberli%'`,
+			w.ruth, plans.KindStaffEnrolments) != 1 {
 		t.Errorf("Ruth Ammann: the run %d, the waiting entry %d", s.notices(w.ruth, plans.KindStaffEnrolments), s.notices(w.ruth, plans.KindStaffEnrolment))
 	}
 	if s.count(`SELECT count(*)::integer FROM notifications WHERE kind = $1 AND related_id = $2::uuid AND convert_from(payload, 'UTF8') LIKE '%behalf_pending%'`,
 		plans.KindStaffEnrolment, w.zeichnen) < 2 {
-		t.Error("Anna's family and the teacher are told that the entry waits")
+		t.Error("Anna's family is told that the entry waits")
 	}
 
 	// Ruth Ammann decides Anna's entry as the teacher; the roster counts her.
 	pending, err := plans.NewTeacherService(s.svc).GetTeacherOffering(s.as(w.ruth), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.zeichnen})
-	if err != nil || len(pending.Pending) != 1 || pending.Pending[0].StudentId != w.anna || !pending.Pending[0].CanDecide {
+	if err != nil || len(pending.Pending) != 2 || !pending.Pending[0].CanDecide || !pending.Pending[1].CanDecide {
 		t.Fatalf("Ruth's list: %v %v", pending.GetPending(), err)
 	}
 
@@ -269,11 +272,16 @@ func TestGetTeacherOffering_pool(t *testing.T) {
 	w := s.classWorld()
 	teacher := plans.NewTeacherService(s.svc)
 	read := func(user string) *epochsv1.GetTeacherOfferingResponse {
-		r, err := teacher.GetTeacherOffering(s.as(user), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.zeichnen})
+		r, err := teacher.GetTeacherOffering(s.as(user), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.zeichnen, WithPool: true})
 		if err != nil {
 			t.Fatal(err)
 		}
 		return r
+	}
+	// A plain read knows the right, but lists nobody: the students come only with with_pool.
+	plain, err := teacher.GetTeacherOffering(s.as(w.lukas), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.zeichnen})
+	if err != nil || !plain.CanEnrol || len(plain.Pool) != 0 {
+		t.Errorf("a plain read: %v %v", plain, err)
 	}
 	all := s.count(`SELECT count(*)::integer FROM student_enrollments WHERE active_period @> $1::date`, s.clock.Now())
 	if r := read(w.ruth); !r.CanEnrol || len(r.Pool) != all {
@@ -295,7 +303,7 @@ func TestGetTeacherOffering_pool(t *testing.T) {
 	if r := read(w.petra); !r.CanEnrol || len(r.Pool) != 14 {
 		t.Errorf("another class teacher: %d", len(r.Pool))
 	}
-	if r, err := teacher.GetTeacherOffering(s.as(w.ruth), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.wood}); err != nil || r.CanEnrol || len(r.Pool) != 0 || !r.ReadOnly {
+	if r, err := teacher.GetTeacherOffering(s.as(w.ruth), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.wood, WithPool: true}); err != nil || r.CanEnrol || len(r.Pool) != 0 || !r.ReadOnly {
 		t.Errorf("a teacher who is neither: %v %v", r, err)
 	}
 	// The state each holds here shows in the pool.
@@ -306,5 +314,29 @@ func TestGetTeacherOffering_pool(t *testing.T) {
 		if (c.StudentId == w.leo) != (c.Status == epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED) {
 			t.Errorf("%s: %v", c.Name, c.Status)
 		}
+	}
+}
+
+// A class teacher owns the warnings of her coachees, but not a place over the maximum: her coachee waits for the offering's
+// teachers, as a coach's request does (EnrolOverMaximum).
+// UJ-16.S36
+func TestEnrolStudents_classTeacherCapacity(t *testing.T) {
+	s := newSite(t)
+	w := s.classWorld()
+	admin := plans.NewAdminService(s.svc)
+	// *Geografie: Alpen* is Petra Lang's, has one place and Mael Wyss holds it; Leo Keller is Lukas Meier's coachee.
+	alpen := s.offer("Geografie: Alpen", 5, 2, 2, 1, true)
+	if r, err := admin.EnrolStudents(s.staff(authz.RoleSchoolAdmin), &epochsv1.EnrolStudentsRequest{IdempotencyKey: key(), OfferingId: alpen, StudentIds: []string{w.mael}, OverrideReason: "r"}); err != nil || r.Enrolled != 1 {
+		t.Fatalf("setup: %v %v", r, err)
+	}
+	r, err := admin.EnrolStudents(s.as(w.lukas), &epochsv1.EnrolStudentsRequest{IdempotencyKey: key(), OfferingId: alpen, StudentIds: []string{w.leo}})
+	if err != nil || r.Enrolled != 1 || !r.Results[0].Pending || !slices.Contains(r.Results[0].Warnings, plans.WarnCapacity) {
+		t.Fatalf("over the maximum: %v %v", r, err)
+	}
+	if st, _, ex := s.held(w.leo, alpen); st != "PENDING" || ex {
+		t.Fatalf("leo: %s %v", st, ex)
+	}
+	if got := s.count(`SELECT count(*)::integer FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED'`, alpen); got != 1 {
+		t.Fatalf("the place count changed: %d", got)
 	}
 }

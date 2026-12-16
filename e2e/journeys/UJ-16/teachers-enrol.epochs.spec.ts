@@ -4,10 +4,10 @@ import { firstValueFrom } from 'rxjs';
 import { ModuleKind } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
 import { EnrolmentAdminServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/enrolments';
 import { expect, test } from '../../fixtures';
-import { offerAll, studentAccepts } from '../../fixtures/behalf';
+import { guardian, offerAll, studentAccepts } from '../../fixtures/behalf';
 import { NORA } from '../../fixtures/coach';
 import { card, noticeTexts } from '../../fixtures/decide';
-import { signIn, useSession } from '../../fixtures/login';
+import { signIn, signInByLink, useSession } from '../../fixtures/login';
 import { outcome } from '../../fixtures/requests';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
@@ -75,8 +75,14 @@ test.describe('UJ-16 teachers enrol several students', () => {
     await server.clock.set(DAY);
     await server.quiesce();
     await useSession(page, 'karin');
-    const [lukas, ruth] = await Promise.all([newPage(), newPage()]);
-    await Promise.all([useSession(lukas, 'lukas'), signIn(ruth, server, mail, staff('Ruth Ammann').email)]);
+    const [lukas, ruth, esther, mirjam] = await Promise.all([newPage(), newPage(), newPage(), newPage()]);
+    // The families of Anna (waits) and Leo (confirmed) are signed in first: the setup below sends them nothing.
+    await Promise.all([
+      useSession(lukas, 'lukas'),
+      signIn(ruth, server, mail, staff('Ruth Ammann').email),
+      signInByLink(esther, server, mail, guardian('Esther Nussbaum').email),
+      signInByLink(mirjam, server, mail, guardian('Mirjam Keller').email),
+    ]);
     const rpc = await rawRpc(page.request, server.url);
     let zeichnenId: string;
     try {
@@ -120,8 +126,17 @@ test.describe('UJ-16 teachers enrol several students', () => {
       '9 eingeschrieben. Alle Betroffenen sind informiert.',
     );
 
-    // Eight participants (Anna waits), live in Ruth Ammann's page, where her decision waits.
+    // Eight participants (Anna waits), live in Ruth Ammann's page, where her decision waits. Seven are marked as entered by
+    // Lukas Meier; Leo's carries the exception.
     await expect(lukas.getByTestId('tm.participant')).toHaveCount(8);
+    await expect(lukas.getByTestId('tm.participant.by')).toHaveText(Array(8).fill('eingetragen von Lukas Meier'));
+    await expect(lukas.getByTestId('tm.participant.exception')).toHaveCount(1);
+    await expect(
+      lukas
+        .getByTestId('tm.participant')
+        .filter({ has: lukas.getByTestId('tm.participant.name').getByText('Leo Keller', { exact: true }) })
+        .getByTestId('tm.participant.exception'),
+    ).toHaveText('Ausnahme');
     await expect(ruth.getByTestId('tm.participant')).toHaveCount(8);
     await expect(ruth.getByTestId('tm.places')).toContainText('8');
     const waiting = card(ruth, 'Anna Nussbaum');
@@ -139,13 +154,23 @@ test.describe('UJ-16 teachers enrol several students', () => {
     ).toHaveCount(1);
     await expect(page.getByTestId('audit.row').filter({ hasText: 'Zeichnen' })).toHaveCount(9);
 
-    // Ruth Ammann is told once for the run and once that Anna's entry waits; Lukas Meier, who acted, nothing.
+    // Ruth Ammann (teacher and coach of seven) is told once for the run, which says that Anna's entry waits for her. The
+    // families get the notice of an enrolment by staff, Anna's with *wartet auf Entscheid*; Lukas Meier, who acted, nothing.
     await server.quiesce();
     const told = (await noticeTexts(ruth)).filter((n) => n.includes('Zeichnen'));
-    expect(
-      told.filter((n) => n.includes('Lukas Meier') && n.includes('Anna Nussbaum') && n.includes('Leo Keller')),
-    ).toHaveLength(1);
-    expect(told.filter((n) => n.includes('wartet auf Entscheid'))).toHaveLength(1);
+    expect(told).toHaveLength(1);
+    expect(told[0]).toContain('Lukas Meier');
+    expect(told[0]).toContain('Anna Nussbaum');
+    expect(told[0]).toContain('Leo Keller');
+    expect(told[0]).toContain('wartet auf Entscheid');
+    const anna = (await noticeTexts(esther)).filter((n) => n.includes('Zeichnen'));
+    expect(anna).toHaveLength(1);
+    expect(anna[0]).toContain('Lukas Meier hat Anna');
+    expect(anna[0]).toContain('wartet auf Entscheid');
+    const leoFamily = (await noticeTexts(mirjam)).filter((n) => n.includes('Zeichnen'));
+    expect(leoFamily).toHaveLength(1);
+    expect(leoFamily[0]).toContain('Lukas Meier hat Leo');
+    expect(leoFamily[0]).not.toContain('wartet auf Entscheid');
     await lukas.goto('/notifications');
     await expect(lukas.getByTestId('notifications.entry.what').filter({ hasText: 'Zeichnen' })).toHaveCount(0);
 
@@ -153,6 +178,9 @@ test.describe('UJ-16 teachers enrol several students', () => {
     await ruth.goto(`/modules/offering/${zeichnenId}`);
     await card(ruth, 'Anna Nussbaum').getByTestId('decide.accept').click();
     await expect(ruth.getByTestId('tm.participant')).toHaveCount(9);
+    // Anna's family gets the notice of that decision (UJ-16.S7).
+    await server.quiesce();
+    expect((await noticeTexts(esther)).filter((n) => n.includes('Zeichnen'))).toHaveLength(2);
     await lukas.goto(`/modules/offering/${zeichnenId}`);
     await expect(lukas.getByTestId('tm.participant')).toHaveCount(9);
   });
@@ -167,11 +195,12 @@ test.describe('UJ-16 teachers enrol several students', () => {
     await server.clock.set(DAY);
     await server.quiesce();
     await useSession(page, 'karin');
-    const [lukas, ruth, petra] = await Promise.all([newPage(), newPage(), newPage()]);
+    const [lukas, ruth, petra, ursula] = await Promise.all([newPage(), newPage(), newPage(), newPage()]);
     await Promise.all([
       useSession(lukas, 'lukas'),
       signIn(ruth, server, mail, staff('Ruth Ammann').email),
       signIn(petra, server, mail, staff('Petra Lang').email),
+      signInByLink(ursula, server, mail, guardian('Ursula Aebi').email),
     ]);
     const rpc = await rawRpc(page.request, server.url);
     let toepfern: string;
@@ -221,6 +250,13 @@ test.describe('UJ-16 teachers enrol several students', () => {
     );
     await expect(ruth.getByTestId('tm.participant')).toHaveCount(6);
     await expect(ruth.getByTestId('tm.places')).toContainText('6');
+    await expect(ruth.getByTestId('tm.minimum')).toHaveText('Minimum erreicht');
+    // Three enrolments by Ruth Ammann with the exception.
+    await expect(ruth.getByTestId('tm.participant.exception')).toHaveCount(3);
+    await expect(ruth.getByTestId('tm.participant.by').filter({ hasText: 'eingetragen von Ruth Ammann' })).toHaveCount(
+      3,
+    );
+    await shot('UJ-16.S37', 'TeacherModule', ruth);
 
     // Enrolled by Ruth Ammann with the exception and the reason; three audit rows.
     await page.goto('/audit');
@@ -237,6 +273,10 @@ test.describe('UJ-16 teachers enrol several students', () => {
     expect(about(lukasTexts, 'Lara')).toHaveLength(1);
     expect(about(lukasTexts, 'Tim')).toHaveLength(1);
     expect(about(await noticeTexts(petra), 'Noah')).toHaveLength(1);
+    // The family of Tim is told as for an enrolment by staff.
+    const family = about(await noticeTexts(ursula), 'Tim');
+    expect(family).toHaveLength(1);
+    expect(family[0]).toContain('Ruth Ammann hat Tim');
     await ruth.goto('/notifications');
     await expect(ruth.getByTestId('notifications.entry.what').filter({ hasText: 'Töpfern' })).toHaveCount(0);
   });
@@ -251,10 +291,18 @@ test.describe('UJ-16 teachers enrol several students', () => {
     await server.clock.set(DAY);
     await server.quiesce();
     await useSession(page, 'karin');
-    const [lukas, petra, nora] = await Promise.all([newPage(), newPage(), newPage()]);
+    const [lukas, petra, nora, ruth, mirjam] = await Promise.all([
+      newPage(),
+      newPage(),
+      newPage(),
+      newPage(),
+      newPage(),
+    ]);
     await Promise.all([
       useSession(lukas, 'lukas'),
       signIn(petra, server, mail, staff('Petra Lang').email),
+      signIn(ruth, server, mail, staff('Ruth Ammann').email),
+      signInByLink(mirjam, server, mail, guardian('Mirjam Keller').email),
       studentAccepts(page, nora, server, mail, NORA),
     ]);
     const rpc = await rawRpc(page.request, server.url);
@@ -287,10 +335,25 @@ test.describe('UJ-16 teachers enrol several students', () => {
     expect(await enrolStudents(petra, server, zeichnenId, [leo])).toMatch(new RegExp(`^${denied}:`));
     expect(await enrolStudents(nora, server, zeichnenId, [ids.get(NORA.name)!])).toMatch(new RegExp(`^${denied}:`));
 
-    // The whole run was refused, Leo too; nobody was told.
+    // The whole run was refused, Leo too: no enrolment was written (the office's roster is empty) and nobody was told.
+    await server.quiesce();
+    const office = await rawRpc(page.request, server.url);
+    try {
+      const roster = await firstValueFrom(
+        office.transport.request(admin, admin.methods.getOfferingEnrolments, { offeringId: zeichnenId }),
+      );
+      expect(roster.participants).toHaveLength(0);
+      expect(roster.waitlist).toHaveLength(0);
+      expect(roster.pending).toBe(0);
+    } finally {
+      office.close();
+    }
     await lukas.goto(`/modules/offering/${zeichnenId}`);
     await expect(lukas.getByTestId('tm.participants.none')).toBeVisible();
-    await lukas.goto('/notifications');
-    await expect(lukas.getByTestId('notifications.entry.what').filter({ hasText: 'Zeichnen' })).toHaveCount(0);
+    for (const who of [lukas, petra, ruth, mirjam]) {
+      await who.goto('/notifications');
+      await expect(who.getByTestId('notifications.list').or(who.getByTestId('notifications.empty'))).toBeVisible();
+      await expect(who.getByTestId('notifications.entry.what').filter({ hasText: 'eingeschrieben' })).toHaveCount(0);
+    }
   });
 });

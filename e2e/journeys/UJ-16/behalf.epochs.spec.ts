@@ -162,6 +162,7 @@ test.describe('UJ-16 the coach enrols on behalf', () => {
       const listed = await firstValueFrom(
         teacher.transport.request(TeacherServiceDefinition, TeacherServiceDefinition.methods.getTeacherOffering, {
           offeringId: plan.enrolments[0]!.offeringId,
+          withPool: false,
         }),
       );
       expect(listed.readOnly).toBe(false);

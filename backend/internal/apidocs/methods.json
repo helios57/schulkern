@@ -11611,6 +11611,12 @@
       "json": "offeringId",
       "type": "string",
       "description": "The id of the offering (UUID)."
+     },
+     {
+      "name": "with_pool",
+      "json": "withPool",
+      "type": "bool",
+      "description": "Also list the students she may enrol (pool): asked when a panel of *Schülerinnen und Schüler hinzufügen* opens, not on every read."
      }
     ]
    },
@@ -11653,20 +11659,21 @@
       "name": "can_enrol",
       "json": "canEnrol",
       "type": "bool",
-      "description": "True when the caller may enrol several students here (EnrolStudents): a teacher of the offering, the school admin, and a class teacher for her own class."
+      "description": "True when the caller may enrol several students here (EnrolStudents): a teacher of the offering, the school admin, and a class teacher (for her own class)."
      },
      {
       "name": "pool",
       "json": "pool",
       "type": "Candidate[]",
-      "description": "For can_enrol: the students she may offer, each with the state she holds in this offering (CONFIRMED among them): everyone enrolled in the school today for a teacher of the offering and the school admin, the students of her own classes for a class teacher; a personal offering lists only its student. Empty otherwise."
+      "description": "With with_pool and can_enrol: the students she may offer, each with the state she holds in this offering (CONFIRMED among them): everyone enrolled in the school today for a teacher of the offering and the school admin, the students of her own classes for a class teacher; a personal offering lists only its student. Empty otherwise."
      }
     ]
    },
    "example": {
-    "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+    "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "withPool": false
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.TeacherService/GetTeacherOffering"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"withPool\":false}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.TeacherService/GetTeacherOffering"
   },
   {
    "service": "TeacherService",

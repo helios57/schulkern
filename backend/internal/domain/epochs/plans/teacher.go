@@ -38,7 +38,7 @@ var teacherOfferingsSQL = `
 	SELECT o.offering_id::text, o.module_id::text, m.title, m.code, e.number,
 	       coalesce(o.weekday, 0), coalesce(o.first_window, 0), coalesce(o.last_window, 0),
 	       coalesce(to_char(coalesce(o.starts_at, fw.starts_at), 'HH24:MI'), ''), coalesce(to_char(coalesce(o.ends_at, lw.ends_at), 'HH24:MI'), ''),
-	       coalesce(o.max_participants, 0), coalesce((o.workload_ws * 10)::integer, 0), coalesce(o.group_label, ''),
+	       coalesce(o.max_participants, 0), coalesce(o.min_participants, 0), coalesce((o.workload_ws * 10)::integer, 0), coalesce(o.group_label, ''),
 	       coalesce(s.name, ''), coalesce(s.colour, 0), m.kind, coalesce(r.name, ''),
 	       (SELECT count(*) FROM enrolments en WHERE en.offering_id = o.offering_id AND en.status = 'CONFIRMED' AND NOT en.trial)::integer,
 	       (SELECT count(*) FROM enrolments en WHERE en.offering_id = o.offering_id AND en.status = 'REQUESTED')::integer,
@@ -69,7 +69,7 @@ func teacherOfferings(ctx context.Context, db catalog.DB, epochID, teacher, offe
 		f := o.Fields
 		var kind string
 		if err := r.Scan(&o.Id, &o.ModuleId, &o.ModuleTitle, &o.ModuleCode, &o.EpochNumber, &f.Weekday, &f.FirstWindow, &f.LastWindow,
-			&o.StartsAt, &o.EndsAt, &f.MaxParticipants, &o.WorkloadTenths, &f.GroupLabel, &o.SubjectName, &o.SubjectColour, &kind,
+			&o.StartsAt, &o.EndsAt, &f.MaxParticipants, &f.MinParticipants, &o.WorkloadTenths, &f.GroupLabel, &o.SubjectName, &o.SubjectColour, &kind,
 			&o.RoomName, &o.Enrolled, &o.Requested, &o.RowVersion, &o.TeacherNames, &o.Overridden, &f.GridId, &o.GridName); err != nil {
 			return nil, err
 		}
@@ -196,8 +196,9 @@ func (t *TeacherService) GetTeacherOffering(ctx context.Context, req *epochsv1.G
 	rows, err := s.pool.Query(ctx, `
 		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''),
 		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = coalesce(se.coach_user_id, c.class_teacher_user_id)), ''),
-		       en.status, en.trial
+		       en.status, en.trial, coalesce(eb.first_name || ' ' || eb.last_name, ''), en.override_reason IS NOT NULL
 		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN students st ON st.student_id = pl.student_id
+		LEFT JOIN users eb ON eb.user_id = en.entered_by
 		LEFT JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $2::date
 		LEFT JOIN classes c ON c.class_id = se.class_id
 		WHERE en.offering_id = $1::uuid AND en.status IN ('CONFIRMED', 'REQUESTED', 'WAITLISTED')
@@ -209,7 +210,7 @@ func (t *TeacherService) GetTeacherOffering(ctx context.Context, req *epochsv1.G
 	if out.Participants, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.OfferingParticipant, error) {
 		var x epochsv1.OfferingParticipant
 		var st string
-		err := r.Scan(&x.StudentId, &x.Name, &x.ClassName, &x.CoachName, &st, &x.Trial)
+		err := r.Scan(&x.StudentId, &x.Name, &x.ClassName, &x.CoachName, &st, &x.Trial, &x.EnteredByName, &x.Exception)
 		x.Status = enrolmentStatuses[st]
 		return &x, err
 	}); err != nil {
@@ -221,15 +222,19 @@ func (t *TeacherService) GetTeacherOffering(ctx context.Context, req *epochsv1.G
 	// Who may enrol several students here (slice 2D.20): the school admin and a teacher of the offering any students, a class
 	// teacher the students of her own classes.
 	classTeacher := ""
+	out.CanEnrol = !readOnly
 	if readOnly {
+		// Not a teacher of the offering: only as the class teacher of some class.
 		classTeacher = p.UserID
+		if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM classes WHERE class_teacher_user_id = $1::uuid)`, p.UserID).Scan(&out.CanEnrol); err != nil {
+			return nil, s.done("finding the class", err)
+		}
 	}
-	{
-		pool, err := poolOf(ctx, s.pool, req.GetOfferingId(), catalog.Day(now).Format(time.DateOnly), e.ID, out.Offering.GetPersonalStudentId(), classTeacher)
-		if err != nil {
+	// The list of students is read only when a panel opens (with_pool), never on a plain read or a live reload.
+	if out.CanEnrol && req.GetWithPool() {
+		if out.Pool, err = poolOf(ctx, s.pool, req.GetOfferingId(), catalog.Day(now).Format(time.DateOnly), e.ID, out.Offering.GetPersonalStudentId(), classTeacher); err != nil {
 			return nil, s.done("listing the students", err)
 		}
-		out.Pool, out.CanEnrol = pool, !readOnly || len(pool) > 0
 	}
 	return out, nil
 }

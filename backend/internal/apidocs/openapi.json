@@ -6756,6 +6756,10 @@
           "offeringId": {
             "description": "The id of the offering (UUID).",
             "type": "string"
+          },
+          "withPool": {
+            "description": "Also list the students she may enrol (pool): asked when a panel of *Schülerinnen und Schüler hinzufügen* opens, not on every read.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -6764,7 +6768,7 @@
         "description": "One offering with its participants and the enrolments waiting for a decision.",
         "properties": {
           "canEnrol": {
-            "description": "True when the caller may enrol several students here (EnrolStudents): a teacher of the offering, the school admin, and a class teacher for her own class.",
+            "description": "True when the caller may enrol several students here (EnrolStudents): a teacher of the offering, the school admin, and a class teacher (for her own class).",
             "type": "boolean"
           },
           "epoch": {
@@ -6790,7 +6794,7 @@
             "type": "array"
           },
           "pool": {
-            "description": "For can_enrol: the students she may offer, each with the state she holds in this offering (CONFIRMED among them): everyone enrolled in the school today for a teacher of the offering and the school admin, the students of her own classes for a class teacher; a personal offering lists only its student. Empty otherwise.",
+            "description": "With with_pool and can_enrol: the students she may offer, each with the state she holds in this offering (CONFIRMED among them): everyone enrolled in the school today for a teacher of the offering and the school admin, the students of her own classes for a class teacher; a personal offering lists only its student. Empty otherwise.",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.Candidate"
             },
@@ -7953,6 +7957,14 @@
           "coachName": {
             "description": "The display name of the student's coach; empty when she has none.",
             "type": "string"
+          },
+          "enteredByName": {
+            "description": "The display name of the staff member who entered her; empty when she enrolled herself.",
+            "type": "string"
+          },
+          "exception": {
+            "description": "Her enrolment carries the exception: a warning was set aside with a reason.",
+            "type": "boolean"
           },
           "name": {
             "description": "The student's display name.",
@@ -20235,7 +20247,8 @@
           "content": {
             "application/json": {
               "example": {
-                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "withPool": false
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.GetTeacherOfferingRequest"
