@@ -178,6 +178,9 @@ message OfferingSeries {
   repeated int32 epochs = 5;
   // The released offerings of those epochs, in the same order, so a reader enrols in the one of an epoch (slice 2D.22).
   repeated string offering_ids = 6;
+  // How many students hold an active enrolment in the series (slice 2D.24): the form of the offering says how many people a later
+  // epoch enrols or how many stay enrolled when the mark is cleared. Only for the readers who may edit the offering; else 0.
+  int32 enrolled_students = 7;
 }
 
 // An Art of a time grid: the school's own label for one kind of offering, with an optional colour (slice 2D.11;

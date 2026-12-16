@@ -3578,7 +3578,7 @@ func (x *DecideEnrolmentResponse) GetDecided() *PendingEnrolment {
 	return nil
 }
 
-// Removes a student from a whole-year series from an epoch on.
+// Removes a student from a whole-year series from an epoch on, or from one epoch only.
 type RemoveFromSeriesRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A UUID per confirmation: a retry saves once (PROTO-CONTRACTS §4).
@@ -3590,7 +3590,9 @@ type RemoveFromSeriesRequest struct {
 	// The number of the first epoch that ends; the epochs before it stay. It is not an epoch that has ended.
 	FromEpochNumber int32 `protobuf:"varint,4,opt,name=from_epoch_number,json=fromEpochNumber,proto3" json:"from_epoch_number,omitempty"`
 	// Why; required, at most 500 characters.
-	Reason        string `protobuf:"bytes,5,opt,name=reason,proto3" json:"reason,omitempty"`
+	Reason string `protobuf:"bytes,5,opt,name=reason,proto3" json:"reason,omitempty"`
+	// Ends only the epoch from_epoch_number (*Für diese Epoche abmelden*, slice 2D.24, for example for a camp); the later epochs stay.
+	OnlyThisEpoch bool `protobuf:"varint,6,opt,name=only_this_epoch,json=onlyThisEpoch,proto3" json:"only_this_epoch,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3658,6 +3660,13 @@ func (x *RemoveFromSeriesRequest) GetReason() string {
 		return x.Reason
 	}
 	return ""
+}
+
+func (x *RemoveFromSeriesRequest) GetOnlyThisEpoch() bool {
+	if x != nil {
+		return x.OnlyThisEpoch
+	}
+	return false
 }
 
 // The epochs that ended.
@@ -4201,7 +4210,7 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\x06accept\x18\x03 \x01(\bR\x06accept\x12\x18\n" +
 	"\acomment\x18\x04 \x01(\tR\acomment\"Z\n" +
 	"\x17DecideEnrolmentResponse\x12?\n" +
-	"\adecided\x18\x01 \x01(\v2%.schulkern.epochs.v1.PendingEnrolmentR\adecided\"\xc6\x01\n" +
+	"\adecided\x18\x01 \x01(\v2%.schulkern.epochs.v1.PendingEnrolmentR\adecided\"\xee\x01\n" +
 	"\x17RemoveFromSeriesRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
@@ -4209,7 +4218,8 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\voffering_id\x18\x03 \x01(\tR\n" +
 	"offeringId\x12*\n" +
 	"\x11from_epoch_number\x18\x04 \x01(\x05R\x0ffromEpochNumber\x12\x16\n" +
-	"\x06reason\x18\x05 \x01(\tR\x06reason\"?\n" +
+	"\x06reason\x18\x05 \x01(\tR\x06reason\x12&\n" +
+	"\x0fonly_this_epoch\x18\x06 \x01(\bR\ronlyThisEpoch\"?\n" +
 	"\x18RemoveFromSeriesResponse\x12#\n" +
 	"\repoch_numbers\x18\x01 \x03(\x05R\fepochNumbers\"\\\n" +
 	"\x1aGetSeriesEnrolmentsRequest\x12\x1d\n" +

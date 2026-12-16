@@ -271,6 +271,11 @@ export interface OfferingSeries {
   epochs: number[];
   /** The released offerings of those epochs, in the same order, so a reader enrols in the one of an epoch (slice 2D.22). */
   offeringIds: string[];
+  /**
+   * How many students hold an active enrolment in the series (slice 2D.24): the form of the offering says how many people a later
+   * epoch enrols or how many stay enrolled when the mark is cleared. Only for the readers who may edit the offering; else 0.
+   */
+  enrolledStudents: number;
 }
 
 /**
@@ -1470,7 +1475,7 @@ export const Offering: MessageFns<Offering> = {
 };
 
 function createBaseOfferingSeries(): OfferingSeries {
-  return { id: "", firstEpoch: 0, lastEpoch: 0, wholeYear: false, epochs: [], offeringIds: [] };
+  return { id: "", firstEpoch: 0, lastEpoch: 0, wholeYear: false, epochs: [], offeringIds: [], enrolledStudents: 0 };
 }
 
 export const OfferingSeries: MessageFns<OfferingSeries> = {
@@ -1496,6 +1501,9 @@ export const OfferingSeries: MessageFns<OfferingSeries> = {
     }
     for (const v of message.offeringIds) {
       writer.uint32(50).string(v!);
+    }
+    if (message.enrolledStudents !== 0) {
+      writer.uint32(56).int32(message.enrolledStudents);
     }
     return writer;
   },
@@ -1571,6 +1579,14 @@ export const OfferingSeries: MessageFns<OfferingSeries> = {
             message.offeringIds.push(reader.string());
             continue;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.enrolledStudents = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1609,6 +1625,11 @@ export const OfferingSeries: MessageFns<OfferingSeries> = {
         : globalThis.Array.isArray(object?.offering_ids)
         ? object.offering_ids.map((e: any) => globalThis.String(e))
         : [],
+      enrolledStudents: isSet(object.enrolledStudents)
+        ? globalThis.Number(object.enrolledStudents)
+        : isSet(object.enrolled_students)
+        ? globalThis.Number(object.enrolled_students)
+        : 0,
     };
   },
 
@@ -1632,6 +1653,9 @@ export const OfferingSeries: MessageFns<OfferingSeries> = {
     if (message.offeringIds?.length) {
       obj.offeringIds = message.offeringIds;
     }
+    if (message.enrolledStudents !== 0) {
+      obj.enrolledStudents = Math.round(message.enrolledStudents);
+    }
     return obj;
   },
 
@@ -1646,6 +1670,7 @@ export const OfferingSeries: MessageFns<OfferingSeries> = {
     message.wholeYear = object.wholeYear ?? false;
     message.epochs = object.epochs?.map((e) => e) || [];
     message.offeringIds = object.offeringIds?.map((e) => e) || [];
+    message.enrolledStudents = object.enrolledStudents ?? 0;
     return message;
   },
 };

@@ -7,6 +7,7 @@ package series
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 
@@ -48,6 +49,8 @@ func Describe(numbers []int32, whole bool) string {
 // released member that is not personal shows.
 type Viewer struct {
 	Student, Today string
+	// Count asks for the number of students enrolled in a whole-year series, for the offerings the reader may edit (slice 2D.24).
+	Count bool
 }
 
 // Fill sets the series of each offering that belongs to one (the offerings' series field): the epochs and offerings of the
@@ -95,11 +98,54 @@ func Fill(ctx context.Context, db Querier, v Viewer, offerings ...*epochsv1.Offe
 	if err != nil {
 		return err
 	}
+	// The number of students enrolled in a whole-year series is read for the people who edit it only (the hint of the form,
+	// slice 2D.24): the families never get it.
+	enrolled := map[string]int32{}
+	if v.Count {
+		var whole []string
+		for _, f := range got {
+			if !f.whole || slices.Contains(whole, f.series) {
+				continue
+			}
+			for _, o := range byID[f.offering] {
+				if o.Editable {
+					whole = append(whole, f.series)
+					break
+				}
+			}
+		}
+		if len(whole) > 0 {
+			rows, err := db.Query(ctx, `
+				SELECT o.series_id::text, count(DISTINCT pl.student_id)::integer
+				FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN module_offerings o ON o.offering_id = en.offering_id
+				WHERE o.series_id = ANY($1::uuid[]) AND en.status IN ('PENDING', 'REQUESTED', 'CONFIRMED', 'WAITLISTED')
+				GROUP BY o.series_id`, whole)
+			if err != nil {
+				return err
+			}
+			counted, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (c struct {
+				id string
+				n  int32
+			}, err error) {
+				err = r.Scan(&c.id, &c.n)
+				return c, err
+			})
+			if err != nil {
+				return err
+			}
+			for _, c := range counted {
+				enrolled[c.id] = c.n
+			}
+		}
+	}
 	for _, f := range got {
 		for _, o := range byID[f.offering] {
 			o.Series = &epochsv1.OfferingSeries{
 				Id: f.series, FirstEpoch: f.epochs[0], LastEpoch: f.epochs[len(f.epochs)-1], WholeYear: f.whole,
 				Epochs: f.epochs, OfferingIds: f.offerings,
+			}
+			if o.Editable {
+				o.Series.EnrolledStudents = enrolled[f.series]
 			}
 		}
 	}

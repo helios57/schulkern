@@ -41,9 +41,14 @@ func lockForEnrolment(ctx context.Context, tx pgx.Tx, enrolment, student string)
 // promotion); otherwise every pending, requested, confirmed or waitlisted enrolment counts (a cancel). An
 // unknown offering locks nothing.
 func (s *Service) LockPlans(ctx context.Context, tx pgx.Tx, offeringID string, onlyWaitlisted bool) error {
+	// An offering of a series (slice 2D.24) works on the enrolments of every offering of it: the places of a whole-year series
+	// are one, and a promotion, a draw or a change of the series rewrites them all.
 	_, err := tx.Exec(ctx, `
 		SELECT 1 FROM epoch_plans WHERE plan_id IN (
-			SELECT plan_id FROM enrolments WHERE offering_id = $1::uuid
+			SELECT plan_id FROM enrolments WHERE offering_id IN (
+			      SELECT m.offering_id FROM module_offerings o JOIN module_offerings m ON m.series_id = o.series_id
+			      WHERE o.offering_id = $1::uuid
+			      UNION SELECT $1::uuid)
 			  AND CASE WHEN $2 THEN status = 'WAITLISTED' ELSE status IN ('PENDING', 'REQUESTED', 'CONFIRMED', 'WAITLISTED') END)
 		ORDER BY plan_id FOR UPDATE`, offeringID, onlyWaitlisted)
 	return err

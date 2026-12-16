@@ -93,6 +93,7 @@ const remove = (studentId: string, offeringId: string, from: number, reason: str
         studentId,
         offeringId,
         fromEpochNumber: from,
+        onlyThisEpoch: false,
         reason,
       }),
     ),

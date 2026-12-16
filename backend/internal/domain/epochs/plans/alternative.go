@@ -80,8 +80,16 @@ func decided(ctx context.Context, db querier, offeringID string, now time.Time) 
 
 // afterDraw is the state of a place asked for in a limited offering whose places are settled already
 // (the draw has run, or the window was extended): a free place is CONFIRMED, a full offering WAITLISTED at
-// the end of its list (the position is returned); before that the place is REQUESTED until the draw.
-func afterDraw(ctx context.Context, db querier, offeringID string, max int, now time.Time) (string, int, error) {
+// the end of its list (the position is returned); before that the place is REQUESTED until the draw. The student is the one whose
+// place it is: a whole-year series does not count her own places against her.
+func afterDraw(ctx context.Context, db querier, offeringID, student string, max int, now time.Time) (string, int, error) {
+	// The places of an offering of a whole-year series with a maximum are the series' places (slice 2D.24).
+	if id, err := limitedSeries(ctx, db, offeringID); err != nil || id != "" {
+		if err != nil {
+			return "", 0, err
+		}
+		return afterDrawSeries(ctx, db, now, id, student)
+	}
 	ran, err := decided(ctx, db, offeringID, now)
 	if err != nil {
 		return "", 0, err

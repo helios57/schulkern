@@ -129,6 +129,15 @@ const (
 	NoticeMoved    Key = "notice.moved"
 	// NoticeSeriesRemoved tells that staff removed a student from a whole-year series from an epoch on (slice 2D.23).
 	NoticeSeriesRemoved Key = "notice.series_removed"
+	// The places and the changes of a whole-year series (slice 2D.24): an offering of a later epoch joined it ({module}, {student},
+	// {epoch}, {time} as NoticeChangeTime shows a time), staff removed a student from one epoch ({actor}, {student}, {epoch}, {module},
+	// {reason}), the mark was cleared or the series dissolved ({module}, {student}, {epochs}), an offering left it ({module}, {student},
+	// {epochs}), and the same told to a teacher of the series ({module}, {n}).
+	NoticeSeriesAdded         Key = "notice.series_added"
+	NoticeSeriesEpochRemoved  Key = "notice.series_epoch_removed"
+	NoticeSeriesLoosened      Key = "notice.series_loosened"
+	NoticeSeriesLeft          Key = "notice.series_left"
+	NoticeSeriesLoosenedStaff Key = "notice.series_loosened_staff"
 )
 
 func init() {
@@ -223,6 +232,11 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeMovedOwn:                     "Du bist von «{module}» nach «{alt}» verschoben worden.{note}",
 		NoticeMoved:                        "{student} ist von «{module}» nach «{alt}» verschoben worden.{note}",
 		NoticeSeriesRemoved:                "{actor} hat {student} ab Epoche {epoch} von «{module}» abgemeldet: {reason}",
+		NoticeSeriesAdded:                  "«{module}» geht weiter: {student} ist auch in Epoche {epoch} eingeschrieben ({time}).",
+		NoticeSeriesEpochRemoved:           "{actor} hat {student} für Epoche {epoch} von «{module}» abgemeldet: {reason}",
+		NoticeSeriesLoosened:               "«{module}» gilt nicht mehr nur für alle Epochen: {student} bleibt in Epoche {epochs} eingeschrieben und kann einzelne Epochen entfernen.",
+		NoticeSeriesLeft:                   "Epoche {epochs} gehört nicht mehr zur Reihe «{module}»: {student} bleibt eingeschrieben und kann sie entfernen.",
+		NoticeSeriesLoosenedStaff:          "«{module}» gilt nicht mehr nur für alle Epochen: {n} eingeschriebene Personen bleiben eingeschrieben und können einzelne Epochen entfernen.",
 	},
 	FrCH: {
 		NoticeTopicOfferings:               "Modules",
@@ -306,6 +320,11 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeMovedOwn:                     "Tu as été déplacé·e de « {module} » vers « {alt} ».{note}",
 		NoticeMoved:                        "{student} a été déplacé·e de « {module} » vers « {alt} ».{note}",
 		NoticeSeriesRemoved:                "{actor} a désinscrit {student} à partir de l'époque {epoch} de « {module} » : {reason}",
+		NoticeSeriesAdded:                  "« {module} » continue : {student} est aussi inscrit(e) à l'époque {epoch} ({time}).",
+		NoticeSeriesEpochRemoved:           "{actor} a désinscrit {student} de l'époque {epoch} de « {module} » : {reason}",
+		NoticeSeriesLoosened:               "« {module} » n'est plus réservé à toutes les époques : {student} reste inscrit(e) à l'époque {epochs} et peut retirer des époques une à une.",
+		NoticeSeriesLeft:                   "L'époque {epochs} ne fait plus partie de la série « {module} » : {student} reste inscrit(e) et peut la retirer.",
+		NoticeSeriesLoosenedStaff:          "« {module} » n'est plus réservé à toutes les époques : {n} personnes inscrites restent inscrites et peuvent retirer des époques une à une.",
 	},
 	ItCH: {
 		NoticeTopicOfferings:               "Moduli",
@@ -389,6 +408,11 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeMovedOwn:                     "Sei stato/a spostato/a da «{module}» a «{alt}».{note}",
 		NoticeMoved:                        "{student} è stato/a spostato/a da «{module}» a «{alt}».{note}",
 		NoticeSeriesRemoved:                "{actor} ha disiscritto {student} dall'epoca {epoch} di «{module}»: {reason}",
+		NoticeSeriesAdded:                  "«{module}» continua: {student} è iscritto/a anche all'epoca {epoch} ({time}).",
+		NoticeSeriesEpochRemoved:           "{actor} ha disiscritto {student} dall'epoca {epoch} di «{module}»: {reason}",
+		NoticeSeriesLoosened:               "«{module}» non vale più solo per tutte le epoche: {student} resta iscritto/a all'epoca {epochs} e può togliere singole epoche.",
+		NoticeSeriesLeft:                   "L'epoca {epochs} non fa più parte della serie «{module}»: {student} resta iscritto/a e può toglierla.",
+		NoticeSeriesLoosenedStaff:          "«{module}» non vale più solo per tutte le epoche: {n} persone iscritte restano iscritte e possono togliere singole epoche.",
 	},
 	En: {
 		NoticeTopicOfferings:               "Modules",
@@ -472,5 +496,10 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeMovedOwn:                     "You were moved from “{module}” to “{alt}”.{note}",
 		NoticeMoved:                        "{student} was moved from “{module}” to “{alt}”.{note}",
 		NoticeSeriesRemoved:                "{actor} removed {student} from “{module}” from epoch {epoch} on: {reason}",
+		NoticeSeriesAdded:                  "“{module}” goes on: {student} is also enrolled in epoch {epoch} ({time}).",
+		NoticeSeriesEpochRemoved:           "{actor} removed {student} from epoch {epoch} of “{module}”: {reason}",
+		NoticeSeriesLoosened:               "“{module}” is no longer for all epochs only: {student} stays enrolled in epoch {epochs} and can remove single epochs.",
+		NoticeSeriesLeft:                   "Epoch {epochs} is no longer part of the series “{module}”: {student} stays enrolled and can remove it.",
+		NoticeSeriesLoosenedStaff:          "“{module}” is no longer for all epochs only: {n} enrolled people stay enrolled and can remove single epochs.",
 	},
 }

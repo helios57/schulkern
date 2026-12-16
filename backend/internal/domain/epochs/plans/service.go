@@ -499,8 +499,9 @@ func planOf(ctx context.Context, db interface {
 	}
 	rows, err := db.Query(ctx, `
 		SELECT en.enrolment_id::text, en.offering_id::text, en.status, en.warnings, coalesce(en.student_note, ''), coalesce((o.workload_ws * 10)::integer, 0),
-		       coalesce(en.alternative_offering_id::text, ''), dr.offering_id = en.offering_id
-		       OR (en.draw_run_id IS NULL AND o.max_participants > 0 AND `+offerings.SettledSQL("en.offering_id", "$2")+`), dr.offering_id <> en.offering_id,
+		       coalesce(en.alternative_offering_id::text, ''), dr.offering_id = en.offering_id OR dr.series_id IS NOT NULL
+		       OR (en.draw_run_id IS NULL AND o.max_participants > 0 AND `+offerings.SettledSQL("en.offering_id", "$2")+`),
+		       dr.offering_id <> en.offering_id AND dr.series_id IS NULL,
 		       en.trial,
 		       CASE WHEN en.status = 'WAITLISTED' THEN (SELECT count(*) FROM enrolments w WHERE w.offering_id = en.offering_id
 		            AND w.status = 'WAITLISTED' AND w.draw_position <= en.draw_position)::integer ELSE 0 END,
@@ -970,7 +971,7 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 	// After the draw a free place is taken directly and a full offering waitlists at the end of its list.
 	position := 0
 	if state == Requested {
-		if state, position, err = afterDraw(ctx, tx, req.GetOfferingId(), max, now); err != nil {
+		if state, position, err = afterDraw(ctx, tx, req.GetOfferingId(), student, max, now); err != nil {
 			return err
 		}
 	}

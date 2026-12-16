@@ -43,10 +43,11 @@ func TestWholeYearSeries(t *testing.T) {
 	admin := s.schoolAdmin()
 	secretary := s.as(s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND roles & $2 = 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSecretary), int32(authz.RoleSchoolAdmin)))
 
-	// A maximum cannot join a whole-year series.
-	limited, plain := s.offerInEpoch(3, "Töpfern", 2, 4, 4, 1), s.offerInEpoch(4, "Töpfern", 2, 4, 4, 0)
-	if err := s.wholeSeries(plain, limited); code(err) != codes.InvalidArgument || msg(err) != "series_invalid" {
-		t.Fatalf("a maximum: %v", err)
+	// Another maximum cannot join a whole-year series.
+	limited, other := s.offerInEpoch(3, "Töpfern", 2, 4, 4, 1), s.offerInEpoch(4, "Töpfern", 2, 4, 4, 2)
+	plain := s.offerInEpoch(4, "Töpfern", 1, 4, 4, 0)
+	if err := s.wholeSeries(other, limited); code(err) != codes.InvalidArgument || msg(err) != "series_invalid" {
+		t.Fatalf("another maximum: %v", err)
 	}
 	// Zeichnen in every epoch.
 	one, two, three, four, five := s.offerInEpoch(1, "Zeichnen", 2, 3, 3, 0), s.offerInEpoch(2, "Zeichnen", 2, 3, 3, 0),
@@ -60,15 +61,25 @@ func TestWholeYearSeries(t *testing.T) {
 	if err := s.wholeSeries(one, two, three, four, five); err != nil {
 		t.Fatal(err)
 	}
-	// The series reads whole-year and a UpdateOffering with a maximum is refused.
+	// The series reads whole-year, and a maximum set on one offering is written on all of them (and taken away again).
 	got, err := s.off.GetOffering(admin, &epochsv1.GetOfferingRequest{OfferingId: three})
 	if err != nil || !got.Offering.Series.WholeYear || got.Offering.Series.FirstEpoch != 1 || got.Offering.Series.LastEpoch != 5 {
 		t.Fatalf("the series: %v %v", got, err)
 	}
 	fields := got.Offering.Fields
 	fields.MaxParticipants = 2
-	if _, err := s.off.UpdateOffering(admin, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: three, Fields: fields}); code(err) != codes.InvalidArgument || msg(err) != "series_invalid" {
+	if _, err := s.off.UpdateOffering(admin, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: three, Fields: fields}); err != nil {
 		t.Fatalf("a maximum on a member: %v", err)
+	}
+	if n := s.count(`SELECT count(*) FROM module_offerings WHERE offering_id = ANY($1::uuid[]) AND max_participants = 2`, all); n != 5 {
+		t.Fatalf("the maximum on %d offerings", n)
+	}
+	fields.MaxParticipants = 0
+	if _, err := s.off.UpdateOffering(admin, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: three, Fields: fields}); err != nil {
+		t.Fatalf("no maximum: %v", err)
+	}
+	if n := s.count(`SELECT count(*) FROM module_offerings WHERE offering_id = ANY($1::uuid[]) AND max_participants IS NULL`, all); n != 5 {
+		t.Fatalf("no maximum on %d offerings", n)
 	}
 
 	// One Enrol enrols in the whole series: Epochs 2-5 confirmed, Epoch 1 (window closed) PENDING with WINDOW_CLOSED.
@@ -91,26 +102,6 @@ func TestWholeYearSeries(t *testing.T) {
 	// The same action again, with EnrolSeries and any from-epoch, changes nothing.
 	if again, err := s.enrolSeries(nora, three, 4, ""); err != nil || !slices.Equal(again.EpochNumbers, []int32{1, 2, 3, 4, 5}) || enrolled(t, s, noraID, all...) != 5 {
 		t.Fatalf("EnrolSeries: %v %v", again, err)
-	}
-
-	// Marking, clearing or dissolving a series with enrolments is refused.
-	for name, call := range map[string]func() error{
-		"clear": func() error {
-			_, err := s.off.SaveOfferingSeries(admin, &epochsv1.SaveOfferingSeriesRequest{IdempotencyKey: key(), OfferingId: one, LinkedOfferingIds: []string{two, three, four, five}})
-			return err
-		},
-		"dissolve": func() error {
-			_, err := s.off.DissolveOfferingSeries(admin, &epochsv1.DissolveOfferingSeriesRequest{IdempotencyKey: key(), OfferingId: one})
-			return err
-		},
-		"shorten": func() error {
-			_, err := s.off.SaveOfferingSeries(admin, &epochsv1.SaveOfferingSeriesRequest{IdempotencyKey: key(), OfferingId: one, LinkedOfferingIds: []string{two, three, four}, WholeYear: true})
-			return err
-		},
-	} {
-		if err := call(); code(err) != codes.FailedPrecondition || msg(err) != "series_has_enrolments" {
-			t.Errorf("%s: %v", name, err)
-		}
 	}
 
 	// The family and staff on her behalf cannot remove one epoch; nothing changes.

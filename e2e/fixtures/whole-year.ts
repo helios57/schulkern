@@ -24,20 +24,39 @@ export interface WholeYearWorld {
   theater: Record<number, string>;
 }
 
-export async function wholeYearWorld(admin: RawRpc, whole = true): Promise<WholeYearWorld> {
+/** What differs between the worlds of the whole-year journeys (slice 2D.24). */
+export interface WholeYearOptions {
+  /** The first epoch that has an offering of *Theater* (default 1). */
+  from?: number;
+  /** The last epoch that is linked into the series; later ones are released on their own (default 5). */
+  linkTo?: number;
+  /** The maximum of every offering (default none). */
+  max?: number;
+}
+
+export async function wholeYearWorld(
+  admin: RawRpc,
+  whole = true,
+  options: WholeYearOptions = {},
+): Promise<WholeYearWorld> {
+  const from = options.from ?? 1;
+  const linkTo = options.linkTo ?? 5;
   const epochs: Record<number, string> = {};
   for (const n of [1, 2, 3, 4, 5]) epochs[n] = (await epochOf(admin, n)).id;
   const module = await moduleId(admin, 'Theater');
   const theater: Record<number, string> = {};
-  for (const n of [1, 2, 3, 4, 5]) {
+  for (let n = from; n <= 5; n++) {
     theater[n] = await offer(admin, module, 'Daniel Ryser', {
       epochId: epochs[n]!,
       weekday: 4,
       firstWindow: 4,
       lastWindow: 5,
+      maxParticipants: options.max ?? 0,
     });
   }
-  if (whole) await linkSeries(admin, theater[1]!, [theater[2]!, theater[3]!, theater[4]!, theater[5]!], true);
+  const linked = [];
+  for (let n = from + 1; n <= linkTo; n++) linked.push(theater[n]!);
+  if (whole) await linkSeries(admin, theater[from]!, linked, true);
   return { epochs, module, theater };
 }
 
@@ -73,7 +92,7 @@ export async function heldIn(
   server: Server,
   epochId: string,
   studentId = '',
-): Promise<{ offeringId: string; id: string; status: number; warnings: string[] }[]> {
+): Promise<{ offeringId: string; id: string; status: number; warnings: string[]; enteredBy: string }[]> {
   return withRpc(page, server, async (rpc) => {
     const got = await firstValueFrom(rpc.transport.request(plans, plans.methods.getPlan, { studentId, epochId }));
     return got.plan!.enrolments.map((e) => ({
@@ -81,6 +100,7 @@ export async function heldIn(
       id: e.id,
       status: e.status,
       warnings: e.warnings,
+      enteredBy: e.enteredByName,
     }));
   });
 }
@@ -108,3 +128,78 @@ export async function accept(page: Page, server: Server, enrolmentId: string): P
     ),
   );
 }
+
+/** The person of the page enrols a student in the offering with one raw `Enrol` (staff on her behalf; a whole-year series answers with every epoch). */
+export async function enrolFor(page: Page, server: Server, offeringId: string, studentId: string): Promise<void> {
+  await withRpc(page, server, (rpc) =>
+    firstValueFrom(
+      rpc.transport.request(plans, plans.methods.enrol, {
+        idempotencyKey: crypto.randomUUID(),
+        studentId,
+        offeringId,
+        replaceEnrolmentId: '',
+        studentNote: '',
+        alternativeOfferingId: '',
+        trial: false,
+      }),
+    ),
+  );
+}
+
+/** The person of the page ends the student's enrolment in one epoch of the series, or from it on (slice 2D.24). */
+export async function removeFromSeries(
+  page: Page,
+  server: Server,
+  studentId: string,
+  offeringId: string,
+  epochNumber: number,
+  onlyThisEpoch: boolean,
+  reason: string,
+): Promise<number[]> {
+  return withRpc(
+    page,
+    server,
+    async (rpc) =>
+      (
+        await firstValueFrom(
+          rpc.transport.request(plans, plans.methods.removeFromSeries, {
+            idempotencyKey: crypto.randomUUID(),
+            studentId,
+            offeringId,
+            fromEpochNumber: epochNumber,
+            onlyThisEpoch,
+            reason,
+          }),
+        )
+      ).epochNumbers,
+  );
+}
+
+/** The person of the page enrols a student in the series of the offering from an epoch on with one raw `EnrolSeries` (a guardian for her child). */
+export async function enrolSeriesFor(
+  page: Page,
+  server: Server,
+  offeringId: string,
+  studentId: string,
+  fromEpochNumber: number,
+): Promise<number[]> {
+  return withRpc(
+    page,
+    server,
+    async (rpc) =>
+      (
+        await firstValueFrom(
+          rpc.transport.request(plans, plans.methods.enrolSeries, {
+            idempotencyKey: crypto.randomUUID(),
+            studentId,
+            offeringId,
+            fromEpochNumber,
+          }),
+        )
+      ).epochNumbers,
+  );
+}
+
+/** The first guardian with an account of Mia Roth. */
+export const miasGuardian = () =>
+  seed.roster.guardians.find((g) => g.status === 'ACTIVE' && g.children.split(', ').includes('Mia Roth'))!;

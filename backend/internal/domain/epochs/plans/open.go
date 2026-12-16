@@ -12,6 +12,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
@@ -37,6 +38,10 @@ func RegisterTopic() {
 	notify.RegisterTopic(KindPromoted, i18n.NoticeTopicDraw)
 	notify.RegisterTopic(KindMoved, i18n.NoticeTopicStaffEnrolment)
 	notify.RegisterTopic(KindSeriesRemoved, i18n.NoticeTopicStaffEnrolment)
+	notify.RegisterTopic(KindSeriesEpochRemoved, i18n.NoticeTopicStaffEnrolment)
+	notify.RegisterTopic(KindSeriesAdded, i18n.NoticeTopicStaffEnrolment)
+	notify.RegisterTopic(KindSeriesLoosened, i18n.NoticeTopicStaffEnrolment)
+	notify.RegisterTopic(KindSeriesLoosenedStaff, i18n.NoticeTopicStaffEnrolment)
 	notify.RegisterTopic(KindStaffEnrolments, i18n.NoticeTopicStaffEnrolment)
 	notify.RegisterTopic(KindPlanSubmitted, i18n.NoticeTopicPlan)
 	notify.RegisterTopic(KindPlanReopened, i18n.NoticeTopicPlan)
@@ -184,6 +189,37 @@ func DrawRenderers() map[string]notify.Renderer {
 					"epoch": v.Params.Before, "module": v.Params.After, "reason": v.Params.Subject})
 			}
 			return t
+		}},
+		KindSeriesEpochRemoved: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicStaffEnrolment, nil), Link: "/plan"}
+			if v.Student != nil {
+				t.What = i18n.T(l, i18n.NoticeSeriesEpochRemoved, map[string]string{"actor": v.Params.Message, "student": v.Student.FirstName,
+					"epoch": v.Params.Before, "module": v.Params.After, "reason": v.Params.Subject})
+			}
+			return t
+		}},
+		KindSeriesAdded: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicStaffEnrolment, nil), Link: "/plan"}
+			if v.Student != nil {
+				t.What = i18n.T(l, i18n.NoticeSeriesAdded, map[string]string{"module": v.Params.Before, "student": v.Student.FirstName,
+					"epoch": v.Params.After, "time": offerings.TimeText(l, v.Params.Subject)})
+			}
+			return t
+		}},
+		KindSeriesLoosened: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicStaffEnrolment, nil), Link: "/plan"}
+			if v.Student != nil {
+				key := i18n.NoticeSeriesLoosened
+				if v.Params.Subject == subjectLeft {
+					key = i18n.NoticeSeriesLeft
+				}
+				t.What = i18n.T(l, key, map[string]string{"module": v.Params.Before, "student": v.Student.FirstName, "epochs": v.Params.After})
+			}
+			return t
+		}},
+		KindSeriesLoosenedStaff: {Render: func(l i18n.Locale, v notify.View) notify.Text {
+			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicStaffEnrolment, nil), Link: "/",
+				What: i18n.T(l, i18n.NoticeSeriesLoosenedStaff, map[string]string{"module": v.Params.Before, "n": v.Params.After})}
 		}},
 		KindPromoted: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicDraw, nil), Link: "/plan"}

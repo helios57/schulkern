@@ -547,5 +547,8 @@
   "series.reason.missing": "Please give a reason.",
   "series.failed": "The removal could not be saved. Please try again.",
   "series.confirm": "Remove",
-  "series.cancel": "Cancel"
+  "series.cancel": "Cancel",
+  "series.one": "Remove for this epoch",
+  "series.one.label": "Remove for this epoch: {title}",
+  "series.one.title": "Remove for this epoch from the series “{title}”"
 }

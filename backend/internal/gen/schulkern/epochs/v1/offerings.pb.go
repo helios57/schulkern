@@ -648,9 +648,12 @@ type OfferingSeries struct {
 	// The numbers of the epochs of the series that a reader sees, in order: its released offerings and the offering itself.
 	Epochs []int32 `protobuf:"varint,5,rep,packed,name=epochs,proto3" json:"epochs,omitempty"`
 	// The released offerings of those epochs, in the same order, so a reader enrols in the one of an epoch (slice 2D.22).
-	OfferingIds   []string `protobuf:"bytes,6,rep,name=offering_ids,json=offeringIds,proto3" json:"offering_ids,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	OfferingIds []string `protobuf:"bytes,6,rep,name=offering_ids,json=offeringIds,proto3" json:"offering_ids,omitempty"`
+	// How many students hold an active enrolment in the series (slice 2D.24): the form of the offering says how many people a later
+	// epoch enrols or how many stay enrolled when the mark is cleared. Only for the readers who may edit the offering; else 0.
+	EnrolledStudents int32 `protobuf:"varint,7,opt,name=enrolled_students,json=enrolledStudents,proto3" json:"enrolled_students,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *OfferingSeries) Reset() {
@@ -723,6 +726,13 @@ func (x *OfferingSeries) GetOfferingIds() []string {
 		return x.OfferingIds
 	}
 	return nil
+}
+
+func (x *OfferingSeries) GetEnrolledStudents() int32 {
+	if x != nil {
+		return x.EnrolledStudents
+	}
+	return 0
 }
 
 // An Art of a time grid: the school's own label for one kind of offering, with an optional colour (slice 2D.11;
@@ -1313,7 +1323,7 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"type_label\x18\x1d \x01(\tR\ttypeLabel\x12\x1f\n" +
 	"\vtype_colour\x18\x1e \x01(\x05R\n" +
 	"typeColour\x12;\n" +
-	"\x06series\x18\x1f \x01(\v2#.schulkern.epochs.v1.OfferingSeriesR\x06series\"\xba\x01\n" +
+	"\x06series\x18\x1f \x01(\v2#.schulkern.epochs.v1.OfferingSeriesR\x06series\"\xe7\x01\n" +
 	"\x0eOfferingSeries\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
 	"\vfirst_epoch\x18\x02 \x01(\x05R\n" +
@@ -1323,7 +1333,8 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\n" +
 	"whole_year\x18\x04 \x01(\bR\twholeYear\x12\x16\n" +
 	"\x06epochs\x18\x05 \x03(\x05R\x06epochs\x12!\n" +
-	"\foffering_ids\x18\x06 \x03(\tR\vofferingIds\"\xae\x01\n" +
+	"\foffering_ids\x18\x06 \x03(\tR\vofferingIds\x12+\n" +
+	"\x11enrolled_students\x18\a \x01(\x05R\x10enrolledStudents\"\xae\x01\n" +
 	"\fOfferingType\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\agrid_id\x18\x02 \x01(\tR\x06gridId\x12\x14\n" +

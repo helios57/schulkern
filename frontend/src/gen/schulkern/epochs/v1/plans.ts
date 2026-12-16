@@ -921,7 +921,7 @@ export interface DecideEnrolmentResponse {
   decided: PendingEnrolment | undefined;
 }
 
-/** Removes a student from a whole-year series from an epoch on. */
+/** Removes a student from a whole-year series from an epoch on, or from one epoch only. */
 export interface RemoveFromSeriesRequest {
   /** A UUID per confirmation: a retry saves once (PROTO-CONTRACTS §4). */
   idempotencyKey: string;
@@ -933,6 +933,8 @@ export interface RemoveFromSeriesRequest {
   fromEpochNumber: number;
   /** Why; required, at most 500 characters. */
   reason: string;
+  /** Ends only the epoch from_epoch_number (*Für diese Epoche abmelden*, slice 2D.24, for example for a camp); the later epochs stay. */
+  onlyThisEpoch: boolean;
 }
 
 /** The epochs that ended. */
@@ -7088,7 +7090,7 @@ export const DecideEnrolmentResponse: MessageFns<DecideEnrolmentResponse> = {
 };
 
 function createBaseRemoveFromSeriesRequest(): RemoveFromSeriesRequest {
-  return { idempotencyKey: "", studentId: "", offeringId: "", fromEpochNumber: 0, reason: "" };
+  return { idempotencyKey: "", studentId: "", offeringId: "", fromEpochNumber: 0, reason: "", onlyThisEpoch: false };
 }
 
 export const RemoveFromSeriesRequest: MessageFns<RemoveFromSeriesRequest> = {
@@ -7107,6 +7109,9 @@ export const RemoveFromSeriesRequest: MessageFns<RemoveFromSeriesRequest> = {
     }
     if (message.reason !== "") {
       writer.uint32(42).string(message.reason);
+    }
+    if (message.onlyThisEpoch !== false) {
+      writer.uint32(48).bool(message.onlyThisEpoch);
     }
     return writer;
   },
@@ -7164,6 +7169,14 @@ export const RemoveFromSeriesRequest: MessageFns<RemoveFromSeriesRequest> = {
             message.reason = reader.string();
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.onlyThisEpoch = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -7199,6 +7212,11 @@ export const RemoveFromSeriesRequest: MessageFns<RemoveFromSeriesRequest> = {
         ? globalThis.Number(object.from_epoch_number)
         : 0,
       reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
+      onlyThisEpoch: isSet(object.onlyThisEpoch)
+        ? globalThis.Boolean(object.onlyThisEpoch)
+        : isSet(object.only_this_epoch)
+        ? globalThis.Boolean(object.only_this_epoch)
+        : false,
     };
   },
 
@@ -7219,6 +7237,9 @@ export const RemoveFromSeriesRequest: MessageFns<RemoveFromSeriesRequest> = {
     if (message.reason !== "") {
       obj.reason = message.reason;
     }
+    if (message.onlyThisEpoch !== false) {
+      obj.onlyThisEpoch = message.onlyThisEpoch;
+    }
     return obj;
   },
 
@@ -7232,6 +7253,7 @@ export const RemoveFromSeriesRequest: MessageFns<RemoveFromSeriesRequest> = {
     message.offeringId = object.offeringId ?? "";
     message.fromEpochNumber = object.fromEpochNumber ?? 0;
     message.reason = object.reason ?? "";
+    message.onlyThisEpoch = object.onlyThisEpoch ?? false;
     return message;
   },
 };
@@ -7756,11 +7778,13 @@ export const PlanServiceDefinition = {
     /**
      * Removes a student from a whole-year series (*Nur für alle Epochen*) from an epoch on (slice 2D.23; REQ-CUST-ACAD-047;
      * ADR-27; *Aus der Reihe abmelden*): every active enrolment of hers in an offering of the series of offering_id whose
-     * epoch number is from_epoch_number or later and has not ended ends, in one transaction. The enrolment of an epoch that
-     * has not started becomes CANCELLED with cancel_reason REMOVED, the one of the running epoch WITHDRAWN; the earlier
+     * epoch number is from_epoch_number or later and has not ended ends, in one transaction (with only_this_epoch, slice
+     * 2D.24, *Für diese Epoche abmelden*, only the one of epoch number from_epoch_number, for example for a camp, and the
+     * later epochs stay). The enrolment of an epoch that has not started becomes CANCELLED with cancel_reason REMOVED, the one of the running epoch WITHDRAWN; the earlier
      * epochs stay, and the plan keeps its state (a confirmed plan stays confirmed). One audit row (REMOVED_ON_BEHALF, with
-     * the reason) per enrolment. The student's family, her coach and the teachers of the offerings concerned are told once
-     * each, with who did it and why; the caller is not. The student's coach of the day (also her deputy), a teacher for
+     * the reason) per enrolment. The places it frees move the series' waitlist up when a place is free in every offering whose
+     * epoch has not ended (a place freed in one epoch only stays free for that epoch). The student's family, her coach and the
+     * teachers of the offerings concerned are told once each, with who did it and why; the caller is not. The student's coach of the day (also her deputy), a teacher for
      * the offerings she teaches, and the school admin. INVALID_ARGUMENT "idempotency_key", "offering_id", "student_id",
      * "from_epoch_number" (below 1), "reason" (empty or over 500 characters), "period" (an epoch that has ended) and
      * "series" for an offering in no whole-year series. NOT_FOUND "offering" and "enrolment" (the student holds nothing

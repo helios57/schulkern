@@ -306,7 +306,7 @@ export interface SaveOfferingSeriesRequest {
   /**
    * Nur für alle Epochen* (slice 2D.23; REQ-CUST-ACAD-047): an enrolment in the series covers every offering of it
    * whose epoch has not ended, and only the coach, the offering's teachers and the school admin remove the student,
-   * with a reason. Only a series without active enrolments can be marked or cleared.
+   * with a reason. Only a series without active enrolments can be marked; a mark can be cleared at any time.
    */
   wholeYear: boolean;
 }
@@ -6767,13 +6767,21 @@ export const CatalogServiceDefinition = {
      * one series only. Saving a series that is as it was (members and whole_year) changes nothing. One audit row (SETTINGS_CHANGED, field
      * offering_series, before and after the epochs of the series as "2–5", empty for none, with " *" after them for a
      * whole-year series); every offering it links or
-     * unlinks reaches open clients live (OfferingChanged); nobody is notified (PROFILES §3, live only).
+     * unlinks reaches open clients live (OfferingChanged). Nobody is notified for an ordinary series (PROFILES §3, live only).
+     * A whole-year series (*Nur für alle Epochen*, REQ-CUST-ACAD-047) has one maximum for all its offerings: an offering
+     * without a maximum that joins takes it. An offering of a later epoch that has not started may join a whole-year series with
+     * enrolments (slice 2D.24): every student enrolled in the series is enrolled in it in the state of her series enrolment (a clash
+     * is only a warning), with an audit row each, and her family and coach are told. Clearing the mark, removing an offering or
+     * dissolving a whole-year series with enrolments keeps every enrolment as a plain one in its state (a waitlist keeps its
+     * order); the students, their families and coaches and the teachers of the series are told once each; requests that wait for
+     * the series' draw go to the draw of their epoch.
      * INVALID_ARGUMENT names the field: "idempotency_key", "offering_id", "linked_offering_ids" (not UUIDs), and
      * "series_invalid" for a different module, a different school year, a cancelled offering, a second offering of
      * one epoch, an offering that is in another series, or no linked offering at all; with whole_year also for a draft
-     * offering or one with a maximum (slice 2D.23; REQ-CUST-ACAD-047). FAILED_PRECONDITION "series_has_enrolments" when
-     * the series, or an offering it would hold, has active enrolments and the save marks it whole_year, clears the mark,
-     * adds or removes an offering of a whole-year series or dissolves it. NOT_FOUND "offering" as for
+     * offering, one with another maximum than the series, one that was drawn alone, and, in a series with enrolments, an
+     * epoch that has started (REQ-CUST-ACAD-047). FAILED_PRECONDITION "series_has_enrolments" when
+     * the save marks a series with active enrolments whole_year, or adds an offering with enrolments of its own to a whole-year
+     * series. NOT_FOUND "offering" as for
      * GetOffering; PERMISSION_DENIED "not_teacher" for someone who does not teach the offering (or a linked one) and is
      * not the school admin; FAILED_PRECONDITION "cancelled" for a cancelled offering.
      */
@@ -6787,7 +6795,8 @@ export const CatalogServiceDefinition = {
     },
     /**
      * Dissolves the series an offering is in: every offering of it is unlinked, and nobody's enrolments change (slice
-     * 2D.22). Audited and live as SaveOfferingSeries; nobody is notified. The teachers of the offering and the school
+     * 2D.22). Audited and live as SaveOfferingSeries; the people of a whole-year series with enrolments are told as there
+     * (slice 2D.24), nobody else. The teachers of the offering and the school
      * admin. INVALID_ARGUMENT "idempotency_key", "offering_id", "series_invalid" for an offering that is in no series.
      * NOT_FOUND "offering" and PERMISSION_DENIED "not_teacher" as for SaveOfferingSeries.
      */

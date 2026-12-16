@@ -7,8 +7,9 @@ import { Button } from '../../../ui/button';
 
 /**
  * *Aus der Reihe abmelden* (board CoachPlans, slice 2D.23; UJ-16.S38, E31; REQ-CUST-ACAD-047): the coach ends a student's
- * enrolments in a whole-year series from an epoch on, with a required reason. The panel names the epochs that end and those
- * that stay before it saves; nothing else on the plan changes (a confirmed plan stays confirmed).
+ * enrolments in a whole-year series from an epoch on, with a required reason; *Für diese Epoche abmelden* (slice 2D.24;
+ * UJ-16.S39) ends only the epoch of the plan that is open, for example for a camp. The panel names the epochs that end and
+ * those that stay before it saves; nothing else on the plan changes (a confirmed plan stays confirmed).
  */
 @Component({
   selector: 'sk-series-removal',
@@ -16,38 +17,54 @@ import { Button } from '../../../ui/button';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (!opened()) {
-      <button
-        skButton
-        type="button"
-        class="sk-self-start"
-        (click)="open()"
-        [attr.aria-label]="i18n.t('epochs.series.open.label', { title: title() })"
-        data-e2e="coach.series.open"
-      >
-        {{ i18n.t('epochs.series.open') }}
-      </button>
+      <div class="sk-actions">
+        <button
+          skButton
+          type="button"
+          class="sk-self-start"
+          (click)="open(false)"
+          [attr.aria-label]="i18n.t('epochs.series.one.label', { title: title() })"
+          data-e2e="coach.series.openOne"
+        >
+          {{ i18n.t('epochs.series.one') }}
+        </button>
+        <button
+          skButton
+          type="button"
+          class="sk-self-start"
+          (click)="open(true)"
+          [attr.aria-label]="i18n.t('epochs.series.open.label', { title: title() })"
+          data-e2e="coach.series.open"
+        >
+          {{ i18n.t('epochs.series.open') }}
+        </button>
+      </div>
     } @else {
       <section
         class="sk-card sk-vstack sk-vstack--tight"
         [attr.aria-label]="i18n.t('epochs.series.title', { title: title() })"
         data-e2e="coach.series"
       >
-        <h3 class="sk-h3 sk-m0">{{ i18n.t('epochs.series.title', { title: title() }) }}</h3>
-        <div class="sk-field">
-          <label class="sk-label" [for]="'cs-from-' + offeringId()">{{ i18n.t('epochs.series.from.label') }}</label>
-          <select
-            class="sk-input"
-            [id]="'cs-from-' + offeringId()"
-            (change)="from.set(+value($event))"
-            data-e2e="coach.series.from"
-          >
-            @for (h of choices(); track h.epochNumber) {
-              <option [value]="h.epochNumber" [selected]="h.epochNumber === start()">
-                {{ i18n.t('epochs.series.from', { n: h.epochNumber }) }}
-              </option>
-            }
-          </select>
-        </div>
+        <h3 class="sk-h3 sk-m0">
+          {{ i18n.t(fromOn() ? 'epochs.series.title' : 'epochs.series.one.title', { title: title() }) }}
+        </h3>
+        @if (fromOn()) {
+          <div class="sk-field">
+            <label class="sk-label" [for]="'cs-from-' + offeringId()">{{ i18n.t('epochs.series.from.label') }}</label>
+            <select
+              class="sk-input"
+              [id]="'cs-from-' + offeringId()"
+              (change)="from.set(+value($event))"
+              data-e2e="coach.series.from"
+            >
+              @for (h of choices(); track h.epochNumber) {
+                <option [value]="h.epochNumber" [selected]="h.epochNumber === start()">
+                  {{ i18n.t('epochs.series.from', { n: h.epochNumber }) }}
+                </option>
+              }
+            </select>
+          </div>
+        }
         <div class="sk-sm" data-e2e="coach.series.ending">
           {{ i18n.t('epochs.series.ending', { list: list(ending()) }) }}
         </div>
@@ -111,6 +128,8 @@ export class SeriesRemoval {
   readonly removed = output<void>();
 
   protected readonly opened = signal(false);
+  /** The panel ends the epochs from the chosen one on (*Aus der Reihe abmelden*), else the epoch of the open plan alone. */
+  protected readonly fromOn = signal(true);
   private readonly held = signal<readonly SeriesEnrolment[]>([]);
   protected readonly from = signal(0);
   protected readonly reason = signal('');
@@ -126,12 +145,12 @@ export class SeriesRemoval {
   });
   protected readonly ending = computed(() =>
     this.held()
-      .filter((h) => h.epochNumber >= this.start())
+      .filter((h) => (this.fromOn() ? h.epochNumber >= this.start() : h.epochNumber === this.start()))
       .map((h) => h.epochNumber),
   );
   protected readonly staying = computed(() =>
     this.held()
-      .filter((h) => h.epochNumber < this.start())
+      .filter((h) => (this.fromOn() ? h.epochNumber < this.start() : h.epochNumber !== this.start()))
       .map((h) => h.epochNumber),
   );
 
@@ -148,7 +167,7 @@ export class SeriesRemoval {
     this.reasonMissing.set(false);
   }
 
-  protected async open(): Promise<void> {
+  protected async open(fromOn: boolean): Promise<void> {
     try {
       const got = await firstValueFrom(
         this.transport.request(this.service, this.service.methods.getSeriesEnrolments, {
@@ -157,7 +176,8 @@ export class SeriesRemoval {
         }),
       );
       this.held.set(got.enrolments);
-      this.from.set(0);
+      this.fromOn.set(fromOn);
+      this.from.set(fromOn ? 0 : this.epochNumber());
       this.opened.set(true);
     } catch (error) {
       console.warn('the series did not load', error);
@@ -175,6 +195,7 @@ export class SeriesRemoval {
           studentId: this.studentId(),
           offeringId: this.offeringId(),
           fromEpochNumber: this.start(),
+          onlyThisEpoch: !this.fromOn(),
           reason: this.reason(),
         }),
       );

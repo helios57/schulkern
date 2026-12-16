@@ -253,7 +253,11 @@ func changeText(l i18n.Locale, line string) string {
 }
 
 // timeText renders "2 13:30 15:45" as "Di 13:30–15:45"; "" is the offering without a fixed time.
-func timeText(l i18n.Locale, v string) string {
+func timeText(l i18n.Locale, v string) string { return TimeText(l, v) }
+
+// TimeText is the text of a time given as "weekday start end" ("4 13:30 15:45"): "Do 13:30–15:45"; the text of no fixed time for
+// anything else (slice 2D.24: the notices of plans show the time of an offering that joined a series).
+func TimeText(l i18n.Locale, v string) string {
 	var day int
 	var a, b string
 	if n, _ := fmt.Sscanf(v, "%d %s %s", &day, &a, &b); n != 3 || day < 1 || day > 5 {

@@ -88,11 +88,13 @@ service PlanService {
   rpc Withdraw(WithdrawRequest) returns (WithdrawResponse);
   // Removes a student from a whole-year series (*Nur für alle Epochen*) from an epoch on (slice 2D.23; REQ-CUST-ACAD-047;
   // ADR-27; *Aus der Reihe abmelden*): every active enrolment of hers in an offering of the series of offering_id whose
-  // epoch number is from_epoch_number or later and has not ended ends, in one transaction. The enrolment of an epoch that
-  // has not started becomes CANCELLED with cancel_reason REMOVED, the one of the running epoch WITHDRAWN; the earlier
+  // epoch number is from_epoch_number or later and has not ended ends, in one transaction (with only_this_epoch, slice
+  // 2D.24, *Für diese Epoche abmelden*, only the one of epoch number from_epoch_number, for example for a camp, and the
+  // later epochs stay). The enrolment of an epoch that has not started becomes CANCELLED with cancel_reason REMOVED, the one of the running epoch WITHDRAWN; the earlier
   // epochs stay, and the plan keeps its state (a confirmed plan stays confirmed). One audit row (REMOVED_ON_BEHALF, with
-  // the reason) per enrolment. The student's family, her coach and the teachers of the offerings concerned are told once
-  // each, with who did it and why; the caller is not. The student's coach of the day (also her deputy), a teacher for
+  // the reason) per enrolment. The places it frees move the series' waitlist up when a place is free in every offering whose
+  // epoch has not ended (a place freed in one epoch only stays free for that epoch). The student's family, her coach and the
+  // teachers of the offerings concerned are told once each, with who did it and why; the caller is not. The student's coach of the day (also her deputy), a teacher for
   // the offerings she teaches, and the school admin. INVALID_ARGUMENT "idempotency_key", "offering_id", "student_id",
   // "from_epoch_number" (below 1), "reason" (empty or over 500 characters), "period" (an epoch that has ended) and
   // "series" for an offering in no whole-year series. NOT_FOUND "offering" and "enrolment" (the student holds nothing
@@ -848,7 +850,7 @@ message DecideEnrolmentResponse {
   PendingEnrolment decided = 1;
 }
 
-// Removes a student from a whole-year series from an epoch on.
+// Removes a student from a whole-year series from an epoch on, or from one epoch only.
 message RemoveFromSeriesRequest {
   // A UUID per confirmation: a retry saves once (PROTO-CONTRACTS §4).
   string idempotency_key = 1;
@@ -860,6 +862,8 @@ message RemoveFromSeriesRequest {
   int32 from_epoch_number = 4;
   // Why; required, at most 500 characters.
   string reason = 5;
+  // Ends only the epoch from_epoch_number (*Für diese Epoche abmelden*, slice 2D.24, for example for a camp); the later epochs stay.
+  bool only_this_epoch = 6;
 }
 
 // The epochs that ended.

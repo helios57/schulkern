@@ -547,5 +547,8 @@
   "series.reason.missing": "Merci d’indiquer un motif.",
   "series.failed": "La désinscription n’a pas pu être enregistrée. Réessaie.",
   "series.confirm": "Désinscrire",
-  "series.cancel": "Annuler"
+  "series.cancel": "Annuler",
+  "series.one": "Désinscrire pour cette époque",
+  "series.one.label": "Désinscrire pour cette époque : {title}",
+  "series.one.title": "Désinscrire pour cette époque de la série « {title} »"
 }

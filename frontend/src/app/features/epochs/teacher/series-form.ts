@@ -69,6 +69,17 @@ import { ModulesApi } from './modules.api';
           <div class="sk-xs sk-muted" data-e2e="offeringEdit.series.whole.help">
             {{ i18n.t('modules.series.wholeHelp') }}
           </div>
+          @if (whole() || offering().series?.wholeYear) {
+            <div class="sk-xs sk-muted" data-e2e="offeringEdit.series.max.help">
+              {{ i18n.t('modules.series.maxHelp') }}
+            </div>
+          }
+          @if (joining(); as n) {
+            <div class="sk-sm" role="status" data-e2e="offeringEdit.series.joinHint">{{ n }}</div>
+          }
+          @if (keeping(); as n) {
+            <div class="sk-sm" role="status" data-e2e="offeringEdit.series.keepHint">{{ n }}</div>
+          }
           <div class="sk-actions">
             <button
               skButton
@@ -129,6 +140,27 @@ export class SeriesForm {
     if (this.refusal() === 'series_has_enrolments') return 'modules.series.hasEnrolments';
     if (this.refusal() === 'series_invalid' && this.whole()) return 'modules.series.invalidWhole';
     return 'modules.series.failed';
+  });
+  /** The students enrolled in the whole-year series (for the hints), 0 for the readers who may not edit it. */
+  private readonly enrolled = computed(() => this.offering().series?.enrolledStudents ?? 0);
+  /** What saving does to the people enrolled: a later epoch enrols them in it (slice 2D.24, UJ-14.S30). */
+  protected readonly joining = computed(() => {
+    const n = this.enrolled();
+    const added = this.choices()
+      .filter((c) => !c.linked && this.picked().has(c.offeringId))
+      .map((c) => c.epochNumber);
+    if (!this.open() || n === 0 || !this.offering().series?.wholeYear || !this.whole() || added.length === 0) return '';
+    return this.i18n.t(n === 1 ? 'modules.series.addHint.one' : 'modules.series.addHint.other', {
+      n,
+      epochs: added.join(', '),
+    });
+  });
+  /** Clearing the mark or taking an epoch out keeps the enrolments as plain ones (UJ-14.E27). */
+  protected readonly keeping = computed(() => {
+    const n = this.enrolled();
+    const leaving = this.choices().some((c) => c.linked && !this.picked().has(c.offeringId));
+    if (!this.open() || n === 0 || !this.offering().series?.wholeYear || (this.whole() && !leaving)) return '';
+    return this.i18n.t(n === 1 ? 'modules.series.keepHint.one' : 'modules.series.keepHint.other', { n });
   });
   private loads = 0;
 

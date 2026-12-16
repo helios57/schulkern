@@ -315,6 +315,11 @@
   "series.whole": "Whole year only",
   "series.wholeHelp": "Whoever enrols is enrolled in every epoch of the series; only the coach, the offering’s teachers and the school management can remove her, with a reason.",
   "series.hasEnrolments": "The series already has enrolments. “Whole year only” works only before anyone enrols; otherwise form a new series from offerings without enrolments.",
-  "series.invalidWhole": "“Whole year only” takes only released offerings without a maximum.",
-  "series.lineWhole": "Series: Epoch {from} – {to} · Whole year only"
+  "series.invalidWhole": "“Whole year only” takes only released offerings with the same maximum or none, which were not drawn alone; a later offering of a series with enrolments must be in an epoch that has not started.",
+  "series.lineWhole": "Series: Epoch {from} – {to} · Whole year only",
+  "series.addHint.one": "1 enrolled person will also be enrolled in epoch {epochs}.",
+  "series.addHint.other": "{n} enrolled people will also be enrolled in epoch {epochs}.",
+  "series.keepHint.one": "1 enrolled person stays enrolled in every epoch and can remove single epochs herself again.",
+  "series.keepHint.other": "{n} enrolled people stay enrolled in every epoch and can remove single epochs themselves again.",
+  "series.maxHelp": "The maximum applies to all offerings of the series."
 }

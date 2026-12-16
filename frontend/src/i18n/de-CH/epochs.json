@@ -547,5 +547,8 @@
   "series.reason.missing": "Bitte eine Begründung angeben.",
   "series.failed": "Die Abmeldung konnte nicht gespeichert werden. Bitte versuche es noch einmal.",
   "series.confirm": "Abmelden",
-  "series.cancel": "Abbrechen"
+  "series.cancel": "Abbrechen",
+  "series.one": "Für diese Epoche abmelden",
+  "series.one.label": "Für diese Epoche abmelden: {title}",
+  "series.one.title": "Für diese Epoche aus der Reihe «{title}» abmelden"
 }

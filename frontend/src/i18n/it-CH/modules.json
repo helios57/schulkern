@@ -315,6 +315,11 @@
   "series.whole": "Solo per tutte le epoche",
   "series.wholeHelp": "Chi si iscrive è iscritto/a a tutte le epoche della serie; possono disiscriverla solo il coach, i docenti dell’offerta e la direzione, con una motivazione.",
   "series.hasEnrolments": "La serie ha già delle iscrizioni. «Solo per tutte le epoche» è possibile solo prima che qualcuno si iscriva; altrimenti forma una nuova serie con offerte senza iscrizioni.",
-  "series.invalidWhole": "«Solo per tutte le epoche» accetta solo offerte pubblicate senza massimo.",
-  "series.lineWhole": "Serie: epoca {from} – {to} · Solo per tutte le epoche"
+  "series.invalidWhole": "«Solo per tutte le epoche» accetta solo offerte pubblicate con lo stesso numero massimo o senza, non sorteggiate da sole; un’offerta successiva di una serie con iscrizioni deve trovarsi in un’epoca non ancora iniziata.",
+  "series.lineWhole": "Serie: epoca {from} – {to} · Solo per tutte le epoche",
+  "series.addHint.one": "1 persona iscritta sarà iscritta anche all’epoca {epochs}.",
+  "series.addHint.other": "{n} persone iscritte saranno iscritte anche all’epoca {epochs}.",
+  "series.keepHint.one": "1 persona iscritta resta iscritta a tutte le epoche e potrà di nuovo togliere da sola singole epoche.",
+  "series.keepHint.other": "{n} persone iscritte restano iscritte a tutte le epoche e potranno di nuovo togliere da sole singole epoche.",
+  "series.maxHelp": "Il numero massimo vale per tutte le offerte della serie."
 }
