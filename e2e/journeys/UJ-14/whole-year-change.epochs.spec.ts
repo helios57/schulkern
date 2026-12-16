@@ -183,7 +183,7 @@ test.describe('UJ-14 a whole-year series with enrolments changes', () => {
     // The neutral email of the mother names no child and no module.
     const mails = await mail.to(noraGuardian().email);
     expect(mails.length).toBe(sent + 1);
-    expect(JSON.stringify(mails.at(-1)!)).not.toContain('Theater');
+    expect(JSON.stringify(mails[0])).not.toContain('Theater');
   });
 
   test('on 2026-08-24 Daniel Ryser switches off Nur für alle Epochen: Nora stays enrolled in all five epochs as plain enrolments, she can remove single epochs again, three people are told @UJ-14.E27', async ({
