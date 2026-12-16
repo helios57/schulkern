@@ -805,5 +805,7 @@
   "audit.apiAccess.off": "Disattivato",
   "audit.apiAccess.staff": "Solo il personale",
   "audit.apiAccess.all": "Tutti i ruoli",
-  "audit.viaApi": "tramite API: {name}"
+  "audit.viaApi": "tramite API: {name}",
+  "classes.unlock": "Sbloccare un altro livello",
+  "classes.col.actions": "Azione"
 }

@@ -44,85 +44,131 @@
         @if (coachees().length === 0) {
           <p class="sk-sm sk-muted" data-e2e="coach.empty">{{ i18n.t('epochs.coach.empty.list') }}</p>
         }
+        @if (canSelect()) {
+          <div class="sk-actions" data-e2e="coach.select.bar">
+            @if (!selecting()) {
+              <button skButton type="button" (click)="startSelecting()" data-e2e="coach.select">
+                {{ i18n.t('epochs.unlockMany.select') }}
+              </button>
+            } @else {
+              <button
+                skButton
+                variant="primary"
+                type="button"
+                [disabled]="picked().size === 0 || unlocking()"
+                (click)="unlocking.set(true)"
+                data-e2e="coach.select.unlock"
+              >
+                {{ i18n.t('epochs.unlockMany.open', { n: picked().size }) }}
+              </button>
+              <button skButton variant="ghost" type="button" (click)="stopSelecting()" data-e2e="coach.select.cancel">
+                {{ i18n.t('epochs.unlockMany.selectCancel') }}
+              </button>
+            }
+          </div>
+        }
+        @if (selecting() && unlocking()) {
+          <sk-grid-unlock-several
+            [students]="pickedStudents()"
+            [epochId]="list()?.epoch?.id ?? ''"
+            [close]="leaveUnlock"
+            data-e2e="coach.unlockMany"
+          />
+        }
         <ul class="sk-co-rows">
           @for (c of coachees(); track c.studentId) {
             <li>
-              <button
-                type="button"
-                class="sk-row sk-co-row"
-                [attr.aria-pressed]="c.studentId === selected()"
-                (click)="pick(c)"
-                data-e2e="coach.row"
-                [attr.data-student]="c.studentId"
-              >
-                <span class="sk-avatar" aria-hidden="true">{{ initials(c.name) }}</span>
-                <span class="sk-co-main">
-                  <span class="sk-co-head">
-                    <span class="sk-strong sk-co-name" data-e2e="coach.row.name">{{ c.name }}</span>
+              @if (selecting()) {
+                <label class="sk-check" data-e2e="coach.select.row" [attr.data-student]="c.studentId">
+                  <input
+                    type="checkbox"
+                    [checked]="picked().has(c.studentId)"
+                    (change)="toggle(c)"
+                    data-e2e="coach.select.box"
+                  />
+                  <span
+                    ><span class="sk-strong" data-e2e="coach.select.name">{{ c.name }}</span>
+                    <span class="sk-xs sk-muted"> {{ c.className }}</span></span
+                  >
+                </label>
+              } @else {
+                <button
+                  type="button"
+                  class="sk-row sk-co-row"
+                  [attr.aria-pressed]="c.studentId === selected()"
+                  (click)="pick(c)"
+                  data-e2e="coach.row"
+                  [attr.data-student]="c.studentId"
+                >
+                  <span class="sk-avatar" aria-hidden="true">{{ initials(c.name) }}</span>
+                  <span class="sk-co-main">
+                    <span class="sk-co-head">
+                      <span class="sk-strong sk-co-name" data-e2e="coach.row.name">{{ c.name }}</span>
+                      @if (c.hasPlan) {
+                        <span class="sk-xs sk-muted sk-num" data-e2e="coach.row.ws">{{ rowWs(c) }}</span>
+                      }
+                    </span>
                     @if (c.hasPlan) {
-                      <span class="sk-xs sk-muted sk-num" data-e2e="coach.row.ws">{{ rowWs(c) }}</span>
+                      <span class="sk-meter" [class.sk-meter--warn]="c.belowMinimum"
+                        ><span [style.width.%]="rowPercent(c)"></span
+                      ></span>
                     }
+                    <span class="sk-co-chips">
+                      @switch (rowState(c)) {
+                        @case ('ok') {
+                          <span skChip tone="ok" data-e2e="coach.row.state"
+                            ><sk-icon name="check" />{{ i18n.t('epochs.coach.state.ok') }}</span
+                          >
+                        }
+                        @case ('sub') {
+                          <span skChip tone="primary" data-e2e="coach.row.state"
+                            ><sk-icon name="send" />{{ i18n.t('epochs.coach.state.sub') }}</span
+                          >
+                        }
+                        @case ('none') {
+                          <span skChip tone="warn" data-e2e="coach.row.state"
+                            ><sk-icon name="alert" />{{ i18n.t(noneKey()) }}</span
+                          >
+                        }
+                        @case ('back') {
+                          <span skChip data-e2e="coach.row.state"
+                            ><sk-icon name="back" />{{ i18n.t('epochs.coach.state.back') }}</span
+                          >
+                        }
+                        @default {
+                          <span skChip data-e2e="coach.row.state"
+                            ><sk-icon name="edit" />{{ i18n.t('epochs.coach.state.draft') }}</span
+                          >
+                        }
+                      }
+                      @if (c.belowMinimum) {
+                        <span skChip tone="warn" data-e2e="coach.row.low"
+                          ><sk-icon name="alert" />{{ i18n.t('epochs.coach.row.low') }}</span
+                        >
+                      }
+                      @if (c.override) {
+                        <span skChip tone="warn" data-e2e="coach.row.override"
+                          ><sk-icon name="alert" />{{ i18n.t('epochs.coach.row.override') }}</span
+                        >
+                      }
+                      @if (requestsOf(c) > 0) {
+                        <span skChip tone="accent" data-e2e="coach.row.requests"
+                          ><sk-icon name="bell" />{{
+                            i18n.t(requestsOf(c) === 1 ? 'requests.coach.one' : 'requests.coach.other', {
+                              n: requestsOf(c),
+                            })
+                          }}</span
+                        >
+                      }
+                      @if (c.openDecisions > 0) {
+                        <span skChip tone="accent" data-e2e="coach.row.decisions"
+                          ><sk-icon name="clock" />{{ decisions(c) }}</span
+                        >
+                      }
+                    </span>
                   </span>
-                  @if (c.hasPlan) {
-                    <span class="sk-meter" [class.sk-meter--warn]="c.belowMinimum"
-                      ><span [style.width.%]="rowPercent(c)"></span
-                    ></span>
-                  }
-                  <span class="sk-co-chips">
-                    @switch (rowState(c)) {
-                      @case ('ok') {
-                        <span skChip tone="ok" data-e2e="coach.row.state"
-                          ><sk-icon name="check" />{{ i18n.t('epochs.coach.state.ok') }}</span
-                        >
-                      }
-                      @case ('sub') {
-                        <span skChip tone="primary" data-e2e="coach.row.state"
-                          ><sk-icon name="send" />{{ i18n.t('epochs.coach.state.sub') }}</span
-                        >
-                      }
-                      @case ('none') {
-                        <span skChip tone="warn" data-e2e="coach.row.state"
-                          ><sk-icon name="alert" />{{ i18n.t(noneKey()) }}</span
-                        >
-                      }
-                      @case ('back') {
-                        <span skChip data-e2e="coach.row.state"
-                          ><sk-icon name="back" />{{ i18n.t('epochs.coach.state.back') }}</span
-                        >
-                      }
-                      @default {
-                        <span skChip data-e2e="coach.row.state"
-                          ><sk-icon name="edit" />{{ i18n.t('epochs.coach.state.draft') }}</span
-                        >
-                      }
-                    }
-                    @if (c.belowMinimum) {
-                      <span skChip tone="warn" data-e2e="coach.row.low"
-                        ><sk-icon name="alert" />{{ i18n.t('epochs.coach.row.low') }}</span
-                      >
-                    }
-                    @if (c.override) {
-                      <span skChip tone="warn" data-e2e="coach.row.override"
-                        ><sk-icon name="alert" />{{ i18n.t('epochs.coach.row.override') }}</span
-                      >
-                    }
-                    @if (requestsOf(c) > 0) {
-                      <span skChip tone="accent" data-e2e="coach.row.requests"
-                        ><sk-icon name="bell" />{{
-                          i18n.t(requestsOf(c) === 1 ? 'requests.coach.one' : 'requests.coach.other', {
-                            n: requestsOf(c),
-                          })
-                        }}</span
-                      >
-                    }
-                    @if (c.openDecisions > 0) {
-                      <span skChip tone="accent" data-e2e="coach.row.decisions"
-                        ><sk-icon name="clock" />{{ decisions(c) }}</span
-                      >
-                    }
-                  </span>
-                </span>
-              </button>
+                </button>
+              }
             </li>
           }
         </ul>

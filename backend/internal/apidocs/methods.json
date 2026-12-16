@@ -10374,7 +10374,7 @@
    "warnings": false,
    "rights": {
     "action": "epochs.grid.unlock",
-    "row": "Unlock the offerings of another level for one student",
+    "row": "Unlock the offerings of another level for one student or for several at once",
     "roles": [
      "TEACHER",
      "SECRETARY",
@@ -10549,6 +10549,128 @@
     "epochId": "\u003cid from a List... answer\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/SubmitPlan"
+  },
+  {
+   "service": "PlanService",
+   "package": "schulkern.epochs.v1",
+   "name": "UnlockGridForStudents",
+   "path": "/api/v1/schulkern.epochs.v1.PlanService/UnlockGridForStudents",
+   "feature": "epochs",
+   "summary": "Shows the offerings of one time grid to several students at once for the current school year: the coach for her own coachees, the secretary and the school admin for any student.",
+   "description": "Shows the offerings of one time grid to several students at once for the current school year: the coach for her own coachees, the secretary and the school admin for any student. Every student is handled as SetGridUnlock does, but one that cannot get the grid is skipped with a reason (`own_grid`, `other_site`, `already_visible`) and named in the result; the others are unlocked. With preview true nothing is written: without grid_id the answer lists the grids that at least one of the students may get (choices), with grid_id the result of each student as a save would give it. PERMISSION_DENIED \"student\" for the whole call when one student is not the caller's coachee (a coach) or not enrolled today or later, and for every other role, nothing is unlocked. FAILED_PRECONDITION \"grid_not_unlockable\" for the default grid, \"year_over\" for an epoch of another school year than the current one. INVALID_ARGUMENT \"student_ids\" (empty, not UUIDs, more than 300), \"grid_id\", \"epoch_id\", \"idempotency_key\"; NOT_FOUND \"grid\", \"epoch\". One audit row per unlocked student, her family told one notice each and every coach who did not act one notice for the run naming her students, in the same transaction; the live streams follow (AuthzFactsChanged, PlanChanged).",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.grid.unlock",
+    "row": "Unlock the offerings of another level for one student or for several at once",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION",
+    "INVALID_ARGUMENT",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "student",
+    "grid_not_unlockable",
+    "year_over",
+    "student_ids",
+    "grid_id",
+    "epoch_id",
+    "idempotency_key",
+    "grid",
+    "epoch"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "UnlockGridForStudentsRequest",
+    "fullName": "schulkern.epochs.v1.UnlockGridForStudentsRequest",
+    "description": "Unlocks the offerings of one time grid for several students, or previews that.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice."
+     },
+     {
+      "name": "student_ids",
+      "json": "studentIds",
+      "type": "string[]",
+      "description": "The students the grid is unlocked for (1 to 300, each once)."
+     },
+     {
+      "name": "epoch_id",
+      "json": "epochId",
+      "type": "string",
+      "description": "The epoch of the plan the caller works in: its school year is the year of the unlock. Empty: the epoch being planned."
+     },
+     {
+      "name": "grid_id",
+      "json": "gridId",
+      "type": "string",
+      "description": "The ID of the time grid to unlock. Empty only with preview: the answer then lists the grids to choose from."
+     },
+     {
+      "name": "preview",
+      "json": "preview",
+      "type": "bool",
+      "description": "True writes nothing: the answer is what a save would do, or the grids to choose from."
+     }
+    ]
+   },
+   "response": {
+    "name": "UnlockGridForStudentsResponse",
+    "fullName": "schulkern.epochs.v1.UnlockGridForStudentsResponse",
+    "description": "The answer to an unlock for several students.",
+    "fields": [
+     {
+      "name": "results",
+      "json": "results",
+      "type": "GridUnlockResult[]",
+      "description": "The students in the order asked, each with her result. Empty for a preview without grid_id."
+     },
+     {
+      "name": "unlocked",
+      "json": "unlocked",
+      "type": "int32",
+      "description": "The number of students unlocked (with preview: who would be)."
+     },
+     {
+      "name": "choices",
+      "json": "choices",
+      "type": "GridOption[]",
+      "description": "With preview and without grid_id: the grids at least one of the students may get, by name; never the default grid."
+     },
+     {
+      "name": "year_name",
+      "json": "yearName",
+      "type": "string",
+      "description": "The name of the school year of the epoch (\"2026/27\"): the unlocks end with it."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentIds": [
+     "\u003cid from a List... answer\u003e"
+    ],
+    "epochId": "\u003cid from a List... answer\u003e",
+    "gridId": "\u003cid from a List... answer\u003e",
+    "preview": true
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentIds\":[\"\u003cid from a List... answer\u003e\"],\"epochId\":\"\u003cid from a List... answer\u003e\",\"gridId\":\"\u003cid from a List... answer\u003e\",\"preview\":true}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/UnlockGridForStudents"
   },
   {
    "service": "PlanService",

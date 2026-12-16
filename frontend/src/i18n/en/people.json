@@ -805,5 +805,7 @@
   "audit.apiAccess.off": "Off",
   "audit.apiAccess.staff": "Staff only",
   "audit.apiAccess.all": "All roles",
-  "audit.viaApi": "through the API: {name}"
+  "audit.viaApi": "through the API: {name}",
+  "classes.unlock": "Unlock another level",
+  "classes.col.actions": "Action"
 }

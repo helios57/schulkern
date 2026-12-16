@@ -281,6 +281,11 @@ func (s *Service) told(ctx context.Context, tx pgx.Tx, p session.Principal, now 
 // Pavillon» sichtbar, bis Ende Schuljahr 2026/27.» The child is named by her first name; the student reads «Für dich».
 func GridUnlockRenderers() map[string]notify.Renderer {
 	return map[string]notify.Renderer{
+		// Told to a coach once for a whole run of several students (slice 2D.18).
+		KindGridUnlocks: {Render: func(l i18n.Locale, v notify.View) notify.Text {
+			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicUnlock, nil), Link: "/coachees",
+				What: i18n.T(l, i18n.NoticeUnlocks, map[string]string{"students": v.Params.Before, "grid": v.Params.After, "year": v.Params.Subject})}
+		}},
 		KindGridUnlock: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicUnlock, nil), Link: "/plan"}
 			if v.Student == nil {

@@ -415,6 +415,51 @@ export interface SetGridUnlockResponse {
   gridUnlocks: GridUnlocks | undefined;
 }
 
+/** Unlocks the offerings of one time grid for several students, or previews that. */
+export interface UnlockGridForStudentsRequest {
+  /**
+   * A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+   * nothing twice.
+   */
+  idempotencyKey: string;
+  /** The students the grid is unlocked for (1 to 300, each once). */
+  studentIds: string[];
+  /** The epoch of the plan the caller works in: its school year is the year of the unlock. Empty: the epoch being planned. */
+  epochId: string;
+  /** The ID of the time grid to unlock. Empty only with preview: the answer then lists the grids to choose from. */
+  gridId: string;
+  /** True writes nothing: the answer is what a save would do, or the grids to choose from. */
+  preview: boolean;
+}
+
+/** What happened to one student of an unlock for several students. */
+export interface GridUnlockResult {
+  /** The ID of the student. */
+  studentId: string;
+  /** The student's full name. */
+  name: string;
+  /** The name of her class today. */
+  className: string;
+  /**
+   * Why she is skipped: `own_grid` (the grid is her own), `other_site` (it does not cover her class's site) or
+   * `already_visible` (it is unlocked for her or the school's rule shows it to her grade). Empty: unlocked
+   * (with preview: she would be).
+   */
+  skipped: string;
+}
+
+/** The answer to an unlock for several students. */
+export interface UnlockGridForStudentsResponse {
+  /** The students in the order asked, each with her result. Empty for a preview without grid_id. */
+  results: GridUnlockResult[];
+  /** The number of students unlocked (with preview: who would be). */
+  unlocked: number;
+  /** With preview and without grid_id: the grids at least one of the students may get, by name; never the default grid. */
+  choices: GridOption[];
+  /** The name of the school year of the epoch ("2026/27"): the unlocks end with it. */
+  yearName: string;
+}
+
 /**
  * The live event of a plan that changed (scopes: the student's circle, the office and every teacher, scope
  * `teachers`, slice 2D.9; the type is schulkern.epochs.v1.PlanChanged): the open views load again. It carries
@@ -2767,6 +2812,403 @@ export const SetGridUnlockResponse: MessageFns<SetGridUnlockResponse> = {
     message.gridUnlocks = (object.gridUnlocks !== undefined && object.gridUnlocks !== null)
       ? GridUnlocks.fromPartial(object.gridUnlocks)
       : undefined;
+    return message;
+  },
+};
+
+function createBaseUnlockGridForStudentsRequest(): UnlockGridForStudentsRequest {
+  return { idempotencyKey: "", studentIds: [], epochId: "", gridId: "", preview: false };
+}
+
+export const UnlockGridForStudentsRequest: MessageFns<UnlockGridForStudentsRequest> = {
+  encode(message: UnlockGridForStudentsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    for (const v of message.studentIds) {
+      writer.uint32(18).string(v!);
+    }
+    if (message.epochId !== "") {
+      writer.uint32(26).string(message.epochId);
+    }
+    if (message.gridId !== "") {
+      writer.uint32(34).string(message.gridId);
+    }
+    if (message.preview !== false) {
+      writer.uint32(40).bool(message.preview);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UnlockGridForStudentsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUnlockGridForStudentsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentIds.push(reader.string());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.epochId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.gridId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.preview = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UnlockGridForStudentsRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      studentIds: globalThis.Array.isArray(object?.studentIds)
+        ? object.studentIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.student_ids)
+        ? object.student_ids.map((e: any) => globalThis.String(e))
+        : [],
+      epochId: isSet(object.epochId)
+        ? globalThis.String(object.epochId)
+        : isSet(object.epoch_id)
+        ? globalThis.String(object.epoch_id)
+        : "",
+      gridId: isSet(object.gridId)
+        ? globalThis.String(object.gridId)
+        : isSet(object.grid_id)
+        ? globalThis.String(object.grid_id)
+        : "",
+      preview: isSet(object.preview) ? globalThis.Boolean(object.preview) : false,
+    };
+  },
+
+  toJSON(message: UnlockGridForStudentsRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.studentIds?.length) {
+      obj.studentIds = message.studentIds;
+    }
+    if (message.epochId !== "") {
+      obj.epochId = message.epochId;
+    }
+    if (message.gridId !== "") {
+      obj.gridId = message.gridId;
+    }
+    if (message.preview !== false) {
+      obj.preview = message.preview;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<UnlockGridForStudentsRequest>): UnlockGridForStudentsRequest {
+    return UnlockGridForStudentsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<UnlockGridForStudentsRequest>): UnlockGridForStudentsRequest {
+    const message = createBaseUnlockGridForStudentsRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.studentIds = object.studentIds?.map((e) => e) || [];
+    message.epochId = object.epochId ?? "";
+    message.gridId = object.gridId ?? "";
+    message.preview = object.preview ?? false;
+    return message;
+  },
+};
+
+function createBaseGridUnlockResult(): GridUnlockResult {
+  return { studentId: "", name: "", className: "", skipped: "" };
+}
+
+export const GridUnlockResult: MessageFns<GridUnlockResult> = {
+  encode(message: GridUnlockResult, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.className !== "") {
+      writer.uint32(26).string(message.className);
+    }
+    if (message.skipped !== "") {
+      writer.uint32(34).string(message.skipped);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GridUnlockResult {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGridUnlockResult();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.className = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.skipped = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GridUnlockResult {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      className: isSet(object.className)
+        ? globalThis.String(object.className)
+        : isSet(object.class_name)
+        ? globalThis.String(object.class_name)
+        : "",
+      skipped: isSet(object.skipped) ? globalThis.String(object.skipped) : "",
+    };
+  },
+
+  toJSON(message: GridUnlockResult): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.className !== "") {
+      obj.className = message.className;
+    }
+    if (message.skipped !== "") {
+      obj.skipped = message.skipped;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GridUnlockResult>): GridUnlockResult {
+    return GridUnlockResult.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GridUnlockResult>): GridUnlockResult {
+    const message = createBaseGridUnlockResult();
+    message.studentId = object.studentId ?? "";
+    message.name = object.name ?? "";
+    message.className = object.className ?? "";
+    message.skipped = object.skipped ?? "";
+    return message;
+  },
+};
+
+function createBaseUnlockGridForStudentsResponse(): UnlockGridForStudentsResponse {
+  return { results: [], unlocked: 0, choices: [], yearName: "" };
+}
+
+export const UnlockGridForStudentsResponse: MessageFns<UnlockGridForStudentsResponse> = {
+  encode(message: UnlockGridForStudentsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.results) {
+      GridUnlockResult.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.unlocked !== 0) {
+      writer.uint32(16).int32(message.unlocked);
+    }
+    for (const v of message.choices) {
+      GridOption.encode(v!, writer.uint32(26).fork()).join();
+    }
+    if (message.yearName !== "") {
+      writer.uint32(34).string(message.yearName);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UnlockGridForStudentsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUnlockGridForStudentsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.results.push(GridUnlockResult.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.unlocked = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.choices.push(GridOption.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.yearName = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UnlockGridForStudentsResponse {
+    return {
+      results: globalThis.Array.isArray(object?.results)
+        ? object.results.map((e: any) => GridUnlockResult.fromJSON(e))
+        : [],
+      unlocked: isSet(object.unlocked) ? globalThis.Number(object.unlocked) : 0,
+      choices: globalThis.Array.isArray(object?.choices) ? object.choices.map((e: any) => GridOption.fromJSON(e)) : [],
+      yearName: isSet(object.yearName)
+        ? globalThis.String(object.yearName)
+        : isSet(object.year_name)
+        ? globalThis.String(object.year_name)
+        : "",
+    };
+  },
+
+  toJSON(message: UnlockGridForStudentsResponse): unknown {
+    const obj: any = {};
+    if (message.results?.length) {
+      obj.results = message.results.map((e) => GridUnlockResult.toJSON(e));
+    }
+    if (message.unlocked !== 0) {
+      obj.unlocked = Math.round(message.unlocked);
+    }
+    if (message.choices?.length) {
+      obj.choices = message.choices.map((e) => GridOption.toJSON(e));
+    }
+    if (message.yearName !== "") {
+      obj.yearName = message.yearName;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<UnlockGridForStudentsResponse>): UnlockGridForStudentsResponse {
+    return UnlockGridForStudentsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<UnlockGridForStudentsResponse>): UnlockGridForStudentsResponse {
+    const message = createBaseUnlockGridForStudentsResponse();
+    message.results = object.results?.map((e) => GridUnlockResult.fromPartial(e)) || [];
+    message.unlocked = object.unlocked ?? 0;
+    message.choices = object.choices?.map((e) => GridOption.fromPartial(e)) || [];
+    message.yearName = object.yearName ?? "";
     return message;
   },
 };
@@ -6460,6 +6902,28 @@ export const PlanServiceDefinition = {
       requestType: SetGridUnlockRequest as typeof SetGridUnlockRequest,
       requestStream: false,
       responseType: SetGridUnlockResponse as typeof SetGridUnlockResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Shows the offerings of one time grid to several students at once for the current school year (REQ-CUST-ACAD-044;
+     * slice 2D.18): the coach for her own coachees, the secretary and the school admin for any student. Every student
+     * is handled as SetGridUnlock does, but one that cannot get the grid is skipped with a reason (`own_grid`,
+     * `other_site`, `already_visible`) and named in the result; the others are unlocked. With preview true nothing is
+     * written: without grid_id the answer lists the grids that at least one of the students may get (choices), with
+     * grid_id the result of each student as a save would give it. PERMISSION_DENIED "student" for the whole call when
+     * one student is not the caller's coachee (a coach) or not enrolled today or later, and for every other role,
+     * nothing is unlocked. FAILED_PRECONDITION "grid_not_unlockable" for the default grid, "year_over" for an epoch of
+     * another school year than the current one. INVALID_ARGUMENT "student_ids" (empty, not UUIDs, more than 300),
+     * "grid_id", "epoch_id", "idempotency_key"; NOT_FOUND "grid", "epoch". One audit row per unlocked student, her
+     * family told one notice each and every coach who did not act one notice for the run naming her students, in the
+     * same transaction; the live streams follow (AuthzFactsChanged, PlanChanged).
+     */
+    unlockGridForStudents: {
+      name: "UnlockGridForStudents",
+      requestType: UnlockGridForStudentsRequest as typeof UnlockGridForStudentsRequest,
+      requestStream: false,
+      responseType: UnlockGridForStudentsResponse as typeof UnlockGridForStudentsResponse,
       responseStream: false,
       options: {},
     },

@@ -1229,6 +1229,237 @@ func (x *SetGridUnlockResponse) GetGridUnlocks() *GridUnlocks {
 	return nil
 }
 
+// Unlocks the offerings of one time grid for several students, or previews that.
+type UnlockGridForStudentsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+	// nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The students the grid is unlocked for (1 to 300, each once).
+	StudentIds []string `protobuf:"bytes,2,rep,name=student_ids,json=studentIds,proto3" json:"student_ids,omitempty"`
+	// The epoch of the plan the caller works in: its school year is the year of the unlock. Empty: the epoch being planned.
+	EpochId string `protobuf:"bytes,3,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	// The ID of the time grid to unlock. Empty only with preview: the answer then lists the grids to choose from.
+	GridId string `protobuf:"bytes,4,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
+	// True writes nothing: the answer is what a save would do, or the grids to choose from.
+	Preview       bool `protobuf:"varint,5,opt,name=preview,proto3" json:"preview,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnlockGridForStudentsRequest) Reset() {
+	*x = UnlockGridForStudentsRequest{}
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnlockGridForStudentsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnlockGridForStudentsRequest) ProtoMessage() {}
+
+func (x *UnlockGridForStudentsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnlockGridForStudentsRequest.ProtoReflect.Descriptor instead.
+func (*UnlockGridForStudentsRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *UnlockGridForStudentsRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *UnlockGridForStudentsRequest) GetStudentIds() []string {
+	if x != nil {
+		return x.StudentIds
+	}
+	return nil
+}
+
+func (x *UnlockGridForStudentsRequest) GetEpochId() string {
+	if x != nil {
+		return x.EpochId
+	}
+	return ""
+}
+
+func (x *UnlockGridForStudentsRequest) GetGridId() string {
+	if x != nil {
+		return x.GridId
+	}
+	return ""
+}
+
+func (x *UnlockGridForStudentsRequest) GetPreview() bool {
+	if x != nil {
+		return x.Preview
+	}
+	return false
+}
+
+// What happened to one student of an unlock for several students.
+type GridUnlockResult struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the student.
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The student's full name.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// The name of her class today.
+	ClassName string `protobuf:"bytes,3,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
+	// Why she is skipped: `own_grid` (the grid is her own), `other_site` (it does not cover her class's site) or
+	// `already_visible` (it is unlocked for her or the school's rule shows it to her grade). Empty: unlocked
+	// (with preview: she would be).
+	Skipped       string `protobuf:"bytes,4,opt,name=skipped,proto3" json:"skipped,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GridUnlockResult) Reset() {
+	*x = GridUnlockResult{}
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GridUnlockResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GridUnlockResult) ProtoMessage() {}
+
+func (x *GridUnlockResult) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GridUnlockResult.ProtoReflect.Descriptor instead.
+func (*GridUnlockResult) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *GridUnlockResult) GetStudentId() string {
+	if x != nil {
+		return x.StudentId
+	}
+	return ""
+}
+
+func (x *GridUnlockResult) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *GridUnlockResult) GetClassName() string {
+	if x != nil {
+		return x.ClassName
+	}
+	return ""
+}
+
+func (x *GridUnlockResult) GetSkipped() string {
+	if x != nil {
+		return x.Skipped
+	}
+	return ""
+}
+
+// The answer to an unlock for several students.
+type UnlockGridForStudentsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The students in the order asked, each with her result. Empty for a preview without grid_id.
+	Results []*GridUnlockResult `protobuf:"bytes,1,rep,name=results,proto3" json:"results,omitempty"`
+	// The number of students unlocked (with preview: who would be).
+	Unlocked int32 `protobuf:"varint,2,opt,name=unlocked,proto3" json:"unlocked,omitempty"`
+	// With preview and without grid_id: the grids at least one of the students may get, by name; never the default grid.
+	Choices []*GridOption `protobuf:"bytes,3,rep,name=choices,proto3" json:"choices,omitempty"`
+	// The name of the school year of the epoch ("2026/27"): the unlocks end with it.
+	YearName      string `protobuf:"bytes,4,opt,name=year_name,json=yearName,proto3" json:"year_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnlockGridForStudentsResponse) Reset() {
+	*x = UnlockGridForStudentsResponse{}
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnlockGridForStudentsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnlockGridForStudentsResponse) ProtoMessage() {}
+
+func (x *UnlockGridForStudentsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnlockGridForStudentsResponse.ProtoReflect.Descriptor instead.
+func (*UnlockGridForStudentsResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *UnlockGridForStudentsResponse) GetResults() []*GridUnlockResult {
+	if x != nil {
+		return x.Results
+	}
+	return nil
+}
+
+func (x *UnlockGridForStudentsResponse) GetUnlocked() int32 {
+	if x != nil {
+		return x.Unlocked
+	}
+	return 0
+}
+
+func (x *UnlockGridForStudentsResponse) GetChoices() []*GridOption {
+	if x != nil {
+		return x.Choices
+	}
+	return nil
+}
+
+func (x *UnlockGridForStudentsResponse) GetYearName() string {
+	if x != nil {
+		return x.YearName
+	}
+	return ""
+}
+
 // The live event of a plan that changed (scopes: the student's circle, the office and every teacher, scope
 // `teachers`, slice 2D.9; the type is schulkern.epochs.v1.PlanChanged): the open views load again. It carries
 // the student's ID only.
@@ -1242,7 +1473,7 @@ type PlanChanged struct {
 
 func (x *PlanChanged) Reset() {
 	*x = PlanChanged{}
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[11]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1254,7 +1485,7 @@ func (x *PlanChanged) String() string {
 func (*PlanChanged) ProtoMessage() {}
 
 func (x *PlanChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[11]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1267,7 +1498,7 @@ func (x *PlanChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanChanged.ProtoReflect.Descriptor instead.
 func (*PlanChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{11}
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *PlanChanged) GetStudentId() string {
@@ -1293,7 +1524,7 @@ type SubmitPlanRequest struct {
 
 func (x *SubmitPlanRequest) Reset() {
 	*x = SubmitPlanRequest{}
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[12]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1305,7 +1536,7 @@ func (x *SubmitPlanRequest) String() string {
 func (*SubmitPlanRequest) ProtoMessage() {}
 
 func (x *SubmitPlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[12]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1318,7 +1549,7 @@ func (x *SubmitPlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitPlanRequest.ProtoReflect.Descriptor instead.
 func (*SubmitPlanRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{12}
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *SubmitPlanRequest) GetIdempotencyKey() string {
@@ -1353,7 +1584,7 @@ type SubmitPlanResponse struct {
 
 func (x *SubmitPlanResponse) Reset() {
 	*x = SubmitPlanResponse{}
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[13]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1365,7 +1596,7 @@ func (x *SubmitPlanResponse) String() string {
 func (*SubmitPlanResponse) ProtoMessage() {}
 
 func (x *SubmitPlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[13]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1378,7 +1609,7 @@ func (x *SubmitPlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitPlanResponse.ProtoReflect.Descriptor instead.
 func (*SubmitPlanResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{13}
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *SubmitPlanResponse) GetPlan() *Plan {
@@ -1417,7 +1648,7 @@ type EnrolRequest struct {
 
 func (x *EnrolRequest) Reset() {
 	*x = EnrolRequest{}
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[14]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1429,7 +1660,7 @@ func (x *EnrolRequest) String() string {
 func (*EnrolRequest) ProtoMessage() {}
 
 func (x *EnrolRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[14]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1442,7 +1673,7 @@ func (x *EnrolRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnrolRequest.ProtoReflect.Descriptor instead.
 func (*EnrolRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{14}
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *EnrolRequest) GetIdempotencyKey() string {
@@ -1507,7 +1738,7 @@ type EnrolResponse struct {
 
 func (x *EnrolResponse) Reset() {
 	*x = EnrolResponse{}
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[15]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1519,7 +1750,7 @@ func (x *EnrolResponse) String() string {
 func (*EnrolResponse) ProtoMessage() {}
 
 func (x *EnrolResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[15]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1532,7 +1763,7 @@ func (x *EnrolResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnrolResponse.ProtoReflect.Descriptor instead.
 func (*EnrolResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{15}
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *EnrolResponse) GetEnrolment() *Enrolment {
@@ -1567,7 +1798,7 @@ type SetAlternativeRequest struct {
 
 func (x *SetAlternativeRequest) Reset() {
 	*x = SetAlternativeRequest{}
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[16]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1579,7 +1810,7 @@ func (x *SetAlternativeRequest) String() string {
 func (*SetAlternativeRequest) ProtoMessage() {}
 
 func (x *SetAlternativeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[16]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1592,7 +1823,7 @@ func (x *SetAlternativeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetAlternativeRequest.ProtoReflect.Descriptor instead.
 func (*SetAlternativeRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{16}
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SetAlternativeRequest) GetIdempotencyKey() string {
@@ -1634,7 +1865,7 @@ type SetAlternativeResponse struct {
 
 func (x *SetAlternativeResponse) Reset() {
 	*x = SetAlternativeResponse{}
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[17]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1646,7 +1877,7 @@ func (x *SetAlternativeResponse) String() string {
 func (*SetAlternativeResponse) ProtoMessage() {}
 
 func (x *SetAlternativeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[17]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1659,7 +1890,7 @@ func (x *SetAlternativeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetAlternativeResponse.ProtoReflect.Descriptor instead.
 func (*SetAlternativeResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{17}
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SetAlternativeResponse) GetPlan() *Plan {
@@ -1687,7 +1918,7 @@ type ConvertTrialRequest struct {
 
 func (x *ConvertTrialRequest) Reset() {
 	*x = ConvertTrialRequest{}
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[18]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1699,7 +1930,7 @@ func (x *ConvertTrialRequest) String() string {
 func (*ConvertTrialRequest) ProtoMessage() {}
 
 func (x *ConvertTrialRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[18]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1712,7 +1943,7 @@ func (x *ConvertTrialRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConvertTrialRequest.ProtoReflect.Descriptor instead.
 func (*ConvertTrialRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{18}
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ConvertTrialRequest) GetIdempotencyKey() string {
@@ -1756,7 +1987,7 @@ type ConvertTrialResponse struct {
 
 func (x *ConvertTrialResponse) Reset() {
 	*x = ConvertTrialResponse{}
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[19]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1768,7 +1999,7 @@ func (x *ConvertTrialResponse) String() string {
 func (*ConvertTrialResponse) ProtoMessage() {}
 
 func (x *ConvertTrialResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[19]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1781,7 +2012,7 @@ func (x *ConvertTrialResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConvertTrialResponse.ProtoReflect.Descriptor instead.
 func (*ConvertTrialResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{19}
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ConvertTrialResponse) GetEnrolment() *Enrolment {
@@ -1825,7 +2056,7 @@ type WithdrawRequest struct {
 
 func (x *WithdrawRequest) Reset() {
 	*x = WithdrawRequest{}
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[20]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1837,7 +2068,7 @@ func (x *WithdrawRequest) String() string {
 func (*WithdrawRequest) ProtoMessage() {}
 
 func (x *WithdrawRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[20]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1850,7 +2081,7 @@ func (x *WithdrawRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WithdrawRequest.ProtoReflect.Descriptor instead.
 func (*WithdrawRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{20}
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *WithdrawRequest) GetIdempotencyKey() string {
@@ -1912,7 +2143,7 @@ type WithdrawResponse struct {
 
 func (x *WithdrawResponse) Reset() {
 	*x = WithdrawResponse{}
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[21]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1924,7 +2155,7 @@ func (x *WithdrawResponse) String() string {
 func (*WithdrawResponse) ProtoMessage() {}
 
 func (x *WithdrawResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[21]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1937,7 +2168,7 @@ func (x *WithdrawResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WithdrawResponse.ProtoReflect.Descriptor instead.
 func (*WithdrawResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{21}
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *WithdrawResponse) GetPlan() *Plan {
@@ -1997,7 +2228,7 @@ type SearchOfferingsRequest struct {
 
 func (x *SearchOfferingsRequest) Reset() {
 	*x = SearchOfferingsRequest{}
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[22]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2009,7 +2240,7 @@ func (x *SearchOfferingsRequest) String() string {
 func (*SearchOfferingsRequest) ProtoMessage() {}
 
 func (x *SearchOfferingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[22]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2022,7 +2253,7 @@ func (x *SearchOfferingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchOfferingsRequest.ProtoReflect.Descriptor instead.
 func (*SearchOfferingsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{22}
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *SearchOfferingsRequest) GetStudentId() string {
@@ -2107,7 +2338,7 @@ type Clash struct {
 
 func (x *Clash) Reset() {
 	*x = Clash{}
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[23]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2119,7 +2350,7 @@ func (x *Clash) String() string {
 func (*Clash) ProtoMessage() {}
 
 func (x *Clash) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[23]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2132,7 +2363,7 @@ func (x *Clash) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Clash.ProtoReflect.Descriptor instead.
 func (*Clash) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{23}
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *Clash) GetEnrolmentId() string {
@@ -2189,7 +2420,7 @@ type SearchHit struct {
 
 func (x *SearchHit) Reset() {
 	*x = SearchHit{}
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[24]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2201,7 +2432,7 @@ func (x *SearchHit) String() string {
 func (*SearchHit) ProtoMessage() {}
 
 func (x *SearchHit) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[24]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2214,7 +2445,7 @@ func (x *SearchHit) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchHit.ProtoReflect.Descriptor instead.
 func (*SearchHit) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{24}
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *SearchHit) GetOffering() *Offering {
@@ -2267,7 +2498,7 @@ type SearchOfferingsResponse struct {
 
 func (x *SearchOfferingsResponse) Reset() {
 	*x = SearchOfferingsResponse{}
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[25]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2279,7 +2510,7 @@ func (x *SearchOfferingsResponse) String() string {
 func (*SearchOfferingsResponse) ProtoMessage() {}
 
 func (x *SearchOfferingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[25]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2292,7 +2523,7 @@ func (x *SearchOfferingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchOfferingsResponse.ProtoReflect.Descriptor instead.
 func (*SearchOfferingsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{25}
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *SearchOfferingsResponse) GetEpoch() *Epoch {
@@ -2350,7 +2581,7 @@ type GetOfferingInfoRequest struct {
 
 func (x *GetOfferingInfoRequest) Reset() {
 	*x = GetOfferingInfoRequest{}
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[26]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2362,7 +2593,7 @@ func (x *GetOfferingInfoRequest) String() string {
 func (*GetOfferingInfoRequest) ProtoMessage() {}
 
 func (x *GetOfferingInfoRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[26]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2375,7 +2606,7 @@ func (x *GetOfferingInfoRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOfferingInfoRequest.ProtoReflect.Descriptor instead.
 func (*GetOfferingInfoRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{26}
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *GetOfferingInfoRequest) GetStudentId() string {
@@ -2408,7 +2639,7 @@ type RuleCheck struct {
 
 func (x *RuleCheck) Reset() {
 	*x = RuleCheck{}
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[27]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2420,7 +2651,7 @@ func (x *RuleCheck) String() string {
 func (*RuleCheck) ProtoMessage() {}
 
 func (x *RuleCheck) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[27]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2433,7 +2664,7 @@ func (x *RuleCheck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RuleCheck.ProtoReflect.Descriptor instead.
 func (*RuleCheck) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{27}
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *RuleCheck) GetRule() *ModuleRule {
@@ -2475,7 +2706,7 @@ type Alternative struct {
 
 func (x *Alternative) Reset() {
 	*x = Alternative{}
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[28]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2487,7 +2718,7 @@ func (x *Alternative) String() string {
 func (*Alternative) ProtoMessage() {}
 
 func (x *Alternative) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[28]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2500,7 +2731,7 @@ func (x *Alternative) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Alternative.ProtoReflect.Descriptor instead.
 func (*Alternative) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{28}
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *Alternative) GetOfferingId() string {
@@ -2570,7 +2801,7 @@ type GetOfferingInfoResponse struct {
 
 func (x *GetOfferingInfoResponse) Reset() {
 	*x = GetOfferingInfoResponse{}
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[29]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2582,7 +2813,7 @@ func (x *GetOfferingInfoResponse) String() string {
 func (*GetOfferingInfoResponse) ProtoMessage() {}
 
 func (x *GetOfferingInfoResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[29]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2595,7 +2826,7 @@ func (x *GetOfferingInfoResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOfferingInfoResponse.ProtoReflect.Descriptor instead.
 func (*GetOfferingInfoResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{29}
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *GetOfferingInfoResponse) GetEpoch() *Epoch {
@@ -2755,7 +2986,7 @@ type PendingEnrolment struct {
 
 func (x *PendingEnrolment) Reset() {
 	*x = PendingEnrolment{}
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[30]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2767,7 +2998,7 @@ func (x *PendingEnrolment) String() string {
 func (*PendingEnrolment) ProtoMessage() {}
 
 func (x *PendingEnrolment) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[30]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2780,7 +3011,7 @@ func (x *PendingEnrolment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PendingEnrolment.ProtoReflect.Descriptor instead.
 func (*PendingEnrolment) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{30}
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *PendingEnrolment) GetEnrolmentId() string {
@@ -2966,7 +3197,7 @@ type ListPendingEnrolmentsRequest struct {
 
 func (x *ListPendingEnrolmentsRequest) Reset() {
 	*x = ListPendingEnrolmentsRequest{}
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[31]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2978,7 +3209,7 @@ func (x *ListPendingEnrolmentsRequest) String() string {
 func (*ListPendingEnrolmentsRequest) ProtoMessage() {}
 
 func (x *ListPendingEnrolmentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[31]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2991,7 +3222,7 @@ func (x *ListPendingEnrolmentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPendingEnrolmentsRequest.ProtoReflect.Descriptor instead.
 func (*ListPendingEnrolmentsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{31}
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ListPendingEnrolmentsRequest) GetEpochId() string {
@@ -3026,7 +3257,7 @@ type ListPendingEnrolmentsResponse struct {
 
 func (x *ListPendingEnrolmentsResponse) Reset() {
 	*x = ListPendingEnrolmentsResponse{}
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[32]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3038,7 +3269,7 @@ func (x *ListPendingEnrolmentsResponse) String() string {
 func (*ListPendingEnrolmentsResponse) ProtoMessage() {}
 
 func (x *ListPendingEnrolmentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[32]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3051,7 +3282,7 @@ func (x *ListPendingEnrolmentsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPendingEnrolmentsResponse.ProtoReflect.Descriptor instead.
 func (*ListPendingEnrolmentsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{32}
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ListPendingEnrolmentsResponse) GetItems() []*PendingEnrolment {
@@ -3079,7 +3310,7 @@ type DecideEnrolmentRequest struct {
 
 func (x *DecideEnrolmentRequest) Reset() {
 	*x = DecideEnrolmentRequest{}
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[33]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3091,7 +3322,7 @@ func (x *DecideEnrolmentRequest) String() string {
 func (*DecideEnrolmentRequest) ProtoMessage() {}
 
 func (x *DecideEnrolmentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[33]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3104,7 +3335,7 @@ func (x *DecideEnrolmentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DecideEnrolmentRequest.ProtoReflect.Descriptor instead.
 func (*DecideEnrolmentRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{33}
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *DecideEnrolmentRequest) GetIdempotencyKey() string {
@@ -3146,7 +3377,7 @@ type DecideEnrolmentResponse struct {
 
 func (x *DecideEnrolmentResponse) Reset() {
 	*x = DecideEnrolmentResponse{}
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[34]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3158,7 +3389,7 @@ func (x *DecideEnrolmentResponse) String() string {
 func (*DecideEnrolmentResponse) ProtoMessage() {}
 
 func (x *DecideEnrolmentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[34]
+	mi := &file_schulkern_epochs_v1_plans_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3171,7 +3402,7 @@ func (x *DecideEnrolmentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DecideEnrolmentResponse.ProtoReflect.Descriptor instead.
 func (*DecideEnrolmentResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{34}
+	return file_schulkern_epochs_v1_plans_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *DecideEnrolmentResponse) GetDecided() *PendingEnrolment {
@@ -3283,7 +3514,26 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\agrid_id\x18\x04 \x01(\tR\x06gridId\x12\x16\n" +
 	"\x06unlock\x18\x05 \x01(\bR\x06unlock\"\\\n" +
 	"\x15SetGridUnlockResponse\x12C\n" +
-	"\fgrid_unlocks\x18\x01 \x01(\v2 .schulkern.epochs.v1.GridUnlocksR\vgridUnlocks\",\n" +
+	"\fgrid_unlocks\x18\x01 \x01(\v2 .schulkern.epochs.v1.GridUnlocksR\vgridUnlocks\"\xb6\x01\n" +
+	"\x1cUnlockGridForStudentsRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1f\n" +
+	"\vstudent_ids\x18\x02 \x03(\tR\n" +
+	"studentIds\x12\x19\n" +
+	"\bepoch_id\x18\x03 \x01(\tR\aepochId\x12\x17\n" +
+	"\agrid_id\x18\x04 \x01(\tR\x06gridId\x12\x18\n" +
+	"\apreview\x18\x05 \x01(\bR\apreview\"~\n" +
+	"\x10GridUnlockResult\x12\x1d\n" +
+	"\n" +
+	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
+	"\n" +
+	"class_name\x18\x03 \x01(\tR\tclassName\x12\x18\n" +
+	"\askipped\x18\x04 \x01(\tR\askipped\"\xd4\x01\n" +
+	"\x1dUnlockGridForStudentsResponse\x12?\n" +
+	"\aresults\x18\x01 \x03(\v2%.schulkern.epochs.v1.GridUnlockResultR\aresults\x12\x1a\n" +
+	"\bunlocked\x18\x02 \x01(\x05R\bunlocked\x129\n" +
+	"\achoices\x18\x03 \x03(\v2\x1f.schulkern.epochs.v1.GridOptionR\achoices\x12\x1b\n" +
+	"\tyear_name\x18\x04 \x01(\tR\byearName\",\n" +
 	"\vPlanChanged\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\"v\n" +
@@ -3460,7 +3710,8 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\x1aENROLMENT_STATUS_CONFIRMED\x10\x03\x12\x1f\n" +
 	"\x1bENROLMENT_STATUS_WAITLISTED\x10\x04\x12\x1d\n" +
 	"\x19ENROLMENT_STATUS_REJECTED\x10\x05\x12\x1e\n" +
-	"\x1aENROLMENT_STATUS_CANCELLED\x10\x062\xcf\t\n" +
+	"\x1aENROLMENT_STATUS_CANCELLED\x10\x062\xcf\n" +
+	"\n" +
 	"\vPlanService\x12`\n" +
 	"\vGetWeekGrid\x12'.schulkern.epochs.v1.GetWeekGridRequest\x1a(.schulkern.epochs.v1.GetWeekGridResponse\x12T\n" +
 	"\aGetPlan\x12#.schulkern.epochs.v1.GetPlanRequest\x1a$.schulkern.epochs.v1.GetPlanResponse\x12N\n" +
@@ -3474,7 +3725,8 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"SubmitPlan\x12&.schulkern.epochs.v1.SubmitPlanRequest\x1a'.schulkern.epochs.v1.SubmitPlanResponse\x12~\n" +
 	"\x15ListPendingEnrolments\x121.schulkern.epochs.v1.ListPendingEnrolmentsRequest\x1a2.schulkern.epochs.v1.ListPendingEnrolmentsResponse\x12l\n" +
 	"\x0fDecideEnrolment\x12+.schulkern.epochs.v1.DecideEnrolmentRequest\x1a,.schulkern.epochs.v1.DecideEnrolmentResponse\x12f\n" +
-	"\rSetGridUnlock\x12).schulkern.epochs.v1.SetGridUnlockRequest\x1a*.schulkern.epochs.v1.SetGridUnlockResponseBQZOgithub.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1b\x06proto3"
+	"\rSetGridUnlock\x12).schulkern.epochs.v1.SetGridUnlockRequest\x1a*.schulkern.epochs.v1.SetGridUnlockResponse\x12~\n" +
+	"\x15UnlockGridForStudents\x121.schulkern.epochs.v1.UnlockGridForStudentsRequest\x1a2.schulkern.epochs.v1.UnlockGridForStudentsResponseBQZOgithub.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1b\x06proto3"
 
 var (
 	file_schulkern_epochs_v1_plans_proto_rawDescOnce sync.Once
@@ -3489,7 +3741,7 @@ func file_schulkern_epochs_v1_plans_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_epochs_v1_plans_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_schulkern_epochs_v1_plans_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
+var file_schulkern_epochs_v1_plans_proto_msgTypes = make([]protoimpl.MessageInfo, 38)
 var file_schulkern_epochs_v1_plans_proto_goTypes = []any{
 	(PlanState)(0),                        // 0: schulkern.epochs.v1.PlanState
 	(EnrolmentStatus)(0),                  // 1: schulkern.epochs.v1.EnrolmentStatus
@@ -3504,118 +3756,125 @@ var file_schulkern_epochs_v1_plans_proto_goTypes = []any{
 	(*GridUnlocks)(nil),                   // 10: schulkern.epochs.v1.GridUnlocks
 	(*SetGridUnlockRequest)(nil),          // 11: schulkern.epochs.v1.SetGridUnlockRequest
 	(*SetGridUnlockResponse)(nil),         // 12: schulkern.epochs.v1.SetGridUnlockResponse
-	(*PlanChanged)(nil),                   // 13: schulkern.epochs.v1.PlanChanged
-	(*SubmitPlanRequest)(nil),             // 14: schulkern.epochs.v1.SubmitPlanRequest
-	(*SubmitPlanResponse)(nil),            // 15: schulkern.epochs.v1.SubmitPlanResponse
-	(*EnrolRequest)(nil),                  // 16: schulkern.epochs.v1.EnrolRequest
-	(*EnrolResponse)(nil),                 // 17: schulkern.epochs.v1.EnrolResponse
-	(*SetAlternativeRequest)(nil),         // 18: schulkern.epochs.v1.SetAlternativeRequest
-	(*SetAlternativeResponse)(nil),        // 19: schulkern.epochs.v1.SetAlternativeResponse
-	(*ConvertTrialRequest)(nil),           // 20: schulkern.epochs.v1.ConvertTrialRequest
-	(*ConvertTrialResponse)(nil),          // 21: schulkern.epochs.v1.ConvertTrialResponse
-	(*WithdrawRequest)(nil),               // 22: schulkern.epochs.v1.WithdrawRequest
-	(*WithdrawResponse)(nil),              // 23: schulkern.epochs.v1.WithdrawResponse
-	(*SearchOfferingsRequest)(nil),        // 24: schulkern.epochs.v1.SearchOfferingsRequest
-	(*Clash)(nil),                         // 25: schulkern.epochs.v1.Clash
-	(*SearchHit)(nil),                     // 26: schulkern.epochs.v1.SearchHit
-	(*SearchOfferingsResponse)(nil),       // 27: schulkern.epochs.v1.SearchOfferingsResponse
-	(*GetOfferingInfoRequest)(nil),        // 28: schulkern.epochs.v1.GetOfferingInfoRequest
-	(*RuleCheck)(nil),                     // 29: schulkern.epochs.v1.RuleCheck
-	(*Alternative)(nil),                   // 30: schulkern.epochs.v1.Alternative
-	(*GetOfferingInfoResponse)(nil),       // 31: schulkern.epochs.v1.GetOfferingInfoResponse
-	(*PendingEnrolment)(nil),              // 32: schulkern.epochs.v1.PendingEnrolment
-	(*ListPendingEnrolmentsRequest)(nil),  // 33: schulkern.epochs.v1.ListPendingEnrolmentsRequest
-	(*ListPendingEnrolmentsResponse)(nil), // 34: schulkern.epochs.v1.ListPendingEnrolmentsResponse
-	(*DecideEnrolmentRequest)(nil),        // 35: schulkern.epochs.v1.DecideEnrolmentRequest
-	(*DecideEnrolmentResponse)(nil),       // 36: schulkern.epochs.v1.DecideEnrolmentResponse
-	(*Epoch)(nil),                         // 37: schulkern.epochs.v1.Epoch
-	(*Offering)(nil),                      // 38: schulkern.epochs.v1.Offering
-	(*v1.LocalDate)(nil),                  // 39: schulkern.common.v1.LocalDate
-	(*SelfModule)(nil),                    // 40: schulkern.epochs.v1.SelfModule
-	(*v1.StudentLevel)(nil),               // 41: schulkern.common.v1.StudentLevel
-	(ModuleKind)(0),                       // 42: schulkern.epochs.v1.ModuleKind
-	(*OfferingType)(nil),                  // 43: schulkern.epochs.v1.OfferingType
-	(*ModuleRule)(nil),                    // 44: schulkern.epochs.v1.ModuleRule
-	(*ProgrammeWeek)(nil),                 // 45: schulkern.epochs.v1.ProgrammeWeek
+	(*UnlockGridForStudentsRequest)(nil),  // 13: schulkern.epochs.v1.UnlockGridForStudentsRequest
+	(*GridUnlockResult)(nil),              // 14: schulkern.epochs.v1.GridUnlockResult
+	(*UnlockGridForStudentsResponse)(nil), // 15: schulkern.epochs.v1.UnlockGridForStudentsResponse
+	(*PlanChanged)(nil),                   // 16: schulkern.epochs.v1.PlanChanged
+	(*SubmitPlanRequest)(nil),             // 17: schulkern.epochs.v1.SubmitPlanRequest
+	(*SubmitPlanResponse)(nil),            // 18: schulkern.epochs.v1.SubmitPlanResponse
+	(*EnrolRequest)(nil),                  // 19: schulkern.epochs.v1.EnrolRequest
+	(*EnrolResponse)(nil),                 // 20: schulkern.epochs.v1.EnrolResponse
+	(*SetAlternativeRequest)(nil),         // 21: schulkern.epochs.v1.SetAlternativeRequest
+	(*SetAlternativeResponse)(nil),        // 22: schulkern.epochs.v1.SetAlternativeResponse
+	(*ConvertTrialRequest)(nil),           // 23: schulkern.epochs.v1.ConvertTrialRequest
+	(*ConvertTrialResponse)(nil),          // 24: schulkern.epochs.v1.ConvertTrialResponse
+	(*WithdrawRequest)(nil),               // 25: schulkern.epochs.v1.WithdrawRequest
+	(*WithdrawResponse)(nil),              // 26: schulkern.epochs.v1.WithdrawResponse
+	(*SearchOfferingsRequest)(nil),        // 27: schulkern.epochs.v1.SearchOfferingsRequest
+	(*Clash)(nil),                         // 28: schulkern.epochs.v1.Clash
+	(*SearchHit)(nil),                     // 29: schulkern.epochs.v1.SearchHit
+	(*SearchOfferingsResponse)(nil),       // 30: schulkern.epochs.v1.SearchOfferingsResponse
+	(*GetOfferingInfoRequest)(nil),        // 31: schulkern.epochs.v1.GetOfferingInfoRequest
+	(*RuleCheck)(nil),                     // 32: schulkern.epochs.v1.RuleCheck
+	(*Alternative)(nil),                   // 33: schulkern.epochs.v1.Alternative
+	(*GetOfferingInfoResponse)(nil),       // 34: schulkern.epochs.v1.GetOfferingInfoResponse
+	(*PendingEnrolment)(nil),              // 35: schulkern.epochs.v1.PendingEnrolment
+	(*ListPendingEnrolmentsRequest)(nil),  // 36: schulkern.epochs.v1.ListPendingEnrolmentsRequest
+	(*ListPendingEnrolmentsResponse)(nil), // 37: schulkern.epochs.v1.ListPendingEnrolmentsResponse
+	(*DecideEnrolmentRequest)(nil),        // 38: schulkern.epochs.v1.DecideEnrolmentRequest
+	(*DecideEnrolmentResponse)(nil),       // 39: schulkern.epochs.v1.DecideEnrolmentResponse
+	(*Epoch)(nil),                         // 40: schulkern.epochs.v1.Epoch
+	(*Offering)(nil),                      // 41: schulkern.epochs.v1.Offering
+	(*v1.LocalDate)(nil),                  // 42: schulkern.common.v1.LocalDate
+	(*SelfModule)(nil),                    // 43: schulkern.epochs.v1.SelfModule
+	(*v1.StudentLevel)(nil),               // 44: schulkern.common.v1.StudentLevel
+	(ModuleKind)(0),                       // 45: schulkern.epochs.v1.ModuleKind
+	(*OfferingType)(nil),                  // 46: schulkern.epochs.v1.OfferingType
+	(*ModuleRule)(nil),                    // 47: schulkern.epochs.v1.ModuleRule
+	(*ProgrammeWeek)(nil),                 // 48: schulkern.epochs.v1.ProgrammeWeek
 }
 var file_schulkern_epochs_v1_plans_proto_depIdxs = []int32{
-	37, // 0: schulkern.epochs.v1.GetWeekGridResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
+	40, // 0: schulkern.epochs.v1.GetWeekGridResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
 	2,  // 1: schulkern.epochs.v1.GetWeekGridResponse.windows:type_name -> schulkern.epochs.v1.GridWindow
-	38, // 2: schulkern.epochs.v1.GetWeekGridResponse.offerings:type_name -> schulkern.epochs.v1.Offering
-	37, // 3: schulkern.epochs.v1.GetWeekGridResponse.epochs:type_name -> schulkern.epochs.v1.Epoch
+	41, // 2: schulkern.epochs.v1.GetWeekGridResponse.offerings:type_name -> schulkern.epochs.v1.Offering
+	40, // 3: schulkern.epochs.v1.GetWeekGridResponse.epochs:type_name -> schulkern.epochs.v1.Epoch
 	1,  // 4: schulkern.epochs.v1.Enrolment.status:type_name -> schulkern.epochs.v1.EnrolmentStatus
 	0,  // 5: schulkern.epochs.v1.Plan.state:type_name -> schulkern.epochs.v1.PlanState
 	5,  // 6: schulkern.epochs.v1.Plan.enrolments:type_name -> schulkern.epochs.v1.Enrolment
-	39, // 7: schulkern.epochs.v1.Plan.submitted_on:type_name -> schulkern.common.v1.LocalDate
+	42, // 7: schulkern.epochs.v1.Plan.submitted_on:type_name -> schulkern.common.v1.LocalDate
 	5,  // 8: schulkern.epochs.v1.Plan.rejected:type_name -> schulkern.epochs.v1.Enrolment
-	40, // 9: schulkern.epochs.v1.Plan.self_modules:type_name -> schulkern.epochs.v1.SelfModule
+	43, // 9: schulkern.epochs.v1.Plan.self_modules:type_name -> schulkern.epochs.v1.SelfModule
 	6,  // 10: schulkern.epochs.v1.GetPlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	41, // 11: schulkern.epochs.v1.GetPlanResponse.level:type_name -> schulkern.common.v1.StudentLevel
+	44, // 11: schulkern.epochs.v1.GetPlanResponse.level:type_name -> schulkern.common.v1.StudentLevel
 	10, // 12: schulkern.epochs.v1.GetPlanResponse.grid_unlocks:type_name -> schulkern.epochs.v1.GridUnlocks
 	9,  // 13: schulkern.epochs.v1.GridUnlocks.unlocked:type_name -> schulkern.epochs.v1.GridOption
 	9,  // 14: schulkern.epochs.v1.GridUnlocks.unlockable:type_name -> schulkern.epochs.v1.GridOption
 	9,  // 15: schulkern.epochs.v1.GridUnlocks.by_rule:type_name -> schulkern.epochs.v1.GridOption
 	10, // 16: schulkern.epochs.v1.SetGridUnlockResponse.grid_unlocks:type_name -> schulkern.epochs.v1.GridUnlocks
-	6,  // 17: schulkern.epochs.v1.SubmitPlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	5,  // 18: schulkern.epochs.v1.EnrolResponse.enrolment:type_name -> schulkern.epochs.v1.Enrolment
-	6,  // 19: schulkern.epochs.v1.EnrolResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	6,  // 20: schulkern.epochs.v1.SetAlternativeResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	5,  // 21: schulkern.epochs.v1.ConvertTrialResponse.enrolment:type_name -> schulkern.epochs.v1.Enrolment
-	6,  // 22: schulkern.epochs.v1.ConvertTrialResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	6,  // 23: schulkern.epochs.v1.WithdrawResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	42, // 24: schulkern.epochs.v1.SearchOfferingsRequest.kind:type_name -> schulkern.epochs.v1.ModuleKind
-	38, // 25: schulkern.epochs.v1.SearchHit.offering:type_name -> schulkern.epochs.v1.Offering
-	25, // 26: schulkern.epochs.v1.SearchHit.clash_with:type_name -> schulkern.epochs.v1.Clash
-	29, // 27: schulkern.epochs.v1.SearchHit.rules:type_name -> schulkern.epochs.v1.RuleCheck
-	37, // 28: schulkern.epochs.v1.SearchOfferingsResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
-	26, // 29: schulkern.epochs.v1.SearchOfferingsResponse.hits:type_name -> schulkern.epochs.v1.SearchHit
-	6,  // 30: schulkern.epochs.v1.SearchOfferingsResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	43, // 31: schulkern.epochs.v1.SearchOfferingsResponse.types:type_name -> schulkern.epochs.v1.OfferingType
-	44, // 32: schulkern.epochs.v1.RuleCheck.rule:type_name -> schulkern.epochs.v1.ModuleRule
-	37, // 33: schulkern.epochs.v1.GetOfferingInfoResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
-	38, // 34: schulkern.epochs.v1.GetOfferingInfoResponse.offering:type_name -> schulkern.epochs.v1.Offering
-	45, // 35: schulkern.epochs.v1.GetOfferingInfoResponse.weeks:type_name -> schulkern.epochs.v1.ProgrammeWeek
-	29, // 36: schulkern.epochs.v1.GetOfferingInfoResponse.rules:type_name -> schulkern.epochs.v1.RuleCheck
-	5,  // 37: schulkern.epochs.v1.GetOfferingInfoResponse.enrolment:type_name -> schulkern.epochs.v1.Enrolment
-	25, // 38: schulkern.epochs.v1.GetOfferingInfoResponse.clash_with:type_name -> schulkern.epochs.v1.Clash
-	6,  // 39: schulkern.epochs.v1.GetOfferingInfoResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	30, // 40: schulkern.epochs.v1.GetOfferingInfoResponse.alternatives:type_name -> schulkern.epochs.v1.Alternative
-	5,  // 41: schulkern.epochs.v1.GetOfferingInfoResponse.rejected:type_name -> schulkern.epochs.v1.Enrolment
-	29, // 42: schulkern.epochs.v1.PendingEnrolment.rules:type_name -> schulkern.epochs.v1.RuleCheck
-	1,  // 43: schulkern.epochs.v1.PendingEnrolment.status:type_name -> schulkern.epochs.v1.EnrolmentStatus
-	39, // 44: schulkern.epochs.v1.PendingEnrolment.waiting_since:type_name -> schulkern.common.v1.LocalDate
-	39, // 45: schulkern.epochs.v1.PendingEnrolment.decided_on:type_name -> schulkern.common.v1.LocalDate
-	32, // 46: schulkern.epochs.v1.ListPendingEnrolmentsResponse.items:type_name -> schulkern.epochs.v1.PendingEnrolment
-	32, // 47: schulkern.epochs.v1.DecideEnrolmentResponse.decided:type_name -> schulkern.epochs.v1.PendingEnrolment
-	3,  // 48: schulkern.epochs.v1.PlanService.GetWeekGrid:input_type -> schulkern.epochs.v1.GetWeekGridRequest
-	7,  // 49: schulkern.epochs.v1.PlanService.GetPlan:input_type -> schulkern.epochs.v1.GetPlanRequest
-	16, // 50: schulkern.epochs.v1.PlanService.Enrol:input_type -> schulkern.epochs.v1.EnrolRequest
-	22, // 51: schulkern.epochs.v1.PlanService.Withdraw:input_type -> schulkern.epochs.v1.WithdrawRequest
-	24, // 52: schulkern.epochs.v1.PlanService.SearchOfferings:input_type -> schulkern.epochs.v1.SearchOfferingsRequest
-	28, // 53: schulkern.epochs.v1.PlanService.GetOfferingInfo:input_type -> schulkern.epochs.v1.GetOfferingInfoRequest
-	18, // 54: schulkern.epochs.v1.PlanService.SetAlternative:input_type -> schulkern.epochs.v1.SetAlternativeRequest
-	20, // 55: schulkern.epochs.v1.PlanService.ConvertTrial:input_type -> schulkern.epochs.v1.ConvertTrialRequest
-	14, // 56: schulkern.epochs.v1.PlanService.SubmitPlan:input_type -> schulkern.epochs.v1.SubmitPlanRequest
-	33, // 57: schulkern.epochs.v1.PlanService.ListPendingEnrolments:input_type -> schulkern.epochs.v1.ListPendingEnrolmentsRequest
-	35, // 58: schulkern.epochs.v1.PlanService.DecideEnrolment:input_type -> schulkern.epochs.v1.DecideEnrolmentRequest
-	11, // 59: schulkern.epochs.v1.PlanService.SetGridUnlock:input_type -> schulkern.epochs.v1.SetGridUnlockRequest
-	4,  // 60: schulkern.epochs.v1.PlanService.GetWeekGrid:output_type -> schulkern.epochs.v1.GetWeekGridResponse
-	8,  // 61: schulkern.epochs.v1.PlanService.GetPlan:output_type -> schulkern.epochs.v1.GetPlanResponse
-	17, // 62: schulkern.epochs.v1.PlanService.Enrol:output_type -> schulkern.epochs.v1.EnrolResponse
-	23, // 63: schulkern.epochs.v1.PlanService.Withdraw:output_type -> schulkern.epochs.v1.WithdrawResponse
-	27, // 64: schulkern.epochs.v1.PlanService.SearchOfferings:output_type -> schulkern.epochs.v1.SearchOfferingsResponse
-	31, // 65: schulkern.epochs.v1.PlanService.GetOfferingInfo:output_type -> schulkern.epochs.v1.GetOfferingInfoResponse
-	19, // 66: schulkern.epochs.v1.PlanService.SetAlternative:output_type -> schulkern.epochs.v1.SetAlternativeResponse
-	21, // 67: schulkern.epochs.v1.PlanService.ConvertTrial:output_type -> schulkern.epochs.v1.ConvertTrialResponse
-	15, // 68: schulkern.epochs.v1.PlanService.SubmitPlan:output_type -> schulkern.epochs.v1.SubmitPlanResponse
-	34, // 69: schulkern.epochs.v1.PlanService.ListPendingEnrolments:output_type -> schulkern.epochs.v1.ListPendingEnrolmentsResponse
-	36, // 70: schulkern.epochs.v1.PlanService.DecideEnrolment:output_type -> schulkern.epochs.v1.DecideEnrolmentResponse
-	12, // 71: schulkern.epochs.v1.PlanService.SetGridUnlock:output_type -> schulkern.epochs.v1.SetGridUnlockResponse
-	60, // [60:72] is the sub-list for method output_type
-	48, // [48:60] is the sub-list for method input_type
-	48, // [48:48] is the sub-list for extension type_name
-	48, // [48:48] is the sub-list for extension extendee
-	0,  // [0:48] is the sub-list for field type_name
+	14, // 17: schulkern.epochs.v1.UnlockGridForStudentsResponse.results:type_name -> schulkern.epochs.v1.GridUnlockResult
+	9,  // 18: schulkern.epochs.v1.UnlockGridForStudentsResponse.choices:type_name -> schulkern.epochs.v1.GridOption
+	6,  // 19: schulkern.epochs.v1.SubmitPlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	5,  // 20: schulkern.epochs.v1.EnrolResponse.enrolment:type_name -> schulkern.epochs.v1.Enrolment
+	6,  // 21: schulkern.epochs.v1.EnrolResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	6,  // 22: schulkern.epochs.v1.SetAlternativeResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	5,  // 23: schulkern.epochs.v1.ConvertTrialResponse.enrolment:type_name -> schulkern.epochs.v1.Enrolment
+	6,  // 24: schulkern.epochs.v1.ConvertTrialResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	6,  // 25: schulkern.epochs.v1.WithdrawResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	45, // 26: schulkern.epochs.v1.SearchOfferingsRequest.kind:type_name -> schulkern.epochs.v1.ModuleKind
+	41, // 27: schulkern.epochs.v1.SearchHit.offering:type_name -> schulkern.epochs.v1.Offering
+	28, // 28: schulkern.epochs.v1.SearchHit.clash_with:type_name -> schulkern.epochs.v1.Clash
+	32, // 29: schulkern.epochs.v1.SearchHit.rules:type_name -> schulkern.epochs.v1.RuleCheck
+	40, // 30: schulkern.epochs.v1.SearchOfferingsResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
+	29, // 31: schulkern.epochs.v1.SearchOfferingsResponse.hits:type_name -> schulkern.epochs.v1.SearchHit
+	6,  // 32: schulkern.epochs.v1.SearchOfferingsResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	46, // 33: schulkern.epochs.v1.SearchOfferingsResponse.types:type_name -> schulkern.epochs.v1.OfferingType
+	47, // 34: schulkern.epochs.v1.RuleCheck.rule:type_name -> schulkern.epochs.v1.ModuleRule
+	40, // 35: schulkern.epochs.v1.GetOfferingInfoResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
+	41, // 36: schulkern.epochs.v1.GetOfferingInfoResponse.offering:type_name -> schulkern.epochs.v1.Offering
+	48, // 37: schulkern.epochs.v1.GetOfferingInfoResponse.weeks:type_name -> schulkern.epochs.v1.ProgrammeWeek
+	32, // 38: schulkern.epochs.v1.GetOfferingInfoResponse.rules:type_name -> schulkern.epochs.v1.RuleCheck
+	5,  // 39: schulkern.epochs.v1.GetOfferingInfoResponse.enrolment:type_name -> schulkern.epochs.v1.Enrolment
+	28, // 40: schulkern.epochs.v1.GetOfferingInfoResponse.clash_with:type_name -> schulkern.epochs.v1.Clash
+	6,  // 41: schulkern.epochs.v1.GetOfferingInfoResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	33, // 42: schulkern.epochs.v1.GetOfferingInfoResponse.alternatives:type_name -> schulkern.epochs.v1.Alternative
+	5,  // 43: schulkern.epochs.v1.GetOfferingInfoResponse.rejected:type_name -> schulkern.epochs.v1.Enrolment
+	32, // 44: schulkern.epochs.v1.PendingEnrolment.rules:type_name -> schulkern.epochs.v1.RuleCheck
+	1,  // 45: schulkern.epochs.v1.PendingEnrolment.status:type_name -> schulkern.epochs.v1.EnrolmentStatus
+	42, // 46: schulkern.epochs.v1.PendingEnrolment.waiting_since:type_name -> schulkern.common.v1.LocalDate
+	42, // 47: schulkern.epochs.v1.PendingEnrolment.decided_on:type_name -> schulkern.common.v1.LocalDate
+	35, // 48: schulkern.epochs.v1.ListPendingEnrolmentsResponse.items:type_name -> schulkern.epochs.v1.PendingEnrolment
+	35, // 49: schulkern.epochs.v1.DecideEnrolmentResponse.decided:type_name -> schulkern.epochs.v1.PendingEnrolment
+	3,  // 50: schulkern.epochs.v1.PlanService.GetWeekGrid:input_type -> schulkern.epochs.v1.GetWeekGridRequest
+	7,  // 51: schulkern.epochs.v1.PlanService.GetPlan:input_type -> schulkern.epochs.v1.GetPlanRequest
+	19, // 52: schulkern.epochs.v1.PlanService.Enrol:input_type -> schulkern.epochs.v1.EnrolRequest
+	25, // 53: schulkern.epochs.v1.PlanService.Withdraw:input_type -> schulkern.epochs.v1.WithdrawRequest
+	27, // 54: schulkern.epochs.v1.PlanService.SearchOfferings:input_type -> schulkern.epochs.v1.SearchOfferingsRequest
+	31, // 55: schulkern.epochs.v1.PlanService.GetOfferingInfo:input_type -> schulkern.epochs.v1.GetOfferingInfoRequest
+	21, // 56: schulkern.epochs.v1.PlanService.SetAlternative:input_type -> schulkern.epochs.v1.SetAlternativeRequest
+	23, // 57: schulkern.epochs.v1.PlanService.ConvertTrial:input_type -> schulkern.epochs.v1.ConvertTrialRequest
+	17, // 58: schulkern.epochs.v1.PlanService.SubmitPlan:input_type -> schulkern.epochs.v1.SubmitPlanRequest
+	36, // 59: schulkern.epochs.v1.PlanService.ListPendingEnrolments:input_type -> schulkern.epochs.v1.ListPendingEnrolmentsRequest
+	38, // 60: schulkern.epochs.v1.PlanService.DecideEnrolment:input_type -> schulkern.epochs.v1.DecideEnrolmentRequest
+	11, // 61: schulkern.epochs.v1.PlanService.SetGridUnlock:input_type -> schulkern.epochs.v1.SetGridUnlockRequest
+	13, // 62: schulkern.epochs.v1.PlanService.UnlockGridForStudents:input_type -> schulkern.epochs.v1.UnlockGridForStudentsRequest
+	4,  // 63: schulkern.epochs.v1.PlanService.GetWeekGrid:output_type -> schulkern.epochs.v1.GetWeekGridResponse
+	8,  // 64: schulkern.epochs.v1.PlanService.GetPlan:output_type -> schulkern.epochs.v1.GetPlanResponse
+	20, // 65: schulkern.epochs.v1.PlanService.Enrol:output_type -> schulkern.epochs.v1.EnrolResponse
+	26, // 66: schulkern.epochs.v1.PlanService.Withdraw:output_type -> schulkern.epochs.v1.WithdrawResponse
+	30, // 67: schulkern.epochs.v1.PlanService.SearchOfferings:output_type -> schulkern.epochs.v1.SearchOfferingsResponse
+	34, // 68: schulkern.epochs.v1.PlanService.GetOfferingInfo:output_type -> schulkern.epochs.v1.GetOfferingInfoResponse
+	22, // 69: schulkern.epochs.v1.PlanService.SetAlternative:output_type -> schulkern.epochs.v1.SetAlternativeResponse
+	24, // 70: schulkern.epochs.v1.PlanService.ConvertTrial:output_type -> schulkern.epochs.v1.ConvertTrialResponse
+	18, // 71: schulkern.epochs.v1.PlanService.SubmitPlan:output_type -> schulkern.epochs.v1.SubmitPlanResponse
+	37, // 72: schulkern.epochs.v1.PlanService.ListPendingEnrolments:output_type -> schulkern.epochs.v1.ListPendingEnrolmentsResponse
+	39, // 73: schulkern.epochs.v1.PlanService.DecideEnrolment:output_type -> schulkern.epochs.v1.DecideEnrolmentResponse
+	12, // 74: schulkern.epochs.v1.PlanService.SetGridUnlock:output_type -> schulkern.epochs.v1.SetGridUnlockResponse
+	15, // 75: schulkern.epochs.v1.PlanService.UnlockGridForStudents:output_type -> schulkern.epochs.v1.UnlockGridForStudentsResponse
+	63, // [63:76] is the sub-list for method output_type
+	50, // [50:63] is the sub-list for method input_type
+	50, // [50:50] is the sub-list for extension type_name
+	50, // [50:50] is the sub-list for extension extendee
+	0,  // [0:50] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_plans_proto_init() }
@@ -3633,7 +3892,7 @@ func file_schulkern_epochs_v1_plans_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_epochs_v1_plans_proto_rawDesc), len(file_schulkern_epochs_v1_plans_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   35,
+			NumMessages:   38,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

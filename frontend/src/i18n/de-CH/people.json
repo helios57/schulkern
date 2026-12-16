@@ -805,5 +805,7 @@
   "audit.apiAccess.off": "Aus",
   "audit.apiAccess.staff": "Nur Mitarbeitende",
   "audit.apiAccess.all": "Alle Rollen",
-  "audit.viaApi": "über API: {name}"
+  "audit.viaApi": "über API: {name}",
+  "classes.unlock": "Andere Stufe freischalten",
+  "classes.col.actions": "Aktion"
 }

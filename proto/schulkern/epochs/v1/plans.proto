@@ -137,6 +137,19 @@ service PlanService {
   // The student and her guardians are told, and the coach when someone else acted; one audit row; their live streams
   // follow the new grids (AuthzFactsChanged).
   rpc SetGridUnlock(SetGridUnlockRequest) returns (SetGridUnlockResponse);
+  // Shows the offerings of one time grid to several students at once for the current school year (REQ-CUST-ACAD-044;
+  // slice 2D.18): the coach for her own coachees, the secretary and the school admin for any student. Every student
+  // is handled as SetGridUnlock does, but one that cannot get the grid is skipped with a reason (`own_grid`,
+  // `other_site`, `already_visible`) and named in the result; the others are unlocked. With preview true nothing is
+  // written: without grid_id the answer lists the grids that at least one of the students may get (choices), with
+  // grid_id the result of each student as a save would give it. PERMISSION_DENIED "student" for the whole call when
+  // one student is not the caller's coachee (a coach) or not enrolled today or later, and for every other role,
+  // nothing is unlocked. FAILED_PRECONDITION "grid_not_unlockable" for the default grid, "year_over" for an epoch of
+  // another school year than the current one. INVALID_ARGUMENT "student_ids" (empty, not UUIDs, more than 300),
+  // "grid_id", "epoch_id", "idempotency_key"; NOT_FOUND "grid", "epoch". One audit row per unlocked student, her
+  // family told one notice each and every coach who did not act one notice for the run naming her students, in the
+  // same transaction; the live streams follow (AuthzFactsChanged, PlanChanged).
+  rpc UnlockGridForStudents(UnlockGridForStudentsRequest) returns (UnlockGridForStudentsResponse);
 }
 
 // A time window of the school's week.
@@ -376,6 +389,47 @@ message SetGridUnlockRequest {
 message SetGridUnlockResponse {
   // The grids unlocked for the student after the change.
   GridUnlocks grid_unlocks = 1;
+}
+
+// Unlocks the offerings of one time grid for several students, or previews that.
+message UnlockGridForStudentsRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and does
+  // nothing twice.
+  string idempotency_key = 1;
+  // The students the grid is unlocked for (1 to 300, each once).
+  repeated string student_ids = 2;
+  // The epoch of the plan the caller works in: its school year is the year of the unlock. Empty: the epoch being planned.
+  string epoch_id = 3;
+  // The ID of the time grid to unlock. Empty only with preview: the answer then lists the grids to choose from.
+  string grid_id = 4;
+  // True writes nothing: the answer is what a save would do, or the grids to choose from.
+  bool preview = 5;
+}
+
+// What happened to one student of an unlock for several students.
+message GridUnlockResult {
+  // The ID of the student.
+  string student_id = 1;
+  // The student's full name.
+  string name = 2;
+  // The name of her class today.
+  string class_name = 3;
+  // Why she is skipped: `own_grid` (the grid is her own), `other_site` (it does not cover her class's site) or
+  // `already_visible` (it is unlocked for her or the school's rule shows it to her grade). Empty: unlocked
+  // (with preview: she would be).
+  string skipped = 4;
+}
+
+// The answer to an unlock for several students.
+message UnlockGridForStudentsResponse {
+  // The students in the order asked, each with her result. Empty for a preview without grid_id.
+  repeated GridUnlockResult results = 1;
+  // The number of students unlocked (with preview: who would be).
+  int32 unlocked = 2;
+  // With preview and without grid_id: the grids at least one of the students may get, by name; never the default grid.
+  repeated GridOption choices = 3;
+  // The name of the school year of the epoch ("2026/27"): the unlocks end with it.
+  string year_name = 4;
 }
 
 // The live event of a plan that changed (scopes: the student's circle, the office and every teacher, scope

@@ -11,6 +11,8 @@ const (
 	NoticeUnlockOwn        Key = "notice.unlock_own"
 	NoticeUnlockRemoved    Key = "notice.unlock_removed"
 	NoticeUnlockRemovedOwn Key = "notice.unlock_removed_own"
+	// NoticeUnlocks takes {students}, {grid} and {year}: told to a coach once per run (slice 2D.18).
+	NoticeUnlocks Key = "notice.unlocks"
 )
 
 func init() {
@@ -29,6 +31,7 @@ var unlockCatalogs = map[Locale]map[Key]string{
 		NoticeUnlockOwn:        "Für dich sind jetzt auch die Angebote von «{grid}» sichtbar, bis Ende Schuljahr {year}.",
 		NoticeUnlockRemoved:    "Für {student} sind die Angebote von «{grid}» nicht mehr sichtbar. Die Einschreibungen bleiben.",
 		NoticeUnlockRemovedOwn: "Für dich sind die Angebote von «{grid}» nicht mehr sichtbar. Deine Einschreibungen bleiben.",
+		NoticeUnlocks:          "Für {students} sind jetzt auch die Angebote von «{grid}» sichtbar, bis Ende Schuljahr {year}.",
 	},
 	FrCH: {
 		NoticeTopicUnlock:      "Offres d'un autre niveau",
@@ -36,6 +39,7 @@ var unlockCatalogs = map[Locale]map[Key]string{
 		NoticeUnlockOwn:        "Pour toi, les offres de «{grid}» sont maintenant aussi visibles, jusqu'à la fin de l'année scolaire {year}.",
 		NoticeUnlockRemoved:    "Pour {student}, les offres de «{grid}» ne sont plus visibles. Les inscriptions restent.",
 		NoticeUnlockRemovedOwn: "Pour toi, les offres de «{grid}» ne sont plus visibles. Tes inscriptions restent.",
+		NoticeUnlocks:          "Pour {students}, les offres de «{grid}» sont maintenant aussi visibles, jusqu'à la fin de l'année scolaire {year}.",
 	},
 	ItCH: {
 		NoticeTopicUnlock:      "Offerte di un altro livello",
@@ -43,6 +47,7 @@ var unlockCatalogs = map[Locale]map[Key]string{
 		NoticeUnlockOwn:        "Per te ora sono visibili anche le offerte di «{grid}», fino alla fine dell'anno scolastico {year}.",
 		NoticeUnlockRemoved:    "Per {student} le offerte di «{grid}» non sono più visibili. Le iscrizioni restano.",
 		NoticeUnlockRemovedOwn: "Per te le offerte di «{grid}» non sono più visibili. Le tue iscrizioni restano.",
+		NoticeUnlocks:          "Per {students} ora sono visibili anche le offerte di «{grid}», fino alla fine dell'anno scolastico {year}.",
 	},
 	En: {
 		NoticeTopicUnlock:      "Offerings of another level",
@@ -50,5 +55,6 @@ var unlockCatalogs = map[Locale]map[Key]string{
 		NoticeUnlockOwn:        "The offerings of «{grid}» are now also visible for you, until the end of school year {year}.",
 		NoticeUnlockRemoved:    "The offerings of «{grid}» are no longer visible for {student}. The enrolments stay.",
 		NoticeUnlockRemovedOwn: "The offerings of «{grid}» are no longer visible for you. Your enrolments stay.",
+		NoticeUnlocks:          "The offerings of «{grid}» are now also visible for {students}, until the end of school year {year}.",
 	},
 }
