@@ -49,6 +49,7 @@ a{color:inherit}
           <span class="sk-chip">{{subject}}</span>
           <span class="sk-chip">{{kind}}</span>
           <span class="sk-chip sk-num">{{wsLabel}}</span>
+          <sc-if value="{{isSeries}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-num">Reihe: Epoche 2 – 5</span></sc-if>
           <sc-if value="{{isOwn}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2"/></svg>eigene Zeit</span></sc-if>
           <sc-if value="{{isTrial}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Schnuppern</span></sc-if>
           <sc-if value="{{trialAsked}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Schnuppern · wartet auf Entscheid</span></sc-if>
@@ -219,6 +220,14 @@ a{color:inherit}
         <sc-if value="{{showAct}}" hint-placeholder-val="{{ true }}">
           <button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{act}}">{{actLabel}}</button>
         </sc-if>
+        <sc-if value="{{isSeries}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <label class="sk-sm" for="oi-series-from">Für alle Epochen einschreiben, ab</label>
+            <select id="oi-series-from" class="sk-input"><option>ab Epoche 2</option><option>ab Epoche 3</option><option>ab Epoche 4</option><option>ab Epoche 5</option></select>
+            <button type="button" class="sk-btn sk-btn--block">Für alle Epochen einschreiben</button>
+            <div class="sk-sm" role="status">In 3 Epochen eingeschrieben: Epoche 3, 4, 5.</div>
+          </div>
+        </sc-if>
         <sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
           <div class="sk-actions">
             <a href="Planner.dc.html" class="sk-btn sk-btn--primary">Zum Wochenplan</a>
@@ -370,7 +379,7 @@ class Component extends DCLogic {
       alts: Object.keys(altLabels).map((id) => ({ id: id, label: altLabels[id], on: st.alt === id, pick: () => this.setState({ alt: id }) })),
       showWarn: !!warn && !done && !isRej, warnTitle: w[0], warnText: w[1],
       note: st.note, setNote: (e) => this.setState({ note: e.target.value }),
-      hasTopic: !!o.topic, topic: o.topic || '',
+      hasTopic: !!o.topic, topic: o.topic || '', isSeries: o.title === 'Töpfern',
       hasCriteria: !!o.criteria, criteria: o.criteria || '', hasInfo: !!o.info, info: o.info || '',
       hasGoals: !!(o.goals && o.goals.length), goals: (o.goals || []).map((t) => ({ text: t })),
       isTrial: isTrial, trialAsked: trialAsked, trialOpen: !trialAsked,

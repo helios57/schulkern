@@ -5,6 +5,7 @@ import (
 	"io"
 	"log/slog"
 	"slices"
+	"strings"
 	"testing"
 
 	"google.golang.org/grpc/codes"
@@ -276,5 +277,46 @@ func nextYear() *epochsv1.EpochDates {
 		FirstDay: day(2027, 8, 16), LastDay: day(2027, 10, 1),
 		EnrolmentFirstDay: day(2027, 7, 5), EnrolmentLastDay: day(2027, 7, 9), EnrolmentClosesAt: "12:00",
 		ClosingFirstDay: day(2027, 9, 27), ClosingLastDay: day(2027, 10, 1),
+	}
+}
+
+// UJ-14.E26 (Go side): a teacher unlinks or dissolves only offerings she can change, the school admin all; an upper-case ID is
+// the same offering.
+func TestOfferingSeries_unlinkOnlyWhatIsHers(t *testing.T) {
+	s := newSeriesSite(t)
+	e2, e3 := s.offer("Holzwerkstatt I", 2, 4, "", true), s.offer("Holzwerkstatt I", 3, 4, "", true)
+	// Simon teaches Epoch 4 of the same module (the school admin offers it for him).
+	made, err := s.svc.CreateOffering(s.karin, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(),
+		ModuleId: s.module, TeacherId: s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Naturlehre: Wasser'`),
+		Fields: &epochsv1.OfferingFields{EpochId: s.epoch[4], Weekday: 4, FirstWindow: 4, LastWindow: 4}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	simons := made.Offering.Id
+	if _, err := s.link(s.karin, e2, strings.ToUpper(e3), simons); err != nil {
+		t.Fatalf("the school admin links with an upper-case ID: %v", err)
+	}
+	if s.series(e3) == "" || s.series(simons) == "" {
+		t.Fatal("not linked")
+	}
+	// Lukas may not take Simon's offering out of the series, nor dissolve a series that holds it.
+	if _, err := s.link(s.lukas, e2, e3); code(err) != codes.PermissionDenied || message(err) != "not_teacher" {
+		t.Errorf("unlinking Simon's offering: %v", err)
+	}
+	if _, err := s.svc.DissolveOfferingSeries(s.lukas, &epochsv1.DissolveOfferingSeriesRequest{IdempotencyKey: key(), OfferingId: e2}); code(err) != codes.PermissionDenied {
+		t.Errorf("dissolving: %v", err)
+	}
+	if s.series(simons) == "" || s.series(e3) == "" {
+		t.Fatal("a refusal changed the series")
+	}
+	// Lukas's own offering and an upper-case ID of the same set: no change, no error.
+	if _, err := s.link(s.lukas, e2, strings.ToUpper(e3), simons); code(err) != codes.PermissionDenied {
+		t.Errorf("Lukas links Simon's offering: %v", err)
+	}
+	if _, err := s.svc.DissolveOfferingSeries(s.karin, &epochsv1.DissolveOfferingSeriesRequest{IdempotencyKey: key(), OfferingId: e2}); err != nil {
+		t.Fatalf("the school admin dissolves: %v", err)
+	}
+	if s.count(`SELECT count(*) FROM offering_series`) != 0 {
+		t.Error("the series is still there")
 	}
 }

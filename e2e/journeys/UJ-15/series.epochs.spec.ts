@@ -24,6 +24,7 @@ test.describe('UJ-15 Nora enrols in a series', () => {
     server,
     mail,
     newPage,
+    newTab,
     shot,
   }) => {
     await setDay(server, '2026-08-20');
@@ -47,6 +48,7 @@ test.describe('UJ-15 Nora enrols in a series', () => {
     await page.getByTestId('plan.epoch').nth(1).click();
     await expect(page.getByTestId('plan.epoch').nth(1)).toHaveAttribute('aria-pressed', 'true');
     await expect(card(page, 'Schulgarten').getByTestId('browse.card.series')).toHaveText('Reihe: Epoche 2 – 5');
+    await shot('UJ-15.S41', 'Browse');
     await card(page, 'Schulgarten').getByTestId('browse.card.info').click();
     await expect(page.getByTestId('info.series')).toHaveText('Reihe: Epoche 2 – 5');
     await expect(page.getByTestId('info.act')).toHaveText('Einschreiben');
@@ -75,8 +77,17 @@ test.describe('UJ-15 Nora enrols in a series', () => {
     await expect(garten.getByTestId('plan.option.series')).toHaveText('Reihe: Epoche 2 – 5');
     await expect(garten).toHaveAttribute('aria-checked', 'true');
     await shot('UJ-15.S41', 'Planner');
+    // A second tab of the same plan follows the removal without a reload.
+    const second = await newTab();
+    await second.goto('/plan');
+    await second.getByTestId('plan.epoch').nth(3).click();
+    await expect(second.getByTestId('plan.epoch').nth(3)).toHaveAttribute('aria-pressed', 'true');
+    await showDay(second, 4);
+    const there = option(second, 4, 4, 'Schulgarten');
+    await expect(there).toHaveAttribute('aria-checked', 'true');
     await garten.click();
     await expect(page.getByTestId('plan.undo.text')).toHaveText('Schulgarten entfernt');
+    await expect(there).toHaveAttribute('aria-checked', 'false');
     expect(await held(4)).toEqual([]);
     expect((await held(3)).length).toBe(1);
     expect((await held(5)).length).toBe(1);

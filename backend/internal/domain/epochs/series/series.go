@@ -34,9 +34,17 @@ func Span(numbers []int32) string {
 	return fmt.Sprintf("%d–%d", lo, hi)
 }
 
+// Viewer is who reads the series. With a student, a member shows only when she sees its offering (student_sees_offering on
+// Today, "2026-08-20", the same rule as EnrolSeries); without one (staff, or a view that checks the grid itself) every
+// released member that is not personal shows.
+type Viewer struct {
+	Student, Today string
+}
+
 // Fill sets the series of each offering that belongs to one (the offerings' series field): the epochs and offerings of the
-// series that a reader sees, which are its released offerings and the offering itself. One read for all the offerings.
-func Fill(ctx context.Context, db Querier, offerings ...*epochsv1.Offering) error {
+// series that the viewer sees, which are its released offerings she may see and the offering itself. One read for all the
+// offerings.
+func Fill(ctx context.Context, db Querier, v Viewer, offerings ...*epochsv1.Offering) error {
 	ids := make([]string, 0, len(offerings))
 	byID := make(map[string][]*epochsv1.Offering, len(offerings))
 	for _, o := range offerings {
@@ -56,10 +64,12 @@ func Fill(ctx context.Context, db Querier, offerings ...*epochsv1.Offering) erro
 		       array_agg(e.number::integer ORDER BY e.number), array_agg(m.offering_id::text ORDER BY e.number)
 		FROM module_offerings o
 		JOIN offering_series s ON s.series_id = o.series_id
-		JOIN module_offerings m ON m.series_id = o.series_id AND (m.status = 'RELEASED' OR m.offering_id = o.offering_id)
+		JOIN module_offerings m ON m.series_id = o.series_id AND (m.offering_id = o.offering_id
+		     OR (m.status = 'RELEASED' AND m.personal_for_student_id IS NULL
+		         AND ($2::text = '' OR student_sees_offering($2::text::uuid, m.offering_id, NULLIF($3::text, '')::date))))
 		JOIN epochs e ON e.epoch_id = m.epoch_id
 		WHERE o.offering_id = ANY($1::uuid[])
-		GROUP BY o.offering_id, s.series_id, s.whole_year`, ids)
+		GROUP BY o.offering_id, s.series_id, s.whole_year`, ids, v.Student, v.Today)
 	if err != nil {
 		return err
 	}

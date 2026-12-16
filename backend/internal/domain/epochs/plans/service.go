@@ -394,7 +394,7 @@ func releasedOfferings(ctx context.Context, db interface {
 		return nil, err
 	}
 	// The series each belongs to (slice 2D.22) and the Art each shows (slice 2D.11).
-	if err := series.Fill(ctx, db, list...); err != nil {
+	if err := series.Fill(ctx, db, series.Viewer{Student: studentID, Today: today.Format(time.DateOnly)}, list...); err != nil {
 		return nil, err
 	}
 	return list, kinds.Fill(ctx, db, list...)
