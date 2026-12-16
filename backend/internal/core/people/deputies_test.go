@@ -196,3 +196,64 @@ func TestCoachDeputy_refusals(t *testing.T) {
 		t.Fatalf("no change: %v", err)
 	}
 }
+
+// The deputy holds the coach's rights of the core on his coachees of the day (SetStudentLevel, IsCoachOf), only in her
+// period; malformed IDs are refused before anything is read.
+func TestCoachDeputy_coreRights(t *testing.T) {
+	s := newSite(t)
+	s.clock.Set(time.Date(2026, 10, 30, 9, 0, 0, 0, clock.Zurich))
+	ctx := s.as("UP-12")
+	lukas, petra := s.user("Lukas", "Meier"), s.user("Petra", "Lang")
+	tim := s.student("Tim", "Aebi")
+	if _, err := s.setDeputy(ctx, 1, &corev1.SetCoachDeputyRequest{CoachUserId: lukas, DeputyUserId: petra, FirstDay: day(2026, 11, 2), LastDay: day(2026, 11, 13)}); err != nil {
+		t.Fatal(err)
+	}
+	hooks := &people.Hooks{}
+	hooks.AddPlans(&facts{})
+	s.svc.WithHooks(hooks)
+	is := func() bool {
+		ok, err := people.IsCoachOf(context.Background(), s.pool, s.clock.Now(), tim, petra)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ok
+	}
+	if is() {
+		t.Fatal("before the first day")
+	}
+	if _, err := s.setLevel(s.asTeacher(petra), 2, tim, s.levelID("Kindergarten")); code(err) != codes.PermissionDenied {
+		t.Fatalf("a level before the first day: %v", err)
+	}
+	s.clock.Set(time.Date(2026, 11, 5, 9, 0, 0, 0, clock.Zurich))
+	if !is() {
+		t.Fatal("in the period")
+	}
+	if _, err := s.setLevel(s.asTeacher(petra), 3, tim, s.levelID("Kindergarten")); err != nil {
+		t.Fatalf("a level in the period: %v", err)
+	}
+	// The coach is told, as when another person acted.
+	if !slices.Contains(s.notices(notify.KindStudentLevel), "Lukas Meier: core.student_level") {
+		t.Fatalf("the coach: %v", s.notices(notify.KindStudentLevel))
+	}
+	if ok, err := people.IsCoachOf(context.Background(), s.pool, s.clock.Now(), "00000000-0000-4000-8000-000000000000", petra); err != nil || ok {
+		t.Fatalf("an unknown student: %v %v", ok, err)
+	}
+	s.clock.Set(time.Date(2026, 11, 14, 0, 0, 1, 0, clock.Zurich))
+	if is() {
+		t.Fatal("after the last day")
+	}
+
+	// Malformed IDs.
+	if _, err := s.setDeputy(ctx, 4, &corev1.SetCoachDeputyRequest{DeputyId: "x", DeputyUserId: petra, FirstDay: day(2026, 11, 16), LastDay: day(2026, 11, 20)}); code(err) != codes.NotFound {
+		t.Fatalf("a malformed deputy_id: %v", err)
+	}
+	if _, err := s.setDeputy(ctx, 5, &corev1.SetCoachDeputyRequest{CoachUserId: "x", DeputyUserId: petra, FirstDay: day(2026, 11, 16), LastDay: day(2026, 11, 20)}); code(err) != codes.InvalidArgument {
+		t.Fatalf("a malformed coach: %v", err)
+	}
+	if _, err := s.svc.RemoveCoachDeputy(ctx, &corev1.RemoveCoachDeputyRequest{IdempotencyKey: key(6), DeputyId: "x"}); code(err) != codes.NotFound {
+		t.Fatalf("remove a malformed one: %v", err)
+	}
+	if (&people.DeputyOverlapError{}).Error() == "" {
+		t.Fatal("no text")
+	}
+}
