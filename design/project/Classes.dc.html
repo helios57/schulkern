@@ -63,7 +63,7 @@ a{color:inherit}
       </div>
       <table class="sk-table sk-table--cards">
         <thead>
-          <tr><th scope="col">Klasse</th><th scope="col">Klassenstufen</th><th scope="col">Stufen</th><th scope="col">Klassenlehrperson</th><th scope="col">Schülerinnen und Schüler</th></tr>
+          <tr><th scope="col">Klasse</th><th scope="col">Klassenstufen</th><th scope="col">Stufen</th><th scope="col">Klassenlehrperson</th><th scope="col">Schülerinnen und Schüler</th><th scope="col">Aktion</th></tr>
         </thead>
         <tbody>
           <sc-for list="{{classes}}" as="k" hint-placeholder-count="5">
@@ -73,10 +73,27 @@ a{color:inherit}
               <td data-label="Stufen">{{k.levels}}</td>
               <td data-label="Klassenlehrperson">{{k.teacher}}</td>
               <td data-label="Schülerinnen und Schüler" class="sk-num">{{k.count}}</td>
+              <td><button class="sk-btn sk-btn--ghost" type="button" style="min-height: 44px">Andere Stufe freischalten</button></td>
             </tr>
           </sc-for>
         </tbody>
       </table>
+      <section class="sk-sheet" aria-label="Andere Stufe freischalten: 3./4. Klasse" style="display: flex; flex-direction: column; gap: 10px">
+        <h2 class="sk-h3" style="margin: 0">Andere Stufe freischalten: 3./4. Klasse</h2>
+        <p class="sk-sm sk-muted" style="margin: 0">Schuljahr 2026/27</p>
+        <fieldset style="border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px">
+          <legend class="sk-label">Raster wählen</legend>
+          <label class="sk-check"><input type="radio" name="uc" checked><span>Oberstufe Pavillon</span></label>
+        </fieldset>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+          <li><label class="sk-check"><input type="checkbox" checked><span><span class="sk-strong">Leo Keller</span> <span class="sk-xs sk-muted">3./4. Klasse</span></span></label></li>
+          <li><label class="sk-check"><input type="checkbox"><span><span class="sk-strong">Anna Nussbaum</span> <span class="sk-xs sk-muted">3./4. Klasse</span></span></label></li>
+          <li><label class="sk-check"><input type="checkbox" checked><span><span class="sk-strong">Rafael Oberli</span> <span class="sk-xs sk-muted">3./4. Klasse</span><span class="sk-xs sk-muted" style="display: block">nicht möglich: schon sichtbar</span></span></label></li>
+        </ul>
+        <p class="sk-xs sk-muted" style="margin: 0">Die Kinder und ihre Eltern sehen dann auch die Angebote dieses Rasters, bis Ende Schuljahr 2026/27. Aufheben geht pro Kind.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px"><button class="sk-btn sk-btn--primary" type="button" style="min-height: 44px">Freischalten (7)</button><button class="sk-btn sk-btn--ghost" type="button" style="min-height: 44px">Abbrechen</button></div>
+        <p class="sk-notice-line" role="status">7 freigeschaltet, 1 übersprungen: Rafael Oberli (schon sichtbar).</p>
+      </section>
       <p class="sk-xs sk-muted" style="margin: 0">Klassen, Zuteilung und Klassenlehrpersonen kommen aus dem Import (Schulverwaltung).</p>
     </section>
 
