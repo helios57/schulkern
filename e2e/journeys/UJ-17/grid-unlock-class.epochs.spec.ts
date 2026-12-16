@@ -10,6 +10,7 @@ import {
   noticeList,
   unlockAudit,
   unlockCode,
+  unlockMany,
   unlockWorld,
 } from '../../fixtures/unlock';
 import { studentIds } from '../../fixtures/week';
@@ -49,11 +50,12 @@ test.describe('UJ-17 the office unlocks another level for a class', () => {
     await server.clock.set(UNLOCK_DAY);
     await server.quiesce();
     await useSession(page, 'karin');
-    await withRpc(page, server, async (admin) => {
+    const made = await withRpc(page, server, async (admin) => {
       const world = await unlockWorld(admin);
       const all = await studentIds(admin);
       // Only Rafael Oberli has *Oberstufe Pavillon* unlocked already.
       expect(await unlockCode(admin, all.get('Rafael Oberli')!, world.epochId, world.grids[upper]!)).toBeUndefined();
+      return { world, all };
     });
     await server.quiesce();
     const [andrea, lukas, ruth, mirjam, sandra, heidi]: Page[] = await Promise.all([
@@ -95,6 +97,20 @@ test.describe('UJ-17 the office unlocks another level for a class', () => {
       .filter({ hasText: CLASS })
       .getByTestId('people.classes.class.unlock')
       .click();
+    // Another class first, with a student unticked: switching to 3./4. Klasse starts with a fresh panel.
+    await andrea
+      .getByTestId('people.classes.class')
+      .filter({ hasText: '5./6. Klasse' })
+      .getByTestId('people.classes.class.unlock')
+      .click();
+    await expect(andrea.getByTestId('unlockMany.title')).toContainText('5./6. Klasse');
+    await andrea.getByTestId('unlockMany.row.select').first().uncheck();
+    await andrea
+      .getByTestId('people.classes.class')
+      .filter({ hasText: CLASS })
+      .getByTestId('people.classes.class.unlock')
+      .click();
+    await expect(andrea.getByTestId('unlockMany.title')).toContainText(CLASS);
     const panel = andrea.getByTestId('unlockMany');
     await expect(panel).toBeVisible();
     await expect(andrea.getByTestId('unlockMany.row')).toHaveCount(9);
@@ -142,6 +158,18 @@ test.describe('UJ-17 the office unlocks another level for a class', () => {
     // Anna's and Rafael's families get nothing.
     for (const e of quiet) expect(await neutral(e), e).toBe(before.get(e));
     expect(await noticeList(heidi)).toEqual(heidiBefore);
+    // Anna's plan is unchanged (no unlock: a preview would unlock her), and so is Rafael's (still skipped as visible).
+    await withRpc(page, server, async (admin) => {
+      const preview = await unlockMany(
+        admin,
+        [made.all.get('Anna Nussbaum')!, made.all.get('Rafael Oberli')!],
+        made.world.epochId,
+        made.world.grids[upper]!,
+        true,
+      );
+      expect(preview.unlocked).toBe(1);
+      expect(preview.skipped).toEqual({ [made.all.get('Rafael Oberli')!]: 'already_visible' });
+    });
     expect(await unlockAudit(page, server, 'STUDENT_GRID_UNLOCKED')).toEqual([
       ` → ${upper} · ${YEAR}`,
       ...SEVEN.map(() => ` → ${upper} · ${YEAR}`),

@@ -51,6 +51,10 @@ export class ClassesPage {
    */
   protected readonly unlockPanel = signal<Type<unknown> | null>(null);
   protected readonly unlockFor = signal<ClassSummary | null>(null);
+  protected readonly unlockList = computed(() => {
+    const c = this.unlockFor();
+    return c ? [c] : [];
+  });
   protected readonly unlockOn = computed(() => this.unlockPanel() !== null);
   /** The inputs of the panel: the class's students, all ticked, and how to leave. */
   protected readonly unlockInputs = computed(() => {
