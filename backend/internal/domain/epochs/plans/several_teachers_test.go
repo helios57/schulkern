@@ -3,14 +3,17 @@ package plans_test
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	"google.golang.org/grpc/codes"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // Teachers enrol several students (slice 2D.20; UJ-16.S36, S37, E30; REQ-CUST-ACAD-027, ADR-23) against a clone of the fixtures:
@@ -426,9 +429,18 @@ func TestEnrolStudents_classTeacherAfterTheWindowBeforeTheDraw(t *testing.T) {
 	if r, err := admin.EnrolStudents(s.as(w.lukas), &epochsv1.EnrolStudentsRequest{IdempotencyKey: key(), OfferingId: alpen, StudentIds: []string{w.anna}}); err != nil || !r.Results[0].Pending || r.Results[0].Requested {
 		t.Fatalf("anna: %v %v", r, err)
 	}
-	// The teacher's one notice of the run names the request, never an enrolment.
-	petra := w.petra
-	if s.count(`SELECT count(*)::integer FROM notifications WHERE user_id = $1::uuid AND kind = $2 AND convert_from(payload, 'UTF8') LIKE '%Leo Keller%'`, petra, plans.KindStaffEnrolments) != 1 {
-		t.Error("Petra Lang's notice of the run")
+	// The teacher's one notice of the run names the request, never an enrolment: Leo is in the asked-for part, nobody is enrolled.
+	var payload []byte
+	if err := s.pool.QueryRow(context.Background(), `SELECT payload FROM notifications WHERE user_id = $1::uuid AND kind = $2 AND related_id = $3::uuid AND actor_user_id = $4::uuid ORDER BY created_at, notification_id LIMIT 1`,
+		w.petra, plans.KindStaffEnrolments, alpen, w.lukas).Scan(&payload); err != nil {
+		t.Fatal(err)
+	}
+	params, err := notify.ParseParams(payload)
+	if err != nil || params.Before != "" || params.Subject != "Leo Keller" {
+		t.Fatalf("the notice: %+v %v", params, err)
+	}
+	text := plans.DrawRenderers()[plans.KindStaffEnrolments].Render(i18n.DeCH, notify.View{Kind: plans.KindStaffEnrolments, Params: params}).What
+	if !strings.Contains(text, "für Leo Keller einen Platz in «Geografie: Alpen» angefragt") || strings.Contains(text, "eingeschrieben") {
+		t.Errorf("the text: %s", text)
 	}
 }

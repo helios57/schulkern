@@ -35,8 +35,9 @@ import (
 // refuses the whole run (PERMISSION_DENIED).
 
 const (
-	// KindStaffEnrolments tells a teacher of the offering once per run: Params.Before the names (", "), After the title,
-	// Message the actor.
+	// KindStaffEnrolments tells a teacher of the offering once per run: Params.Before the names enrolled or waiting (", "),
+	// After the title, Params.Subject "<names of the entries that wait><runSeparator><names of those asked a place for>" (either
+	// part may be empty), Message the actor; the entries asked for are in Subject only, never in Before.
 	KindStaffEnrolments = "epochs.staff_enrolments"
 	// outcomeBehalfClash is KindStaffEnrolment for a student whose new window overlaps one she holds (Params.Subject its title).
 	outcomeBehalfClash = "behalf_clash"
