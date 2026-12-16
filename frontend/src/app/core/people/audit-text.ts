@@ -417,6 +417,13 @@ export class AuditText {
       };
       return this.i18n.t('people.audit.yearPlanning', { before: shown(entry.before), after: shown(entry.after) });
     }
+    // Slice 2D.22: the epochs of a series of offerings (*Reihe*), before and after as "2–5", "" for none.
+    if (entry.field === 'offering_series') {
+      return this.i18n.t('people.audit.offeringSeries', {
+        before: entry.before || this.i18n.t('people.none'),
+        after: entry.after || this.i18n.t('people.none'),
+      });
+    }
     // Slice 2D.11: the kinds (*Arten*) of a time grid.
     if (entry.field === 'offering_type') {
       const was = typed(entry.before);

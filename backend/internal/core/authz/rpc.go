@@ -125,6 +125,9 @@ var rpcRules = map[string]Action{
 	// Copy and cancel (slice 2A.6): the offering's teachers, the school admin all (the service decides).
 	"/schulkern.epochs.v1.CatalogService/CopyOffering":   ActionModulesWrite,
 	"/schulkern.epochs.v1.CatalogService/CancelOffering": ActionModulesWrite,
+	// The series of offerings (slice 2D.22): written like the offering.
+	"/schulkern.epochs.v1.CatalogService/SaveOfferingSeries":     ActionModulesWrite,
+	"/schulkern.epochs.v1.CatalogService/DissolveOfferingSeries": ActionModulesWrite,
 	// The week programme (slice 2A.10): read by everyone who may see the offering, written by its
 	// teachers and the school admin (the service decides).
 	"/schulkern.epochs.v1.CatalogService/GetWeekProgramme":  ActionOfferingsRead,
@@ -149,6 +152,7 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.PlanService/GetWeekGrid":     ActionPlanBuild,
 	"/schulkern.epochs.v1.PlanService/GetPlan":         ActionPlanBuild,
 	"/schulkern.epochs.v1.PlanService/Enrol":           ActionPlanBuild,
+	"/schulkern.epochs.v1.PlanService/EnrolSeries":     ActionPlanBuild,
 	"/schulkern.epochs.v1.PlanService/Withdraw":        ActionPlanBuild,
 	"/schulkern.epochs.v1.PlanService/SearchOfferings": ActionPlanBuild,
 	"/schulkern.epochs.v1.PlanService/GetOfferingInfo": ActionPlanBuild,

@@ -1,0 +1,88 @@
+// Package series holds what an offering shows of its series (*Reihe*, slice 2D.22; REQ-CUST-ACAD-046; UJ-14.S28, UJ-15.S41;
+// ADR-27, DATA-MODEL §4, offering_series): the offerings of one module in several epochs of one school year, at most one per
+// epoch, linked so a student enrols in them in one action. A series changes no rule of an offering: each enrolment of it is
+// made under the rules of its own epoch.
+package series
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/jackc/pgx/v5"
+
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+)
+
+// AuditField is the field of the audit row of a series (action SETTINGS_CHANGED, subject the school, related the series): the
+// epochs it holds before and after as "2–5" (the first and the last number), empty for none.
+const AuditField = "offering_series"
+
+// Querier is what the reads need from the database: a pool or a transaction.
+type Querier interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
+// Span is the text of the epochs of a series, "2–5" (first and last number); empty for none.
+func Span(numbers []int32) string {
+	if len(numbers) == 0 {
+		return ""
+	}
+	lo, hi := numbers[0], numbers[0]
+	for _, n := range numbers {
+		lo, hi = min(lo, n), max(hi, n)
+	}
+	return fmt.Sprintf("%d–%d", lo, hi)
+}
+
+// Fill sets the series of each offering that belongs to one (the offerings' series field): the epochs and offerings of the
+// series that a reader sees, which are its released offerings and the offering itself. One read for all the offerings.
+func Fill(ctx context.Context, db Querier, offerings ...*epochsv1.Offering) error {
+	ids := make([]string, 0, len(offerings))
+	byID := make(map[string][]*epochsv1.Offering, len(offerings))
+	for _, o := range offerings {
+		if o == nil || len(o.GetId()) != 36 { // a self module "self:…" is no offering
+			continue
+		}
+		if _, ok := byID[o.Id]; !ok {
+			ids = append(ids, o.Id)
+		}
+		byID[o.Id] = append(byID[o.Id], o)
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	rows, err := db.Query(ctx, `
+		SELECT o.offering_id::text, s.series_id::text, s.whole_year,
+		       array_agg(e.number::integer ORDER BY e.number), array_agg(m.offering_id::text ORDER BY e.number)
+		FROM module_offerings o
+		JOIN offering_series s ON s.series_id = o.series_id
+		JOIN module_offerings m ON m.series_id = o.series_id AND (m.status = 'RELEASED' OR m.offering_id = o.offering_id)
+		JOIN epochs e ON e.epoch_id = m.epoch_id
+		WHERE o.offering_id = ANY($1::uuid[])
+		GROUP BY o.offering_id, s.series_id, s.whole_year`, ids)
+	if err != nil {
+		return err
+	}
+	type found struct {
+		offering, series string
+		whole            bool
+		epochs           []int32
+		offerings        []string
+	}
+	got, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (f found, err error) {
+		err = r.Scan(&f.offering, &f.series, &f.whole, &f.epochs, &f.offerings)
+		return f, err
+	})
+	if err != nil {
+		return err
+	}
+	for _, f := range got {
+		for _, o := range byID[f.offering] {
+			o.Series = &epochsv1.OfferingSeries{
+				Id: f.series, FirstEpoch: f.epochs[0], LastEpoch: f.epochs[len(f.epochs)-1], WholeYear: f.whole,
+				Epochs: f.epochs, OfferingIds: f.offerings,
+			}
+		}
+	}
+	return nil
+}

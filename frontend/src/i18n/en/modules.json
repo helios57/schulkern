@@ -296,5 +296,20 @@
   "offer.handOver.help": "The former and the new teacher are told.",
   "offer.handOver.locked": "This teacher’s account is locked. Please choose another teacher.",
   "offer.art": "Kind",
-  "offer.art.help": "This is how the offering is named and looks in this grid. A kind changes no rule."
+  "offer.art.help": "This is how the offering is named and looks in this grid. A kind changes no rule.",
+  "series.title": "Series over several epochs",
+  "series.line": "Series: Epoch {from} – {to}",
+  "series.help": "Link this offering with the offerings of the same module in other epochs of the school year. Whoever then enrols in all epochs is enrolled in every offering of the series.",
+  "series.none": "There is no other offering of this module in the other epochs of this school year that you can link.",
+  "series.open": "Form series",
+  "series.change": "Change series",
+  "series.save": "Save series",
+  "series.dissolve": "Dissolve series",
+  "series.epoch": "Epoch {n}",
+  "series.epochGroup": "Epoch {n} · {group}",
+  "series.pick": "Epochs of the series",
+  "series.saved": "The series is saved: Epoch {from} – {to}.",
+  "series.dissolved": "The series is dissolved.",
+  "series.failed": "The series could not be saved. Please try again.",
+  "series.pickOne": "Choose at least one epoch."
 }

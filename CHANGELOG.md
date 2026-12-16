@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-16: slice 2D.22, offering series over several epochs
+
+A teacher (for her own offerings) or the school admin links the offerings of one module in several epochs of a school year as a series (*Reihe*, `CatalogService.SaveOfferingSeries`, `DissolveOfferingSeries`; `REQ-CUST-ACAD-046`; `UJ-14.S28`, `UJ-14.E26`; issue #94): at most one offering per epoch, another module, another school year or a second offering of one epoch is `series_invalid`, the change is audited and live only. Every offering shows *Reihe: Epoche … – …* on the offering page, the search list and the planner; `PlanService.EnrolSeries` enrols from a chosen epoch on in one action, each enrolment under the rules of its epoch, and a confirmed plan of one of the epochs refuses the whole action (`UJ-15.S41`). Migration `0136_epochs_offering_series`.
+
 ## 2026-12-16: slice 2D.20, class teachers and offering teachers enrol several students
 
 `EnrolStudents` takes a teacher of the offering (any students, every warning hers, `CONFIRMED` with the exception) and a class teacher (students of her own class in any offering; the warnings of her own coachees are hers, every other entry with a warning is saved `PENDING` with her optional note and waits for the offering's teacher or the coach); a student outside her class or any other teacher refuses the whole run (`PERMISSION_DENIED`; `UJ-16.S36`, `S37`, `E30`; issue #92). `TeacherModule` offers *Schülerinnen und Schüler hinzufügen* and *Ganze Klasse hinzufügen* from `GetTeacherOffering.pool`, and *Alle Module der Schule* links to each released offering's participants.

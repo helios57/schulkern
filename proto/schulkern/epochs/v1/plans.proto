@@ -63,6 +63,17 @@ service PlanService {
   // the coach confirmed (slice 2D.6): it is binding, and nothing changes; staff on behalf are not refused;
   // "year_over" when staff enrol in an epoch of another school year than the one that holds today (slice 2D.19).
   rpc Enrol(EnrolRequest) returns (EnrolResponse);
+  // Enrols the student in every offering of the series (*Reihe*) of an offering from an epoch on (slice 2D.22;
+  // REQ-CUST-ACAD-046; ADR-27): one enrolment per epoch of the series whose number is from_epoch_number or later, in
+  // the order of the epochs, each as Enrol makes it under the rules of its own epoch (warnings, places, the draw, the
+  // year planning of REQ-CUST-ACAD-045); an epoch the student holds the offering in already keeps its enrolment. All
+  // or nothing: one refusal ends the whole action and nothing is enrolled. INVALID_ARGUMENT "offering_id",
+  // "student_id", "idempotency_key", "from_epoch_number" (below 1, or after the last epoch of the series the student
+  // may enrol in) and "series" for an offering in no series. NOT_FOUND "offering" and "epoch" as for Enrol.
+  // PERMISSION_DENIED "student" and "on_behalf" as for Enrol. FAILED_PRECONDITION "plan_confirmed" when the plan of
+  // one of those epochs is confirmed and the student or a guardian acts, and the other codes of Enrol for the epoch
+  // that refuses.
+  rpc EnrolSeries(EnrolSeriesRequest) returns (EnrolSeriesResponse);
   // Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED); a PENDING one at
   // any time. After the window the answer is the warning WINDOW_CLOSED and nothing is removed, unless
   // send_request or override_reason is set (see WithdrawRequest). INVALID_ARGUMENT "enrolment_id",
@@ -485,6 +496,26 @@ message EnrolRequest {
   // pick has), whatever the offering's places; the note is kept. Staff acting on the student's behalf may
   // not set it (PERMISSION_DENIED "on_behalf").
   bool trial = 7;
+}
+
+// Enrols in the offerings of a series.
+message EnrolSeriesRequest {
+  // A UUID per tap: a retry saves once (PROTO-CONTRACTS §4).
+  string idempotency_key = 1;
+  // Empty for the caller's own.
+  string student_id = 2;
+  // Any offering of the series.
+  string offering_id = 3;
+  // The number of the first epoch to enrol in; the epochs before it are left out.
+  int32 from_epoch_number = 4;
+}
+
+// The enrolments of a series action.
+message EnrolSeriesResponse {
+  // One enrolment per epoch enrolled in, in the order of the epochs.
+  repeated Enrolment enrolments = 1;
+  // The number of the epoch of each enrolment, in the same order.
+  repeated int32 epoch_numbers = 2;
 }
 
 // The answer to an enrolment.

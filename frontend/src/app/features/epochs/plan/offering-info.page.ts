@@ -7,6 +7,7 @@ import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { EnrolmentStatus, GetOfferingInfoResponse, RuleCheck } from '../../../../gen/schulkern/epochs/v1/plans';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { value } from '../../../core/people/labels';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { KINDS, kindName } from '../teacher/labels';
@@ -62,6 +63,7 @@ export class OfferingInfoPage {
   /** The colour the offering carries: its Art's, else its subject's (slice 2D.11). */
   protected readonly colourOf = colourOf;
   protected readonly i18n = inject(I18n);
+  protected readonly value = value;
   protected readonly api = inject(PlanApi);
   private readonly id = toSignal(inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id') ?? '')), {
     requireSync: true,
@@ -321,6 +323,21 @@ export class OfferingInfoPage {
       ? warningLines(this.i18n, i.warnings, i.rules, i.clashWith)
       : [];
   });
+  /** The epochs of the series from this offering's epoch on: the choices of *Für alle Epochen einschreiben* (slice 2D.22). */
+  protected readonly seriesStarts = computed(() => {
+    const o = this.offering();
+    const epochs = o?.series?.epochs ?? [];
+    return epochs.length > 1 ? epochs.filter((n) => n >= (o?.epochNumber ?? 0)) : [];
+  });
+  /** The epoch the series action starts from: the one chosen, else this offering's own. */
+  protected readonly seriesFrom = signal(0);
+  protected readonly seriesStart = computed(() => this.seriesFrom() || this.seriesStarts()[0] || 0);
+  /** The enrolment in the whole series is offered while a single one is. */
+  protected readonly canSeries = computed(
+    () => this.seriesStarts().length > 0 && this.canPick() && !this.trial() && !this.rejectedBy(),
+  );
+  /** *In 3 Epochen eingeschrieben: Epoche 3, 4, 5.* after the action. */
+  protected readonly seriesDone = signal('');
   /** The status line under the title of the action bar after the student's own action. */
   protected readonly status = computed(() => {
     const d = this.done();
@@ -378,6 +395,29 @@ export class OfferingInfoPage {
       this.removed.set('');
     });
     this.sheet.set(false);
+  }
+
+  /** *Für alle Epochen einschreiben*: every offering of the series from the chosen epoch on, each under the rules of its epoch. */
+  protected async enrolSeries(): Promise<void> {
+    const i = this.info();
+    const from = this.seriesStart();
+    if (!i?.offering || !from || this.busy() || !this.canSeries()) return;
+    this.seriesDone.set('');
+    await this.change(async () => {
+      const done = await this.api.enrolSeries(crypto.randomUUID(), i.offering!.id, from);
+      const n = done.epochNumbers.length;
+      const one = n === 1;
+      this.seriesDone.set(
+        this.i18n.t(one ? 'plan.series.done.one' : 'plan.series.done.other', {
+          n,
+          epochs: this.i18n.t(one ? 'plan.series.epochs.one' : 'plan.series.epochs.other', {
+            list: done.epochNumbers.join(', '),
+          }),
+        }),
+      );
+      this.done.set('');
+      this.removed.set('');
+    });
   }
 
   /** *Schnuppern*: the first tap opens the sheet, its button saves the trial with the note. */

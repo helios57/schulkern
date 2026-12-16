@@ -34,6 +34,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/kinds"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/series"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
@@ -392,7 +393,10 @@ func releasedOfferings(ctx context.Context, db interface {
 	if err != nil {
 		return nil, err
 	}
-	// The Art each shows (slice 2D.11).
+	// The series each belongs to (slice 2D.22) and the Art each shows (slice 2D.11).
+	if err := series.Fill(ctx, db, list...); err != nil {
+		return nil, err
+	}
 	return list, kinds.Fill(ctx, db, list...)
 }
 
@@ -698,297 +702,303 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 	}
 	out := &epochsv1.EnrolResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "Enrol", out, func(tx pgx.Tx, now time.Time) error {
-		student, staff, err := actorOf(ctx, tx, now, p, req.GetStudentId())
-		if err != nil {
-			return err
-		}
-		// A trial and an alternative stay with the student and her guardians (PROFILES §3, on behalf).
-		if staff && (req.GetTrial() || req.GetAlternativeOfferingId() != "") {
-			return status.Error(codes.PermissionDenied, "on_behalf")
-		}
-		// An offering the student may not see does not exist for her: a draft, a cancelled one, a
-		// personal one of another student.
-		visible := func() (epochID, moduleID string, max int, err error) {
-			err = tx.QueryRow(ctx, `
-				SELECT epoch_id::text, module_id::text, coalesce(max_participants, 0)
-				FROM module_offerings WHERE offering_id = $1::uuid AND status = 'RELEASED'
-				  AND (personal_for_student_id IS NULL OR personal_for_student_id = $2::uuid)
-				  AND student_sees_offering($2::uuid, offering_id, $3::date)`, req.GetOfferingId(), student, catalog.Day(now).Format(time.DateOnly)).
-				Scan(&epochID, &moduleID, &max)
-			if errors.Is(err, pgx.ErrNoRows) {
-				err = status.Error(codes.NotFound, "offering")
-			}
-			return epochID, moduleID, max, err
-		}
-		epochID, _, _, err := visible()
-		if err != nil {
-			return err
-		}
-		// Staff enrol only in an epoch of the school year that holds today (as an unlock, slice 2D.13): an earlier year's
-		// plans are read-only (slice 2D.19).
-		if staff {
-			named, err := epochByID(ctx, tx, now, epochID)
-			if err != nil {
-				return err
-			}
-			current, err := inCurrentYear(ctx, tx, now, named)
-			if err != nil {
-				return err
-			}
-			if !current {
-				return status.Error(codes.FailedPrecondition, "year_over")
-			}
-		}
-		e, err := epochOf(ctx, tx, now, epochID)
-		if err != nil {
-			return err
-		}
-		// A confirmed plan is binding: this answer comes before every other business refusal (slice 2D.6; staff
-		// are not refused). The plan row is the first lock, as in lock.go.
-		if !staff {
-			if err := notBound(ctx, tx, `SELECT state FROM epoch_plans WHERE student_id = $1::uuid AND epoch_id = $2::uuid FOR UPDATE`, student, epochID); err != nil {
-				return err
-			}
-		}
-		closed, err := openWindow(e, now)
-		if err != nil {
-			return err
-		}
-		// The lock order of lock.go: the plan (made here when it is the first pick), then the offering and
-		// the one the pick replaces, then the enrolments.
-		planID, err := planFor(ctx, tx, now, student, epochID)
-		if err != nil {
-			return err
-		}
-		replacedOffering := ""
-		if id := req.GetReplaceEnrolmentId(); id != "" {
-			if err := tx.QueryRow(ctx, `SELECT offering_id::text FROM enrolments WHERE enrolment_id = $1::uuid AND plan_id = $2::uuid`, id, planID).
-				Scan(&replacedOffering); err != nil && !errors.Is(err, pgx.ErrNoRows) {
-				return err
-			}
-		}
-		if err := lockOfferings(ctx, tx, req.GetOfferingId(), replacedOffering); err != nil {
-			return err
-		}
-		// Read again under the lock: the offering may have been cancelled in the meantime.
-		epochID, moduleID, max, err := visible()
-		if err != nil {
-			return err
-		}
-		// Staff who may decide about this enrolment (the student's coach, the offering's teachers, the school
-		// admin) accept their own entry in the same call; the secretary's waits for them (slice 2C.3).
-		decider := false
-		if staff {
-			if decider, err = deciderOf(ctx, tx, now, p, student, req.GetOfferingId()); err != nil {
-				return err
-			}
-		}
-		active, err := activeChoices(ctx, tx, planID)
-		if err != nil {
-			return err
-		}
-		me, err := choiceOf(ctx, tx, req.GetOfferingId())
-		if err != nil {
-			return err
-		}
-		remove := map[string]bool{}
-		replaced := req.GetReplaceEnrolmentId() == ""
-		revived := false
-		for _, m := range active {
-			switch {
-			case m.offeringID == req.GetOfferingId() && m.status == Rejected:
-				// A rejection stands for the student and her guardians; staff who decide enrol her again and the
-				// new entry takes the rejected one's place (ADR-23: an override, never a dead end).
-				if !decider {
-					return status.Error(codes.FailedPrecondition, "rejected")
-				}
-				revived = true
-			case m.offeringID == req.GetOfferingId():
-				// Picked already: the same answer again.
-				if out.Plan, err = planOf(ctx, tx, now, student, epochID); err != nil {
-					return err
-				}
-				for _, en := range out.Plan.Enrolments {
-					if en.Id == m.id {
-						out.Enrolment = en
-					}
-				}
-				return nil
-			case m.id == req.GetReplaceEnrolmentId() && m.status == Rejected:
-				// A rejection stands: replacing it would cancel it, and the next pick of the offering
-				// would bring it back as a new request.
-				return status.Error(codes.FailedPrecondition, "rejected")
-			case m.id == req.GetReplaceEnrolmentId():
-				// After the window the coach decides about a removal (PROFILES §3); only a pending
-				// enrolment holds no place and goes at any time.
-				if closed && m.status != Pending {
-					return status.Error(codes.FailedPrecondition, "window_closed")
-				}
-				remove[m.id], replaced = true, true
-			}
-		}
-		if !replaced {
-			return status.Error(codes.NotFound, "enrolment")
-		}
-		// A choice that stood alone in a second window this two-window offering now covers goes with it
-		// (UJ-15.S3); any other overlap is the warning CLASH.
-		clash := false
-		for _, m := range active {
-			if remove[m.id] || !m.takes(me) || m.status == Rejected {
-				continue
-			}
-			if !closed && !req.GetTrial() && me.last > me.first && m.first > me.first && m.last <= me.last && m.first > 0 {
-				remove[m.id] = true
-				continue
-			}
-			if m.status != Pending && m.status != Requested && m.status != Confirmed {
-				continue
-			}
-			clash = true
-		}
-		// An approved self module holds its window like any other choice (UJ-15.S21).
-		busy, err := selfBusy(ctx, tx, planID)
-		if err != nil {
-			return err
-		}
-		clash = clash || slices.ContainsFunc(busy, me.takes)
-		rules, err := rulesFor(ctx, tx, student, moduleID, e, catalog.Day(now))
-		if err != nil {
-			return err
-		}
-		warnings := warningsOf(rules, clash, closed)
-		if req.GetTrial() {
-			warnings = append(warnings, WarnTrial)
-		}
-		var freed, touched []string
-		for _, m := range active {
-			if !remove[m.id] {
-				continue
-			}
-			if _, err := tx.Exec(ctx, `
-				UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = 'REMOVED', updated_at = $2,
-				       row_version = row_version + 1 WHERE enrolment_id = $1::uuid`, m.id, now); err != nil {
-				return err
-			}
-			touched = append(touched, m.offeringID)
-			if m.status == Confirmed {
-				freed = append(freed, m.offeringID)
-			}
-		}
-		// A confirmed place that goes back to a drawn offering goes to its waitlist (slice 2B.6).
-		for _, id := range freed {
-			if err := s.promoteBy(ctx, tx, now, p.UserID, id); err != nil {
-				return err
-			}
-		}
-		if staff {
-			err = s.touched(ctx, tx, now, student, append(touched, req.GetOfferingId())...)
-		} else {
-			err = s.changed(ctx, tx, p, now, planID, student, append(touched, req.GetOfferingId())...)
-		}
-		if err != nil {
-			return err
-		}
-		state := stateOfPick(warnings, max)
-		// Staff who decide accept an entry with a warning in the same step (CONFIRMED, or REQUESTED before the
-		// draw of a limited offering; a trial holds no place).
-		acceptNow := decider && len(warnings) > 0
-		if acceptNow {
-			state = Requested
-			if req.GetTrial() || max == 0 {
-				state = Confirmed
-			}
-		}
-		// A removed enrolment that was accepted comes back accepted while its warnings are the same
-		// (the Rückgängig of a removal): the decision stays and the state is the one an acceptance has now.
-		var before []string
-		var accepted bool
-		if err := tx.QueryRow(ctx, `SELECT warnings, decided_by IS NOT NULL FROM enrolments
-			WHERE plan_id = $1::uuid AND offering_id = $2::uuid AND status = 'CANCELLED'`, planID, req.GetOfferingId()).
-			Scan(&before, &accepted); err != nil && !errors.Is(err, pgx.ErrNoRows) {
-			return err
-		}
-		keep := accepted && len(warnings) > 0 && slices.Equal(before, warnings)
-		if keep {
-			state = Confirmed
-			if max > 0 && !req.GetTrial() {
-				state = Requested
-			}
-		}
-		// A local: the command may run again after a deadlock, and every attempt starts from the request's note.
-		stored, comment := note, ""
-		if state != Pending {
-			stored = ""
-		}
-		if acceptNow && !keep {
-			comment = note
-		}
-		enteredBy, decidedBy := "", ""
-		if staff {
-			enteredBy = p.UserID
-		}
-		if acceptNow && !keep {
-			decidedBy = p.UserID
-		}
-		// After the draw a free place is taken directly and a full offering waitlists at the end of its list.
-		position := 0
-		if state == Requested {
-			if state, position, err = afterDraw(ctx, tx, req.GetOfferingId(), max, now); err != nil {
-				return err
-			}
-		}
-		alternative := ""
-		if state == Requested || state == Waitlisted {
-			alternative = req.GetAlternativeOfferingId()
-			if alternative != "" {
-				if err := checkAlternative(ctx, tx, catalog.Day(now), student, req.GetOfferingId(), alternative); err != nil {
-					return err
-				}
-			}
-		}
-		if _, err := tx.Exec(ctx, `
-			INSERT INTO enrolments (plan_id, offering_id, status, warnings, student_note, alternative_offering_id, draw_position, trial,
-			                        entered_by, decided_by, decided_at, decision_comment, created_at, updated_at)
-			VALUES ($1::uuid, $2::uuid, $3, $4, NULLIF($5, ''), NULLIF($6, '')::uuid, NULLIF($7, 0), $8, NULLIF($11::text, '')::uuid,
-			        NULLIF($12::text, '')::uuid, CASE WHEN $12::text <> '' THEN $9::timestamptz END, NULLIF($13::text, ''), $9, $9)
-			ON CONFLICT (plan_id, offering_id) DO UPDATE SET status = EXCLUDED.status, warnings = EXCLUDED.warnings, trial = EXCLUDED.trial,
-			       student_note = EXCLUDED.student_note, alternative_offering_id = EXCLUDED.alternative_offering_id,
-			       draw_position = EXCLUDED.draw_position, draw_run_id = NULL, cancelled_at = NULL, cancel_reason = NULL,
-			       entered_by = EXCLUDED.entered_by,
-			       decided_by = CASE WHEN $10 THEN enrolments.decided_by ELSE EXCLUDED.decided_by END,
-			       decided_at = CASE WHEN $10 THEN enrolments.decided_at ELSE EXCLUDED.decided_at END,
-			       decision_comment = CASE WHEN $10 THEN enrolments.decision_comment ELSE EXCLUDED.decision_comment END,
-			       updated_at = EXCLUDED.updated_at, row_version = enrolments.row_version + 1`,
-			planID, req.GetOfferingId(), state, append([]string{}, warnings...), stored, alternative, position, req.GetTrial(), now, keep,
-			enteredBy, decidedBy, comment); err != nil {
-			return err
-		}
-		if staff {
-			var cancelled []string
-			for _, m := range active {
-				if remove[m.id] {
-					cancelled = append(cancelled, m.offeringID)
-				}
-			}
-			if err := s.onBehalf(ctx, tx, p, now, student, req.GetOfferingId(), cancelled, behalfEntry{
-				pending: state == Pending, warned: decidedBy != "", comment: comment, revived: revived}); err != nil {
-				return err
-			}
-		}
-		if out.Plan, err = planOf(ctx, tx, now, student, epochID); err != nil {
-			return err
-		}
-		for _, en := range out.Plan.Enrolments {
-			if en.OfferingId == req.GetOfferingId() {
-				out.Enrolment = en
-			}
-		}
-		return nil
+		return s.enrolIn(ctx, tx, now, p, req, out)
 	})
 	if err != nil {
 		return nil, s.done("enrolling", err)
 	}
 	return out, nil
+}
+
+// enrolIn is the body of Enrol in the transaction of its command; EnrolSeries (slice 2D.22) runs it once per epoch.
+func (s *Service) enrolIn(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, req *epochsv1.EnrolRequest, out *epochsv1.EnrolResponse) error {
+	note := strings.TrimSpace(req.GetStudentNote())
+	student, staff, err := actorOf(ctx, tx, now, p, req.GetStudentId())
+	if err != nil {
+		return err
+	}
+	// A trial and an alternative stay with the student and her guardians (PROFILES §3, on behalf).
+	if staff && (req.GetTrial() || req.GetAlternativeOfferingId() != "") {
+		return status.Error(codes.PermissionDenied, "on_behalf")
+	}
+	// An offering the student may not see does not exist for her: a draft, a cancelled one, a
+	// personal one of another student.
+	visible := func() (epochID, moduleID string, max int, err error) {
+		err = tx.QueryRow(ctx, `
+			SELECT epoch_id::text, module_id::text, coalesce(max_participants, 0)
+			FROM module_offerings WHERE offering_id = $1::uuid AND status = 'RELEASED'
+			  AND (personal_for_student_id IS NULL OR personal_for_student_id = $2::uuid)
+			  AND student_sees_offering($2::uuid, offering_id, $3::date)`, req.GetOfferingId(), student, catalog.Day(now).Format(time.DateOnly)).
+			Scan(&epochID, &moduleID, &max)
+		if errors.Is(err, pgx.ErrNoRows) {
+			err = status.Error(codes.NotFound, "offering")
+		}
+		return epochID, moduleID, max, err
+	}
+	epochID, _, _, err := visible()
+	if err != nil {
+		return err
+	}
+	// Staff enrol only in an epoch of the school year that holds today (as an unlock, slice 2D.13): an earlier year's
+	// plans are read-only (slice 2D.19).
+	if staff {
+		named, err := epochByID(ctx, tx, now, epochID)
+		if err != nil {
+			return err
+		}
+		current, err := inCurrentYear(ctx, tx, now, named)
+		if err != nil {
+			return err
+		}
+		if !current {
+			return status.Error(codes.FailedPrecondition, "year_over")
+		}
+	}
+	e, err := epochOf(ctx, tx, now, epochID)
+	if err != nil {
+		return err
+	}
+	// A confirmed plan is binding: this answer comes before every other business refusal (slice 2D.6; staff
+	// are not refused). The plan row is the first lock, as in lock.go.
+	if !staff {
+		if err := notBound(ctx, tx, `SELECT state FROM epoch_plans WHERE student_id = $1::uuid AND epoch_id = $2::uuid FOR UPDATE`, student, epochID); err != nil {
+			return err
+		}
+	}
+	closed, err := openWindow(e, now)
+	if err != nil {
+		return err
+	}
+	// The lock order of lock.go: the plan (made here when it is the first pick), then the offering and
+	// the one the pick replaces, then the enrolments.
+	planID, err := planFor(ctx, tx, now, student, epochID)
+	if err != nil {
+		return err
+	}
+	replacedOffering := ""
+	if id := req.GetReplaceEnrolmentId(); id != "" {
+		if err := tx.QueryRow(ctx, `SELECT offering_id::text FROM enrolments WHERE enrolment_id = $1::uuid AND plan_id = $2::uuid`, id, planID).
+			Scan(&replacedOffering); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+	}
+	if err := lockOfferings(ctx, tx, req.GetOfferingId(), replacedOffering); err != nil {
+		return err
+	}
+	// Read again under the lock: the offering may have been cancelled in the meantime.
+	epochID, moduleID, max, err := visible()
+	if err != nil {
+		return err
+	}
+	// Staff who may decide about this enrolment (the student's coach, the offering's teachers, the school
+	// admin) accept their own entry in the same call; the secretary's waits for them (slice 2C.3).
+	decider := false
+	if staff {
+		if decider, err = deciderOf(ctx, tx, now, p, student, req.GetOfferingId()); err != nil {
+			return err
+		}
+	}
+	active, err := activeChoices(ctx, tx, planID)
+	if err != nil {
+		return err
+	}
+	me, err := choiceOf(ctx, tx, req.GetOfferingId())
+	if err != nil {
+		return err
+	}
+	remove := map[string]bool{}
+	replaced := req.GetReplaceEnrolmentId() == ""
+	revived := false
+	for _, m := range active {
+		switch {
+		case m.offeringID == req.GetOfferingId() && m.status == Rejected:
+			// A rejection stands for the student and her guardians; staff who decide enrol her again and the
+			// new entry takes the rejected one's place (ADR-23: an override, never a dead end).
+			if !decider {
+				return status.Error(codes.FailedPrecondition, "rejected")
+			}
+			revived = true
+		case m.offeringID == req.GetOfferingId():
+			// Picked already: the same answer again.
+			if out.Plan, err = planOf(ctx, tx, now, student, epochID); err != nil {
+				return err
+			}
+			for _, en := range out.Plan.Enrolments {
+				if en.Id == m.id {
+					out.Enrolment = en
+				}
+			}
+			return nil
+		case m.id == req.GetReplaceEnrolmentId() && m.status == Rejected:
+			// A rejection stands: replacing it would cancel it, and the next pick of the offering
+			// would bring it back as a new request.
+			return status.Error(codes.FailedPrecondition, "rejected")
+		case m.id == req.GetReplaceEnrolmentId():
+			// After the window the coach decides about a removal (PROFILES §3); only a pending
+			// enrolment holds no place and goes at any time.
+			if closed && m.status != Pending {
+				return status.Error(codes.FailedPrecondition, "window_closed")
+			}
+			remove[m.id], replaced = true, true
+		}
+	}
+	if !replaced {
+		return status.Error(codes.NotFound, "enrolment")
+	}
+	// A choice that stood alone in a second window this two-window offering now covers goes with it
+	// (UJ-15.S3); any other overlap is the warning CLASH.
+	clash := false
+	for _, m := range active {
+		if remove[m.id] || !m.takes(me) || m.status == Rejected {
+			continue
+		}
+		if !closed && !req.GetTrial() && me.last > me.first && m.first > me.first && m.last <= me.last && m.first > 0 {
+			remove[m.id] = true
+			continue
+		}
+		if m.status != Pending && m.status != Requested && m.status != Confirmed {
+			continue
+		}
+		clash = true
+	}
+	// An approved self module holds its window like any other choice (UJ-15.S21).
+	busy, err := selfBusy(ctx, tx, planID)
+	if err != nil {
+		return err
+	}
+	clash = clash || slices.ContainsFunc(busy, me.takes)
+	rules, err := rulesFor(ctx, tx, student, moduleID, e, catalog.Day(now))
+	if err != nil {
+		return err
+	}
+	warnings := warningsOf(rules, clash, closed)
+	if req.GetTrial() {
+		warnings = append(warnings, WarnTrial)
+	}
+	var freed, touched []string
+	for _, m := range active {
+		if !remove[m.id] {
+			continue
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = 'REMOVED', updated_at = $2,
+			       row_version = row_version + 1 WHERE enrolment_id = $1::uuid`, m.id, now); err != nil {
+			return err
+		}
+		touched = append(touched, m.offeringID)
+		if m.status == Confirmed {
+			freed = append(freed, m.offeringID)
+		}
+	}
+	// A confirmed place that goes back to a drawn offering goes to its waitlist (slice 2B.6).
+	for _, id := range freed {
+		if err := s.promoteBy(ctx, tx, now, p.UserID, id); err != nil {
+			return err
+		}
+	}
+	if staff {
+		err = s.touched(ctx, tx, now, student, append(touched, req.GetOfferingId())...)
+	} else {
+		err = s.changed(ctx, tx, p, now, planID, student, append(touched, req.GetOfferingId())...)
+	}
+	if err != nil {
+		return err
+	}
+	state := stateOfPick(warnings, max)
+	// Staff who decide accept an entry with a warning in the same step (CONFIRMED, or REQUESTED before the
+	// draw of a limited offering; a trial holds no place).
+	acceptNow := decider && len(warnings) > 0
+	if acceptNow {
+		state = Requested
+		if req.GetTrial() || max == 0 {
+			state = Confirmed
+		}
+	}
+	// A removed enrolment that was accepted comes back accepted while its warnings are the same
+	// (the Rückgängig of a removal): the decision stays and the state is the one an acceptance has now.
+	var before []string
+	var accepted bool
+	if err := tx.QueryRow(ctx, `SELECT warnings, decided_by IS NOT NULL FROM enrolments
+		WHERE plan_id = $1::uuid AND offering_id = $2::uuid AND status = 'CANCELLED'`, planID, req.GetOfferingId()).
+		Scan(&before, &accepted); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	keep := accepted && len(warnings) > 0 && slices.Equal(before, warnings)
+	if keep {
+		state = Confirmed
+		if max > 0 && !req.GetTrial() {
+			state = Requested
+		}
+	}
+	// A local: the command may run again after a deadlock, and every attempt starts from the request's note.
+	stored, comment := note, ""
+	if state != Pending {
+		stored = ""
+	}
+	if acceptNow && !keep {
+		comment = note
+	}
+	enteredBy, decidedBy := "", ""
+	if staff {
+		enteredBy = p.UserID
+	}
+	if acceptNow && !keep {
+		decidedBy = p.UserID
+	}
+	// After the draw a free place is taken directly and a full offering waitlists at the end of its list.
+	position := 0
+	if state == Requested {
+		if state, position, err = afterDraw(ctx, tx, req.GetOfferingId(), max, now); err != nil {
+			return err
+		}
+	}
+	alternative := ""
+	if state == Requested || state == Waitlisted {
+		alternative = req.GetAlternativeOfferingId()
+		if alternative != "" {
+			if err := checkAlternative(ctx, tx, catalog.Day(now), student, req.GetOfferingId(), alternative); err != nil {
+				return err
+			}
+		}
+	}
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO enrolments (plan_id, offering_id, status, warnings, student_note, alternative_offering_id, draw_position, trial,
+		                        entered_by, decided_by, decided_at, decision_comment, created_at, updated_at)
+		VALUES ($1::uuid, $2::uuid, $3, $4, NULLIF($5, ''), NULLIF($6, '')::uuid, NULLIF($7, 0), $8, NULLIF($11::text, '')::uuid,
+		        NULLIF($12::text, '')::uuid, CASE WHEN $12::text <> '' THEN $9::timestamptz END, NULLIF($13::text, ''), $9, $9)
+		ON CONFLICT (plan_id, offering_id) DO UPDATE SET status = EXCLUDED.status, warnings = EXCLUDED.warnings, trial = EXCLUDED.trial,
+		       student_note = EXCLUDED.student_note, alternative_offering_id = EXCLUDED.alternative_offering_id,
+		       draw_position = EXCLUDED.draw_position, draw_run_id = NULL, cancelled_at = NULL, cancel_reason = NULL,
+		       entered_by = EXCLUDED.entered_by,
+		       decided_by = CASE WHEN $10 THEN enrolments.decided_by ELSE EXCLUDED.decided_by END,
+		       decided_at = CASE WHEN $10 THEN enrolments.decided_at ELSE EXCLUDED.decided_at END,
+		       decision_comment = CASE WHEN $10 THEN enrolments.decision_comment ELSE EXCLUDED.decision_comment END,
+		       updated_at = EXCLUDED.updated_at, row_version = enrolments.row_version + 1`,
+		planID, req.GetOfferingId(), state, append([]string{}, warnings...), stored, alternative, position, req.GetTrial(), now, keep,
+		enteredBy, decidedBy, comment); err != nil {
+		return err
+	}
+	if staff {
+		var cancelled []string
+		for _, m := range active {
+			if remove[m.id] {
+				cancelled = append(cancelled, m.offeringID)
+			}
+		}
+		if err := s.onBehalf(ctx, tx, p, now, student, req.GetOfferingId(), cancelled, behalfEntry{
+			pending: state == Pending, warned: decidedBy != "", comment: comment, revived: revived}); err != nil {
+			return err
+		}
+	}
+	if out.Plan, err = planOf(ctx, tx, now, student, epochID); err != nil {
+		return err
+	}
+	for _, en := range out.Plan.Enrolments {
+		if en.OfferingId == req.GetOfferingId() {
+			out.Enrolment = en
+		}
+	}
+	return nil
 }
 
 // Withdraw removes an enrolment. Inside the enrolment window the student, her guardian or staff remove it at once;

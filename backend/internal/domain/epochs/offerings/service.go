@@ -44,6 +44,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/kinds"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/series"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
@@ -277,6 +278,9 @@ func list(ctx context.Context, db querier, p session.Principal, where string, ar
 	for i, r := range listed {
 		shown[i] = r.offering
 	}
+	if err := series.Fill(ctx, db, shown...); err != nil {
+		return nil, err
+	}
 	return listed, kinds.Fill(ctx, db, shown...)
 }
 
@@ -378,7 +382,13 @@ func (s *Service) GetOffering(ctx context.Context, req *epochsv1.GetOfferingRequ
 	if err != nil {
 		return nil, s.done("reading an offering", err)
 	}
-	return &epochsv1.GetOfferingResponse{Offering: r.offering}, nil
+	out := &epochsv1.GetOfferingResponse{Offering: r.offering}
+	if r.offering.Editable && r.status != Cancelled && r.offering.PersonalStudentId == "" {
+		if out.SeriesChoices, err = seriesChoices(ctx, s.pool, p, r.offering); err != nil {
+			return nil, s.done("listing the series choices", err)
+		}
+	}
+	return out, nil
 }
 
 // fields are the checked fields of the form; weekday 0 is *Ohne feste Zeit*, room "" none, max 0 none;

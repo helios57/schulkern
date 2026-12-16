@@ -1,0 +1,280 @@
+package offerings_test
+
+import (
+	"context"
+	"io"
+	"log/slog"
+	"slices"
+	"testing"
+
+	"google.golang.org/grpc/codes"
+
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/series"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+)
+
+// The series of offerings (slice 2D.22; REQ-CUST-ACAD-046; UJ-14.S28, E26): linking, changing and dissolving, the rules, who may,
+// the audit row, the live events and that nobody is notified.
+
+// seriesSite is a site with the offerings of one module in the epochs of the year.
+type seriesSite struct {
+	*site
+	lukas, simon, karin, student, guardian context.Context
+	module                                 string
+	epoch                                  map[int]string
+}
+
+func newSeriesSite(t *testing.T) *seriesSite {
+	s := newSite(t)
+	lukasID := s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Holzwerkstatt I'`)
+	r := &seriesSite{site: s, lukas: s.as(lukasID), module: s.id(`SELECT module_id::text FROM modules WHERE title = 'Holzwerkstatt I'`), epoch: map[int]string{}}
+	r.simon = s.as(s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Naturlehre: Wasser'`))
+	r.karin = s.as(s.only(authz.RoleSchoolAdmin, 0))
+	r.student = s.as(s.only(authz.RoleStudentOS, 0))
+	r.guardian = s.as(s.only(authz.RoleGuardian, authz.StaffRoles))
+	for n := 1; n <= 5; n++ {
+		r.epoch[n] = s.id(`SELECT epoch_id::text FROM epochs WHERE number = $1`, n)
+	}
+	return r
+}
+
+// offer makes an offering of a module in an epoch as the school admin, for the lead teacher of the module; released when it is.
+func (s *seriesSite) offer(module string, epoch, weekday int, group string, release bool) string {
+	s.t.Helper()
+	made, err := s.svc.CreateOffering(s.karin, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(),
+		ModuleId:  s.id(`SELECT module_id::text FROM modules WHERE title = $1`, module),
+		TeacherId: s.id(`SELECT owner_user_id::text FROM modules WHERE title = $1`, module),
+		Fields:    &epochsv1.OfferingFields{EpochId: s.epoch[epoch], Weekday: int32(weekday), FirstWindow: 4, LastWindow: 4, GroupLabel: group}})
+	if err != nil {
+		s.t.Fatalf("offering %s in epoch %d: %v", module, epoch, err)
+	}
+	if release {
+		if _, err := s.svc.ReleaseOffering(s.karin, &epochsv1.ReleaseOfferingRequest{IdempotencyKey: key(), OfferingId: made.Offering.Id}); err != nil {
+			s.t.Fatalf("release: %v", err)
+		}
+	}
+	return made.Offering.Id
+}
+
+func (s *seriesSite) link(ctx context.Context, anchor string, others ...string) (*epochsv1.SaveOfferingSeriesResponse, error) {
+	return s.svc.SaveOfferingSeries(ctx, &epochsv1.SaveOfferingSeriesRequest{IdempotencyKey: key(), OfferingId: anchor, LinkedOfferingIds: others})
+}
+
+func (s *seriesSite) series(offering string) string {
+	return s.id(`SELECT coalesce(series_id::text, '') FROM module_offerings WHERE offering_id = $1::uuid`, offering)
+}
+
+func TestOfferingSeries(t *testing.T) {
+	s := newSeriesSite(t)
+	e2, e3, e4, e5 := s.offer("Holzwerkstatt I", 2, 4, "", true), s.offer("Holzwerkstatt I", 3, 4, "", true), s.offer("Holzwerkstatt I", 4, 4, "", true), s.offer("Holzwerkstatt I", 5, 4, "", true)
+	second := s.offer("Holzwerkstatt I", 4, 2, "G2", false)
+	other := s.offer("Holzwerkstatt III", 3, 1, "", true)
+	notices := s.count(`SELECT count(*) FROM notifications`)
+	audits := s.count(`SELECT count(*) FROM admin_audit_log`)
+
+	// The form offers one offering per other epoch, never the second of an epoch, another module's, or one of another teacher.
+	got, err := s.svc.GetOffering(s.lukas, &epochsv1.GetOfferingRequest{OfferingId: e2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var offered []string
+	for _, c := range got.SeriesChoices {
+		offered = append(offered, c.OfferingId)
+		if c.Linked {
+			t.Errorf("linked before: %v", c)
+		}
+	}
+	if !slices.Equal(offered, []string{e3, e4, e5}) || got.Offering.Series != nil {
+		t.Fatalf("the choices: %v %v", got.SeriesChoices, got.Offering.Series)
+	}
+	if again, err := s.svc.GetOffering(s.simon, &epochsv1.GetOfferingRequest{OfferingId: e2}); err != nil || len(again.SeriesChoices) != 0 {
+		t.Errorf("another teacher's choices: %v %v", again, err)
+	}
+
+	// UJ-14.E26: the rules; nothing is written by a refusal.
+	invalid := map[string][]string{"another module": {other}, "a second offering of an epoch": {e3, e4, second}, "none": nil, "itself": {e2}, "twice": {e3, e3}}
+	for name, linked := range invalid {
+		if _, err := s.link(s.lukas, e2, linked...); code(err) != codes.InvalidArgument || message(err) != "series_invalid" {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if _, err := s.link(s.lukas, e2, key()); code(err) != codes.InvalidArgument || message(err) != "series_invalid" {
+		t.Errorf("an offering that does not exist: %v", err)
+	}
+	if _, err := s.link(s.lukas, e2, "no-uuid"); code(err) != codes.InvalidArgument || message(err) != "linked_offering_ids" {
+		t.Errorf("no UUID: %v", err)
+	}
+	if _, err := s.link(s.lukas, "no-uuid", e3); code(err) != codes.InvalidArgument || message(err) != "offering_id" {
+		t.Errorf("no UUID: %v", err)
+	}
+	if _, err := s.svc.SaveOfferingSeries(s.lukas, &epochsv1.SaveOfferingSeriesRequest{IdempotencyKey: "x", OfferingId: e2, LinkedOfferingIds: []string{e3}}); code(err) != codes.InvalidArgument || message(err) != "idempotency_key" {
+		t.Errorf("no key: %v", err)
+	}
+	if _, err := s.link(s.lukas, key(), e3); code(err) != codes.NotFound {
+		t.Errorf("an offering that does not exist: %v", err)
+	}
+	// Who may: another teacher may not change it, nor link what she does not teach; a student and a guardian are no teachers.
+	if _, err := s.link(s.simon, e2, e3); code(err) != codes.PermissionDenied || message(err) != "not_teacher" {
+		t.Errorf("Simon on Lukas's offering: %v", err)
+	}
+	foreign := s.offer("Naturlehre: Wasser", 3, 2, "", true)
+	if _, err := s.link(s.lukas, e2, foreign); code(err) != codes.PermissionDenied || message(err) != "not_teacher" {
+		t.Errorf("Lukas links Simon's offering: %v", err)
+	}
+	if s.count(`SELECT count(*) FROM module_offerings WHERE series_id IS NOT NULL`) != 0 || s.count(`SELECT count(*) FROM offering_series`) != 0 {
+		t.Fatal("a refusal wrote a series")
+	}
+
+	// UJ-14.S28: Lukas links Epochs 3, 4 and 5 to Epoch 2.
+	notices, audits = s.count(`SELECT count(*) FROM notifications`), s.count(`SELECT count(*) FROM admin_audit_log`)
+	key1 := key()
+	saved, err := s.svc.SaveOfferingSeries(s.lukas, &epochsv1.SaveOfferingSeriesRequest{IdempotencyKey: key1, OfferingId: e2, LinkedOfferingIds: []string{e3, e4, e5}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ser := saved.Offering.Series
+	if ser == nil || ser.FirstEpoch != 2 || ser.LastEpoch != 5 || ser.WholeYear || !slices.Equal(ser.Epochs, []int32{2, 3, 4, 5}) || !slices.Equal(ser.OfferingIds, []string{e2, e3, e4, e5}) {
+		t.Fatalf("the series: %v", ser)
+	}
+	for _, id := range []string{e2, e3, e4, e5} {
+		if s.series(id) != ser.Id {
+			t.Errorf("%s is not in the series", id)
+		}
+	}
+	if s.series(second) != "" || s.series(other) != "" {
+		t.Error("an offering outside the series is in it")
+	}
+	// A retry with the same key writes nothing again; one audit row, one live event per offering, nobody is notified.
+	if again, err := s.svc.SaveOfferingSeries(s.lukas, &epochsv1.SaveOfferingSeriesRequest{IdempotencyKey: key1, OfferingId: e2, LinkedOfferingIds: []string{e3, e4, e5}}); err != nil || again.Offering.Series.Id != ser.Id {
+		t.Errorf("a retry: %v %v", again, err)
+	}
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'SETTINGS_CHANGED' AND field = $1 AND related_id = $2::uuid AND coalesce(before_value, '') = '' AND after_value = '2–5'`, series.AuditField, ser.Id); n != 1 ||
+		s.count(`SELECT count(*) FROM admin_audit_log`) != audits+1 {
+		t.Errorf("audit rows: %d", n)
+	}
+	if n := s.count(`SELECT count(*) FROM domain_events WHERE type = $1 AND entity_id = ANY($2::uuid[]) AND row_version = 2`, "schulkern.epochs.v1.OfferingChanged", []string{e2, e3, e4, e5}); n != 4 {
+		t.Errorf("live events: %d", n)
+	}
+	if s.count(`SELECT count(*) FROM notifications`) != notices {
+		t.Error("someone was notified")
+	}
+	// A family sees the series of a released offering; the form of the teacher marks the linked ones.
+	if read, err := s.svc.GetOffering(s.student, &epochsv1.GetOfferingRequest{OfferingId: e3}); err != nil || read.Offering.Series.GetFirstEpoch() != 2 || len(read.SeriesChoices) != 0 {
+		t.Errorf("the student reads it: %v %v", read, err)
+	}
+	form, err := s.svc.GetOffering(s.lukas, &epochsv1.GetOfferingRequest{OfferingId: e4})
+	if err != nil || len(form.SeriesChoices) != 3 || form.SeriesChoices[0].OfferingId != e2 || !form.SeriesChoices[0].Linked || form.SeriesChoices[1].EpochNumber != 3 {
+		t.Fatalf("the form of Epoch 4: %v %v", form, err)
+	}
+	// The second offering of Epoch 4 is not offered to the series that holds Epoch 4's first.
+	if slices.ContainsFunc(form.SeriesChoices, func(c *epochsv1.SeriesChoice) bool { return c.OfferingId == second }) {
+		t.Error("the second offering of an epoch is offered")
+	}
+	// The second offering of Epoch 4 cannot join the series, and an offering of another series cannot be linked.
+	if _, err := s.link(s.lukas, e2, e3, e4, second, e5); code(err) != codes.InvalidArgument || message(err) != "series_invalid" {
+		t.Errorf("a second offering of Epoch 4: %v", err)
+	}
+	later := s.offer("Holzwerkstatt I", 1, 4, "", false)
+	if _, err := s.link(s.lukas, later, e3); code(err) != codes.InvalidArgument || message(err) != "series_invalid" {
+		t.Errorf("an offering of another series: %v", err)
+	}
+
+	notices = s.count(`SELECT count(*) FROM notifications`)
+	// Changing: Epoch 3 goes, Epoch 1 (a draft) comes; the school admin does the same for Lukas's offerings. Saving the same series again is a no-op.
+	audits = s.count(`SELECT count(*) FROM admin_audit_log`)
+	if _, err := s.link(s.karin, e2, e3, e4, e5); err != nil || s.count(`SELECT count(*) FROM admin_audit_log`) != audits {
+		t.Errorf("the same series again: %v", err)
+	}
+	changed, err := s.link(s.karin, e2, later, e4, e5)
+	if err != nil || changed.Offering.Series.Id != ser.Id || s.series(e3) != "" || s.series(later) != ser.Id {
+		t.Fatalf("changing: %v %v", changed, err)
+	}
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE field = $1 AND before_value = '2–5' AND after_value = '1–5'`, series.AuditField); n != 1 {
+		t.Errorf("the change's audit row: %d", n)
+	}
+	if n := s.count(`SELECT count(*) FROM domain_events WHERE type = $1 AND entity_id = $2::uuid AND row_version = 3`, "schulkern.epochs.v1.OfferingChanged", e3); n != 1 {
+		t.Errorf("the unlinked offering's event: %d", n)
+	}
+
+	// Dissolving: Petra-like outsiders may not, the one who is not in a series gets series_invalid.
+	if _, err := s.svc.DissolveOfferingSeries(s.simon, &epochsv1.DissolveOfferingSeriesRequest{IdempotencyKey: key(), OfferingId: e2}); code(err) != codes.PermissionDenied {
+		t.Errorf("Simon dissolves: %v", err)
+	}
+	if _, err := s.svc.DissolveOfferingSeries(s.lukas, &epochsv1.DissolveOfferingSeriesRequest{IdempotencyKey: key(), OfferingId: e3}); code(err) != codes.InvalidArgument || message(err) != "series_invalid" {
+		t.Errorf("dissolving no series: %v", err)
+	}
+	if _, err := s.svc.DissolveOfferingSeries(s.lukas, &epochsv1.DissolveOfferingSeriesRequest{IdempotencyKey: key(), OfferingId: "no-uuid"}); code(err) != codes.InvalidArgument || message(err) != "offering_id" {
+		t.Errorf("no UUID: %v", err)
+	}
+	if _, err := s.svc.DissolveOfferingSeries(s.lukas, &epochsv1.DissolveOfferingSeriesRequest{IdempotencyKey: key(), OfferingId: key()}); code(err) != codes.NotFound {
+		t.Errorf("an offering that does not exist: %v", err)
+	}
+	gone, err := s.svc.DissolveOfferingSeries(s.lukas, &epochsv1.DissolveOfferingSeriesRequest{IdempotencyKey: key(), OfferingId: e5})
+	if err != nil || gone.Offering.Series != nil || s.count(`SELECT count(*) FROM offering_series`) != 0 || s.count(`SELECT count(*) FROM module_offerings WHERE series_id IS NOT NULL`) != 0 {
+		t.Fatalf("dissolving: %v %v", gone, err)
+	}
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE field = $1 AND before_value = '1–5' AND coalesce(after_value, '') = ''`, series.AuditField); n != 1 {
+		t.Errorf("the dissolve's audit row: %d", n)
+	}
+	if s.count(`SELECT count(*) FROM notifications`) != notices {
+		t.Error("someone was notified")
+	}
+}
+
+// UJ-14.E26 (Go side): offerings of two school years, a cancelled offering and a personal one are never linked.
+func TestOfferingSeries_otherYearCancelledPersonal(t *testing.T) {
+	s := newSeriesSite(t)
+	e2, e3 := s.offer("Holzwerkstatt I", 2, 4, "", true), s.offer("Holzwerkstatt I", 3, 4, "", true)
+
+	var next string
+	if err := s.pool.QueryRow(t.Context(), `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)') RETURNING academic_year_id::text`).Scan(&next); err != nil {
+		t.Fatal(err)
+	}
+	saved, err := catalog.NewServiceOn(s.pool, s.clk, slog.New(slog.NewTextHandler(io.Discard, nil))).SaveEpoch(s.karin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), YearId: next, Dates: nextYear()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.epoch[6] = saved.Epoch.Id
+	nextYearOffering := s.offer("Holzwerkstatt I", 6, 4, "", false)
+	if _, err := s.link(s.lukas, e2, e3, nextYearOffering); code(err) != codes.InvalidArgument || message(err) != "series_invalid" {
+		t.Errorf("an offering of the next school year: %v", err)
+	}
+
+	cancelled := s.offer("Holzwerkstatt I", 4, 4, "", true)
+	if _, err := s.svc.CancelOffering(s.lukas, &epochsv1.CancelOfferingRequest{IdempotencyKey: key(), OfferingId: cancelled}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.link(s.lukas, e2, cancelled); code(err) != codes.InvalidArgument || message(err) != "series_invalid" {
+		t.Errorf("a cancelled offering: %v", err)
+	}
+	if _, err := s.link(s.lukas, cancelled, e2); code(err) != codes.FailedPrecondition || message(err) != "cancelled" {
+		t.Errorf("a cancelled anchor: %v", err)
+	}
+	if got, err := s.svc.GetOffering(s.lukas, &epochsv1.GetOfferingRequest{OfferingId: cancelled}); err != nil || len(got.SeriesChoices) != 0 {
+		t.Errorf("the form of a cancelled offering: %v %v", got, err)
+	}
+
+	personal := s.offer("Holzwerkstatt I", 5, 4, "", false)
+	if _, err := s.pool.Exec(t.Context(), `UPDATE module_offerings SET personal_for_student_id = (SELECT student_id FROM students WHERE user_id IS NOT NULL LIMIT 1) WHERE offering_id = $1::uuid`, personal); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.link(s.lukas, e2, personal); code(err) != codes.InvalidArgument || message(err) != "series_invalid" {
+		t.Errorf("a personal offering: %v", err)
+	}
+	if _, err := s.link(s.karin, personal, e2); code(err) != codes.InvalidArgument || message(err) != "series_invalid" {
+		t.Errorf("a personal anchor: %v", err)
+	}
+}
+
+// nextYear are the dates of Epoch 1 of 2027/28.
+func nextYear() *epochsv1.EpochDates {
+	day := func(y, m, d int32) *commonv1.LocalDate { return &commonv1.LocalDate{Year: y, Month: m, Day: d} }
+	return &epochsv1.EpochDates{
+		FirstDay: day(2027, 8, 16), LastDay: day(2027, 10, 1),
+		EnrolmentFirstDay: day(2027, 7, 5), EnrolmentLastDay: day(2027, 7, 9), EnrolmentClosesAt: "12:00",
+		ClosingFirstDay: day(2027, 9, 27), ClosingLastDay: day(2027, 10, 1),
+	}
+}

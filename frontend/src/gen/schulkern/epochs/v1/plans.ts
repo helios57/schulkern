@@ -528,6 +528,26 @@ export interface EnrolRequest {
   trial: boolean;
 }
 
+/** Enrols in the offerings of a series. */
+export interface EnrolSeriesRequest {
+  /** A UUID per tap: a retry saves once (PROTO-CONTRACTS §4). */
+  idempotencyKey: string;
+  /** Empty for the caller's own. */
+  studentId: string;
+  /** Any offering of the series. */
+  offeringId: string;
+  /** The number of the first epoch to enrol in; the epochs before it are left out. */
+  fromEpochNumber: number;
+}
+
+/** The enrolments of a series action. */
+export interface EnrolSeriesResponse {
+  /** One enrolment per epoch enrolled in, in the order of the epochs. */
+  enrolments: Enrolment[];
+  /** The number of the epoch of each enrolment, in the same order. */
+  epochNumbers: number[];
+}
+
 /** The answer to an enrolment. */
 export interface EnrolResponse {
   /** The new enrolment with its status and warnings. */
@@ -3723,6 +3743,244 @@ export const EnrolRequest: MessageFns<EnrolRequest> = {
   },
 };
 
+function createBaseEnrolSeriesRequest(): EnrolSeriesRequest {
+  return { idempotencyKey: "", studentId: "", offeringId: "", fromEpochNumber: 0 };
+}
+
+export const EnrolSeriesRequest: MessageFns<EnrolSeriesRequest> = {
+  encode(message: EnrolSeriesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    if (message.offeringId !== "") {
+      writer.uint32(26).string(message.offeringId);
+    }
+    if (message.fromEpochNumber !== 0) {
+      writer.uint32(32).int32(message.fromEpochNumber);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): EnrolSeriesRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseEnrolSeriesRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.fromEpochNumber = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): EnrolSeriesRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+      fromEpochNumber: isSet(object.fromEpochNumber)
+        ? globalThis.Number(object.fromEpochNumber)
+        : isSet(object.from_epoch_number)
+        ? globalThis.Number(object.from_epoch_number)
+        : 0,
+    };
+  },
+
+  toJSON(message: EnrolSeriesRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    if (message.fromEpochNumber !== 0) {
+      obj.fromEpochNumber = Math.round(message.fromEpochNumber);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<EnrolSeriesRequest>): EnrolSeriesRequest {
+    return EnrolSeriesRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<EnrolSeriesRequest>): EnrolSeriesRequest {
+    const message = createBaseEnrolSeriesRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.studentId = object.studentId ?? "";
+    message.offeringId = object.offeringId ?? "";
+    message.fromEpochNumber = object.fromEpochNumber ?? 0;
+    return message;
+  },
+};
+
+function createBaseEnrolSeriesResponse(): EnrolSeriesResponse {
+  return { enrolments: [], epochNumbers: [] };
+}
+
+export const EnrolSeriesResponse: MessageFns<EnrolSeriesResponse> = {
+  encode(message: EnrolSeriesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.enrolments) {
+      Enrolment.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.epochNumbers.length !== 0) {
+      writer.uint32(18).fork();
+      for (const v of message.epochNumbers) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): EnrolSeriesResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseEnrolSeriesResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.enrolments.push(Enrolment.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag === 16) {
+              message.epochNumbers.push(reader.int32());
+
+              continue;
+            }
+
+            if (tag === 18) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.epochNumbers.push(reader.int32());
+              }
+
+              continue;
+            }
+
+            break;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): EnrolSeriesResponse {
+    return {
+      enrolments: globalThis.Array.isArray(object?.enrolments)
+        ? object.enrolments.map((e: any) => Enrolment.fromJSON(e))
+        : [],
+      epochNumbers: globalThis.Array.isArray(object?.epochNumbers)
+        ? object.epochNumbers.map((e: any) => globalThis.Number(e))
+        : globalThis.Array.isArray(object?.epoch_numbers)
+        ? object.epoch_numbers.map((e: any) => globalThis.Number(e))
+        : [],
+    };
+  },
+
+  toJSON(message: EnrolSeriesResponse): unknown {
+    const obj: any = {};
+    if (message.enrolments?.length) {
+      obj.enrolments = message.enrolments.map((e) => Enrolment.toJSON(e));
+    }
+    if (message.epochNumbers?.length) {
+      obj.epochNumbers = message.epochNumbers.map((e) => Math.round(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<EnrolSeriesResponse>): EnrolSeriesResponse {
+    return EnrolSeriesResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<EnrolSeriesResponse>): EnrolSeriesResponse {
+    const message = createBaseEnrolSeriesResponse();
+    message.enrolments = object.enrolments?.map((e) => Enrolment.fromPartial(e)) || [];
+    message.epochNumbers = object.epochNumbers?.map((e) => e) || [];
+    return message;
+  },
+};
+
 function createBaseEnrolResponse(): EnrolResponse {
   return { enrolment: undefined, plan: undefined };
 }
@@ -6844,6 +7102,26 @@ export const PlanServiceDefinition = {
       requestType: EnrolRequest as typeof EnrolRequest,
       requestStream: false,
       responseType: EnrolResponse as typeof EnrolResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Enrols the student in every offering of the series (*Reihe*) of an offering from an epoch on (slice 2D.22;
+     * REQ-CUST-ACAD-046; ADR-27): one enrolment per epoch of the series whose number is from_epoch_number or later, in
+     * the order of the epochs, each as Enrol makes it under the rules of its own epoch (warnings, places, the draw, the
+     * year planning of REQ-CUST-ACAD-045); an epoch the student holds the offering in already keeps its enrolment. All
+     * or nothing: one refusal ends the whole action and nothing is enrolled. INVALID_ARGUMENT "offering_id",
+     * "student_id", "idempotency_key", "from_epoch_number" (below 1, or after the last epoch of the series the student
+     * may enrol in) and "series" for an offering in no series. NOT_FOUND "offering" and "epoch" as for Enrol.
+     * PERMISSION_DENIED "student" and "on_behalf" as for Enrol. FAILED_PRECONDITION "plan_confirmed" when the plan of
+     * one of those epochs is confirmed and the student or a guardian acts, and the other codes of Enrol for the epoch
+     * that refuses.
+     */
+    enrolSeries: {
+      name: "EnrolSeries",
+      requestType: EnrolSeriesRequest as typeof EnrolSeriesRequest,
+      requestStream: false,
+      responseType: EnrolSeriesResponse as typeof EnrolSeriesResponse,
       responseStream: false,
       options: {},
     },

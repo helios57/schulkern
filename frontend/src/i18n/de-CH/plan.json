@@ -324,5 +324,13 @@
   "epochs.open": "Einschreibung offen",
   "epochs.closed": "Fenster geschlossen",
   "epochs.from": "Einschreibung ab {date}",
-  "info.asked.year": "Der Platz wird bei Schluss des Einschreibefensters von Epoche {n} verlost."
+  "info.asked.year": "Der Platz wird bei Schluss des Einschreibefensters von Epoche {n} verlost.",
+  "series.line": "Reihe: Epoche {from} – {to}",
+  "series.enrol": "Für alle Epochen einschreiben",
+  "series.from": "ab Epoche {n}",
+  "series.fromLabel": "Für alle Epochen einschreiben, ab",
+  "series.epochs.one": "Epoche {list}",
+  "series.epochs.other": "Epoche {list}",
+  "series.done.one": "In 1 Epoche eingeschrieben: {epochs}.",
+  "series.done.other": "In {n} Epochen eingeschrieben: {epochs}."
 }

@@ -159,6 +159,25 @@ message Offering {
   string type_label = 29;
   // The colour 1-12 of the offering's Art, 0 for none; see type_id.
   int32 type_colour = 30;
+  // The series (*Reihe*) the offering belongs to (slice 2D.22; REQ-CUST-ACAD-046); unset for an offering in none.
+  OfferingSeries series = 31;
+}
+
+// The series (*Reihe*) of the offerings of one module in several epochs of one school year (slice 2D.22; REQ-CUST-ACAD-046;
+// DATA-MODEL §4, offering_series). Every offering of it reads "Reihe: Epoche first_epoch – last_epoch".
+message OfferingSeries {
+  // The id of the series (UUID).
+  string id = 1;
+  // The number of the first epoch of the series that a reader sees: its released offerings, and the offering itself.
+  int32 first_epoch = 2;
+  // The number of the last epoch of the series that a reader sees.
+  int32 last_epoch = 3;
+  // *Nur für alle Epochen*; false in every series until slice 2D.23.
+  bool whole_year = 4;
+  // The numbers of the epochs of the series that a reader sees, in order: its released offerings and the offering itself.
+  repeated int32 epochs = 5;
+  // The released offerings of those epochs, in the same order, so a reader enrols in the one of an epoch (slice 2D.22).
+  repeated string offering_ids = 6;
 }
 
 // An Art of a time grid: the school's own label for one kind of offering, with an optional colour (slice 2D.11;

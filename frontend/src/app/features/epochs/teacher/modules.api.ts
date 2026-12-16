@@ -6,6 +6,7 @@ import {
   CatalogServiceDefinition,
   CancelOfferingResponse,
   CopyOfferingResponse,
+  GetOfferingResponse,
   ListMyOfferingsResponse,
   ReleaseOfferingResponse,
   SavedWeek,
@@ -149,6 +150,35 @@ export class ModulesApi {
   async offering(offeringId: string): Promise<Offering | undefined> {
     const answer = await firstValueFrom(
       this.transport.request(this.catalog, this.catalog.methods.getOffering, { offeringId }),
+    );
+    return answer.offering;
+  }
+
+  /** An offering with what its form could link it with as a series (slice 2D.22). */
+  offeringForm(offeringId: string): Promise<GetOfferingResponse> {
+    return firstValueFrom(this.transport.request(this.catalog, this.catalog.methods.getOffering, { offeringId }));
+  }
+
+  /** Links the offering with the others as a series, or changes its series (slice 2D.22). */
+  async saveSeries(
+    idempotencyKey: string,
+    offeringId: string,
+    linkedOfferingIds: string[],
+  ): Promise<Offering | undefined> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.catalog, this.catalog.methods.saveOfferingSeries, {
+        idempotencyKey,
+        offeringId,
+        linkedOfferingIds,
+      }),
+    );
+    return answer.offering;
+  }
+
+  /** Dissolves the series of the offering (slice 2D.22). */
+  async dissolveSeries(idempotencyKey: string, offeringId: string): Promise<Offering | undefined> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.catalog, this.catalog.methods.dissolveOfferingSeries, { idempotencyKey, offeringId }),
     );
     return answer.offering;
   }

@@ -178,6 +178,9 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.CatalogService/ReleaseOffering": moduleWriters,
 	"/schulkern.epochs.v1.CatalogService/CopyOffering":    moduleWriters,
 	"/schulkern.epochs.v1.CatalogService/CancelOffering":  moduleWriters,
+	// The series of offerings (slice 2D.22): written like the offering.
+	"/schulkern.epochs.v1.CatalogService/SaveOfferingSeries":     moduleWriters,
+	"/schulkern.epochs.v1.CatalogService/DissolveOfferingSeries": moduleWriters,
 	// The week programme (slice 2A.10): read like one offering, written like the offering.
 	"/schulkern.epochs.v1.CatalogService/GetWeekProgramme":  offeringReaders,
 	"/schulkern.epochs.v1.CatalogService/SaveWeekProgramme": moduleWriters,
@@ -197,6 +200,7 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.PlanService/GetWeekGrid":     planBuilders,
 	"/schulkern.epochs.v1.PlanService/GetPlan":         planBuilders,
 	"/schulkern.epochs.v1.PlanService/Enrol":           planBuilders,
+	"/schulkern.epochs.v1.PlanService/EnrolSeries":     planBuilders,
 	"/schulkern.epochs.v1.PlanService/Withdraw":        planBuilders,
 	"/schulkern.epochs.v1.PlanService/SearchOfferings": planBuilders,
 	"/schulkern.epochs.v1.PlanService/GetOfferingInfo": planBuilders,

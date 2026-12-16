@@ -296,5 +296,20 @@
   "offer.handOver.help": "L’ancien et le nouvel enseignant sont informés.",
   "offer.handOver.locked": "Le compte de cet·te enseignant·e est bloqué. Merci de choisir une autre personne.",
   "offer.art": "Type",
-  "offer.art.help": "Voici le nom et l'aspect de l'offre dans cette grille. Un type ne change aucune règle."
+  "offer.art.help": "Voici le nom et l'aspect de l'offre dans cette grille. Un type ne change aucune règle.",
+  "series.title": "Série sur plusieurs époques",
+  "series.line": "Série : époque {from} – {to}",
+  "series.help": "Reliez cette offre aux offres du même module dans les autres époques de l'année scolaire. Qui s'inscrit à toutes les époques est inscrit à chaque offre de la série.",
+  "series.none": "Il n'y a pas d'autre offre de ce module dans les autres époques de cette année scolaire que vous puissiez relier.",
+  "series.open": "Former une série",
+  "series.change": "Modifier la série",
+  "series.save": "Enregistrer la série",
+  "series.dissolve": "Dissoudre la série",
+  "series.epoch": "Époque {n}",
+  "series.epochGroup": "Époque {n} · {group}",
+  "series.pick": "Époques de la série",
+  "series.saved": "La série est enregistrée : époque {from} – {to}.",
+  "series.dissolved": "La série est dissoute.",
+  "series.failed": "La série n'a pas pu être enregistrée. Veuillez réessayer.",
+  "series.pickOne": "Choisissez au moins une époque."
 }

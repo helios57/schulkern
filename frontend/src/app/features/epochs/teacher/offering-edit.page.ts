@@ -26,6 +26,7 @@ import { CancelPanel } from '../office/cancel-panel';
 import { KindsApi } from '../office/kinds.api';
 import { WORKLOADS, hours, kindName, meta } from './labels';
 import { ModulesApi } from './modules.api';
+import { SeriesForm } from './series-form';
 import {
   DAYS,
   effectText,
@@ -90,7 +91,7 @@ interface WeekRow {
  */
 @Component({
   selector: 'sk-offering-edit-page',
-  imports: [RouterLink, Button, Chip, Field, Input, Icon, CancelPanel],
+  imports: [RouterLink, Button, Chip, Field, Input, Icon, CancelPanel, SeriesForm],
   templateUrl: './offering-edit.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -244,6 +245,8 @@ export class OfferingEditPage {
     return !!e && e.state === EpochState.EPOCH_STATE_PLANNED && !e.enrolmentClosed;
   });
   protected readonly released = computed(() => this.offering()?.status === OfferingStatus.OFFERING_STATUS_RELEASED);
+  /** The status a cancelled offering has; it has no series to form. */
+  protected readonly cancelledStatus = OfferingStatus.OFFERING_STATUS_CANCELLED;
   protected readonly studyTime = computed(() => this.module()?.kind === ModuleKind.MODULE_KIND_STUDY_TIME);
   /** The weekly hours to pick: 1, 1,5, 2 and 3, and the module's own when it is another. */
   protected readonly workloads = computed(() => {
