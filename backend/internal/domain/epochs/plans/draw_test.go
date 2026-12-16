@@ -613,3 +613,37 @@ func TestDrawRenderers(t *testing.T) {
 		t.Errorf("the coach without a student: %+v", got)
 	}
 }
+
+// An alternative named before its series was marked whole-year is never confirmed by the draw, so it is never cancelled later as
+// PROMOTED and the year is not split (REQ-CUST-ACAD-047).
+func TestDraw_wholeYearAlternativeIsNotAMoveTarget(t *testing.T) {
+	s := newSite(t)
+	people := s.students(2)
+	limited := s.offer("Töpfern", 2, 4, 4, 1, true)
+	alt := s.offer("Zeichnen", 2, 4, 4, 0, true)
+	for _, p := range people {
+		if _, err := s.svc.Enrol(s.as(p), &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: limited, AlternativeOfferingId: alt}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := s.pool.Exec(context.Background(), `
+		WITH s AS (INSERT INTO offering_series (module_id, academic_year_id, whole_year, created_at, updated_at)
+		           SELECT o.module_id, e.academic_year_id, true, $2, $2 FROM module_offerings o JOIN epochs e USING (epoch_id)
+		           WHERE o.offering_id = $1::uuid RETURNING series_id)
+		UPDATE module_offerings SET series_id = (SELECT series_id FROM s) WHERE offering_id = $1::uuid`, alt, s.clock.Now()); err != nil {
+		t.Fatal(err)
+	}
+	epoch, closes := s.closes()
+	if err := catalog.ScheduleDraw(context.Background(), s.pool, s.clock.Now(), epoch, mustDates(t, s, epoch)); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.draw(closes); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.count(`SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status <> 'CANCELLED'`, alt); n != 0 {
+		t.Fatalf("%d enrolments in the whole-year alternative", n)
+	}
+	if n := s.count(`SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'WAITLISTED'`, limited); n != 1 {
+		t.Fatalf("%d waitlisted", n)
+	}
+}

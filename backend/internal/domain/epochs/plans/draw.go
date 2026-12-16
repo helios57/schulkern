@@ -303,7 +303,8 @@ func (s *Service) moveToAlternative(ctx context.Context, tx pgx.Tx, now time.Tim
 		JOIN module_offerings o ON o.offering_id = $1::uuid
 		JOIN enrolments en ON en.enrolment_id = $2::uuid JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 		WHERE a.offering_id = $3::uuid AND a.status = 'RELEASED' AND a.epoch_id = o.epoch_id
-		  AND (a.personal_for_student_id IS NULL OR a.personal_for_student_id = pl.student_id)`,
+		  AND (a.personal_for_student_id IS NULL OR a.personal_for_student_id = pl.student_id)
+		  AND NOT EXISTS (SELECT 1 FROM offering_series s WHERE s.series_id = a.series_id AND s.whole_year)`,
 		w.offering, w.enrolment, w.alternative).Scan(&title, &max, &taken, &plan, &active)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, "", nil

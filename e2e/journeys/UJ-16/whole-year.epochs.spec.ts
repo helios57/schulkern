@@ -107,6 +107,11 @@ test.describe('UJ-16 the coach removes a student from a whole-year series', () =
     shot,
   }) => {
     const w = await world(server, mail, page, newPage);
+    // Daniel Ryser has the participant list of the Epoch 3 Theater offering open in his own context.
+    const daniel = await newPage();
+    await signIn(daniel, server, mail, danielEmail());
+    await daniel.goto(`/modules/offering/${w.theater[3]!}`);
+    await expect(daniel.getByTestId('tm.participant.name')).toHaveText([NORA.name]);
     // Her guardian and Daniel Ryser have the neutral email of a notice, once, besides what Nora reads in her list.
     await server.quiesce();
     const mails = async () => [(await mail.to(noraGuardian().email)).length, (await mail.to(danielEmail())).length];
@@ -141,8 +146,10 @@ test.describe('UJ-16 the coach removes a student from a whole-year series', () =
       expect((await heldIn(w.nora, server, w.epochs[n]!)).map((e) => e.offeringId)).toEqual([w.theater[n]]);
     for (const n of [3, 4, 5]) expect(await heldIn(w.nora, server, w.epochs[n]!)).toEqual([]);
     await expect(w.lukas.getByTestId('coach.detail.state')).toHaveText('Bestätigt');
-    // Nora's open planner follows without a reload.
+    // Nora's open planner and the participant list of Theater follow without a reload.
     await expect(option(w.nora, 4, 4, 'Theater')).toHaveAttribute('aria-checked', 'false');
+    await expect(daniel.getByTestId('tm.participant')).toHaveCount(0);
+    await expect(daniel.getByTestId('tm.participants.none')).toBeVisible();
 
     // Nora is told once, her guardian and Daniel Ryser each get one neutral email, Lukas, who did it, nothing.
     await server.quiesce();

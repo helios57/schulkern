@@ -350,7 +350,9 @@ func (s *Service) DecideEnrolment(ctx context.Context, req *epochsv1.DecideEnrol
 			return status.Error(codes.FailedPrecondition, "not_pending")
 		}
 		if whole {
-			return s.rejectInSeries(ctx, tx, now, p, student, seriesID, req.GetEnrolmentId(), comment, out)
+			if err := s.endLaterInSeries(ctx, tx, now, p, student, seriesID, req.GetEnrolmentId(), comment); err != nil {
+				return err
+			}
 		}
 		next, position := Rejected, 0
 		if req.GetAccept() {
@@ -491,10 +493,10 @@ func DecisionRenderers() map[string]notify.Renderer {
 	}
 }
 
-// rejectInSeries answers the rejection of a PENDING enrolment of a whole-year series without splitting the year: it ends this epoch and
-// every later held one that has not ended, as RemoveFromSeries does (the rejection comment is the reason, the same audit rows and
-// notices), and the earlier epochs stay (REQ-CUST-ACAD-047; ADR-27).
-func (s *Service) rejectInSeries(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student, seriesID, enrolment, comment string, out *epochsv1.DecideEnrolmentResponse) error {
+// endLaterInSeries ends the later held epochs of a whole-year series when the PENDING enrolment of one epoch is rejected, as
+// RemoveFromSeries does (the rejection comment is the reason, the same audit rows and notices), so the year is never split. The rejected
+// enrolment itself stays REJECTED, so a new enrolment is refused, and the earlier epochs stay (REQ-CUST-ACAD-047; ADR-27).
+func (s *Service) endLaterInSeries(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student, seriesID, enrolment, comment string) error {
 	held, _, err := seriesHeld(ctx, tx, now, student, seriesID, true)
 	if err != nil {
 		return err
@@ -507,32 +509,12 @@ func (s *Service) rejectInSeries(ctx context.Context, tx pgx.Tx, now time.Time, 
 	}
 	var ending []heldInSeries
 	for _, h := range held {
-		if h.enrolment == enrolment || (h.number > from && !h.ended) {
+		if h.enrolment != enrolment && h.number > from && !h.ended {
 			ending = append(ending, h)
 		}
 	}
-	if err := s.endSeries(ctx, tx, now, p, student, ending, comment); err != nil {
-		return err
+	if len(ending) == 0 {
+		return nil
 	}
-	if _, err := tx.Exec(ctx, `UPDATE enrolments SET decided_by = $2::uuid, decided_at = $3, decision_comment = $4 WHERE enrolment_id = $1::uuid`,
-		enrolment, p.UserID, now, comment); err != nil {
-		return err
-	}
-	var epochID string
-	if err := tx.QueryRow(ctx, `SELECT o.epoch_id::text FROM enrolments en JOIN module_offerings o USING (offering_id) WHERE en.enrolment_id = $1::uuid`, enrolment).Scan(&epochID); err != nil {
-		return err
-	}
-	e, err := epochOf(ctx, tx, now, epochID)
-	if err != nil {
-		return err
-	}
-	items, err := pendingItems(ctx, tx, p, now, []catalog.Epoch{e}, "", "", enrolment, false, false)
-	if err != nil {
-		return err
-	}
-	if len(items) != 1 {
-		return errors.New("plans: the decided enrolment is not listed")
-	}
-	out.Decided = items[0]
-	return nil
+	return s.endSeries(ctx, tx, now, p, student, ending, comment)
 }
