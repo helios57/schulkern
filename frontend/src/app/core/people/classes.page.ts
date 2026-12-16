@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Type, computed, effect, inject, signal, untracked } from '@angular/core';
+import { NgComponentOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ClassSummary, CoachSummary, Coachee, GetCoachingResponse } from '../../../gen/schulkern/core/v1/people';
 import { Button } from '../../ui/button';
@@ -30,7 +31,7 @@ interface Outcome {
  */
 @Component({
   selector: 'sk-classes-page',
-  imports: [RouterLink, Button, Card, Chip, EffectLine, Icon],
+  imports: [NgComponentOutlet, RouterLink, Button, Card, Chip, EffectLine, Icon],
   templateUrl: './classes.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,6 +44,26 @@ export class ClassesPage {
   protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
   protected readonly value = value;
   protected readonly maxMessage = MAX_MESSAGE;
+
+  /**
+   * *Andere Stufe freischalten* of a class (slice 2D.18), a part of the feature epochs: the panel is loaded only when the
+   * feature is on (ADR-24), and the class it is open for is named here.
+   */
+  protected readonly unlockPanel = signal<Type<unknown> | null>(null);
+  protected readonly unlockFor = signal<ClassSummary | null>(null);
+  protected readonly unlockOn = computed(() => this.unlockPanel() !== null);
+  /** The inputs of the panel: the class's students, all ticked, and how to leave. */
+  protected readonly unlockInputs = computed(() => {
+    const c = this.unlockFor();
+    return {
+      students: (this.data()?.coachees ?? [])
+        .filter((s) => c !== null && s.className === c.name)
+        .map((s) => ({ id: s.studentId, name: `${s.firstName} ${s.lastName}` })),
+      selectable: true,
+      subject: c?.name ?? '',
+      close: () => this.unlockFor.set(null),
+    };
+  });
 
   protected readonly data = signal<GetCoachingResponse | null>(null);
   protected readonly failed = signal(false);
@@ -84,6 +105,11 @@ export class ClassesPage {
   });
 
   constructor() {
+    if (inject(SessionStore).features().includes('epochs')) {
+      void import('../../features/epochs/plan/grid-unlock-several').then((m) =>
+        this.unlockPanel.set(m.GridUnlockSeveralPanel),
+      );
+    }
     const params = inject(ActivatedRoute).snapshot.queryParamMap;
     const wanted = params.get('coach') ?? '';
     const student = params.get('student') ?? '';

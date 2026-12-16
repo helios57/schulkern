@@ -210,6 +210,7 @@ var matrix = map[string]map[string]bool{
 	// The offerings of another level for one student (slice 2D.13): UP-04 (own coachees, the service decides), UP-09 and the
 	// secretary UP-12; students, guardians and the other roles are denied.
 	"/schulkern.epochs.v1.PlanService/SetGridUnlock":         gridUnlockers,
+	"/schulkern.epochs.v1.PlanService/UnlockGridForStudents": gridUnlockers,
 	"/schulkern.epochs.v1.PlanService/ListPendingEnrolments": moduleWriters,
 	"/schulkern.epochs.v1.PlanService/DecideEnrolment":       moduleWriters,
 	"/schulkern.epochs.v1.TeacherService/GetTeacherWeek":     moduleWriters,

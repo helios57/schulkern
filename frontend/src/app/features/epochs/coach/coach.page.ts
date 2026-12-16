@@ -12,10 +12,12 @@ import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { SelfModule, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { EnrolmentStatus, PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { StudentLevelPanel } from '../../../core/people/student-level';
 import { GridUnlockPanel } from '../plan/grid-unlock';
+import { GridUnlockSeveralPanel, UnlockStudent } from '../plan/grid-unlock-several';
 import { DAYS, artLabel, colourOf, date } from '../teacher/offering-labels';
 import { kindName } from '../teacher/labels';
 import { SchoolGrids } from '../plan/school-grids';
@@ -56,7 +58,17 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
  */
 @Component({
   selector: 'sk-coach-page',
-  imports: [Chip, DecisionCard, GridUnlockPanel, Icon, RequestList, RouterLink, StudentLevelPanel],
+  imports: [
+    Button,
+    Chip,
+    DecisionCard,
+    GridUnlockPanel,
+    GridUnlockSeveralPanel,
+    Icon,
+    RequestList,
+    RouterLink,
+    StudentLevelPanel,
+  ],
   templateUrl: './coach.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -109,6 +121,21 @@ export class CoachPage {
   /** The epoch of the list has not opened its window yet: *Noch kein Plan*. */
   protected readonly notYet = computed(() => notYet(this.list()?.epoch));
   protected readonly counts = computed(() => counts(this.coachees()));
+  /** *Auswählen*: the coachees carry a box, and the chosen ones get another level unlocked in one step (slice 2D.18). */
+  protected readonly selecting = signal(false);
+  protected readonly picked = signal<ReadonlySet<string>>(new Set());
+  protected readonly unlocking = signal(false);
+  /** The coachees ticked, in the order of the list. */
+  protected readonly pickedStudents = computed<UnlockStudent[]>(() =>
+    this.coachees()
+      .filter((c) => this.picked().has(c.studentId))
+      .map((c) => ({ id: c.studentId, name: c.name, className: c.className })),
+  );
+  /** Unlocking is for the current school year only. */
+  protected readonly canSelect = computed(() => {
+    const id = this.list()?.epoch?.id;
+    return this.coachees().length > 0 && !!this.epochs().find((c) => c.epoch?.id === id)?.currentYear;
+  });
   protected readonly over = computed(() => {
     const e = this.list()?.epoch;
     return e
@@ -311,6 +338,28 @@ export class CoachPage {
     this.address();
     await this.load();
   }
+
+  protected startSelecting(): void {
+    this.selecting.set(true);
+    this.picked.set(new Set());
+    this.unlocking.set(false);
+  }
+
+  protected stopSelecting(): void {
+    this.selecting.set(false);
+    this.unlocking.set(false);
+    this.picked.set(new Set());
+  }
+
+  protected toggle(c: Coachee): void {
+    const next = new Set(this.picked());
+    if (next.has(c.studentId)) next.delete(c.studentId);
+    else next.add(c.studentId);
+    this.picked.set(next);
+  }
+
+  /** The closing of the panel of several students: back to the list. */
+  protected readonly leaveUnlock = (): void => this.stopSelecting();
 
   protected rowState(c: Coachee): RowState {
     return rowState(c);

@@ -53,6 +53,9 @@
           <th scope="col">{{ i18n.t('people.classes.col.levels') }}</th>
           <th scope="col">{{ i18n.t('people.classes.col.teacher') }}</th>
           <th scope="col">{{ i18n.t('people.classes.col.students') }}</th>
+          @if (unlockOn()) {
+            <th scope="col">{{ i18n.t('people.classes.col.actions') }}</th>
+          }
         </tr>
       </thead>
       <tbody>
@@ -75,10 +78,29 @@
             >
               {{ c.students }}
             </td>
+            @if (unlockOn()) {
+              <td>
+                <button
+                  skButton
+                  variant="ghost"
+                  type="button"
+                  [attr.aria-pressed]="unlockFor()?.id === c.id"
+                  (click)="unlockFor.set(c)"
+                  data-e2e="people.classes.class.unlock"
+                >
+                  {{ i18n.t('people.classes.unlock') }}
+                </button>
+              </td>
+            }
           </tr>
         }
       </tbody>
     </table>
+    @if (unlockFor(); as cl) {
+      @if (unlockPanel(); as panel) {
+        <ng-container [ngComponentOutlet]="panel" [ngComponentOutletInputs]="unlockInputs()" />
+      }
+    }
     <p class="sk-xs sk-muted sk-m0">{{ i18n.t('people.classes.fromImport') }}</p>
   </section>
 

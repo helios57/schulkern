@@ -50,6 +50,7 @@ const (
 	PlanService_ListPendingEnrolments_FullMethodName = "/schulkern.epochs.v1.PlanService/ListPendingEnrolments"
 	PlanService_DecideEnrolment_FullMethodName       = "/schulkern.epochs.v1.PlanService/DecideEnrolment"
 	PlanService_SetGridUnlock_FullMethodName         = "/schulkern.epochs.v1.PlanService/SetGridUnlock"
+	PlanService_UnlockGridForStudents_FullMethodName = "/schulkern.epochs.v1.PlanService/UnlockGridForStudents"
 )
 
 // PlanServiceClient is the client API for PlanService service.
@@ -165,6 +166,19 @@ type PlanServiceClient interface {
 	// The student and her guardians are told, and the coach when someone else acted; one audit row; their live streams
 	// follow the new grids (AuthzFactsChanged).
 	SetGridUnlock(ctx context.Context, in *SetGridUnlockRequest, opts ...grpc.CallOption) (*SetGridUnlockResponse, error)
+	// Shows the offerings of one time grid to several students at once for the current school year (REQ-CUST-ACAD-044;
+	// slice 2D.18): the coach for her own coachees, the secretary and the school admin for any student. Every student
+	// is handled as SetGridUnlock does, but one that cannot get the grid is skipped with a reason (`own_grid`,
+	// `other_site`, `already_visible`) and named in the result; the others are unlocked. With preview true nothing is
+	// written: without grid_id the answer lists the grids that at least one of the students may get (choices), with
+	// grid_id the result of each student as a save would give it. PERMISSION_DENIED "student" for the whole call when
+	// one student is not the caller's coachee (a coach) or not enrolled today or later, and for every other role,
+	// nothing is unlocked. FAILED_PRECONDITION "grid_not_unlockable" for the default grid, "year_over" for an epoch of
+	// another school year than the current one. INVALID_ARGUMENT "student_ids" (empty, not UUIDs, more than 300),
+	// "grid_id", "epoch_id", "idempotency_key"; NOT_FOUND "grid", "epoch". One audit row per unlocked student, her
+	// family told one notice each and every coach who did not act one notice for the run naming her students, in the
+	// same transaction; the live streams follow (AuthzFactsChanged, PlanChanged).
+	UnlockGridForStudents(ctx context.Context, in *UnlockGridForStudentsRequest, opts ...grpc.CallOption) (*UnlockGridForStudentsResponse, error)
 }
 
 type planServiceClient struct {
@@ -295,6 +309,16 @@ func (c *planServiceClient) SetGridUnlock(ctx context.Context, in *SetGridUnlock
 	return out, nil
 }
 
+func (c *planServiceClient) UnlockGridForStudents(ctx context.Context, in *UnlockGridForStudentsRequest, opts ...grpc.CallOption) (*UnlockGridForStudentsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UnlockGridForStudentsResponse)
+	err := c.cc.Invoke(ctx, PlanService_UnlockGridForStudents_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PlanServiceServer is the server API for PlanService service.
 // All implementations must embed UnimplementedPlanServiceServer
 // for forward compatibility.
@@ -408,6 +432,19 @@ type PlanServiceServer interface {
 	// The student and her guardians are told, and the coach when someone else acted; one audit row; their live streams
 	// follow the new grids (AuthzFactsChanged).
 	SetGridUnlock(context.Context, *SetGridUnlockRequest) (*SetGridUnlockResponse, error)
+	// Shows the offerings of one time grid to several students at once for the current school year (REQ-CUST-ACAD-044;
+	// slice 2D.18): the coach for her own coachees, the secretary and the school admin for any student. Every student
+	// is handled as SetGridUnlock does, but one that cannot get the grid is skipped with a reason (`own_grid`,
+	// `other_site`, `already_visible`) and named in the result; the others are unlocked. With preview true nothing is
+	// written: without grid_id the answer lists the grids that at least one of the students may get (choices), with
+	// grid_id the result of each student as a save would give it. PERMISSION_DENIED "student" for the whole call when
+	// one student is not the caller's coachee (a coach) or not enrolled today or later, and for every other role,
+	// nothing is unlocked. FAILED_PRECONDITION "grid_not_unlockable" for the default grid, "year_over" for an epoch of
+	// another school year than the current one. INVALID_ARGUMENT "student_ids" (empty, not UUIDs, more than 300),
+	// "grid_id", "epoch_id", "idempotency_key"; NOT_FOUND "grid", "epoch". One audit row per unlocked student, her
+	// family told one notice each and every coach who did not act one notice for the run naming her students, in the
+	// same transaction; the live streams follow (AuthzFactsChanged, PlanChanged).
+	UnlockGridForStudents(context.Context, *UnlockGridForStudentsRequest) (*UnlockGridForStudentsResponse, error)
 	mustEmbedUnimplementedPlanServiceServer()
 }
 
@@ -453,6 +490,9 @@ func (UnimplementedPlanServiceServer) DecideEnrolment(context.Context, *DecideEn
 }
 func (UnimplementedPlanServiceServer) SetGridUnlock(context.Context, *SetGridUnlockRequest) (*SetGridUnlockResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetGridUnlock not implemented")
+}
+func (UnimplementedPlanServiceServer) UnlockGridForStudents(context.Context, *UnlockGridForStudentsRequest) (*UnlockGridForStudentsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UnlockGridForStudents not implemented")
 }
 func (UnimplementedPlanServiceServer) mustEmbedUnimplementedPlanServiceServer() {}
 func (UnimplementedPlanServiceServer) testEmbeddedByValue()                     {}
@@ -691,6 +731,24 @@ func _PlanService_SetGridUnlock_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PlanService_UnlockGridForStudents_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UnlockGridForStudentsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PlanServiceServer).UnlockGridForStudents(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PlanService_UnlockGridForStudents_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PlanServiceServer).UnlockGridForStudents(ctx, req.(*UnlockGridForStudentsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // PlanService_ServiceDesc is the grpc.ServiceDesc for PlanService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -745,6 +803,10 @@ var PlanService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SetGridUnlock",
 			Handler:    _PlanService_SetGridUnlock_Handler,
+		},
+		{
+			MethodName: "UnlockGridForStudents",
+			Handler:    _PlanService_UnlockGridForStudents_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

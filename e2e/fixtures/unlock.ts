@@ -159,3 +159,41 @@ export async function noticeList(page: Page): Promise<string[]> {
   await expect(page.getByTestId('notifications.list').or(page.getByTestId('notifications.empty'))).toBeVisible();
   return page.getByTestId('notifications.entry.what').allTextContents();
 }
+
+/** What a raw call of UnlockGridForStudents answers: a refusal as `<code>:<message>`, else the unlocked count and the skips by student. */
+export interface ManyAnswer {
+  refusal?: string;
+  unlocked?: number;
+  /** The reason each student is skipped by, by student ID; the unlocked ones are left out. */
+  skipped: Record<string, string>;
+  choices: string[];
+}
+
+export async function unlockMany(
+  rpc: RawRpc,
+  students: string[],
+  epochId: string,
+  gridId: string,
+  preview = false,
+): Promise<ManyAnswer> {
+  const plans = PlanServiceDefinition;
+  try {
+    const answer = await firstValueFrom(
+      rpc.transport.request(plans, plans.methods.unlockGridForStudents, {
+        idempotencyKey: crypto.randomUUID(),
+        studentIds: students,
+        epochId,
+        gridId,
+        preview,
+      }),
+    );
+    return {
+      unlocked: answer.unlocked,
+      skipped: Object.fromEntries(answer.results.filter((r) => r.skipped !== '').map((r) => [r.studentId, r.skipped])),
+      choices: answer.choices.map((c) => c.name),
+    };
+  } catch (error) {
+    const failure = error as { code?: number; message?: string };
+    return { refusal: `${failure.code}:${failure.message}`, skipped: {}, choices: [] };
+  }
+}

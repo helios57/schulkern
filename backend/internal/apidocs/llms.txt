@@ -198,6 +198,7 @@
 - /api/v1/schulkern.epochs.v1.PlanService/SetAlternative  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Names, changes or clears (empty alternative_offering_id) the alternative of a REQUESTED enrolment inside the enrolment window.
 - /api/v1/schulkern.epochs.v1.PlanService/SetGridUnlock  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Shows the offerings of another time grid to one student for the school year of the epoch, or takes that back (unlock false): her enrolments stay.
 - /api/v1/schulkern.epochs.v1.PlanService/SubmitPlan  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Submits a DRAFT plan to the coach (SUBMITTED, the coach is told).
+- /api/v1/schulkern.epochs.v1.PlanService/UnlockGridForStudents  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Shows the offerings of one time grid to several students at once for the current school year: the coach for her own coachees, the secretary and the school admin for any student.
 - /api/v1/schulkern.epochs.v1.PlanService/Withdraw  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED); a PENDING one at any time.
 
 ### SelfModuleService
