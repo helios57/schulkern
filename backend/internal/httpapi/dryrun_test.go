@@ -41,6 +41,7 @@ func TestDryRun_everyRPCWithAPreviewKnowsOne(t *testing.T) {
 		"/schulkern.epochs.v1.CatalogService/CancelOffering",
 		"/schulkern.epochs.v1.CatalogService/UpdateOffering",
 		"/schulkern.epochs.v1.EnrolmentAdminService/EnrolStudents",
+		"/schulkern.epochs.v1.PlanService/UnlockGridForStudents",
 	}
 	if !slices.Equal(with, want) {
 		t.Fatalf("the methods with a preview: %v, want %v", with, want)
