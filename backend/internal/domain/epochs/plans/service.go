@@ -885,6 +885,18 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 	if req.GetTrial() {
 		warnings = append(warnings, WarnTrial)
 	}
+	// A member of a whole-year series is never replaced or subsumed: only RemoveFromSeries ends it (REQ-CUST-ACAD-047).
+	var going []string
+	for _, m := range active {
+		if remove[m.id] {
+			going = append(going, m.offeringID)
+		}
+	}
+	if len(going) > 0 {
+		if err := refuseWholeYear(ctx, tx, going...); err != nil {
+			return err
+		}
+	}
 	var freed, touched []string
 	for _, m := range active {
 		if !remove[m.id] {

@@ -205,8 +205,8 @@ func (s *Service) EnrolSeries(ctx context.Context, req *epochsv1.EnrolSeriesRequ
 }
 
 // removable tells whether the caller may end the student's enrolments in the offerings: the school admin, the student's coach of the
-// day (also her deputy) and a teacher of every one of the offerings.
-func removable(ctx context.Context, db querier, now time.Time, p session.Principal, student string, offerings []string) (bool, error) {
+// day (also her deputy) and a teacher of every one of the offerings (of at least one when any is set: who may read the series).
+func removable(ctx context.Context, db querier, now time.Time, p session.Principal, student string, offerings []string, any bool) (bool, error) {
 	if p.Roles.Has(authz.RoleSchoolAdmin) {
 		return true, nil
 	}
@@ -219,11 +219,12 @@ func removable(ctx context.Context, db querier, now time.Time, p session.Princip
 	if len(offerings) == 0 {
 		return false, nil
 	}
-	var all bool
+	var ok bool
 	err := db.QueryRow(ctx, `
-		SELECT NOT EXISTS (SELECT 1 FROM unnest($1::uuid[]) o(id) WHERE NOT EXISTS (
-		       SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.id AND t.user_id = $2::uuid))`, offerings, p.UserID).Scan(&all)
-	return all, err
+		SELECT CASE WHEN $3 THEN EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = ANY($1::uuid[]) AND t.user_id = $2::uuid)
+		       ELSE NOT EXISTS (SELECT 1 FROM unnest($1::uuid[]) o(id) WHERE NOT EXISTS (
+		       SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.id AND t.user_id = $2::uuid)) END`, offerings, p.UserID, any).Scan(&ok)
+	return ok, err
 }
 
 // held is an active enrolment of the student in an offering of a series.
@@ -280,22 +281,7 @@ func (s *Service) seriesOwner(ctx context.Context, tx pgx.Tx, now time.Time, p s
 		return "", nil, 0, status.Error(codes.InvalidArgument, "series")
 	}
 	if lock {
-		// The lock order of lock.go: the plans of the student in the order of the epochs, then the offerings of the series.
-		if _, err := tx.Exec(ctx, `
-			SELECT 1 FROM epoch_plans pl JOIN epochs e ON e.epoch_id = pl.epoch_id
-			WHERE pl.student_id = $2::uuid AND pl.epoch_id IN (SELECT epoch_id FROM module_offerings WHERE series_id = $1::uuid)
-			ORDER BY e.number FOR UPDATE OF pl`, seriesID, student); err != nil {
-			return "", nil, 0, err
-		}
-		rows, err := tx.Query(ctx, `SELECT offering_id::text FROM module_offerings WHERE series_id = $1::uuid`, seriesID)
-		if err != nil {
-			return "", nil, 0, err
-		}
-		ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
-		if err != nil {
-			return "", nil, 0, err
-		}
-		if err := lockOfferings(ctx, tx, ids...); err != nil {
+		if err := lockSeries(ctx, tx, student, seriesID); err != nil {
 			return "", nil, 0, err
 		}
 	}
@@ -306,12 +292,64 @@ func (s *Service) seriesOwner(ctx context.Context, tx pgx.Tx, now time.Time, p s
 	for i, h := range held {
 		ids[i] = h.offering
 	}
-	if ok, err := removable(ctx, tx, now, p, student, ids); err != nil {
+	if ok, err := removable(ctx, tx, now, p, student, ids, true); err != nil {
 		return "", nil, 0, err
 	} else if !ok {
 		return "", nil, 0, status.Error(codes.PermissionDenied, "not_owner")
 	}
 	return seriesID, held, firstOpen, nil
+}
+
+// lockSeries takes the locks of a series command in the order of lock.go: the plans of the student in the order of the epochs, then
+// the offerings of the series.
+func lockSeries(ctx context.Context, tx pgx.Tx, student, seriesID string) error {
+	if _, err := tx.Exec(ctx, `
+		SELECT 1 FROM epoch_plans pl JOIN epochs e ON e.epoch_id = pl.epoch_id
+		WHERE pl.student_id = $2::uuid AND pl.epoch_id IN (SELECT epoch_id FROM module_offerings WHERE series_id = $1::uuid)
+		ORDER BY e.number FOR UPDATE OF pl`, seriesID, student); err != nil {
+		return err
+	}
+	rows, err := tx.Query(ctx, `SELECT offering_id::text FROM module_offerings WHERE series_id = $1::uuid`, seriesID)
+	if err != nil {
+		return err
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return err
+	}
+	return lockOfferings(ctx, tx, ids...)
+}
+
+// endSeries ends the held enrolments from an epoch on (REMOVED before the epoch started, WITHDRAWN in the running one), one audit row
+// each with the reason, and tells the circle and the teachers once each.
+func (s *Service) endSeries(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string, ending []heldInSeries, reason string) error {
+	offerings := make([]string, len(ending))
+	for i, h := range ending {
+		offerings[i] = h.offering
+	}
+	for _, h := range ending {
+		title, err := titleOf(ctx, tx, h.offering)
+		if err != nil {
+			return err
+		}
+		cause := "REMOVED"
+		if h.started {
+			cause = "WITHDRAWN"
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = $3, draw_position = NULL, alternative_offering_id = NULL,
+			       updated_at = $2, row_version = row_version + 1 WHERE enrolment_id = $1::uuid`, h.enrolment, now, cause); err != nil {
+			return err
+		}
+		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.RemovedOnBehalf,
+			SubjectKind: audit.KindStudent, SubjectID: student, RelatedID: h.offering, Field: "offering", Before: title, Reason: reason}); err != nil {
+			return err
+		}
+	}
+	if err := s.touched(ctx, tx, now, student, offerings...); err != nil {
+		return err
+	}
+	return s.tellSeriesRemoved(ctx, tx, p, now, student, ending, reason)
 }
 
 // RemoveFromSeries ends the student's enrolments in a whole-year series from an epoch on (slice 2D.23; REQ-CUST-ACAD-047;
@@ -356,38 +394,15 @@ func (s *Service) RemoveFromSeries(ctx context.Context, req *epochsv1.RemoveFrom
 		offerings := make([]string, len(ending))
 		for i, h := range ending {
 			offerings[i] = h.offering
+			out.EpochNumbers = append(out.EpochNumbers, h.number)
 		}
-		if ok, err := removable(ctx, tx, now, p, student, offerings); err != nil {
+		if ok, err := removable(ctx, tx, now, p, student, offerings, false); err != nil {
 			return err
 		} else if !ok {
 			return status.Error(codes.PermissionDenied, "not_owner")
 		}
-		for _, h := range ending {
-			title, err := titleOf(ctx, tx, h.offering)
-			if err != nil {
-				return err
-			}
-			cause := "REMOVED"
-			if h.started {
-				cause = "WITHDRAWN"
-			}
-			if _, err := tx.Exec(ctx, `
-				UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = $3, draw_position = NULL, alternative_offering_id = NULL,
-				       updated_at = $2, row_version = row_version + 1 WHERE enrolment_id = $1::uuid`, h.enrolment, now, cause); err != nil {
-				return err
-			}
-			if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.RemovedOnBehalf,
-				SubjectKind: audit.KindStudent, SubjectID: student, RelatedID: h.offering, Field: "offering", Before: title, Reason: reason}); err != nil {
-				return err
-			}
-			out.EpochNumbers = append(out.EpochNumbers, h.number)
-		}
-		if err := s.touched(ctx, tx, now, student, offerings...); err != nil {
-			return err
-		}
-		return s.tellSeriesRemoved(ctx, tx, p, now, student, ending, reason)
+		return s.endSeries(ctx, tx, now, p, student, ending, reason)
 	})
-	_ = fmt.Sprint
 	if err != nil {
 		return nil, s.done("removing from a series", err)
 	}
