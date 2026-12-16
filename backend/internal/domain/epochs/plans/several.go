@@ -96,6 +96,8 @@ type pupil struct {
 	enrolment      string
 	state          string
 	warned, revive bool
+	// requested: a class teacher's entry in an offering with a maximum before its draw: a request, like a family's (ADR-27).
+	requested bool
 	// pending: the entry waits for the offering's teacher or the coach (a warning the class teacher does not own).
 	pending bool
 	// owns: the class teacher coaches the student, so the warnings are hers.
@@ -208,6 +210,13 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 		// Before the window opens nothing is closed: staff may enrol earlier than the families.
 		closed = false
 	}
+	// Before the draw of an offering with a maximum only the school admin and the offering's teachers place a student at once
+	// (ADR-27); a class teacher's entry is a request that the draw decides, like the family's.
+	var drawn bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM draw_runs WHERE offering_id = $1::uuid)`, l.id).Scan(&drawn); err != nil {
+		return err
+	}
+	asRequest := !rt.owns && l.max > 0 && !closed && !drawn
 	taken, err := confirmed(ctx, tx, l.id)
 	if err != nil {
 		return err
@@ -249,7 +258,7 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 			return err
 		}
 		warnings := warningsOf(rules, overlap != nil, closed)
-		if l.max > 0 && taken+placed >= l.max {
+		if l.max > 0 && !asRequest && taken+placed >= l.max {
 			warnings = append(warnings, WarnCapacity)
 			pu.over, pu.at = true, taken+placed
 		}
@@ -269,6 +278,14 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 				pu.pending, pu.over = true, false
 			}
 		}
+		// A request waits for the draw: an entry that is asked, drawn or on the waitlist already stays as it is.
+		if asRequest && !pu.pending {
+			if pu.enrolment != "" && slices.Contains([]string{Requested, Waitlisted}, pu.state) {
+				pu.res.Skipped = SkipEnrolled
+				continue
+			}
+			pu.requested = true
+		}
 		pu.res.Warnings, pu.res.Overlap, pu.res.Pending = warnings, overlap, pu.pending
 		for _, r := range rules {
 			if !r.GetMet() {
@@ -277,7 +294,7 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 		}
 		pu.warned, pu.revive = len(warnings) > 0 && !pu.pending, pu.state == Rejected
 		needReason = needReason || pu.warned
-		if !pu.pending {
+		if !pu.pending && !pu.requested {
 			placed++
 		}
 		saved++
@@ -305,7 +322,10 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 			return err
 		}
 	}
-	out.Offering, err = a.roster(ctx, tx, p, now, l.id)
+	// The roster (draw seed, waitlist, coach names) is the office's: a teacher's page reads her own offering page.
+	if p.Roles&authz.Office != 0 {
+		out.Offering, err = a.roster(ctx, tx, p, now, l.id)
+	}
 	return err
 }
 
@@ -316,8 +336,11 @@ func (a *AdminService) saveOne(ctx context.Context, tx pgx.Tx, p session.Princip
 	if pu.warned {
 		why = reason
 	}
-	if pu.pending {
+	switch {
+	case pu.pending:
 		state, note = Pending, reason
+	case pu.requested:
+		state = Requested
 	}
 	warnings := append([]string{}, pu.res.Warnings...)
 	var err error
@@ -409,6 +432,8 @@ func (a *AdminService) tellRun(ctx context.Context, tx pgx.Tx, p session.Princip
 		}
 		prm := notify.Params{Before: outcomeBehalf, After: l.title, Message: actor}
 		switch {
+		case pu.requested:
+			prm.Before = outcomeBehalfRequested
 		case pu.pending:
 			prm.Before = outcomeBehalfPending
 			// The deciders: the coach's deputy of the day too (slice 2D.19).

@@ -46,6 +46,7 @@ a{color:inherit}
           <div class="sk-meter" style="flex: 1"><span style="width: {{placesPct}}"></span></div>
           <span class="sk-sm sk-strong sk-num">{{places}}</span>
         </div>
+        <div style="margin-top: 6px"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Minimum erreicht</span></div>
       </div>
       <div class="sk-actions" role="group" aria-label="Teilnehmerliste herunterladen">
         <a href="#pdf" class="sk-btn" aria-label="Teilnehmerliste als PDF (A4)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Liste als PDF</a>
@@ -102,6 +103,66 @@ a{color:inherit}
       </section>
     </sc-if>
 
+    <!-- Slice 2D.20 (UJ-16.S36, S37, E30): the teacher of the offering offers every student, the class teacher only her own class; on a phone the panel is a sheet over the whole screen. -->
+    <section class="sk-card" aria-labelledby="tm-act" style="display: flex; flex-direction: column; gap: 10px; max-width: 760px">
+      <h2 class="sk-h3" id="tm-act">Aktionen</h2>
+      <div style="display: flex; flex-direction: column; gap: 8px; max-width: 760px">
+        <button type="button" class="sk-row" aria-expanded="{{manyOpen}}" onClick="{{toggleMany}}">
+          <span class="sk-strong" style="flex: 1; min-width: 0">Schülerinnen und Schüler hinzufügen</span>
+          <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{manyChev}}"/></svg>
+        </button>
+        <button type="button" class="sk-row" aria-expanded="{{classOpen}}" onClick="{{toggleClass}}">
+          <span class="sk-strong" style="flex: 1; min-width: 0">Ganze Klasse hinzufügen</span>
+          <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{classChev}}"/></svg>
+        </button>
+        <sc-if value="{{severalOpen}}" hint-placeholder-val="{{ false }}">
+          <div role="dialog" aria-label="{{severalTitle}}" style="{{severalStyle}}">
+            <h3 class="sk-label" style="margin: 0">{{severalTitle}}</h3>
+            <sc-if value="{{classOpen}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-field">
+                <label class="sk-label" for="tm-sv-class">Klasse wählen</label>
+                <select class="sk-input" id="tm-sv-class"><option>3./4. Klasse</option></select>
+              </div>
+            </sc-if>
+            <sc-if value="{{manyOpen}}" hint-placeholder-val="{{ true }}">
+              <div class="sk-field">
+                <label class="sk-label" for="tm-sv-search">Name suchen</label>
+                <input class="sk-input" id="tm-sv-search" type="search" autocomplete="off">
+              </div>
+              <div class="sk-field">
+                <label class="sk-label" for="tm-sv-filter">Klasse</label>
+                <select class="sk-input" id="tm-sv-filter"><option>Alle Klassen</option><option>3./4. Klasse</option></select>
+              </div>
+            </sc-if>
+            <ul style="list-style: none; margin: 0; padding: 0; border: 1px solid var(--sk-border); border-radius: var(--sk-r); flex: 1; min-height: 0; overflow: auto">
+              <sc-for list="{{pupils}}" as="q" hint-placeholder-count="4">
+                <li style="display: flex; flex-direction: column; gap: 4px; padding: 4px 12px; border-bottom: 1px solid var(--sk-border)">
+                  <label class="sk-check"><input type="checkbox" checked="{{q.on}}"><span style="flex: 1"><span class="sk-strong">{{q.name}}</span> <span class="sk-xs sk-muted">· {{q.cls}}</span></span></label>
+                  <span style="display: flex; flex-wrap: wrap; gap: 6px; padding-left: 30px">
+                    <sc-for list="{{q.chips}}" as="c" hint-placeholder-count="2">
+                      <span class="{{c.cls}}">{{c.text}}</span>
+                    </sc-for>
+                  </span>
+                </li>
+              </sc-for>
+            </ul>
+            <div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--sk-border); padding-top: 8px">
+              <div class="sk-field">
+                <label class="sk-label" for="tm-sv-reason">Begründung für alle</label>
+                <input class="sk-input" id="tm-sv-reason" type="text" autocomplete="off" placeholder="z. B. Zeichnen für die ganze Klasse" value="{{severalReason}}" aria-invalid="{{severalErr}}" onChange="{{setSeveralReason}}">
+                <sc-if value="{{severalErr}}" hint-placeholder-val="{{ false }}">
+                  <div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg>Ohne Begründung wird nichts gespeichert.</div>
+                </sc-if>
+              </div>
+              <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Familien und Coaches der Eingeschriebenen und die Lehrpersonen werden informiert (Portal und neutrale E-Mail).</span></div>
+              <button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{saveSeveral}}">Trotzdem einschreiben (3)</button>
+              <button type="button" class="sk-btn sk-btn--block" onClick="{{closeSeveral}}">Schliessen</button>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </section>
+
     <div style="display: flex">
       <div class="sk-seg" role="group" aria-label="Ansicht" style="flex: 0 1 360px; min-width: 0">
         <button type="button" aria-pressed="{{viewList}}" onClick="{{showList}}">Teilnehmende</button>
@@ -122,7 +183,7 @@ a{color:inherit}
                 <td data-label="Name">{{s.name}}</td>
                 <td data-label="Klasse">{{s.cls}}</td>
                 <td data-label="Coach">{{s.coach}}</td>
-                <td data-label="Platz"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bestätigt</span></td>
+                <td data-label="Platz"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bestätigt</span> <sc-if value="{{s.exc}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg>Ausnahme</span></sc-if> <span class="sk-xs sk-muted">{{s.by}}</span></td>
                 <td data-label="Wochenplan"><a href="CoachPlans.dc.html" class="sk-btn sk-btn--ghost" aria-label="Wochenplan von {{s.name}}">Wochenplan</a></td>
               </tr>
             </sc-for>
@@ -138,62 +199,6 @@ a{color:inherit}
           </tbody>
         </table>
         <p class="sk-xs sk-muted" style="margin: 0">Schnuppern belegt keinen Platz, zählt keine Wochenstunden und bekommt kein Abschlussblatt.</p>
-        <!-- Slice 2D.20 (UJ-16.S36, S37, E30): the teacher of the offering offers every student, the class teacher only her own class; on a phone the panel is a sheet over the whole screen. -->
-        <div style="display: flex; flex-direction: column; gap: 8px; max-width: 760px">
-          <button type="button" class="sk-row" aria-expanded="{{manyOpen}}" onClick="{{toggleMany}}">
-            <span class="sk-strong" style="flex: 1; min-width: 0">Schülerinnen und Schüler hinzufügen</span>
-            <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{manyChev}}"/></svg>
-          </button>
-          <button type="button" class="sk-row" aria-expanded="{{classOpen}}" onClick="{{toggleClass}}">
-            <span class="sk-strong" style="flex: 1; min-width: 0">Ganze Klasse hinzufügen</span>
-            <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{classChev}}"/></svg>
-          </button>
-          <sc-if value="{{severalOpen}}" hint-placeholder-val="{{ false }}">
-            <div role="dialog" aria-label="{{severalTitle}}" style="{{severalStyle}}">
-              <h3 class="sk-label" style="margin: 0">{{severalTitle}}</h3>
-              <sc-if value="{{classOpen}}" hint-placeholder-val="{{ false }}">
-                <div class="sk-field">
-                  <label class="sk-label" for="tm-sv-class">Klasse wählen</label>
-                  <select class="sk-input" id="tm-sv-class"><option>3./4. Klasse</option></select>
-                </div>
-              </sc-if>
-              <sc-if value="{{manyOpen}}" hint-placeholder-val="{{ true }}">
-                <div class="sk-field">
-                  <label class="sk-label" for="tm-sv-search">Name suchen</label>
-                  <input class="sk-input" id="tm-sv-search" type="search" autocomplete="off">
-                </div>
-                <div class="sk-field">
-                  <label class="sk-label" for="tm-sv-filter">Klasse</label>
-                  <select class="sk-input" id="tm-sv-filter"><option>Alle Klassen</option><option>3./4. Klasse</option></select>
-                </div>
-              </sc-if>
-              <ul style="list-style: none; margin: 0; padding: 0; border: 1px solid var(--sk-border); border-radius: var(--sk-r); flex: 1; min-height: 0; overflow: auto">
-                <sc-for list="{{pupils}}" as="q" hint-placeholder-count="4">
-                  <li style="display: flex; flex-direction: column; gap: 4px; padding: 4px 12px; border-bottom: 1px solid var(--sk-border)">
-                    <label class="sk-check"><input type="checkbox" checked="{{q.on}}"><span style="flex: 1"><span class="sk-strong">{{q.name}}</span> <span class="sk-xs sk-muted">· {{q.cls}}</span></span></label>
-                    <span style="display: flex; flex-wrap: wrap; gap: 6px; padding-left: 30px">
-                      <sc-for list="{{q.chips}}" as="c" hint-placeholder-count="2">
-                        <span class="{{c.cls}}">{{c.text}}</span>
-                      </sc-for>
-                    </span>
-                  </li>
-                </sc-for>
-              </ul>
-              <div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--sk-border); padding-top: 8px">
-                <div class="sk-field">
-                  <label class="sk-label" for="tm-sv-reason">Begründung für alle</label>
-                  <input class="sk-input" id="tm-sv-reason" type="text" autocomplete="off" placeholder="z. B. Zeichnen für die ganze Klasse" value="{{severalReason}}" aria-invalid="{{severalErr}}" onChange="{{setSeveralReason}}">
-                  <sc-if value="{{severalErr}}" hint-placeholder-val="{{ false }}">
-                    <div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v5M12 16v.5"/></svg>Ohne Begründung wird nichts gespeichert.</div>
-                  </sc-if>
-                </div>
-                <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Familien und Coaches der Eingeschriebenen und die Lehrpersonen werden informiert (Portal und neutrale E-Mail).</span></div>
-                <button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{saveSeveral}}">Trotzdem einschreiben (3)</button>
-                <button type="button" class="sk-btn sk-btn--block" onClick="{{closeSeveral}}">Schliessen</button>
-              </div>
-            </div>
-          </sc-if>
-        </div>
       </section>
     </sc-if>
 
@@ -371,6 +376,7 @@ class Component extends DCLogic {
           self: selfRatings[p[0]] ? 'Selbsteinschätzung: ' + selfRatings[p[0]][i] : 'Noch keine Selbsteinschätzung',
           on1: r.g[i] === 1, on2: r.g[i] === 2, on3: r.g[i] === 3, pick1: rate(i, 1), pick2: rate(i, 2), pick3: rate(i, 3)
         })),
+        exc: p[0] === 'elin', by: p[0] === 'elin' ? 'eingetragen von Lukas Meier' : '',
         name: p[1], cls: p[2], coach: p[3], ini: p[1].split(' ').map((s) => s[0]).join(''),
         open: !r.status, done: r.status === 'done', notDone: r.status === 'not',
         groupLabel: 'Abschluss von ' + p[1],

@@ -39,6 +39,8 @@ export class SeveralPanel {
   readonly saved = output<GetOfferingEnrolmentsResponse>();
   /** The panel opens: a page that reads its pool lazily asks for it now (TeacherModule, slice 2D.20). */
   readonly opening = output<void>();
+  /** A run saved, whatever the answer holds: a page that reads its own data again listens to this. */
+  readonly done = output<void>();
 
   protected readonly open = signal(false);
   protected readonly query = signal('');
@@ -179,6 +181,7 @@ export class SeveralPanel {
       this.key = crypto.randomUUID();
       this.failed.set(false);
       this.open.set(false);
+      this.done.emit();
       if (answer.offering) this.saved.emit(answer.offering);
     } catch (error) {
       console.warn('the students were not enrolled', error);

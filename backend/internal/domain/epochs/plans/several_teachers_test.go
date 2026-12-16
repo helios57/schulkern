@@ -152,7 +152,8 @@ func TestEnrolStudents_classTeacher(t *testing.T) {
 
 	// The whole class with one reason: seven without a warning, Leo confirmed with the exception, Anna waiting with the note.
 	got, err := run(lukas, w.zeichnen, w.class, "Zeichnen für die ganze Klasse", false)
-	if err != nil || got.Enrolled != 9 || got.Offering == nil || got.Offering.Offering.Enrolled != 7 {
+	// The office's roster is not sent to a teacher.
+	if err != nil || got.Enrolled != 9 || got.Offering != nil || s.count(`SELECT count(*)::integer FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED'`, w.zeichnen) != 7 {
 		t.Fatalf("the class: %v %v", got, err)
 	}
 	for _, id := range w.class {
@@ -329,6 +330,9 @@ func TestEnrolStudents_classTeacherCapacity(t *testing.T) {
 	if r, err := admin.EnrolStudents(s.staff(authz.RoleSchoolAdmin), &epochsv1.EnrolStudentsRequest{IdempotencyKey: key(), OfferingId: alpen, StudentIds: []string{w.mael}, OverrideReason: "r"}); err != nil || r.Enrolled != 1 {
 		t.Fatalf("setup: %v %v", r, err)
 	}
+	// After the window (before it the entry would be a request for the draw).
+	_, closes := s.closes()
+	s.clock.Set(closes.Add(time.Hour))
 	r, err := admin.EnrolStudents(s.as(w.lukas), &epochsv1.EnrolStudentsRequest{IdempotencyKey: key(), OfferingId: alpen, StudentIds: []string{w.leo}})
 	if err != nil || r.Enrolled != 1 || !r.Results[0].Pending || !slices.Contains(r.Results[0].Warnings, plans.WarnCapacity) {
 		t.Fatalf("over the maximum: %v %v", r, err)
@@ -338,5 +342,51 @@ func TestEnrolStudents_classTeacherCapacity(t *testing.T) {
 	}
 	if got := s.count(`SELECT count(*)::integer FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED'`, alpen); got != 1 {
 		t.Fatalf("the place count changed: %d", got)
+	}
+}
+
+// Before the draw of an offering with a maximum a class teacher's entries are requests that the draw decides, as a family's are
+// (ADR-27); the school admin places at once. A request already made, drawn or waitlisted stays as it is.
+// UJ-16.S36
+func TestEnrolStudents_classTeacherRequests(t *testing.T) {
+	s := newSite(t)
+	w := s.classWorld()
+	admin := plans.NewAdminService(s.svc)
+	// *Geografie: Alpen* (Petra Lang's) has two places; the window of Epoch 2 is open.
+	alpen := s.offer("Geografie: Alpen", 5, 2, 2, 2, true)
+	three := []string{w.leo, w.mael, w.anna}
+	r, err := admin.EnrolStudents(s.as(w.lukas), &epochsv1.EnrolStudentsRequest{IdempotencyKey: key(), OfferingId: alpen, StudentIds: three})
+	if err != nil || r.Enrolled != 3 {
+		t.Fatalf("the run: %v %v", r, err)
+	}
+	for _, id := range three {
+		if st, _, _ := s.held(id, alpen); st != "REQUESTED" {
+			t.Errorf("%s: %s", id, st)
+		}
+	}
+	if s.count(`SELECT count(*)::integer FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED'`, alpen) != 0 {
+		t.Fatal("a class teacher confirmed a place before the draw")
+	}
+	for _, x := range r.Results {
+		if len(x.Warnings) != 0 || x.Pending {
+			t.Errorf("%s: %v", x.Name, x.Warnings)
+		}
+	}
+	// The families are told that a place was asked for, as for a request.
+	if s.count(`SELECT count(*)::integer FROM notifications WHERE kind = $1 AND related_id = $2::uuid AND convert_from(payload, 'UTF8') LIKE '%behalf_requested%'`, plans.KindStaffEnrolment, alpen) < 3 {
+		t.Error("the requested-place notice")
+	}
+	// A second run leaves the requests alone.
+	again, err := admin.EnrolStudents(s.as(w.lukas), &epochsv1.EnrolStudentsRequest{IdempotencyKey: key(), OfferingId: alpen, StudentIds: three})
+	if err != nil || again.Enrolled != 0 || again.Results[0].Skipped != plans.SkipEnrolled {
+		t.Fatalf("a second run: %v %v", again, err)
+	}
+	// The school admin places at once, over the maximum with the reason.
+	rafael := w.rafael
+	if got, err := admin.EnrolStudents(s.staff(authz.RoleSchoolAdmin), &epochsv1.EnrolStudentsRequest{IdempotencyKey: key(), OfferingId: alpen, StudentIds: []string{rafael}}); err != nil || got.Enrolled != 1 {
+		t.Fatalf("the admin: %v %v", got, err)
+	}
+	if st, _, _ := s.held(rafael, alpen); st != "CONFIRMED" {
+		t.Fatalf("the admin's entry: %s", st)
 	}
 }
