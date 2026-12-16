@@ -23,7 +23,10 @@ const KindEpochChanged = "epochs.epoch_changed"
 const MaxMessage = 200
 
 // RegisterTopic names the topic of the neutral email of the notice (*Plan geändert*).
-func RegisterTopic() { notify.RegisterTopic(KindEpochChanged, i18n.NoticeTopicPlanChanged) }
+func RegisterTopic() {
+	notify.RegisterTopic(KindEpochChanged, i18n.NoticeTopicPlanChanged)
+	notify.RegisterTopic(KindYearPlanningOpen, i18n.NoticeTopicYearPlanning)
+}
 
 func noticeLine(e Epoch) string {
 	day := func(t time.Time) string { return t.Format(time.DateOnly) }

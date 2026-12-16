@@ -318,5 +318,11 @@
   "request.enrol": "Mit Begründung einschreiben",
   "request.sent": "Anfrage gesendet",
   "request.error": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
-  "search.act.over": "Über dem Maximum einschreiben"
+  "search.act.over": "Über dem Maximum einschreiben",
+  "epochs.label": "Epoche wählen",
+  "epochs.name": "Epoche {n}",
+  "epochs.open": "Einschreibung offen",
+  "epochs.closed": "Fenster geschlossen",
+  "epochs.from": "Einschreibung ab {date}",
+  "info.asked.year": "Der Platz wird bei Schluss des Einschreibefensters von Epoche {n} verlost."
 }

@@ -524,5 +524,16 @@
   "unlockMany.notUnlockable": "This grid cannot be unlocked.",
   "coach.deputy.title": "Standing in for {coach} · until {last}",
   "week.deputyFor": "Standing in for {coach}",
-  "week.todo.deputyPlans": "Confirm the plan: {names}"
+  "week.todo.deputyPlans": "Confirm the plan: {names}",
+  "year.plan.title": "Enrolment for the whole school year",
+  "year.plan.label": "Enrolment for the whole school year from",
+  "year.plan.help": "From this day on one can enrol in every epoch whose window has not closed yet; each epoch keeps its window for additions.",
+  "year.plan.error.late": "The date must be before the close of the school year's last enrolment window.",
+  "error.date": "Please enter a date as DD.MM.YYYY.",
+  "year.plan.save": "Save",
+  "year.plan.clear": "Remove the date",
+  "year.plan.saved": "Saved at {time}.",
+  "year.plan.cleared": "Date removed at {time}.",
+  "year.plan.failed": "Not saved: the server did not answer. Please try again.",
+  "year.plan.line": "Year planning from {date}"
 }

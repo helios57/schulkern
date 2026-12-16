@@ -24,25 +24,26 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	CatalogService_ListEpochs_FullMethodName         = "/schulkern.epochs.v1.CatalogService/ListEpochs"
-	CatalogService_SaveEpoch_FullMethodName          = "/schulkern.epochs.v1.CatalogService/SaveEpoch"
-	CatalogService_ListMyOfferings_FullMethodName    = "/schulkern.epochs.v1.CatalogService/ListMyOfferings"
-	CatalogService_GetOffering_FullMethodName        = "/schulkern.epochs.v1.CatalogService/GetOffering"
-	CatalogService_CreateOffering_FullMethodName     = "/schulkern.epochs.v1.CatalogService/CreateOffering"
-	CatalogService_UpdateOffering_FullMethodName     = "/schulkern.epochs.v1.CatalogService/UpdateOffering"
-	CatalogService_ReleaseOffering_FullMethodName    = "/schulkern.epochs.v1.CatalogService/ReleaseOffering"
-	CatalogService_CopyOffering_FullMethodName       = "/schulkern.epochs.v1.CatalogService/CopyOffering"
-	CatalogService_CancelOffering_FullMethodName     = "/schulkern.epochs.v1.CatalogService/CancelOffering"
-	CatalogService_GetWeekProgramme_FullMethodName   = "/schulkern.epochs.v1.CatalogService/GetWeekProgramme"
-	CatalogService_SaveWeekProgramme_FullMethodName  = "/schulkern.epochs.v1.CatalogService/SaveWeekProgramme"
-	CatalogService_ListEpochOfferings_FullMethodName = "/schulkern.epochs.v1.CatalogService/ListEpochOfferings"
-	CatalogService_CopyEpochOfferings_FullMethodName = "/schulkern.epochs.v1.CatalogService/CopyEpochOfferings"
-	CatalogService_SearchStudents_FullMethodName     = "/schulkern.epochs.v1.CatalogService/SearchStudents"
-	CatalogService_ListOfferingTypes_FullMethodName  = "/schulkern.epochs.v1.CatalogService/ListOfferingTypes"
-	CatalogService_SaveOfferingTypes_FullMethodName  = "/schulkern.epochs.v1.CatalogService/SaveOfferingTypes"
-	CatalogService_DeleteOfferingType_FullMethodName = "/schulkern.epochs.v1.CatalogService/DeleteOfferingType"
-	CatalogService_ListGridGradeRules_FullMethodName = "/schulkern.epochs.v1.CatalogService/ListGridGradeRules"
-	CatalogService_SaveGridGradeRules_FullMethodName = "/schulkern.epochs.v1.CatalogService/SaveGridGradeRules"
+	CatalogService_ListEpochs_FullMethodName          = "/schulkern.epochs.v1.CatalogService/ListEpochs"
+	CatalogService_SaveEpoch_FullMethodName           = "/schulkern.epochs.v1.CatalogService/SaveEpoch"
+	CatalogService_SetYearPlanningDate_FullMethodName = "/schulkern.epochs.v1.CatalogService/SetYearPlanningDate"
+	CatalogService_ListMyOfferings_FullMethodName     = "/schulkern.epochs.v1.CatalogService/ListMyOfferings"
+	CatalogService_GetOffering_FullMethodName         = "/schulkern.epochs.v1.CatalogService/GetOffering"
+	CatalogService_CreateOffering_FullMethodName      = "/schulkern.epochs.v1.CatalogService/CreateOffering"
+	CatalogService_UpdateOffering_FullMethodName      = "/schulkern.epochs.v1.CatalogService/UpdateOffering"
+	CatalogService_ReleaseOffering_FullMethodName     = "/schulkern.epochs.v1.CatalogService/ReleaseOffering"
+	CatalogService_CopyOffering_FullMethodName        = "/schulkern.epochs.v1.CatalogService/CopyOffering"
+	CatalogService_CancelOffering_FullMethodName      = "/schulkern.epochs.v1.CatalogService/CancelOffering"
+	CatalogService_GetWeekProgramme_FullMethodName    = "/schulkern.epochs.v1.CatalogService/GetWeekProgramme"
+	CatalogService_SaveWeekProgramme_FullMethodName   = "/schulkern.epochs.v1.CatalogService/SaveWeekProgramme"
+	CatalogService_ListEpochOfferings_FullMethodName  = "/schulkern.epochs.v1.CatalogService/ListEpochOfferings"
+	CatalogService_CopyEpochOfferings_FullMethodName  = "/schulkern.epochs.v1.CatalogService/CopyEpochOfferings"
+	CatalogService_SearchStudents_FullMethodName      = "/schulkern.epochs.v1.CatalogService/SearchStudents"
+	CatalogService_ListOfferingTypes_FullMethodName   = "/schulkern.epochs.v1.CatalogService/ListOfferingTypes"
+	CatalogService_SaveOfferingTypes_FullMethodName   = "/schulkern.epochs.v1.CatalogService/SaveOfferingTypes"
+	CatalogService_DeleteOfferingType_FullMethodName  = "/schulkern.epochs.v1.CatalogService/DeleteOfferingType"
+	CatalogService_ListGridGradeRules_FullMethodName  = "/schulkern.epochs.v1.CatalogService/ListGridGradeRules"
+	CatalogService_SaveGridGradeRules_FullMethodName  = "/schulkern.epochs.v1.CatalogService/SaveGridGradeRules"
 )
 
 // CatalogServiceClient is the client API for CatalogService service.
@@ -72,6 +73,19 @@ type CatalogServiceClient interface {
 	// epoch of the year is the soft rule EPOCHS_OVERLAP: without override_reason nothing is saved and the
 	// answer names the overlap; with one the epoch is saved, marked as an override and audited.
 	SaveEpoch(ctx context.Context, in *SaveEpochRequest, opts ...grpc.CallOption) (*SaveEpochResponse, error)
+	// Sets, moves or clears the date *Einschreibung für das ganze Schuljahr ab* of a school year (slice 2D.21;
+	// REQ-CUST-ACAD-045; ADR-27). From that day every epoch of the year whose enrolment window has not closed takes
+	// enrolments in its released offerings as inside its window (no WINDOW_CLOSED; a limited offering stays REQUESTED
+	// until the draw at that epoch's own window close); each epoch keeps its window, its draw and its plan. No date
+	// clears it: the epochs take enrolments only from their windows again and every enrolment made stays. School
+	// admin only. A change is audited (field year_planning) and reaches open clients live (YearPlanningChanged);
+	// nobody is told of it, except that the job epochs.year_planning_open sends the one neutral notice *Einschreibung
+	// für das ganze Schuljahr offen* to the students with a login and the guardians with custody or academic view
+	// when the date is reached (at once for a date of today or earlier; once sent, never again for the year).
+	// INVALID_ARGUMENT names the field: "idempotency_key" (no UUID, or used by another command), "year_id" (no
+	// UUID, or not the school year of today or the one after it), "date" (impossible), "year_planning_date" (after
+	// the close of the last enrolment window of the school year, or the year has no epoch).
+	SetYearPlanningDate(ctx context.Context, in *SetYearPlanningDateRequest, opts ...grpc.CallOption) (*SetYearPlanningDateResponse, error)
 	// The offerings (slice 2A.4, REQ-CUST-ACAD-007; PROFILES §3, "Epochs: catalog and offerings"). A
 	// teacher offers any module of the catalog with herself as its teacher and changes and releases her
 	// own offerings; the school admin all. Nobody gets a notice when a draft is saved or changed, or an
@@ -235,6 +249,16 @@ func (c *catalogServiceClient) SaveEpoch(ctx context.Context, in *SaveEpochReque
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SaveEpochResponse)
 	err := c.cc.Invoke(ctx, CatalogService_SaveEpoch_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *catalogServiceClient) SetYearPlanningDate(ctx context.Context, in *SetYearPlanningDateRequest, opts ...grpc.CallOption) (*SetYearPlanningDateResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetYearPlanningDateResponse)
+	err := c.cc.Invoke(ctx, CatalogService_SetYearPlanningDate_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -438,6 +462,19 @@ type CatalogServiceServer interface {
 	// epoch of the year is the soft rule EPOCHS_OVERLAP: without override_reason nothing is saved and the
 	// answer names the overlap; with one the epoch is saved, marked as an override and audited.
 	SaveEpoch(context.Context, *SaveEpochRequest) (*SaveEpochResponse, error)
+	// Sets, moves or clears the date *Einschreibung für das ganze Schuljahr ab* of a school year (slice 2D.21;
+	// REQ-CUST-ACAD-045; ADR-27). From that day every epoch of the year whose enrolment window has not closed takes
+	// enrolments in its released offerings as inside its window (no WINDOW_CLOSED; a limited offering stays REQUESTED
+	// until the draw at that epoch's own window close); each epoch keeps its window, its draw and its plan. No date
+	// clears it: the epochs take enrolments only from their windows again and every enrolment made stays. School
+	// admin only. A change is audited (field year_planning) and reaches open clients live (YearPlanningChanged);
+	// nobody is told of it, except that the job epochs.year_planning_open sends the one neutral notice *Einschreibung
+	// für das ganze Schuljahr offen* to the students with a login and the guardians with custody or academic view
+	// when the date is reached (at once for a date of today or earlier; once sent, never again for the year).
+	// INVALID_ARGUMENT names the field: "idempotency_key" (no UUID, or used by another command), "year_id" (no
+	// UUID, or not the school year of today or the one after it), "date" (impossible), "year_planning_date" (after
+	// the close of the last enrolment window of the school year, or the year has no epoch).
+	SetYearPlanningDate(context.Context, *SetYearPlanningDateRequest) (*SetYearPlanningDateResponse, error)
 	// The offerings (slice 2A.4, REQ-CUST-ACAD-007; PROFILES §3, "Epochs: catalog and offerings"). A
 	// teacher offers any module of the catalog with herself as its teacher and changes and releases her
 	// own offerings; the school admin all. Nobody gets a notice when a draft is saved or changed, or an
@@ -593,6 +630,9 @@ func (UnimplementedCatalogServiceServer) ListEpochs(context.Context, *ListEpochs
 func (UnimplementedCatalogServiceServer) SaveEpoch(context.Context, *SaveEpochRequest) (*SaveEpochResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveEpoch not implemented")
 }
+func (UnimplementedCatalogServiceServer) SetYearPlanningDate(context.Context, *SetYearPlanningDateRequest) (*SetYearPlanningDateResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetYearPlanningDate not implemented")
+}
 func (UnimplementedCatalogServiceServer) ListMyOfferings(context.Context, *ListMyOfferingsRequest) (*ListMyOfferingsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListMyOfferings not implemented")
 }
@@ -697,6 +737,24 @@ func _CatalogService_SaveEpoch_Handler(srv interface{}, ctx context.Context, dec
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(CatalogServiceServer).SaveEpoch(ctx, req.(*SaveEpochRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CatalogService_SetYearPlanningDate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetYearPlanningDateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).SetYearPlanningDate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_SetYearPlanningDate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).SetYearPlanningDate(ctx, req.(*SetYearPlanningDateRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1021,6 +1079,10 @@ var CatalogService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SaveEpoch",
 			Handler:    _CatalogService_SaveEpoch_Handler,
+		},
+		{
+			MethodName: "SetYearPlanningDate",
+			Handler:    _CatalogService_SetYearPlanningDate_Handler,
 		},
 		{
 			MethodName: "ListMyOfferings",

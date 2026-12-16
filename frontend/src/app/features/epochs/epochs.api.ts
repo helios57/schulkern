@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
+import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import {
   CatalogServiceDefinition,
   CopyEpochOfferingsResponse,
@@ -8,6 +9,7 @@ import {
   ListEpochsResponse,
   SaveEpochRequest,
   SaveEpochResponse,
+  SetYearPlanningDateResponse,
 } from '../../../gen/schulkern/epochs/v1/catalog';
 
 /**
@@ -26,6 +28,13 @@ export class EpochsApi {
 
   saveEpoch(request: SaveEpochRequest): Promise<SaveEpochResponse> {
     return firstValueFrom(this.transport.request(this.service, this.service.methods.saveEpoch, request));
+  }
+
+  /** Sets, moves or (without a date) clears the date *Einschreibung für das ganze Schuljahr ab* (slice 2D.21). */
+  setYearPlanningDate(idempotencyKey: string, yearId: string, date?: LocalDate): Promise<SetYearPlanningDateResponse> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.setYearPlanningDate, { idempotencyKey, yearId, date }),
+    );
   }
 
   /** The epochs of the year and the offerings of one ("" for the one offered in next). */

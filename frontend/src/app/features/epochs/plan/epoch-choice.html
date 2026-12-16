@@ -1,0 +1,20 @@
+@if (options().length > 1) {
+  <div class="sk-seg sk-epochs" role="group" [attr.aria-label]="i18n.t('plan.epochs.label')" data-e2e="plan.epochs">
+    @for (o of options(); track o.epoch.id) {
+      <button
+        type="button"
+        class="sk-epochs-btn"
+        [attr.aria-pressed]="o.epoch.id === current()"
+        (click)="chosen.emit(o.epoch.id)"
+        data-e2e="plan.epoch"
+      >
+        <span class="sk-strong" data-e2e="plan.epoch.name">{{
+          i18n.t('plan.epochs.name', { n: o.epoch.number })
+        }}</span>
+        <span class="sk-xs" [class.sk-muted]="o.tag.tone !== 'ok'" data-e2e="plan.epoch.state">{{
+          i18n.t(o.tag.key, o.tag.params)
+        }}</span>
+      </button>
+    }
+  </div>
+}

@@ -1,0 +1,318 @@
+package catalog_test
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
+)
+
+func ld(y, m, d int) *commonv1.LocalDate {
+	return &commonv1.LocalDate{Year: int32(y), Month: int32(m), Day: int32(d)}
+}
+
+// setYear sets (or, with a nil date, clears) the year planning as the school admin.
+func (s *site) setYear(date *commonv1.LocalDate) (*epochsv1.SetYearPlanningDateResponse, error) {
+	s.t.Helper()
+	return s.svc.SetYearPlanningDate(s.admin, &epochsv1.SetYearPlanningDateRequest{IdempotencyKey: key(), Date: date})
+}
+
+func (s *site) notices() int {
+	return s.count(`SELECT count(*) FROM notifications WHERE kind = $1`, catalog.KindYearPlanningOpen)
+}
+
+// yearJobs are the queued year-planning jobs that are due.
+func (s *site) yearJobs() []jobs.Job {
+	s.t.Helper()
+	rows, err := s.pool.Query(context.Background(), `SELECT payload FROM background_jobs WHERE kind = $1 AND status = 'QUEUED' AND run_at <= $2 ORDER BY run_at`, catalog.JobYearPlanningOpen, s.clock.Now())
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	defer rows.Close()
+	var out []jobs.Job
+	for rows.Next() {
+		var j jobs.Job
+		if err := rows.Scan(&j.Payload); err != nil {
+			s.t.Fatal(err)
+		}
+		out = append(out, j)
+	}
+	return out
+}
+
+// UJ-17.S82 UJ-17.E63 (Go side): the date of the year planning is saved, moved and cleared with one audit row and one live
+// event per change; it may not lie after the close of the last window; the epochs carry the date and the day they take
+// enrolments from.
+func TestSetYearPlanningDate(t *testing.T) {
+	s := newSite(t)
+	audits := func() int {
+		return s.count(`SELECT count(*) FROM admin_audit_log WHERE field = $1`, catalog.YearAuditField)
+	}
+	events := func() int {
+		return s.count(`SELECT count(*) FROM domain_events WHERE type = $1`, catalog.YearEventType)
+	}
+	list := func() *epochsv1.ListEpochsResponse {
+		out, err := s.svc.ListEpochs(s.admin, &epochsv1.ListEpochsRequest{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	if list().GetYearPlanningFrom() != nil {
+		t.Fatal("a date before any was set")
+	}
+	// After the close of the last window of 2026/27: refused, nothing saved.
+	for _, bad := range []*commonv1.LocalDate{ld(2027, 6, 30), ld(2026, 2, 30)} {
+		_, err := s.setYear(bad)
+		want := "year_planning_date"
+		if bad.GetDay() == 30 && bad.GetMonth() == 2 {
+			want = "date"
+		}
+		if code(err) != codes.InvalidArgument || status.Convert(err).Message() != want {
+			t.Fatalf("%v: %v", bad, err)
+		}
+	}
+	if _, err := s.svc.SetYearPlanningDate(s.admin, &epochsv1.SetYearPlanningDateRequest{IdempotencyKey: "x", Date: ld(2026, 10, 20)}); code(err) != codes.InvalidArgument {
+		t.Fatalf("a key that is no UUID: %v", err)
+	}
+	if _, err := s.svc.SetYearPlanningDate(s.admin, &epochsv1.SetYearPlanningDateRequest{IdempotencyKey: key(), YearId: "x"}); code(err) != codes.InvalidArgument {
+		t.Fatalf("a year that is no UUID: %v", err)
+	}
+	if _, err := s.svc.SetYearPlanningDate(s.admin, &epochsv1.SetYearPlanningDateRequest{IdempotencyKey: key(), YearId: "00000000-0000-4000-8000-000000000001"}); code(err) != codes.InvalidArgument {
+		t.Fatalf("an unknown year: %v", err)
+	}
+	if _, err := s.svc.SetYearPlanningDate(context.Background(), &epochsv1.SetYearPlanningDateRequest{IdempotencyKey: key()}); code(err) != codes.Unauthenticated {
+		t.Fatalf("no session: %v", err)
+	}
+	if audits() != 0 || s.count(`SELECT count(*) FROM epoch_year_settings`) != 0 {
+		t.Fatal("a refused date left something")
+	}
+
+	// A date in the future: saved, audited once, live once, no notice, one job.
+	req := &epochsv1.SetYearPlanningDateRequest{IdempotencyKey: key(), Date: ld(2026, 10, 20)}
+	first, err := s.svc.SetYearPlanningDate(s.admin, req)
+	if err != nil || first.GetYearPlanningFrom().GetDay() != 20 {
+		t.Fatalf("%v %v", first, err)
+	}
+	// The same key again is the same answer and writes nothing more.
+	if again, err := s.svc.SetYearPlanningDate(s.admin, req); err != nil || again.GetYearId() != first.GetYearId() || audits() != 1 {
+		t.Fatalf("replay: %v %d", err, audits())
+	}
+	queued := s.count(`SELECT count(*) FROM background_jobs WHERE kind = $1 AND status = 'QUEUED'`, catalog.JobYearPlanningOpen)
+	if audits() != 1 || events() != 1 || s.notices() != 0 || queued != 1 || len(s.yearJobs()) != 0 {
+		t.Fatalf("audit %d, events %d, notices %d, jobs %d", audits(), events(), s.notices(), queued)
+	}
+	// Saving the same date under another key changes nothing: no audit row, no event.
+	if _, err := s.setYear(ld(2026, 10, 20)); err != nil || audits() != 1 || events() != 1 {
+		t.Fatalf("the same date: %v %d %d", err, audits(), events())
+	}
+	got := list()
+	if got.GetYearPlanningFrom().GetDay() != 20 {
+		t.Fatalf("ListEpochs: %v", got.GetYearPlanningFrom())
+	}
+	// Epoch 3's window has not opened (on 2026-10-06): it takes enrolments from the date, not yet.
+	e3 := got.GetEpochs()[2]
+	if e3.GetYearPlanningOpen() || e3.GetEnrolmentFrom().GetMonth() != 10 || e3.GetEnrolmentFrom().GetDay() != 20 {
+		t.Fatalf("epoch 3 before the date: %v", e3)
+	}
+	// Epoch 2's window is open and epoch 1 is over: no day to wait for.
+	if got.GetEpochs()[1].GetEnrolmentFrom() != nil || got.GetEpochs()[0].GetEnrolmentFrom() != nil {
+		t.Fatal("an epoch past its opening names a first day")
+	}
+
+	// The date is reached: epoch 3 is open through the year planning, and the one job tells everybody once.
+	s.clock.Set(at(2026, time.October, 20, 8, 0))
+	if open := list().GetEpochs()[2]; !open.GetYearPlanningOpen() || open.GetEnrolmentFrom().GetDay() != 20 {
+		t.Fatalf("epoch 3 on the date: %v", open)
+	}
+	run := func() {
+		t.Helper()
+		for _, j := range s.yearJobs() {
+			if err := s.svc.YearOpenJob(context.Background(), j); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	run()
+	told := s.notices()
+	var students, guardians int
+	_ = s.pool.QueryRow(context.Background(), `SELECT count(*) FROM notifications n JOIN students s ON s.user_id = n.user_id WHERE n.kind = $1`, catalog.KindYearPlanningOpen).Scan(&students)
+	_ = s.pool.QueryRow(context.Background(), `SELECT count(*) FROM notifications n JOIN guardians g ON g.user_id = n.user_id WHERE n.kind = $1`, catalog.KindYearPlanningOpen).Scan(&guardians)
+	if told == 0 || students == 0 || guardians == 0 {
+		t.Fatalf("told %d, students %d, guardians %d", told, students, guardians)
+	}
+	if dup := s.count(`SELECT count(*) FROM (SELECT user_id FROM notifications WHERE kind = $1 GROUP BY user_id HAVING count(*) > 1) d`, catalog.KindYearPlanningOpen); dup != 0 {
+		t.Fatalf("%d people got it twice", dup)
+	}
+	if s.count(`SELECT count(*) FROM epoch_year_settings WHERE opened_notice_at IS NOT NULL`) != 1 {
+		t.Fatal("the school year is not marked as told")
+	}
+	// Run again, and move the date: nothing more goes out, once sent never again.
+	run()
+	if _, err := s.setYear(ld(2026, 10, 27)); err != nil {
+		t.Fatal(err)
+	}
+	s.clock.Set(at(2026, time.October, 27, 8, 0))
+	run()
+	if _, err := s.setYear(ld(2026, 10, 21)); err != nil {
+		t.Fatal(err)
+	}
+	if s.notices() != told {
+		t.Fatalf("told again: %d, was %d", s.notices(), told)
+	}
+
+	// Cleared: the epochs wait for their windows again, one audit row and one event more, the settings row stays.
+	before := audits()
+	if _, err := s.setYear(nil); err != nil {
+		t.Fatal(err)
+	}
+	if audits() != before+1 || list().GetYearPlanningFrom() != nil || list().GetEpochs()[2].GetYearPlanningOpen() {
+		t.Fatalf("after clearing: %d audit rows, %v", audits(), list().GetYearPlanningFrom())
+	}
+	if e3 := list().GetEpochs()[2]; e3.GetEnrolmentFrom().GetDay() == 20 {
+		t.Fatalf("the window's own opening: %v", e3.GetEnrolmentFrom())
+	}
+}
+
+// UJ-17.S82 (Go side): a date of today or earlier tells at once, in the saving transaction; saving it again, or moving it,
+// tells nobody twice. A date moved before it is reached tells at the new date, and the first date's job finds it gone.
+func TestSetYearPlanningDate_tellsAtTheDate(t *testing.T) {
+	s := newSite(t)
+	if _, err := s.setYear(ld(2026, 10, 6)); err != nil {
+		t.Fatal(err)
+	}
+	told := s.notices()
+	if n := s.count(`SELECT count(*) FROM background_jobs WHERE kind = $1`, catalog.JobYearPlanningOpen); told == 0 || n != 0 {
+		t.Fatalf("at once: %d notices, %d jobs", told, n)
+	}
+	if _, err := s.setYear(ld(2026, 10, 6)); err != nil || s.notices() != told {
+		t.Fatalf("saved again: %v %d", err, s.notices())
+	}
+
+	// A second clone of the story: a date in the future, moved before it is reached.
+	s = newSite(t)
+	if _, err := s.setYear(ld(2026, 10, 12)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.setYear(ld(2026, 10, 14)); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.count(`SELECT count(*) FROM background_jobs WHERE kind = $1 AND status = 'QUEUED'`, catalog.JobYearPlanningOpen); n != 2 {
+		t.Fatalf("one job per date: %d", n)
+	}
+	s.clock.Set(at(2026, time.October, 12, 8, 0))
+	for _, j := range s.yearJobs() {
+		if err := s.svc.YearOpenJob(context.Background(), j); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if s.notices() != 0 {
+		t.Fatalf("told at the first date after it moved: %d", s.notices())
+	}
+	s.clock.Set(at(2026, time.October, 14, 8, 0))
+	for _, j := range s.yearJobs() {
+		if err := s.svc.YearOpenJob(context.Background(), j); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if s.notices() == 0 {
+		t.Fatal("nobody told at the new date")
+	}
+	// A payload that cannot be read ends the job.
+	if err := s.svc.YearOpenJob(context.Background(), jobs.Job{Payload: []byte{0xff}}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestYearRenderer_isNeutral(t *testing.T) {
+	for _, l := range []i18n.Locale{i18n.DeCH, i18n.FrCH, i18n.ItCH, i18n.En} {
+		text := catalog.YearRenderer().Render(l, notify.View{Kind: catalog.KindYearPlanningOpen})
+		if text.Topic == "" || text.What == "" || text.Link != "/plan" {
+			t.Fatalf("%s: %+v", l, text)
+		}
+	}
+	text := catalog.YearRenderer().Render(i18n.DeCH, notify.View{Kind: catalog.KindYearPlanningOpen})
+	if text.Topic == "" || text.What == "" || text.Link != "/plan" {
+		t.Fatalf("%+v", text)
+	}
+}
+
+// UJ-17.E63 (Go side): a key another person used is refused, a cleared date has nothing to tell, the topics are registered and
+// the epoch has a wire form for the offerings' list.
+func TestSetYearPlanningDate_edges(t *testing.T) {
+	s := newSite(t)
+	catalog.RegisterTopic()
+	req := &epochsv1.SetYearPlanningDateRequest{IdempotencyKey: key(), Date: ld(2026, 10, 20)}
+	if _, err := s.svc.SetYearPlanningDate(s.admin, req); err != nil {
+		t.Fatal(err)
+	}
+	other := session.WithPrincipal(context.Background(), session.Principal{UserID: "00000000-0000-4000-8000-000000000009", SessionID: "x", Roles: authz.RoleSchoolAdmin})
+	if _, err := s.svc.SetYearPlanningDate(other, req); code(err) != codes.InvalidArgument {
+		t.Fatalf("a key of another person: %v", err)
+	}
+	// Cleared before the date: the queued job finds no date and tells nobody.
+	if _, err := s.setYear(nil); err != nil {
+		t.Fatal(err)
+	}
+	s.clock.Set(at(2026, time.October, 21, 8, 0))
+	for _, j := range s.yearJobs() {
+		if err := s.svc.YearOpenJob(context.Background(), j); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if s.notices() != 0 {
+		t.Fatalf("told with no date: %d", s.notices())
+	}
+	e, err := catalog.Get(context.Background(), s.pool, s.list()[2].GetId())
+	if err != nil || catalog.EpochProto(e, s.clock.Now()).GetNumber() != 3 {
+		t.Fatalf("%v", err)
+	}
+	if _, found, err := catalog.LastClose(context.Background(), s.pool, "00000000-0000-4000-8000-000000000001"); err != nil || found {
+		t.Fatalf("an unknown year has no window: %v %v", found, err)
+	}
+}
+
+// A database that does not answer is an error, never an empty year.
+func TestYearReads_failWithTheDatabase(t *testing.T) {
+	s := newSite(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := catalog.YearPlanning(ctx, s.pool, "00000000-0000-4000-8000-000000000001"); err == nil {
+		t.Fatal("YearPlanning answered")
+	}
+	if _, _, err := catalog.LastClose(ctx, s.pool, "00000000-0000-4000-8000-000000000001"); err == nil {
+		t.Fatal("LastClose answered")
+	}
+	payload := yearJobPayload(t, s)
+	if err := s.svc.YearOpenJob(ctx, jobs.Job{Payload: payload}); err == nil {
+		t.Fatal("the job ran without a database")
+	}
+	if _, err := s.svc.SetYearPlanningDate(session.WithPrincipal(ctx, session.Principal{UserID: "00000000-0000-4000-8000-000000000009", SessionID: "x", Roles: authz.RoleSchoolAdmin}),
+		&epochsv1.SetYearPlanningDateRequest{IdempotencyKey: key()}); code(err) != codes.Internal {
+		t.Fatalf("saving without a database: %v", err)
+	}
+}
+
+// yearJobPayload is the payload of a job of the school year of the site's clock.
+func yearJobPayload(t *testing.T, s *site) []byte {
+	t.Helper()
+	if _, err := s.setYear(ld(2026, 10, 20)); err != nil {
+		t.Fatal(err)
+	}
+	var payload []byte
+	if err := s.pool.QueryRow(context.Background(), `SELECT payload FROM background_jobs WHERE kind = $1`, catalog.JobYearPlanningOpen).Scan(&payload); err != nil {
+		t.Fatal(err)
+	}
+	return payload
+}

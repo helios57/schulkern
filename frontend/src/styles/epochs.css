@@ -359,3 +359,30 @@
 .sk-ld {
   display: contents;
 }
+
+/* The epoch choice of the planner and the search list (slice 2D.21): one button per epoch with its tag, one column on a phone. */
+.sk-epochs {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.sk-epochs .sk-epochs-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 44px;
+  text-align: left;
+}
+
+@media (max-width: 640px) {
+  .sk-epochs {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* The date of the year planning on Epochs. */
+.sk-ep-plan {
+  max-width: 560px;
+}

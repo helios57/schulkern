@@ -524,5 +524,16 @@
   "unlockMany.notUnlockable": "Questa griglia non può essere sbloccata.",
   "coach.deputy.title": "In supplenza per {coach} · fino al {last}",
   "week.deputyFor": "Supplenza per {coach}",
-  "week.todo.deputyPlans": "Confermare il piano: {names}"
+  "week.todo.deputyPlans": "Confermare il piano: {names}",
+  "year.plan.title": "Iscrizione per l'intero anno scolastico",
+  "year.plan.label": "Iscrizione per l'intero anno scolastico dal",
+  "year.plan.help": "Da questo giorno ci si può iscrivere a ogni epoca la cui finestra non è ancora chiusa; ogni epoca mantiene la propria finestra per le integrazioni.",
+  "year.plan.error.late": "La data deve precedere la chiusura dell'ultima finestra di iscrizione dell'anno scolastico.",
+  "error.date": "Inserire una data nel formato GG.MM.AAAA.",
+  "year.plan.save": "Salva",
+  "year.plan.clear": "Rimuovere la data",
+  "year.plan.saved": "Salvato alle {time}.",
+  "year.plan.cleared": "Data rimossa alle {time}.",
+  "year.plan.failed": "Non salvato: il server non ha risposto. Riprovare.",
+  "year.plan.line": "Pianificazione annuale dal {date}"
 }

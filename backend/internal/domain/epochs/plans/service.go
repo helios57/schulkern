@@ -420,6 +420,9 @@ func (s *Service) GetPlan(ctx context.Context, req *epochsv1.GetPlanRequest) (*e
 		return nil, s.done("reading the coach", err)
 	}
 	out := &epochsv1.GetPlanResponse{Plan: plan, CanAct: canAct, CoachName: coach, OnBehalf: staff}
+	if !e.YearPlanningFrom.IsZero() {
+		out.YearPlanningFrom = catalog.DateProto(e.YearPlanningFrom)
+	}
 	level, err := people.ReadStudentLevel(ctx, s.pool, catalog.Day(now), student)
 	if err != nil {
 		return nil, s.done("reading the level", err)
@@ -664,11 +667,13 @@ func choiceOf(ctx context.Context, tx pgx.Tx, offeringID string) (me choice, err
 	return me, err
 }
 
-// openWindow checks that the enrolment window of the epoch has opened; a pick after it closed is
-// saved with the warning WINDOW_CLOSED (slice 2B.4) and reports true.
+// openWindow checks that the enrolment window of the epoch has opened, or that the year planning has opened the epoch
+// before it (slice 2D.21); a pick after the window closed is saved with the warning WINDOW_CLOSED (slice 2B.4) and
+// reports true.
 func openWindow(e catalog.Epoch, now time.Time) (closed bool, err error) {
 	opens, closes := e.Window()
-	if now.Before(opens) {
+	// From the date of the year planning an epoch takes enrolments before its window opens, as inside it (slice 2D.21).
+	if now.Before(opens) && !e.YearPlanningOpen(now) {
 		return false, status.Error(codes.FailedPrecondition, "window_not_open")
 	}
 	return !now.Before(closes), nil

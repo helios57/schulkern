@@ -318,5 +318,11 @@
   "request.enrol": "Iscrivere con motivo",
   "request.sent": "Richiesta inviata",
   "request.error": "Non ha funzionato. Riprova.",
-  "search.act.over": "Iscrivere oltre il massimo"
+  "search.act.over": "Iscrivere oltre il massimo",
+  "epochs.label": "Scegliere l'epoca",
+  "epochs.name": "Epoca {n}",
+  "epochs.open": "Iscrizione aperta",
+  "epochs.closed": "Finestra chiusa",
+  "epochs.from": "Iscrizione dal {date}",
+  "info.asked.year": "Il posto viene sorteggiato alla chiusura della finestra di iscrizione dell'epoca {n}."
 }

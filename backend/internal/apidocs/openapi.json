@@ -5874,6 +5874,10 @@
             "description": "Planned, after the enrolment window closed.",
             "type": "boolean"
           },
+          "enrolmentFrom": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day the epoch takes enrolments while its window has not opened: the opening of its window, or the date of the year planning when that is earlier; unset once the window has opened or closed."
+          },
           "id": {
             "description": "The ID of the epoch (UUID).",
             "type": "string"
@@ -5907,6 +5911,10 @@
               "EPOCH_STATE_DONE"
             ],
             "type": "string"
+          },
+          "yearPlanningOpen": {
+            "description": "The epoch takes enrolments before its own window opens, because the date of the year planning has been reached and its window has not closed. False inside the window and after it.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -6647,6 +6655,10 @@
           "studentName": {
             "description": "The student's name, for the banner of the acting-for state.",
             "type": "string"
+          },
+          "yearPlanningFrom": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The date *Einschreibung für das ganze Schuljahr ab* of the epoch's school year; unset without one."
           }
         },
         "type": "object"
@@ -7248,6 +7260,10 @@
           "yearLastDay": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The last day of the school year they belong to; unset without one."
+          },
+          "yearPlanningFrom": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The date *Einschreibung für das ganze Schuljahr ab* of the school year listed; unset without one."
           },
           "years": {
             "description": "The years to choose from: the one that holds today and, once it exists, the next one. Empty without a year.",
@@ -8883,6 +8899,13 @@
             "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch",
             "description": "The epoch that was searched."
           },
+          "epochs": {
+            "description": "The epochs of the school year of the epoch searched, by number, for the epoch choice.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch"
+            },
+            "type": "array"
+          },
           "hits": {
             "description": "The matching offerings, all on one page.",
             "items": {
@@ -9220,6 +9243,42 @@
           "plan": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.Plan",
             "description": "The plan with its new target band."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SetYearPlanningDateRequest": {
+        "description": "Sets, moves or clears the date of the year planning.",
+        "properties": {
+          "date": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day every epoch of the year whose window has not closed takes enrolments; unset clears the date."
+          },
+          "idempotencyKey": {
+            "description": "A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4).",
+            "type": "string"
+          },
+          "yearId": {
+            "description": "The school year: the one that holds today or the one after it; empty for the one that holds today.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SetYearPlanningDateResponse": {
+        "description": "The year planning as saved.",
+        "properties": {
+          "savedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was saved (the server's clock)."
+          },
+          "yearId": {
+            "description": "The school year the date belongs to (UUID).",
+            "type": "string"
+          },
+          "yearPlanningFrom": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The date as saved; unset when it was cleared."
           }
         },
         "type": "object"
@@ -16394,6 +16453,96 @@
         "x-schulkern-step-up": false,
         "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.CatalogService/SetYearPlanningDate": {
+      "post": {
+        "description": "Sets, moves or clears the date *Einschreibung für das ganze Schuljahr ab* of a school year. From that day every epoch of the year whose enrolment window has not closed takes enrolments in its released offerings as inside its window (no WINDOW_CLOSED; a limited offering stays REQUESTED until the draw at that epoch's own window close); each epoch keeps its window, its draw and its plan. No date clears it: the epochs take enrolments only from their windows again and every enrolment made stays. School admin only. A change is audited (field year_planning) and reaches open clients live (YearPlanningChanged); nobody is told of it, except that the job epochs.year_planning_open sends the one neutral notice *Einschreibung für das ganze Schuljahr offen* to the students with a login and the guardians with custody or academic view when the date is reached (at once for a date of today or earlier; once sent, never again for the year). INVALID_ARGUMENT names the field: \"idempotency_key\" (no UUID, or used by another command), \"year_id\" (no UUID, or not the school year of today or the one after it), \"date\" (impossible), \"year_planning_date\" (after the close of the last enrolment window of the school year, or the year has no epoch).\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "CatalogService_SetYearPlanningDate",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "yearId": "\u003cid from a List... answer\u003e",
+                "date": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SetYearPlanningDateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SetYearPlanningDateResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Sets, moves or clears the date *Einschreibung für das ganze Schuljahr ab* of a school year.",
+        "tags": [
+          "CatalogService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "year_id",
+          "date",
+          "year_planning_date"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": [
+          "WINDOW_CLOSED"
+        ]
       }
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/UpdateOffering": {

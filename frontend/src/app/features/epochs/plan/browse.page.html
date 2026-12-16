@@ -26,6 +26,7 @@
 }
 
 @if (answer()) {
+  <sk-epoch-choice [epochs]="epochs()" [current]="epoch()?.id ?? ''" (chosen)="chooseEpoch($event)" />
   <section class="sk-card sk-pin-top sk-pl-stand" [attr.aria-label]="i18n.t('plan.stand')" data-e2e="browse.stand">
     <div class="sk-pl-stand-main">
       <div class="sk-pl-ws">

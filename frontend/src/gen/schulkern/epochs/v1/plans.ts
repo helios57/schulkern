@@ -365,6 +365,8 @@ export interface GetPlanResponse {
    * in (slice 2D.19; Enrol answers "year_over" otherwise).
    */
   currentYear: boolean;
+  /** The date *Einschreibung für das ganze Schuljahr ab* of the epoch's school year (slice 2D.21); unset without one. */
+  yearPlanningFrom: LocalDate | undefined;
 }
 
 /** A time grid to switch to or to unlock for a student. */
@@ -707,6 +709,8 @@ export interface SearchOfferingsResponse {
    * by position; the built-in labels of the kinds without one are the client's.
    */
   types: OfferingType[];
+  /** The epochs of the school year of the epoch searched, by number, for the epoch choice (slice 2D.21). */
+  epochs: Epoch[];
 }
 
 /** Asks for the offering page of one released offering. */
@@ -2167,6 +2171,7 @@ function createBaseGetPlanResponse(): GetPlanResponse {
     level: undefined,
     gridUnlocks: undefined,
     currentYear: false,
+    yearPlanningFrom: undefined,
   };
 }
 
@@ -2198,6 +2203,9 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
     }
     if (message.currentYear !== false) {
       writer.uint32(72).bool(message.currentYear);
+    }
+    if (message.yearPlanningFrom !== undefined) {
+      LocalDate.encode(message.yearPlanningFrom, writer.uint32(82).fork()).join();
     }
     return writer;
   },
@@ -2287,6 +2295,14 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
             message.currentYear = reader.bool();
             continue;
           }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.yearPlanningFrom = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2334,6 +2350,11 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
         : isSet(object.current_year)
         ? globalThis.Boolean(object.current_year)
         : false,
+      yearPlanningFrom: isSet(object.yearPlanningFrom)
+        ? LocalDate.fromJSON(object.yearPlanningFrom)
+        : isSet(object.year_planning_from)
+        ? LocalDate.fromJSON(object.year_planning_from)
+        : undefined,
     };
   },
 
@@ -2366,6 +2387,9 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
     if (message.currentYear !== false) {
       obj.currentYear = message.currentYear;
     }
+    if (message.yearPlanningFrom !== undefined) {
+      obj.yearPlanningFrom = LocalDate.toJSON(message.yearPlanningFrom);
+    }
     return obj;
   },
 
@@ -2387,6 +2411,9 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
       ? GridUnlocks.fromPartial(object.gridUnlocks)
       : undefined;
     message.currentYear = object.currentYear ?? false;
+    message.yearPlanningFrom = (object.yearPlanningFrom !== undefined && object.yearPlanningFrom !== null)
+      ? LocalDate.fromPartial(object.yearPlanningFrom)
+      : undefined;
     return message;
   },
 };
@@ -5000,7 +5027,7 @@ export const SearchHit: MessageFns<SearchHit> = {
 };
 
 function createBaseSearchOfferingsResponse(): SearchOfferingsResponse {
-  return { epoch: undefined, hits: [], total: 0, subjects: [], plan: undefined, types: [] };
+  return { epoch: undefined, hits: [], total: 0, subjects: [], plan: undefined, types: [], epochs: [] };
 }
 
 export const SearchOfferingsResponse: MessageFns<SearchOfferingsResponse> = {
@@ -5022,6 +5049,9 @@ export const SearchOfferingsResponse: MessageFns<SearchOfferingsResponse> = {
     }
     for (const v of message.types) {
       OfferingType.encode(v!, writer.uint32(50).fork()).join();
+    }
+    for (const v of message.epochs) {
+      Epoch.encode(v!, writer.uint32(58).fork()).join();
     }
     return writer;
   },
@@ -5087,6 +5117,14 @@ export const SearchOfferingsResponse: MessageFns<SearchOfferingsResponse> = {
             message.types.push(OfferingType.decode(reader, reader.uint32()));
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.epochs.push(Epoch.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5107,6 +5145,7 @@ export const SearchOfferingsResponse: MessageFns<SearchOfferingsResponse> = {
       subjects: globalThis.Array.isArray(object?.subjects) ? object.subjects.map((e: any) => globalThis.String(e)) : [],
       plan: isSet(object.plan) ? Plan.fromJSON(object.plan) : undefined,
       types: globalThis.Array.isArray(object?.types) ? object.types.map((e: any) => OfferingType.fromJSON(e)) : [],
+      epochs: globalThis.Array.isArray(object?.epochs) ? object.epochs.map((e: any) => Epoch.fromJSON(e)) : [],
     };
   },
 
@@ -5130,6 +5169,9 @@ export const SearchOfferingsResponse: MessageFns<SearchOfferingsResponse> = {
     if (message.types?.length) {
       obj.types = message.types.map((e) => OfferingType.toJSON(e));
     }
+    if (message.epochs?.length) {
+      obj.epochs = message.epochs.map((e) => Epoch.toJSON(e));
+    }
     return obj;
   },
 
@@ -5144,6 +5186,7 @@ export const SearchOfferingsResponse: MessageFns<SearchOfferingsResponse> = {
     message.subjects = object.subjects?.map((e) => e) || [];
     message.plan = (object.plan !== undefined && object.plan !== null) ? Plan.fromPartial(object.plan) : undefined;
     message.types = object.types?.map((e) => OfferingType.fromPartial(e)) || [];
+    message.epochs = object.epochs?.map((e) => Epoch.fromPartial(e)) || [];
     return message;
   },
 };

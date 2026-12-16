@@ -50,10 +50,13 @@ import {
   planConfirmed,
   rejectedBy,
   restoreOf,
+  takesEnrolments,
   undoable,
   tenths,
   trialChip,
+  waitsToOpen,
 } from './plan';
+import { EpochChoice } from './epoch-choice';
 import { warningLines } from './warnings';
 import { ruleText } from '../teacher/rules';
 import { UndoToast } from './undo-toast';
@@ -113,7 +116,7 @@ interface Card {
  */
 @Component({
   selector: 'sk-browse-page',
-  imports: [Chip, EnrolSheet, Icon, RequestSheet, RouterLink, UndoToast],
+  imports: [EpochChoice, Chip, EnrolSheet, Icon, RequestSheet, RouterLink, UndoToast],
   templateUrl: './browse.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -153,9 +156,9 @@ export class BrowsePage {
     const child = this.api.children().find((c) => c.studentId === this.api.child());
     return this.binding() && mayChange(child) && !epochOver(this.epoch()) ? confirmedHint(this.i18n, child) : '';
   });
-  protected readonly canPick = computed(
-    () => this.epoch()?.state === EpochState.EPOCH_STATE_ENROLMENT_OPEN && !this.binding(),
-  );
+  protected readonly canPick = computed(() => takesEnrolments(this.epoch()) && !this.binding());
+  /** The epochs of the school year for the epoch choice (slice 2D.21). */
+  protected readonly epochs = computed(() => this.answer()?.epochs ?? []);
   /**
    * The window is closed and the coach has not confirmed the plan: *Entfernen* shows the warning, and the removal is a
    * request to the coach (slice 2D.4; UJ-15.E2). A confirmed plan stays as it is (UJ-15.E27).
@@ -375,8 +378,7 @@ export class BrowsePage {
       act = this.i18n.t('plan.search.act.over');
     }
     const e = this.epoch();
-    const opens =
-      e?.state === EpochState.EPOCH_STATE_PLANNED && !e.enrolmentClosed ? e.dates?.enrolmentFirstDay : undefined;
+    const opens = waitsToOpen(e) ? (e?.enrolmentFrom ?? e?.dates?.enrolmentFirstDay) : undefined;
     return {
       hit,
       title: f?.groupLabel ? `${o.moduleTitle} · ${f.groupLabel}` : o.moduleTitle,
@@ -426,6 +428,12 @@ export class BrowsePage {
   }
 
   /** Shows the filters as the address says, with the changes: a new address, no new history entry. */
+  /** The epoch choice (slice 2D.21): the list of another epoch of the school year. */
+  protected chooseEpoch(id: string): void {
+    if (id === this.epoch()?.id) return;
+    this.show({ epoch: id });
+  }
+
   private show(change: Partial<Filters>): void {
     void this.router.navigate([], {
       relativeTo: this.route,

@@ -43,6 +43,10 @@ const (
 	// the notice, which takes {epoch} and {until}.
 	NoticeTopicEnrolmentOpen Key = "notice.topic.enrolment_open"
 	NoticeEnrolmentOpen      Key = "notice.enrolment_open"
+	// The enrolment for the whole school year opens (slice 2D.21; UJ-17.S82): the topic of the neutral email and the notice;
+	// it names no child and no module.
+	NoticeTopicYearPlanning Key = "notice.topic.year_planning"
+	NoticeYearPlanningOpen  Key = "notice.year_planning_open"
 	// The result of the draw (slice 2B.5; UJ-02.S16): the topic and the notices to the student herself
 	// ("Own") and to her guardians, which take {student}, {module} and, when she was moved, {alt}; the
 	// coach is told of a student without a place.
@@ -162,6 +166,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeEpochClosing:                 "Abschlusswoche {old} → {new}",
 		NoticeTopicEnrolmentOpen:           "Einschreibung offen",
 		NoticeEnrolmentOpen:                "Die Einschreibung für Epoche {epoch} ist offen bis {until}.",
+		NoticeTopicYearPlanning:            "Einschreibung offen",
+		NoticeYearPlanningOpen:             "Einschreibung für das ganze Schuljahr offen",
 		NoticeTopicDraw:                    "Ergebnis der Ziehung",
 		NoticeDrawConfirmedOwn:             "Du hast bei der Ziehung einen Platz in «{module}» bekommen.",
 		NoticeDrawConfirmed:                "{student} hat bei der Ziehung einen Platz in «{module}» bekommen.",
@@ -242,6 +248,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeEpochClosing:                 "semaine de clôture {old} → {new}",
 		NoticeTopicEnrolmentOpen:           "Inscription ouverte",
 		NoticeEnrolmentOpen:                "L'inscription pour l'époque {epoch} est ouverte jusqu'au {until}.",
+		NoticeTopicYearPlanning:            "Inscription ouverte",
+		NoticeYearPlanningOpen:             "Inscription ouverte pour toute l'année scolaire",
 		NoticeTopicDraw:                    "Résultat du tirage",
 		NoticeDrawConfirmedOwn:             "Tu as obtenu une place dans « {module} » lors du tirage.",
 		NoticeDrawConfirmed:                "{student} a obtenu une place dans « {module} » lors du tirage.",
@@ -322,6 +330,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeEpochClosing:                 "settimana di chiusura {old} → {new}",
 		NoticeTopicEnrolmentOpen:           "Iscrizione aperta",
 		NoticeEnrolmentOpen:                "L'iscrizione all'epoca {epoch} è aperta fino al {until}.",
+		NoticeTopicYearPlanning:            "Iscrizione aperta",
+		NoticeYearPlanningOpen:             "Iscrizione aperta per l'intero anno scolastico",
 		NoticeTopicDraw:                    "Risultato del sorteggio",
 		NoticeDrawConfirmedOwn:             "Hai ottenuto un posto in «{module}» al sorteggio.",
 		NoticeDrawConfirmed:                "{student} ha ottenuto un posto in «{module}» al sorteggio.",
@@ -402,6 +412,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeEpochClosing:                 "closing week {old} → {new}",
 		NoticeTopicEnrolmentOpen:           "Enrolment open",
 		NoticeEnrolmentOpen:                "The enrolment for epoch {epoch} is open until {until}.",
+		NoticeTopicYearPlanning:            "Enrolment open",
+		NoticeYearPlanningOpen:             "Enrolment open for the whole school year",
 		NoticeTopicDraw:                    "Draw result",
 		NoticeDrawConfirmedOwn:             "You got a place in “{module}” in the draw.",
 		NoticeDrawConfirmed:                "{student} got a place in “{module}” in the draw.",

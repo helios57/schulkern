@@ -524,5 +524,16 @@
   "unlockMany.notUnlockable": "Cette grille ne peut pas être débloquée.",
   "coach.deputy.title": "En remplacement de {coach} · jusqu'au {last}",
   "week.deputyFor": "Remplacement de {coach}",
-  "week.todo.deputyPlans": "Confirmer le plan : {names}"
+  "week.todo.deputyPlans": "Confirmer le plan : {names}",
+  "year.plan.title": "Inscription pour toute l'année scolaire",
+  "year.plan.label": "Inscription pour toute l'année scolaire dès le",
+  "year.plan.help": "Dès ce jour, on peut s'inscrire à chaque époque dont la fenêtre n'est pas encore fermée ; chaque époque garde sa fenêtre pour les compléments.",
+  "year.plan.error.late": "La date doit précéder la fermeture de la dernière fenêtre d'inscription de l'année scolaire.",
+  "error.date": "Veuillez saisir une date au format JJ.MM.AAAA.",
+  "year.plan.save": "Enregistrer",
+  "year.plan.clear": "Supprimer la date",
+  "year.plan.saved": "Enregistré à {time}.",
+  "year.plan.cleared": "Date supprimée à {time}.",
+  "year.plan.failed": "Non enregistré : le serveur n'a pas répondu. Veuillez réessayer.",
+  "year.plan.line": "Planification annuelle dès le {date}"
 }

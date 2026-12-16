@@ -346,6 +346,8 @@ message GetPlanResponse {
   // For staff who act for the student: the epoch belongs to the school year that holds today, the only one staff enrol
   // in (slice 2D.19; Enrol answers "year_over" otherwise).
   bool current_year = 9;
+  // The date *Einschreibung für das ganze Schuljahr ab* of the epoch's school year (slice 2D.21); unset without one.
+  schulkern.common.v1.LocalDate year_planning_from = 10;
 }
 
 // A time grid to switch to or to unlock for a student.
@@ -634,6 +636,8 @@ message SearchOfferingsResponse {
   // The Arten of the student's time grid, for the filter *Art* (slice 2D.11; REQ-CUST-ACAD-039): stored ones only,
   // by position; the built-in labels of the kinds without one are the client's.
   repeated OfferingType types = 6;
+  // The epochs of the school year of the epoch searched, by number, for the epoch choice (slice 2D.21).
+  repeated Epoch epochs = 7;
 }
 
 // Asks for the offering page of one released offering.
