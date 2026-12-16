@@ -310,6 +310,11 @@ export class ModulesPage {
     return this.i18n.t('epochs.name', { n: o.epochNumber }) + (o.groupLabel ? ` · ${o.groupLabel}` : '');
   }
 
+  /** The accessible name keeps the visible text first: "Teilnehmende · Epoche 2: Chor". */
+  protected linkLabel(m: Module, o: OfferingLink): string {
+    return `${this.i18n.t('epochs.tm.participants')} · ${this.linkText(o)}: ${m.title}`;
+  }
+
   protected offered(m: Module): string {
     return m.timesOffered === 0
       ? this.i18n.t('modules.offered.never')
