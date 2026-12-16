@@ -113,23 +113,27 @@ func (t *TeacherService) GetTeacherWeek(ctx context.Context, req *epochsv1.GetTe
 		out.Grids = nil
 	}
 	rows, err := s.pool.Query(ctx, `
-		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(pl.state, '')
+		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(pl.state, ''),
+		       `+deputyForSQL("coalesce(se.coach_user_id, c.class_teacher_user_id)", "$1::uuid", "$3::date")+`
 		FROM student_enrollments se JOIN students st ON st.student_id = se.student_id JOIN classes c ON c.class_id = se.class_id
 		LEFT JOIN epoch_plans pl ON pl.student_id = st.student_id AND pl.epoch_id = $2::uuid
-		WHERE se.active_period @> $3::date AND coalesce(se.coach_user_id, c.class_teacher_user_id) = $1::uuid
+		WHERE se.active_period @> $3::date AND `+actsAsCoachSQL("coalesce(se.coach_user_id, c.class_teacher_user_id)", "$1::uuid", "$3::date")+`
 		ORDER BY st.last_name, st.first_name, st.student_id`, p.UserID, e.ID, catalog.Day(now).Format(time.DateOnly))
 	if err != nil {
 		return nil, s.done("listing the coachees", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var id, name, state string
-		if err := rows.Scan(&id, &name, &state); err != nil {
+		var id, name, state, deputyFor string
+		if err := rows.Scan(&id, &name, &state, &deputyFor); err != nil {
 			return nil, s.done("listing the coachees", err)
 		}
-		out.Coachees++
+		if deputyFor == "" {
+			// Only her own coachees count; those of a coach she stands in for bring only their plans to confirm (slice 2D.19).
+			out.Coachees++
+		}
 		if state == "SUBMITTED" {
-			out.PlansToConfirm = append(out.PlansToConfirm, &epochsv1.PlanToConfirm{StudentId: id, Name: name})
+			out.PlansToConfirm = append(out.PlansToConfirm, &epochsv1.PlanToConfirm{StudentId: id, Name: name, DeputyFor: deputyFor})
 		}
 	}
 	if err := rows.Err(); err != nil {

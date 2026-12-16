@@ -50,6 +50,17 @@ service MasterDataService {
   // NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "same_coach" when every student
   // has that coach already (nothing changes; a student who has her already is left out of a larger move).
   rpc MoveCoachees(MoveCoacheesRequest) returns (MoveCoacheesResponse);
+  // Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id (slice 2D.19,
+  // UJ-17.S81, E59, E60; REQ-CUST-GOV-030): from the first day to the end of the last day the deputy acts as the coach on
+  // the coach's coachees of that day. One audit row; the deputy (the old and the new one when it changes), the coach and
+  // the family of each of the coach's coachees are told, one notice per child. INVALID_ARGUMENT "coach" for an unknown
+  // coach, "deputy_invalid" for the coach herself or someone without the teacher role, "period" for a last day before
+  // the first or before today, "deputy_overlap:<deputy_id>" when the coach has another deputy on one of the days (the ID
+  // of that one); FAILED_PRECONDITION "teacher_locked" for a locked deputy; NOT_FOUND for an unknown or ended deputy_id.
+  rpc SetCoachDeputy(SetCoachDeputyRequest) returns (SetCoachDeputyResponse);
+  // Removes a coach's deputy whose period has not ended (slice 2D.19, UJ-17.E61): told and audited as in SetCoachDeputy;
+  // NOT_FOUND for an unknown or ended one.
+  rpc RemoveCoachDeputy(RemoveCoachDeputyRequest) returns (RemoveCoachDeputyResponse);
   // Creates or changes a class of the school year in the settings (slice 1D.17, UJ-17.S72, S73, E48, E49,
   // E53): name, site and class teacher; one audit row per changed field. A rename of an imported class
   // is a local correction that the sync keeps (field_overrides CLASS). INVALID_ARGUMENT "class_name_empty",
@@ -828,6 +839,24 @@ message CoachSummary {
   repeated string class_teacher_of = 3;
   // Her coachees (of the site): her own assignments and, without one, the students of her class.
   int32 coachees = 4;
+  // Her deputies whose period has not ended, by first day (slice 2D.19).
+  repeated CoachDeputy deputies = 5;
+  // She can be appointed a deputy: a teacher whose account is not locked.
+  bool can_deputize = 6;
+}
+
+// A coach's deputy for a first and a last day (slice 2D.19).
+message CoachDeputy {
+  // The ID of the deputy's appointment.
+  string id = 1;
+  // The user ID of the deputy.
+  string user_id = 2;
+  // The name of the deputy.
+  string name = 3;
+  // The first day.
+  schulkern.common.v1.LocalDate first_day = 4;
+  // The last day.
+  schulkern.common.v1.LocalDate last_day = 5;
 }
 
 // A student with her coach.
@@ -877,6 +906,39 @@ message MoveCoacheesResponse {
   // How many students got the new coach (one that had her already is left as it is).
   int32 moved = 1;
 }
+
+// Asks to appoint a coach's deputy or to change one.
+message SetCoachDeputyRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The appointment to change; empty for a new one.
+  string deputy_id = 2;
+  // The coach (ignored when deputy_id is set: the appointment's coach stays).
+  string coach_user_id = 3;
+  // The deputy: another teacher whose account is not locked.
+  string deputy_user_id = 4;
+  // The first day.
+  schulkern.common.v1.LocalDate first_day = 5;
+  // The last day: not before the first day and not before today.
+  schulkern.common.v1.LocalDate last_day = 6;
+}
+
+// The deputy as saved.
+message SetCoachDeputyResponse {
+  // The appointment.
+  CoachDeputy deputy = 1;
+}
+
+// Asks to remove a coach's deputy.
+message RemoveCoachDeputyRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The appointment to remove.
+  string deputy_id = 2;
+}
+
+// Empty: the deputy is removed.
+message RemoveCoachDeputyResponse {}
 
 // Asks to create or change a class of the school year.
 message SaveClassRequest {

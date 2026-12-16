@@ -86,6 +86,25 @@ export interface ListCoacheesResponse {
    * the later ones (earliest first), then the earlier ones (latest first), the epochs of a year by number.
    */
   epochs: EpochChoice[];
+  /**
+   * The coaches the caller stands in for today as their deputy, each with the coach's coachees (slice 2D.19, *In
+   * Stellvertretung für … · bis …*); by the coach's name.
+   */
+  deputyFor: DeputyCoachees[];
+}
+
+/** The coachees of a coach the caller stands in for today (slice 2D.19). */
+export interface DeputyCoachees {
+  /** The coach's user ID. */
+  coachUserId: string;
+  /** The coach's name. */
+  coachName: string;
+  /** The last day of the deputy's period. */
+  lastDay:
+    | LocalDate
+    | undefined;
+  /** The coach's coachees today, as in coachees. */
+  coachees: Coachee[];
 }
 
 /** One epoch of the epoch choice (slice 2D.9; board CoachPlans). */
@@ -702,7 +721,7 @@ export const ListCoacheesRequest: MessageFns<ListCoacheesRequest> = {
 };
 
 function createBaseListCoacheesResponse(): ListCoacheesResponse {
-  return { epoch: undefined, minimumTenths: 0, bands: [], coachees: [], epochs: [] };
+  return { epoch: undefined, minimumTenths: 0, bands: [], coachees: [], epochs: [], deputyFor: [] };
 }
 
 export const ListCoacheesResponse: MessageFns<ListCoacheesResponse> = {
@@ -721,6 +740,9 @@ export const ListCoacheesResponse: MessageFns<ListCoacheesResponse> = {
     }
     for (const v of message.epochs) {
       EpochChoice.encode(v!, writer.uint32(42).fork()).join();
+    }
+    for (const v of message.deputyFor) {
+      DeputyCoachees.encode(v!, writer.uint32(50).fork()).join();
     }
     return writer;
   },
@@ -778,6 +800,14 @@ export const ListCoacheesResponse: MessageFns<ListCoacheesResponse> = {
             message.epochs.push(EpochChoice.decode(reader, reader.uint32()));
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.deputyFor.push(DeputyCoachees.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -801,6 +831,11 @@ export const ListCoacheesResponse: MessageFns<ListCoacheesResponse> = {
       bands: globalThis.Array.isArray(object?.bands) ? object.bands.map((e: any) => Band.fromJSON(e)) : [],
       coachees: globalThis.Array.isArray(object?.coachees) ? object.coachees.map((e: any) => Coachee.fromJSON(e)) : [],
       epochs: globalThis.Array.isArray(object?.epochs) ? object.epochs.map((e: any) => EpochChoice.fromJSON(e)) : [],
+      deputyFor: globalThis.Array.isArray(object?.deputyFor)
+        ? object.deputyFor.map((e: any) => DeputyCoachees.fromJSON(e))
+        : globalThis.Array.isArray(object?.deputy_for)
+        ? object.deputy_for.map((e: any) => DeputyCoachees.fromJSON(e))
+        : [],
     };
   },
 
@@ -821,6 +856,9 @@ export const ListCoacheesResponse: MessageFns<ListCoacheesResponse> = {
     if (message.epochs?.length) {
       obj.epochs = message.epochs.map((e) => EpochChoice.toJSON(e));
     }
+    if (message.deputyFor?.length) {
+      obj.deputyFor = message.deputyFor.map((e) => DeputyCoachees.toJSON(e));
+    }
     return obj;
   },
 
@@ -834,6 +872,138 @@ export const ListCoacheesResponse: MessageFns<ListCoacheesResponse> = {
     message.bands = object.bands?.map((e) => Band.fromPartial(e)) || [];
     message.coachees = object.coachees?.map((e) => Coachee.fromPartial(e)) || [];
     message.epochs = object.epochs?.map((e) => EpochChoice.fromPartial(e)) || [];
+    message.deputyFor = object.deputyFor?.map((e) => DeputyCoachees.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseDeputyCoachees(): DeputyCoachees {
+  return { coachUserId: "", coachName: "", lastDay: undefined, coachees: [] };
+}
+
+export const DeputyCoachees: MessageFns<DeputyCoachees> = {
+  encode(message: DeputyCoachees, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.coachUserId !== "") {
+      writer.uint32(10).string(message.coachUserId);
+    }
+    if (message.coachName !== "") {
+      writer.uint32(18).string(message.coachName);
+    }
+    if (message.lastDay !== undefined) {
+      LocalDate.encode(message.lastDay, writer.uint32(26).fork()).join();
+    }
+    for (const v of message.coachees) {
+      Coachee.encode(v!, writer.uint32(34).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeputyCoachees {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeputyCoachees();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.coachUserId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.coachName = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.lastDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.coachees.push(Coachee.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeputyCoachees {
+    return {
+      coachUserId: isSet(object.coachUserId)
+        ? globalThis.String(object.coachUserId)
+        : isSet(object.coach_user_id)
+        ? globalThis.String(object.coach_user_id)
+        : "",
+      coachName: isSet(object.coachName)
+        ? globalThis.String(object.coachName)
+        : isSet(object.coach_name)
+        ? globalThis.String(object.coach_name)
+        : "",
+      lastDay: isSet(object.lastDay)
+        ? LocalDate.fromJSON(object.lastDay)
+        : isSet(object.last_day)
+        ? LocalDate.fromJSON(object.last_day)
+        : undefined,
+      coachees: globalThis.Array.isArray(object?.coachees) ? object.coachees.map((e: any) => Coachee.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: DeputyCoachees): unknown {
+    const obj: any = {};
+    if (message.coachUserId !== "") {
+      obj.coachUserId = message.coachUserId;
+    }
+    if (message.coachName !== "") {
+      obj.coachName = message.coachName;
+    }
+    if (message.lastDay !== undefined) {
+      obj.lastDay = LocalDate.toJSON(message.lastDay);
+    }
+    if (message.coachees?.length) {
+      obj.coachees = message.coachees.map((e) => Coachee.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<DeputyCoachees>): DeputyCoachees {
+    return DeputyCoachees.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<DeputyCoachees>): DeputyCoachees {
+    const message = createBaseDeputyCoachees();
+    message.coachUserId = object.coachUserId ?? "";
+    message.coachName = object.coachName ?? "";
+    message.lastDay = (object.lastDay !== undefined && object.lastDay !== null)
+      ? LocalDate.fromPartial(object.lastDay)
+      : undefined;
+    message.coachees = object.coachees?.map((e) => Coachee.fromPartial(e)) || [];
     return message;
   },
 };

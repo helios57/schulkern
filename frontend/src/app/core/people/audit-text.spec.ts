@@ -147,6 +147,20 @@ describe('the texts of the audit trail', () => {
     expect(text.change(entry({ action: 'STUDENT_GRID_UNLOCK_REMOVED', before: 'Oberstufe Pavillon · 2026/27' }))).toBe(
       'people.trail.change.gridUnlockRemoved{"grid":"Oberstufe Pavillon · 2026/27"}',
     );
+    expect(
+      text.change(
+        entry({
+          action: 'COACH_DEPUTY_SET',
+          before: 'Petra Lang · 2026-11-02|2026-11-13',
+          after: 'Petra Lang · 2026-11-02|2026-11-06',
+        }),
+      ),
+    ).toBe(
+      'people.trail.change.deputy{"before":"Petra Lang · 02.11.–13.11.2026","after":"Petra Lang · 02.11.–06.11.2026"}',
+    );
+    expect(
+      text.change(entry({ action: 'COACH_DEPUTY_SET', before: 'Petra Lang · 2026-11-02|2026-11-13', after: '' })),
+    ).toBe('people.trail.change.deputy{"before":"Petra Lang · 02.11.–13.11.2026","after":"people.none"}');
     expect(text.change(entry({ action: 'ROLES_CHANGED', before: 'TEACHER', after: 'TEACHER,SECRETARY' }))).toBe(
       'people.trail.change.roles{"before":"shell.role.TEACHER","after":"shell.role.TEACHER, shell.role.SECRETARY"}',
     );

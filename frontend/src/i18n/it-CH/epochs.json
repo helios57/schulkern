@@ -516,5 +516,8 @@
   "unlockMany.denied": "Almeno un allievo non fa parte dei tuoi coachee. Non è stato sbloccato nulla.",
   "unlockMany.deniedOffice": "Un allievo non è iscritto per questo anno scolastico. Non è stato sbloccato nulla.",
   "unlockMany.yearOver": "Si sblocca solo nell'anno scolastico in corso.",
-  "unlockMany.notUnlockable": "Questa griglia non può essere sbloccata."
+  "unlockMany.notUnlockable": "Questa griglia non può essere sbloccata.",
+  "coach.deputy.title": "In supplenza per {coach} · fino al {last}",
+  "week.deputyFor": "Supplenza per {coach}",
+  "week.todo.deputyPlans": "Confermare il piano: {names}"
 }

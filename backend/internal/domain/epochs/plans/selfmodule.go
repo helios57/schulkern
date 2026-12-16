@@ -519,6 +519,14 @@ func (c *SelfModuleService) tell(ctx context.Context, tx pgx.Tx, p session.Princ
 		to = nil
 		if coach != "" {
 			to = []string{coach}
+			// The coach's deputy of the day decides it as well (slice 2D.19).
+			deputy, err := deputyOf(ctx, tx, now, coach)
+			if err != nil {
+				return err
+			}
+			if deputy != "" {
+				to = append(to, deputy)
+			}
 		}
 	}
 	n := notify.Notice{Kind: kind, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: id,
@@ -607,7 +615,7 @@ func pendingSelfModules(ctx context.Context, db catalog.DB, p session.Principal,
 		LEFT JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $2::date
 		LEFT JOIN classes c ON c.class_id = se.class_id
 		WHERE sm.state = 'PROPOSED' AND sm.epoch_id = ANY($1::uuid[])
-		  AND ($3 OR coalesce(se.coach_user_id, c.class_teacher_user_id) = $4::uuid)
+		  AND ($3 OR `+actsAsCoachSQL("coalesce(se.coach_user_id, c.class_teacher_user_id)", "$4::uuid", "$2::date")+`)
 		ORDER BY sm.submitted_at, sm.self_module_id`, ids, catalog.Day(now).Format(time.DateOnly), p.Roles.Has(authz.RoleSchoolAdmin), p.UserID)
 	if err != nil {
 		return nil, err
@@ -621,8 +629,9 @@ func pendingSelfModules(ctx context.Context, db catalog.DB, p session.Principal,
 		x := &epochsv1.PendingSelfModule{SelfModule: m}
 		if err := db.QueryRow(ctx, `
 			SELECT st.first_name || ' ' || st.last_name, coalesce((SELECT c.name FROM student_enrollments se JOIN classes c ON c.class_id = se.class_id
-			       WHERE se.student_id = st.student_id AND se.active_period @> $2::date LIMIT 1), '')
-			FROM students st WHERE st.student_id = $1::uuid`, m.StudentId, catalog.Day(now).Format(time.DateOnly)).Scan(&x.StudentName, &x.ClassName); err != nil {
+			       WHERE se.student_id = st.student_id AND se.active_period @> $2::date LIMIT 1), ''),
+			       `+deputyForSQL(catalog.CoachSQL("$1::uuid", "$2::date"), "$3::uuid", "$2::date")+`
+			FROM students st WHERE st.student_id = $1::uuid`, m.StudentId, catalog.Day(now).Format(time.DateOnly), p.UserID).Scan(&x.StudentName, &x.ClassName, &x.DeputyFor); err != nil {
 			return nil, err
 		}
 		out = append(out, x)

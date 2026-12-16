@@ -302,6 +302,8 @@ export interface PendingSelfModule {
   studentName: string;
   /** Name of the student's class. */
   className: string;
+  /** The coach the caller decides it for as her deputy (slice 2D.19); empty when she is the coach or the school admin. */
+  deputyFor: string;
 }
 
 function createBaseSelfModuleFields(): SelfModuleFields {
@@ -1942,7 +1944,7 @@ export const DecideSelfModuleResponse: MessageFns<DecideSelfModuleResponse> = {
 };
 
 function createBasePendingSelfModule(): PendingSelfModule {
-  return { selfModule: undefined, studentName: "", className: "" };
+  return { selfModule: undefined, studentName: "", className: "", deputyFor: "" };
 }
 
 export const PendingSelfModule: MessageFns<PendingSelfModule> = {
@@ -1955,6 +1957,9 @@ export const PendingSelfModule: MessageFns<PendingSelfModule> = {
     }
     if (message.className !== "") {
       writer.uint32(26).string(message.className);
+    }
+    if (message.deputyFor !== "") {
+      writer.uint32(34).string(message.deputyFor);
     }
     return writer;
   },
@@ -1996,6 +2001,14 @@ export const PendingSelfModule: MessageFns<PendingSelfModule> = {
             message.className = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.deputyFor = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2025,6 +2038,11 @@ export const PendingSelfModule: MessageFns<PendingSelfModule> = {
         : isSet(object.class_name)
         ? globalThis.String(object.class_name)
         : "",
+      deputyFor: isSet(object.deputyFor)
+        ? globalThis.String(object.deputyFor)
+        : isSet(object.deputy_for)
+        ? globalThis.String(object.deputy_for)
+        : "",
     };
   },
 
@@ -2039,6 +2057,9 @@ export const PendingSelfModule: MessageFns<PendingSelfModule> = {
     if (message.className !== "") {
       obj.className = message.className;
     }
+    if (message.deputyFor !== "") {
+      obj.deputyFor = message.deputyFor;
+    }
     return obj;
   },
 
@@ -2052,6 +2073,7 @@ export const PendingSelfModule: MessageFns<PendingSelfModule> = {
       : undefined;
     message.studentName = object.studentName ?? "";
     message.className = object.className ?? "";
+    message.deputyFor = object.deputyFor ?? "";
     return message;
   },
 };

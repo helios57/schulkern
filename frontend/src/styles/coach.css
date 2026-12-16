@@ -128,3 +128,13 @@
     display: none;
   }
 }
+
+/* The coachees of a coach she stands in for (slice 2D.19): a section of its own under her own coachees. */
+.sk-co-deputy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--sk-border);
+}

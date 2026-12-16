@@ -48,10 +48,15 @@ func (s *Service) UseOverrides(reg *override.Registry) *Service {
 		Name: KindWithdrawRequest, Owner: corev1.OwnerRole_OWNER_ROLE_COACH, Requested: KindWithdrawRequested, RequestedSelf: KindWithdrawRequestedSelf, Decided: KindWithdrawDecided,
 		Owners: func(ctx context.Context, db override.Querier, now time.Time, r override.Request) ([]string, error) {
 			coach, err := coachOf(ctx, db, r.StudentID, now)
-			if coach == "" {
+			if coach == "" || err != nil {
 				return nil, err
 			}
-			return []string{coach}, err
+			// The coach's deputy of the day decides as the coach does (slice 2D.19).
+			deputy, err := deputyOf(ctx, db, now, coach)
+			if deputy == "" || err != nil {
+				return []string{coach}, err
+			}
+			return []string{coach, deputy}, nil
 		},
 		Describe: func(ctx context.Context, db override.Querier, now time.Time, r override.Request) (override.Detail, error) {
 			// A removal takes the student's own confirmed place, if she holds one.

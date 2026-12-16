@@ -229,7 +229,7 @@
                   role="radio"
                   class="sk-row sk-pl-option"
                   [attr.aria-checked]="o.on"
-                  [attr.aria-disabled]="canPick() ? null : 'true'"
+                  [attr.aria-disabled]="canPick() || lateStaff() ? null : 'true'"
                   (click)="pick(x.cell, o.offering)"
                   data-e2e="plan.option"
                   [attr.data-offering]="o.offering.id"

@@ -2,6 +2,7 @@ package notify
 
 import (
 	"strings"
+	"time"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/i18n"
@@ -71,7 +72,72 @@ func NewRegistry() *Registry {
 	r.Register(KindStudentLevel, Renderer{AboutStudent: true, Render: renderLevel})
 	r.Register(KindAPIKeyRevoked, Renderer{Render: renderAPIKeyRevoked})
 	r.Register(KindAPIAccessNarrowed, Renderer{Render: renderAPIAccess})
+	r.Register(KindCoachDeputy, Renderer{Render: renderDeputy})
+	r.Register(KindCoachDeputyFamily, Renderer{AboutStudent: true, Render: renderDeputy})
 	return r
+}
+
+// renderDeputy: "Petra Lang vertritt Lukas Meier im Coaching vom 02.11. bis 13.11.2026." to the deputy and the coach; the
+// family reads "Vom 02.11. bis 13.11.2026 vertritt Petra Lang Lukas Meier als Coach von Nora.", the coachee "… als deinen
+// Coach." A change names the old dates, a removal says the coach is the only one again (slice 2D.19).
+func renderDeputy(l i18n.Locale, v View) Text {
+	p := v.Params
+	t := Text{Topic: i18n.T(l, i18n.NoticeTopicDeputy, nil), Link: "/"}
+	if v.Kind == KindCoachDeputyFamily {
+		t.Link = v.studentLink()
+	}
+	from, to := DeputyDays(p.After)
+	args := map[string]string{"deputy": p.Subject, "coach": p.Message, "from": from, "to": to}
+	set, changed := i18n.NoticeDeputySet, i18n.NoticeDeputyChanged
+	if v.Kind == KindCoachDeputyFamily && v.Student != nil {
+		args["student"] = v.Student.FirstName
+		set, changed = i18n.NoticeDeputySetFamily, i18n.NoticeDeputyChangedFamily
+		if v.Student.Sight.Own {
+			set, changed = i18n.NoticeDeputySetOwn, i18n.NoticeDeputyChangedOwn
+		}
+	}
+	switch {
+	case p.After == "":
+		t.What = i18n.T(l, i18n.NoticeDeputyRemoved, args)
+	case p.Before == "":
+		t.What = i18n.T(l, set, args)
+	default:
+		was := deputyWas(l, p.Before, p.After)
+		args["before"] = was
+		t.What = i18n.T(l, changed, args)
+	}
+	return t
+}
+
+// DeputyDays formats a deputy's period "2026-11-02|2026-11-13" as "02.11." and "13.11.2026" (the first day with its year
+// when the two years differ).
+func DeputyDays(period string) (string, string) {
+	a, b, _ := strings.Cut(period, "|")
+	first, err1 := time.Parse(time.DateOnly, a)
+	last, err2 := time.Parse(time.DateOnly, b)
+	if err1 != nil || err2 != nil {
+		return a, b
+	}
+	from := first.Format("02.01.")
+	if first.Year() != last.Year() {
+		from = first.Format("02.01.2006")
+	}
+	return from, last.Format("02.01.2006")
+}
+
+// deputyWas is "bisher bis 13.11.2026" when only the last day changed, "bisher ab 02.11.2026" when only the first, else both.
+func deputyWas(l i18n.Locale, before, after string) string {
+	ba, bb, _ := strings.Cut(before, "|")
+	aa, ab, _ := strings.Cut(after, "|")
+	from, to := DeputyDays(before)
+	switch {
+	case ba == aa:
+		return i18n.T(l, i18n.NoticeDeputyWasUntil, map[string]string{"to": to})
+	case bb == ab:
+		first, _ := time.Parse(time.DateOnly, ba)
+		return i18n.T(l, i18n.NoticeDeputyWasFrom, map[string]string{"from": first.Format("02.01.2006")})
+	}
+	return i18n.T(l, i18n.NoticeDeputyWas, map[string]string{"from": from, "to": to})
 }
 
 // renderAPIKeyRevoked: "Dein API-Schlüssel «Unterrichtsplanung» wurde von Karin Tobler (Schulleitung) widerrufen."

@@ -92,86 +92,23 @@
                   >
                 </label>
               } @else {
-                <button
-                  type="button"
-                  class="sk-row sk-co-row"
-                  [attr.aria-pressed]="c.studentId === selected()"
-                  (click)="pick(c)"
-                  data-e2e="coach.row"
-                  [attr.data-student]="c.studentId"
-                >
-                  <span class="sk-avatar" aria-hidden="true">{{ initials(c.name) }}</span>
-                  <span class="sk-co-main">
-                    <span class="sk-co-head">
-                      <span class="sk-strong sk-co-name" data-e2e="coach.row.name">{{ c.name }}</span>
-                      @if (c.hasPlan) {
-                        <span class="sk-xs sk-muted sk-num" data-e2e="coach.row.ws">{{ rowWs(c) }}</span>
-                      }
-                    </span>
-                    @if (c.hasPlan) {
-                      <span class="sk-meter" [class.sk-meter--warn]="c.belowMinimum"
-                        ><span [style.width.%]="rowPercent(c)"></span
-                      ></span>
-                    }
-                    <span class="sk-co-chips">
-                      @switch (rowState(c)) {
-                        @case ('ok') {
-                          <span skChip tone="ok" data-e2e="coach.row.state"
-                            ><sk-icon name="check" />{{ i18n.t('epochs.coach.state.ok') }}</span
-                          >
-                        }
-                        @case ('sub') {
-                          <span skChip tone="primary" data-e2e="coach.row.state"
-                            ><sk-icon name="send" />{{ i18n.t('epochs.coach.state.sub') }}</span
-                          >
-                        }
-                        @case ('none') {
-                          <span skChip tone="warn" data-e2e="coach.row.state"
-                            ><sk-icon name="alert" />{{ i18n.t(noneKey()) }}</span
-                          >
-                        }
-                        @case ('back') {
-                          <span skChip data-e2e="coach.row.state"
-                            ><sk-icon name="back" />{{ i18n.t('epochs.coach.state.back') }}</span
-                          >
-                        }
-                        @default {
-                          <span skChip data-e2e="coach.row.state"
-                            ><sk-icon name="edit" />{{ i18n.t('epochs.coach.state.draft') }}</span
-                          >
-                        }
-                      }
-                      @if (c.belowMinimum) {
-                        <span skChip tone="warn" data-e2e="coach.row.low"
-                          ><sk-icon name="alert" />{{ i18n.t('epochs.coach.row.low') }}</span
-                        >
-                      }
-                      @if (c.override) {
-                        <span skChip tone="warn" data-e2e="coach.row.override"
-                          ><sk-icon name="alert" />{{ i18n.t('epochs.coach.row.override') }}</span
-                        >
-                      }
-                      @if (requestsOf(c) > 0) {
-                        <span skChip tone="accent" data-e2e="coach.row.requests"
-                          ><sk-icon name="bell" />{{
-                            i18n.t(requestsOf(c) === 1 ? 'requests.coach.one' : 'requests.coach.other', {
-                              n: requestsOf(c),
-                            })
-                          }}</span
-                        >
-                      }
-                      @if (c.openDecisions > 0) {
-                        <span skChip tone="accent" data-e2e="coach.row.decisions"
-                          ><sk-icon name="clock" />{{ decisions(c) }}</span
-                        >
-                      }
-                    </span>
-                  </span>
-                </button>
+                <ng-container *ngTemplateOutlet="coacheeRow; context: { $implicit: c }" />
               }
             </li>
           }
         </ul>
+        @for (dep of deputyFor(); track dep.coachUserId) {
+          <section class="sk-co-deputy" [attr.aria-label]="deputyTitle(dep)" data-e2e="coach.deputy">
+            <h2 class="sk-h3 sk-m0" data-e2e="coach.deputy.title">{{ deputyTitle(dep) }}</h2>
+            <ul class="sk-co-rows">
+              @for (c of dep.coachees; track c.studentId) {
+                <li>
+                  <ng-container *ngTemplateOutlet="coacheeRow; context: { $implicit: c }" />
+                </li>
+              }
+            </ul>
+          </section>
+        }
       </section>
     </div>
 
@@ -415,6 +352,11 @@
                                 i18n.t('epochs.coach.cell.waitlisted')
                               }}</span>
                             }
+                            @if (readOnly() && h.enrolment.enteredByName) {
+                              <span class="sk-xs" data-e2e="coach.cell.entered">{{
+                                i18n.t('plan.enteredBy', { name: h.enrolment.enteredByName })
+                              }}</span>
+                            }
                             @if (readOnly() && h.enrolment.studentNote) {
                               <span class="sk-xs" lang="de" data-e2e="coach.cell.note"
                                 >«{{ h.enrolment.studentNote }}»</span
@@ -523,7 +465,7 @@
               <div class="sk-actions">
                 <a
                   routerLink="/plan"
-                  [queryParams]="{ student: d.studentId }"
+                  [queryParams]="{ student: d.studentId, epoch: list()?.epoch?.id || null }"
                   class="sk-btn sk-btn--ghost sk-btn--flush"
                   data-e2e="coach.enrol"
                   >{{ i18n.t('epochs.coach.enrol', { name: firstName() }) }}</a
@@ -565,3 +507,79 @@
     </div>
   </div>
 }
+
+<!-- One coachee's row: the own coachees and those of a coach she stands in for (slice 2D.19). -->
+<ng-template #coacheeRow let-c>
+  <button
+    type="button"
+    class="sk-row sk-co-row"
+    [attr.aria-pressed]="c.studentId === selected()"
+    (click)="pick(c)"
+    data-e2e="coach.row"
+    [attr.data-student]="c.studentId"
+  >
+    <span class="sk-avatar" aria-hidden="true">{{ initials(c.name) }}</span>
+    <span class="sk-co-main">
+      <span class="sk-co-head">
+        <span class="sk-strong sk-co-name" data-e2e="coach.row.name">{{ c.name }}</span>
+        @if (c.hasPlan) {
+          <span class="sk-xs sk-muted sk-num" data-e2e="coach.row.ws">{{ rowWs(c) }}</span>
+        }
+      </span>
+      @if (c.hasPlan) {
+        <span class="sk-meter" [class.sk-meter--warn]="c.belowMinimum"
+          ><span [style.width.%]="rowPercent(c)"></span
+        ></span>
+      }
+      <span class="sk-co-chips">
+        @switch (rowState(c)) {
+          @case ('ok') {
+            <span skChip tone="ok" data-e2e="coach.row.state"
+              ><sk-icon name="check" />{{ i18n.t('epochs.coach.state.ok') }}</span
+            >
+          }
+          @case ('sub') {
+            <span skChip tone="primary" data-e2e="coach.row.state"
+              ><sk-icon name="send" />{{ i18n.t('epochs.coach.state.sub') }}</span
+            >
+          }
+          @case ('none') {
+            <span skChip tone="warn" data-e2e="coach.row.state"><sk-icon name="alert" />{{ i18n.t(noneKey()) }}</span>
+          }
+          @case ('back') {
+            <span skChip data-e2e="coach.row.state"
+              ><sk-icon name="back" />{{ i18n.t('epochs.coach.state.back') }}</span
+            >
+          }
+          @default {
+            <span skChip data-e2e="coach.row.state"
+              ><sk-icon name="edit" />{{ i18n.t('epochs.coach.state.draft') }}</span
+            >
+          }
+        }
+        @if (c.belowMinimum) {
+          <span skChip tone="warn" data-e2e="coach.row.low"
+            ><sk-icon name="alert" />{{ i18n.t('epochs.coach.row.low') }}</span
+          >
+        }
+        @if (c.override) {
+          <span skChip tone="warn" data-e2e="coach.row.override"
+            ><sk-icon name="alert" />{{ i18n.t('epochs.coach.row.override') }}</span
+          >
+        }
+        @if (requestsOf(c) > 0) {
+          <span skChip tone="accent" data-e2e="coach.row.requests"
+            ><sk-icon name="bell" />{{
+              i18n.t(requestsOf(c) === 1 ? 'requests.coach.one' : 'requests.coach.other', {
+                n: requestsOf(c),
+              })
+            }}</span
+          >
+        }
+        @if (c.openDecisions > 0) {
+          <span skChip tone="accent" data-e2e="coach.row.decisions"><sk-icon name="clock" />{{ decisions(c) }}</span>
+        }
+      </span>
+    </span>
+  </button>
+</ng-template>

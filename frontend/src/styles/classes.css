@@ -108,3 +108,35 @@
   align-items: center;
   gap: 8px;
 }
+
+/* A coach's deputy (slice 2D.19): the line with Ändern and Entfernen, and the form of three fields that wraps to one
+   column on a phone. */
+.sk-cl-deputy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--sk-border);
+}
+
+.sk-cl-deputy-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.sk-cl-deputy-row > span {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.sk-cl-deputy-field {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.sk-cl-deputy-error {
+  color: var(--sk-danger);
+  margin: 0;
+}

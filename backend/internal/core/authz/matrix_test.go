@@ -64,16 +64,19 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.FeedbackService/ListMine": everyone,
 	// People list, manual entry, local corrections, coach assignment, invitation waves: ✓ secretary
 	// and school admin, – everyone else.
-	"/schulkern.core.v1.MasterDataService/GetDashboard":  office,
-	"/schulkern.core.v1.MasterDataService/ListPeople":    office,
-	"/schulkern.core.v1.MasterDataService/GetPerson":     personReaders, // a teacher reads a student only (slice 2D.16)
-	"/schulkern.core.v1.MasterDataService/ListClasses":   office,
-	"/schulkern.core.v1.MasterDataService/GetCoaching":   office,
-	"/schulkern.core.v1.MasterDataService/MoveCoachees":  office,
-	"/schulkern.core.v1.MasterDataService/SaveClass":     schoolAdmin,
-	"/schulkern.core.v1.MasterDataService/ArchiveClass":  schoolAdmin,
-	"/schulkern.core.v1.MasterDataService/RestoreClass":  schoolAdmin,
-	"/schulkern.core.v1.MasterDataService/CreateStudent": office,
+	"/schulkern.core.v1.MasterDataService/GetDashboard": office,
+	"/schulkern.core.v1.MasterDataService/ListPeople":   office,
+	"/schulkern.core.v1.MasterDataService/GetPerson":    personReaders, // a teacher reads a student only (slice 2D.16)
+	"/schulkern.core.v1.MasterDataService/ListClasses":  office,
+	"/schulkern.core.v1.MasterDataService/GetCoaching":  office,
+	"/schulkern.core.v1.MasterDataService/MoveCoachees": office,
+	// A coach's deputy (slice 2D.19): the secretary and the school admin; coach, teacher, student and guardian are refused.
+	"/schulkern.core.v1.MasterDataService/SetCoachDeputy":    office,
+	"/schulkern.core.v1.MasterDataService/RemoveCoachDeputy": office,
+	"/schulkern.core.v1.MasterDataService/SaveClass":         schoolAdmin,
+	"/schulkern.core.v1.MasterDataService/ArchiveClass":      schoolAdmin,
+	"/schulkern.core.v1.MasterDataService/RestoreClass":      schoolAdmin,
+	"/schulkern.core.v1.MasterDataService/CreateStudent":     office,
 	// Roles, staff lifecycle, guardian links and flags, account locks: ✓ school admin; the
 	// secretary's ◐ (contact changes) does not cover adding staff with roles.
 	"/schulkern.core.v1.MasterDataService/CreateStaff": schoolAdmin,

@@ -164,17 +164,21 @@ func (s *Service) touched(ctx context.Context, tx pgx.Tx, now time.Time, student
 	return nil
 }
 
-// tellCoach writes the notice to the coach of the student (never to the actor) and sends the office's live
-// event.
+// tellCoach writes the notice to the coach of the student and the coach's deputy of the day (slice 2D.19; never to the
+// actor) and sends the office's live event.
 func (s *Service) tellCoach(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, kind string, epoch int) error {
 	coach, err := coachOf(ctx, tx, student, now)
+	if err != nil {
+		return err
+	}
+	deputy, err := deputyOf(ctx, tx, now, coach)
 	if err != nil {
 		return err
 	}
 	b := notify.NewBatch(p.UserID, now)
 	if coach != "" {
 		if _, err := b.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectStudent, SubjectID: student,
-			Params: notify.Params{Before: fmt.Sprint(epoch)}}, coach); err != nil {
+			Params: notify.Params{Before: fmt.Sprint(epoch)}}, coach, deputy); err != nil {
 			return err
 		}
 	}
@@ -187,8 +191,10 @@ func (s *Service) tellCoach(ctx context.Context, tx pgx.Tx, p session.Principal,
 	if err != nil {
 		return err
 	}
-	if coach != "" && !slices.Contains(circle, coach) {
-		circle = append(circle, coach)
+	for _, u := range []string{coach, deputy} {
+		if u != "" && !slices.Contains(circle, u) {
+			circle = append(circle, u)
+		}
 	}
 	scopes := []string{events.ScopeOffice}
 	for _, u := range circle {

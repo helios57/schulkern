@@ -91,8 +91,14 @@ func (c *CoachService) coachee(ctx context.Context, db interface {
 	if err != nil {
 		return "", "", err
 	}
-	if !p.Roles.Has(authz.RoleSchoolAdmin) && (coach == nil || *coach != p.UserID) {
-		return "", "", status.Error(codes.PermissionDenied, "coachee")
+	if !p.Roles.Has(authz.RoleSchoolAdmin) {
+		ok, err := asCoach(ctx, db, now, student, p.UserID)
+		if err != nil {
+			return "", "", err
+		}
+		if coach == nil || !ok {
+			return "", "", status.Error(codes.PermissionDenied, "coachee")
+		}
 	}
 	return name, class, nil
 }
@@ -115,6 +121,41 @@ func (c *CoachService) ListCoachees(ctx context.Context, req *epochsv1.ListCoach
 	if out.Epochs, err = epochChoices(ctx, c.s.pool, now); err != nil {
 		return nil, c.s.done("listing the epochs", err)
 	}
+	if out.Coachees, err = c.coacheesOf(ctx, p.UserID, e.ID, now, out.MinimumTenths); err != nil {
+		return nil, c.s.done("listing the coachees", err)
+	}
+	// The coaches she stands in for today, each with the coach's coachees (slice 2D.19).
+	rows, err := c.s.pool.Query(ctx, `
+		SELECT d.coach_user_id::text, u.first_name || ' ' || u.last_name, upper(d.period) - 1
+		FROM coach_deputies d JOIN users u ON u.user_id = d.coach_user_id
+		WHERE d.deputy_user_id = $1::uuid AND d.period @> $2::date
+		ORDER BY u.last_name, u.first_name, u.user_id`, p.UserID, catalog.Day(now).Format(time.DateOnly))
+	if err != nil {
+		return nil, c.s.done("listing the deputies", err)
+	}
+	type standIn struct {
+		coach, name string
+		last        time.Time
+	}
+	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (standIn, error) {
+		var x standIn
+		return x, r.Scan(&x.coach, &x.name, &x.last)
+	})
+	if err != nil {
+		return nil, c.s.done("listing the deputies", err)
+	}
+	for _, x := range list {
+		d := &epochsv1.DeputyCoachees{CoachUserId: x.coach, CoachName: x.name, LastDay: catalog.DateProto(x.last)}
+		if d.Coachees, err = c.coacheesOf(ctx, x.coach, e.ID, now, out.MinimumTenths); err != nil {
+			return nil, c.s.done("listing the coachees", err)
+		}
+		out.DeputyFor = append(out.DeputyFor, d)
+	}
+	return out, nil
+}
+
+// coacheesOf lists the coach's coachees of today with the state of their plan for the epoch.
+func (c *CoachService) coacheesOf(ctx context.Context, coach, epoch string, now time.Time, minimum int32) ([]*epochsv1.Coachee, error) {
 	rows, err := c.s.pool.Query(ctx, `
 		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, c.name, coalesce(pl.state, 'DRAFT'),
 		       coalesce((SELECT count(*) FROM enrolments en WHERE en.plan_id = pl.plan_id AND en.status NOT IN ('CANCELLED', 'REJECTED')), 0)::integer,
@@ -128,10 +169,11 @@ func (c *CoachService) ListCoachees(ctx context.Context, req *epochsv1.ListCoach
 		FROM student_enrollments se JOIN students st ON st.student_id = se.student_id JOIN classes c ON c.class_id = se.class_id
 		LEFT JOIN epoch_plans pl ON pl.student_id = st.student_id AND pl.epoch_id = $2::uuid
 		WHERE se.active_period @> $3::date AND coalesce(se.coach_user_id, c.class_teacher_user_id) = $1::uuid
-		ORDER BY st.last_name, st.first_name, st.student_id`, p.UserID, e.ID, catalog.Day(now).Format(time.DateOnly))
+		ORDER BY st.last_name, st.first_name, st.student_id`, coach, epoch, catalog.Day(now).Format(time.DateOnly))
 	if err != nil {
-		return nil, c.s.done("listing the coachees", err)
+		return nil, err
 	}
+	var out []*epochsv1.Coachee
 	defer rows.Close()
 	for rows.Next() {
 		var x epochsv1.Coachee
@@ -140,7 +182,7 @@ func (c *CoachService) ListCoachees(ctx context.Context, req *epochsv1.ListCoach
 		var lo, hi *int32
 		if err := rows.Scan(&x.StudentId, &x.Name, &x.ClassName, &state, &active, &x.TotalTenths, &lo, &hi, &x.Returned,
 			&x.OpenDecisions, &x.Override); err != nil {
-			return nil, c.s.done("listing the coachees", err)
+			return nil, err
 		}
 		x.State, x.HasPlan = planStates[state], active > 0
 		if lo != nil {
@@ -148,17 +190,14 @@ func (c *CoachService) ListCoachees(ctx context.Context, req *epochsv1.ListCoach
 		} else {
 			a, b, err := newBand(ctx, c.s.pool, x.StudentId)
 			if err != nil {
-				return nil, c.s.done("reading the band", err)
+				return nil, err
 			}
 			x.TargetMinTenths, x.TargetMaxTenths = int32(a), int32(b)
 		}
-		x.BelowMinimum = x.HasPlan && x.TotalTenths < out.MinimumTenths
-		out.Coachees = append(out.Coachees, &x)
+		x.BelowMinimum = x.HasPlan && x.TotalTenths < minimum
+		out = append(out, &x)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, c.s.done("listing the coachees", err)
-	}
-	return out, nil
+	return out, rows.Err()
 }
 
 // GetCoacheePlan reads one coachee's plan as a week.

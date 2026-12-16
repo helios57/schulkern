@@ -331,7 +331,9 @@ type PlanToConfirm struct {
 	// The id of the student (UUID).
 	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// The student's display name.
-	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// The coach the caller confirms it for as her deputy (slice 2D.19, *Vertretung für Lukas Meier*); empty for her own coachee.
+	DeputyFor     string `protobuf:"bytes,3,opt,name=deputy_for,json=deputyFor,proto3" json:"deputy_for,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -380,6 +382,13 @@ func (x *PlanToConfirm) GetName() string {
 	return ""
 }
 
+func (x *PlanToConfirm) GetDeputyFor() string {
+	if x != nil {
+		return x.DeputyFor
+	}
+	return ""
+}
+
 // The teacher's week: her offerings by time window, her coachees and what waits for her.
 type GetTeacherWeekResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -393,7 +402,8 @@ type GetTeacherWeekResponse struct {
 	// The number of students enrolled today whose coach is the caller (the class teacher when she has no
 	// own coach).
 	Coachees int32 `protobuf:"varint,4,opt,name=coachees,proto3" json:"coachees,omitempty"`
-	// The coachees whose plan of this epoch is SUBMITTED, waiting for her confirmation.
+	// The coachees whose plan of this epoch is SUBMITTED, waiting for her confirmation, also those of a coach she stands
+	// in for today (slice 2D.19, deputy_for set).
 	PlansToConfirm []*PlanToConfirm `protobuf:"bytes,5,rep,name=plans_to_confirm,json=plansToConfirm,proto3" json:"plans_to_confirm,omitempty"`
 	// The PENDING enrolments of every epoch that has not ended waiting for her decision (as a teacher of the
 	// offering and as the student's coach); the school admin: all.
@@ -744,11 +754,13 @@ const file_schulkern_epochs_v1_teacher_proto_rawDesc = "" +
 	"\x04plan\x18\x01 \x01(\v2$.schulkern.epochs.v1.StudentWeekPlanR\x04plan\"K\n" +
 	"\x15GetTeacherWeekRequest\x12\x19\n" +
 	"\bepoch_id\x18\x01 \x01(\tR\aepochId\x12\x17\n" +
-	"\agrid_id\x18\x02 \x01(\tR\x06gridId\"B\n" +
+	"\agrid_id\x18\x02 \x01(\tR\x06gridId\"a\n" +
 	"\rPlanToConfirm\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"\x88\x04\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
+	"\n" +
+	"deputy_for\x18\x03 \x01(\tR\tdeputyFor\"\x88\x04\n" +
 	"\x16GetTeacherWeekResponse\x120\n" +
 	"\x05epoch\x18\x01 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x129\n" +
 	"\awindows\x18\x02 \x03(\v2\x1f.schulkern.epochs.v1.GridWindowR\awindows\x12;\n" +

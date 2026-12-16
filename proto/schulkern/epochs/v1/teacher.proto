@@ -96,6 +96,8 @@ message PlanToConfirm {
   string student_id = 1;
   // The student's display name.
   string name = 2;
+  // The coach the caller confirms it for as her deputy (slice 2D.19, *Vertretung für Lukas Meier*); empty for her own coachee.
+  string deputy_for = 3;
 }
 
 // The teacher's week: her offerings by time window, her coachees and what waits for her.
@@ -110,7 +112,8 @@ message GetTeacherWeekResponse {
   // The number of students enrolled today whose coach is the caller (the class teacher when she has no
   // own coach).
   int32 coachees = 4;
-  // The coachees whose plan of this epoch is SUBMITTED, waiting for her confirmation.
+  // The coachees whose plan of this epoch is SUBMITTED, waiting for her confirmation, also those of a coach she stands
+  // in for today (slice 2D.19, deputy_for set).
   repeated PlanToConfirm plans_to_confirm = 5;
   // The PENDING enrolments of every epoch that has not ended waiting for her decision (as a teacher of the
   // offering and as the student's coach); the school admin: all.

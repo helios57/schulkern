@@ -516,5 +516,8 @@
   "unlockMany.denied": "Au moins un élève ne fait pas partie de tes élèves suivis. Rien n'a été débloqué.",
   "unlockMany.deniedOffice": "Un élève n'est pas inscrit pour cette année scolaire. Rien n'a été débloqué.",
   "unlockMany.yearOver": "Le déblocage ne vaut que pour l'année scolaire en cours.",
-  "unlockMany.notUnlockable": "Cette grille ne peut pas être débloquée."
+  "unlockMany.notUnlockable": "Cette grille ne peut pas être débloquée.",
+  "coach.deputy.title": "En remplacement de {coach} · jusqu'au {last}",
+  "week.deputyFor": "Remplacement de {coach}",
+  "week.todo.deputyPlans": "Confirmer le plan : {names}"
 }

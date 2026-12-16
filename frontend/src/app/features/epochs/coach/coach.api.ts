@@ -17,6 +17,9 @@ const OFFERING_EVENT = 'schulkern.epochs.v1.OfferingChanged';
 const TYPES_EVENT = 'schulkern.epochs.v1.OfferingTypesChanged';
 /** The live event of a plan that changed (scopes: the circle, the office and every teacher). */
 const PLAN_EVENT = 'schulkern.epochs.v1.PlanChanged';
+/** The live event of a change to the people, here a coach's deputy appointed, changed or removed (scopes: the office, the
+ * deputy and the coach; slice 2D.19): *In Stellvertretung für …* follows. */
+export const PEOPLE_EVENT = 'schulkern.core.v1.PeopleChanged';
 
 /**
  * The CoachService (slice 2C.1; board CoachPlans): the coachees with their plans, one plan as a week, and
@@ -37,6 +40,7 @@ export class CoachApi {
     const subs = [
       events?.of(OFFERING_EVENT).subscribe(bump),
       events?.of(PLAN_EVENT).subscribe(bump),
+      events?.of(PEOPLE_EVENT).subscribe(bump),
       events?.of(TYPES_EVENT).subscribe(bump),
       events?.of(SETTINGS_CHANGED).subscribe(bump),
       events?.snapshots.subscribe(bump),

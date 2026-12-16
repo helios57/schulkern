@@ -8,6 +8,7 @@ import {
   TeacherServiceDefinition,
 } from '../../../../gen/schulkern/epochs/v1/teacher';
 import { EventStream } from '../../../core/rpc/events';
+import { PEOPLE_EVENT } from '../coach/coach.api';
 import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
 
 /** The live event of an offering (released offerings reach everyone, scope school). */
@@ -34,6 +35,8 @@ export class TeacherApi {
     const subs = [
       events?.of(OFFERING_EVENT).subscribe(bump),
       events?.of(PLAN_EVENT).subscribe(bump),
+      // A coach's deputy appointed, changed or removed (slice 2D.19): *Zu erledigen* follows.
+      events?.of(PEOPLE_EVENT).subscribe(bump),
       events?.of(TYPES_EVENT).subscribe(bump),
       events?.of(SETTINGS_CHANGED).subscribe(bump),
       events?.snapshots.subscribe(bump),

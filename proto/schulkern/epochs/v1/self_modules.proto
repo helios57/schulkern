@@ -248,4 +248,6 @@ message PendingSelfModule {
   string student_name = 2;
   // Name of the student's class.
   string class_name = 3;
+  // The coach the caller decides it for as her deputy (slice 2D.19); empty when she is the coach or the school admin.
+  string deputy_for = 4;
 }

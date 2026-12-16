@@ -111,7 +111,7 @@ func pendingEpochs(ctx context.Context, db catalog.DB, now time.Time, id string)
 // $6 the rows are not narrowed to the caller's (the school admin, or a read of every enrolment of an offering, slice
 // 2D.12), $7 the caller's user, $8 today, $9 the school admin's role bit, $10 the caller is the school admin (she
 // decides every enrolment: the can_decide of the item).
-const pendingSQL = `
+var pendingSQL = `
 	SELECT en.enrolment_id::text, st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''),
 	       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = coalesce(se.coach_user_id, c.class_teacher_user_id)), ''),
 	       o.offering_id::text, m.title || coalesce(' · ' || o.group_label, ''), m.code, o.module_id::text, o.epoch_id::text,
@@ -122,10 +122,11 @@ const pendingSQL = `
 	            AND w.status = 'WAITLISTED' AND w.draw_position <= en.draw_position)::integer ELSE 0 END,
 	       en.created_at, coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.entered_by), ''),
 	       en.decided_at, coalesce((SELECT CASE WHEN u.roles & $9::integer <> 0 THEN 'admin'
-	            WHEN u.user_id = coalesce(se.coach_user_id, c.class_teacher_user_id) THEN 'coach' ELSE 'teacher' END
+	            WHEN ` + actsAsCoachSQL("coalesce(se.coach_user_id, c.class_teacher_user_id)", "u.user_id", "(en.decided_at AT TIME ZONE 'Europe/Zurich')::date") + ` THEN 'coach' ELSE 'teacher' END
 	            FROM users u WHERE u.user_id = en.decided_by), ''),
-	       ($10::boolean OR coalesce(se.coach_user_id, c.class_teacher_user_id) = $7::uuid
-	        OR EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.user_id = $7::uuid))
+	       ($10::boolean OR ` + actsAsCoachSQL("coalesce(se.coach_user_id, c.class_teacher_user_id)", "$7::uuid", "$8::date") + `
+	        OR EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.user_id = $7::uuid)),
+	       ` + deputyForSQL("coalesce(se.coach_user_id, c.class_teacher_user_id)", "$7::uuid", "$8::date") + `
 	FROM enrolments en
 	JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 	JOIN students st ON st.student_id = pl.student_id
@@ -138,7 +139,7 @@ const pendingSQL = `
 	WHERE o.epoch_id = ANY($1::uuid[]) AND o.status = 'RELEASED'
 	  AND ($2 = '' OR o.offering_id = $2::uuid) AND ($3 = '' OR st.student_id = $3::uuid) AND ($4 = '' OR en.enrolment_id = $4::uuid)
 	  AND ($5 AND en.status = 'PENDING' OR NOT $5)
-	  AND ($6 OR coalesce(se.coach_user_id, c.class_teacher_user_id) = $7::uuid
+	  AND ($6 OR ` + actsAsCoachSQL("coalesce(se.coach_user_id, c.class_teacher_user_id)", "$7::uuid", "$8::date") + `
 	       OR EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.user_id = $7::uuid))
 	ORDER BY en.created_at, en.enrolment_id`
 
@@ -165,7 +166,7 @@ func pendingItems(ctx context.Context, db catalog.DB, p session.Principal, now t
 		var decidedAt *time.Time
 		if err := r.Scan(&it.EnrolmentId, &it.StudentId, &it.StudentName, &it.ClassName, &it.CoachName, &it.OfferingId, &it.OfferingTitle,
 			&it.ModuleCode, &module, &epoch, &it.Weekday, &it.StartsAt, &it.EndsAt, &it.Warnings, &it.StudentNote, &it.Trial, &st,
-			&it.DecisionComment, &it.DecidedByName, &it.WaitlistPosition, &created, &it.EnteredByName, &decidedAt, &it.DecidedByRole, &it.CanDecide); err != nil {
+			&it.DecisionComment, &it.DecidedByName, &it.WaitlistPosition, &created, &it.EnteredByName, &decidedAt, &it.DecidedByRole, &it.CanDecide, &it.DeputyFor); err != nil {
 			return nil, err
 		}
 		day := catalog.Day(created)
@@ -239,11 +240,14 @@ func teachesOffering(ctx context.Context, db catalog.DB, p session.Principal, of
 
 // coachesStudent is nil when the caller is the student's coach or the school admin.
 func coachesStudent(ctx context.Context, db catalog.DB, p session.Principal, now time.Time, student string) error {
-	coach, err := coachOf(ctx, db, student, now)
+	if p.Roles.Has(authz.RoleSchoolAdmin) {
+		return nil
+	}
+	ok, err := asCoach(ctx, db, now, student, p.UserID)
 	if err != nil {
 		return err
 	}
-	if !p.Roles.Has(authz.RoleSchoolAdmin) && (coach == "" || coach != p.UserID) {
+	if !ok {
 		return status.Error(codes.PermissionDenied, "student")
 	}
 	return nil
@@ -308,11 +312,9 @@ func (s *Service) DecideEnrolment(ctx context.Context, req *epochsv1.DecideEnrol
 			}
 		}
 		if !allowed {
-			coach, err := coachOf(ctx, tx, student, now)
-			if err != nil {
+			if allowed, err = asCoach(ctx, tx, now, student, p.UserID); err != nil {
 				return err
 			}
-			allowed = coach != "" && coach == p.UserID
 		}
 		if !allowed {
 			// Every teacher reads a personal offering (question 11, slice 2D.9), so a teacher who is neither its
