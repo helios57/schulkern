@@ -199,6 +199,10 @@ func TestOfferingSeries(t *testing.T) {
 	if n := s.count(`SELECT count(*) FROM domain_events WHERE type = $1 AND entity_id = $2::uuid AND row_version = 3`, "schulkern.epochs.v1.OfferingChanged", e3); n != 1 {
 		t.Errorf("the unlinked offering's event: %d", n)
 	}
+	// The members that stay read another span (2–4 → 2–5): they follow live as well (e4 was linked at version 2).
+	if n := s.count(`SELECT count(*) FROM domain_events WHERE type = $1 AND entity_id = ANY($2::uuid[]) AND row_version = 3`, "schulkern.epochs.v1.OfferingChanged", []string{e2, e4, e5}); n != 3 {
+		t.Errorf("the events of the members that stay: %d", n)
+	}
 
 	// Dissolving: Petra-like outsiders may not, the one who is not in a series gets series_invalid.
 	if _, err := s.svc.DissolveOfferingSeries(s.simon, &epochsv1.DissolveOfferingSeriesRequest{IdempotencyKey: key(), OfferingId: e2}); code(err) != codes.PermissionDenied {
@@ -318,5 +322,56 @@ func TestOfferingSeries_unlinkOnlyWhatIsHers(t *testing.T) {
 	}
 	if s.count(`SELECT count(*) FROM offering_series`) != 0 {
 		t.Error("the series is still there")
+	}
+}
+
+// UJ-14.E26 (Go side): an offering of a series keeps its epoch and its audience; the way forward is leaving the series.
+func TestOfferingSeries_memberStaysPut(t *testing.T) {
+	s := newSeriesSite(t)
+	e2, e3, e4 := s.offer("Holzwerkstatt I", 2, 4, "", true), s.offer("Holzwerkstatt I", 3, 4, "", true), s.offer("Holzwerkstatt I", 4, 4, "", false)
+	if _, err := s.link(s.lukas, e2, e3); err != nil {
+		t.Fatal(err)
+	}
+	var nextYearEpoch string
+	{
+		var next string
+		if err := s.pool.QueryRow(t.Context(), `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)') RETURNING academic_year_id::text`).Scan(&next); err != nil {
+			t.Fatal(err)
+		}
+		saved, err := catalog.NewServiceOn(s.pool, s.clk, slog.New(slog.NewTextHandler(io.Discard, nil))).SaveEpoch(s.karin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), YearId: next, Dates: nextYear()})
+		if err != nil {
+			t.Fatal(err)
+		}
+		nextYearEpoch = saved.Epoch.Id
+	}
+	move := func(id, epoch, personal string) error {
+		got, err := s.svc.GetOffering(s.lukas, &epochsv1.GetOfferingRequest{OfferingId: id})
+		if err != nil {
+			t.Fatal(err)
+		}
+		f := got.Offering.Fields
+		f.EpochId, f.PersonalForStudentId = epoch, personal
+		_, err = s.svc.UpdateOffering(s.lukas, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: id, Fields: f})
+		return err
+	}
+	student := s.id(`SELECT student_id::text FROM students WHERE user_id IS NOT NULL LIMIT 1`)
+	for name, err := range map[string]error{
+		"into an epoch of the series": move(e2, s.epoch[3], ""),
+		"into another school year":    move(e3, nextYearEpoch, ""),
+		"to a personal offering":      move(e2, s.epoch[2], student),
+	} {
+		if code(err) != codes.FailedPrecondition || message(err) != "in_series" {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	// An offering outside a series moves freely and may be personal; after leaving the series the member does too.
+	if err := move(e4, s.epoch[5], ""); err != nil {
+		t.Errorf("an offering in no series: %v", err)
+	}
+	if _, err := s.svc.DissolveOfferingSeries(s.lukas, &epochsv1.DissolveOfferingSeriesRequest{IdempotencyKey: key(), OfferingId: e2}); err != nil {
+		t.Fatal(err)
+	}
+	if err := move(e3, s.epoch[4], ""); message(err) != "epoch_fixed" {
+		t.Errorf("after leaving the series the released offering keeps its epoch as any: %v", err)
 	}
 }

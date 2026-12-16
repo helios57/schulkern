@@ -295,6 +295,25 @@ func (s *Service) seriesWrite(ctx context.Context, tx pgx.Tx, now time.Time, p s
 	}); err != nil {
 		return nil, err
 	}
+	// The members that stay read another span too: they follow live like the others.
+	var stay []string
+	for _, id := range append(slices.Clone(before), next...) {
+		if !slices.Contains(touched, id) && !slices.Contains(stay, id) {
+			stay = append(stay, id)
+		}
+	}
+	if len(stay) > 0 {
+		rows, err := tx.Query(ctx, `UPDATE module_offerings SET updated_at = $2, row_version = row_version + 1
+			WHERE offering_id = ANY($1::uuid[]) RETURNING offering_id::text`, stay, now)
+		if err != nil {
+			return nil, err
+		}
+		got, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
+			return nil, err
+		}
+		touched = append(touched, got...)
+	}
 	// Every offering that gained or lost its series reaches open clients; the school admin's view reads drafts too.
 	view := p
 	view.Roles |= authz.RoleSchoolAdmin
