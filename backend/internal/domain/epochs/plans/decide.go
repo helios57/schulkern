@@ -326,8 +326,11 @@ func (s *Service) DecideEnrolment(ctx context.Context, req *epochsv1.DecideEnrol
 		if err != nil {
 			return err
 		}
+		// An accepted enrolment of a series with a maximum takes the series' places and moves its other waiting enrolments up with it
+		// (slice 2D.24), so its locks come first as well.
+		limited := whole && req.GetAccept() && max > 0
 		whole = whole && !req.GetAccept()
-		if whole {
+		if whole || limited {
 			if err := lockSeries(ctx, tx, student, seriesID); err != nil {
 				return err
 			}
@@ -360,7 +363,7 @@ func (s *Service) DecideEnrolment(ctx context.Context, req *epochsv1.DecideEnrol
 			case trial || max == 0:
 				next = Confirmed
 			default:
-				if next, position, err = afterDraw(ctx, tx, offeringID, max, now); err != nil {
+				if next, position, err = afterDraw(ctx, tx, offeringID, student, max, now); err != nil {
 					return err
 				}
 			}
@@ -392,6 +395,11 @@ func (s *Service) DecideEnrolment(ctx context.Context, req *epochsv1.DecideEnrol
 		}
 		if err := s.tellDecision(ctx, tx, p, now, student, offeringID, next, title, comment); err != nil {
 			return err
+		}
+		if limited {
+			if err := s.promoteSeries(ctx, tx, now, p.UserID, seriesID); err != nil {
+				return err
+			}
 		}
 		e, err := epochOf(ctx, tx, now, epochID)
 		if err != nil {
@@ -516,5 +524,5 @@ func (s *Service) endLaterInSeries(ctx context.Context, tx pgx.Tx, now time.Time
 	if len(ending) == 0 {
 		return nil
 	}
-	return s.endSeries(ctx, tx, now, p, student, ending, comment)
+	return s.endSeries(ctx, tx, now, p, student, ending, comment, false)
 }

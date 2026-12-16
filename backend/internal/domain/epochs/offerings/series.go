@@ -14,6 +14,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/series"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
@@ -24,8 +25,9 @@ import (
 
 func seriesInvalid() error { return status.Error(codes.InvalidArgument, "series_invalid") }
 
-// seriesHasEnrolments refuses a change that would bind or free people already enrolled (slice 2D.23; REQ-CUST-ACAD-047):
-// nobody is bound to a whole year she did not enrol for, and a whole-year series with enrolments is changed only by 2D.24's rules.
+// seriesHasEnrolments refuses a change that would bind people already enrolled (slice 2D.23; REQ-CUST-ACAD-047): nobody is bound
+// to a whole year she did not enrol for, so an ordinary series with enrolments is not marked, and an offering with enrolments of
+// its own does not join a whole-year series.
 func seriesHasEnrolments() error {
 	return status.Error(codes.FailedPrecondition, "series_has_enrolments")
 }
@@ -154,6 +156,13 @@ func (s *Service) changeSeries(ctx context.Context, tx pgx.Tx, now time.Time, p 
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('series:' || $1))`, moduleID); err != nil {
 		return nil, err
 	}
+	// A whole-year series with enrolments rewrites the enrolments of many plans: their plan rows come before the offerings
+	// (DATA-MODEL §4, "Locks"). Only a caller who may change the offering gets that far.
+	if s.Places != nil && (p.Roles.Has(authz.RoleSchoolAdmin) || p.Roles.Has(authz.RoleTeacher)) {
+		if err := s.Places.LockPlans(ctx, tx, anchorID, false); err != nil {
+			return nil, err
+		}
+	}
 	r, err := lockFor(ctx, tx, p, anchorID)
 	if err != nil {
 		return nil, err
@@ -234,26 +243,84 @@ func (s *Service) seriesWrite(ctx context.Context, tx pgx.Tx, now time.Time, p s
 	if slices.Equal(before, next) && whole == ownWhole {
 		return nil, nil
 	}
-	// A whole-year series holds only released offerings without a maximum (a draft is never seen by the families, a maximum
-	// needs the one draw of 2D.24).
+	added, removed := sliceDiff(next, before), sliceDiff(before, next)
+	// A whole-year series holds only released offerings (a draft is never seen by the families) and one maximum for all of them
+	// (slice 2D.24): an offering without a maximum that joins takes the series' one, another maximum or an offering that was
+	// drawn alone cannot join.
+	var limit int32
+	all := map[string]member{anchorID: a}
+	for id, m := range rest {
+		all[id] = m
+	}
 	if whole {
-		if a.status != Released || a.max > 0 {
-			return nil, seriesInvalid()
-		}
-		for _, id := range linked {
-			if m := rest[id]; m.status != Released || m.max > 0 {
+		for _, m := range all {
+			if m.status != Released {
 				return nil, seriesInvalid()
 			}
 		}
+		joiners := added
+		if ownWhole {
+			old, err := readMembers(ctx, tx, p, before)
+			if err != nil {
+				return nil, err
+			}
+			for _, m := range old {
+				limit = max(limit, m.max)
+			}
+			for _, id := range added {
+				if m := all[id]; m.max != 0 && m.max != limit {
+					return nil, seriesInvalid()
+				}
+			}
+		} else {
+			joiners = next
+			for _, m := range all {
+				if m.max > 0 && limit != 0 && limit != m.max {
+					return nil, seriesInvalid()
+				}
+				limit = max(limit, m.max)
+			}
+		}
+		var drawn bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM draw_runs WHERE offering_id = ANY($1::uuid[]))`, joiners).Scan(&drawn); err != nil {
+			return nil, err
+		} else if drawn {
+			return nil, seriesInvalid()
+		}
 	}
-	// Marking, clearing, changing or dissolving a whole-year series holds while someone is enrolled in it (2D.24 lifts this).
-	if (whole || ownWhole) && (whole != ownWhole || !slices.Equal(before, next)) {
-		held, err := hasEnrolments(ctx, tx, slices.Concat(before, next))
-		if err != nil {
+	// Nobody is bound to a whole year she did not enrol for: an ordinary series is marked only while nobody is enrolled in it, and
+	// an offering joins a whole-year series only without enrolments of its own (slice 2D.23). Clearing the mark, removing an
+	// offering or dissolving a whole-year series with enrolments is allowed: they stay as plain enrolments (slice 2D.24, ADR-23).
+	var guard []string
+	switch {
+	case whole && !ownWhole:
+		guard = slices.Concat(before, next)
+	case whole && ownWhole:
+		guard = added
+	}
+	held, err := hasEnrolments(ctx, tx, guard)
+	if err != nil {
+		return nil, err
+	} else if held {
+		return nil, seriesHasEnrolments()
+	}
+	// A later epoch joins a whole-year series with enrolments only before it has started: its students are enrolled in it.
+	var enrolled bool
+	if ownWhole && whole && len(added) > 0 {
+		if err := tx.QueryRow(ctx, `
+			SELECT EXISTS (SELECT 1 FROM module_offerings o JOIN enrolments en ON en.offering_id = o.offering_id
+			                WHERE o.series_id = $1::uuid AND en.status IN ('PENDING', 'REQUESTED', 'CONFIRMED', 'WAITLISTED'))`, own.Id).Scan(&enrolled); err != nil {
 			return nil, err
 		}
-		if held {
-			return nil, seriesHasEnrolments()
+		if enrolled {
+			var started bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id
+				WHERE o.offering_id = ANY($1::uuid[]) AND lower(e.active_period) <= $2::date)`, added, catalog.Day(now).Format(time.DateOnly)).Scan(&started); err != nil {
+				return nil, err
+			}
+			if started {
+				return nil, seriesInvalid()
+			}
 		}
 	}
 	// What the caller unlinks she must be able to change too (a dissolve unlinks every member).
@@ -328,6 +395,39 @@ func (s *Service) seriesWrite(ctx context.Context, tx pgx.Tx, now time.Time, p s
 	} else if _, err := tx.Exec(ctx, `UPDATE offering_series SET whole_year = $3, updated_at = $2 WHERE series_id = $1::uuid`, seriesID, now, whole); err != nil {
 		return nil, err
 	}
+	// One maximum for every offering of a whole-year series, and the draw of its places (slice 2D.24).
+	if whole {
+		wrote, err := setSeriesMax(ctx, tx, now, seriesID, limit, !ownWhole)
+		if err != nil {
+			return nil, err
+		}
+		touched = append(touched, wrote...)
+	}
+	// The students of the series are enrolled in an offering that joins it, in the state of their series enrolment, and told.
+	if ownWhole && whole && s.Places != nil {
+		slices.SortFunc(added, func(x, y string) int { return int(all[x].number - all[y].number) })
+		for _, id := range added {
+			if err := s.Places.JoinSeries(ctx, tx, now, p, seriesID, id); err != nil {
+				return nil, err
+			}
+		}
+	}
+	// What leaves a whole-year series keeps its enrolments as plain ones: the people are told, and requests that wait for the draw of
+	// the series go to the draw of their epoch.
+	if ownWhole && (!whole || len(removed) > 0) {
+		leaving := removed
+		if !whole {
+			leaving = before
+		}
+		if s.Places != nil {
+			if err := s.Places.SeriesLoosened(ctx, tx, now, p, before, leaving, !whole); err != nil {
+				return nil, err
+			}
+		}
+		if err := redraw(ctx, tx, now, leaving); err != nil {
+			return nil, err
+		}
+	}
 	if err := audit.Append(ctx, tx, now, audit.Entry{
 		ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged, SubjectKind: audit.KindSchool,
 		SubjectID: audit.SchoolID, RelatedID: seriesID, Field: series.AuditField, Before: series.Describe(beforeNumbers, ownWhole), After: series.Describe(afterNumbers, whole),
@@ -354,16 +454,8 @@ func (s *Service) seriesWrite(ctx context.Context, tx pgx.Tx, now time.Time, p s
 		touched = append(touched, got...)
 	}
 	// Every offering that gained or lost its series reaches open clients; the school admin's view reads drafts too.
-	view := p
-	view.Roles |= authz.RoleSchoolAdmin
-	for _, id := range touched {
-		o, err := one(ctx, tx, view, id)
-		if err != nil {
-			return nil, err
-		}
-		if err := changed(ctx, tx, now, o.offering); err != nil {
-			return nil, err
-		}
+	if err := announce(ctx, tx, now, p, touched); err != nil {
+		return nil, err
 	}
 	return touched, nil
 }
@@ -380,9 +472,10 @@ func sliceDiff(a, b []string) []string {
 }
 
 // leaveSeries takes a cancelled offering out of its series (slice 2D.23; REQ-CUST-ACAD-047): the others read the shorter series
-// and follow live; a series that is left with one offering is dissolved. Nobody's enrolment changes here; the cancel ends the
-// enrolments of the cancelled offering.
-func leaveSeries(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, o *epochsv1.Offering) error {
+// and follow live; a series that is left with one offering is dissolved, and its requests that wait for the series' draw go to the
+// draw of their epoch. Nobody's enrolment changes here but the places of the others: the cancel ends the enrolments of the cancelled
+// offering, and the waitlist of a series that stays moves up when the epoch that left was the only one without a free place.
+func (s *Service) leaveSeries(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, o *epochsv1.Offering) error {
 	if o.Series == nil {
 		return nil
 	}
@@ -417,19 +510,14 @@ func leaveSeries(ctx context.Context, tx pgx.Tx, now time.Time, p session.Princi
 		}
 	}
 	// Every member whose reading changed reaches open clients; the school admin's view reads drafts too.
-	view := p
-	view.Roles |= authz.RoleSchoolAdmin
-	for _, id := range members {
-		if id == o.Id {
-			continue // the cancel announces it
-		}
-		m, err := one(ctx, tx, view, id)
-		if err != nil {
-			return err
-		}
-		if err := changed(ctx, tx, now, m.offering); err != nil {
-			return err
-		}
+	if err := announce(ctx, tx, now, p, rest); err != nil {
+		return err
+	}
+	if last {
+		return redraw(ctx, tx, now, rest)
+	}
+	if s.Places != nil && o.Series.WholeYear {
+		return s.Places.Promote(ctx, tx, now, p.UserID, rest[0])
 	}
 	return nil
 }

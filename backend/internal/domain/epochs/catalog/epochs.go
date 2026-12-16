@@ -532,6 +532,15 @@ func ScheduleDraw(ctx context.Context, db jobs.DB, now time.Time, epochID string
 		IdempotencyKey: JobDraw + ":" + epochID + ":" + strconv.FormatInt(closes.Unix(), 10)})
 }
 
+// ScheduleDrawNow queues the draw of an epoch whose window closed at `closes` again, due now (slice 2D.24): an offering that left a
+// whole-year series before the series' draw has requests that its epoch's draw has not seen. Once per call instant.
+func ScheduleDrawNow(ctx context.Context, db jobs.DB, now time.Time, epochID string, closes time.Time) error {
+	payload := protowire.AppendString(protowire.AppendTag(nil, 1, protowire.BytesType), epochID)
+	payload = protowire.AppendVarint(protowire.AppendTag(payload, 2, protowire.VarintType), uint64(closes.Unix()))
+	return jobs.Enqueue(ctx, db, now, jobs.New{Feature: "epochs", Kind: JobDraw, Payload: payload, RunAt: now,
+		IdempotencyKey: JobDraw + ":" + epochID + ":" + strconv.FormatInt(closes.Unix(), 10) + ":now:" + strconv.FormatInt(now.UnixNano(), 10)})
+}
+
 // OpenPayload reads the payload of JobEnrolmentOpen and JobDraw (the instant is the opening of the
 // window, or its closing).
 func OpenPayload(b []byte) (epochID string, opens time.Time, ok bool) {

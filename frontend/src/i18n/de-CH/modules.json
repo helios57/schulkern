@@ -315,6 +315,11 @@
   "series.whole": "Nur für alle Epochen",
   "series.wholeHelp": "Wer sich einschreibt, ist in allen Epochen der Reihe eingeschrieben; abmelden können nur der Coach, die Lehrpersonen des Angebots und die Schulleitung, mit Begründung.",
   "series.hasEnrolments": "Die Reihe hat schon Einschreibungen. «Nur für alle Epochen» geht nur, bevor sich jemand einschreibt; bilde sonst eine neue Reihe aus Angeboten ohne Einschreibungen.",
-  "series.invalidWhole": "«Nur für alle Epochen» nimmt nur freigegebene Angebote ohne Höchstzahl.",
-  "series.lineWhole": "Reihe: Epoche {from} – {to} · Nur für alle Epochen"
+  "series.invalidWhole": "«Nur für alle Epochen» nimmt nur freigegebene Angebote mit derselben Höchstzahl oder ohne, die nicht allein verlost wurden; ein späteres Angebot einer Reihe mit Einschreibungen muss in einer Epoche liegen, die noch nicht begonnen hat.",
+  "series.lineWhole": "Reihe: Epoche {from} – {to} · Nur für alle Epochen",
+  "series.addHint.one": "1 eingeschriebene Person wird auch in Epoche {epochs} eingeschrieben.",
+  "series.addHint.other": "{n} eingeschriebene Personen werden auch in Epoche {epochs} eingeschrieben.",
+  "series.keepHint.one": "1 eingeschriebene Person bleibt in allen Epochen eingeschrieben und kann einzelne Epochen wieder selbst entfernen.",
+  "series.keepHint.other": "{n} eingeschriebene Personen bleiben in allen Epochen eingeschrieben und können einzelne Epochen wieder selbst entfernen.",
+  "series.maxHelp": "Die Höchstzahl gilt für alle Angebote der Reihe."
 }

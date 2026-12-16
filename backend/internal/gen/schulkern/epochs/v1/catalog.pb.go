@@ -1392,7 +1392,7 @@ type SaveOfferingSeriesRequest struct {
 	LinkedOfferingIds []string `protobuf:"bytes,3,rep,name=linked_offering_ids,json=linkedOfferingIds,proto3" json:"linked_offering_ids,omitempty"`
 	// *Nur für alle Epochen* (slice 2D.23; REQ-CUST-ACAD-047): an enrolment in the series covers every offering of it
 	// whose epoch has not ended, and only the coach, the offering's teachers and the school admin remove the student,
-	// with a reason. Only a series without active enrolments can be marked or cleared.
+	// with a reason. Only a series without active enrolments can be marked; a mark can be cleared at any time.
 	WholeYear     bool `protobuf:"varint,4,opt,name=whole_year,json=wholeYear,proto3" json:"whole_year,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

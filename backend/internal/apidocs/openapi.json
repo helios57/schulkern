@@ -8123,6 +8123,11 @@
       "schulkern.epochs.v1.OfferingSeries": {
         "description": "The series (*Reihe*) of the offerings of one module in several epochs of one school year (DATA-MODEL §4, offering_series). Every offering of it reads \"Reihe: Epoche first_epoch – last_epoch\".",
         "properties": {
+          "enrolledStudents": {
+            "description": "How many students hold an active enrolment in the series: the form of the offering says how many people a later epoch enrols or how many stay enrolled when the mark is cleared. Only for the readers who may edit the offering; else 0.",
+            "format": "int32",
+            "type": "integer"
+          },
           "epochs": {
             "description": "The numbers of the epochs of the series that a reader sees, in order: its released offerings and the offering itself.",
             "items": {
@@ -8686,7 +8691,7 @@
         "type": "object"
       },
       "schulkern.epochs.v1.RemoveFromSeriesRequest": {
-        "description": "Removes a student from a whole-year series from an epoch on.",
+        "description": "Removes a student from a whole-year series from an epoch on, or from one epoch only.",
         "properties": {
           "fromEpochNumber": {
             "description": "The number of the first epoch that ends; the epochs before it stay. It is not an epoch that has ended.",
@@ -8700,6 +8705,10 @@
           "offeringId": {
             "description": "Any offering of the series (UUID).",
             "type": "string"
+          },
+          "onlyThisEpoch": {
+            "description": "Ends only the epoch from_epoch_number (*Für diese Epoche abmelden*, for example for a camp); the later epochs stay.",
+            "type": "boolean"
           },
           "reason": {
             "description": "Why; required, at most 500 characters.",
@@ -8937,7 +8946,7 @@
             "type": "string"
           },
           "wholeYear": {
-            "description": "*Nur für alle Epochen*: an enrolment in the series covers every offering of it whose epoch has not ended, and only the coach, the offering's teachers and the school admin remove the student, with a reason. Only a series without active enrolments can be marked or cleared.",
+            "description": "*Nur für alle Epochen*: an enrolment in the series covers every offering of it whose epoch has not ended, and only the coach, the offering's teachers and the school admin remove the student, with a reason. Only a series without active enrolments can be marked; a mark can be cleared at any time.",
             "type": "boolean"
           }
         },
@@ -15669,7 +15678,7 @@
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/DissolveOfferingSeries": {
       "post": {
-        "description": "Dissolves the series an offering is in: every offering of it is unlinked, and nobody's enrolments change. Audited and live as SaveOfferingSeries; nobody is notified. The teachers of the offering and the school admin. INVALID_ARGUMENT \"idempotency_key\", \"offering_id\", \"series_invalid\" for an offering that is in no series. NOT_FOUND \"offering\" and PERMISSION_DENIED \"not_teacher\" as for SaveOfferingSeries.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Dissolves the series an offering is in: every offering of it is unlinked, and nobody's enrolments change. Audited and live as SaveOfferingSeries; the people of a whole-year series with enrolments are told as there, nobody else. The teachers of the offering and the school admin. INVALID_ARGUMENT \"idempotency_key\", \"offering_id\", \"series_invalid\" for an offering that is in no series. NOT_FOUND \"offering\" and PERMISSION_DENIED \"not_teacher\" as for SaveOfferingSeries.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CatalogService_DissolveOfferingSeries",
         "parameters": [
           {
@@ -16563,7 +16572,7 @@
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/SaveOfferingSeries": {
       "post": {
-        "description": "Links an offering with offerings of the same module in other epochs of its school year as a series (*Reihe*), or changes the series it is in: linked_offering_ids are all its other members, so an offering left out is unlinked. The teachers of the offering and the school admin; a teacher links only offerings she teaches. At most one offering of an epoch belongs to a series, and an offering is in one series only. Saving a series that is as it was (members and whole_year) changes nothing. One audit row (SETTINGS_CHANGED, field offering_series, before and after the epochs of the series as \"2–5\", empty for none, with \" *\" after them for a whole-year series); every offering it links or unlinks reaches open clients live (OfferingChanged); nobody is notified (PROFILES §3, live only). INVALID_ARGUMENT names the field: \"idempotency_key\", \"offering_id\", \"linked_offering_ids\" (not UUIDs), and \"series_invalid\" for a different module, a different school year, a cancelled offering, a second offering of one epoch, an offering that is in another series, or no linked offering at all; with whole_year also for a draft offering or one with a maximum. FAILED_PRECONDITION \"series_has_enrolments\" when the series, or an offering it would hold, has active enrolments and the save marks it whole_year, clears the mark, adds or removes an offering of a whole-year series or dissolves it. NOT_FOUND \"offering\" as for GetOffering; PERMISSION_DENIED \"not_teacher\" for someone who does not teach the offering (or a linked one) and is not the school admin; FAILED_PRECONDITION \"cancelled\" for a cancelled offering.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Links an offering with offerings of the same module in other epochs of its school year as a series (*Reihe*), or changes the series it is in: linked_offering_ids are all its other members, so an offering left out is unlinked. The teachers of the offering and the school admin; a teacher links only offerings she teaches. At most one offering of an epoch belongs to a series, and an offering is in one series only. Saving a series that is as it was (members and whole_year) changes nothing. One audit row (SETTINGS_CHANGED, field offering_series, before and after the epochs of the series as \"2–5\", empty for none, with \" *\" after them for a whole-year series); every offering it links or unlinks reaches open clients live (OfferingChanged). Nobody is notified for an ordinary series (PROFILES §3, live only). A whole-year series (*Nur für alle Epochen*) has one maximum for all its offerings: an offering without a maximum that joins takes it. An offering of a later epoch that has not started may join a whole-year series with enrolments: every student enrolled in the series is enrolled in it in the state of her series enrolment (a clash is only a warning), with an audit row each, and her family and coach are told. Clearing the mark, removing an offering or dissolving a whole-year series with enrolments keeps every enrolment as a plain one in its state (a waitlist keeps its order); the students, their families and coaches and the teachers of the series are told once each; requests that wait for the series' draw go to the draw of their epoch. INVALID_ARGUMENT names the field: \"idempotency_key\", \"offering_id\", \"linked_offering_ids\" (not UUIDs), and \"series_invalid\" for a different module, a different school year, a cancelled offering, a second offering of one epoch, an offering that is in another series, or no linked offering at all; with whole_year also for a draft offering, one with another maximum than the series, one that was drawn alone, and, in a series with enrolments, an epoch that has started. FAILED_PRECONDITION \"series_has_enrolments\" when the save marks a series with active enrolments whole_year, or adds an offering with enrolments of its own to a whole-year series. NOT_FOUND \"offering\" as for GetOffering; PERMISSION_DENIED \"not_teacher\" for someone who does not teach the offering (or a linked one) and is not the school admin; FAILED_PRECONDITION \"cancelled\" for a cancelled offering.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CatalogService_SaveOfferingSeries",
         "parameters": [
           {
@@ -19945,7 +19954,7 @@
     },
     "/api/v1/schulkern.epochs.v1.PlanService/RemoveFromSeries": {
       "post": {
-        "description": "Removes a student from a whole-year series (*Nur für alle Epochen*) from an epoch on (*Aus der Reihe abmelden*): every active enrolment of hers in an offering of the series of offering_id whose epoch number is from_epoch_number or later and has not ended ends, in one transaction. The enrolment of an epoch that has not started becomes CANCELLED with cancel_reason REMOVED, the one of the running epoch WITHDRAWN; the earlier epochs stay, and the plan keeps its state (a confirmed plan stays confirmed). One audit row (REMOVED_ON_BEHALF, with the reason) per enrolment. The student's family, her coach and the teachers of the offerings concerned are told once each, with who did it and why; the caller is not. The student's coach of the day (also her deputy), a teacher for the offerings she teaches, and the school admin. INVALID_ARGUMENT \"idempotency_key\", \"offering_id\", \"student_id\", \"from_epoch_number\" (below 1), \"reason\" (empty or over 500 characters), \"period\" (an epoch that has ended) and \"series\" for an offering in no whole-year series. NOT_FOUND \"offering\" and \"enrolment\" (the student holds nothing from that epoch on). PERMISSION_DENIED \"not_owner\" for anyone else.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Decide a pending enrolment\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Removes a student from a whole-year series (*Nur für alle Epochen*) from an epoch on (*Aus der Reihe abmelden*): every active enrolment of hers in an offering of the series of offering_id whose epoch number is from_epoch_number or later and has not ended ends, in one transaction (with only_this_epoch, *Für diese Epoche abmelden*, only the one of epoch number from_epoch_number, for example for a camp, and the later epochs stay). The enrolment of an epoch that has not started becomes CANCELLED with cancel_reason REMOVED, the one of the running epoch WITHDRAWN; the earlier epochs stay, and the plan keeps its state (a confirmed plan stays confirmed). One audit row (REMOVED_ON_BEHALF, with the reason) per enrolment. The places it frees move the series' waitlist up when a place is free in every offering whose epoch has not ended (a place freed in one epoch only stays free for that epoch). The student's family, her coach and the teachers of the offerings concerned are told once each, with who did it and why; the caller is not. The student's coach of the day (also her deputy), a teacher for the offerings she teaches, and the school admin. INVALID_ARGUMENT \"idempotency_key\", \"offering_id\", \"student_id\", \"from_epoch_number\" (below 1), \"reason\" (empty or over 500 characters), \"period\" (an epoch that has ended) and \"series\" for an offering in no whole-year series. NOT_FOUND \"offering\" and \"enrolment\" (the student holds nothing from that epoch on). PERMISSION_DENIED \"not_owner\" for anyone else.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Decide a pending enrolment\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "PlanService_RemoveFromSeries",
         "parameters": [
           {
@@ -19966,7 +19975,8 @@
                 "studentId": "\u003cid from a List... answer\u003e",
                 "offeringId": "\u003cid from a List... answer\u003e",
                 "fromEpochNumber": "\u003cnumber\u003e",
-                "reason": "\u003cfree text from the person\u003e"
+                "reason": "\u003cfree text from the person\u003e",
+                "onlyThisEpoch": "\u003ctrue or false: ask the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.RemoveFromSeriesRequest"
@@ -20002,7 +20012,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Removes a student from a whole-year series (*Nur für alle Epochen*) from an epoch on (*Aus der Reihe abmelden*): every active enrolment of hers in an offering of the series of offering_id whose epoch number is from_epoch_number or later and has not ended ends, in one transaction.",
+        "summary": "Removes a student from a whole-year series (*Nur für alle Epochen*) from an epoch on (*Aus der Reihe abmelden*): every active enrolment of hers in an offering of the series of offering_id whose epoch number is from_epoch_number or later and has not ended ends, in one transaction (with only_this_epoch, *Für diese Epoche abmelden*, only the one of epoch number from_epoch_number, for example for a camp, and the later epochs stay).",
         "tags": [
           "PlanService"
         ],

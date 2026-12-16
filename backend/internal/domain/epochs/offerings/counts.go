@@ -15,12 +15,18 @@ import (
 // expression offering are settled at the instant now (a parameter such as "$2"): its draw has run (a
 // draw_runs row), or its epoch's enrolment window has closed and no request is left to draw. A limited
 // offering whose requests fit its places is confirmed at the close without a draw run (ADR-27); from then on
-// free places are taken directly.
+// free places are taken directly. An offering of a whole-year series with a maximum is settled with its series
+// (slice 2D.24, offering_series.settled_at): the one draw of the series ran, or every window had closed when it got the
+// maximum; an offering that left such a series stays settled, as an enrolment the series' draw decided says.
 func SettledSQL(offering, now string) string {
-	return fmt.Sprintf(`(EXISTS (SELECT 1 FROM draw_runs sd WHERE sd.offering_id = %[1]s)
+	return fmt.Sprintf(`COALESCE((SELECT ss.settled_at IS NOT NULL FROM module_offerings wo JOIN offering_series ss ON ss.series_id = wo.series_id
+		            WHERE wo.offering_id = %[1]s AND ss.whole_year AND wo.max_participants > 0),
+		(EXISTS (SELECT 1 FROM draw_runs sd WHERE sd.offering_id = %[1]s)
+		OR EXISTS (SELECT 1 FROM enrolments sw JOIN draw_runs sx ON sx.draw_run_id = sw.draw_run_id
+		           WHERE sw.offering_id = %[1]s AND sx.series_id IS NOT NULL)
 		OR (EXISTS (SELECT 1 FROM module_offerings so JOIN epochs se ON se.epoch_id = so.epoch_id
 		            WHERE so.offering_id = %[1]s AND upper(se.enrolment_window) <= %[2]s)
-		    AND NOT EXISTS (SELECT 1 FROM enrolments sr WHERE sr.offering_id = %[1]s AND sr.status = 'REQUESTED')))`, offering, now)
+		    AND NOT EXISTS (SELECT 1 FROM enrolments sr WHERE sr.offering_id = %[1]s AND sr.status = 'REQUESTED'))))`, offering, now)
 }
 
 // FillCounts sets enrolled, requested, waitlisted, rule_count and drawn on the offerings for the
@@ -78,7 +84,7 @@ func FillCounts(ctx context.Context, db querier, now time.Time, list []*epochsv1
 	for _, c := range ruled {
 		rules[c.id] = c.n
 	}
-	rows, err = db.Query(ctx, `SELECT o.offering_id::text, EXISTS (SELECT 1 FROM draw_runs lr WHERE lr.offering_id = o.offering_id) FROM module_offerings o
+	rows, err = db.Query(ctx, `SELECT o.offering_id::text, EXISTS (SELECT 1 FROM draw_runs lr WHERE lr.offering_id = o.offering_id OR (lr.series_id IS NOT NULL AND lr.series_id = o.series_id)) FROM module_offerings o
 		WHERE o.offering_id = ANY($1::uuid[]) AND o.max_participants > 0 AND `+SettledSQL("o.offering_id", "$2"), ids, now)
 	if err != nil {
 		return err

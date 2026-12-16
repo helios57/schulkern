@@ -29,6 +29,18 @@ func TestSpan(t *testing.T) {
 	}
 }
 
+func TestDescribe(t *testing.T) {
+	if got := series.Describe([]int32{2, 5}, true); got != "2–5*" {
+		t.Errorf("a whole-year series: %q", got)
+	}
+	if got := series.Describe([]int32{2, 5}, false); got != "2–5" {
+		t.Errorf("an ordinary series: %q", got)
+	}
+	if got := series.Describe(nil, true); got != "" {
+		t.Errorf("none: %q", got)
+	}
+}
+
 func TestFill(t *testing.T) {
 	pool := testfx.NewPool(t)
 	ctx := context.Background()
@@ -101,6 +113,26 @@ func TestFill(t *testing.T) {
 	seen := &epochsv1.Offering{Id: three}
 	if err := series.Fill(ctx, pool, series.Viewer{Student: student, Today: "2026-10-06"}, seen); err != nil || !slices.Equal(seen.Series.GetOfferingIds(), []string{two, three}) {
 		t.Errorf("a student reads %v: %v", seen.Series, err)
+	}
+
+	// The number of enrolled students of a whole-year series is read only for the people who edit it (slice 2D.24).
+	if _, err := pool.Exec(ctx, `UPDATE offering_series SET whole_year = true WHERE series_id = $1::uuid`, on3.Id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+		WITH p AS (INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, created_at, updated_at)
+		           SELECT $1::uuid, epoch_id, 16, 18, now(), now() FROM module_offerings WHERE offering_id = $2::uuid RETURNING plan_id)
+		INSERT INTO enrolments (plan_id, offering_id, status, warnings, created_at, updated_at) SELECT plan_id, $2::uuid, 'CONFIRMED', '{}', now(), now() FROM p`, student, three); err != nil {
+		t.Fatal(err)
+	}
+	counted := &epochsv1.Offering{Id: three, Editable: true}
+	other := &epochsv1.Offering{Id: three}
+	if err := series.Fill(ctx, pool, series.Viewer{Count: true}, counted, other); err != nil || counted.Series.EnrolledStudents != 1 || other.Series.EnrolledStudents != 0 {
+		t.Errorf("the count for an editor: %v %v %v", counted.Series, other.Series, err)
+	}
+	family := &epochsv1.Offering{Id: three, Editable: true}
+	if err := series.Fill(ctx, pool, series.Viewer{Student: student, Today: "2026-10-06"}, family); err != nil || family.Series.EnrolledStudents != 0 {
+		t.Errorf("the family reads a count: %v %v", family.Series, err)
 	}
 
 	// A self module and nil are skipped, nothing to read is no read, and a database that is gone is an error.

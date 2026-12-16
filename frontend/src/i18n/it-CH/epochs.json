@@ -547,5 +547,8 @@
   "series.reason.missing": "Indica una motivazione.",
   "series.failed": "La disiscrizione non ha potuto essere salvata. Riprova.",
   "series.confirm": "Disiscrivere",
-  "series.cancel": "Annulla"
+  "series.cancel": "Annulla",
+  "series.one": "Disiscrivere per questa epoca",
+  "series.one.label": "Disiscrivere per questa epoca: {title}",
+  "series.one.title": "Disiscrivere per questa epoca dalla serie «{title}»"
 }

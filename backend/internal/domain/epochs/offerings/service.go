@@ -130,6 +130,14 @@ type Places interface {
 	// LockPlans locks the plan rows of the offering's enrolments in plan_id order (only the waitlisted ones when
 	// onlyWaitlisted), before the offering itself is locked: the lock order of DATA-MODEL §4, "Locks".
 	LockPlans(ctx context.Context, tx pgx.Tx, offeringID string, onlyWaitlisted bool) error
+	// JoinSeries enrols every student of a whole-year series in an offering that joined it, in the state of her series
+	// enrolment (a clash it causes is only a warning), with the audit rows, the notices of the families and coaches (never
+	// to p) and the live events of the plans (slice 2D.24).
+	JoinSeries(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, seriesID, offeringID string) error
+	// SeriesLoosened tells the students enrolled in the leaving offerings of a whole-year series, their families and coaches and
+	// the teachers of the series' offerings (series), once each and never p, that their enrolments stay as plain ones: the mark
+	// *Nur für alle Epochen* was cleared or the series dissolved (all), or these offerings left it (slice 2D.24).
+	SeriesLoosened(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, series, leaving []string, all bool) error
 }
 
 // NewService returns the service.
@@ -278,7 +286,7 @@ func list(ctx context.Context, db querier, p session.Principal, where string, ar
 	for i, r := range listed {
 		shown[i] = r.offering
 	}
-	if err := series.Fill(ctx, db, series.Viewer{}, shown...); err != nil {
+	if err := series.Fill(ctx, db, series.Viewer{Count: p.Roles.Has(authz.RoleSchoolAdmin) || p.Roles.Has(authz.RoleTeacher)}, shown...); err != nil {
 		return nil, err
 	}
 	return listed, kinds.Fill(ctx, db, shown...)
@@ -772,10 +780,7 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 		if r.offering.Series != nil && (f.epoch != r.offering.Fields.EpochId || f.personal != r.offering.PersonalStudentId) {
 			return status.Error(codes.FailedPrecondition, "in_series")
 		}
-		// A whole-year series takes no maximum before the one draw of its places exists (slice 2D.23; REQ-CUST-ACAD-047).
-		if r.offering.Series != nil && r.offering.Series.WholeYear && f.max > 0 {
-			return seriesInvalid()
-		}
+		wholeYear := r.offering.Series != nil && r.offering.Series.WholeYear
 		if r.status != Draft && f.epoch != r.offering.Fields.EpochId {
 			return status.Error(codes.FailedPrecondition, "epoch_fixed")
 		}
@@ -809,6 +814,12 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 			if enrolled, confirmed, err = counts(ctx, tx, before.Id); err != nil {
 				return err
 			}
+			// The maximum of a whole-year series is the same for all its offerings: it is judged against the fullest one.
+			if wholeYear {
+				if confirmed, err = seriesConfirmed(ctx, tx, before.Series.Id); err != nil {
+					return err
+				}
+			}
 			if clashed, err = clashingPlans(ctx, tx, before.Id); err != nil {
 				return err
 			}
@@ -824,6 +835,16 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 			before.Id, f.epoch, orNull(f.weekday), orNull(f.first), orNull(f.last), orNull(f.room), orNull(f.max), now, orNull(f.min),
 			orNull(f.group), orNull(f.topic), orNull(f.pass), f.workload, orNull(f.ownStart), orNull(f.ownEnd), orNull(f.personal), f.grid, orNull(f.typ)); err != nil {
 			return err
+		}
+		// A whole-year series has one maximum for all its offerings: set on one, written on all (slice 2D.24; REQ-CUST-ACAD-047).
+		if wholeYear && int32(f.max) != before.Fields.MaxParticipants {
+			wrote, err := setSeriesMax(ctx, tx, now, before.Series.Id, int32(f.max), false)
+			if err != nil {
+				return err
+			}
+			if err := announce(ctx, tx, now, p, wrote); err != nil {
+				return err
+			}
 		}
 		if lead != "" {
 			if err := swapLead(ctx, tx, before.Id, lead); err != nil {

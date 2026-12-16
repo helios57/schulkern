@@ -315,6 +315,11 @@
   "series.whole": "Toute l’année uniquement",
   "series.wholeHelp": "Qui s’inscrit est inscrit·e à toutes les époques de la série ; seuls le coach, les enseignant·es de l’offre et la direction peuvent la désinscrire, avec un motif.",
   "series.hasEnrolments": "La série a déjà des inscriptions. « Toute l’année uniquement » n’est possible qu’avant la première inscription ; sinon, forme une nouvelle série d’offres sans inscriptions.",
-  "series.invalidWhole": "« Toute l’année uniquement » n’accepte que des offres publiées sans maximum.",
-  "series.lineWhole": "Série : époque {from} – {to} · Toute l’année uniquement"
+  "series.invalidWhole": "« Toute l’année uniquement » n’accepte que des offres publiées avec le même nombre maximal ou sans maximum, qui n’ont pas été tirées au sort seules ; une offre ultérieure d’une série avec inscriptions doit se situer dans une époque qui n’a pas encore commencé.",
+  "series.lineWhole": "Série : époque {from} – {to} · Toute l’année uniquement",
+  "series.addHint.one": "1 personne inscrite sera aussi inscrite à l’époque {epochs}.",
+  "series.addHint.other": "{n} personnes inscrites seront aussi inscrites à l’époque {epochs}.",
+  "series.keepHint.one": "1 personne inscrite reste inscrite à toutes les époques et pourra de nouveau retirer elle-même des époques une à une.",
+  "series.keepHint.other": "{n} personnes inscrites restent inscrites à toutes les époques et pourront de nouveau retirer elles-mêmes des époques une à une.",
+  "series.maxHelp": "Le nombre maximal vaut pour toutes les offres de la série."
 }

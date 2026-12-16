@@ -386,6 +386,9 @@
       <div class="sk-help">
         {{ max().trim() ? i18n.t('modules.offer.max.help', { n: max().trim() }) : i18n.t('modules.offer.max.none') }}
       </div>
+      @if (offering()?.series?.wholeYear) {
+        <div class="sk-help" data-e2e="offeringEdit.max.series">{{ i18n.t('modules.series.maxHelp') }}</div>
+      }
     </fieldset>
 
     @if (released() && capacity()) {

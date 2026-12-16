@@ -117,7 +117,7 @@ func (s *Service) cancelIn(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 	}
 	// The cancelled offering leaves its series (slice 2D.23; REQ-CUST-ACAD-047): the other members stay, and a series that is left
 	// with one offering ends.
-	if err := leaveSeries(ctx, tx, now, p, r.offering); err != nil {
+	if err := s.leaveSeries(ctx, tx, now, p, r.offering); err != nil {
 		return err
 	}
 	var students []string

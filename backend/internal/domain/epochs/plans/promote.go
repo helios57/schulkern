@@ -22,6 +22,12 @@ func (s *Service) Promote(ctx context.Context, tx pgx.Tx, now time.Time, actor, 
 // there in turn. The family, the coach and the teachers of both offerings are told, never actor, whose change freed the
 // places ("" for none).
 func (s *Service) promoteBy(ctx context.Context, tx pgx.Tx, now time.Time, actor, offeringID string) error {
+	// The places of a whole-year series are the series' places: its waitlist moves up as a whole (slice 2D.24).
+	if seriesID, whole, err := seriesFlag(ctx, tx, offeringID); err != nil {
+		return err
+	} else if whole {
+		return s.promoteSeries(ctx, tx, now, actor, seriesID)
+	}
 	var max, taken int
 	var title, module, epoch, personal, run string
 	var version int64

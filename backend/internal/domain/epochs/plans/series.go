@@ -322,7 +322,7 @@ func lockSeries(ctx context.Context, tx pgx.Tx, student, seriesID string) error 
 
 // endSeries ends the held enrolments from an epoch on (REMOVED before the epoch started, WITHDRAWN in the running one), one audit row
 // each with the reason, and tells the circle and the teachers once each.
-func (s *Service) endSeries(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string, ending []heldInSeries, reason string) error {
+func (s *Service) endSeries(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string, ending []heldInSeries, reason string, only bool) error {
 	offerings := make([]string, len(ending))
 	for i, h := range ending {
 		offerings[i] = h.offering
@@ -349,12 +349,17 @@ func (s *Service) endSeries(ctx context.Context, tx pgx.Tx, now time.Time, p ses
 	if err := s.touched(ctx, tx, now, student, offerings...); err != nil {
 		return err
 	}
-	return s.tellSeriesRemoved(ctx, tx, p, now, student, ending, reason)
+	if err := s.tellSeriesRemoved(ctx, tx, p, now, student, ending, reason, only); err != nil {
+		return err
+	}
+	// The places it freed move the series' waitlist up when every offering whose epoch has not ended has a free place (slice 2D.24).
+	return s.promoteBy(ctx, tx, now, p.UserID, offerings[0])
 }
 
 // RemoveFromSeries ends the student's enrolments in a whole-year series from an epoch on (slice 2D.23; REQ-CUST-ACAD-047;
 // UJ-16.S38, E31; ADR-27, a hard stop only for the family): the enrolment of an epoch that has not started is REMOVED, the one of
-// the running epoch WITHDRAWN, the earlier epochs stay and the plan keeps its state.
+// the running epoch WITHDRAWN, the earlier epochs stay and the plan keeps its state. With only_this_epoch (*Für diese Epoche abmelden*,
+// slice 2D.24) the epoch alone ends and the later epochs stay too.
 func (s *Service) RemoveFromSeries(ctx context.Context, req *epochsv1.RemoveFromSeriesRequest) (*epochsv1.RemoveFromSeriesResponse, error) {
 	p, err := principal(ctx)
 	if err != nil {
@@ -383,7 +388,7 @@ func (s *Service) RemoveFromSeries(ctx context.Context, req *epochsv1.RemoveFrom
 		}
 		var ending []heldInSeries
 		for _, h := range held {
-			if h.number >= req.GetFromEpochNumber() {
+			if h.number == req.GetFromEpochNumber() || (h.number > req.GetFromEpochNumber() && !req.GetOnlyThisEpoch()) {
 				ending = append(ending, h)
 			}
 		}
@@ -401,7 +406,7 @@ func (s *Service) RemoveFromSeries(ctx context.Context, req *epochsv1.RemoveFrom
 		} else if !ok {
 			return status.Error(codes.PermissionDenied, "not_owner")
 		}
-		return s.endSeries(ctx, tx, now, p, student, ending, reason)
+		return s.endSeries(ctx, tx, now, p, student, ending, reason, req.GetOnlyThisEpoch())
 	})
 	if err != nil {
 		return nil, s.done("removing from a series", err)
@@ -412,7 +417,7 @@ func (s *Service) RemoveFromSeries(ctx context.Context, req *epochsv1.RemoveFrom
 // tellSeriesRemoved tells the student's circle (herself, her guardians with custody or academic view and not information only, her
 // coach) and the teachers of the offerings that ended once each, never the person who did it, and sends the live event of the
 // plan to them and the office (PROFILES §3).
-func (s *Service) tellSeriesRemoved(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student string, ending []heldInSeries, reason string) error {
+func (s *Service) tellSeriesRemoved(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student string, ending []heldInSeries, reason string, only bool) error {
 	circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), student)
 	if err != nil {
 		return err
@@ -437,8 +442,12 @@ func (s *Service) tellSeriesRemoved(ctx context.Context, tx pgx.Tx, p session.Pr
 	if err := tx.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, p.UserID).Scan(&actor); err != nil {
 		return err
 	}
+	kind := KindSeriesRemoved
+	if only {
+		kind = KindSeriesEpochRemoved
+	}
 	b := notify.NewBatch(p.UserID, now)
-	if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindSeriesRemoved, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: ending[0].offering,
+	if _, err := b.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: ending[0].offering,
 		Params: notify.Params{Before: fmt.Sprint(ending[0].number), After: title, Subject: reason, Message: actor}}, everyone...); err != nil {
 		return err
 	}

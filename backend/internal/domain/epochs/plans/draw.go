@@ -32,7 +32,8 @@ import (
 // draw_runs row; otherwise the REQUESTED enrolments are ordered by sha256(seed ‖ offering_id ‖ student_id), the free
 // places go to the first ones, the others are WAITLISTED in that order. Step 2, for the waitlisted
 // enrolments in the order (offering ID, lottery position): the student moves to the alternative she
-// named when it has a free place; otherwise her coach is told. The result is told to the family.
+// named when it has a free place; otherwise her coach is told. The result is told to the family. An offering of a whole-year series is
+// left out: the series has its own draw (drawSeries).
 
 // The notices of the draw: the result to the student and her guardians, a student left without a place
 // to her coach.
@@ -121,12 +122,18 @@ func (s *Service) DrawJob(ctx context.Context, job jobs.Job) error {
 }
 
 func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.Epoch) error {
+	// A whole-year series with a maximum has one draw for all its epochs, which this window may close (slice 2D.24); the epoch's own
+	// draw leaves its offerings out.
+	if err := s.drawSeries(ctx, tx, now, e); err != nil {
+		return err
+	}
 	rows, err := tx.Query(ctx, `
 		SELECT o.offering_id::text, o.max_participants, m.title || coalesce(' · ' || o.group_label, ''),
 		       coalesce(o.personal_for_student_id::text, ''), o.row_version, o.module_id::text
 		FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
 		WHERE o.epoch_id = $1::uuid AND o.status = 'RELEASED' AND o.max_participants > 0
 		  AND NOT EXISTS (SELECT 1 FROM draw_runs d WHERE d.offering_id = o.offering_id)
+		  AND NOT EXISTS (SELECT 1 FROM offering_series s WHERE s.series_id = o.series_id AND s.whole_year)
 		ORDER BY o.offering_id FOR UPDATE OF o`, e.ID)
 	if err != nil {
 		return err
