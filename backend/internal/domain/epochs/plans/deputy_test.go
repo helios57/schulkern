@@ -8,6 +8,9 @@ import (
 	"google.golang.org/grpc/codes"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
@@ -41,8 +44,11 @@ func TestCoachDeputy_rights(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Before the first day: nothing of his.
+	// Before the first day: nothing of his. Her live stream opens now, with the scopes of a teacher.
 	s.clock.Set(time.Date(2026, 10, 5, 23, 59, 0, 0, clock.Zurich))
+	hub := events.NewHub()
+	stream, _ := hub.SubscribeAs(events.Owner{UserID: petra, SessionID: "s"}, events.Scopes(session.Principal{UserID: petra, SessionID: "s", Roles: authz.RoleTeacher}))
+	defer hub.Unsubscribe(stream)
 	if _, err := s.enrol(s.as(noraUser), math, ""); err != nil {
 		t.Fatal(err)
 	}
@@ -102,6 +108,24 @@ func TestCoachDeputy_rights(t *testing.T) {
 	}
 	if s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, plans.KindPlanSubmitted, petra) != 1 {
 		t.Fatal("the deputy is not told of the submitted plan")
+	}
+	// The stream opened before her first day receives the plan event of his coachee on that day, without a job: the
+	// event goes to every teacher (scope teachers), so nothing about it is checked at delivery.
+	var e events.Event
+	if err := s.pool.QueryRow(context.Background(), `
+		SELECT scopes, type, entity_id::text, row_version, payload FROM domain_events WHERE type = $1 AND entity_id = $2::uuid
+		ORDER BY created_at DESC, event_id DESC LIMIT 1`, plans.PlanEventType, jonas).Scan(&e.Scopes, &e.Type, &e.EntityID, &e.RowVersion, &e.Payload); err != nil {
+		t.Fatal(err)
+	}
+	e.Seq = 1
+	hub.Publish([]events.Event{e})
+	select {
+	case got := <-stream.Events():
+		if got.EntityID != jonas {
+			t.Fatalf("another event: %v", got)
+		}
+	default:
+		t.Fatalf("the stream did not get the plan event (scopes %v)", e.Scopes)
 	}
 	// A coach change in the period: Jonas is no longer Lukas Meier's, so no longer hers.
 	if _, err := s.pool.Exec(context.Background(), `UPDATE student_enrollments SET coach_user_id = $2::uuid WHERE student_id = $1::uuid`, jonas, simon); err != nil {

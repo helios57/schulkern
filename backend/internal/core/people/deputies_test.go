@@ -257,3 +257,37 @@ func TestCoachDeputy_coreRights(t *testing.T) {
 		t.Fatal("no text")
 	}
 }
+
+// A change keeps a started first day and never moves a first day into the past; a coach change in the period revises the
+// deputy's streams too (REALTIME-AND-TRANSPORT §3).
+func TestCoachDeputy_editAndCoachChange(t *testing.T) {
+	s := newSite(t)
+	s.clock.Set(time.Date(2026, 10, 30, 9, 0, 0, 0, clock.Zurich))
+	ctx := s.as("UP-12")
+	lukas, petra, simon := s.user("Lukas", "Meier"), s.user("Petra", "Lang"), s.user("Simon", "Hunziker")
+	got, err := s.setDeputy(ctx, 1, &corev1.SetCoachDeputyRequest{CoachUserId: lukas, DeputyUserId: petra, FirstDay: day(2026, 11, 2), LastDay: day(2026, 11, 13)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := got.GetDeputy().GetId()
+	// Before the period: the first day may not move into the past.
+	if _, err := s.setDeputy(ctx, 2, &corev1.SetCoachDeputyRequest{DeputyId: id, DeputyUserId: petra, FirstDay: day(2026, 10, 29), LastDay: day(2026, 11, 13)}); code(err) != codes.InvalidArgument {
+		t.Fatalf("a first day in the past: %v", err)
+	}
+	s.clock.Set(time.Date(2026, 11, 5, 9, 0, 0, 0, clock.Zurich))
+	// In the period: the started first day stays, another one in the past is refused.
+	if _, err := s.setDeputy(ctx, 3, &corev1.SetCoachDeputyRequest{DeputyId: id, DeputyUserId: petra, FirstDay: day(2026, 11, 3), LastDay: day(2026, 11, 13)}); code(err) != codes.InvalidArgument {
+		t.Fatalf("a started first day moved: %v", err)
+	}
+	if _, err := s.setDeputy(ctx, 4, &corev1.SetCoachDeputyRequest{DeputyId: id, DeputyUserId: petra, FirstDay: day(2026, 11, 2), LastDay: day(2026, 11, 12)}); err != nil {
+		t.Fatalf("the last day of a started period: %v", err)
+	}
+	var facts []string
+	s.svc.OnFactsChanged(func(ids []string) { facts = append(facts, ids...) })
+	if _, err := s.svc.MoveCoachees(ctx, &corev1.MoveCoacheesRequest{IdempotencyKey: key(5), StudentIds: []string{s.nora()}, CoachUserId: simon}); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(facts, petra) || !slices.Contains(facts, lukas) || !slices.Contains(facts, simon) {
+		t.Fatalf("facts %v", facts)
+	}
+}

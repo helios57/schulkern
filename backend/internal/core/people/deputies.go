@@ -123,6 +123,10 @@ func SetCoachDeputy(ctx context.Context, db TxDB, now, today time.Time, actor Ac
 	if in.Last.Before(in.First) || in.Last.Before(today) {
 		return DeputyChange{}, invalid("period")
 	}
+	// A change may not move the first day into the past; a period that has started keeps its first day.
+	if old != nil && in.First.Before(today) && (!in.First.Equal(old.First) || old.First.After(today)) {
+		return DeputyChange{}, invalid("period")
+	}
 	// One change per coach at a time, so the overlap is found here and named.
 	if _, err := db.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('coach_deputy:' || $1))`, in.CoachUserID); err != nil {
 		return DeputyChange{}, err
@@ -179,7 +183,7 @@ func SetCoachDeputy(ctx context.Context, db TxDB, now, today time.Time, actor Ac
 	} else if old != nil {
 		params.Before = periodText(old.First, old.Last)
 	}
-	if err := tellDeputy(ctx, db, today, batch, d.CoachUserID, staff, true, params); err != nil {
+	if err := tellDeputy(ctx, db, coacheesDay(today, d.First), batch, d.CoachUserID, staff, true, params); err != nil {
 		return DeputyChange{}, err
 	}
 	users := []string{d.UserID, d.CoachUserID}
@@ -210,7 +214,7 @@ func RemoveCoachDeputy(ctx context.Context, db TxDB, now, today time.Time, actor
 		Before: d.Name + " · " + periodText(d.First, d.Last)}); err != nil {
 		return DeputyChange{}, err
 	}
-	if err := tellDeputy(ctx, db, today, batch, d.CoachUserID, []string{d.UserID, d.CoachUserID}, true,
+	if err := tellDeputy(ctx, db, coacheesDay(today, d.First), batch, d.CoachUserID, []string{d.UserID, d.CoachUserID}, true,
 		notify.Params{Subject: d.Name, Message: coachName}); err != nil {
 		return DeputyChange{}, err
 	}
@@ -235,9 +239,19 @@ func lockDeputy(ctx context.Context, db TxDB, today time.Time, id string) (Deput
 	return d, nil
 }
 
+// coacheesDay is the day whose coachees a deputy's notice goes to: her first day, or today once the period has started
+// (the deputy acts on the coach's coachees of each day; a coach change before the first day is told by its own notice).
+func coacheesDay(today, first time.Time) time.Time {
+	if first.After(today) {
+		return first
+	}
+	return today
+}
+
 // tellDeputy writes the notice to the staff named (each about her own account) and, with families, one notice per
-// coachee of the coach today to her family: herself with a login and her guardians with custody or academic view.
-func tellDeputy(ctx context.Context, db TxDB, today time.Time, batch *notify.Batch, coach string, staff []string, families bool, p notify.Params) error {
+// coachee of the coach on the day (coacheesDay) to her family: herself with a login and her guardians with custody or
+// academic view.
+func tellDeputy(ctx context.Context, db TxDB, day time.Time, batch *notify.Batch, coach string, staff []string, families bool, p notify.Params) error {
 	for _, id := range staff {
 		if _, err := batch.Add(ctx, db, notify.Notice{Kind: notify.KindCoachDeputy, SubjectKind: notify.SubjectAccount, SubjectID: id, Params: p}, id); err != nil {
 			return err
@@ -250,7 +264,7 @@ func tellDeputy(ctx context.Context, db TxDB, today time.Time, batch *notify.Bat
 		SELECT e.student_id::text, coalesce(s.user_id::text, '')
 		FROM student_enrollments e JOIN classes c ON c.class_id = e.class_id JOIN students s ON s.student_id = e.student_id
 		WHERE e.active_period @> $2::date AND coalesce(e.coach_user_id, c.class_teacher_user_id) = $1::uuid
-		ORDER BY e.student_id`, coach, today.Format(time.DateOnly))
+		ORDER BY e.student_id`, coach, day.Format(time.DateOnly))
 	if err != nil {
 		return fmt.Errorf("people: reading the coachees: %w", err)
 	}
@@ -263,7 +277,7 @@ func tellDeputy(ctx context.Context, db TxDB, today time.Time, batch *notify.Bat
 		return fmt.Errorf("people: reading the coachees: %w", err)
 	}
 	for _, c := range list {
-		family, _, err := familyOf(ctx, db, today, c.id)
+		family, _, err := familyOf(ctx, db, day, c.id)
 		if err != nil {
 			return err
 		}

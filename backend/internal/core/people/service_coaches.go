@@ -104,7 +104,7 @@ func (s *Service) MoveCoachees(ctx context.Context, req *corev1.MoveCoacheesRequ
 		return nil, s.commandError(err, "moving coachees")
 	}
 	if len(move.Moved) > 0 {
-		s.facts(move.Coaches...)
+		s.facts(s.withDeputies(ctx, move.Coaches)...)
 		s.wake()
 	}
 	return out, nil
@@ -156,7 +156,7 @@ func (s *Service) SaveClass(ctx context.Context, req *corev1.SaveClassRequest) (
 	if err != nil {
 		return nil, s.commandError(err, "saving a class")
 	}
-	s.facts(saved.Facts...)
+	s.facts(s.withDeputies(ctx, saved.Facts)...)
 	s.wake()
 	return out, nil
 }
