@@ -3489,6 +3489,65 @@
   {
    "service": "MasterDataService",
    "package": "schulkern.core.v1",
+   "name": "RemoveCoachDeputy",
+   "path": "/api/v1/schulkern.core.v1.MasterDataService/RemoveCoachDeputy",
+   "summary": "Removes a coach's deputy whose period has not ended: told and audited as in SetCoachDeputy; NOT_FOUND for an unknown or ended one.",
+   "description": "Removes a coach's deputy whose period has not ended: told and audited as in SetCoachDeputy; NOT_FOUND for an unknown or ended one.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "people.office",
+    "row": "Appoint a deputy for a coach for a date range",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "RemoveCoachDeputyRequest",
+    "fullName": "schulkern.core.v1.RemoveCoachDeputyRequest",
+    "description": "Asks to remove a coach's deputy.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "deputy_id",
+      "json": "deputyId",
+      "type": "string",
+      "description": "The appointment to remove."
+     }
+    ]
+   },
+   "response": {
+    "name": "RemoveCoachDeputyResponse",
+    "fullName": "schulkern.core.v1.RemoveCoachDeputyResponse",
+    "description": "Empty: the deputy is removed.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "deputyId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"deputyId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/RemoveCoachDeputy"
+  },
+  {
+   "service": "MasterDataService",
+   "package": "schulkern.core.v1",
    "name": "RemoveCorrection",
    "path": "/api/v1/schulkern.core.v1.MasterDataService/RemoveCorrection",
    "summary": "Removes the local correction of a field: the field takes the source value again.",
@@ -3799,6 +3858,116 @@
     "confirmNoCoach": "\u003ctrue or false: ask the person\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"classId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"classTeacherId\":\"\u003cid from a List... answer\u003e\",\"confirmNoCoach\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SaveClass"
+  },
+  {
+   "service": "MasterDataService",
+   "package": "schulkern.core.v1",
+   "name": "SetCoachDeputy",
+   "path": "/api/v1/schulkern.core.v1.MasterDataService/SetCoachDeputy",
+   "summary": "Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id: from the first day to the end of the last day the deputy acts as the coach on the coach's coachees of that day.",
+   "description": "Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id: from the first day to the end of the last day the deputy acts as the coach on the coach's coachees of that day. One audit row; the deputy (the old and the new one when it changes), the coach and the family of each of the coach's coachees are told, one notice per child. INVALID_ARGUMENT \"coach\" for an unknown coach, \"deputy_invalid\" for the coach herself or someone without the teacher role, \"period\" for a last day before the first or before today, \"deputy_overlap:\u003cdeputy_id\u003e\" when the coach has another deputy on one of the days (the ID of that one); FAILED_PRECONDITION \"teacher_locked\" for a locked deputy; NOT_FOUND for an unknown or ended deputy_id.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "people.office",
+    "row": "Appoint a deputy for a coach for a date range",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "coach",
+    "deputy_invalid",
+    "period",
+    "deputy_overlap:\u003cdeputy_id\u003e",
+    "teacher_locked"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SetCoachDeputyRequest",
+    "fullName": "schulkern.core.v1.SetCoachDeputyRequest",
+    "description": "Asks to appoint a coach's deputy or to change one.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "deputy_id",
+      "json": "deputyId",
+      "type": "string",
+      "description": "The appointment to change; empty for a new one."
+     },
+     {
+      "name": "coach_user_id",
+      "json": "coachUserId",
+      "type": "string",
+      "description": "The coach (ignored when deputy_id is set: the appointment's coach stays)."
+     },
+     {
+      "name": "deputy_user_id",
+      "json": "deputyUserId",
+      "type": "string",
+      "description": "The deputy: another teacher whose account is not locked."
+     },
+     {
+      "name": "first_day",
+      "json": "firstDay",
+      "type": "LocalDate",
+      "description": "The first day."
+     },
+     {
+      "name": "last_day",
+      "json": "lastDay",
+      "type": "LocalDate",
+      "description": "The last day: not before the first day and not before today."
+     }
+    ]
+   },
+   "response": {
+    "name": "SetCoachDeputyResponse",
+    "fullName": "schulkern.core.v1.SetCoachDeputyResponse",
+    "description": "The deputy as saved.",
+    "fields": [
+     {
+      "name": "deputy",
+      "json": "deputy",
+      "type": "CoachDeputy",
+      "description": "The appointment."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "deputyId": "\u003cid from a List... answer\u003e",
+    "coachUserId": "\u003cid from a List... answer\u003e",
+    "deputyUserId": "\u003cid from a List... answer\u003e",
+    "firstDay": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "lastDay": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    }
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"deputyId\":\"\u003cid from a List... answer\u003e\",\"coachUserId\":\"\u003cid from a List... answer\u003e\",\"deputyUserId\":\"\u003cid from a List... answer\u003e\",\"firstDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SetCoachDeputy"
   },
   {
    "service": "MasterDataService",
@@ -7414,6 +7583,12 @@
       "json": "epochs",
       "type": "EpochChoice[]",
       "description": "Every epoch of every school year for the epoch choice: the current school year first, then the later ones (earliest first), then the earlier ones (latest first), the epochs of a year by number."
+     },
+     {
+      "name": "deputy_for",
+      "json": "deputyFor",
+      "type": "DeputyCoachees[]",
+      "description": "The coaches the caller stands in for today as their deputy, each with the coach's coachees (*In Stellvertretung für … · bis …*); by the coach's name."
      }
     ]
    },
@@ -11551,7 +11726,7 @@
       "name": "plans_to_confirm",
       "json": "plansToConfirm",
       "type": "PlanToConfirm[]",
-      "description": "The coachees whose plan of this epoch is SUBMITTED, waiting for her confirmation."
+      "description": "The coachees whose plan of this epoch is SUBMITTED, waiting for her confirmation, also those of a coach she stands in for today (deputy_for set)."
      },
      {
       "name": "pending",

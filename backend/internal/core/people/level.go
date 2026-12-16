@@ -113,13 +113,28 @@ type LevelSet struct {
 	Facts []string
 }
 
-// IsCoachOf reports whether the user is the student's coach today (her own assignment, else the class teacher).
+// IsCoachOf reports whether the user acts as the student's coach today: her coach (her own assignment, else the class
+// teacher) or that coach's deputy of today (slice 2D.19).
 func IsCoachOf(ctx context.Context, db Querier, today time.Time, studentID, userID string) (bool, error) {
 	f, err := readLevelFacts(ctx, db, today, studentID, false)
 	if errors.Is(err, ErrNotFound) {
 		return false, nil
 	}
-	return err == nil && f.coachID != "" && f.coachID == userID, err
+	if err != nil {
+		return false, err
+	}
+	return ActsAsCoach(ctx, db, today, f.coachID, userID)
+}
+
+// ActsAsCoach reports whether the user acts as the coach on the day: the coach herself, or her deputy of that day
+// (slice 2D.19; the SQL function acts_as_coach). False for no coach.
+func ActsAsCoach(ctx context.Context, db Querier, day time.Time, coachID, userID string) (bool, error) {
+	if coachID == "" || !isUUID(userID) {
+		return false, nil
+	}
+	var ok bool
+	err := db.QueryRow(ctx, `SELECT acts_as_coach($1::uuid, $2::uuid, $3::date)`, coachID, userID, day.Format(time.DateOnly)).Scan(&ok)
+	return ok, err
 }
 
 // LockCoachOf is IsCoachOf inside the writing transaction: it locks the student's enrollment, so a coach change cannot
@@ -129,7 +144,10 @@ func LockCoachOf(ctx context.Context, db Querier, today time.Time, studentID, us
 	if errors.Is(err, ErrNotFound) {
 		return false, nil
 	}
-	return err == nil && f.coachID != "" && f.coachID == userID, err
+	if err != nil {
+		return false, err
+	}
+	return ActsAsCoach(ctx, db, today, f.coachID, userID)
 }
 
 // SetStudentLevel sets the student's level by hand for the school year of today, or resets it when levelID is empty or

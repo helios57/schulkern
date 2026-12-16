@@ -846,6 +846,11 @@ export interface PendingEnrolment {
    * 2D.12). False for a teacher who only reads it; the server refuses her decision as well.
    */
   canDecide: boolean;
+  /**
+   * The coach the caller decides it for as her deputy (slice 2D.19, *Vertretung für Lukas Meier*); empty when she is the
+   * coach herself, a teacher of the offering or the school admin.
+   */
+  deputyFor: string;
 }
 
 /** Asks for the pending enrolments the caller may decide. */
@@ -5786,6 +5791,7 @@ function createBasePendingEnrolment(): PendingEnrolment {
     decidedOn: undefined,
     decidedByRole: "",
     canDecide: false,
+    deputyFor: "",
   };
 }
 
@@ -5862,6 +5868,9 @@ export const PendingEnrolment: MessageFns<PendingEnrolment> = {
     }
     if (message.canDecide !== false) {
       writer.uint32(192).bool(message.canDecide);
+    }
+    if (message.deputyFor !== "") {
+      writer.uint32(202).string(message.deputyFor);
     }
     return writer;
   },
@@ -6071,6 +6080,14 @@ export const PendingEnrolment: MessageFns<PendingEnrolment> = {
             message.canDecide = reader.bool();
             continue;
           }
+          case 25: {
+            if (tag !== 202) {
+              break;
+            }
+
+            message.deputyFor = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6189,6 +6206,11 @@ export const PendingEnrolment: MessageFns<PendingEnrolment> = {
         : isSet(object.can_decide)
         ? globalThis.Boolean(object.can_decide)
         : false,
+      deputyFor: isSet(object.deputyFor)
+        ? globalThis.String(object.deputyFor)
+        : isSet(object.deputy_for)
+        ? globalThis.String(object.deputy_for)
+        : "",
     };
   },
 
@@ -6266,6 +6288,9 @@ export const PendingEnrolment: MessageFns<PendingEnrolment> = {
     if (message.canDecide !== false) {
       obj.canDecide = message.canDecide;
     }
+    if (message.deputyFor !== "") {
+      obj.deputyFor = message.deputyFor;
+    }
     return obj;
   },
 
@@ -6302,6 +6327,7 @@ export const PendingEnrolment: MessageFns<PendingEnrolment> = {
       : undefined;
     message.decidedByRole = object.decidedByRole ?? "";
     message.canDecide = object.canDecide ?? false;
+    message.deputyFor = object.deputyFor ?? "";
     return message;
   },
 };

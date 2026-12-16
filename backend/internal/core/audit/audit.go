@@ -88,6 +88,10 @@ const (
 	// and after the level names as they were then).
 	StudentLevelSet Action = "STUDENT_LEVEL_SET"
 
+	// CoachDeputySet: a coach's deputy appointed, changed or removed (slice 2D.19; subject the coach (KindStaff), related
+	// the deputy, field "deputy", before and after "Petra Lang · 2026-11-02|2026-11-13", empty for none).
+	CoachDeputySet Action = "COACH_DEPUTY_SET"
+
 	// StudentGridUnlocked and StudentGridUnlockRemoved: the offerings of another time grid were shown to one student for a
 	// school year, or that was taken back (slice 2D.13; subject the student, related the grid, field "grid", after or
 	// before the grid's name and the school year, "Oberstufe Pavillon · 2026/27").

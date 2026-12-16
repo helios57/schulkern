@@ -55,6 +55,13 @@ const (
 	// KindAPIAccessNarrowed: the school switched the API access off or to the staff, so the reader's keys stop working
 	// (slice 1D.20; the reader's own account; Params.After the new setting, "off" or "staff").
 	KindAPIAccessNarrowed = "core.api_access_narrowed"
+	// KindCoachDeputy and KindCoachDeputyFamily: a coach's deputy appointed, its dates changed or removed (slice 2D.19;
+	// REQ-CUST-GOV-030). KindCoachDeputy goes to the deputy and the coach and is about the reader's own account;
+	// KindCoachDeputyFamily goes to the family of each coachee, subject the student. Params.Subject is the deputy's name,
+	// Params.Message the coach's, Params.After the new first and last day ("2026-11-02|2026-11-13", empty once removed),
+	// Params.Before the old ones after a change (empty when appointed).
+	KindCoachDeputy       = "core.coach_deputy"
+	KindCoachDeputyFamily = "core.coach_deputy_family"
 )
 
 // CategoryPeople is the topic of the core's notices about people (the choice per topic, slice 2E.3).
@@ -286,6 +293,8 @@ var topics = map[string]i18n.Key{
 	KindClassTeacherChanged: i18n.NoticeTopicClassTeacher,
 	KindStudentLevel:        i18n.NoticeTopicLevel,
 	KindAPIAccessNarrowed:   i18n.NoticeTopicAPI,
+	KindCoachDeputy:         i18n.NoticeTopicDeputy,
+	KindCoachDeputyFamily:   i18n.NoticeTopicDeputy,
 }
 
 // Sender mails the neutral emails of notices (JobNoticeEmail).

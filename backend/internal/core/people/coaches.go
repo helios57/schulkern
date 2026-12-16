@@ -51,6 +51,8 @@ type CoachSummary struct {
 	Name           string
 	ClassTeacherOf []string
 	Coachees       int
+	// CanDeputize: a teacher whose account is not locked, who can be appointed a deputy (slice 2D.19).
+	CanDeputize bool
 }
 
 // Coachee is a student with the coach in effect.
@@ -123,7 +125,7 @@ func ReadCoaching(ctx context.Context, db Querier, today time.Time, siteID strin
 		       coalesce((SELECT array_agg(c.name ORDER BY c.name COLLATE "und-x-icu")
 		                 FROM classes c JOIN academic_years y USING (academic_year_id)
 		                 WHERE c.class_teacher_user_id = u.user_id AND c.archived_at IS NULL AND y.period @> $1::date), '{}'),
-		       (SELECT count(*) FROM coached WHERE coach = u.user_id)::int
+		       (SELECT count(*) FROM coached WHERE coach = u.user_id)::int, u.roles & $3 <> 0 AND u.status <> 'LOCKED'
 		FROM users u
 		WHERE (u.roles & $3 <> 0 AND u.status <> 'LOCKED') OR u.user_id IN (SELECT coach FROM coached)
 		ORDER BY u.last_name COLLATE "und-x-icu", u.first_name COLLATE "und-x-icu", u.user_id`, day, siteID, int32(authz.RoleTeacher))

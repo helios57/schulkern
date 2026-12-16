@@ -1,0 +1,198 @@
+package people_test
+
+import (
+	"context"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+)
+
+// A coach's deputy (slice 2D.19; REQ-CUST-GOV-030; UJ-17.S81, E59, E60, E61). The core alone: the feature epochs is off
+// in this package, so appointing, changing, removing and the notices work without it.
+
+func day(y, m, d int) *commonv1.LocalDate {
+	return &commonv1.LocalDate{Year: int32(y), Month: int32(m), Day: int32(d)}
+}
+
+func (s *site) setDeputy(ctx context.Context, n int, req *corev1.SetCoachDeputyRequest) (*corev1.SetCoachDeputyResponse, error) {
+	req.IdempotencyKey = key(n)
+	return s.svc.SetCoachDeputy(ctx, req)
+}
+
+// actsAs asks the core's rule whether the user acts as the coach on the day.
+func (s *site) actsAs(coach, user, on string) bool {
+	s.t.Helper()
+	d, _ := time.Parse(time.DateOnly, on)
+	ok, err := people.ActsAsCoach(context.Background(), s.pool, d, coach, user)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	return ok
+}
+
+// UJ-17.S81, E60, E61 (Go): the secretary appoints Petra Lang for Lukas Meier from 02.11. to 13.11.2026, shortens it
+// and removes it. Each change is one audit row and tells Petra Lang, Lukas Meier and the family of each of his ten
+// coachees once per child; the rule holds from the first to the last day.
+func TestCoachDeputy_setChangeRemove(t *testing.T) {
+	s := newSite(t)
+	s.clock.Set(time.Date(2026, 10, 30, 9, 0, 0, 0, clock.Zurich))
+	ctx := s.as("UP-12")
+	var facts []string
+	s.svc.OnFactsChanged(func(ids []string) { facts = append(facts, ids...) })
+	lukas, petra := s.user("Lukas", "Meier"), s.user("Petra", "Lang")
+
+	got, err := s.setDeputy(ctx, 1, &corev1.SetCoachDeputyRequest{CoachUserId: lukas, DeputyUserId: petra, FirstDay: day(2026, 11, 2), LastDay: day(2026, 11, 13)})
+	if err != nil || got.GetDeputy().GetName() != "Petra Lang" || got.GetDeputy().GetLastDay().GetDay() != 13 {
+		t.Fatalf("set: %v %v", got, err)
+	}
+	id := got.GetDeputy().GetId()
+	// The same key again answers the same and does nothing twice.
+	if again, err := s.setDeputy(ctx, 1, &corev1.SetCoachDeputyRequest{CoachUserId: lukas, DeputyUserId: petra, FirstDay: day(2026, 11, 2), LastDay: day(2026, 11, 13)}); err != nil || again.GetDeputy().GetId() != id {
+		t.Fatalf("repeat: %v %v", again, err)
+	}
+	if !slices.Contains(facts, petra) || !slices.Contains(facts, lukas) {
+		t.Fatalf("facts %v", facts)
+	}
+	staff := s.notices(notify.KindCoachDeputy)
+	if !slices.Equal(staff, []string{"Lukas Meier: core.coach_deputy", "Petra Lang: core.coach_deputy"}) {
+		t.Fatalf("staff notices %v", staff)
+	}
+	// One notice per child: Mirjam Keller is told for Leo and for Nora.
+	families := s.notices(notify.KindCoachDeputyFamily)
+	if n := strings.Count(strings.Join(families, "\n"), "Mirjam Keller:"); n != 2 {
+		t.Fatalf("Mirjam %d: %v", n, families)
+	}
+	if s.count(`SELECT count(DISTINCT subject_id) FROM notifications WHERE kind = $1`, notify.KindCoachDeputyFamily) != 10 {
+		t.Fatalf("not ten coachees: %v", families)
+	}
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'COACH_DEPUTY_SET' AND before_value IS NULL
+		AND after_value = 'Petra Lang · 2026-11-02|2026-11-13' AND subject_id = $1::uuid AND related_id = $2::uuid`, lukas, petra); n != 1 {
+		t.Fatalf("%d audit rows", n)
+	}
+	// The class list shows the deputy under her coach; a locked or non-teacher account cannot be one.
+	list, err := s.svc.GetCoaching(ctx, &corev1.GetCoachingRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range list.GetCoaches() {
+		if c.GetUserId() == lukas && (len(c.GetDeputies()) != 1 || c.GetDeputies()[0].GetName() != "Petra Lang" || !c.GetCanDeputize()) {
+			t.Fatalf("Lukas Meier: %v", c)
+		}
+		if c.GetUserId() != lukas && len(c.GetDeputies()) != 0 {
+			t.Fatalf("%s has a deputy", c.GetName())
+		}
+	}
+	// The rule: from the first day to the end of the last day, not before, not after; the coach always.
+	for on, want := range map[string]bool{"2026-11-01": false, "2026-11-02": true, "2026-11-13": true, "2026-11-14": false} {
+		if s.actsAs(lukas, petra, on) != want {
+			t.Fatalf("%s: want %v", on, want)
+		}
+	}
+	if !s.actsAs(lukas, lukas, "2026-11-05") || s.actsAs(petra, lukas, "2026-11-05") || s.actsAs("", petra, "2026-11-05") {
+		t.Fatal("the coach or the reverse")
+	}
+
+	// UJ-17.E60: on 05.11. the last day moves to 06.11.
+	s.clock.Set(time.Date(2026, 11, 5, 9, 0, 0, 0, clock.Zurich))
+	if _, err := s.setDeputy(ctx, 2, &corev1.SetCoachDeputyRequest{DeputyId: id, DeputyUserId: petra, FirstDay: day(2026, 11, 2), LastDay: day(2026, 11, 6)}); err != nil {
+		t.Fatal(err)
+	}
+	if s.actsAs(lukas, petra, "2026-11-09") || !s.actsAs(lukas, petra, "2026-11-06") {
+		t.Fatal("the shortened period")
+	}
+	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = $1`, notify.KindCoachDeputyFamily); n != 2*len(families) {
+		t.Fatalf("the change was not told to the same families: %d", n)
+	}
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'COACH_DEPUTY_SET' AND before_value = 'Petra Lang · 2026-11-02|2026-11-13'
+		AND after_value = 'Petra Lang · 2026-11-02|2026-11-06'`); n != 1 {
+		t.Fatalf("%d change rows", n)
+	}
+
+	// UJ-17.E61: removed; the rule holds no more, and the row of the class list has none.
+	if _, err := s.svc.RemoveCoachDeputy(ctx, &corev1.RemoveCoachDeputyRequest{IdempotencyKey: key(3), DeputyId: id}); err != nil {
+		t.Fatal(err)
+	}
+	if s.actsAs(lukas, petra, "2026-11-05") {
+		t.Fatal("still a deputy")
+	}
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'COACH_DEPUTY_SET' AND after_value IS NULL`); n != 1 {
+		t.Fatalf("%d removal rows", n)
+	}
+	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = $1`, notify.KindCoachDeputy); n != 6 {
+		t.Fatalf("%d staff notices", n)
+	}
+	if _, err := s.svc.RemoveCoachDeputy(ctx, &corev1.RemoveCoachDeputyRequest{IdempotencyKey: key(4), DeputyId: id}); code(err) != codes.NotFound {
+		t.Fatalf("removed twice: %v", err)
+	}
+}
+
+// UJ-17.E59 (Go): an overlap names the deputy already set; the coach herself, the secretary and an unknown account are
+// no deputy, a locked one is refused, a period that ends before it starts or before today; nothing is saved or told.
+func TestCoachDeputy_refusals(t *testing.T) {
+	s := newSite(t)
+	s.clock.Set(time.Date(2026, 10, 30, 9, 0, 0, 0, clock.Zurich))
+	ctx := s.as("UP-12")
+	lukas, petra, simon := s.user("Lukas", "Meier"), s.user("Petra", "Lang"), s.user("Simon", "Hunziker")
+	daniel, miriam, ruth := s.user("Daniel", "Ryser"), s.user("Miriam", "Hofer"), s.user("Ruth", "Ammann")
+	andrea := s.user("Andrea", "Brunner")
+	first, err := s.setDeputy(ctx, 1, &corev1.SetCoachDeputyRequest{CoachUserId: lukas, DeputyUserId: petra, FirstDay: day(2026, 11, 2), LastDay: day(2026, 11, 13)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(context.Background(), `UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`, ruth); err != nil {
+		t.Fatal(err)
+	}
+	notices, audits := s.count(`SELECT count(*) FROM notifications`), s.count(`SELECT count(*) FROM admin_audit_log`)
+	for i, c := range []struct {
+		req  *corev1.SetCoachDeputyRequest
+		code codes.Code
+		msg  string
+	}{
+		{&corev1.SetCoachDeputyRequest{CoachUserId: lukas, DeputyUserId: simon, FirstDay: day(2026, 11, 10), LastDay: day(2026, 11, 20)}, codes.InvalidArgument, "deputy_overlap:" + first.GetDeputy().GetId()},
+		{&corev1.SetCoachDeputyRequest{CoachUserId: daniel, DeputyUserId: miriam, FirstDay: day(2026, 11, 13), LastDay: day(2026, 11, 12)}, codes.InvalidArgument, "period"},
+		{&corev1.SetCoachDeputyRequest{CoachUserId: daniel, DeputyUserId: miriam, FirstDay: day(2026, 10, 26), LastDay: day(2026, 10, 29)}, codes.InvalidArgument, "period"},
+		{&corev1.SetCoachDeputyRequest{CoachUserId: lukas, DeputyUserId: lukas, FirstDay: day(2026, 11, 16), LastDay: day(2026, 11, 20)}, codes.InvalidArgument, "deputy_invalid"},
+		{&corev1.SetCoachDeputyRequest{CoachUserId: lukas, DeputyUserId: andrea, FirstDay: day(2026, 11, 16), LastDay: day(2026, 11, 20)}, codes.InvalidArgument, "deputy_invalid"},
+		{&corev1.SetCoachDeputyRequest{CoachUserId: lukas, DeputyUserId: "00000000-0000-4000-8000-000000000000", FirstDay: day(2026, 11, 16), LastDay: day(2026, 11, 20)}, codes.InvalidArgument, "deputy_invalid"},
+		{&corev1.SetCoachDeputyRequest{CoachUserId: lukas, DeputyUserId: ruth, FirstDay: day(2026, 11, 16), LastDay: day(2026, 11, 20)}, codes.FailedPrecondition, "teacher_locked"},
+		{&corev1.SetCoachDeputyRequest{CoachUserId: andrea, DeputyUserId: petra, FirstDay: day(2026, 11, 16), LastDay: day(2026, 11, 20)}, codes.InvalidArgument, "coach"},
+		{&corev1.SetCoachDeputyRequest{CoachUserId: lukas, DeputyUserId: petra, FirstDay: day(2026, 2, 30), LastDay: day(2026, 11, 20)}, codes.InvalidArgument, "period"},
+		{&corev1.SetCoachDeputyRequest{DeputyId: "00000000-0000-4000-8000-000000000000", DeputyUserId: petra, FirstDay: day(2026, 11, 16), LastDay: day(2026, 11, 20)}, codes.NotFound, ""},
+	} {
+		_, err := s.setDeputy(ctx, 10+i, c.req)
+		if code(err) != c.code || (c.msg != "" && status.Convert(err).Message() != c.msg) {
+			t.Fatalf("%d: %v", i, err)
+		}
+	}
+	if s.count(`SELECT count(*) FROM notifications`) != notices || s.count(`SELECT count(*) FROM admin_audit_log`) != audits ||
+		s.count(`SELECT count(*) FROM coach_deputies`) != 1 {
+		t.Fatal("something was saved or told")
+	}
+	// A second deputy after the first is fine; another deputy on the same appointment tells the old one that hers ended.
+	if _, err := s.setDeputy(ctx, 30, &corev1.SetCoachDeputyRequest{CoachUserId: lukas, DeputyUserId: simon, FirstDay: day(2026, 11, 16), LastDay: day(2026, 11, 20)}); err != nil {
+		t.Fatal(err)
+	}
+	before := s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, notify.KindCoachDeputy, petra)
+	if _, err := s.setDeputy(ctx, 31, &corev1.SetCoachDeputyRequest{DeputyId: first.GetDeputy().GetId(), DeputyUserId: miriam, FirstDay: day(2026, 11, 2), LastDay: day(2026, 11, 13)}); err != nil {
+		t.Fatal(err)
+	}
+	if s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, notify.KindCoachDeputy, petra) != before+1 ||
+		s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, notify.KindCoachDeputy, miriam) != 1 {
+		t.Fatal("the old and the new deputy")
+	}
+	// A change to the same values does nothing.
+	n := s.count(`SELECT count(*) FROM notifications`)
+	if _, err := s.setDeputy(ctx, 32, &corev1.SetCoachDeputyRequest{DeputyId: first.GetDeputy().GetId(), DeputyUserId: miriam, FirstDay: day(2026, 11, 2), LastDay: day(2026, 11, 13)}); err != nil || s.count(`SELECT count(*) FROM notifications`) != n {
+		t.Fatalf("no change: %v", err)
+	}
+}

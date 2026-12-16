@@ -200,8 +200,7 @@ func actsForStudent(ctx context.Context, db interface {
 		return enrolled, err
 	}
 	if p.Roles.Has(authz.RoleTeacher) {
-		coach, err := coachOf(ctx, db, student, now)
-		return coach != "" && coach == p.UserID, err
+		return asCoach(ctx, db, now, student, p.UserID)
 	}
 	return false, nil
 }
@@ -455,8 +454,7 @@ func decidesFor(ctx context.Context, db interface {
 	if p.Roles.Has(authz.RoleSchoolAdmin) {
 		return true, nil
 	}
-	coach, err := coachOf(ctx, db, student, now)
-	return coach != "" && coach == p.UserID, err
+	return asCoach(ctx, db, now, student, p.UserID)
 }
 
 // planOf reads the plan; without a saved one it is a draft with the band a new plan would get.
@@ -1016,8 +1014,10 @@ func ownsRemoval(ctx context.Context, tx pgx.Tx, now time.Time, p session.Princi
 	if p.Roles.Has(authz.RoleSchoolAdmin) {
 		return true, nil
 	}
-	coach, err := coachOf(ctx, tx, student, now)
-	return coach != "" && coach == p.UserID && p.Roles.Has(authz.RoleTeacher), err
+	if !p.Roles.Has(authz.RoleTeacher) {
+		return false, nil
+	}
+	return asCoach(ctx, tx, now, student, p.UserID)
 }
 
 // withdrawIn is Withdraw in the caller's transaction, also for the replay of an approved request (skip are the people who asked,

@@ -5,6 +5,7 @@ import { ROLE_KEYS } from '../shell/shell';
 import { CURRICULA, PHONE_KINDS, SEXES, countryName, formatPhone, languageName } from './contact';
 import { PALETTE_NAMES } from '../settings/palette';
 import { FIELD_KEYS, STATUS, flagKeys, zurichDateTime } from './labels';
+import { deputyDays } from './deputy-days';
 
 /** The fields of a student's statistics as the audit row names them (slice 1A.10). */
 const STAT_FIELDS: Readonly<Record<string, I18nKey>> = {
@@ -79,6 +80,7 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   STUDENT_LEVEL_SET: 'people.trail.action.STUDENT_LEVEL_SET',
   STUDENT_GRID_UNLOCKED: 'people.trail.action.STUDENT_GRID_UNLOCKED',
   STUDENT_GRID_UNLOCK_REMOVED: 'people.trail.action.STUDENT_GRID_UNLOCK_REMOVED',
+  COACH_DEPUTY_SET: 'people.trail.action.COACH_DEPUTY_SET',
   SETTINGS_CHANGED: 'people.trail.action.SETTINGS_CHANGED',
   // Slice 1D.20: a command made with a personal API key whose service wrote no row of its own.
   API_CALL: 'people.trail.action.API_CALL',
@@ -138,7 +140,13 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
   {
     id: 'coaches',
     key: 'people.trail.group.coaches',
-    actions: ['COACH_CHANGED', 'STUDENT_LEVEL_SET', 'STUDENT_GRID_UNLOCKED', 'STUDENT_GRID_UNLOCK_REMOVED'],
+    actions: [
+      'COACH_CHANGED',
+      'STUDENT_LEVEL_SET',
+      'STUDENT_GRID_UNLOCKED',
+      'STUDENT_GRID_UNLOCK_REMOVED',
+      'COACH_DEPUTY_SET',
+    ],
     overrides: false,
   },
   { id: 'settings', key: 'people.trail.group.settings', actions: ['SETTINGS_CHANGED'], overrides: false },
@@ -323,6 +331,19 @@ export class AuditText {
   enrolmentsExport(value: string): { epoch: string; rows: string; missing: string } {
     const field = (name: string): string => new RegExp(name + '=(\\d+)').exec(value)?.[1] ?? '0';
     return { epoch: field('epoch'), rows: field('rows'), missing: field('missing') };
+  }
+
+  /** A coach's deputy as the trail stores it, "Petra Lang · 2026-11-02|2026-11-13", as "Petra Lang · 02.11.–13.11.2026" (slice 2D.19). */
+  deputy(value: string): string {
+    if (!value) return this.i18n.t('people.none');
+    const [name, period = ''] = value.split(' · ');
+    const [first, last] = period.split('|').map((d) => {
+      const [year, month, day] = d.split('-').map(Number);
+      return year && month && day ? { year, month, day } : undefined;
+    });
+    if (!first || !last) return value;
+    const { from, to } = deputyDays(first, last);
+    return `${name} · ${from}–${to}`;
   }
 
   /** The rights of an entry's value: the flags by their server names, "custody,academic_view". */
@@ -535,6 +556,11 @@ export class AuditText {
         return this.i18n.t('people.trail.change.gridUnlocked', { grid: entry.after });
       case 'STUDENT_GRID_UNLOCK_REMOVED':
         return this.i18n.t('people.trail.change.gridUnlockRemoved', { grid: entry.before });
+      case 'COACH_DEPUTY_SET':
+        return this.i18n.t('people.trail.change.deputy', {
+          before: this.deputy(entry.before),
+          after: this.deputy(entry.after),
+        });
       case 'PERSON_CREATED':
         return entry.after
           ? this.i18n.t('people.trail.change.createdWithRoles', { roles: this.roleNames(entry.after) })

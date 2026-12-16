@@ -16,13 +16,16 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.MasterDataService/GetPerson":    ActionPersonRead,
 	"/schulkern.core.v1.MasterDataService/ListClasses":  ActionPeople,
 	// Klassen und Coaches (slice 1A.8): "coach assignment" belongs to the office.
-	"/schulkern.core.v1.MasterDataService/GetCoaching":   ActionPeople,
-	"/schulkern.core.v1.MasterDataService/MoveCoachees":  ActionPeople,
-	"/schulkern.core.v1.MasterDataService/SaveClass":     ActionSettings,
-	"/schulkern.core.v1.MasterDataService/ArchiveClass":  ActionSettings,
-	"/schulkern.core.v1.MasterDataService/RestoreClass":  ActionSettings,
-	"/schulkern.core.v1.MasterDataService/CreateStudent": ActionPeople,
-	"/schulkern.core.v1.MasterDataService/CreateStaff":   ActionStaffAndLinks,
+	"/schulkern.core.v1.MasterDataService/GetCoaching":  ActionPeople,
+	"/schulkern.core.v1.MasterDataService/MoveCoachees": ActionPeople,
+	// A coach's deputy (slice 2D.19): ✓ secretary and school admin.
+	"/schulkern.core.v1.MasterDataService/SetCoachDeputy":    ActionPeople,
+	"/schulkern.core.v1.MasterDataService/RemoveCoachDeputy": ActionPeople,
+	"/schulkern.core.v1.MasterDataService/SaveClass":         ActionSettings,
+	"/schulkern.core.v1.MasterDataService/ArchiveClass":      ActionSettings,
+	"/schulkern.core.v1.MasterDataService/RestoreClass":      ActionSettings,
+	"/schulkern.core.v1.MasterDataService/CreateStudent":     ActionPeople,
+	"/schulkern.core.v1.MasterDataService/CreateStaff":       ActionStaffAndLinks,
 	// Corrections, guardian links and rights, account locks (slice 1A.2).
 	"/schulkern.core.v1.MasterDataService/UpdateStudent":    ActionPeople,
 	"/schulkern.core.v1.MasterDataService/RemoveCorrection": ActionPeople,

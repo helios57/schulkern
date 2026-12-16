@@ -35,14 +35,24 @@ func (s *Service) GetCoaching(ctx context.Context, req *corev1.GetCoachingReques
 	if err != nil {
 		return nil, s.internal("the sites")
 	}
+	deputies, err := ReadDeputies(ctx, s.pool, s.today())
+	if err != nil {
+		return nil, s.internal("the deputies")
+	}
 	out := &corev1.GetCoachingResponse{Students: int32(len(c.Coachees))}
 	for _, x := range c.Classes {
 		out.Classes = append(out.Classes, &corev1.ClassSummary{Id: x.ID, Name: x.Name, ClassTeacherName: x.ClassTeacherName,
 			Grades: x.Grades, Students: int32(x.Students), SiteId: x.SiteID, Levels: x.Levels})
 	}
 	for _, x := range c.Coaches {
-		out.Coaches = append(out.Coaches, &corev1.CoachSummary{UserId: x.UserID, Name: x.Name, ClassTeacherOf: x.ClassTeacherOf,
-			Coachees: int32(x.Coachees)})
+		summary := &corev1.CoachSummary{UserId: x.UserID, Name: x.Name, ClassTeacherOf: x.ClassTeacherOf,
+			Coachees: int32(x.Coachees), CanDeputize: x.CanDeputize}
+		for _, d := range deputies {
+			if d.CoachUserID == x.UserID {
+				summary.Deputies = append(summary.Deputies, deputyProto(d))
+			}
+		}
+		out.Coaches = append(out.Coaches, summary)
 	}
 	for _, x := range c.Coachees {
 		out.Coachees = append(out.Coachees, &corev1.Coachee{StudentId: x.StudentID, FirstName: x.FirstName, LastName: x.LastName,

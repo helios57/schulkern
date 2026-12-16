@@ -1189,9 +1189,39 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.CoachDeputy": {
+        "description": "A coach's deputy for a first and a last day.",
+        "properties": {
+          "firstDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day."
+          },
+          "id": {
+            "description": "The ID of the deputy's appointment.",
+            "type": "string"
+          },
+          "lastDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day."
+          },
+          "name": {
+            "description": "The name of the deputy.",
+            "type": "string"
+          },
+          "userId": {
+            "description": "The user ID of the deputy.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.CoachSummary": {
         "description": "A teacher with the classes she teaches and the number of her coachees.",
         "properties": {
+          "canDeputize": {
+            "description": "She can be appointed a deputy: a teacher whose account is not locked.",
+            "type": "boolean"
+          },
           "classTeacherOf": {
             "description": "The classes she teaches as class teacher (none: \"ohne eigene Klasse\").",
             "items": {
@@ -1203,6 +1233,13 @@
             "description": "Her coachees (of the site): her own assignments and, without one, the students of her class.",
             "format": "int32",
             "type": "integer"
+          },
+          "deputies": {
+            "description": "Her deputies whose period has not ended, by first day.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.CoachDeputy"
+            },
+            "type": "array"
           },
           "name": {
             "description": "The name of the coach.",
@@ -3267,6 +3304,25 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.RemoveCoachDeputyRequest": {
+        "description": "Asks to remove a coach's deputy.",
+        "properties": {
+          "deputyId": {
+            "description": "The appointment to remove.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.RemoveCoachDeputyResponse": {
+        "description": "Empty: the deputy is removed.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.core.v1.RemoveCorrectionRequest": {
         "description": "Asks to remove the local correction of an imported field.",
         "properties": {
@@ -3965,6 +4021,46 @@
       "schulkern.core.v1.SetChoreCheckResponse": {
         "description": "Confirms that the check was stored; carries no fields.",
         "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.SetCoachDeputyRequest": {
+        "description": "Asks to appoint a coach's deputy or to change one.",
+        "properties": {
+          "coachUserId": {
+            "description": "The coach (ignored when deputy_id is set: the appointment's coach stays).",
+            "type": "string"
+          },
+          "deputyId": {
+            "description": "The appointment to change; empty for a new one.",
+            "type": "string"
+          },
+          "deputyUserId": {
+            "description": "The deputy: another teacher whose account is not locked.",
+            "type": "string"
+          },
+          "firstDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day."
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          },
+          "lastDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day: not before the first day and not before today."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SetCoachDeputyResponse": {
+        "description": "The deputy as saved.",
+        "properties": {
+          "deputy": {
+            "$ref": "#/components/schemas/schulkern.core.v1.CoachDeputy",
+            "description": "The appointment."
+          }
+        },
         "type": "object"
       },
       "schulkern.core.v1.SetGuardianFlagsRequest": {
@@ -5477,6 +5573,31 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.DeputyCoachees": {
+        "description": "The coachees of a coach the caller stands in for today.",
+        "properties": {
+          "coachName": {
+            "description": "The coach's name.",
+            "type": "string"
+          },
+          "coachUserId": {
+            "description": "The coach's user ID.",
+            "type": "string"
+          },
+          "coachees": {
+            "description": "The coach's coachees today, as in coachees.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.Coachee"
+            },
+            "type": "array"
+          },
+          "lastDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day of the deputy's period."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.DrawResult": {
         "description": "The counts of one draw run: the confirmed and the waitlisted (from draw_runs), and of the waitlisted those moved to the alternative they named, with the alternatives' titles; the rest are listed for their coach.",
         "properties": {
@@ -6719,7 +6840,7 @@
             "type": "array"
           },
           "plansToConfirm": {
-            "description": "The coachees whose plan of this epoch is SUBMITTED, waiting for her confirmation.",
+            "description": "The coachees whose plan of this epoch is SUBMITTED, waiting for her confirmation, also those of a coach she stands in for today (deputy_for set).",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.PlanToConfirm"
             },
@@ -7007,6 +7128,13 @@
             "description": "The caller's coachees, each with the state and workload of the plan.",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.Coachee"
+            },
+            "type": "array"
+          },
+          "deputyFor": {
+            "description": "The coaches the caller stands in for today as their deputy, each with the coach's coachees (*In Stellvertretung für … · bis …*); by the coach's name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.DeputyCoachees"
             },
             "type": "array"
           },
@@ -7971,6 +8099,10 @@
             "description": "The comment of the decision; empty while undecided or when none was given.",
             "type": "string"
           },
+          "deputyFor": {
+            "description": "The coach the caller decides it for as her deputy (*Vertretung für Lukas Meier*); empty when she is the coach herself, a teacher of the offering or the school admin.",
+            "type": "string"
+          },
           "endsAt": {
             "description": "The real end of the offering, \"HH:MM\"; empty without a fixed time.",
             "type": "string"
@@ -8064,6 +8196,10 @@
         "properties": {
           "className": {
             "description": "Name of the student's class.",
+            "type": "string"
+          },
+          "deputyFor": {
+            "description": "The coach the caller decides it for as her deputy; empty when she is the coach or the school admin.",
             "type": "string"
           },
           "selfModule": {
@@ -8200,6 +8336,10 @@
       "schulkern.epochs.v1.PlanToConfirm": {
         "description": "A plan waiting for the coach's confirmation.",
         "properties": {
+          "deputyFor": {
+            "description": "The coach the caller confirms it for as her deputy (*Vertretung für Lukas Meier*); empty for her own coachee.",
+            "type": "string"
+          },
           "name": {
             "description": "The student's display name.",
             "type": "string"
@@ -12745,6 +12885,84 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.core.v1.MasterDataService/RemoveCoachDeputy": {
+      "post": {
+        "description": "Removes a coach's deputy whose period has not ended: told and audited as in SetCoachDeputy; NOT_FOUND for an unknown or ended one.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Appoint a deputy for a coach for a date range\" of PROFILES §3).",
+        "operationId": "MasterDataService_RemoveCoachDeputy",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "deputyId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.RemoveCoachDeputyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.RemoveCoachDeputyResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Removes a coach's deputy whose period has not ended: told and audited as in SetCoachDeputy; NOT_FOUND for an unknown or ended one.",
+        "tags": [
+          "MasterDataService"
+        ],
+        "x-schulkern-action": "people.office",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Appoint a deputy for a coach for a date range",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.core.v1.MasterDataService/RemoveCorrection": {
       "post": {
         "description": "Removes the local correction of a field: the field takes the source value again. NOT_FOUND when the field has no correction, for a field other than first_name, last_name, birth_date or email, or for an unknown student (reason \"not found\").\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3).",
@@ -13072,6 +13290,104 @@
           "class_archived"
         ],
         "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.MasterDataService/SetCoachDeputy": {
+      "post": {
+        "description": "Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id: from the first day to the end of the last day the deputy acts as the coach on the coach's coachees of that day. One audit row; the deputy (the old and the new one when it changes), the coach and the family of each of the coach's coachees are told, one notice per child. INVALID_ARGUMENT \"coach\" for an unknown coach, \"deputy_invalid\" for the coach herself or someone without the teacher role, \"period\" for a last day before the first or before today, \"deputy_overlap:\u003cdeputy_id\u003e\" when the coach has another deputy on one of the days (the ID of that one); FAILED_PRECONDITION \"teacher_locked\" for a locked deputy; NOT_FOUND for an unknown or ended deputy_id.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Appoint a deputy for a coach for a date range\" of PROFILES §3).",
+        "operationId": "MasterDataService_SetCoachDeputy",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "deputyId": "\u003cid from a List... answer\u003e",
+                "coachUserId": "\u003cid from a List... answer\u003e",
+                "deputyUserId": "\u003cid from a List... answer\u003e",
+                "firstDay": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "lastDay": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SetCoachDeputyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SetCoachDeputyResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id: from the first day to the end of the last day the deputy acts as the coach on the coach's coachees of that day.",
+        "tags": [
+          "MasterDataService"
+        ],
+        "x-schulkern-action": "people.office",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Appoint a deputy for a coach for a date range",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "coach",
+          "deputy_invalid",
+          "period",
+          "deputy_overlap:\u003cdeputy_id\u003e",
+          "teacher_locked"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,

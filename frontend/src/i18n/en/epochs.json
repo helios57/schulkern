@@ -516,5 +516,8 @@
   "unlockMany.denied": "At least one student is not one of your coachees. Nothing was unlocked.",
   "unlockMany.deniedOffice": "A student is not enrolled for this school year. Nothing was unlocked.",
   "unlockMany.yearOver": "Unlocking only works in the current school year.",
-  "unlockMany.notUnlockable": "This grid cannot be unlocked."
+  "unlockMany.notUnlockable": "This grid cannot be unlocked.",
+  "coach.deputy.title": "Standing in for {coach} · until {last}",
+  "week.deputyFor": "Standing in for {coach}",
+  "week.todo.deputyPlans": "Confirm the plan: {names}"
 }

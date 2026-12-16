@@ -1,17 +1,25 @@
 import { ChangeDetectionStrategy, Component, Type, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NgComponentOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { ClassSummary, CoachSummary, Coachee, GetCoachingResponse } from '../../../gen/schulkern/core/v1/people';
+import {
+  ClassSummary,
+  CoachDeputy,
+  CoachSummary,
+  Coachee,
+  GetCoachingResponse,
+} from '../../../gen/schulkern/core/v1/people';
+import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { Button } from '../../ui/button';
 import { Card } from '../../ui/card';
 import { Chip } from '../../ui/chip';
 import { EffectLine } from '../../ui/effect-line';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
-import { gradeNames, gradeText, value, zurichDateTime } from './labels';
+import { gradeNames, gradeText, numericDate, parseDate, value, zurichDateTime } from './labels';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { SessionStore } from '../rpc/session.store';
 import { PeopleApi } from './people.api';
+import { deputyDays } from './deputy-days';
 
 /** The longest message a change carries (MoveCoachees, 200 characters). */
 export const MAX_MESSAGE = 200;
@@ -20,6 +28,14 @@ export const MAX_MESSAGE = 200;
 interface Outcome {
   ok: boolean;
   text: string;
+}
+
+/** The form of a coach's deputy (slice 2D.19): a new one (id '') or the one being changed; the days as typed. */
+interface DeputyForm {
+  id: string;
+  deputy: string;
+  first: string;
+  last: string;
 }
 
 /**
@@ -79,6 +95,18 @@ export class ClassesPage {
   protected readonly message = signal('');
   protected readonly moving = signal(false);
   protected readonly outcome = signal<Outcome | null>(null);
+
+  /** *Stellvertretung eintragen* and *Ändern* (slice 2D.19): the open form, its error next to the fields, the line after a save. */
+  protected readonly deputyForm = signal<DeputyForm | null>(null);
+  protected readonly deputyError = signal('');
+  protected readonly deputyBusy = signal(false);
+  protected readonly deputyDone = signal('');
+  /** The deputy whose *Entfernen* waits for the confirmation. */
+  protected readonly removing = signal('');
+  /** Who can stand in for the chosen coach: the other teachers whose account is not locked. */
+  protected readonly candidates = computed(() =>
+    (this.data()?.coaches ?? []).filter((c) => c.canDeputize && c.userId !== this.coachId()),
+  );
 
   protected readonly coach = computed(() => this.data()?.coaches.find((c) => c.userId === this.coachId()));
   protected readonly coachees = computed(() =>
@@ -200,6 +228,96 @@ export class ClassesPage {
     this.coachId.set(c.userId);
     this.picked.set(new Set());
     this.outcome.set(null);
+    this.closeDeputy();
+    this.deputyDone.set('');
+  }
+
+  /** "Stellvertretung: Petra Lang · 02.11.–13.11.2026". */
+  protected deputyLine(d: CoachDeputy): string {
+    const { from, to } = deputyDays(d.firstDay, d.lastDay);
+    return this.i18n.t('people.classes.deputy.line', { name: d.name, from, to });
+  }
+
+  /** Opens the form: empty for a new deputy, filled for *Ändern*. */
+  protected openDeputy(d?: CoachDeputy): void {
+    this.deputyForm.set(
+      d
+        ? { id: d.id, deputy: d.userId, first: numericDate(d.firstDay), last: numericDate(d.lastDay) }
+        : { id: '', deputy: '', first: '', last: '' },
+    );
+    this.deputyError.set('');
+    this.deputyDone.set('');
+    this.removing.set('');
+  }
+
+  protected closeDeputy(): void {
+    this.deputyForm.set(null);
+    this.deputyError.set('');
+    this.removing.set('');
+  }
+
+  protected editDeputy(field: 'deputy' | 'first' | 'last', text: string): void {
+    const f = this.deputyForm();
+    if (f) this.deputyForm.set({ ...f, [field]: text });
+    this.deputyError.set('');
+  }
+
+  /** Saves the form; a refusal shows next to the fields (UJ-17.E59). */
+  protected async saveDeputy(): Promise<void> {
+    const f = this.deputyForm();
+    const coach = this.coach();
+    if (!f || !coach || this.deputyBusy()) return;
+    const first = parseDate(f.first);
+    const last = parseDate(f.last);
+    if (!f.deputy || !first || !last) return this.deputyError.set(this.i18n.t('people.classes.deputy.error.missing'));
+    const order = (d: LocalDate) => d.year * 10000 + d.month * 100 + d.day;
+    if (order(last) < order(first)) return this.deputyError.set(this.i18n.t('people.classes.deputy.error.order'));
+    this.deputyBusy.set(true);
+    try {
+      await this.api.setCoachDeputy(f.id, coach.userId, f.deputy, first, last);
+      this.closeDeputy();
+      this.deputyDone.set(this.i18n.t('people.classes.deputy.saved'));
+      this.api.changes.update((n) => n + 1);
+    } catch (error) {
+      this.deputyError.set(this.deputyRefusal((error as { message?: string }).message ?? '', coach));
+    } finally {
+      this.deputyBusy.set(false);
+    }
+  }
+
+  /** The text of a refusal of SetCoachDeputy. */
+  private deputyRefusal(message: string, coach: CoachSummary): string {
+    if (message.startsWith('deputy_overlap')) {
+      const id = message.split(':')[1] ?? '';
+      const other = coach.deputies.find((d) => d.id === id);
+      if (other) {
+        const { from, to } = deputyDays(other.firstDay, other.lastDay);
+        return this.i18n.t('people.classes.deputy.error.overlap', { coach: coach.name, from, to, name: other.name });
+      }
+      return this.i18n.t('people.classes.deputy.error.overlapAny', { coach: coach.name });
+    }
+    if (message.includes('period')) return this.i18n.t('people.classes.deputy.error.past');
+    if (message.includes('deputy_invalid')) return this.i18n.t('people.classes.deputy.error.invalid');
+    if (message.includes('teacher_locked')) return this.i18n.t('people.classes.deputy.error.locked');
+    console.warn('the deputy was not saved', message);
+    return this.i18n.t('people.classes.deputy.error.failed');
+  }
+
+  /** *Entfernen*, after the confirmation. */
+  protected async removeDeputy(d: CoachDeputy): Promise<void> {
+    if (this.deputyBusy()) return;
+    this.deputyBusy.set(true);
+    try {
+      await this.api.removeCoachDeputy(d.id);
+      this.removing.set('');
+      this.deputyDone.set(this.i18n.t('people.classes.deputy.removed'));
+      this.api.changes.update((n) => n + 1);
+    } catch (error) {
+      console.warn('the deputy was not removed', error);
+      this.deputyDone.set(this.i18n.t('people.classes.deputy.error.failed'));
+    } finally {
+      this.deputyBusy.set(false);
+    }
   }
 
   protected chooseSite(site: string): void {

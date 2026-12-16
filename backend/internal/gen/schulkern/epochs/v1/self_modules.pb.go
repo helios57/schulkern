@@ -1007,7 +1007,9 @@ type PendingSelfModule struct {
 	// Full name of the student who proposed it.
 	StudentName string `protobuf:"bytes,2,opt,name=student_name,json=studentName,proto3" json:"student_name,omitempty"`
 	// Name of the student's class.
-	ClassName     string `protobuf:"bytes,3,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
+	ClassName string `protobuf:"bytes,3,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
+	// The coach the caller decides it for as her deputy (slice 2D.19); empty when she is the coach or the school admin.
+	DeputyFor     string `protobuf:"bytes,4,opt,name=deputy_for,json=deputyFor,proto3" json:"deputy_for,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1059,6 +1061,13 @@ func (x *PendingSelfModule) GetStudentName() string {
 func (x *PendingSelfModule) GetClassName() string {
 	if x != nil {
 		return x.ClassName
+	}
+	return ""
+}
+
+func (x *PendingSelfModule) GetDeputyFor() string {
+	if x != nil {
+		return x.DeputyFor
 	}
 	return ""
 }
@@ -1151,13 +1160,15 @@ const file_schulkern_epochs_v1_self_modules_proto_rawDesc = "" +
 	"\vself_module\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.SelfModuleR\n" +
 	"selfModule\x12=\n" +
 	"\n" +
-	"clash_with\x18\x02 \x03(\v2\x1e.schulkern.epochs.v1.SelfClashR\tclashWith\"\x97\x01\n" +
+	"clash_with\x18\x02 \x03(\v2\x1e.schulkern.epochs.v1.SelfClashR\tclashWith\"\xb6\x01\n" +
 	"\x11PendingSelfModule\x12@\n" +
 	"\vself_module\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.SelfModuleR\n" +
 	"selfModule\x12!\n" +
 	"\fstudent_name\x18\x02 \x01(\tR\vstudentName\x12\x1d\n" +
 	"\n" +
-	"class_name\x18\x03 \x01(\tR\tclassName*\x9e\x01\n" +
+	"class_name\x18\x03 \x01(\tR\tclassName\x12\x1d\n" +
+	"\n" +
+	"deputy_for\x18\x04 \x01(\tR\tdeputyFor*\x9e\x01\n" +
 	"\x0fSelfModuleState\x12!\n" +
 	"\x1dSELF_MODULE_STATE_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aSELF_MODULE_STATE_PROPOSED\x10\x01\x12(\n" +

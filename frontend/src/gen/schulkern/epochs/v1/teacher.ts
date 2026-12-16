@@ -87,6 +87,8 @@ export interface PlanToConfirm {
   studentId: string;
   /** The student's display name. */
   name: string;
+  /** The coach the caller confirms it for as her deputy (slice 2D.19, *Vertretung für Lukas Meier*); empty for her own coachee. */
+  deputyFor: string;
 }
 
 /** The teacher's week: her offerings by time window, her coachees and what waits for her. */
@@ -107,7 +109,10 @@ export interface GetTeacherWeekResponse {
    * own coach).
    */
   coachees: number;
-  /** The coachees whose plan of this epoch is SUBMITTED, waiting for her confirmation. */
+  /**
+   * The coachees whose plan of this epoch is SUBMITTED, waiting for her confirmation, also those of a coach she stands
+   * in for today (slice 2D.19, deputy_for set).
+   */
   plansToConfirm: PlanToConfirm[];
   /**
    * The PENDING enrolments of every epoch that has not ended waiting for her decision (as a teacher of the
@@ -638,7 +643,7 @@ export const GetTeacherWeekRequest: MessageFns<GetTeacherWeekRequest> = {
 };
 
 function createBasePlanToConfirm(): PlanToConfirm {
-  return { studentId: "", name: "" };
+  return { studentId: "", name: "", deputyFor: "" };
 }
 
 export const PlanToConfirm: MessageFns<PlanToConfirm> = {
@@ -648,6 +653,9 @@ export const PlanToConfirm: MessageFns<PlanToConfirm> = {
     }
     if (message.name !== "") {
       writer.uint32(18).string(message.name);
+    }
+    if (message.deputyFor !== "") {
+      writer.uint32(26).string(message.deputyFor);
     }
     return writer;
   },
@@ -681,6 +689,14 @@ export const PlanToConfirm: MessageFns<PlanToConfirm> = {
             message.name = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.deputyFor = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -701,6 +717,11 @@ export const PlanToConfirm: MessageFns<PlanToConfirm> = {
         ? globalThis.String(object.student_id)
         : "",
       name: isSet(object.name) ? globalThis.String(object.name) : "",
+      deputyFor: isSet(object.deputyFor)
+        ? globalThis.String(object.deputyFor)
+        : isSet(object.deputy_for)
+        ? globalThis.String(object.deputy_for)
+        : "",
     };
   },
 
@@ -712,6 +733,9 @@ export const PlanToConfirm: MessageFns<PlanToConfirm> = {
     if (message.name !== "") {
       obj.name = message.name;
     }
+    if (message.deputyFor !== "") {
+      obj.deputyFor = message.deputyFor;
+    }
     return obj;
   },
 
@@ -722,6 +746,7 @@ export const PlanToConfirm: MessageFns<PlanToConfirm> = {
     const message = createBasePlanToConfirm();
     message.studentId = object.studentId ?? "";
     message.name = object.name ?? "";
+    message.deputyFor = object.deputyFor ?? "";
     return message;
   },
 };

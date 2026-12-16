@@ -750,6 +750,9 @@ message PendingEnrolment {
   // The caller decides this enrolment: the student's coach, a teacher of the offering or the school admin (slice
   // 2D.12). False for a teacher who only reads it; the server refuses her decision as well.
   bool can_decide = 24;
+  // The coach the caller decides it for as her deputy (slice 2D.19, *Vertretung für Lukas Meier*); empty when she is the
+  // coach herself, a teacher of the offering or the school admin.
+  string deputy_for = 25;
 }
 
 // Asks for the pending enrolments the caller may decide.

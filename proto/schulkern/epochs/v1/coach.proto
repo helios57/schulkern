@@ -115,6 +115,21 @@ message ListCoacheesResponse {
   // Every epoch of every school year for the epoch choice (slice 2D.9): the current school year first, then
   // the later ones (earliest first), then the earlier ones (latest first), the epochs of a year by number.
   repeated EpochChoice epochs = 5;
+  // The coaches the caller stands in for today as their deputy, each with the coach's coachees (slice 2D.19, *In
+  // Stellvertretung für … · bis …*); by the coach's name.
+  repeated DeputyCoachees deputy_for = 6;
+}
+
+// The coachees of a coach the caller stands in for today (slice 2D.19).
+message DeputyCoachees {
+  // The coach's user ID.
+  string coach_user_id = 1;
+  // The coach's name.
+  string coach_name = 2;
+  // The last day of the deputy's period.
+  schulkern.common.v1.LocalDate last_day = 3;
+  // The coach's coachees today, as in coachees.
+  repeated Coachee coachees = 4;
 }
 
 // One epoch of the epoch choice (slice 2D.9; board CoachPlans).

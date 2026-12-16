@@ -41,6 +41,8 @@ var rowOf = map[string]string{
 	"/schulkern.account.v1.AccountService/RevokeApiKey":       "Own API keys",
 	"/schulkern.core.v1.GovernanceService/ListSchoolApiKeys":  "API access of the school and every key of the school",
 	"/schulkern.core.v1.GovernanceService/RevokeSchoolApiKey": "API access of the school and every key of the school",
+	"/schulkern.core.v1.MasterDataService/SetCoachDeputy":     "Appoint a deputy for a coach for a date range",
+	"/schulkern.core.v1.MasterDataService/RemoveCoachDeputy":  "Appoint a deputy for a coach for a date range",
 }
 
 // stepUp are the RPCs that ask for a second factor not older than ten minutes (auth.StepUp); a key has no second

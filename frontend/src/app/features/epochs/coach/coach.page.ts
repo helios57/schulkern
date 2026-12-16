@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import {
   Coachee,
+  DeputyCoachees,
   EpochChoice,
   GetCoacheePlanResponse,
   ListCoacheesResponse,
@@ -65,6 +67,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
     GridUnlockPanel,
     GridUnlockSeveralPanel,
     Icon,
+    NgTemplateOutlet,
     RequestList,
     RouterLink,
     StudentLevelPanel,
@@ -115,6 +118,8 @@ export class CoachPage {
   protected readonly en = EnrolmentStatus;
   private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
   protected readonly coachees = computed(() => this.list()?.coachees ?? []);
+  /** The coaches she stands in for today with their coachees (slice 2D.19): *In Stellvertretung für … · bis …*. */
+  protected readonly deputyFor = computed(() => this.list()?.deputyFor ?? []);
   protected readonly epochs = computed(() => this.list()?.epochs ?? []);
   /** The plan takes no action: an earlier school year, or a student the caller does not coach. */
   protected readonly readOnly = computed(() => !!this.detail()?.readOnly);
@@ -269,6 +274,13 @@ export class CoachPage {
         ),
       );
     });
+  }
+
+  /** "In Stellvertretung für Lukas Meier · bis 13.11.2026". */
+  protected deputyTitle(d: DeputyCoachees): string {
+    const l = d.lastDay;
+    const last = l ? `${String(l.day).padStart(2, '0')}.${String(l.month).padStart(2, '0')}.${l.year}` : '';
+    return this.i18n.t('epochs.coach.deputy.title', { coach: d.coachName, last });
   }
 
   /** The open requests about a coachee that her coach decides. */

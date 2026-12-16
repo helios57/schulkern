@@ -982,6 +982,26 @@ export interface CoachSummary {
   classTeacherOf: string[];
   /** Her coachees (of the site): her own assignments and, without one, the students of her class. */
   coachees: number;
+  /** Her deputies whose period has not ended, by first day (slice 2D.19). */
+  deputies: CoachDeputy[];
+  /** She can be appointed a deputy: a teacher whose account is not locked. */
+  canDeputize: boolean;
+}
+
+/** A coach's deputy for a first and a last day (slice 2D.19). */
+export interface CoachDeputy {
+  /** The ID of the deputy's appointment. */
+  id: string;
+  /** The user ID of the deputy. */
+  userId: string;
+  /** The name of the deputy. */
+  name: string;
+  /** The first day. */
+  firstDay:
+    | LocalDate
+    | undefined;
+  /** The last day. */
+  lastDay: LocalDate | undefined;
 }
 
 /** A student with her coach. */
@@ -1032,6 +1052,42 @@ export interface MoveCoacheesRequest {
 export interface MoveCoacheesResponse {
   /** How many students got the new coach (one that had her already is left as it is). */
   moved: number;
+}
+
+/** Asks to appoint a coach's deputy or to change one. */
+export interface SetCoachDeputyRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
+  idempotencyKey: string;
+  /** The appointment to change; empty for a new one. */
+  deputyId: string;
+  /** The coach (ignored when deputy_id is set: the appointment's coach stays). */
+  coachUserId: string;
+  /** The deputy: another teacher whose account is not locked. */
+  deputyUserId: string;
+  /** The first day. */
+  firstDay:
+    | LocalDate
+    | undefined;
+  /** The last day: not before the first day and not before today. */
+  lastDay: LocalDate | undefined;
+}
+
+/** The deputy as saved. */
+export interface SetCoachDeputyResponse {
+  /** The appointment. */
+  deputy: CoachDeputy | undefined;
+}
+
+/** Asks to remove a coach's deputy. */
+export interface RemoveCoachDeputyRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
+  idempotencyKey: string;
+  /** The appointment to remove. */
+  deputyId: string;
+}
+
+/** Empty: the deputy is removed. */
+export interface RemoveCoachDeputyResponse {
 }
 
 /** Asks to create or change a class of the school year. */
@@ -7315,7 +7371,7 @@ export const ClassSummary: MessageFns<ClassSummary> = {
 };
 
 function createBaseCoachSummary(): CoachSummary {
-  return { userId: "", name: "", classTeacherOf: [], coachees: 0 };
+  return { userId: "", name: "", classTeacherOf: [], coachees: 0, deputies: [], canDeputize: false };
 }
 
 export const CoachSummary: MessageFns<CoachSummary> = {
@@ -7331,6 +7387,12 @@ export const CoachSummary: MessageFns<CoachSummary> = {
     }
     if (message.coachees !== 0) {
       writer.uint32(32).int32(message.coachees);
+    }
+    for (const v of message.deputies) {
+      CoachDeputy.encode(v!, writer.uint32(42).fork()).join();
+    }
+    if (message.canDeputize !== false) {
+      writer.uint32(48).bool(message.canDeputize);
     }
     return writer;
   },
@@ -7380,6 +7442,22 @@ export const CoachSummary: MessageFns<CoachSummary> = {
             message.coachees = reader.int32();
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.deputies.push(CoachDeputy.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.canDeputize = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -7406,6 +7484,14 @@ export const CoachSummary: MessageFns<CoachSummary> = {
         ? object.class_teacher_of.map((e: any) => globalThis.String(e))
         : [],
       coachees: isSet(object.coachees) ? globalThis.Number(object.coachees) : 0,
+      deputies: globalThis.Array.isArray(object?.deputies)
+        ? object.deputies.map((e: any) => CoachDeputy.fromJSON(e))
+        : [],
+      canDeputize: isSet(object.canDeputize)
+        ? globalThis.Boolean(object.canDeputize)
+        : isSet(object.can_deputize)
+        ? globalThis.Boolean(object.can_deputize)
+        : false,
     };
   },
 
@@ -7423,6 +7509,12 @@ export const CoachSummary: MessageFns<CoachSummary> = {
     if (message.coachees !== 0) {
       obj.coachees = Math.round(message.coachees);
     }
+    if (message.deputies?.length) {
+      obj.deputies = message.deputies.map((e) => CoachDeputy.toJSON(e));
+    }
+    if (message.canDeputize !== false) {
+      obj.canDeputize = message.canDeputize;
+    }
     return obj;
   },
 
@@ -7435,6 +7527,157 @@ export const CoachSummary: MessageFns<CoachSummary> = {
     message.name = object.name ?? "";
     message.classTeacherOf = object.classTeacherOf?.map((e) => e) || [];
     message.coachees = object.coachees ?? 0;
+    message.deputies = object.deputies?.map((e) => CoachDeputy.fromPartial(e)) || [];
+    message.canDeputize = object.canDeputize ?? false;
+    return message;
+  },
+};
+
+function createBaseCoachDeputy(): CoachDeputy {
+  return { id: "", userId: "", name: "", firstDay: undefined, lastDay: undefined };
+}
+
+export const CoachDeputy: MessageFns<CoachDeputy> = {
+  encode(message: CoachDeputy, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.userId !== "") {
+      writer.uint32(18).string(message.userId);
+    }
+    if (message.name !== "") {
+      writer.uint32(26).string(message.name);
+    }
+    if (message.firstDay !== undefined) {
+      LocalDate.encode(message.firstDay, writer.uint32(34).fork()).join();
+    }
+    if (message.lastDay !== undefined) {
+      LocalDate.encode(message.lastDay, writer.uint32(42).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CoachDeputy {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCoachDeputy();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.firstDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.lastDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CoachDeputy {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      firstDay: isSet(object.firstDay)
+        ? LocalDate.fromJSON(object.firstDay)
+        : isSet(object.first_day)
+        ? LocalDate.fromJSON(object.first_day)
+        : undefined,
+      lastDay: isSet(object.lastDay)
+        ? LocalDate.fromJSON(object.lastDay)
+        : isSet(object.last_day)
+        ? LocalDate.fromJSON(object.last_day)
+        : undefined,
+    };
+  },
+
+  toJSON(message: CoachDeputy): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.firstDay !== undefined) {
+      obj.firstDay = LocalDate.toJSON(message.firstDay);
+    }
+    if (message.lastDay !== undefined) {
+      obj.lastDay = LocalDate.toJSON(message.lastDay);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<CoachDeputy>): CoachDeputy {
+    return CoachDeputy.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<CoachDeputy>): CoachDeputy {
+    const message = createBaseCoachDeputy();
+    message.id = object.id ?? "";
+    message.userId = object.userId ?? "";
+    message.name = object.name ?? "";
+    message.firstDay = (object.firstDay !== undefined && object.firstDay !== null)
+      ? LocalDate.fromPartial(object.firstDay)
+      : undefined;
+    message.lastDay = (object.lastDay !== undefined && object.lastDay !== null)
+      ? LocalDate.fromPartial(object.lastDay)
+      : undefined;
     return message;
   },
 };
@@ -7941,6 +8184,404 @@ export const MoveCoacheesResponse: MessageFns<MoveCoacheesResponse> = {
   fromPartial(object: DeepPartial<MoveCoacheesResponse>): MoveCoacheesResponse {
     const message = createBaseMoveCoacheesResponse();
     message.moved = object.moved ?? 0;
+    return message;
+  },
+};
+
+function createBaseSetCoachDeputyRequest(): SetCoachDeputyRequest {
+  return {
+    idempotencyKey: "",
+    deputyId: "",
+    coachUserId: "",
+    deputyUserId: "",
+    firstDay: undefined,
+    lastDay: undefined,
+  };
+}
+
+export const SetCoachDeputyRequest: MessageFns<SetCoachDeputyRequest> = {
+  encode(message: SetCoachDeputyRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.deputyId !== "") {
+      writer.uint32(18).string(message.deputyId);
+    }
+    if (message.coachUserId !== "") {
+      writer.uint32(26).string(message.coachUserId);
+    }
+    if (message.deputyUserId !== "") {
+      writer.uint32(34).string(message.deputyUserId);
+    }
+    if (message.firstDay !== undefined) {
+      LocalDate.encode(message.firstDay, writer.uint32(42).fork()).join();
+    }
+    if (message.lastDay !== undefined) {
+      LocalDate.encode(message.lastDay, writer.uint32(50).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetCoachDeputyRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetCoachDeputyRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.deputyId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.coachUserId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.deputyUserId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.firstDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.lastDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetCoachDeputyRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      deputyId: isSet(object.deputyId)
+        ? globalThis.String(object.deputyId)
+        : isSet(object.deputy_id)
+        ? globalThis.String(object.deputy_id)
+        : "",
+      coachUserId: isSet(object.coachUserId)
+        ? globalThis.String(object.coachUserId)
+        : isSet(object.coach_user_id)
+        ? globalThis.String(object.coach_user_id)
+        : "",
+      deputyUserId: isSet(object.deputyUserId)
+        ? globalThis.String(object.deputyUserId)
+        : isSet(object.deputy_user_id)
+        ? globalThis.String(object.deputy_user_id)
+        : "",
+      firstDay: isSet(object.firstDay)
+        ? LocalDate.fromJSON(object.firstDay)
+        : isSet(object.first_day)
+        ? LocalDate.fromJSON(object.first_day)
+        : undefined,
+      lastDay: isSet(object.lastDay)
+        ? LocalDate.fromJSON(object.lastDay)
+        : isSet(object.last_day)
+        ? LocalDate.fromJSON(object.last_day)
+        : undefined,
+    };
+  },
+
+  toJSON(message: SetCoachDeputyRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.deputyId !== "") {
+      obj.deputyId = message.deputyId;
+    }
+    if (message.coachUserId !== "") {
+      obj.coachUserId = message.coachUserId;
+    }
+    if (message.deputyUserId !== "") {
+      obj.deputyUserId = message.deputyUserId;
+    }
+    if (message.firstDay !== undefined) {
+      obj.firstDay = LocalDate.toJSON(message.firstDay);
+    }
+    if (message.lastDay !== undefined) {
+      obj.lastDay = LocalDate.toJSON(message.lastDay);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetCoachDeputyRequest>): SetCoachDeputyRequest {
+    return SetCoachDeputyRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetCoachDeputyRequest>): SetCoachDeputyRequest {
+    const message = createBaseSetCoachDeputyRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.deputyId = object.deputyId ?? "";
+    message.coachUserId = object.coachUserId ?? "";
+    message.deputyUserId = object.deputyUserId ?? "";
+    message.firstDay = (object.firstDay !== undefined && object.firstDay !== null)
+      ? LocalDate.fromPartial(object.firstDay)
+      : undefined;
+    message.lastDay = (object.lastDay !== undefined && object.lastDay !== null)
+      ? LocalDate.fromPartial(object.lastDay)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseSetCoachDeputyResponse(): SetCoachDeputyResponse {
+  return { deputy: undefined };
+}
+
+export const SetCoachDeputyResponse: MessageFns<SetCoachDeputyResponse> = {
+  encode(message: SetCoachDeputyResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.deputy !== undefined) {
+      CoachDeputy.encode(message.deputy, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetCoachDeputyResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetCoachDeputyResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.deputy = CoachDeputy.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetCoachDeputyResponse {
+    return { deputy: isSet(object.deputy) ? CoachDeputy.fromJSON(object.deputy) : undefined };
+  },
+
+  toJSON(message: SetCoachDeputyResponse): unknown {
+    const obj: any = {};
+    if (message.deputy !== undefined) {
+      obj.deputy = CoachDeputy.toJSON(message.deputy);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetCoachDeputyResponse>): SetCoachDeputyResponse {
+    return SetCoachDeputyResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetCoachDeputyResponse>): SetCoachDeputyResponse {
+    const message = createBaseSetCoachDeputyResponse();
+    message.deputy = (object.deputy !== undefined && object.deputy !== null)
+      ? CoachDeputy.fromPartial(object.deputy)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseRemoveCoachDeputyRequest(): RemoveCoachDeputyRequest {
+  return { idempotencyKey: "", deputyId: "" };
+}
+
+export const RemoveCoachDeputyRequest: MessageFns<RemoveCoachDeputyRequest> = {
+  encode(message: RemoveCoachDeputyRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.deputyId !== "") {
+      writer.uint32(18).string(message.deputyId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RemoveCoachDeputyRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRemoveCoachDeputyRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.deputyId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RemoveCoachDeputyRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      deputyId: isSet(object.deputyId)
+        ? globalThis.String(object.deputyId)
+        : isSet(object.deputy_id)
+        ? globalThis.String(object.deputy_id)
+        : "",
+    };
+  },
+
+  toJSON(message: RemoveCoachDeputyRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.deputyId !== "") {
+      obj.deputyId = message.deputyId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RemoveCoachDeputyRequest>): RemoveCoachDeputyRequest {
+    return RemoveCoachDeputyRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RemoveCoachDeputyRequest>): RemoveCoachDeputyRequest {
+    const message = createBaseRemoveCoachDeputyRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.deputyId = object.deputyId ?? "";
+    return message;
+  },
+};
+
+function createBaseRemoveCoachDeputyResponse(): RemoveCoachDeputyResponse {
+  return {};
+}
+
+export const RemoveCoachDeputyResponse: MessageFns<RemoveCoachDeputyResponse> = {
+  encode(_: RemoveCoachDeputyResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RemoveCoachDeputyResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRemoveCoachDeputyResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): RemoveCoachDeputyResponse {
+    return {};
+  },
+
+  toJSON(_: RemoveCoachDeputyResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<RemoveCoachDeputyResponse>): RemoveCoachDeputyResponse {
+    return RemoveCoachDeputyResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<RemoveCoachDeputyResponse>): RemoveCoachDeputyResponse {
+    const message = createBaseRemoveCoachDeputyResponse();
     return message;
   },
 };
@@ -12170,6 +12811,35 @@ export const MasterDataServiceDefinition = {
       requestType: MoveCoacheesRequest as typeof MoveCoacheesRequest,
       requestStream: false,
       responseType: MoveCoacheesResponse as typeof MoveCoacheesResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id (slice 2D.19,
+     * UJ-17.S81, E59, E60; REQ-CUST-GOV-030): from the first day to the end of the last day the deputy acts as the coach on
+     * the coach's coachees of that day. One audit row; the deputy (the old and the new one when it changes), the coach and
+     * the family of each of the coach's coachees are told, one notice per child. INVALID_ARGUMENT "coach" for an unknown
+     * coach, "deputy_invalid" for the coach herself or someone without the teacher role, "period" for a last day before
+     * the first or before today, "deputy_overlap:<deputy_id>" when the coach has another deputy on one of the days (the ID
+     * of that one); FAILED_PRECONDITION "teacher_locked" for a locked deputy; NOT_FOUND for an unknown or ended deputy_id.
+     */
+    setCoachDeputy: {
+      name: "SetCoachDeputy",
+      requestType: SetCoachDeputyRequest as typeof SetCoachDeputyRequest,
+      requestStream: false,
+      responseType: SetCoachDeputyResponse as typeof SetCoachDeputyResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Removes a coach's deputy whose period has not ended (slice 2D.19, UJ-17.E61): told and audited as in SetCoachDeputy;
+     * NOT_FOUND for an unknown or ended one.
+     */
+    removeCoachDeputy: {
+      name: "RemoveCoachDeputy",
+      requestType: RemoveCoachDeputyRequest as typeof RemoveCoachDeputyRequest,
+      requestStream: false,
+      responseType: RemoveCoachDeputyResponse as typeof RemoveCoachDeputyResponse,
       responseStream: false,
       options: {},
     },

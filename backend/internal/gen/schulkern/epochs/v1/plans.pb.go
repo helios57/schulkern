@@ -2979,7 +2979,10 @@ type PendingEnrolment struct {
 	DecidedByRole string `protobuf:"bytes,23,opt,name=decided_by_role,json=decidedByRole,proto3" json:"decided_by_role,omitempty"`
 	// The caller decides this enrolment: the student's coach, a teacher of the offering or the school admin (slice
 	// 2D.12). False for a teacher who only reads it; the server refuses her decision as well.
-	CanDecide     bool `protobuf:"varint,24,opt,name=can_decide,json=canDecide,proto3" json:"can_decide,omitempty"`
+	CanDecide bool `protobuf:"varint,24,opt,name=can_decide,json=canDecide,proto3" json:"can_decide,omitempty"`
+	// The coach the caller decides it for as her deputy (slice 2D.19, *Vertretung für Lukas Meier*); empty when she is the
+	// coach herself, a teacher of the offering or the school admin.
+	DeputyFor     string `protobuf:"bytes,25,opt,name=deputy_for,json=deputyFor,proto3" json:"deputy_for,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3180,6 +3183,13 @@ func (x *PendingEnrolment) GetCanDecide() bool {
 		return x.CanDecide
 	}
 	return false
+}
+
+func (x *PendingEnrolment) GetDeputyFor() string {
+	if x != nil {
+		return x.DeputyFor
+	}
+	return ""
 }
 
 // Asks for the pending enrolments the caller may decide.
@@ -3649,7 +3659,7 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\x04plan\x18\v \x01(\v2\x19.schulkern.epochs.v1.PlanR\x04plan\x12\x1a\n" +
 	"\bwarnings\x18\f \x03(\tR\bwarnings\x12D\n" +
 	"\falternatives\x18\r \x03(\v2 .schulkern.epochs.v1.AlternativeR\falternatives\x12:\n" +
-	"\brejected\x18\x0e \x01(\v2\x1e.schulkern.epochs.v1.EnrolmentR\brejected\"\xaa\a\n" +
+	"\brejected\x18\x0e \x01(\v2\x1e.schulkern.epochs.v1.EnrolmentR\brejected\"\xc9\a\n" +
 	"\x10PendingEnrolment\x12!\n" +
 	"\fenrolment_id\x18\x01 \x01(\tR\venrolmentId\x12\x1d\n" +
 	"\n" +
@@ -3682,7 +3692,9 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"decided_on\x18\x16 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\tdecidedOn\x12&\n" +
 	"\x0fdecided_by_role\x18\x17 \x01(\tR\rdecidedByRole\x12\x1d\n" +
 	"\n" +
-	"can_decide\x18\x18 \x01(\bR\tcanDecide\"y\n" +
+	"can_decide\x18\x18 \x01(\bR\tcanDecide\x12\x1d\n" +
+	"\n" +
+	"deputy_for\x18\x19 \x01(\tR\tdeputyFor\"y\n" +
 	"\x1cListPendingEnrolmentsRequest\x12\x19\n" +
 	"\bepoch_id\x18\x01 \x01(\tR\aepochId\x12\x1f\n" +
 	"\voffering_id\x18\x02 \x01(\tR\n" +

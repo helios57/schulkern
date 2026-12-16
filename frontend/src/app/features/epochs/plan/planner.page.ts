@@ -84,6 +84,9 @@ export class PlannerPage {
   protected readonly session = inject(SessionStore);
   /** A student named in the address (`?student=`): staff act for her (slice 2C.3). */
   private readonly studentParam = inject(ActivatedRoute).snapshot.queryParamMap.get('student') ?? '';
+  /** An epoch named in the address (`?epoch=`, *Für … einschreiben* of the coach's chosen epoch, slice 2D.19); else the
+   * epoch being planned. */
+  private readonly epochParam = inject(ActivatedRoute).snapshot.queryParamMap.get('epoch') ?? '';
 
   protected readonly days = WEEKDAYS;
   protected readonly model = signal<PlanModel | undefined>(undefined);
@@ -137,6 +140,22 @@ export class PlannerPage {
   /** Choosing is possible: the enrolment window of the epoch is open and the plan is the caller's to change. */
   protected readonly windowOpen = computed(() => this.epoch()?.state === EpochState.EPOCH_STATE_ENROLMENT_OPEN);
   protected readonly canPick = computed(() => this.canAct() && this.windowOpen() && !this.binding());
+  /**
+   * Staff who decide (the coach, her deputy, the school admin) still pick for the student after the window closed, until
+   * the epoch ended: the closed window is a warning in the sheet before saving, and they accept their own entry with a
+   * comment (UJ-16.S35). Removing stays with the window.
+   */
+  protected readonly lateStaff = computed(() => {
+    const e = this.epoch();
+    return (
+      !!e &&
+      !!this.behalfName() &&
+      this.decides() &&
+      this.canAct() &&
+      !this.binding() &&
+      (e.state === EpochState.EPOCH_STATE_RUNNING || (e.state === EpochState.EPOCH_STATE_PLANNED && e.enrolmentClosed))
+    );
+  });
   /** The coach confirmed the plan: the student and her guardians only read it (slice 2D.6; UJ-15.S37). */
   protected readonly binding = computed(() => bound(this.model()?.plan, this.behalfName()));
   /** The way forward on a confirmed plan: ask the coach (the guardian's text names the child). */
@@ -274,7 +293,7 @@ export class PlannerPage {
   private async load(): Promise<void> {
     try {
       // A reload keeps the epoch on the screen: the window of the epoch to plan moves on when one closes.
-      const grid = await this.api.grid(this.model()?.grid.epoch?.id ?? '');
+      const grid = await this.api.grid(this.model()?.grid.epoch?.id ?? this.epochParam);
       const answer = await this.api.plan(grid.epoch?.id ?? '');
       this.canAct.set(answer.canAct);
       this.coach.set(answer.coachName);
@@ -425,9 +444,9 @@ export class PlannerPage {
    * sheet with the warning (UJ-15.E14).
    */
   protected async pick(cell: Cell, o: Offering): Promise<void> {
-    if (!this.canPick() || this.busy()) return;
+    if (!(this.canPick() || this.lateStaff()) || this.busy()) return;
     const own = cell.held.find((h) => h.offering.id === o.id);
-    if (own) return this.drop([own]);
+    if (own) return this.canPick() ? this.drop([own]) : undefined;
     // An approved self module holds its window too (UJ-15.S21): the pick replaces neither.
     if (cell.held.length > 1 || cell.selfs.length > 0) {
       this.sheet.set({ offering: o, lines: [this.clashLine(cell.held, cell.selfs)], replace: '' });

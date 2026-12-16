@@ -29,6 +29,8 @@ const (
 	MasterDataService_ListClasses_FullMethodName           = "/schulkern.core.v1.MasterDataService/ListClasses"
 	MasterDataService_GetCoaching_FullMethodName           = "/schulkern.core.v1.MasterDataService/GetCoaching"
 	MasterDataService_MoveCoachees_FullMethodName          = "/schulkern.core.v1.MasterDataService/MoveCoachees"
+	MasterDataService_SetCoachDeputy_FullMethodName        = "/schulkern.core.v1.MasterDataService/SetCoachDeputy"
+	MasterDataService_RemoveCoachDeputy_FullMethodName     = "/schulkern.core.v1.MasterDataService/RemoveCoachDeputy"
 	MasterDataService_SaveClass_FullMethodName             = "/schulkern.core.v1.MasterDataService/SaveClass"
 	MasterDataService_ArchiveClass_FullMethodName          = "/schulkern.core.v1.MasterDataService/ArchiveClass"
 	MasterDataService_RestoreClass_FullMethodName          = "/schulkern.core.v1.MasterDataService/RestoreClass"
@@ -93,6 +95,17 @@ type MasterDataServiceClient interface {
 	// NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "same_coach" when every student
 	// has that coach already (nothing changes; a student who has her already is left out of a larger move).
 	MoveCoachees(ctx context.Context, in *MoveCoacheesRequest, opts ...grpc.CallOption) (*MoveCoacheesResponse, error)
+	// Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id (slice 2D.19,
+	// UJ-17.S81, E59, E60; REQ-CUST-GOV-030): from the first day to the end of the last day the deputy acts as the coach on
+	// the coach's coachees of that day. One audit row; the deputy (the old and the new one when it changes), the coach and
+	// the family of each of the coach's coachees are told, one notice per child. INVALID_ARGUMENT "coach" for an unknown
+	// coach, "deputy_invalid" for the coach herself or someone without the teacher role, "period" for a last day before
+	// the first or before today, "deputy_overlap:<deputy_id>" when the coach has another deputy on one of the days (the ID
+	// of that one); FAILED_PRECONDITION "teacher_locked" for a locked deputy; NOT_FOUND for an unknown or ended deputy_id.
+	SetCoachDeputy(ctx context.Context, in *SetCoachDeputyRequest, opts ...grpc.CallOption) (*SetCoachDeputyResponse, error)
+	// Removes a coach's deputy whose period has not ended (slice 2D.19, UJ-17.E61): told and audited as in SetCoachDeputy;
+	// NOT_FOUND for an unknown or ended one.
+	RemoveCoachDeputy(ctx context.Context, in *RemoveCoachDeputyRequest, opts ...grpc.CallOption) (*RemoveCoachDeputyResponse, error)
 	// Creates or changes a class of the school year in the settings (slice 1D.17, UJ-17.S72, S73, E48, E49,
 	// E53): name, site and class teacher; one audit row per changed field. A rename of an imported class
 	// is a local correction that the sync keeps (field_overrides CLASS). INVALID_ARGUMENT "class_name_empty",
@@ -289,6 +302,26 @@ func (c *masterDataServiceClient) MoveCoachees(ctx context.Context, in *MoveCoac
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(MoveCoacheesResponse)
 	err := c.cc.Invoke(ctx, MasterDataService_MoveCoachees_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *masterDataServiceClient) SetCoachDeputy(ctx context.Context, in *SetCoachDeputyRequest, opts ...grpc.CallOption) (*SetCoachDeputyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetCoachDeputyResponse)
+	err := c.cc.Invoke(ctx, MasterDataService_SetCoachDeputy_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *masterDataServiceClient) RemoveCoachDeputy(ctx context.Context, in *RemoveCoachDeputyRequest, opts ...grpc.CallOption) (*RemoveCoachDeputyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RemoveCoachDeputyResponse)
+	err := c.cc.Invoke(ctx, MasterDataService_RemoveCoachDeputy_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -537,6 +570,17 @@ type MasterDataServiceServer interface {
 	// NOT_FOUND "not found" for a student not enrolled today; FAILED_PRECONDITION "same_coach" when every student
 	// has that coach already (nothing changes; a student who has her already is left out of a larger move).
 	MoveCoachees(context.Context, *MoveCoacheesRequest) (*MoveCoacheesResponse, error)
+	// Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id (slice 2D.19,
+	// UJ-17.S81, E59, E60; REQ-CUST-GOV-030): from the first day to the end of the last day the deputy acts as the coach on
+	// the coach's coachees of that day. One audit row; the deputy (the old and the new one when it changes), the coach and
+	// the family of each of the coach's coachees are told, one notice per child. INVALID_ARGUMENT "coach" for an unknown
+	// coach, "deputy_invalid" for the coach herself or someone without the teacher role, "period" for a last day before
+	// the first or before today, "deputy_overlap:<deputy_id>" when the coach has another deputy on one of the days (the ID
+	// of that one); FAILED_PRECONDITION "teacher_locked" for a locked deputy; NOT_FOUND for an unknown or ended deputy_id.
+	SetCoachDeputy(context.Context, *SetCoachDeputyRequest) (*SetCoachDeputyResponse, error)
+	// Removes a coach's deputy whose period has not ended (slice 2D.19, UJ-17.E61): told and audited as in SetCoachDeputy;
+	// NOT_FOUND for an unknown or ended one.
+	RemoveCoachDeputy(context.Context, *RemoveCoachDeputyRequest) (*RemoveCoachDeputyResponse, error)
 	// Creates or changes a class of the school year in the settings (slice 1D.17, UJ-17.S72, S73, E48, E49,
 	// E53): name, site and class teacher; one audit row per changed field. A rename of an imported class
 	// is a local correction that the sync keeps (field_overrides CLASS). INVALID_ARGUMENT "class_name_empty",
@@ -696,6 +740,12 @@ func (UnimplementedMasterDataServiceServer) GetCoaching(context.Context, *GetCoa
 }
 func (UnimplementedMasterDataServiceServer) MoveCoachees(context.Context, *MoveCoacheesRequest) (*MoveCoacheesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method MoveCoachees not implemented")
+}
+func (UnimplementedMasterDataServiceServer) SetCoachDeputy(context.Context, *SetCoachDeputyRequest) (*SetCoachDeputyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetCoachDeputy not implemented")
+}
+func (UnimplementedMasterDataServiceServer) RemoveCoachDeputy(context.Context, *RemoveCoachDeputyRequest) (*RemoveCoachDeputyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RemoveCoachDeputy not implemented")
 }
 func (UnimplementedMasterDataServiceServer) SaveClass(context.Context, *SaveClassRequest) (*SaveClassResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveClass not implemented")
@@ -882,6 +932,42 @@ func _MasterDataService_MoveCoachees_Handler(srv interface{}, ctx context.Contex
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(MasterDataServiceServer).MoveCoachees(ctx, req.(*MoveCoacheesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MasterDataService_SetCoachDeputy_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetCoachDeputyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MasterDataServiceServer).SetCoachDeputy(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MasterDataService_SetCoachDeputy_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MasterDataServiceServer).SetCoachDeputy(ctx, req.(*SetCoachDeputyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MasterDataService_RemoveCoachDeputy_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RemoveCoachDeputyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MasterDataServiceServer).RemoveCoachDeputy(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MasterDataService_RemoveCoachDeputy_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MasterDataServiceServer).RemoveCoachDeputy(ctx, req.(*RemoveCoachDeputyRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1276,6 +1362,14 @@ var MasterDataService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "MoveCoachees",
 			Handler:    _MasterDataService_MoveCoachees_Handler,
+		},
+		{
+			MethodName: "SetCoachDeputy",
+			Handler:    _MasterDataService_SetCoachDeputy_Handler,
+		},
+		{
+			MethodName: "RemoveCoachDeputy",
+			Handler:    _MasterDataService_RemoveCoachDeputy_Handler,
 		},
 		{
 			MethodName: "SaveClass",

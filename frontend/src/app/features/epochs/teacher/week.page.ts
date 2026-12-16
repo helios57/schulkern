@@ -89,7 +89,8 @@ export class TeacherWeekPage {
   /** *Zu erledigen*: the plans to confirm and the enrolments waiting for a decision. */
   protected readonly todos = computed(() => {
     const out: { key: string; e2e: string; n: number; title: string; sub: string; link: string }[] = [];
-    const plans = this.week()?.plansToConfirm ?? [];
+    const all = this.week()?.plansToConfirm ?? [];
+    const plans = all.filter((p) => !p.deputyFor);
     if (plans.length > 0)
       out.push({
         key: 'plans',
@@ -101,6 +102,19 @@ export class TeacherWeekPage {
         sub: plans.map((p) => p.name).join(', '),
         link: '/coachees',
       });
+    // The plans of the coachees of a coach she stands in for (slice 2D.19): one row per coach, *Vertretung für …*.
+    const coaches = [...new Set(all.filter((p) => p.deputyFor).map((p) => p.deputyFor))];
+    for (const coach of coaches) {
+      const held = all.filter((p) => p.deputyFor === coach);
+      out.push({
+        key: `deputy-${coach}`,
+        e2e: 'deputy',
+        n: held.length,
+        title: this.i18n.t('epochs.week.todo.deputyPlans', { names: held.map((p) => p.name).join(', ') }),
+        sub: this.i18n.t('epochs.week.deputyFor', { coach }),
+        link: '/coachees',
+      });
+    }
     // The requests to the owner of a rule (slice 2D.4): a place over the maximum of her offering, a removal after the window
     // of her coachee; each leads to where she decides it.
     for (const role of [OwnerRole.OWNER_ROLE_TEACHER, OwnerRole.OWNER_ROLE_COACH]) {
