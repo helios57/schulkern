@@ -5882,7 +5882,7 @@ export const CatalogServiceDefinition = {
      * grade at that site.
      *
      * The rules of one grid, by grade, each with the students it reaches today (those enrolled in that grade at that site
-     * whose own grid it is not), by name. INVALID_ARGUMENT "grid" (no UUID); an unknown grid lists none. School admin only.
+     * whose own grid it is not), by name. INVALID_ARGUMENT "grid" (no UUID); NOT_FOUND "grid" for an unknown grid. School admin only.
      */
     listGridGradeRules: {
       name: "ListGridGradeRules",
@@ -5898,7 +5898,7 @@ export const CatalogServiceDefinition = {
      * enrolments stay), nobody else. FAILED_PRECONDITION "grid_not_unlockable" for the default grid (also with an empty
      * list), INVALID_ARGUMENT "rule_site" for a site that is not the site of a grid of one site or a site that does not
      * exist, "grade" (outside 0-12 or a grade twice for the same site), "rules" (more than 60), "idempotency_key", "grid"
-     * (no UUID or no such grid). School admin only; PERMISSION_DENIED for everyone else.
+     * (no UUID); NOT_FOUND "grid" for an unknown grid. School admin only; PERMISSION_DENIED for everyone else.
      */
     saveGridGradeRules: {
       name: "SaveGridGradeRules",

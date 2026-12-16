@@ -62,6 +62,9 @@ func TestGridRules_showAGridToAGrade(t *testing.T) {
 	if _, err := s.saveRules(admin, "x", rule); code(err) != codes.InvalidArgument {
 		t.Errorf("a bad grid: %v", err)
 	}
+	if _, err := s.saveRules(admin, "00000000-0000-4000-8000-000000000009", rule); code(err) != codes.NotFound {
+		t.Errorf("an unknown grid: %v", err)
+	}
 	if s.count(`SELECT count(*)::integer FROM grid_grade_rules`) != 0 || len(facts) != 0 || s.seesOffering(w.user, w.offering) {
 		t.Fatal("a refusal changes nothing")
 	}
@@ -156,6 +159,9 @@ func TestGridRules_ownGridAndSiteMove(t *testing.T) {
 	if _, err := plans.NewRuleService(s.svc).ListGridGradeRules(admin, &epochsv1.ListGridGradeRulesRequest{GridId: "x"}); code(err) != codes.InvalidArgument {
 		t.Errorf("a bad grid: %v", err)
 	}
+	if _, err := plans.NewRuleService(s.svc).ListGridGradeRules(admin, &epochsv1.ListGridGradeRulesRequest{GridId: "00000000-0000-4000-8000-000000000009"}); code(err) != codes.NotFound {
+		t.Errorf("an unknown grid: %v", err)
+	}
 }
 
 // REALTIME §2: the streams of the student and her guardians carry the scope of a grid the rule shows to her grade, and lose
@@ -207,19 +213,23 @@ func TestGridRules_noticeTexts(t *testing.T) {
 	}{
 		{i18n.DeCH, false, shown("6"), "Für Mael sind jetzt auch die Angebote von «Oberstufe Pavillon» sichtbar (Regel der Schule für die 4. Klasse)."},
 		{i18n.DeCH, true, shown("6"), "Für dich sind jetzt auch die Angebote von «Oberstufe Pavillon» sichtbar (Regel der Schule für die 4. Klasse)."},
-		{i18n.DeCH, false, shown("6:Eigene Stufe"), "Für Mael sind jetzt auch die Angebote von «Oberstufe Pavillon» sichtbar (Regel der Schule für die Eigene Stufe)."},
+		{i18n.DeCH, false, shown("6:Eigene Stufe"), "Für Mael sind jetzt auch die Angebote von «Oberstufe Pavillon» sichtbar (Regel der Schule für die Klassenstufe «Eigene Stufe»)."},
 		{i18n.DeCH, false, hidden, "Für Mael sind die Angebote von «Oberstufe Pavillon» nicht mehr sichtbar. Die Einschreibungen bleiben."},
 		{i18n.DeCH, true, hidden, "Für dich sind die Angebote von «Oberstufe Pavillon» nicht mehr sichtbar. Deine Einschreibungen bleiben."},
 		{i18n.DeCH, false, shown("0"), "Für Mael sind jetzt auch die Angebote von «Oberstufe Pavillon» sichtbar (Regel der Schule für die Spielgruppe)."},
-		{i18n.DeCH, false, shown("2"), "Für Mael sind jetzt auch die Angebote von «Oberstufe Pavillon» sichtbar (Regel der Schule für die Kindergarten)."},
+		{i18n.DeCH, false, shown("2"), "Für Mael sind jetzt auch die Angebote von «Oberstufe Pavillon» sichtbar (Regel der Schule für den Kindergarten)."},
 		{i18n.DeCH, false, shown("9"), "Für Mael sind jetzt auch die Angebote von «Oberstufe Pavillon» sichtbar (Regel der Schule für die OS 7)."},
-		{i18n.DeCH, false, shown("12"), "Für Mael sind jetzt auch die Angebote von «Oberstufe Pavillon» sichtbar (Regel der Schule für die 10. Schuljahr)."},
-		{i18n.En, false, shown("6"), "The offerings of «Oberstufe Pavillon» are now also visible for Mael (the school's rule for Grade 4)."},
+		{i18n.DeCH, false, shown("12"), "Für Mael sind jetzt auch die Angebote von «Oberstufe Pavillon» sichtbar (Regel der Schule für das 10. Schuljahr)."},
+		{i18n.En, false, shown("6"), "The offerings of «Oberstufe Pavillon» are now also visible for Mael (the school's rule for grade 4)."},
 	} {
 		got := render.Render(c.l, notify.View{Params: c.params, Student: leo(c.own)})
 		if got.What != c.want || got.Topic == "" || got.Link != "/plan" {
 			t.Errorf("%s: %+v, want %q", c.l, got, c.want)
 		}
+	}
+	// The topic is the subject of the neutral email and the push: it names neither a child nor a grid.
+	if got := render.Render(i18n.DeCH, notify.View{Params: shown("6"), Student: leo(false)}); strings.Contains(got.Topic, "Mael") || strings.Contains(got.Topic, "Oberstufe") {
+		t.Errorf("the topic names a child or a grid: %q", got.Topic)
 	}
 	if got := render.Render(i18n.DeCH, notify.View{Params: shown("6")}); got.What != "" || got.Topic == "" {
 		t.Errorf("a notice without a student: %+v", got)

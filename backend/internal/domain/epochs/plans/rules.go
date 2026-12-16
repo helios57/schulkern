@@ -133,6 +133,13 @@ func (r *RuleService) ListGridGradeRules(ctx context.Context, req *epochsv1.List
 	if !isUUID(req.GetGridId()) {
 		return nil, status.Error(codes.InvalidArgument, "grid")
 	}
+	var known bool
+	if err := r.s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM time_grids WHERE time_grid_id = $1::uuid)`, req.GetGridId()).Scan(&known); err != nil {
+		return nil, r.s.done("listing the grid rules", err)
+	}
+	if !known {
+		return nil, status.Error(codes.NotFound, "grid")
+	}
 	list, err := ruleList(ctx, r.s.pool, r.s.clock.Now(), req.GetGridId())
 	if err != nil {
 		return nil, r.s.done("listing the grid rules", err)
@@ -193,7 +200,7 @@ func (r *RuleService) SaveGridGradeRules(ctx context.Context, req *epochsv1.Save
 		var gridSite *string
 		err := tx.QueryRow(ctx, `SELECT name, is_default, site_id::text FROM time_grids WHERE time_grid_id = $1::uuid FOR UPDATE`, grid).Scan(&name, &def, &gridSite)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return status.Error(codes.InvalidArgument, "grid")
+			return status.Error(codes.NotFound, "grid")
 		}
 		if err != nil {
 			return err
@@ -386,7 +393,7 @@ func GridRuleRenderers() map[string]notify.Renderer {
 func gradeName(l i18n.Locale, subject string) string {
 	num, own, _ := strings.Cut(subject, ":")
 	if own != "" {
-		return own
+		return i18n.T(l, i18n.GradeOwn, map[string]string{"label": own})
 	}
 	g, _ := strconv.Atoi(num)
 	n := map[string]string{"n": strconv.Itoa(g - 2)}

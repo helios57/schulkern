@@ -310,7 +310,9 @@ func UnlockedGrids(ctx context.Context, pool *pgxpool.Pool, userID, today string
 		JOIN time_grids g ON g.time_grid_id = u.grid_id AND NOT g.is_default
 		     AND (g.site_id IS NULL OR g.site_id = coalesce(c.site_id, (SELECT site_id FROM sites ORDER BY site_id LIMIT 1)))
 		UNION
-		-- the grids the school's rule shows to her grade at her class's site, in the school year of her enrolment
+		-- the grids the school's rule shows to her grade at her class's site, in the school year of her enrolment: the grade and
+		-- the site of that enrolment are the ones student_grid_by_rule reads on any day of that year's epochs (a class and its
+		-- enrolments belong to one year, so the enrolment of the pair's year is the one active on those days)
 		SELECT DISTINCT r.grid_id::text, c.academic_year_id::text
 		FROM kids k JOIN student_enrollments se ON se.student_id = k.student_id AND (upper_inf(se.active_period) OR upper(se.active_period) > $2::date)
 		JOIN classes c ON c.class_id = se.class_id

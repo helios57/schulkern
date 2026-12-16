@@ -10,7 +10,8 @@ export interface RuleRow {
   added: boolean;
 }
 
-let next = 0;
+// Keys start at 1: key 0 of the panel's errors is the one that belongs to no line.
+let next = 1;
 
 /** The lines of the stored rules. */
 export function rowsOf(rules: readonly GridGradeRule[]): RuleRow[] {

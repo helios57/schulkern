@@ -6152,7 +6152,7 @@
    "path": "/api/v1/schulkern.epochs.v1.CatalogService/ListGridGradeRules",
    "feature": "epochs",
    "summary": "The grades that also see the offerings of a time grid, *Auch sichtbar für*: the school admin alone reads and saves them.",
-   "description": "The grades that also see the offerings of a time grid, *Auch sichtbar für*: the school admin alone reads and saves them. A student of such a grade whose class is at the rule's site sees the grid's released offerings as if they were unlocked for her, in every epoch of a school year that gives her that grade at that site. The rules of one grid, by grade, each with the students it reaches today (those enrolled in that grade at that site whose own grid it is not), by name. INVALID_ARGUMENT \"grid\" (no UUID); an unknown grid lists none. School admin only.",
+   "description": "The grades that also see the offerings of a time grid, *Auch sichtbar für*: the school admin alone reads and saves them. A student of such a grade whose class is at the rule's site sees the grid's released offerings as if they were unlocked for her, in every epoch of a school year that gives her that grade at that site. The rules of one grid, by grade, each with the students it reaches today (those enrolled in that grade at that site whose own grid it is not), by name. INVALID_ARGUMENT \"grid\" (no UUID); NOT_FOUND \"grid\" for an unknown grid. School admin only.",
    "command": false,
    "template": true,
    "notes": [],
@@ -6169,7 +6169,8 @@
     "stepUp": false
    },
    "codes": [
-    "INVALID_ARGUMENT"
+    "INVALID_ARGUMENT",
+    "NOT_FOUND"
    ],
    "reasons": [
     "grid"
@@ -6610,7 +6611,7 @@
    "path": "/api/v1/schulkern.epochs.v1.CatalogService/SaveGridGradeRules",
    "feature": "epochs",
    "summary": "Saves the whole list of one grid, once per idempotency key: one audit row when it changed, open clients live, and a notice to the family of each student who sees the grid's offerings because of the change or no longer sees them (her enrolments stay), nobody else.",
-   "description": "Saves the whole list of one grid, once per idempotency key: one audit row when it changed, open clients live, and a notice to the family of each student who sees the grid's offerings because of the change or no longer sees them (her enrolments stay), nobody else. FAILED_PRECONDITION \"grid_not_unlockable\" for the default grid (also with an empty list), INVALID_ARGUMENT \"rule_site\" for a site that is not the site of a grid of one site or a site that does not exist, \"grade\" (outside 0-12 or a grade twice for the same site), \"rules\" (more than 60), \"idempotency_key\", \"grid\" (no UUID or no such grid). School admin only; PERMISSION_DENIED for everyone else.",
+   "description": "Saves the whole list of one grid, once per idempotency key: one audit row when it changed, open clients live, and a notice to the family of each student who sees the grid's offerings because of the change or no longer sees them (her enrolments stay), nobody else. FAILED_PRECONDITION \"grid_not_unlockable\" for the default grid (also with an empty list), INVALID_ARGUMENT \"rule_site\" for a site that is not the site of a grid of one site or a site that does not exist, \"grade\" (outside 0-12 or a grade twice for the same site), \"rules\" (more than 60), \"idempotency_key\", \"grid\" (no UUID); NOT_FOUND \"grid\" for an unknown grid. School admin only; PERMISSION_DENIED for everyone else.",
    "command": true,
    "template": true,
    "notes": [
@@ -6631,6 +6632,7 @@
    "codes": [
     "FAILED_PRECONDITION",
     "INVALID_ARGUMENT",
+    "NOT_FOUND",
     "PERMISSION_DENIED"
    ],
    "reasons": [
