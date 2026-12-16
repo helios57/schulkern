@@ -105,7 +105,7 @@ func TestSeriesJoin(t *testing.T) {
 }
 
 // UJ-14.S30 (Go side): a student on the waitlist of a series with a maximum is on it in the offering that joins, at her place; one whose
-// enrolments all wait takes the state of a new pick.
+// enrolments all wait as PENDING stays out (TestSeriesJoin_pendingStudentStaysOut).
 func TestSeriesJoin_places(t *testing.T) {
 	w := newPlacesWorld(t)
 	if err := w.save(true, w.offs[0], w.offs[1]); err != nil {
@@ -346,7 +346,7 @@ func TestSeriesNotices_texts(t *testing.T) {
 }
 
 // UJ-15.S43 (Go side): requests that fit the places of the series are confirmed at the close without a lottery, a run or a position; a
-// student whose series enrolments all wait for a decision joins a later epoch in the state of a new pick.
+// student whose series enrolments all wait for a decision does not join a later epoch (UJ-14.S30).
 func TestSeriesDraw_requestsThatFit(t *testing.T) {
 	w := newPlacesWorld(t)
 	if err := w.setMax(w.offs[1], 5); err != nil {
@@ -381,7 +381,7 @@ func TestSeriesDraw_requestsThatFit(t *testing.T) {
 		t.Errorf("the plain confirmation told %d people", n)
 	}
 	// The last epoch leaves the series (its enrolments end), every other enrolment of the first student waits for a decision, and the
-	// epoch joins again: she takes the state of a new pick (a free place: CONFIRMED), the other student the one of her series enrolments.
+	// epoch joins again: she stays out of it until she is accepted, the other student takes the state of her series enrolments.
 	w.clock.Set(time.Date(2026, 10, 20, 9, 0, 0, 0, clock.Zurich))
 	if err := w.save(true, w.offs[0], w.offs[1], w.offs[2]); err != nil {
 		t.Fatal(err)
@@ -392,10 +392,10 @@ func TestSeriesDraw_requestsThatFit(t *testing.T) {
 	if err := w.save(true, w.offs[0], w.offs[1], w.offs[2], w.offs[3]); err != nil {
 		t.Fatal(err)
 	}
-	if a, b := w.states(w.users[0]), w.states(w.users[1]); !slices.Equal(a, []string{"PENDING", "PENDING", "PENDING", "CONFIRMED"}) || !slices.Equal(b, all("CONFIRMED", 4)) {
+	if a, b := w.states(w.users[0]), w.states(w.users[1]); !slices.Equal(a, []string{"PENDING", "PENDING", "PENDING", "CANCELLED"}) || !slices.Equal(b, all("CONFIRMED", 4)) {
 		t.Fatalf("the joining epoch: %v %v", a, b)
 	}
-	// Without a maximum the state of a new pick is CONFIRMED.
+	// Without a maximum she stays out as well.
 	if err := w.setMax(w.offs[0], 0); err != nil {
 		t.Fatal(err)
 	}
@@ -407,7 +407,7 @@ func TestSeriesDraw_requestsThatFit(t *testing.T) {
 	if err := w.save(true, w.offs[0], w.offs[1], w.offs[2], w.offs[3]); err != nil {
 		t.Fatal(err)
 	}
-	if got := w.states(w.users[0]); !slices.Equal(got, []string{"PENDING", "PENDING", "PENDING", "CONFIRMED"}) {
+	if got := w.states(w.users[0]); !slices.Equal(got, []string{"PENDING", "PENDING", "PENDING", "CANCELLED"}) {
 		t.Fatalf("without a maximum: %v", got)
 	}
 }

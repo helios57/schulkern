@@ -427,6 +427,12 @@ func (s *Service) seriesWrite(ctx context.Context, tx pgx.Tx, now time.Time, p s
 		if err := redraw(ctx, tx, now, leaving); err != nil {
 			return nil, err
 		}
+		// A series that stays whole-year reads the shorter span: its waitlist moves up when the removed epoch was the one without a free place.
+		if whole && s.Places != nil && len(next) > 1 {
+			if err := s.Places.Promote(ctx, tx, now, p.UserID, next[0]); err != nil {
+				return nil, err
+			}
+		}
 	}
 	if err := audit.Append(ctx, tx, now, audit.Entry{
 		ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged, SubjectKind: audit.KindSchool,
