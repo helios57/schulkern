@@ -19,7 +19,8 @@ test.describe('UJ-02 the office sees the draw', () => {
     newPage,
     shot,
   }) => {
-    const { world } = await askedForRobotik(page, newPage, server, mail);
+    // The eleven only ask for a place; this journey judges what the office sees, so they sign in by link at the same time.
+    const { world } = await askedForRobotik(page, newPage, server, mail, undefined, { byLink: true });
     await windowCloses(server);
 
     await page.goto(`/modules/enrolments?epoch=${world.epoch}`);
