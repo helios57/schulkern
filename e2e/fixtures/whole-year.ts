@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { firstValueFrom } from 'rxjs';
+import { CatalogServiceDefinition as catalog } from '../../frontend/src/gen/schulkern/epochs/v1/catalog';
 import { PlanServiceDefinition } from '../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { withRpc } from './catalog';
 import type { Server } from './harness';
@@ -32,7 +34,32 @@ export interface WholeYearOptions {
   linkTo?: number;
   /** The maximum of every offering (default none). */
   max?: number;
+  /** The title of the module (default *Theater*; the teacher is Daniel Ryser either way). */
+  module?: string;
+  /** The weekday of every offering, Monday is 1 (default 4, Thursday). */
+  weekday?: number;
+  /**
+   * Judges the first offering of the series before it is released: the lottery of the series is keyed by its ID, so a test that
+   * needs a fixed order makes drafts until one fits. The drafts that do not fit stay drafts, which no family sees.
+   */
+  accept?: (firstOfferingId: string) => boolean;
 }
+
+/** The order of the lottery of an offering (`plans.Lottery`): sha256(seed as 8 bytes big-endian ‖ offering ID ‖ student ID). */
+export function lotteryOrder(drawSeed: number, offeringId: string, studentIds: string[]): string[] {
+  const head = Buffer.alloc(8);
+  head.writeBigUInt64BE(BigInt(drawSeed));
+  const id = (uuid: string) => Buffer.from(uuid.replaceAll('-', ''), 'hex');
+  const key = (student: string) =>
+    createHash('sha256')
+      .update(Buffer.concat([head, id(offeringId), id(student)]))
+      .digest();
+  return [...studentIds].sort((a, b) => Buffer.compare(key(a), key(b)));
+}
+
+/** The draw seed of an epoch of the seed: the day its window closes as a number (backend/internal/seed/epochs.go). */
+export const drawSeedOf = (epochNumber: number): number =>
+  Number(seed.epochs.find((e) => e.number === epochNumber)!.enrolmentLastDay.replaceAll('-', ''));
 
 export async function wholeYearWorld(
   admin: RawRpc,
@@ -43,16 +70,35 @@ export async function wholeYearWorld(
   const linkTo = options.linkTo ?? 5;
   const epochs: Record<number, string> = {};
   for (const n of [1, 2, 3, 4, 5]) epochs[n] = (await epochOf(admin, n)).id;
-  const module = await moduleId(admin, 'Theater');
+  const module = await moduleId(admin, options.module ?? 'Theater');
   const theater: Record<number, string> = {};
   for (let n = from; n <= 5; n++) {
-    theater[n] = await offer(admin, module, 'Daniel Ryser', {
+    const fields = {
       epochId: epochs[n]!,
-      weekday: 4,
+      weekday: options.weekday ?? 4,
       firstWindow: 4,
       lastWindow: 5,
       maxParticipants: options.max ?? 0,
-    });
+    };
+    if (n !== from || !options.accept) {
+      theater[n] = await offer(admin, module, 'Daniel Ryser', fields);
+      continue;
+    }
+    for (let attempt = 0; ; attempt++) {
+      if (attempt === 60) throw new Error('no first offering of the series fits the lottery order the test needs');
+      const draft = await offer(admin, module, 'Daniel Ryser', fields, false);
+      if (options.accept(draft)) {
+        await firstValueFrom(
+          admin.transport.request(catalog, catalog.methods.releaseOffering, {
+            idempotencyKey: crypto.randomUUID(),
+            offeringId: draft,
+            overrideReason: '',
+          }),
+        );
+        theater[n] = draft;
+        break;
+      }
+    }
   }
   const linked = [];
   for (let n = from + 1; n <= linkTo; n++) linked.push(theater[n]!);

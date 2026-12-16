@@ -130,6 +130,14 @@ func TestFill(t *testing.T) {
 	if err := series.Fill(ctx, pool, series.Viewer{Count: true}, counted, other); err != nil || counted.Series.EnrolledStudents != 1 || other.Series.EnrolledStudents != 0 {
 		t.Errorf("the count for an editor: %v %v %v", counted.Series, other.Series, err)
 	}
+	// A student whose latest enrolment of the series ended (removed from an epoch on) is not counted: she does not join a later epoch.
+	if _, err := pool.Exec(ctx, `UPDATE enrolments SET status = 'CANCELLED', cancelled_at = now(), cancel_reason = 'REMOVED' WHERE offering_id = $1::uuid`, three); err != nil {
+		t.Fatal(err)
+	}
+	ended := &epochsv1.Offering{Id: three, Editable: true}
+	if err := series.Fill(ctx, pool, series.Viewer{Count: true}, ended); err != nil || ended.Series.EnrolledStudents != 0 {
+		t.Errorf("the count of a removed student: %v %v", ended.Series, err)
+	}
 	family := &epochsv1.Offering{Id: three, Editable: true}
 	if err := series.Fill(ctx, pool, series.Viewer{Student: student, Today: "2026-10-06"}, family); err != nil || family.Series.EnrolledStudents != 0 {
 		t.Errorf("the family reads a count: %v %v", family.Series, err)

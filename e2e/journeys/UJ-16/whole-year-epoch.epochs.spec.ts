@@ -1,3 +1,6 @@
+import { firstValueFrom } from 'rxjs';
+import { GovernanceServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/governance';
+import { EnrolmentStatus } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { expect, test } from '../../fixtures';
 import { option, showDay } from '../../fixtures/behalf';
 import { withRpc } from '../../fixtures/catalog';
@@ -51,6 +54,10 @@ test.describe('UJ-16 the coach removes a student from one epoch of a whole-year 
     const daniel = await newPage();
     await signIn(daniel, server, mail, danielEmail());
     await server.quiesce();
+    const mailsBefore = {
+      [noraGuardian().email]: (await mail.to(noraGuardian().email)).length,
+      [danielEmail()]: (await mail.to(danielEmail())).length,
+    };
     const before = {
       nora: await noticeList(nora),
       mother: await noticeList(mother),
@@ -85,7 +92,18 @@ test.describe('UJ-16 the coach removes a student from one epoch of a whole-year 
     // Epoch 4 is gone, the other four stay; Nora's planner and the participant list of Theater follow without a reload.
     expect(await heldIn(nora, server, world.epochs[4]!)).toEqual([]);
     for (const n of [1, 2, 3, 5])
-      expect((await heldIn(nora, server, world.epochs[n]!)).map((e) => e.offeringId)).toEqual([world.theater[n]]);
+      expect((await heldIn(nora, server, world.epochs[n]!)).map((e) => [e.offeringId, e.status])).toEqual([
+        [world.theater[n], EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED],
+      ]);
+    // The four others keep the mark *Nur für alle Epochen* (Epoch 3 and 5 in her planner, Epoch 1 and 2 are over).
+    for (const tab of [0, 2]) {
+      await nora.getByTestId('plan.epoch').nth(tab).click();
+      await expect(nora.getByTestId('plan.epoch').nth(tab)).toHaveAttribute('aria-pressed', 'true');
+      await showDay(nora, 4);
+      await expect(option(nora, 4, 4, 'Theater').getByTestId('plan.option.whole')).toBeVisible();
+    }
+    await nora.getByTestId('plan.epoch').nth(1).click();
+    await showDay(nora, 4);
     await expect(option(nora, 4, 4, 'Theater')).toHaveAttribute('aria-checked', 'false');
     await expect(daniel.getByTestId('tm.participant')).toHaveCount(0);
     await expect(daniel.getByTestId('tm.participants.none')).toBeVisible();
@@ -106,5 +124,28 @@ test.describe('UJ-16 the coach removes a student from one epoch of a whole-year 
       expect(now.length, who).toBe(before[who].length + 1);
     }
     expect(await noticeList(lukas)).toEqual(before.lukas);
+    // One audit row with the reason. The notice reaches the family by the neutral email, which names no child and no module
+    // (the push text is the same topic).
+    await office.goto('/overview');
+    const trail = await withRpc(office, server, (rpc) =>
+      firstValueFrom(
+        rpc.transport.request(GovernanceServiceDefinition, GovernanceServiceDefinition.methods.listAuditEntries, {
+          from: undefined,
+          to: undefined,
+          actorUserId: '',
+          actions: ['REMOVED_ON_BEHALF'],
+          overridesOnly: false,
+          pageToken: '',
+          limit: 0,
+        }),
+      ),
+    );
+    expect(trail.entries.filter((e) => e.reason === REASON && e.before.startsWith('Theater'))).toHaveLength(1);
+    for (const address of [noraGuardian().email, danielEmail()]) {
+      const sent = await mail.to(address);
+      expect(sent.length, address).toBe(mailsBefore[address]! + 1);
+      const last = JSON.stringify(sent[0]!);
+      for (const named of [NORA.firstName, NORA.name, 'Theater', REASON]) expect(last, address).not.toContain(named);
+    }
   });
 });

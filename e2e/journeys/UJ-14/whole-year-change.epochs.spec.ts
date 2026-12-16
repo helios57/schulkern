@@ -9,7 +9,6 @@ import { NORA } from '../../fixtures/coach';
 import { signIn, signInByLink, storedFactor, useSession } from '../../fixtures/login';
 import { noraAccepts } from '../../fixtures/planner';
 import { seriesAudit } from '../../fixtures/series';
-import { mailFor } from '../../fixtures/mail';
 import { noticeList } from '../../fixtures/unlock';
 import {
   accept,
@@ -17,7 +16,9 @@ import {
   enrolFor,
   enrolOnce,
   enrolSeriesFor,
+  drawSeedOf,
   heldIn,
+  lotteryOrder,
   noraGuardian,
   removeFromSeries,
   waitingFor,
@@ -43,7 +44,7 @@ const lukasEmail = (): string => seed.roster.staff.find((s) => s.name === 'Lukas
 async function statesIn(
   page: Page,
   server: Server,
-  epochs: Record<number, string>,
+  world: { epochs: Record<number, string>; theater: Record<number, string> },
   student: string,
   numbers: number[],
 ): Promise<string[]> {
@@ -53,11 +54,11 @@ async function statesIn(
       const got = await firstValueFrom(
         rpc.transport.request(PlanServiceDefinition, PlanServiceDefinition.methods.getPlan, {
           studentId: student,
-          epochId: epochs[n]!,
+          epochId: world.epochs[n]!,
         }),
       );
-      const held = got.plan!.enrolments;
-      out.push(held.length === 0 ? '–' : STATUS[held[0]!.status]!.replace('ENROLMENT_STATUS_', ''));
+      const held = got.plan!.enrolments.find((e) => e.offeringId === world.theater[n]);
+      out.push(held ? STATUS[held.status]!.replace('ENROLMENT_STATUS_', '') : '–');
     }
     return out;
   });
@@ -190,6 +191,7 @@ test.describe('UJ-14 a whole-year series with enrolments changes', () => {
     server,
     mail,
     newPage,
+    newTab,
     shot,
   }) => {
     await setDay(server, '2026-08-20');
@@ -225,6 +227,11 @@ test.describe('UJ-14 a whole-year series with enrolments changes', () => {
     await expect(nora.getByTestId('plan.epoch').nth(3)).toHaveAttribute('aria-pressed', 'true');
     await showDay(nora, 4);
     await expect(option(nora, 4, 4, 'Theater').getByTestId('plan.option.whole')).toBeVisible();
+    // Her second tab holds the Epoch 4 page of Theater, which has no *Entfernen* while the mark holds.
+    const info = await newTab();
+    await info.goto(`/plan/offerings/${world.theater[4]}`);
+    await expect(info.getByTestId('info.series')).toHaveText('Reihe: Epoche 1 – 5 · Nur für alle Epochen');
+    await expect(info.getByTestId('info.remove')).toHaveCount(0);
 
     await openSeries(daniel, world.module, world.theater[1]!);
     await daniel.getByTestId('offeringEdit.series.whole').uncheck();
@@ -244,6 +251,9 @@ test.describe('UJ-14 a whole-year series with enrolments changes', () => {
     expect(await seriesAudit(office, server)).toEqual([' → 1–5*', '1–5* → 1–5']);
     await expect(option(nora, 4, 4, 'Theater').getByTestId('plan.option.series')).toHaveText('Reihe: Epoche 1 – 5');
     await expect(option(nora, 4, 4, 'Theater').getByTestId('plan.option.whole')).toHaveCount(0);
+    // The page of Theater shows *Entfernen* live.
+    await expect(info.getByTestId('info.remove')).toHaveText('Aus dem Plan entfernen');
+    await expect(info.getByTestId('info.series')).toHaveText('Reihe: Epoche 1 – 5');
 
     // Told once each: Nora, her mother and Lukas Meier; Daniel Ryser, who did it and is the only teacher, is not.
     await server.quiesce();
@@ -268,21 +278,14 @@ test.describe('UJ-14 a whole-year series with enrolments changes', () => {
     page,
     server,
     mail,
-    launch, // before newPage: its server closes after the pages of the test
     newPage,
     shot,
   }) => {
-    await setDay(server, '2026-08-10');
+    await setDay(server, '2026-08-20');
     const office = await newPage();
     await useSession(office, 'karin');
-    const world = await withRpc(office, server, async (admin) => wholeYearWorld(admin, true, { from: 2, max: 2 }));
-    await setDay(server, '2026-08-20');
-    await withRpc(office, server, async (admin) => {
-      await setYearPlanning(admin, '2026-08-17');
-      // Saving the window queues the draw of Epoch 2, the earliest window of the series that has not closed.
-      await moveWindow(admin, 2, '2026-09-28', '2026-10-09');
-    });
-    await noraAccepts(office, page, server, mail);
+    // Nora, Jonas and Finn will ask for the places of Theater; the lottery of the series is keyed by its first offering, which the world
+    // picks so that Finn comes last (UJ-15.S43). The second series, Englisch A2 on Tuesdays without a maximum, is for the end.
     const lukas = await newPage();
     await useSession(lukas, 'lukas');
     const ids = await withRpc(lukas, server, async (rpc) => ({
@@ -291,52 +294,56 @@ test.describe('UJ-14 a whole-year series with enrolments changes', () => {
       finn: await studentId(rpc, 'Finn Gerber'),
       mia: await studentId(rpc, 'Mia Roth'),
       tim: await studentId(rpc, 'Tim Aebi'),
+      elin: await studentId(rpc, 'Elin Bucher'),
     }));
-    // Three students ask for the places (their coach enters them): each is REQUESTED in all four offerings.
-    for (const id of [ids.jonas, ids.finn, ids.mia]) await enrolFor(lukas, server, world.theater[2]!, id);
+    const trio = [ids.nora, ids.jonas, ids.finn];
+    const { world, plain } = await withRpc(office, server, async (admin) => ({
+      world: await wholeYearWorld(admin, true, {
+        from: 2,
+        max: 2,
+        accept: (first) => lotteryOrder(drawSeedOf(2), first, trio).at(-1) === ids.finn,
+      }),
+      plain: await wholeYearWorld(admin, true, { from: 2, module: 'Englisch A2', weekday: 2 }),
+    }));
+    await withRpc(office, server, async (admin) => {
+      await setYearPlanning(admin, '2026-08-17');
+      // Saving the window queues the draw of Epoch 2, the earliest window of the series that has not closed.
+      await moveWindow(admin, 2, '2026-09-28', '2026-10-09');
+    });
+    await noraAccepts(office, page, server, mail);
+    // The coach enters the students: three ask for the places of Theater (REQUESTED in all four offerings), and Nora, Jonas and Elin
+    // for Englisch A2, which has no maximum (CONFIRMED at once).
+    for (const id of [ids.nora, ids.jonas, ids.finn]) await enrolFor(lukas, server, world.theater[2]!, id);
+    for (const id of [ids.nora, ids.jonas, ids.elin]) await enrolFor(lukas, server, plain.theater[2]!, id);
     // One raw call per read: the tickets of one person are rate limited.
-    const states = (student: string) =>
-      withRpc(lukas, server, async (rpc) => {
-        const out: string[] = [];
-        for (const n of [2, 3, 4, 5]) {
-          const got = await firstValueFrom(
-            rpc.transport.request(PlanServiceDefinition, PlanServiceDefinition.methods.getPlan, {
-              studentId: student,
-              epochId: world.epochs[n]!,
-            }),
-          );
-          const held = got.plan!.enrolments;
-          out.push(held.length === 0 ? '–' : STATUS[held[0]!.status]!.replace('ENROLMENT_STATUS_', ''));
-        }
-        return out;
-      });
+    const states = (student: string, w = world) => statesIn(lukas, server, w, student, [2, 3, 4, 5]);
     const all = (state: string) => [state, state, state, state];
     expect(await states(ids.jonas)).toEqual(all('REQUESTED'));
-    // The window of Epoch 2 closes: the one draw of the series runs; one student is left on the waitlist, in all four.
+    for (const id of [ids.nora, ids.jonas, ids.elin]) expect(await states(id, plain)).toEqual(all('CONFIRMED'));
+    // The window of Epoch 2 closes: the one draw of the series runs; Finn is left on the waitlist, in all four.
     await setDay(server, '2026-10-09', '18:00');
     await server.quiesce();
     // The session of August has run out on the test clock: the page signs in again by its refresh before the raw calls.
     await lukas.goto('/');
-    const first = { jonas: await states(ids.jonas), finn: await states(ids.finn), mia: await states(ids.mia) };
-    const waitlisted = (Object.keys(first) as (keyof typeof first)[]).filter((name) => first[name][0] === 'WAITLISTED');
-    expect(waitlisted).toHaveLength(1);
-    for (const name of Object.keys(first) as (keyof typeof first)[])
-      expect(first[name], name).toEqual(all(waitlisted.includes(name) ? 'WAITLISTED' : 'CONFIRMED'));
-    const last = ids[waitlisted[0]!];
-    const kept = [ids.jonas, ids.finn, ids.mia].filter((id) => id !== last);
+    expect(await states(ids.finn)).toEqual(all('WAITLISTED'));
+    expect(await states(ids.nora)).toEqual(all('CONFIRMED'));
+    expect(await states(ids.jonas)).toEqual(all('CONFIRMED'));
 
-    // On 2026-10-20 Nora enrols in the whole series with the raw RPC (the late one of the story): Epoch 2 waits for a decision
-    // (its window has closed), and the places are settled, so the others wait behind the waitlisted student.
+    // On 2026-10-20 Mia enrols in the whole series with the raw RPC (the late one of the story): Epoch 2 waits for a decision
+    // (its window has closed), and the places are settled, so she waits behind Finn in the others.
     await setDay(server, '2026-10-20');
     await lukas.goto('/');
-    const nora = await newPage();
-    await signInByLink(nora, server, mail, NORA.email);
-    expect(await enrolSeriesFor(nora, server, world.theater[2]!, ids.nora, 2)).toEqual([2, 3, 4, 5]);
-    expect(await states(ids.nora)).toEqual(['PENDING', 'WAITLISTED', 'WAITLISTED', 'WAITLISTED']);
+    const mia = await newPage();
+    await signInByLink(mia, server, mail, seed.roster.students.find((s) => s.name === 'Mia Roth')!.email);
+    expect(await enrolSeriesFor(mia, server, world.theater[2]!, ids.mia, 2)).toEqual([2, 3, 4, 5]);
+    expect(await states(ids.mia)).toEqual(['PENDING', 'WAITLISTED', 'WAITLISTED', 'WAITLISTED']);
+    expect((await heldIn(mia, server, world.epochs[2]!, ids.mia)).map((e) => e.warnings)).toEqual([['WINDOW_CLOSED']]);
+    const finnsMother = await newPage();
+    await signInByLink(finnsMother, server, mail, 'martin.gerber@example.ch');
     await server.quiesce();
-    const told = (await noticeList(lukas)).length;
+    const told = { lukas: await noticeList(lukas), finn: await noticeList(finnsMother) };
 
-    // Daniel Ryser enters the maximum 3 in Epoch 3: all four offerings have it and the waitlisted student moves up in all of them.
+    // Daniel Ryser enters the maximum 3 in Epoch 3: all four offerings have it and Finn moves up in all of them.
     const daniel = await newPage();
     await signIn(daniel, server, mail, danielEmail());
     const maxima = () =>
@@ -364,57 +371,40 @@ test.describe('UJ-14 a whole-year series with enrolments changes', () => {
     };
     await enter('3', true);
     expect(await maxima()).toEqual([3, 3, 3, 3]);
-    expect(await states(last)).toEqual(all('CONFIRMED'));
-    expect(await states(ids.nora)).toEqual(['PENDING', 'WAITLISTED', 'WAITLISTED', 'WAITLISTED']);
+    expect(await states(ids.finn)).toEqual(all('CONFIRMED'));
+    expect(await states(ids.mia)).toEqual(['PENDING', 'WAITLISTED', 'WAITLISTED', 'WAITLISTED']);
+    // One notice to his family and one to Lukas Meier, and nobody else is told of it.
     await server.quiesce();
-    expect((await noticeList(lukas)).length).toBe(told + 1);
+    const news = async (page: Page, before: string[]) => (await noticeList(page)).filter((t) => !before.includes(t));
+    expect(await news(finnsMother, told.finn)).toHaveLength(1);
+    expect(await news(lukas, told.lukas)).toHaveLength(1);
 
-    // The maximum 4: Nora, whose Epoch 2 enrolment still waits for a decision, is skipped.
+    // The maximum 4: Mia, whose Epoch 2 enrolment still waits for a decision, is skipped.
     await enter('4', false);
     expect(await maxima()).toEqual([4, 4, 4, 4]);
-    expect(await states(ids.nora)).toEqual(['PENDING', 'WAITLISTED', 'WAITLISTED', 'WAITLISTED']);
+    expect(await states(ids.mia)).toEqual(['PENDING', 'WAITLISTED', 'WAITLISTED', 'WAITLISTED']);
     // Lukas Meier accepts her Epoch 2 entry: she takes the free place in all four.
     await accept(lukas, server, (await waitingFor(lukas, server))[0]!);
-    expect(await states(ids.nora)).toEqual(all('CONFIRMED'));
+    expect(await states(ids.mia)).toEqual(all('CONFIRMED'));
     // He enters Tim on his behalf, his own entry accepted in the same step: every place is taken, so he waits in all four.
     await enrolFor(lukas, server, world.theater[2]!, ids.tim);
     expect(await states(ids.tim)).toEqual(all('WAITLISTED'));
-    // He removes one confirmed student from Epoch 4 only: that place stays free for that epoch, and Tim stays on the waitlist in every epoch.
-    expect(await removeFromSeries(lukas, server, kept[0]!, world.theater[2]!, 4, true, 'Klassenlager')).toEqual([4]);
-    expect(await states(kept[0]!)).toEqual(['CONFIRMED', 'CONFIRMED', '–', 'CONFIRMED']);
+    // He removes Jonas from Epoch 4 only: that place stays free for that epoch, and Tim stays on the waitlist in every epoch.
+    expect(await removeFromSeries(lukas, server, ids.jonas, world.theater[2]!, 4, true, 'Klassenlager')).toEqual([4]);
+    expect(await states(ids.jonas)).toEqual(['CONFIRMED', 'CONFIRMED', '–', 'CONFIRMED']);
     expect(await states(ids.tim)).toEqual(all('WAITLISTED'));
     await server.quiesce();
 
-    // On a second clone the Theater series has no maximum and Nora, Jonas and Elin are CONFIRMED in it. After the last window of its
-    // epochs closed (2027-04-19) Daniel Ryser sets the maximum 2: nobody changes and no draw is queued, and the places are settled,
-    // so Mia, whom Lukas Meier enters on her behalf and accepts in the same step, waits in Epochs 4 and 5, the epochs not ended.
-    const other = await launch();
-    const on = { baseURL: other.url };
-    await setDay(other, '2026-08-10');
-    const office2 = await newPage(on);
-    await useSession(office2, 'karin');
-    const plain = await withRpc(office2, other, async (admin) => wholeYearWorld(admin, true, { from: 2 }));
-    await setDay(other, '2026-08-20');
-    await withRpc(office2, other, (admin) => setYearPlanning(admin, '2026-08-17'));
-    const coach = await newPage(on);
-    await useSession(coach, 'lukas');
-    const people = await withRpc(coach, other, async (rpc) => ({
-      nora: await studentId(rpc, NORA.name),
-      jonas: await studentId(rpc, 'Jonas Flury'),
-      elin: await studentId(rpc, 'Elin Bucher'),
-      mia: await studentId(rpc, 'Mia Roth'),
-    }));
-    for (const id of [people.nora, people.jonas, people.elin]) await enrolFor(coach, other, plain.theater[2]!, id);
-    const numbers = [2, 3, 4, 5];
-    for (const id of [people.nora, people.jonas, people.elin])
-      expect(await statesIn(coach, other, plain.epochs, id, numbers)).toEqual(all('CONFIRMED'));
-    await setDay(other, '2027-04-19');
-    // The sessions of August have run out by 2027: the coach and the teacher sign in for real.
-    const lukas2 = await newPage(on);
-    storedFactor(other, 'lukas', lukasEmail());
-    await signIn(lukas2, other, mailFor(other.database), lukasEmail());
-    const teacher = await newPage(on);
-    await signIn(teacher, other, mailFor(other.database), danielEmail());
+    // The second series has no maximum, and Nora, Jonas and Elin are CONFIRMED in it. After the last window of its epochs closed
+    // (2027-04-19) Daniel Ryser sets the maximum 2: nobody changes and no draw is queued, and the places are settled, so Mia, whom
+    // Lukas Meier enters on her behalf and accepts in the same step, waits in Epochs 4 and 5, the epochs not ended.
+    await setDay(server, '2027-04-19');
+    // The sessions of the old days have run out by 2027: the coach and the teacher sign in for real.
+    const lukas2 = await newPage();
+    storedFactor(server, 'lukas', lukasEmail());
+    await signIn(lukas2, server, mail, lukasEmail());
+    const teacher = await newPage();
+    await signIn(teacher, server, mail, danielEmail());
     await teacher.goto(`/modules/${plain.module}/offer?offering=${plain.theater[3]!}`);
     await teacher.getByTestId('offeringEdit.reopen').click();
     await expect(teacher.getByRole('heading', { level: 1 })).toHaveText('Angebot ändern');
@@ -426,17 +416,25 @@ test.describe('UJ-14 a whole-year series with enrolments changes', () => {
     await teacher.getByTestId('offeringEdit.capacity.reason').fill('Nur zwei Gruppen');
     await teacher.getByTestId('offeringEdit.saveChange').click();
     await expect(teacher.getByTestId('offeringEdit.status')).toHaveText('Gespeichert.');
-    await other.quiesce();
-    for (const id of [people.nora, people.jonas, people.elin])
-      expect(await statesIn(lukas2, other, plain.epochs, id, numbers), 'nobody changes with the new maximum').toEqual(
+    // The places are settled at once (every window has closed) and nothing waits for a draw: no draw job is due, so the quiesce
+    // that runs every due job leaves no draw run behind and no student moves.
+    // The counts of the epoch list carry the draw (GetOffering does not).
+    const read = () =>
+      withRpc(teacher, server, async (rpc) => {
+        const got = await firstValueFrom(
+          rpc.transport.request(catalog, catalog.methods.listEpochOfferings, { epochId: plain.epochs[4]! }),
+        );
+        return got.offerings.find((o) => o.id === plain.theater[4])!;
+      });
+    expect(await read(), 'settled by the new maximum').toMatchObject({ drawn: true, lottery: false });
+    await server.quiesce();
+    expect(await read(), 'a draw job would have written a run').toMatchObject({ drawn: true, lottery: false });
+    for (const id of [ids.nora, ids.jonas, ids.elin])
+      expect(await statesIn(lukas2, server, plain, id, [2, 3, 4, 5]), 'nobody changes with the new maximum').toEqual(
         all('CONFIRMED'),
       );
-    const drawn = await withRpc(teacher, other, async (rpc) =>
-      firstValueFrom(rpc.transport.request(catalog, catalog.methods.getOffering, { offeringId: plain.theater[4]! })),
-    );
-    expect(drawn.offering!.drawn, 'no draw of the series').toBe(false);
-    await enrolFor(lukas2, other, plain.theater[4]!, people.mia);
-    await other.quiesce();
-    expect(await statesIn(lukas2, other, plain.epochs, people.mia, [4, 5])).toEqual(['WAITLISTED', 'WAITLISTED']);
+    await enrolFor(lukas2, server, plain.theater[4]!, ids.mia);
+    await server.quiesce();
+    expect(await statesIn(lukas2, server, plain, ids.mia, [4, 5])).toEqual(['WAITLISTED', 'WAITLISTED']);
   });
 });
