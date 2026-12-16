@@ -12,7 +12,13 @@ import {
   StudentOption,
   UpdateOfferingResponse,
 } from '../../../../gen/schulkern/epochs/v1/catalog';
-import { Module, ModuleFields, ModuleRule, ModuleServiceDefinition } from '../../../../gen/schulkern/epochs/v1/modules';
+import {
+  ListAllModulesResponse,
+  Module,
+  ModuleFields,
+  ModuleRule,
+  ModuleServiceDefinition,
+} from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering, OfferingFields, ProgrammeWeek } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { EventStream } from '../../../core/rpc/events';
 import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
@@ -65,10 +71,12 @@ export class ModulesApi {
   }
 
   async all(archived = false): Promise<Module[]> {
-    const answer = await firstValueFrom(
-      this.transport.request(this.service, this.service.methods.listAllModules, { archived }),
-    );
-    return answer.modules;
+    return (await this.school(archived)).modules;
+  }
+
+  /** Every module of the school with the released offerings of the school year (*Alle Module der Schule*). */
+  school(archived = false): Promise<ListAllModulesResponse> {
+    return firstValueFrom(this.transport.request(this.service, this.service.methods.listAllModules, { archived }));
   }
 
   async get(moduleId: string): Promise<Module | undefined> {

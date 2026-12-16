@@ -14,6 +14,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
@@ -26,6 +27,12 @@ import (
 // the maximum, with one reason for the run. Each is enrolled on her behalf and accepted in the same step (CONFIRMED); a warning
 // is kept as the badge *Ausnahme* with the reason of the run, and a confirmed plan stays confirmed. A student who holds a place
 // already, whose time grid does not show the offering (REQ-CUST-ACAD-042) or who is not enrolled in the school today is left out.
+//
+// Teachers (slice 2D.20; UJ-16.S36, S37, E30): a teacher of the offering enrols any students in her own offering and owns every
+// warning, like the school admin. A class teacher enrols students of her own class in any offering and owns the warnings of her
+// own coachees only: their entries are CONFIRMED with her reason, any other entry with a warning waits as PENDING with her
+// optional note for the offering's teacher or the coach (ADR-23). A student outside her class, or a teacher who is neither,
+// refuses the whole run (PERMISSION_DENIED).
 
 const (
 	// KindStaffEnrolments tells a teacher of the offering once per run: Params.Before the names (", "), After the title,
@@ -44,14 +51,14 @@ const (
 // errPreview ends the transaction of a preview: the answer is complete and nothing stays written.
 var errPreview = errors.New("plans: preview")
 
-// EnrolStudents enrols several students in one offering (the school admin's alone).
+// EnrolStudents enrols several students in one offering: the school admin, a teacher of the offering and, for her own class, a class teacher.
 func (a *AdminService) EnrolStudents(ctx context.Context, req *epochsv1.EnrolStudentsRequest) (*epochsv1.EnrolStudentsResponse, error) {
 	p, err := principal(ctx)
 	if err != nil {
 		return nil, err
 	}
-	if err := forAdmin(p); err != nil {
-		return nil, err
+	if !p.Roles.Has(authz.RoleSchoolAdmin) && !p.Roles.Has(authz.RoleTeacher) {
+		return nil, status.Error(codes.PermissionDenied, "teacher")
 	}
 	if !isUUID(req.GetOfferingId()) {
 		return nil, status.Error(codes.InvalidArgument, "offering_id")
@@ -89,6 +96,10 @@ type pupil struct {
 	enrolment      string
 	state          string
 	warned, revive bool
+	// pending: the entry waits for the offering's teacher or the coach (a warning the class teacher does not own).
+	pending bool
+	// owns: the class teacher coaches the student, so the warnings are hers.
+	owns bool
 	// over: the place is over the maximum, as the (at+1)th.
 	over bool
 	at   int
@@ -101,6 +112,10 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 	if err := tx.QueryRow(ctx, `SELECT epoch_id::text FROM module_offerings WHERE offering_id = $1::uuid AND status = 'RELEASED'`, offeringID).Scan(&epochID); errors.Is(err, pgx.ErrNoRows) {
 		return status.Error(codes.NotFound, "offering")
 	} else if err != nil {
+		return err
+	}
+	rt, err := a.rightsOf(ctx, tx, p, now, offeringID, ids)
+	if err != nil {
 		return err
 	}
 	// Who the students are, and whether her time grid shows the offering (one row per student, in the order asked).
@@ -201,8 +216,8 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 	if err != nil {
 		return err
 	}
-	saved := 0
-	anyWarning := false
+	saved, placed := 0, 0
+	needReason := false
 	for _, pu := range pupils {
 		if pu.res.Skipped != "" {
 			continue
@@ -234,25 +249,41 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 			return err
 		}
 		warnings := warningsOf(rules, overlap != nil, closed)
-		if l.max > 0 && taken+saved >= l.max {
+		if l.max > 0 && taken+placed >= l.max {
 			warnings = append(warnings, WarnCapacity)
-			pu.over, pu.at = true, taken+saved
+			pu.over, pu.at = true, taken+placed
 		}
-		pu.res.Warnings, pu.res.Overlap = warnings, overlap
+		// A warning she does not own is the owner's decision: the entry waits (ADR-23), and holds no place.
+		if len(warnings) > 0 && !rt.owns {
+			if pu.owns, err = asCoach(ctx, tx, now, id, p.UserID); err != nil {
+				return err
+			}
+			if !pu.owns {
+				if pu.enrolment != "" && slices.Contains([]string{Pending, Requested, Waitlisted, Confirmed}, pu.state) {
+					pu.res.Skipped = SkipEnrolled
+					continue
+				}
+				pu.pending, pu.over = true, false
+			}
+		}
+		pu.res.Warnings, pu.res.Overlap, pu.res.Pending = warnings, overlap, pu.pending
 		for _, r := range rules {
 			if !r.GetMet() {
 				pu.res.Rules = append(pu.res.Rules, r)
 			}
 		}
-		pu.warned, pu.revive = len(warnings) > 0, pu.state == Rejected
-		anyWarning = anyWarning || pu.warned
+		pu.warned, pu.revive = len(warnings) > 0 && !pu.pending, pu.state == Rejected
+		needReason = needReason || pu.warned
+		if !pu.pending {
+			placed++
+		}
 		saved++
 	}
 	out.Enrolled = int32(saved)
 	if preview {
 		return errPreview
 	}
-	if anyWarning && reason == "" {
+	if needReason && reason == "" {
 		return status.Error(codes.InvalidArgument, "override_reason")
 	}
 	var told []*pupil
@@ -275,27 +306,32 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 	return err
 }
 
-// saveOne confirms one student's enrolment; a warning is kept as the exception with the reason of the run (override_*).
+// saveOne confirms one student's enrolment; a warning is kept as the exception with the reason of the run (override_*). An entry
+// that waits (a class teacher's, with a warning she does not own) is saved PENDING with the reason of the run as her note.
 func (a *AdminService) saveOne(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, l offeringLock, pu *pupil, reason string) error {
-	why := ""
+	why, state, note := "", "CONFIRMED", ""
 	if pu.warned {
 		why = reason
+	}
+	if pu.pending {
+		state, note = Pending, reason
 	}
 	warnings := append([]string{}, pu.res.Warnings...)
 	var err error
 	if pu.enrolment == "" {
 		_, err = tx.Exec(ctx, `
-			INSERT INTO enrolments (plan_id, offering_id, status, warnings, entered_by, override_reason, override_by, override_at, created_at, updated_at)
-			VALUES ($1::uuid, $2::uuid, 'CONFIRMED', $3, $4::uuid, NULLIF($5, ''), CASE WHEN $5 <> '' THEN $4::uuid END,
-			        CASE WHEN $5 <> '' THEN $6::timestamptz END, $6, $6)`, pu.plan, l.id, warnings, p.UserID, why, now)
+			INSERT INTO enrolments (plan_id, offering_id, status, warnings, entered_by, override_reason, override_by, override_at, student_note,
+			                        created_at, updated_at)
+			VALUES ($1::uuid, $2::uuid, $7, $3, $4::uuid, NULLIF($5, ''), CASE WHEN $5 <> '' THEN $4::uuid END,
+			        CASE WHEN $5 <> '' THEN $6::timestamptz END, NULLIF($8, ''), $6, $6)`, pu.plan, l.id, warnings, p.UserID, why, now, state, note)
 	} else {
 		_, err = tx.Exec(ctx, `
-			UPDATE enrolments SET status = 'CONFIRMED', warnings = $2, trial = false, student_note = NULL, alternative_offering_id = NULL,
+			UPDATE enrolments SET status = $6, warnings = $2, trial = false, student_note = NULLIF($7, ''), alternative_offering_id = NULL,
 			       draw_position = NULL, draw_run_id = NULL, cancelled_at = NULL, cancel_reason = NULL, decided_by = NULL, decided_at = NULL,
 			       decision_comment = NULL, entered_by = $3::uuid, override_reason = NULLIF($4, ''),
 			       override_by = CASE WHEN $4 <> '' THEN $3::uuid END, override_at = CASE WHEN $4 <> '' THEN $5::timestamptz END,
 			       updated_at = $5, row_version = row_version + 1
-			WHERE enrolment_id = $1::uuid`, pu.enrolment, warnings, p.UserID, why, now)
+			WHERE enrolment_id = $1::uuid`, pu.enrolment, warnings, p.UserID, why, now, state, note)
 	}
 	if err != nil {
 		return err
@@ -315,8 +351,34 @@ func (a *AdminService) saveOne(ctx context.Context, tx pgx.Tx, p session.Princip
 	return audit.Append(ctx, tx, now, entry)
 }
 
+// runRights is what the caller may do in a run: the school admin and a teacher of the offering own every warning and enrol any
+// students; a class teacher enrols only students of her own class (PERMISSION_DENIED for the whole run otherwise, also for a
+// student who is not enrolled today) and owns the warnings of her coachees only; any other teacher is refused.
+type runRights struct{ owns bool }
+
+func (a *AdminService) rightsOf(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, offering string, ids []string) (runRights, error) {
+	if err := teachesOffering(ctx, tx, p, offering); err == nil {
+		return runRights{owns: true}, nil
+	} else if status.Code(err) != codes.PermissionDenied {
+		return runRights{}, err
+	}
+	var outside int
+	if err := tx.QueryRow(ctx, `
+		SELECT count(*)::integer FROM unnest($1::uuid[]) AS ask(student_id)
+		WHERE NOT EXISTS (SELECT 1 FROM student_enrollments se JOIN classes c ON c.class_id = se.class_id
+		                  WHERE se.student_id = ask.student_id AND se.active_period @> $2::date AND c.class_teacher_user_id = $3::uuid)`,
+		ids, catalog.Day(now).Format(time.DateOnly), p.UserID).Scan(&outside); err != nil {
+		return runRights{}, err
+	}
+	if outside > 0 || !p.Roles.Has(authz.RoleTeacher) {
+		return runRights{}, status.Error(codes.PermissionDenied, "class")
+	}
+	return runRights{}, nil
+}
+
 // tellRun tells everyone concerned in the transaction of the run: each student's circle (herself, her guardians, her coach) a
-// notice of her own, the offering's teachers one notice for the run that names everyone, never the actor; and the live events.
+// notice of her own, the offering's teachers one notice for the run that names everyone, never the actor; for an entry that waits
+// also the teachers (who decide it with the coach), once for that student; and the live events.
 func (a *AdminService) tellRun(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, l offeringLock, told []*pupil) error {
 	teachers, err := teachersOf(ctx, tx, l.id)
 	if err != nil {
@@ -335,7 +397,22 @@ func (a *AdminService) tellRun(ctx context.Context, tx pgx.Tx, p session.Princip
 			return err
 		}
 		prm := notify.Params{Before: outcomeBehalf, After: l.title, Message: actor}
-		if pu.res.Overlap != nil {
+		switch {
+		case pu.pending:
+			prm.Before = outcomeBehalfPending
+			// The deciders: the coach's deputy of the day too (slice 2D.19).
+			coach, err := coachOf(ctx, tx, pu.res.StudentId, now)
+			if err != nil {
+				return err
+			}
+			deputy, err := deputyOf(ctx, tx, now, coach)
+			if err != nil {
+				return err
+			}
+			if deputy != "" && !slices.Contains(circle, deputy) {
+				circle = append(circle, deputy)
+			}
+		case pu.res.Overlap != nil:
 			prm.Before, prm.Subject = outcomeBehalfClash, pu.res.Overlap.Title
 		}
 		// A teacher of the offering has the one notice of the run, whatever else she is to the student.
@@ -344,6 +421,13 @@ func (a *AdminService) tellRun(ctx context.Context, tx pgx.Tx, p session.Princip
 			return err
 		}
 		scopes := []string{events.ScopeOffice}
+		if pu.pending {
+			// The teachers' *Zu erledigen* grows live, and each hears of the waiting entry as she would of the secretary's.
+			if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindStaffEnrolment, SubjectKind: notify.SubjectStudent, SubjectID: pu.res.StudentId, RelatedID: l.id, Params: prm}, teachers...); err != nil {
+				return err
+			}
+			circle = append(slices.Clone(circle), teachers...)
+		}
 		for _, u := range circle {
 			if sc := events.UserScope(u); !slices.Contains(scopes, sc) {
 				scopes = append(scopes, sc)

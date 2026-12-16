@@ -275,7 +275,22 @@ func (s *Service) ListAllModules(ctx context.Context, req *epochsv1.ListAllModul
 	if err != nil {
 		return nil, s.done("listing the modules", err)
 	}
-	return &epochsv1.ListAllModulesResponse{Modules: mods}, nil
+	out := &epochsv1.ListAllModulesResponse{Modules: mods}
+	rows, err := s.pool.Query(ctx, `
+		SELECT o.offering_id::text, o.module_id::text, e.number::integer, coalesce(o.group_label, '')
+		FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id JOIN academic_years y ON y.academic_year_id = e.academic_year_id
+		WHERE o.status = 'RELEASED' AND o.personal_for_student_id IS NULL AND y.period @> $1::date
+		ORDER BY e.number, o.group_label NULLS FIRST, o.offering_id`, catalog.Day(s.clock.Now()).Format(time.DateOnly))
+	if err != nil {
+		return nil, s.done("listing the offerings", err)
+	}
+	if out.Offerings, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.OfferingLink, error) {
+		var x epochsv1.OfferingLink
+		return &x, r.Scan(&x.OfferingId, &x.ModuleId, &x.EpochNumber, &x.GroupLabel)
+	}); err != nil {
+		return nil, s.done("listing the offerings", err)
+	}
+	return out, nil
 }
 
 // one reads a module; NOT_FOUND for none.

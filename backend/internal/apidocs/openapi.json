@@ -6763,6 +6763,10 @@
       "schulkern.epochs.v1.GetTeacherOfferingResponse": {
         "description": "One offering with its participants and the enrolments waiting for a decision.",
         "properties": {
+          "canEnrol": {
+            "description": "True when the caller may enrol several students here (EnrolStudents): a teacher of the offering, the school admin, and a class teacher for her own class.",
+            "type": "boolean"
+          },
           "epoch": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch",
             "description": "The epoch of the offering."
@@ -6782,6 +6786,13 @@
             "description": "The PENDING enrolments of this offering, all of them, not only those the caller may decide (can_decide tells which).",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.PendingEnrolment"
+            },
+            "type": "array"
+          },
+          "pool": {
+            "description": "For can_enrol: the students she may offer, each with the state she holds in this offering (CONFIRMED among them): everyone enrolled in the school today for a teacher of the offering and the school admin, the students of her own classes for a class teacher; a personal offering lists only its student. Empty otherwise.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.Candidate"
             },
             "type": "array"
           },
@@ -7102,6 +7113,13 @@
             "description": "The modules, by title, each with editable set for the caller.",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.Module"
+            },
+            "type": "array"
+          },
+          "offerings": {
+            "description": "The released offerings of the school year that holds today (personal offerings left out), by epoch: where a teacher reaches the participants of a colleague's offering, and enrols students if she may.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.OfferingLink"
             },
             "type": "array"
           }
@@ -7898,6 +7916,29 @@
             "description": "Weekly hours in tenths, in steps of 5 (halves), 0–995: 0 takes the module's (and is the only value for STUDY_TIME); anything else is INVALID_ARGUMENT \"workload\".",
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.OfferingLink": {
+        "description": "A released offering with the epoch it runs in.",
+        "properties": {
+          "epochNumber": {
+            "description": "The number of its epoch in the school year.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "groupLabel": {
+            "description": "The group's label, \"\" for a single group.",
+            "type": "string"
+          },
+          "moduleId": {
+            "description": "The ID of its module (UUID).",
+            "type": "string"
+          },
+          "offeringId": {
+            "description": "The ID of the offering (UUID).",
+            "type": "string"
           }
         },
         "type": "object"
@@ -9185,6 +9226,10 @@
           "overlap": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.OverlapInfo",
             "description": "The enrolment she holds that the offering overlaps (with CLASH)."
+          },
+          "pending": {
+            "description": "The entry waits for a decision: a class teacher's entry with a warning she does not own is saved PENDING with her note for the offering's teacher or the coach; the run's reason is then optional for it.",
+            "type": "boolean"
           },
           "rules": {
             "description": "The rules of the module she does not meet (and the agreement rule), as the planner reads them: *Ab OS 8*.",
@@ -17065,7 +17110,7 @@
     },
     "/api/v1/schulkern.epochs.v1.EnrolmentAdminService/EnrolStudents": {
       "post": {
-        "description": "The school admin enrols several students in one offering in one transaction, after the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing. INVALID_ARGUMENT \"offering_id\", \"student_ids\" (none, not IDs or more than 300 different ones), \"override_reason\" (over 500 characters, or empty when the run gives a student a warning and is no preview) and \"idempotency_key\"; NOT_FOUND \"offering\" for an offering that is not released; PERMISSION_DENIED \"school admin\" for anyone else. A student who is left out is no error: see StudentEnrolResult.skipped.\n\nRights: roles SCHOOL_ADMIN (row \"Move, add to the waitlist, cancel an offering with enrolments\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "The school admin, a teacher of the offering and a class teacher enrol several students in one offering in one transaction, after the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing. The school admin and a teacher of the offering own every warning (CONFIRMED with the exception and the reason). A class teacher enrols only students of her own class (in any offering) and owns only the warnings of her own coachees: their entries are CONFIRMED with the exception, every other entry with a warning is saved PENDING with the reason as her optional note and waits for the offering's teacher or the coach. The reason is required as soon as an entry she owns has a warning. INVALID_ARGUMENT \"offering_id\", \"student_ids\" (none, not IDs or more than 300 different ones), \"override_reason\" (over 500 characters, or empty when the run gives a student she owns a warning and is no preview) and \"idempotency_key\"; NOT_FOUND \"offering\" for an offering that is not released; PERMISSION_DENIED \"class\" for the whole run when a teacher who does not teach the offering names a student outside her own class (or one who is not enrolled today), and \"teacher\" for anyone who is neither a teacher nor the school admin (the secretary, students, guardians). A student who is left out is no error: see StudentEnrolResult.skipped.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Override a soft rule\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "EnrolmentAdminService_EnrolStudents",
         "parameters": [
           {
@@ -17123,11 +17168,11 @@
             "bearerKey": []
           }
         ],
-        "summary": "The school admin enrols several students in one offering in one transaction, after the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing.",
+        "summary": "The school admin, a teacher of the offering and a class teacher enrol several students in one offering in one transaction, after the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing.",
         "tags": [
           "EnrolmentAdminService"
         ],
-        "x-schulkern-action": "epochs.enrolments.write",
+        "x-schulkern-action": "override.requests",
         "x-schulkern-browser-only": false,
         "x-schulkern-codes": [
           "INVALID_ARGUMENT",
@@ -17136,16 +17181,19 @@
         ],
         "x-schulkern-command": true,
         "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "Move, add to the waitlist, cancel an offering with enrolments",
+        "x-schulkern-profiles-row": "Override a soft rule",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "offering_id",
           "student_ids",
           "override_reason",
           "idempotency_key",
-          "offering"
+          "offering",
+          "class",
+          "teacher"
         ],
         "x-schulkern-roles": [
+          "TEACHER",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,

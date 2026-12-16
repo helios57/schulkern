@@ -12,6 +12,7 @@ import { ListDownloads } from '../exports/list-downloads';
 import { DecisionCard } from '../decide/decision-card';
 import { RequestList } from '../../../core/requests/request-list';
 import { DecisionList } from '../decide/decisions';
+import { SeveralPanel } from '../office/several-panel';
 import { offeringTitle, tenths } from '../plan/plan';
 import { date, slotText } from './offering-labels';
 import { TeacherApi } from './teacher.api';
@@ -19,11 +20,13 @@ import { TeacherApi } from './teacher.api';
 /**
  * One of the teacher's offerings (board TeacherModule, slice 2C.2; UJ-16.S8): the header with time, room and
  * places, the participants (the list grows live) and the enrolments waiting for a decision. The lists as CSV
- * and PDF, the completions and the learning goals join with their slices. Live.
+ * and PDF, the completions and the learning goals join with their slices. Live. *Schülerinnen und Schüler hinzufügen* and
+ * *Ganze Klasse hinzufügen* (slice 2D.20; UJ-16.S36, S37, E30) for the offering's teachers and the school admin with every
+ * student, for a class teacher with the students of her own class.
  */
 @Component({
   selector: 'sk-teacher-offering-page',
-  imports: [Chip, DecisionCard, Icon, ListDownloads, RequestList, RouterLink],
+  imports: [Chip, DecisionCard, Icon, ListDownloads, RequestList, RouterLink, SeveralPanel],
   templateUrl: './offering.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -105,6 +108,11 @@ export class TeacherOfferingPage {
   protected epochDates(): string {
     const e = this.data()?.epoch;
     return e ? `${date(e.dates?.firstDay, false)}–${date(e.dates?.lastDay, true)}` : '';
+  }
+
+  /** A run saved: the participants and the waiting decisions are read again. */
+  protected enrolled(): void {
+    void this.load();
   }
 
   protected decided(item: Parameters<DecisionList['decided']>[0]): void {

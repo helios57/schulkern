@@ -1,0 +1,296 @@
+import type { Page } from '@playwright/test';
+import { GrpcStatus } from 'nggorpc';
+import { firstValueFrom } from 'rxjs';
+import { ModuleKind } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
+import { EnrolmentAdminServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/enrolments';
+import { expect, test } from '../../fixtures';
+import { offerAll, studentAccepts } from '../../fixtures/behalf';
+import { NORA } from '../../fixtures/coach';
+import { card, noticeTexts } from '../../fixtures/decide';
+import { signIn, useSession } from '../../fixtures/login';
+import { outcome } from '../../fixtures/requests';
+import { rawRpc } from '../../fixtures/rpc';
+import { seed } from '../../fixtures/seed';
+import { createModule, epochOf, offer } from '../../fixtures/warnings';
+import { enrolFor, studentIds } from '../../fixtures/week';
+
+// UJ-16.S36, S37, E30: a class teacher and the teacher of an offering enrol several students (slice 2D.20, feature epochs,
+// boards Modules and TeacherModule; REQ-CUST-ACAD-027, ADR-23). Lukas Meier (UP-04) is the class teacher of *3./4. Klasse*
+// (nine students; he coaches Leo and Mael, Ruth Ammann the other seven), Ruth Ammann teaches *Zeichnen* (Wed W1) and *Töpfern*
+// (Tue W4); Anna Nussbaum and Leo hold *Singen* (Miriam Hofer, Wed W1).
+
+const DAY = '2026-10-06T10:00:00+02:00';
+const AFTER_WINDOW = '2026-10-12T10:00:00+02:00';
+const staff = (name: string) => seed.roster.staff.find((s) => s.name === name)!;
+const CLASS = seed.roster.students.filter((s) => s.class === '3./4. Klasse');
+const admin = EnrolmentAdminServiceDefinition;
+
+type Panel = 'severalStudents' | 'severalClass';
+const row = (page: Page, panel: Panel, name: string) =>
+  page
+    .getByTestId(`${panel}.row`)
+    .filter({ has: page.getByTestId(`${panel}.row.name`).getByText(name, { exact: true }) });
+const warnings = (page: Page, panel: Panel, name: string) => row(page, panel, name).getByTestId(`${panel}.row.warning`);
+
+/** `EnrolStudents` through a raw client of the page's person: OK, or "<code>:<message>". */
+const enrolStudents = async (page: Page, server: { url: string }, offeringId: string, ids: string[]) => {
+  const rpc = await rawRpc(page.request, server.url);
+  try {
+    return await outcome(
+      firstValueFrom(
+        rpc.transport.request(admin, admin.methods.enrolStudents, {
+          idempotencyKey: crypto.randomUUID(),
+          offeringId,
+          studentIds: ids,
+          overrideReason: 'ich möchte',
+          preview: false,
+        }),
+      ),
+    );
+  } finally {
+    rpc.close();
+  }
+};
+
+/** From *Alle Module der Schule* to the participants of a colleague's offering. */
+async function openParticipants(page: Page, title: string): Promise<void> {
+  await page.goto('/modules');
+  await page.getByTestId('modules.view.all').click();
+  const module = page
+    .getByTestId('modules.row')
+    .filter({ has: page.getByTestId('modules.row.title').getByText(title, { exact: true }) });
+  await expect(module.getByTestId('modules.row.edit')).toHaveCount(0);
+  await module.getByTestId('modules.row.people').click();
+  await expect(page.getByTestId('tm.title')).toHaveText(title);
+}
+
+test.describe('UJ-16 teachers enrol several students', () => {
+  test('Lukas Meier enrols the whole class 3./4. Klasse in Zeichnen: seven confirmed, Leo with the exception, Anna waits for Ruth Ammann @UJ-16.S36 @phone', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    await server.clock.set(DAY);
+    await server.quiesce();
+    await useSession(page, 'karin');
+    const [lukas, ruth] = await Promise.all([newPage(), newPage()]);
+    await Promise.all([useSession(lukas, 'lukas'), signIn(ruth, server, mail, staff('Ruth Ammann').email)]);
+    const rpc = await rawRpc(page.request, server.url);
+    let zeichnenId: string;
+    try {
+      const made = await offerAll(rpc, [
+        { title: 'Zeichnen', teacher: 'Ruth Ammann', weekday: 3, window: 1, tenths: 10, subject: 'Gestalten' },
+        { title: 'Singen', teacher: 'Miriam Hofer', weekday: 3, window: 1, tenths: 10 },
+      ]);
+      zeichnenId = made['Zeichnen']!;
+      const ids = await studentIds(rpc);
+      for (const name of ['Anna Nussbaum', 'Leo Keller']) await enrolFor(rpc, ids.get(name)!, made['Singen']!);
+    } finally {
+      rpc.close();
+    }
+    await server.quiesce();
+    await ruth.goto(`/modules/offering/${zeichnenId}`);
+    await expect(ruth.getByTestId('tm.title')).toHaveText('Zeichnen');
+    await expect(ruth.getByTestId('tm.participant')).toHaveCount(0);
+
+    // *Alle Module der Schule*, Zeichnen, *Teilnehmende*, *Ganze Klasse hinzufügen*: only his own class is offered.
+    await openParticipants(lukas, 'Zeichnen');
+    await shot('UJ-16.S36', 'Modules', lukas);
+    await lukas.getByTestId('severalClass.open').click();
+    await expect(lukas.getByTestId('severalClass.class').locator('option')).toHaveText(['', '3./4. Klasse']);
+    await lukas.getByTestId('severalClass.class').selectOption({ label: '3./4. Klasse' });
+    await expect(lukas.getByTestId('severalClass.row')).toHaveCount(9);
+    await expect(lukas.getByTestId('severalClass.row.check')).toHaveCount(9);
+    for (const s of CLASS)
+      await expect(row(lukas, 'severalClass', s.name).getByTestId('severalClass.row.check')).toBeChecked();
+    for (const name of ['Leo Keller', 'Anna Nussbaum']) {
+      await expect(warnings(lukas, 'severalClass', name)).toHaveText([/^Zeitfenster schon belegt: Singen/]);
+    }
+    await expect(lukas.getByTestId('severalClass.row.warning')).toHaveCount(2);
+    // The warning of Anna is Ruth Ammann's (her coach and the teacher): her entry waits.
+    await expect(row(lukas, 'severalClass', 'Anna Nussbaum').getByTestId('severalClass.row.pending')).toBeVisible();
+    await expect(row(lukas, 'severalClass', 'Leo Keller').getByTestId('severalClass.row.pending')).toHaveCount(0);
+    await lukas.getByTestId('severalClass.reason').fill('Zeichnen für die ganze Klasse');
+    await expect(lukas.getByTestId('severalClass.submit')).toHaveText('Trotzdem einschreiben (9)');
+    await shot('UJ-16.S36', 'TeacherModule', lukas);
+    await lukas.getByTestId('severalClass.submit').click();
+    await expect(lukas.getByTestId('severalClass.note')).toHaveText(
+      '9 eingeschrieben. Alle Betroffenen sind informiert.',
+    );
+
+    // Eight participants (Anna waits), live in Ruth Ammann's page, where her decision waits.
+    await expect(lukas.getByTestId('tm.participant')).toHaveCount(8);
+    await expect(ruth.getByTestId('tm.participant')).toHaveCount(8);
+    await expect(ruth.getByTestId('tm.places')).toContainText('8');
+    const waiting = card(ruth, 'Anna Nussbaum');
+    await expect(waiting).toBeVisible();
+    await expect(waiting).toContainText('Zeichnen für die ganze Klasse');
+    await expect(waiting).toContainText('Das Zeitfenster ist schon belegt');
+    await shot('UJ-16.S36', 'TeacherModule', ruth);
+
+    // Nine audit rows, Leo's with the exception and the reason.
+    await page.goto('/audit');
+    await expect(
+      page.getByTestId('audit.row').filter({
+        has: page.getByTestId('audit.reason').getByText('Zeichnen für die ganze Klasse', { exact: true }),
+      }),
+    ).toHaveCount(1);
+    await expect(page.getByTestId('audit.row').filter({ hasText: 'Zeichnen' })).toHaveCount(9);
+
+    // Ruth Ammann is told once for the run and once that Anna's entry waits; Lukas Meier, who acted, nothing.
+    await server.quiesce();
+    const told = (await noticeTexts(ruth)).filter((n) => n.includes('Zeichnen'));
+    expect(
+      told.filter((n) => n.includes('Lukas Meier') && n.includes('Anna Nussbaum') && n.includes('Leo Keller')),
+    ).toHaveLength(1);
+    expect(told.filter((n) => n.includes('wartet auf Entscheid'))).toHaveLength(1);
+    await lukas.goto('/notifications');
+    await expect(lukas.getByTestId('notifications.entry.what').filter({ hasText: 'Zeichnen' })).toHaveCount(0);
+
+    // She decides it: nine participants.
+    await ruth.goto(`/modules/offering/${zeichnenId}`);
+    await card(ruth, 'Anna Nussbaum').getByTestId('decide.accept').click();
+    await expect(ruth.getByTestId('tm.participant')).toHaveCount(9);
+    await lukas.goto(`/modules/offering/${zeichnenId}`);
+    await expect(lukas.getByTestId('tm.participant')).toHaveCount(9);
+  });
+
+  test('Ruth Ammann enrols Lara, Tim and Noah in Töpfern after the window: the reason is required, three confirmed with the exception, their coaches are told @UJ-16.S37', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    await server.clock.set(DAY);
+    await server.quiesce();
+    await useSession(page, 'karin');
+    const [lukas, ruth, petra] = await Promise.all([newPage(), newPage(), newPage()]);
+    await Promise.all([
+      useSession(lukas, 'lukas'),
+      signIn(ruth, server, mail, staff('Ruth Ammann').email),
+      signIn(petra, server, mail, staff('Petra Lang').email),
+    ]);
+    const rpc = await rawRpc(page.request, server.url);
+    let toepfern: string;
+    try {
+      // *Töpfern*: Tue W4, no maximum, minimum 6, three participants who hold nothing in Tue W4.
+      const epoch = (await epochOf(rpc, 2)).id;
+      const module = await createModule(rpc, 'Töpfern', 'Gestalten', ModuleKind.MODULE_KIND_GUIDED, 10);
+      toepfern = await offer(rpc, module, 'Ruth Ammann', {
+        epochId: epoch,
+        weekday: 2,
+        firstWindow: 4,
+        lastWindow: 4,
+        minParticipants: 6,
+      });
+      const ids = await studentIds(rpc);
+      for (const name of ['Norah Keller', 'Luca Bianchi', 'Elin Bucher']) await enrolFor(rpc, ids.get(name)!, toepfern);
+    } finally {
+      rpc.close();
+    }
+    await server.clock.set(AFTER_WINDOW);
+    await server.quiesce();
+    await ruth.goto(`/modules/offering/${toepfern}`);
+    await expect(ruth.getByTestId('tm.title')).toHaveText('Töpfern');
+    await expect(ruth.getByTestId('tm.participant')).toHaveCount(3);
+
+    // The search offers students of every class.
+    await ruth.getByTestId('severalStudents.open').click();
+    const picks = ['Lara Wenger', 'Tim Aebi', 'Noah Stucki'];
+    for (const name of picks) {
+      await ruth.getByTestId('severalStudents.search').fill(name.split(' ')[1]!);
+      await row(ruth, 'severalStudents', name).getByTestId('severalStudents.row.check').check();
+    }
+    await ruth.getByTestId('severalStudents.search').fill('');
+    await expect(ruth.getByTestId('severalStudents.filter').locator('option')).toHaveCount(6);
+    for (const name of picks) {
+      await expect(warnings(ruth, 'severalStudents', name)).toHaveText(['Einschreibefenster geschlossen']);
+    }
+    // Without a reason nothing is saved.
+    await ruth.getByTestId('severalStudents.submit').click();
+    await expect(ruth.getByTestId('severalStudents.reasonMissing')).toBeVisible();
+    await shot('UJ-16.S37', 'TeacherModule', ruth);
+    await ruth.getByTestId('severalStudents.reason').fill('Gruppe aus OS 7/8 für Töpfern');
+    await expect(ruth.getByTestId('severalStudents.submit')).toHaveText('Trotzdem einschreiben (3)');
+    await ruth.getByTestId('severalStudents.submit').click();
+    await expect(ruth.getByTestId('severalStudents.note')).toHaveText(
+      '3 eingeschrieben. Alle Betroffenen sind informiert.',
+    );
+    await expect(ruth.getByTestId('tm.participant')).toHaveCount(6);
+    await expect(ruth.getByTestId('tm.places')).toContainText('6');
+
+    // Enrolled by Ruth Ammann with the exception and the reason; three audit rows.
+    await page.goto('/audit');
+    await expect(
+      page.getByTestId('audit.row').filter({
+        has: page.getByTestId('audit.reason').getByText('Gruppe aus OS 7/8 für Töpfern', { exact: true }),
+      }),
+    ).toHaveCount(3);
+
+    // The coaches are told, Ruth Ammann is not.
+    await server.quiesce();
+    const about = (texts: string[], name: string) => texts.filter((n) => n.includes(name) && n.includes('Töpfern'));
+    const lukasTexts = await noticeTexts(lukas);
+    expect(about(lukasTexts, 'Lara')).toHaveLength(1);
+    expect(about(lukasTexts, 'Tim')).toHaveLength(1);
+    expect(about(await noticeTexts(petra), 'Noah')).toHaveLength(1);
+    await ruth.goto('/notifications');
+    await expect(ruth.getByTestId('notifications.entry.what').filter({ hasText: 'Töpfern' })).toHaveCount(0);
+  });
+
+  test('Lukas Meier is offered only his class; EnrolStudents is PERMISSION_DENIED for a student of another class, another class teacher and a student: nobody is enrolled @UJ-16.E30', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    await server.clock.set(DAY);
+    await server.quiesce();
+    await useSession(page, 'karin');
+    const [lukas, petra, nora] = await Promise.all([newPage(), newPage(), newPage()]);
+    await Promise.all([
+      useSession(lukas, 'lukas'),
+      signIn(petra, server, mail, staff('Petra Lang').email),
+      studentAccepts(page, nora, server, mail, NORA),
+    ]);
+    const rpc = await rawRpc(page.request, server.url);
+    let zeichnenId: string;
+    let ids: Map<string, string>;
+    try {
+      zeichnenId = (
+        await offerAll(rpc, [
+          { title: 'Zeichnen', teacher: 'Ruth Ammann', weekday: 3, window: 1, tenths: 10, subject: 'Gestalten' },
+        ])
+      )['Zeichnen']!;
+      ids = await studentIds(rpc);
+    } finally {
+      rpc.close();
+    }
+    await server.quiesce();
+    await openParticipants(lukas, 'Zeichnen');
+    await lukas.getByTestId('severalStudents.open').click();
+    await expect(lukas.getByTestId('severalStudents.filter').locator('option')).toHaveText([
+      'Alle Klassen',
+      '3./4. Klasse',
+    ]);
+    await expect(lukas.getByTestId('severalStudents.row')).toHaveCount(9);
+    await shot('UJ-16.E30', 'TeacherModule', lukas);
+
+    const denied = `${GrpcStatus.PERMISSION_DENIED}`;
+    const leo = ids.get('Leo Keller')!;
+    const sofia = ids.get('Sofia Berisha')!;
+    expect(await enrolStudents(lukas, server, zeichnenId, [leo, sofia])).toMatch(new RegExp(`^${denied}:`));
+    expect(await enrolStudents(petra, server, zeichnenId, [leo])).toMatch(new RegExp(`^${denied}:`));
+    expect(await enrolStudents(nora, server, zeichnenId, [ids.get(NORA.name)!])).toMatch(new RegExp(`^${denied}:`));
+
+    // The whole run was refused, Leo too; nobody was told.
+    await lukas.goto(`/modules/offering/${zeichnenId}`);
+    await expect(lukas.getByTestId('tm.participants.none')).toBeVisible();
+    await lukas.goto('/notifications');
+    await expect(lukas.getByTestId('notifications.entry.what').filter({ hasText: 'Zeichnen' })).toHaveCount(0);
+  });
+});

@@ -181,6 +181,21 @@ message ListAllModulesRequest {
 message ListAllModulesResponse {
   // The modules, by title, each with editable set for the caller.
   repeated Module modules = 1;
+  // The released offerings of the school year that holds today (personal offerings left out), by epoch: where a teacher
+  // reaches the participants of a colleague's offering (slice 2D.20), and enrols students if she may.
+  repeated OfferingLink offerings = 2;
+}
+
+// A released offering with the epoch it runs in.
+message OfferingLink {
+  // The ID of the offering (UUID).
+  string offering_id = 1;
+  // The ID of its module (UUID).
+  string module_id = 2;
+  // The number of its epoch in the school year.
+  int32 epoch_number = 3;
+  // The group's label, "" for a single group.
+  string group_label = 4;
 }
 
 // Asks for one module.

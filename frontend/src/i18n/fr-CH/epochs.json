@@ -420,6 +420,7 @@
   "several.class.filter": "Classe",
   "several.class.all": "Toutes les classes",
   "several.class.pick": "Choisir une classe",
+  "several.pending": "Attend la décision de l’enseignant·e ou du coach",
   "several.enrolled": "Déjà inscrit·e",
   "several.otherGrid": "Offre d'une autre grille horaire",
   "several.notEnrolled": "Pas inscrit·e à l'école aujourd'hui",

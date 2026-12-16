@@ -8,6 +8,7 @@
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Epoch, StudentOption } from "./catalog";
 import { GetCoacheePlanResponse } from "./coach";
+import { Candidate } from "./enrolments";
 import { Offering } from "./offerings";
 import {
   EnrolmentStatus,
@@ -178,6 +179,17 @@ export interface GetTeacherOfferingResponse {
    * server refuses every other decision as well.
    */
   readOnly: boolean;
+  /**
+   * True when the caller may enrol several students here (EnrolStudents, slice 2D.20): a teacher of the offering, the
+   * school admin, and a class teacher for her own class.
+   */
+  canEnrol: boolean;
+  /**
+   * For can_enrol: the students she may offer, each with the state she holds in this offering (CONFIRMED among them): everyone
+   * enrolled in the school today for a teacher of the offering and the school admin, the students of her own classes for a class
+   * teacher; a personal offering lists only its student. Empty otherwise.
+   */
+  pool: Candidate[];
 }
 
 function createBaseFindStudentsRequest(): FindStudentsRequest {
@@ -1211,7 +1223,15 @@ export const OfferingParticipant: MessageFns<OfferingParticipant> = {
 };
 
 function createBaseGetTeacherOfferingResponse(): GetTeacherOfferingResponse {
-  return { epoch: undefined, offering: undefined, participants: [], pending: [], readOnly: false };
+  return {
+    epoch: undefined,
+    offering: undefined,
+    participants: [],
+    pending: [],
+    readOnly: false,
+    canEnrol: false,
+    pool: [],
+  };
 }
 
 export const GetTeacherOfferingResponse: MessageFns<GetTeacherOfferingResponse> = {
@@ -1230,6 +1250,12 @@ export const GetTeacherOfferingResponse: MessageFns<GetTeacherOfferingResponse> 
     }
     if (message.readOnly !== false) {
       writer.uint32(40).bool(message.readOnly);
+    }
+    if (message.canEnrol !== false) {
+      writer.uint32(48).bool(message.canEnrol);
+    }
+    for (const v of message.pool) {
+      Candidate.encode(v!, writer.uint32(58).fork()).join();
     }
     return writer;
   },
@@ -1287,6 +1313,22 @@ export const GetTeacherOfferingResponse: MessageFns<GetTeacherOfferingResponse> 
             message.readOnly = reader.bool();
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.canEnrol = reader.bool();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.pool.push(Candidate.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1314,6 +1356,14 @@ export const GetTeacherOfferingResponse: MessageFns<GetTeacherOfferingResponse> 
         : isSet(object.read_only)
         ? globalThis.Boolean(object.read_only)
         : false,
+      canEnrol: isSet(object.canEnrol)
+        ? globalThis.Boolean(object.canEnrol)
+        : isSet(object.can_enrol)
+        ? globalThis.Boolean(object.can_enrol)
+        : false,
+      pool: globalThis.Array.isArray(object?.pool)
+        ? object.pool.map((e: any) => Candidate.fromJSON(e))
+        : [],
     };
   },
 
@@ -1334,6 +1384,12 @@ export const GetTeacherOfferingResponse: MessageFns<GetTeacherOfferingResponse> 
     if (message.readOnly !== false) {
       obj.readOnly = message.readOnly;
     }
+    if (message.canEnrol !== false) {
+      obj.canEnrol = message.canEnrol;
+    }
+    if (message.pool?.length) {
+      obj.pool = message.pool.map((e) => Candidate.toJSON(e));
+    }
     return obj;
   },
 
@@ -1349,6 +1405,8 @@ export const GetTeacherOfferingResponse: MessageFns<GetTeacherOfferingResponse> 
     message.participants = object.participants?.map((e) => OfferingParticipant.fromPartial(e)) || [];
     message.pending = object.pending?.map((e) => PendingEnrolment.fromPartial(e)) || [];
     message.readOnly = object.readOnly ?? false;
+    message.canEnrol = object.canEnrol ?? false;
+    message.pool = object.pool?.map((e) => Candidate.fromPartial(e)) || [];
     return message;
   },
 };

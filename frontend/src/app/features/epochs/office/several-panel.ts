@@ -66,11 +66,21 @@ export class SeveralPanel {
       return !!r && r.skipped === '';
     }),
   );
+  /** Some student gets a warning that is hers to override: the run then needs its reason (an entry that waits does not). */
   protected readonly warned = computed(() =>
+    this.savable().some((id) => {
+      const r = this.results().get(id);
+      return !!r && r.warnings.length > 0 && !r.pending;
+    }),
+  );
+  /** Some student gets a warning at all, also one that makes her entry wait for the teacher or the coach. */
+  protected readonly anyWarning = computed(() =>
     this.savable().some((id) => (this.results().get(id)?.warnings.length ?? 0) > 0),
   );
   protected readonly submitText = computed(() =>
-    this.i18n.t(this.warned() ? 'epochs.several.submit.warned' : 'epochs.several.submit', { n: this.savable().length }),
+    this.i18n.t(this.anyWarning() ? 'epochs.several.submit.warned' : 'epochs.several.submit', {
+      n: this.savable().length,
+    }),
   );
   protected readonly title = computed(() =>
     this.i18n.t(this.mode() === 'class' ? 'epochs.several.class.open' : 'epochs.several.students.open'),

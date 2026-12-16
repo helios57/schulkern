@@ -1589,7 +1589,10 @@ type StudentEnrolResult struct {
 	// The run saved her enrolment (never for a preview).
 	Saved bool `protobuf:"varint,7,opt,name=saved,proto3" json:"saved,omitempty"`
 	// The rules of the module she does not meet (and the agreement rule), as the planner reads them: *Ab OS 8*.
-	Rules         []*RuleCheck `protobuf:"bytes,8,rep,name=rules,proto3" json:"rules,omitempty"`
+	Rules []*RuleCheck `protobuf:"bytes,8,rep,name=rules,proto3" json:"rules,omitempty"`
+	// The entry waits for a decision (slice 2D.20): a class teacher's entry with a warning she does not own is saved PENDING
+	// with her note for the offering's teacher or the coach; the run's reason is then optional for it.
+	Pending       bool `protobuf:"varint,9,opt,name=pending,proto3" json:"pending,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1678,6 +1681,13 @@ func (x *StudentEnrolResult) GetRules() []*RuleCheck {
 		return x.Rules
 	}
 	return nil
+}
+
+func (x *StudentEnrolResult) GetPending() bool {
+	if x != nil {
+		return x.Pending
+	}
+	return false
 }
 
 // The offering that holds a student's window.
@@ -1965,7 +1975,7 @@ const file_schulkern_epochs_v1_enrolments_proto_rawDesc = "" +
 	"\vstudent_ids\x18\x03 \x03(\tR\n" +
 	"studentIds\x12'\n" +
 	"\x0foverride_reason\x18\x04 \x01(\tR\x0eoverrideReason\x12\x18\n" +
-	"\apreview\x18\x05 \x01(\bR\apreview\"\xa4\x02\n" +
+	"\apreview\x18\x05 \x01(\bR\apreview\"\xbe\x02\n" +
 	"\x12StudentEnrolResult\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +
@@ -1976,7 +1986,8 @@ const file_schulkern_epochs_v1_enrolments_proto_rawDesc = "" +
 	"\aoverlap\x18\x05 \x01(\v2 .schulkern.epochs.v1.OverlapInfoR\aoverlap\x12\x18\n" +
 	"\askipped\x18\x06 \x01(\tR\askipped\x12\x14\n" +
 	"\x05saved\x18\a \x01(\bR\x05saved\x124\n" +
-	"\x05rules\x18\b \x03(\v2\x1e.schulkern.epochs.v1.RuleCheckR\x05rules\"s\n" +
+	"\x05rules\x18\b \x03(\v2\x1e.schulkern.epochs.v1.RuleCheckR\x05rules\x12\x18\n" +
+	"\apending\x18\t \x01(\bR\apending\"s\n" +
 	"\vOverlapInfo\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x18\n" +
 	"\aweekday\x18\x02 \x01(\x05R\aweekday\x12\x1b\n" +

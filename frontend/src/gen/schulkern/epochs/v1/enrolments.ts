@@ -376,6 +376,11 @@ export interface StudentEnrolResult {
   saved: boolean;
   /** The rules of the module she does not meet (and the agreement rule), as the planner reads them: *Ab OS 8*. */
   rules: RuleCheck[];
+  /**
+   * The entry waits for a decision (slice 2D.20): a class teacher's entry with a warning she does not own is saved PENDING
+   * with her note for the offering's teacher or the coach; the run's reason is then optional for it.
+   */
+  pending: boolean;
 }
 
 /** The offering that holds a student's window. */
@@ -3164,6 +3169,7 @@ function createBaseStudentEnrolResult(): StudentEnrolResult {
     skipped: "",
     saved: false,
     rules: [],
+    pending: false,
   };
 }
 
@@ -3192,6 +3198,9 @@ export const StudentEnrolResult: MessageFns<StudentEnrolResult> = {
     }
     for (const v of message.rules) {
       RuleCheck.encode(v!, writer.uint32(66).fork()).join();
+    }
+    if (message.pending !== false) {
+      writer.uint32(72).bool(message.pending);
     }
     return writer;
   },
@@ -3273,6 +3282,14 @@ export const StudentEnrolResult: MessageFns<StudentEnrolResult> = {
             message.rules.push(RuleCheck.decode(reader, reader.uint32()));
             continue;
           }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.pending = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3303,6 +3320,7 @@ export const StudentEnrolResult: MessageFns<StudentEnrolResult> = {
       skipped: isSet(object.skipped) ? globalThis.String(object.skipped) : "",
       saved: isSet(object.saved) ? globalThis.Boolean(object.saved) : false,
       rules: globalThis.Array.isArray(object?.rules) ? object.rules.map((e: any) => RuleCheck.fromJSON(e)) : [],
+      pending: isSet(object.pending) ? globalThis.Boolean(object.pending) : false,
     };
   },
 
@@ -3332,6 +3350,9 @@ export const StudentEnrolResult: MessageFns<StudentEnrolResult> = {
     if (message.rules?.length) {
       obj.rules = message.rules.map((e) => RuleCheck.toJSON(e));
     }
+    if (message.pending !== false) {
+      obj.pending = message.pending;
+    }
     return obj;
   },
 
@@ -3350,6 +3371,7 @@ export const StudentEnrolResult: MessageFns<StudentEnrolResult> = {
     message.skipped = object.skipped ?? "";
     message.saved = object.saved ?? false;
     message.rules = object.rules?.map((e) => RuleCheck.fromPartial(e)) || [];
+    message.pending = object.pending ?? false;
     return message;
   },
 };
@@ -3663,12 +3685,19 @@ export const EnrolmentAdminServiceDefinition = {
       options: {},
     },
     /**
-     * The school admin enrols several students in one offering in one transaction, after
-     * the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing.
+     * The school admin, a teacher of the offering and a class teacher enrol several students in one offering in one transaction,
+     * after the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes
+     * nothing. The school admin and a teacher of the offering own every warning (CONFIRMED with the exception and the reason). A
+     * class teacher enrols only students of her own class (slice 2D.20; in any offering) and owns only the warnings of her own
+     * coachees: their entries are CONFIRMED with the exception, every other entry with a warning is saved PENDING with the reason
+     * as her optional note and waits for the offering's teacher or the coach. The reason is required as soon as an entry she owns
+     * has a warning.
      * INVALID_ARGUMENT "offering_id", "student_ids" (none, not IDs or more than 300 different ones),
-     * "override_reason" (over 500 characters, or empty when the run gives a student a warning and is no preview) and
-     * "idempotency_key"; NOT_FOUND "offering" for an offering that is not released; PERMISSION_DENIED "school admin"
-     * for anyone else. A student who is left out is no error: see StudentEnrolResult.skipped.
+     * "override_reason" (over 500 characters, or empty when the run gives a student she owns a warning and is no preview) and
+     * "idempotency_key"; NOT_FOUND "offering" for an offering that is not released; PERMISSION_DENIED "class" for the whole
+     * run when a teacher who does not teach the offering names a student outside her own class (or one who is not enrolled
+     * today), and "teacher" for anyone who is neither a teacher nor the school admin (the secretary, students, guardians).
+     * A student who is left out is no error: see StudentEnrolResult.skipped.
      */
     enrolStudents: {
       name: "EnrolStudents",
