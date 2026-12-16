@@ -344,7 +344,7 @@
                     <a
                       class="sk-btn sk-btn--ghost"
                       [routerLink]="['/modules/offering', o.offeringId]"
-                      [attr.aria-label]="i18n.t('epochs.tm.participants') + ': ' + m.title + ' · ' + linkText(o)"
+                      [attr.aria-label]="`${i18n.t('epochs.tm.participants')} · ${linkText(o)}: ${m.title}`"
                       data-e2e="modules.row.people"
                       >{{ i18n.t('epochs.tm.participants') }} · {{ linkText(o) }}</a
                     >
