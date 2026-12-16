@@ -152,6 +152,11 @@ func (s *Service) changeSeries(ctx context.Context, tx pgx.Tx, now time.Time, p 
 // seriesWrite checks and writes a series change; it returns the offerings that gained or lost their series.
 func (s *Service) seriesWrite(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, r row, linked []string, dissolve bool) ([]string, error) {
 	anchorID := r.offering.Id
+	// IDs are compared as the database writes them.
+	linked = slices.Clone(linked)
+	for i, id := range linked {
+		linked[i] = strings.ToLower(id)
+	}
 	own := r.offering.Series
 	members := []string{}
 	if own != nil {
@@ -173,9 +178,6 @@ func (s *Service) seriesWrite(ctx context.Context, tx pgx.Tx, now time.Time, p s
 			return nil, seriesInvalid()
 		}
 		next = append([]string{anchorID}, linked...)
-		for i, id := range next {
-			next[i] = strings.ToLower(id)
-		}
 		if len(slices.Compact(slices.Sorted(slices.Values(next)))) != len(next) {
 			return nil, seriesInvalid()
 		}
@@ -214,6 +216,18 @@ func (s *Service) seriesWrite(ctx context.Context, tx pgx.Tx, now time.Time, p s
 	slices.Sort(next)
 	if slices.Equal(before, next) {
 		return nil, nil
+	}
+	// What the caller unlinks she must be able to change too (a dissolve unlinks every member).
+	if gone := sliceDiff(before, next); len(gone) > 0 {
+		left, err := readMembers(ctx, tx, p, gone)
+		if err != nil {
+			return nil, err
+		}
+		for _, m := range left {
+			if !m.editable {
+				return nil, status.Error(codes.PermissionDenied, "not_teacher")
+			}
+		}
 	}
 	// The epochs before and after, for the audit.
 	numbers := func(ids []string) ([]int32, error) {

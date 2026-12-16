@@ -86,15 +86,32 @@ func TestFill(t *testing.T) {
 		t.Error("an offering in no series has one")
 	}
 
+	// What a reader sees: a member that became personal is hidden from everyone but its own page; a student sees the members her
+	// grid shows (the default grid shows all of them).
+	if _, err := pool.Exec(ctx, `UPDATE module_offerings SET personal_for_student_id = (SELECT student_id FROM students LIMIT 1) WHERE offering_id = $1::uuid`, five); err != nil {
+		t.Fatal(err)
+	}
+	if got := read(three).Series; !slices.Equal(got.OfferingIds, []string{two, three}) {
+		t.Errorf("a personal member is listed: %v", got)
+	}
+	var student string
+	if err := pool.QueryRow(ctx, `SELECT student_id::text FROM students WHERE user_id IS NOT NULL ORDER BY student_id LIMIT 1`).Scan(&student); err != nil {
+		t.Fatal(err)
+	}
+	seen := &epochsv1.Offering{Id: three}
+	if err := series.Fill(ctx, pool, series.Viewer{Student: student, Today: "2026-10-06"}, seen); err != nil || !slices.Equal(seen.Series.GetOfferingIds(), []string{two, three}) {
+		t.Errorf("a student reads %v: %v", seen.Series, err)
+	}
+
 	// A self module and nil are skipped, nothing to read is no read, and a database that is gone is an error.
-	if err := series.Fill(ctx, pool, nil, &epochsv1.Offering{Id: "self:abc"}); err != nil {
+	if err := series.Fill(ctx, pool, series.Viewer{}, nil, &epochsv1.Offering{Id: "self:abc"}); err != nil {
 		t.Errorf("nothing to fill: %v", err)
 	}
-	if err := series.Fill(ctx, pool); err != nil {
+	if err := series.Fill(ctx, pool, series.Viewer{}); err != nil {
 		t.Errorf("no offering: %v", err)
 	}
 	pool.Close()
-	if err := series.Fill(ctx, pool, &epochsv1.Offering{Id: two}); err == nil {
+	if err := series.Fill(ctx, pool, series.Viewer{}, &epochsv1.Offering{Id: two}); err == nil {
 		t.Error("Fill on a closed pool succeeded")
 	}
 }

@@ -329,6 +329,18 @@ a{color:inherit}
           </sc-if>
           <div class="sk-xs sk-muted" role="status">{{status}}</div>
         </div>
+        <section aria-labelledby="oe-series" style="display: flex; flex-direction: column; gap: 10px; padding-top: 16px; border-top: 1px solid var(--sk-border)">
+          <h2 class="sk-h3" id="oe-series">Reihe über mehrere Epochen</h2>
+          <div class="sk-sm sk-strong">Reihe: Epoche 2 – 5</div>
+          <div class="sk-sm sk-muted">Verbinde dieses Angebot mit den Angeboten desselben Moduls in anderen Epochen des Schuljahrs. Wer sich dann für alle Epochen einschreibt, wird in jedes Angebot der Reihe eingeschrieben.</div>
+          <fieldset style="display: flex; flex-direction: column; gap: 4px; border: 0; padding: 0; margin: 0">
+            <legend class="sk-strong">Epochen der Reihe</legend>
+            <label class="sk-check"><input type="checkbox" checked><span>Epoche 3</span></label>
+            <label class="sk-check"><input type="checkbox" checked><span>Epoche 4</span></label>
+            <label class="sk-check"><input type="checkbox" checked><span>Epoche 5</span></label>
+          </fieldset>
+          <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary">Reihe speichern</button><button type="button" class="sk-btn">Reihe auflösen</button></div>
+        </section>
         <section aria-labelledby="oe-weeks" style="display: flex; flex-direction: column; gap: 10px; padding-top: 16px; border-top: 1px solid var(--sk-border)">
           <h2 class="sk-h3" id="oe-weeks">Wochenprogramm</h2>
           <p class="sk-sm sk-muted" style="margin: 0">Eine Zeile pro Schulwoche. Alle Felder sind freiwillig. Speichern ändert nichts am Angebot und informiert niemanden.</p>

@@ -278,7 +278,7 @@ func list(ctx context.Context, db querier, p session.Principal, where string, ar
 	for i, r := range listed {
 		shown[i] = r.offering
 	}
-	if err := series.Fill(ctx, db, shown...); err != nil {
+	if err := series.Fill(ctx, db, series.Viewer{}, shown...); err != nil {
 		return nil, err
 	}
 	return listed, kinds.Fill(ctx, db, shown...)
@@ -302,27 +302,27 @@ func one(ctx context.Context, db querier, p session.Principal, id string) (row, 
 // seesGrid answers NOT_FOUND for a student or a guardian who may not see the offering's grid (REQ-CUST-ACAD-042):
 // the offering must be one the student sees (student_sees_offering) for herself or for a child of the guardian
 // with custody or academic view (not info-only). Teachers and the office read every offering.
-func (s *Service) seesGrid(ctx context.Context, p session.Principal, r row) error {
+func (s *Service) seesGrid(ctx context.Context, p session.Principal, r row) (string, error) {
 	if office(p) || r.teaches || p.Roles.Has(authz.RoleTeacher) {
-		return nil
+		return "", nil
 	}
-	var ok bool
+	var student string
 	err := s.pool.QueryRow(ctx, `
-		SELECT EXISTS (
-		    SELECT 1 FROM students st
+		SELECT coalesce((
+		    SELECT st.student_id::text FROM students st
 		    WHERE (st.user_id = $1::uuid
 		           OR EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
 		                      WHERE sg.student_id = st.student_id AND g.user_id = $1::uuid AND upper_inf(sg.valid_period)
 		                        AND (sg.custody OR sg.academic_view) AND NOT sg.info_only))
-		      AND student_sees_offering(st.student_id, $2::uuid, $3::date))`,
-		p.UserID, r.offering.Id, catalog.Day(s.clock.Now()).Format(time.DateOnly)).Scan(&ok)
+		      AND student_sees_offering(st.student_id, $2::uuid, $3::date) ORDER BY st.student_id LIMIT 1), '')`,
+		p.UserID, r.offering.Id, catalog.Day(s.clock.Now()).Format(time.DateOnly)).Scan(&student)
 	if err != nil {
-		return err
+		return "", err
 	}
-	if !ok {
-		return status.Error(codes.NotFound, "offering")
+	if student == "" {
+		return "", status.Error(codes.NotFound, "offering")
 	}
-	return nil
+	return student, nil
 }
 
 // ListMyOfferings returns the offerings the caller teaches and the epochs of the school year.
@@ -376,8 +376,13 @@ func (s *Service) GetOffering(ctx context.Context, req *epochsv1.GetOfferingRequ
 		return nil, err
 	}
 	r, err := one(ctx, s.pool, p, req.GetOfferingId())
+	student := ""
 	if err == nil {
-		err = s.seesGrid(ctx, p, r)
+		student, err = s.seesGrid(ctx, p, r)
+	}
+	if err == nil && student != "" {
+		// A family reads only the members of the series that her student sees.
+		err = series.Fill(ctx, s.pool, series.Viewer{Student: student, Today: catalog.Day(s.clock.Now()).Format(time.DateOnly)}, r.offering)
 	}
 	if err != nil {
 		return nil, s.done("reading an offering", err)

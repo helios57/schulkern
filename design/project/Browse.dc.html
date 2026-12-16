@@ -114,6 +114,7 @@ a{color:inherit}
                 </span>
                 <span class="sk-sm sk-num"><span class="sk-strong">{{c.when}}</span> · {{c.teacher}}</span>
                 <span class="sk-sm sk-muted sk-num">{{c.places}}</span>
+                <sc-if value="{{c.isSeries}}" hint-placeholder-val="{{ false }}"><span class="sk-sm sk-muted sk-num">Reihe: Epoche 2 – 5</span></sc-if>
               </a>
 
               <sc-if value="{{c.ruleOk}}" hint-placeholder-val="{{ false }}">
@@ -276,7 +277,7 @@ class Component extends DCLogic {
       const mineNow = state === 'in' || state === 'req' || state === 'wait' || state === 'trial';
       cards.push({
         title: o.title, hasTopic: !!o.topic, topic: o.topic || '', isTrial: state === 'trial', subject: o.subject, kind: o.kind, wsLabel: o.ws ? fmt(o.ws) + ' WS' : 'ohne WS',
-        when: o.when, isOwn: !!o.own, teacher: o.teacher,
+        when: o.when, isOwn: !!o.own, teacher: o.teacher, isSeries: o.title === 'Töpfern',
         places: !o.max ? n + ' eingeschrieben'
           : (n > o.max ? n + ' Anfragen für ' + o.max + ' Plätze · Ziehung am 09.10.' : n + ' von ' + o.max + ' Plätzen angefragt'),
         rule: o.rule ? o.rule[0] : '', ruleOk: !!o.rule && o.rule[1], ruleBad: ruleBad,
