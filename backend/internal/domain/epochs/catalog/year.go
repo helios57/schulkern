@@ -298,6 +298,10 @@ func (s *Service) YearOpenJob(ctx context.Context, job jobs.Job) error {
 			return err
 		}
 		if ahead {
+			// Never before the date itself.
+			if again.Before(first) {
+				again = first
+			}
 			return jobs.Enqueue(ctx, tx, now, jobs.New{Feature: "epochs", Kind: JobYearPlanningOpen, Payload: job.Payload, RunAt: again,
 				IdempotencyKey: JobYearPlanningOpen + ":" + yearID + ":" + strconv.FormatInt(first.Unix(), 10) + ":" + strconv.FormatInt(again.Unix(), 10)})
 		}
