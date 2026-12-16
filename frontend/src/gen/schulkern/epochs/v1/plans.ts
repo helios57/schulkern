@@ -357,7 +357,14 @@ export interface GetPlanResponse {
    * The grids unlocked for her in the school year of the epoch and, for staff who may unlock, the grids to choose from
    * (slice 2D.13; REQ-CUST-ACAD-042); can_unlock only for staff who act for the student.
    */
-  gridUnlocks: GridUnlocks | undefined;
+  gridUnlocks:
+    | GridUnlocks
+    | undefined;
+  /**
+   * For staff who act for the student: the epoch belongs to the school year that holds today, the only one staff enrol
+   * in (slice 2D.19; Enrol answers "year_over" otherwise).
+   */
+  currentYear: boolean;
 }
 
 /** A time grid to switch to or to unlock for a student. */
@@ -2159,6 +2166,7 @@ function createBaseGetPlanResponse(): GetPlanResponse {
     decides: false,
     level: undefined,
     gridUnlocks: undefined,
+    currentYear: false,
   };
 }
 
@@ -2187,6 +2195,9 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
     }
     if (message.gridUnlocks !== undefined) {
       GridUnlocks.encode(message.gridUnlocks, writer.uint32(66).fork()).join();
+    }
+    if (message.currentYear !== false) {
+      writer.uint32(72).bool(message.currentYear);
     }
     return writer;
   },
@@ -2268,6 +2279,14 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
             message.gridUnlocks = GridUnlocks.decode(reader, reader.uint32());
             continue;
           }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.currentYear = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2310,6 +2329,11 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
         : isSet(object.grid_unlocks)
         ? GridUnlocks.fromJSON(object.grid_unlocks)
         : undefined,
+      currentYear: isSet(object.currentYear)
+        ? globalThis.Boolean(object.currentYear)
+        : isSet(object.current_year)
+        ? globalThis.Boolean(object.current_year)
+        : false,
     };
   },
 
@@ -2339,6 +2363,9 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
     if (message.gridUnlocks !== undefined) {
       obj.gridUnlocks = GridUnlocks.toJSON(message.gridUnlocks);
     }
+    if (message.currentYear !== false) {
+      obj.currentYear = message.currentYear;
+    }
     return obj;
   },
 
@@ -2359,6 +2386,7 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
     message.gridUnlocks = (object.gridUnlocks !== undefined && object.gridUnlocks !== null)
       ? GridUnlocks.fromPartial(object.gridUnlocks)
       : undefined;
+    message.currentYear = object.currentYear ?? false;
     return message;
   },
 };
@@ -6765,7 +6793,8 @@ export const PlanServiceDefinition = {
      * window opens; "window_closed" when the choice to replace holds a place (not PENDING) after the window
      * closed; "rejected" for an offering whose enrolment was rejected (only staff who decide enrol her again)
      * and for replacing a rejected enrolment; "plan_confirmed" when the student or a guardian changes a plan
-     * the coach confirmed (slice 2D.6): it is binding, and nothing changes; staff on behalf are not refused.
+     * the coach confirmed (slice 2D.6): it is binding, and nothing changes; staff on behalf are not refused;
+     * "year_over" when staff enrol in an epoch of another school year than the one that holds today (slice 2D.19).
      */
     enrol: {
       name: "Enrol",

@@ -60,7 +60,8 @@ service PlanService {
   // window opens; "window_closed" when the choice to replace holds a place (not PENDING) after the window
   // closed; "rejected" for an offering whose enrolment was rejected (only staff who decide enrol her again)
   // and for replacing a rejected enrolment; "plan_confirmed" when the student or a guardian changes a plan
-  // the coach confirmed (slice 2D.6): it is binding, and nothing changes; staff on behalf are not refused.
+  // the coach confirmed (slice 2D.6): it is binding, and nothing changes; staff on behalf are not refused;
+  // "year_over" when staff enrol in an epoch of another school year than the one that holds today (slice 2D.19).
   rpc Enrol(EnrolRequest) returns (EnrolResponse);
   // Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED); a PENDING one at
   // any time. After the window the answer is the warning WINDOW_CLOSED and nothing is removed, unless
@@ -342,6 +343,9 @@ message GetPlanResponse {
   // The grids unlocked for her in the school year of the epoch and, for staff who may unlock, the grids to choose from
   // (slice 2D.13; REQ-CUST-ACAD-042); can_unlock only for staff who act for the student.
   GridUnlocks grid_unlocks = 8;
+  // For staff who act for the student: the epoch belongs to the school year that holds today, the only one staff enrol
+  // in (slice 2D.19; Enrol answers "year_over" otherwise).
+  bool current_year = 9;
 }
 
 // A time grid to switch to or to unlock for a student.

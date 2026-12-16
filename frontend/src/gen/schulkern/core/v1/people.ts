@@ -12823,7 +12823,8 @@ export const MasterDataServiceDefinition = {
      * the first or before today, or a change that moves the first day into the past (a started period keeps its first
      * day), "deputy_overlap:<deputy_id>|<name>|<first day>|<last day>" when the coach has another deputy on one of the days
      * (that one, the days as YYYY-MM-DD); FAILED_PRECONDITION "teacher_locked" for a locked deputy; NOT_FOUND for an unknown
-     * or ended deputy_id. Another deputy on a started period takes over from today: the days that have passed keep theirs.
+     * or ended deputy_id. Another deputy on a started period takes over on the first day entered, at the earliest today:
+     * the old deputy's period ends the day before, so the days until then stay hers.
      */
     setCoachDeputy: {
       name: "SetCoachDeputy",

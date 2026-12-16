@@ -6620,6 +6620,10 @@
             "description": "The coach of the student (\"\" for none), who confirms the plan.",
             "type": "string"
           },
+          "currentYear": {
+            "description": "For staff who act for the student: the epoch belongs to the school year that holds today, the only one staff enrol in (Enrol answers \"year_over\" otherwise).",
+            "type": "boolean"
+          },
           "decides": {
             "description": "The caller may accept an enrolment with a warning in the same step (the student's coach, the school admin): her own entry is not saved as PENDING.",
             "type": "boolean"
@@ -13299,7 +13303,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/SetCoachDeputy": {
       "post": {
-        "description": "Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id: from the first day to the end of the last day the deputy acts as the coach on the coach's coachees of that day. One audit row; the deputy (the old and the new one when it changes), the coach and the family of each of the coach's coachees are told, one notice per child. INVALID_ARGUMENT \"coach\" for an unknown coach, \"deputy_invalid\" for the coach herself or someone without the teacher role, \"period\" for a last day before the first or before today, or a change that moves the first day into the past (a started period keeps its first day), \"deputy_overlap:\u003cdeputy_id\u003e|\u003cname\u003e|\u003cfirst day\u003e|\u003clast day\u003e\" when the coach has another deputy on one of the days (that one, the days as YYYY-MM-DD); FAILED_PRECONDITION \"teacher_locked\" for a locked deputy; NOT_FOUND for an unknown or ended deputy_id. Another deputy on a started period takes over from today: the days that have passed keep theirs.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Appoint a deputy for a coach for a date range\" of PROFILES §3).",
+        "description": "Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id: from the first day to the end of the last day the deputy acts as the coach on the coach's coachees of that day. One audit row; the deputy (the old and the new one when it changes), the coach and the family of each of the coach's coachees are told, one notice per child. INVALID_ARGUMENT \"coach\" for an unknown coach, \"deputy_invalid\" for the coach herself or someone without the teacher role, \"period\" for a last day before the first or before today, or a change that moves the first day into the past (a started period keeps its first day), \"deputy_overlap:\u003cdeputy_id\u003e|\u003cname\u003e|\u003cfirst day\u003e|\u003clast day\u003e\" when the coach has another deputy on one of the days (that one, the days as YYYY-MM-DD); FAILED_PRECONDITION \"teacher_locked\" for a locked deputy; NOT_FOUND for an unknown or ended deputy_id. Another deputy on a started period takes over on the first day entered, at the earliest today: the old deputy's period ends the day before, so the days until then stay hers.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Appoint a deputy for a coach for a date range\" of PROFILES §3).",
         "operationId": "MasterDataService_SetCoachDeputy",
         "parameters": [
           {
@@ -18664,7 +18668,7 @@
     },
     "/api/v1/schulkern.epochs.v1.PlanService/Enrol": {
       "post": {
-        "description": "Picks an offering. With replace_enrolment_id the enrolment of that choice is removed in the same step; a second window the offering takes is cleared of the choice that stood alone in it. A pick that clashes, breaks a module rule or comes after the window closed is no error: it is saved as PENDING with the warnings (CLASH, RULE_*, WINDOW_CLOSED). INVALID_ARGUMENT \"offering_id\", \"replace_enrolment_id\", \"student_id\", \"alternative_offering_id\" (not one of the offering's alternatives), \"student_note\" (over 500 characters) and \"idempotency_key\" (not a UUID, or used for another command). NOT_FOUND \"offering\" for an offering the student may not see (a draft, a cancelled or another student's personal one), \"epoch\", and \"enrolment\" for a replace_enrolment_id that is not in her plan. PERMISSION_DENIED \"student\" for a plan the caller may not change; \"on_behalf\" when staff pick with trial or an alternative (those stay with the student and her guardians). FAILED_PRECONDITION \"window_not_open\" before the enrolment window opens; \"window_closed\" when the choice to replace holds a place (not PENDING) after the window closed; \"rejected\" for an offering whose enrolment was rejected (only staff who decide enrol her again) and for replacing a rejected enrolment; \"plan_confirmed\" when the student or a guardian changes a plan the coach confirmed: it is binding, and nothing changes; staff on behalf are not refused.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Picks an offering. With replace_enrolment_id the enrolment of that choice is removed in the same step; a second window the offering takes is cleared of the choice that stood alone in it. A pick that clashes, breaks a module rule or comes after the window closed is no error: it is saved as PENDING with the warnings (CLASH, RULE_*, WINDOW_CLOSED). INVALID_ARGUMENT \"offering_id\", \"replace_enrolment_id\", \"student_id\", \"alternative_offering_id\" (not one of the offering's alternatives), \"student_note\" (over 500 characters) and \"idempotency_key\" (not a UUID, or used for another command). NOT_FOUND \"offering\" for an offering the student may not see (a draft, a cancelled or another student's personal one), \"epoch\", and \"enrolment\" for a replace_enrolment_id that is not in her plan. PERMISSION_DENIED \"student\" for a plan the caller may not change; \"on_behalf\" when staff pick with trial or an alternative (those stay with the student and her guardians). FAILED_PRECONDITION \"window_not_open\" before the enrolment window opens; \"window_closed\" when the choice to replace holds a place (not PENDING) after the window closed; \"rejected\" for an offering whose enrolment was rejected (only staff who decide enrol her again) and for replacing a rejected enrolment; \"plan_confirmed\" when the student or a guardian changes a plan the coach confirmed: it is binding, and nothing changes; staff on behalf are not refused; \"year_over\" when staff enrol in an epoch of another school year than the one that holds today.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "PlanService_Enrol",
         "parameters": [
           {
@@ -18753,7 +18757,8 @@
           "window_not_open",
           "window_closed",
           "rejected",
-          "plan_confirmed"
+          "plan_confirmed",
+          "year_over"
         ],
         "x-schulkern-roles": [
           "GUARDIAN",

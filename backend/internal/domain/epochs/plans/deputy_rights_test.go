@@ -2,6 +2,7 @@ package plans_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -235,5 +236,23 @@ func TestCoachDeputy_removalKeepsThePast(t *testing.T) {
 	}
 	if _, err := plans.NewCoachService(w.svc).SetTargetBand(w.as(w.outsider), &epochsv1.SetTargetBandRequest{IdempotencyKey: key(), StudentId: w.student, Band: 1}); code(err) != codes.PermissionDenied {
 		t.Fatalf("after the removal: %v", err)
+	}
+}
+
+// Staff enrol only in an epoch of the school year that holds today (year_over), and GetPlan tells them which one it is.
+func TestCoachDeputy_yearOver(t *testing.T) {
+	w := decideSite(t, 0)
+	if p, err := w.svc.GetPlan(w.as(w.coach), &epochsv1.GetPlanRequest{StudentId: w.student}); err != nil || !p.CurrentYear {
+		t.Fatalf("the current year: %v %v", p, err)
+	}
+	// An offering of an epoch of an earlier school year.
+	w.mustExec(`INSERT INTO academic_years (name, period) VALUES ('2025/26', daterange('2025-08-17', '2026-07-12'))`)
+	old := w.id(`INSERT INTO epochs (academic_year_id, number, active_period, enrolment_window, closing_week, draw_seed)
+		SELECT academic_year_id, 1, daterange('2025-08-17', '2025-10-04'), tstzrange('2025-08-01', '2025-08-10'), daterange('2025-09-29', '2025-10-04'), 1
+		FROM academic_years WHERE name = '2025/26' RETURNING epoch_id::text`)
+	w.mustExec(`UPDATE module_offerings SET epoch_id = $2::uuid WHERE offering_id = $1::uuid`, w.offering, old)
+	_, err := w.behalf(w.coach, w.offering, "", false)
+	if code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "year_over") {
+		t.Fatalf("an earlier year: %v", err)
 	}
 }

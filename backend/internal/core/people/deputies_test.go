@@ -299,3 +299,74 @@ func TestCoachDeputy_editAndCoachChange(t *testing.T) {
 		t.Fatalf("facts %v", facts)
 	}
 }
+
+// Handing a running period (on 05.11.) to another teacher: the old deputy keeps her days until the switch, the new one
+// starts on the first day entered, at the earliest today; everyone is told the right days.
+func TestCoachDeputy_handOver(t *testing.T) {
+	for _, c := range []struct {
+		name     string
+		first    *commonv1.LocalDate
+		switchOn string
+		oldEnds  string
+	}{
+		{"today", day(2026, 11, 2), "2026-11-05", "2026-11-04"},
+		{"later", day(2026, 11, 10), "2026-11-10", "2026-11-09"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			s := newSite(t)
+			s.clock.Set(time.Date(2026, 10, 30, 9, 0, 0, 0, clock.Zurich))
+			ctx := s.as("UP-12")
+			lukas, petra, simon := s.user("Lukas", "Meier"), s.user("Petra", "Lang"), s.user("Simon", "Hunziker")
+			got, err := s.setDeputy(ctx, 1, &corev1.SetCoachDeputyRequest{CoachUserId: lukas, DeputyUserId: petra, FirstDay: day(2026, 11, 2), LastDay: day(2026, 11, 13)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			s.clock.Set(time.Date(2026, 11, 5, 9, 0, 0, 0, clock.Zurich))
+			families := s.count(`SELECT count(*) FROM notifications WHERE kind = $1`, notify.KindCoachDeputyFamily)
+			moved, err := s.setDeputy(ctx, 2, &corev1.SetCoachDeputyRequest{DeputyId: got.GetDeputy().GetId(), DeputyUserId: simon, FirstDay: c.first, LastDay: day(2026, 11, 13)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if moved.GetDeputy().GetId() == got.GetDeputy().GetId() || moved.GetDeputy().GetName() != "Simon Hunziker" {
+				t.Fatalf("the new period: %v", moved)
+			}
+			// The rows: the old deputy until the day before the switch, the new one from it.
+			if s.count(`SELECT count(*) FROM coach_deputies WHERE deputy_user_id = $1::uuid AND period = daterange('2026-11-02', $2::date, '[]')`, petra, c.oldEnds) != 1 ||
+				s.count(`SELECT count(*) FROM coach_deputies WHERE deputy_user_id = $1::uuid AND period = daterange($2::date, '2026-11-13', '[]')`, simon, c.switchOn) != 1 {
+				t.Fatal("the ranges")
+			}
+			// Each acts as the coach on her own days only; Petra's decisions of the days before keep their coach.
+			for _, on := range []string{"2026-11-02", c.oldEnds} {
+				if !s.actsAs(lukas, petra, on) || s.actsAs(lukas, simon, on) {
+					t.Fatalf("%s: Petra Lang's day", on)
+				}
+			}
+			for _, on := range []string{c.switchOn, "2026-11-13"} {
+				if s.actsAs(lukas, petra, on) || !s.actsAs(lukas, simon, on) {
+					t.Fatalf("%s: Simon Hunziker's day", on)
+				}
+			}
+			// One audit row with both.
+			if s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'COACH_DEPUTY_SET' AND before_value = 'Petra Lang · 2026-11-02|2026-11-13'
+				AND after_value = 'Simon Hunziker · ' || $1 || '|2026-11-13'`, c.switchOn) != 1 {
+				t.Fatal("the audit row")
+			}
+			// The old deputy, the new one and each family, with the days of the switch.
+			newDays := []byte(c.switchOn + "|2026-11-13")
+			if s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid AND position($3::bytea IN payload) > 0`, notify.KindCoachDeputy, simon, newDays) != 1 {
+				t.Fatal("the new deputy")
+			}
+			if n := s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND position($2::bytea IN payload) > 0`, notify.KindCoachDeputyFamily, newDays); n != families {
+				t.Fatalf("%d family notices with the new days, want %d", n, families)
+			}
+			oldDays := []byte("2026-11-02|" + c.oldEnds)
+			told := s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid AND position($3::bytea IN payload) > 0`, notify.KindCoachDeputy, petra, oldDays)
+			if c.name == "later" && told != 1 || c.name == "today" && told != 0 {
+				t.Fatalf("the old deputy's notice: %d", told)
+			}
+			if s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, notify.KindCoachDeputy, petra) != 2 {
+				t.Fatal("the old deputy is told once more")
+			}
+		})
+	}
+}

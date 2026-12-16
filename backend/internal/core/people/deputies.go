@@ -135,10 +135,11 @@ func SetCoachDeputy(ctx context.Context, db TxDB, now, today time.Time, actor Ac
 	if _, err := db.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('coach_deputy:' || $1))`, in.CoachUserID); err != nil {
 		return DeputyChange{}, err
 	}
-	// Another person on a period that has started takes over from today: the days before stay the old deputy's.
+	// Another person on a period that has started takes over on the first day entered, at the earliest today: the days
+	// before stay the old deputy's.
 	started := old != nil && old.First.Before(today)
 	first := in.First
-	if started && old.UserID != in.DeputyUserID {
+	if started && old.UserID != in.DeputyUserID && first.Before(today) {
 		first = today
 	}
 	var other DeputyOverlapError
@@ -159,10 +160,10 @@ func SetCoachDeputy(ctx context.Context, db TxDB, now, today time.Time, actor Ac
 		return DeputyChange{Deputy: d}, nil
 	}
 	if started && old.UserID != d.UserID {
-		// The days that have passed keep their deputy (what she decided stays hers): her period ends yesterday, and the new
-		// deputy gets a period of her own.
-		if _, err := db.Exec(ctx, `UPDATE coach_deputies SET period = daterange(lower(period), $2::date, '[)') WHERE deputy_id = $1::uuid`,
-			old.ID, today.Format(time.DateOnly)); err != nil {
+		// The days before the switch keep their deputy (what she decided stays hers): her period ends the day before the new
+		// deputy's first day, and the new deputy gets a period of her own.
+		if _, err := db.Exec(ctx, `UPDATE coach_deputies SET period = daterange(lower(period), least(upper(period), $2::date), '[)') WHERE deputy_id = $1::uuid`,
+			old.ID, first.Format(time.DateOnly)); err != nil {
 			return DeputyChange{}, fmt.Errorf("people: ending the deputy: %w", err)
 		}
 		d.ID = ""
@@ -198,9 +199,13 @@ func SetCoachDeputy(ctx context.Context, db TxDB, now, today time.Time, actor Ac
 	params := notify.Params{Subject: d.Name, Message: coachName, After: periodText(d.First, d.Last)}
 	staff := []string{d.UserID, d.CoachUserID}
 	if old != nil && old.UserID != d.UserID {
-		// Another deputy: the old one is told that hers ended, everyone else learns of the new one.
-		if err := tellDeputy(ctx, db, today, batch, d.CoachUserID, []string{old.UserID}, false,
-			notify.Params{Subject: old.Name, Message: coachName}); err != nil {
+		// Another deputy: the old one is told that hers ended, or (a later switch on a started period) her new last day;
+		// everyone else learns of the new one.
+		ended := notify.Params{Subject: old.Name, Message: coachName}
+		if started && first.After(today) {
+			ended.Before, ended.After = periodText(old.First, old.Last), periodText(old.First, first.AddDate(0, 0, -1))
+		}
+		if err := tellDeputy(ctx, db, today, batch, d.CoachUserID, []string{old.UserID}, false, ended); err != nil {
 			return DeputyChange{}, err
 		}
 	} else if old != nil {
