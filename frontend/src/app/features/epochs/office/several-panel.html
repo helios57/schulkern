@@ -94,6 +94,11 @@
                     ><sk-icon name="alert" />{{ warningLine(w, r) }}</span
                   >
                 }
+                @if (r.requested) {
+                  <span skChip tone="primary" [attr.data-e2e]="`${id()}.row.requested`">{{
+                    i18n.t('epochs.several.requested')
+                  }}</span>
+                }
                 @if (r.pending) {
                   <span skChip [attr.data-e2e]="`${id()}.row.pending`">{{ i18n.t('epochs.several.pending') }}</span>
                 }

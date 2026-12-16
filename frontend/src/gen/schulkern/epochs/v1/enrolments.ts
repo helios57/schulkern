@@ -381,6 +381,11 @@ export interface StudentEnrolResult {
    * with her note for the offering's teacher or the coach; the run's reason is then optional for it.
    */
   pending: boolean;
+  /**
+   * Her entry is a request for a place that the draw decides (a class teacher's entry in an offering with a maximum whose
+   * places are not settled, slice 2D.20); the family is told that a place was asked for.
+   */
+  requested: boolean;
 }
 
 /** The offering that holds a student's window. */
@@ -3170,6 +3175,7 @@ function createBaseStudentEnrolResult(): StudentEnrolResult {
     saved: false,
     rules: [],
     pending: false,
+    requested: false,
   };
 }
 
@@ -3201,6 +3207,9 @@ export const StudentEnrolResult: MessageFns<StudentEnrolResult> = {
     }
     if (message.pending !== false) {
       writer.uint32(72).bool(message.pending);
+    }
+    if (message.requested !== false) {
+      writer.uint32(80).bool(message.requested);
     }
     return writer;
   },
@@ -3290,6 +3299,14 @@ export const StudentEnrolResult: MessageFns<StudentEnrolResult> = {
             message.pending = reader.bool();
             continue;
           }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.requested = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3321,6 +3338,7 @@ export const StudentEnrolResult: MessageFns<StudentEnrolResult> = {
       saved: isSet(object.saved) ? globalThis.Boolean(object.saved) : false,
       rules: globalThis.Array.isArray(object?.rules) ? object.rules.map((e: any) => RuleCheck.fromJSON(e)) : [],
       pending: isSet(object.pending) ? globalThis.Boolean(object.pending) : false,
+      requested: isSet(object.requested) ? globalThis.Boolean(object.requested) : false,
     };
   },
 
@@ -3353,6 +3371,9 @@ export const StudentEnrolResult: MessageFns<StudentEnrolResult> = {
     if (message.pending !== false) {
       obj.pending = message.pending;
     }
+    if (message.requested !== false) {
+      obj.requested = message.requested;
+    }
     return obj;
   },
 
@@ -3372,6 +3393,7 @@ export const StudentEnrolResult: MessageFns<StudentEnrolResult> = {
     message.saved = object.saved ?? false;
     message.rules = object.rules?.map((e) => RuleCheck.fromPartial(e)) || [];
     message.pending = object.pending ?? false;
+    message.requested = object.requested ?? false;
     return message;
   },
 };

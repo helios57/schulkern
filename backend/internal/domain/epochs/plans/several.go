@@ -40,6 +40,10 @@ const (
 	KindStaffEnrolments = "epochs.staff_enrolments"
 	// outcomeBehalfClash is KindStaffEnrolment for a student whose new window overlaps one she holds (Params.Subject its title).
 	outcomeBehalfClash = "behalf_clash"
+	// outcomeBehalfRequestedClash is the same for a place asked for before the draw.
+	outcomeBehalfRequestedClash = "behalf_requested_clash"
+	// runSeparator splits the names of the entries that wait from those that asked for a place in Params.Subject of KindStaffEnrolments.
+	runSeparator = "\x1f"
 	// MaxRun is the most students one run takes.
 	MaxRun = 300
 	// The reasons a student is left out (StudentEnrolResult.skipped).
@@ -212,11 +216,13 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 	}
 	// Before the draw of an offering with a maximum only the school admin and the offering's teachers place a student at once
 	// (ADR-27); a class teacher's entry is a request that the draw decides, like the family's.
-	var drawn bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM draw_runs WHERE offering_id = $1::uuid)`, l.id).Scan(&drawn); err != nil {
+	// settled: the draw has run, or the window closed with nothing left to draw (as DecideEnrolment judges it); after the window
+	// and before the draw the places are still the draw's.
+	settled, err := decided(ctx, tx, l.id, now)
+	if err != nil {
 		return err
 	}
-	asRequest := !rt.owns && l.max > 0 && !closed && !drawn
+	asRequest := !rt.owns && l.max > 0 && !settled
 	taken, err := confirmed(ctx, tx, l.id)
 	if err != nil {
 		return err
@@ -286,7 +292,7 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 			}
 			pu.requested = true
 		}
-		pu.res.Warnings, pu.res.Overlap, pu.res.Pending = warnings, overlap, pu.pending
+		pu.res.Warnings, pu.res.Overlap, pu.res.Pending, pu.res.Requested = warnings, overlap, pu.pending, pu.requested
 		for _, r := range rules {
 			if !r.GetMet() {
 				pu.res.Rules = append(pu.res.Rules, r)
@@ -419,10 +425,14 @@ func (a *AdminService) tellRun(ctx context.Context, tx pgx.Tx, p session.Princip
 		return err
 	}
 	b := notify.NewBatch(p.UserID, now)
-	names := make([]string, 0, len(told))
-	var waiting []string
+	// The teachers' one notice of the run: who is enrolled, which entries wait for her decision, who asked for a place.
+	var names, waiting, requested []string
 	for _, pu := range told {
-		names = append(names, pu.res.Name)
+		if pu.requested {
+			requested = append(requested, pu.res.Name)
+		} else {
+			names = append(names, pu.res.Name)
+		}
 		if pu.pending {
 			waiting = append(waiting, pu.res.Name)
 		}
@@ -432,6 +442,8 @@ func (a *AdminService) tellRun(ctx context.Context, tx pgx.Tx, p session.Princip
 		}
 		prm := notify.Params{Before: outcomeBehalf, After: l.title, Message: actor}
 		switch {
+		case pu.requested && pu.res.Overlap != nil:
+			prm.Before, prm.Subject = outcomeBehalfRequestedClash, pu.res.Overlap.Title
 		case pu.requested:
 			prm.Before = outcomeBehalfRequested
 		case pu.pending:
@@ -472,7 +484,7 @@ func (a *AdminService) tellRun(ctx context.Context, tx pgx.Tx, p session.Princip
 	}
 	for _, t := range teachers {
 		if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindStaffEnrolments, SubjectKind: notify.SubjectAccount, SubjectID: t, RelatedID: l.id,
-			Params: notify.Params{Before: strings.Join(names, ", "), After: l.title, Message: actor, Subject: strings.Join(waiting, ", ")}}, t); err != nil {
+			Params: notify.Params{Before: strings.Join(names, ", "), After: l.title, Message: actor, Subject: strings.Join(waiting, ", ") + runSeparator + strings.Join(requested, ", ")}}, t); err != nil {
 			return err
 		}
 	}

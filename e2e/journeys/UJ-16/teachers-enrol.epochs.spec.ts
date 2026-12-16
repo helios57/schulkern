@@ -11,7 +11,7 @@ import { signIn, signInByLink, useSession } from '../../fixtures/login';
 import { outcome } from '../../fixtures/requests';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
-import { createModule, epochOf, offer } from '../../fixtures/warnings';
+import { createModule, epochOf, moduleId, offer } from '../../fixtures/warnings';
 import { enrolFor, studentIds } from '../../fixtures/week';
 
 // UJ-16.S36, S37, E30: a class teacher and the teacher of an offering enrol several students (slice 2D.20, feature epochs,
@@ -62,6 +62,37 @@ async function openParticipants(page: Page, title: string): Promise<void> {
   await expect(module.getByTestId('modules.row.edit')).toHaveCount(0);
   await module.getByTestId('modules.row.people').click();
   await expect(page.getByTestId('tm.title')).toHaveText(title);
+}
+
+/** *Geografie: Alpen* (Petra Lang, Fri W2, maximum 2, released) on the open window of Epoch 2. */
+async function limitedOffering(
+  page: Page,
+  server: { url: string },
+): Promise<{ offering: string; ids: Map<string, string> }> {
+  const rpc = await rawRpc(page.request, server.url);
+  try {
+    const epoch = (await epochOf(rpc, 2)).id;
+    const offering = await offer(rpc, await moduleId(rpc, 'Geografie: Alpen'), 'Petra Lang', {
+      epochId: epoch,
+      weekday: 5,
+      firstWindow: 2,
+      lastWindow: 2,
+      maxParticipants: 2,
+    });
+    return { offering, ids: await studentIds(rpc) };
+  } finally {
+    rpc.close();
+  }
+}
+
+/** Opens *Schülerinnen und Schüler hinzufügen* of the offering and ticks the students by name. */
+async function tick(page: Page, names: string[]): Promise<void> {
+  await page.getByTestId('severalStudents.open').click();
+  for (const name of names) {
+    await page.getByTestId('severalStudents.search').fill(name.split(' ')[1]!);
+    await row(page, 'severalStudents', name).getByTestId('severalStudents.row.check').check();
+  }
+  await page.getByTestId('severalStudents.search').fill('');
 }
 
 test.describe('UJ-16 teachers enrol several students', () => {
@@ -355,5 +386,102 @@ test.describe('UJ-16 teachers enrol several students', () => {
       await expect(who.getByTestId('notifications.list').or(who.getByTestId('notifications.empty'))).toBeVisible();
       await expect(who.getByTestId('notifications.entry.what').filter({ hasText: 'eingeschrieben' })).toHaveCount(0);
     }
+  });
+  test('Lukas Meier asks for places for Leo, Mael and Anna in the limited Geografie: Alpen: three REQUESTED, nobody confirmed, the families and Petra Lang are told @UJ-16.S42', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    await server.clock.set(DAY);
+    await server.quiesce();
+    await useSession(page, 'karin');
+    const [lukas, petra, esther, mirjam] = await Promise.all([newPage(), newPage(), newPage(), newPage()]);
+    await Promise.all([
+      useSession(lukas, 'lukas'),
+      signIn(petra, server, mail, staff('Petra Lang').email),
+      signInByLink(esther, server, mail, guardian('Esther Nussbaum').email),
+      signInByLink(mirjam, server, mail, guardian('Mirjam Keller').email),
+    ]);
+    await limitedOffering(page, server);
+    await server.quiesce();
+    await openParticipants(lukas, 'Geografie: Alpen');
+    await tick(lukas, ['Leo Keller', 'Mael Wyss', 'Anna Nussbaum']);
+    // No warning; each of the three asks for a place that the draw decides.
+    await expect(lukas.getByTestId('severalStudents.row.warning')).toHaveCount(0);
+    await expect(lukas.getByTestId('severalStudents.row.requested')).toHaveText(
+      Array(3).fill('Fragt einen Platz an, die Ziehung entscheidet'),
+    );
+    await expect(lukas.getByTestId('severalStudents.submit')).toHaveText('Einschreiben (3)');
+    await shot('UJ-16.S42', 'TeacherModule', lukas);
+    await lukas.getByTestId('severalStudents.submit').click();
+    await expect(lukas.getByTestId('severalStudents.note')).toHaveText(
+      '3 angefragt, die Ziehung entscheidet. Alle Betroffenen sind informiert.',
+    );
+    // Nobody is confirmed: three requests, no participant.
+    await expect(lukas.getByTestId('tm.asking')).toHaveCount(3);
+    await expect(lukas.getByTestId('tm.participant')).toHaveCount(0);
+    await expect(lukas.getByTestId('tm.places')).toContainText('0');
+    await shot('UJ-16.S42', 'TeacherModule', lukas);
+    await page.goto('/audit');
+    await expect(page.getByTestId('audit.row').filter({ hasText: 'Geografie: Alpen' })).toHaveCount(3);
+    // The families are told that a place was asked for; Petra Lang once for the run, as asked for, never as enrolled.
+    await server.quiesce();
+    const anna = (await noticeTexts(esther)).filter((n) => n.includes('Geografie'));
+    expect(anna).toHaveLength(1);
+    expect(anna[0]).toContain('Lukas Meier hat Anna für einen Platz in «Geografie: Alpen» angemeldet');
+    const leo = (await noticeTexts(mirjam)).filter((n) => n.includes('Geografie'));
+    expect(leo).toHaveLength(1);
+    expect(leo[0]).toContain('Lukas Meier hat Leo für einen Platz');
+    const teacher = (await noticeTexts(petra)).filter((n) => n.includes('Geografie'));
+    expect(teacher).toHaveLength(1);
+    expect(teacher[0]).toContain('angefragt');
+    expect(teacher[0]).not.toContain('eingeschrieben');
+    await lukas.goto('/notifications');
+    await expect(lukas.getByTestId('notifications.list').or(lukas.getByTestId('notifications.empty'))).toBeVisible();
+    await expect(lukas.getByTestId('notifications.entry.what').filter({ hasText: 'Geografie' })).toHaveCount(0);
+  });
+
+  test('a second run for Leo, Mael, Anna and Rafael leaves the three requests alone and asks only for Rafael @UJ-16.E34', async ({
+    page,
+    server,
+    newPage,
+    shot,
+  }) => {
+    await server.clock.set(DAY);
+    await server.quiesce();
+    await useSession(page, 'karin');
+    const lukas = await newPage();
+    await useSession(lukas, 'lukas');
+    const { offering, ids } = await limitedOffering(page, server);
+    // The first run (UJ-16.S42) through the raw client of Lukas Meier.
+    expect(
+      await enrolStudents(
+        lukas,
+        server,
+        offering,
+        ['Leo Keller', 'Mael Wyss', 'Anna Nussbaum'].map((n) => ids.get(n)!),
+      ),
+    ).toBe('OK');
+    await server.quiesce();
+    await openParticipants(lukas, 'Geografie: Alpen');
+    await tick(lukas, ['Leo Keller', 'Mael Wyss', 'Anna Nussbaum', 'Rafael Oberli']);
+    for (const name of ['Leo Keller', 'Mael Wyss', 'Anna Nussbaum']) {
+      await expect(row(lukas, 'severalStudents', name).getByTestId('severalStudents.row.skipped')).toHaveText(
+        'Schon eingeschrieben',
+      );
+    }
+    await expect(
+      row(lukas, 'severalStudents', 'Rafael Oberli').getByTestId('severalStudents.row.requested'),
+    ).toBeVisible();
+    await expect(lukas.getByTestId('severalStudents.submit')).toHaveText('Einschreiben (1)');
+    await shot('UJ-16.E34', 'TeacherModule', lukas);
+    await lukas.getByTestId('severalStudents.submit').click();
+    await expect(lukas.getByTestId('severalStudents.note')).toHaveText(
+      '1 angefragt, die Ziehung entscheidet. Alle Betroffenen sind informiert.',
+    );
+    await expect(lukas.getByTestId('tm.asking')).toHaveCount(4);
+    await expect(lukas.getByTestId('tm.participant')).toHaveCount(0);
   });
 });
