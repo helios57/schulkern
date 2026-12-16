@@ -171,8 +171,13 @@ export class SeveralPanel {
     try {
       const answer = await this.api.enrolStudents(this.key, this.offering().id, this.picked(), reason, false);
       const left = answer.results.filter((r) => r.skipped !== '').length;
+      // A class teacher's entries before the draw are requests, not enrolments: the line says so.
+      const asked = answer.results.filter((r) => r.saved && r.requested).length;
+      const n = answer.enrolled - asked;
       this.note.set(
-        this.i18n.t(left > 0 ? 'epochs.several.done.left' : 'epochs.several.done', { n: answer.enrolled, left }),
+        asked > 0
+          ? this.i18n.t(n > 0 ? 'epochs.several.done.mixed' : 'epochs.several.done.requested', { n, asked })
+          : this.i18n.t(left > 0 ? 'epochs.several.done.left' : 'epochs.several.done', { n, left }),
       );
       this.picked.set([]);
       this.results.set(new Map());

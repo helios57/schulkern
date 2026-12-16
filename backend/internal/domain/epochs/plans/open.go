@@ -3,6 +3,7 @@ package plans
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -136,12 +137,13 @@ func DrawRenderers() map[string]notify.Renderer {
 		outcomeOver:     {i18n.NoticeStaffOverOwn, i18n.NoticeStaffOver},
 		outcomeWaitlist: {i18n.NoticeStaffWaitlistOwn, i18n.NoticeStaffWaitlist},
 
-		outcomeBehalf:          {i18n.NoticeStaffBehalfOwn, i18n.NoticeStaffBehalf},
-		outcomeBehalfPending:   {i18n.NoticeStaffBehalfWaitOwn, i18n.NoticeStaffBehalfWait},
-		outcomeBehalfRequested: {i18n.NoticeStaffBehalfRequestedOwn, i18n.NoticeStaffBehalfRequested},
-		outcomeBehalfRemoved:   {i18n.NoticeStaffRemovedOwn, i18n.NoticeStaffRemoved},
-		outcomeBehalfSubmitted: {i18n.NoticeStaffSubmittedOwn, i18n.NoticeStaffSubmitted},
-		outcomeBehalfClash:     {i18n.NoticeStaffBehalfClashOwn, i18n.NoticeStaffBehalfClash},
+		outcomeBehalf:               {i18n.NoticeStaffBehalfOwn, i18n.NoticeStaffBehalf},
+		outcomeBehalfPending:        {i18n.NoticeStaffBehalfWaitOwn, i18n.NoticeStaffBehalfWait},
+		outcomeBehalfRequested:      {i18n.NoticeStaffBehalfRequestedOwn, i18n.NoticeStaffBehalfRequested},
+		outcomeBehalfRequestedClash: {i18n.NoticeStaffBehalfRequestedClashOwn, i18n.NoticeStaffBehalfRequestedClash},
+		outcomeBehalfRemoved:        {i18n.NoticeStaffRemovedOwn, i18n.NoticeStaffRemoved},
+		outcomeBehalfSubmitted:      {i18n.NoticeStaffSubmittedOwn, i18n.NoticeStaffSubmitted},
+		outcomeBehalfClash:          {i18n.NoticeStaffBehalfClashOwn, i18n.NoticeStaffBehalfClash},
 	}
 	return map[string]notify.Renderer{
 		KindStaffEnrolment: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
@@ -196,12 +198,21 @@ func DrawRenderers() map[string]notify.Renderer {
 	}
 }
 
-// staffEnrolments is the one notice of a run for a teacher of the offering: who enrolled whom, and which entries wait for her decision
-// (Params.Subject, slice 2D.20).
+// staffEnrolments is the one notice of a run for a teacher of the offering: who enrolled whom, which entries wait for her decision
+// and who asked for a place that the draw decides (Params.Subject, slice 2D.20).
 func staffEnrolments(l i18n.Locale, v notify.View) string {
-	key := i18n.NoticeStaffEnrolments
-	if v.Params.Subject != "" {
-		key = i18n.NoticeStaffEnrolmentsWait
+	waiting, requested, _ := strings.Cut(v.Params.Subject, runSeparator)
+	vals := map[string]string{"actor": v.Params.Message, "students": v.Params.Before, "module": v.Params.After, "waiting": waiting, "requested": requested}
+	var parts []string
+	if v.Params.Before != "" {
+		key := i18n.NoticeStaffEnrolments
+		if waiting != "" {
+			key = i18n.NoticeStaffEnrolmentsWait
+		}
+		parts = append(parts, i18n.T(l, key, vals))
 	}
-	return i18n.T(l, key, map[string]string{"actor": v.Params.Message, "students": v.Params.Before, "module": v.Params.After, "waiting": v.Params.Subject})
+	if requested != "" {
+		parts = append(parts, i18n.T(l, i18n.NoticeStaffEnrolmentsRequested, vals))
+	}
+	return strings.Join(parts, " ")
 }

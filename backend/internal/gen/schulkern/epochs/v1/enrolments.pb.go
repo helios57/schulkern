@@ -1592,7 +1592,10 @@ type StudentEnrolResult struct {
 	Rules []*RuleCheck `protobuf:"bytes,8,rep,name=rules,proto3" json:"rules,omitempty"`
 	// The entry waits for a decision (slice 2D.20): a class teacher's entry with a warning she does not own is saved PENDING
 	// with her note for the offering's teacher or the coach; the run's reason is then optional for it.
-	Pending       bool `protobuf:"varint,9,opt,name=pending,proto3" json:"pending,omitempty"`
+	Pending bool `protobuf:"varint,9,opt,name=pending,proto3" json:"pending,omitempty"`
+	// Her entry is a request for a place that the draw decides (a class teacher's entry in an offering with a maximum whose
+	// places are not settled, slice 2D.20); the family is told that a place was asked for.
+	Requested     bool `protobuf:"varint,10,opt,name=requested,proto3" json:"requested,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1686,6 +1689,13 @@ func (x *StudentEnrolResult) GetRules() []*RuleCheck {
 func (x *StudentEnrolResult) GetPending() bool {
 	if x != nil {
 		return x.Pending
+	}
+	return false
+}
+
+func (x *StudentEnrolResult) GetRequested() bool {
+	if x != nil {
+		return x.Requested
 	}
 	return false
 }
@@ -1975,7 +1985,7 @@ const file_schulkern_epochs_v1_enrolments_proto_rawDesc = "" +
 	"\vstudent_ids\x18\x03 \x03(\tR\n" +
 	"studentIds\x12'\n" +
 	"\x0foverride_reason\x18\x04 \x01(\tR\x0eoverrideReason\x12\x18\n" +
-	"\apreview\x18\x05 \x01(\bR\apreview\"\xbe\x02\n" +
+	"\apreview\x18\x05 \x01(\bR\apreview\"\xdc\x02\n" +
 	"\x12StudentEnrolResult\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +
@@ -1987,7 +1997,9 @@ const file_schulkern_epochs_v1_enrolments_proto_rawDesc = "" +
 	"\askipped\x18\x06 \x01(\tR\askipped\x12\x14\n" +
 	"\x05saved\x18\a \x01(\bR\x05saved\x124\n" +
 	"\x05rules\x18\b \x03(\v2\x1e.schulkern.epochs.v1.RuleCheckR\x05rules\x12\x18\n" +
-	"\apending\x18\t \x01(\bR\apending\"s\n" +
+	"\apending\x18\t \x01(\bR\apending\x12\x1c\n" +
+	"\trequested\x18\n" +
+	" \x01(\bR\trequested\"s\n" +
 	"\vOverlapInfo\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x18\n" +
 	"\aweekday\x18\x02 \x01(\x05R\aweekday\x12\x1b\n" +

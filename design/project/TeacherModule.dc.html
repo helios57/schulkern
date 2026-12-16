@@ -419,7 +419,7 @@ class Component extends DCLogic {
       pupils: [
         { name: 'Leo Keller', cls: '3./4. Klasse', on: true, chips: [{ cls: 'sk-chip sk-chip--warn', text: 'Zeitfenster schon belegt: Singen (Mi 08:00–09:30)' }] },
         { name: 'Anna Nussbaum', cls: '3./4. Klasse', on: true, chips: [{ cls: 'sk-chip sk-chip--warn', text: 'Zeitfenster schon belegt: Singen (Mi 08:00–09:30)' }, { cls: 'sk-chip', text: 'Wartet auf Entscheid der Lehrperson oder des Coaches' }] },
-        { name: 'Mael Wyss', cls: '3./4. Klasse', on: true, chips: [] },
+        { name: 'Mael Wyss', cls: '3./4. Klasse', on: true, chips: [{ cls: 'sk-chip sk-chip--primary', text: 'Fragt einen Platz an, die Ziehung entscheidet' }] },
         { name: 'Rafael Oberli', cls: '3./4. Klasse', on: true, chips: [] }
       ],
       severalReason: st.severalReason, setSeveralReason: (ev) => this.setState({ severalReason: ev.target.value }),

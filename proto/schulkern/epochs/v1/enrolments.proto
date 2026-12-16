@@ -392,6 +392,9 @@ message StudentEnrolResult {
   // The entry waits for a decision (slice 2D.20): a class teacher's entry with a warning she does not own is saved PENDING
   // with her note for the offering's teacher or the coach; the run's reason is then optional for it.
   bool pending = 9;
+  // Her entry is a request for a place that the draw decides (a class teacher's entry in an offering with a maximum whose
+  // places are not settled, slice 2D.20); the family is told that a place was asked for.
+  bool requested = 10;
 }
 
 // The offering that holds a student's window.

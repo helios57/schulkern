@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)` or is one of the raw-RPC denials named here (`UJ-17.E31`, `UJ-19.E5`, `E9` and `E10`), otherwise a Go integration test on the real binary or a CI check (all of UJ-12, every other raw-RPC denial, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The journeys of later features (UJ-03…UJ-10, UJ-18, UJ-19) get their boards and `(screens: …)` before their phase starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**247 requirements (211 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 779 steps · 15 personas**
+**247 requirements (211 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 781 steps · 15 personas**
 
 ## Journeys
 
@@ -58,7 +58,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-024` | MUST | Weekly and epoch reflection | `UP-03`, `UP-04`, `UP-01` | `UJ-15.S32`, `UJ-15.E17`, `UJ-15.E24` |
 | `REQ-CUST-ACAD-025` | MUST | Time log for self modules (*Zeiterfassung*) | `UP-03`, `UP-04` | `UJ-15.S33`, `UJ-15.E18`, `UJ-15.E25` |
 | `REQ-CUST-ACAD-026` | MUST | School statistics and a teacher's students of the year | `UP-09`, `UP-04` | `UJ-17.S56`, `UJ-16.S27`, `UJ-16.E14` |
-| `REQ-CUST-ACAD-027` | MUST | Enrol several students at once | `UP-09`, `UP-12`, `UP-04`, `UP-03` | `UJ-17.S57`, `UJ-17.E29`, `UJ-17.S66`, `UJ-17.E37`, `UJ-16.S36`, `UJ-16.S37`, `UJ-16.E30` |
+| `REQ-CUST-ACAD-027` | MUST | Enrol several students at once | `UP-09`, `UP-12`, `UP-04`, `UP-03` | `UJ-17.S57`, `UJ-17.E29`, `UJ-17.S66`, `UJ-17.E37`, `UJ-16.S36`, `UJ-16.S37`, `UJ-16.E30`, `UJ-16.S42`, `UJ-16.E34` |
 | `REQ-CUST-ACAD-028` | SHOULD | Module not counted in the evaluation | `UP-04`, `UP-03` | `UJ-14.S22`, `UJ-14.E15` |
 | `REQ-CUST-ACAD-029` | SHOULD | Delete or archive a module | `UP-04`, `UP-09` | `UJ-14.S23`, `UJ-14.E14` |
 | `REQ-CUST-ACAD-030` | MUST | Week programme of an offering (*Wochenprogramm*) | `UP-04`, `UP-03` | `UJ-14.S24`, `UJ-14.E16`, `UJ-14.E19`, `UJ-14.E20` |

@@ -320,7 +320,7 @@ func TestGetTeacherOffering_pool(t *testing.T) {
 
 // A class teacher owns the warnings of her coachees, but not a place over the maximum: her coachee waits for the offering's
 // teachers, as a coach's request does (EnrolOverMaximum).
-// UJ-16.S36
+// UJ-16.S42 UJ-16.E34
 func TestEnrolStudents_classTeacherCapacity(t *testing.T) {
 	s := newSite(t)
 	w := s.classWorld()
@@ -347,7 +347,7 @@ func TestEnrolStudents_classTeacherCapacity(t *testing.T) {
 
 // Before the draw of an offering with a maximum a class teacher's entries are requests that the draw decides, as a family's are
 // (ADR-27); the school admin places at once. A request already made, drawn or waitlisted stays as it is.
-// UJ-16.S36
+// UJ-16.S42 UJ-16.E34
 func TestEnrolStudents_classTeacherRequests(t *testing.T) {
 	s := newSite(t)
 	w := s.classWorld()
@@ -381,12 +381,54 @@ func TestEnrolStudents_classTeacherRequests(t *testing.T) {
 	if err != nil || again.Enrolled != 0 || again.Results[0].Skipped != plans.SkipEnrolled {
 		t.Fatalf("a second run: %v %v", again, err)
 	}
-	// The school admin places at once, over the maximum with the reason.
+	// The school admin places at once (the draw counts a place made by her).
 	rafael := w.rafael
 	if got, err := admin.EnrolStudents(s.staff(authz.RoleSchoolAdmin), &epochsv1.EnrolStudentsRequest{IdempotencyKey: key(), OfferingId: alpen, StudentIds: []string{rafael}}); err != nil || got.Enrolled != 1 {
 		t.Fatalf("the admin: %v %v", got, err)
 	}
 	if st, _, _ := s.held(rafael, alpen); st != "CONFIRMED" {
 		t.Fatalf("the admin's entry: %s", st)
+	}
+}
+
+// After the window and before the draw the places are still the draw's: a class teacher's coachee, who carries only the warning
+// WINDOW_CLOSED that she owns, is REQUESTED with the exception, not CONFIRMED over the requests (ADR-27).
+// UJ-16.E34
+func TestEnrolStudents_classTeacherAfterTheWindowBeforeTheDraw(t *testing.T) {
+	s := newSite(t)
+	w := s.classWorld()
+	admin := plans.NewAdminService(s.svc)
+	alpen := s.offer("Geografie: Alpen", 5, 2, 2, 1, true)
+	// Two students ask for the one place; the window closes, the draw has not run.
+	for _, id := range []string{w.sofia, w.lara} {
+		if r, err := admin.EnrolStudents(s.as(s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin))),
+			&epochsv1.EnrolStudentsRequest{IdempotencyKey: key(), OfferingId: alpen, StudentIds: []string{id}, OverrideReason: "r"}); err != nil || r.Enrolled != 1 {
+			t.Fatalf("setup: %v %v", r, err)
+		}
+	}
+	s.exec(`UPDATE enrolments SET status = 'REQUESTED' WHERE offering_id = $1::uuid`, alpen)
+	_, closes := s.closes()
+	s.clock.Set(closes.Add(time.Minute))
+	if s.count(`SELECT count(*)::integer FROM draw_runs WHERE offering_id = $1::uuid`, alpen) != 0 {
+		t.Fatal("the draw has run")
+	}
+	r, err := admin.EnrolStudents(s.as(w.lukas), &epochsv1.EnrolStudentsRequest{IdempotencyKey: key(), OfferingId: alpen, StudentIds: []string{w.leo}, OverrideReason: "Wunsch von Leo"})
+	if err != nil || r.Enrolled != 1 || !r.Results[0].Requested || r.Results[0].Pending || !slices.Equal(r.Results[0].Warnings, []string{plans.WarnWindowClosed}) {
+		t.Fatalf("the run: %v %v", r, err)
+	}
+	if st, _, ex := s.held(w.leo, alpen); st != "REQUESTED" || !ex {
+		t.Fatalf("leo: %s, exception %v", st, ex)
+	}
+	if s.count(`SELECT count(*)::integer FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED'`, alpen) != 0 {
+		t.Fatal("a place was taken from the draw")
+	}
+	// Anna is Ruth Ammann's coachee: the warning is not Lukas Meier's, her entry waits.
+	if r, err := admin.EnrolStudents(s.as(w.lukas), &epochsv1.EnrolStudentsRequest{IdempotencyKey: key(), OfferingId: alpen, StudentIds: []string{w.anna}}); err != nil || !r.Results[0].Pending || r.Results[0].Requested {
+		t.Fatalf("anna: %v %v", r, err)
+	}
+	// The teacher's one notice of the run names the request, never an enrolment.
+	petra := w.petra
+	if s.count(`SELECT count(*)::integer FROM notifications WHERE user_id = $1::uuid AND kind = $2 AND convert_from(payload, 'UTF8') LIKE '%Leo Keller%'`, petra, plans.KindStaffEnrolments) != 1 {
+		t.Error("Petra Lang's notice of the run")
 	}
 }

@@ -47,7 +47,8 @@ export class ModulesPage {
   private readonly teacher = inject(TeacherApi);
   private readonly router = inject(Router);
   /** The participants page is the teacher's (the office reads an offering on its own pages): no link for the secretary. */
-  protected readonly teaches = inject(SessionStore).view() === Role.ROLE_TEACHER;
+  private readonly session = inject(SessionStore);
+  protected readonly teaches = computed(() => this.session.view() === Role.ROLE_TEACHER);
 
   protected readonly kinds = KINDS;
   protected readonly value = value;
@@ -307,7 +308,7 @@ export class ModulesPage {
 
   /** The released offerings of a module in the school year. */
   protected linksOf(m: Module): readonly OfferingLink[] {
-    return this.teaches ? this.released().filter((o) => o.moduleId === m.id) : [];
+    return this.teaches() ? this.released().filter((o) => o.moduleId === m.id) : [];
   }
 
   protected linkText(o: OfferingLink): string {
