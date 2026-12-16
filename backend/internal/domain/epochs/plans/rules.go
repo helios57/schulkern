@@ -147,7 +147,7 @@ func (r *RuleService) ListGridGradeRules(ctx context.Context, req *epochsv1.List
 	return &epochsv1.ListGridGradeRulesResponse{Rules: list}, nil
 }
 
-// sight is whether a student sees a grid in any epoch that is not over, and a day of such an epoch on which she is enrolled
+// sight is whether a student sees a grid in the epochs of one school year that are not over, and a day of such an epoch on which she is enrolled
 // (the day of the epoch nearest to today, as student_sees_offering reads it): the one that shows it, else the first.
 type sight struct {
 	sees bool
@@ -157,7 +157,7 @@ type sight struct {
 // sightOf lists, for every student enrolled on the day of an epoch that is not over, whether she sees the grid in one of
 // them (her own grid, an unlock or the rule). The epochs are those of every school year that still has one, so a rule saved in the
 // summer break, while the window of the next year's first epoch is open, reaches the students of that year.
-func sightOf(ctx context.Context, db catalog.DB, now time.Time, grid string) (map[string]sight, error) {
+func sightOf(ctx context.Context, db catalog.DB, now time.Time, grid string) (map[string]map[string]sight, error) {
 	today := catalog.Day(now).Format(time.DateOnly)
 	rows, err := db.Query(ctx, `
 		SELECT DISTINCT e.academic_year_id::text, least(greatest($1::date, lower(e.active_period)), upper(e.active_period) - 1)::text
@@ -176,7 +176,7 @@ func sightOf(ctx context.Context, db catalog.DB, now time.Time, grid string) (ma
 	if len(pairs) == 0 { // no epoch ahead: the day of today in no year, as an unlock needs one
 		pairs = []pair{{noYear, today}}
 	}
-	out := map[string]sight{}
+	out := map[string]map[string]sight{} // student → school year → sight
 	for _, p := range pairs {
 		rows, err := db.Query(ctx, `
 			SELECT se.student_id::text, student_sees_grid(se.student_id, $1::uuid, $2::uuid, $3::date)
@@ -191,13 +191,13 @@ func sightOf(ctx context.Context, db catalog.DB, now time.Time, grid string) (ma
 				rows.Close()
 				return nil, err
 			}
-			cur, seen := out[id]
-			switch {
-			case !seen || (sees && !cur.sees):
-				out[id] = sight{sees: sees, day: p.day}
-			case sees:
-				cur.sees = true
-				out[id] = cur
+			years := out[id]
+			if years == nil {
+				years = map[string]sight{}
+				out[id] = years
+			}
+			if cur, seen := years[p.year]; !seen || (sees && !cur.sees) {
+				years[p.year] = sight{sees: sees, day: p.day}
 			}
 		}
 		rows.Close()
@@ -335,7 +335,7 @@ func (r *RuleService) SaveGridGradeRules(ctx context.Context, req *epochsv1.Save
 // grid or no longer do, and the live events. It returns the accounts whose live streams follow the new grids: the students and
 // their guardians with custody or academic view, not the coaches.
 func (s *Service) toldRules(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, grid, name string,
-	before, after []ruleRow, was, is map[string]sight) ([]string, error) {
+	before, after []ruleRow, was, is map[string]map[string]sight) ([]string, error) {
 	was0, _ := json.Marshal(gridRulesAudit{Grid: name, Rules: ruleTexts(before)})
 	is0, _ := json.Marshal(gridRulesAudit{Grid: name, Rules: ruleTexts(after)})
 	if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged,
@@ -343,9 +343,24 @@ func (s *Service) toldRules(ctx context.Context, tx pgx.Tx, p session.Principal,
 		Before: string(was0), After: string(is0)}); err != nil {
 		return nil, err
 	}
+	// A student is changed when she sees the grid in a school year that she did not see it in before, or the other way round; the
+	// notice follows the first such year (by its day). The streams follow every change, whichever year it is in.
+	type flip struct {
+		sees bool
+		day  string
+	}
+	flips := map[string]flip{}
 	var changed []string
-	for id, now2 := range is {
-		if was[id].sees != now2.sees {
+	for id, years := range is {
+		for y, now2 := range years {
+			if was[id][y].sees == now2.sees {
+				continue
+			}
+			if cur, ok := flips[id]; !ok || now2.day < cur.day {
+				flips[id] = flip{sees: now2.sees, day: now2.day}
+			}
+		}
+		if _, ok := flips[id]; ok {
 			changed = append(changed, id)
 		}
 	}
@@ -358,7 +373,7 @@ func (s *Service) toldRules(ctx context.Context, tx pgx.Tx, p session.Principal,
 		if err := tx.QueryRow(ctx, `
 			SELECT se.grade::int, (SELECT label FROM grade_labels gl WHERE gl.grade = se.grade)
 			FROM student_enrollments se WHERE se.student_id = $1::uuid AND se.active_period @> $2::date`,
-			id, is[id].day).Scan(&grade, &own); err != nil {
+			id, flips[id].day).Scan(&grade, &own); err != nil {
 			return nil, err
 		}
 		subject := strconv.Itoa(grade)
@@ -366,7 +381,7 @@ func (s *Service) toldRules(ctx context.Context, tx pgx.Tx, p session.Principal,
 			subject += ":" + *own
 		}
 		outcome := outcomeRuleHidden
-		if is[id].sees {
+		if flips[id].sees {
 			outcome = outcomeRuleShown
 		}
 		family, err := s.family(ctx, tx, now, id)
