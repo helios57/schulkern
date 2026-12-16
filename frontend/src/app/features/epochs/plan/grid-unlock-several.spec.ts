@@ -7,6 +7,12 @@ describe('the refusals of an unlock for several students', () => {
     expect(unlockManyFailure(new GrpcError(GrpcStatus.PERMISSION_DENIED, 'student'))).toBe('epochs.unlockMany.denied');
   });
 
+  it('says to the office that a student is not enrolled', () => {
+    expect(unlockManyFailure(new GrpcError(GrpcStatus.PERMISSION_DENIED, 'student'), true)).toBe(
+      'epochs.unlockMany.deniedOffice',
+    );
+  });
+
   it('names the way forward for each precondition', () => {
     const refused = (message: string) => new GrpcError(GrpcStatus.FAILED_PRECONDITION, message);
     expect(unlockManyFailure(refused('year_over'))).toBe('epochs.unlockMany.yearOver');

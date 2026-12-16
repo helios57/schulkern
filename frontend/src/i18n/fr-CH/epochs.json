@@ -508,12 +508,13 @@
   "unlockMany.cancel": "Annuler",
   "unlockMany.close": "Fermer",
   "unlockMany.done": "Débloqué : {n}.",
-  "unlockMany.doneSkipped": "Débloqué : {n}, ignoré : {m} ({list}).",
+  "unlockMany.doneSkipped": "Débloqué : {n}, ignoré : {m} : {list}.",
   "unlockMany.item": "{name} ({reason})",
   "unlockMany.students": "Élèves",
   "unlockMany.empty": "Aucun élève choisi.",
   "unlockMany.failed": "Le déblocage n'a pas pu être enregistré.",
   "unlockMany.denied": "Au moins un élève ne fait pas partie de tes élèves suivis. Rien n'a été débloqué.",
+  "unlockMany.deniedOffice": "Un élève n'est pas inscrit pour cette année scolaire. Rien n'a été débloqué.",
   "unlockMany.yearOver": "Le déblocage ne vaut que pour l'année scolaire en cours.",
   "unlockMany.notUnlockable": "Cette grille ne peut pas être débloquée."
 }

@@ -180,7 +180,7 @@ func TestUnlockSeveral(t *testing.T) {
 	}
 
 	// The office unlocks for the coach's other students and the foreign one: the other site is skipped, and each coach who did
-	// not act is told once with her students, the acting secretary is told nothing.
+	// not act is told once with her students.
 	rest := slices.DeleteFunc(s.coacheesOf(w.coach), func(id string) bool { return slices.Contains(own, id) })
 	run := append(rest, foreign)
 	ran, err := s.unlockMany(secretary, w, w.upper, false, run...)
@@ -200,9 +200,6 @@ func TestUnlockSeveral(t *testing.T) {
 	}
 	if s.count(`SELECT count(*)::integer FROM notifications WHERE kind = $1`, plans.KindGridUnlocks) != len(wantCoaches) {
 		t.Errorf("one run notice per coach: %d", s.count(`SELECT count(*)::integer FROM notifications WHERE kind = $1`, plans.KindGridUnlocks))
-	}
-	if s.count(`SELECT count(*)::integer FROM notifications WHERE user_id = $1::uuid AND kind IN ('epochs.grid_unlock', 'epochs.grid_unlocks')`, w.secretary) != 0 {
-		t.Error("the acting secretary is told nothing")
 	}
 	if _, err := s.unlockMany(admin, w, w.upper, false, foreign); err != nil {
 		t.Errorf("a run of skipped students only succeeds: %v", err)

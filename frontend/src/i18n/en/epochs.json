@@ -508,12 +508,13 @@
   "unlockMany.cancel": "Cancel",
   "unlockMany.close": "Close",
   "unlockMany.done": "Unlocked: {n}.",
-  "unlockMany.doneSkipped": "Unlocked: {n}, skipped: {m} ({list}).",
+  "unlockMany.doneSkipped": "Unlocked: {n}, skipped: {m}: {list}.",
   "unlockMany.item": "{name} ({reason})",
   "unlockMany.students": "Students",
   "unlockMany.empty": "No students chosen.",
   "unlockMany.failed": "The unlock could not be saved.",
   "unlockMany.denied": "At least one student is not one of your coachees. Nothing was unlocked.",
+  "unlockMany.deniedOffice": "A student is not enrolled for this school year. Nothing was unlocked.",
   "unlockMany.yearOver": "Unlocking only works in the current school year.",
   "unlockMany.notUnlockable": "This grid cannot be unlocked."
 }

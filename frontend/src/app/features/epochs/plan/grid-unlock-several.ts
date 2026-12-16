@@ -21,6 +21,8 @@ import {
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { Button } from '../../../ui/button';
 import { Icon } from '../../../ui/icon';
+import { Role } from '../../../../gen/schulkern/core/v1/session';
+import { SessionStore } from '../../../core/rpc/session.store';
 import { epochsDictionary } from '../epochs.i18n';
 
 /** A student the panel works on: her ID, name and, when it is shown, her class. */
@@ -51,9 +53,10 @@ export class GridUnlockSeveralApi {
 }
 
 /** The key of what a refused unlock says. */
-export function unlockManyFailure(error: unknown): I18nKey {
+export function unlockManyFailure(error: unknown, office = false): I18nKey {
   if (error instanceof GrpcError) {
-    if (error.code === GrpcStatus.PERMISSION_DENIED) return 'epochs.unlockMany.denied';
+    if (error.code === GrpcStatus.PERMISSION_DENIED)
+      return office ? 'epochs.unlockMany.deniedOffice' : 'epochs.unlockMany.denied';
     if (error.code === GrpcStatus.FAILED_PRECONDITION) {
       if (error.message.includes('year_over')) return 'epochs.unlockMany.yearOver';
       if (error.message.includes('grid_not_unlockable')) return 'epochs.unlockMany.notUnlockable';
@@ -196,6 +199,9 @@ const REASONS: Readonly<Record<string, I18nKey>> = {
 export class GridUnlockSeveralPanel {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(GridUnlockSeveralApi);
+  private readonly session = inject(SessionStore);
+  /** The office acts (the secretary, the school admin); a coach acts for her own coachees. */
+  private readonly office = () => this.session.view() !== Role.ROLE_TEACHER;
 
   /** The students the unlock is for. */
   readonly students = input<readonly UnlockStudent[]>([]);
@@ -296,7 +302,7 @@ export class GridUnlockSeveralPanel {
     } catch (error) {
       if (call !== this.latest) return;
       console.warn('the unlock preview did not load', error);
-      this.failed.set(unlockManyFailure(error));
+      this.failed.set(unlockManyFailure(error, this.office()));
       this.loaded.set(true);
     }
   }
@@ -322,7 +328,7 @@ export class GridUnlockSeveralPanel {
       );
       this.saved()();
     } catch (error) {
-      this.failed.set(unlockManyFailure(error));
+      this.failed.set(unlockManyFailure(error, this.office()));
     } finally {
       this.busy.set(false);
     }

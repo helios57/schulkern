@@ -109,7 +109,7 @@ export class ClassesPage {
   });
 
   constructor() {
-    if (inject(SessionStore).features().includes('epochs')) {
+    if (this.session.features().includes('epochs')) {
       void import('../../features/epochs/plan/grid-unlock-several').then((m) =>
         this.unlockPanel.set(m.GridUnlockSeveralPanel),
       );
