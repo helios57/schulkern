@@ -186,7 +186,9 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.EnrolmentAdminService/GetEnrolmentOverview":  ActionSchoolDataRead,
 	"/schulkern.epochs.v1.EnrolmentAdminService/GetOfferingEnrolments": ActionEnrolmentsRead,
 	"/schulkern.epochs.v1.EnrolmentAdminService/AddToWaitlist":         ActionEnrolmentsWrite,
-	"/schulkern.epochs.v1.EnrolmentAdminService/EnrolStudents":         ActionEnrolmentsWrite,
+	// Several students at once (slices 2D.5, 2D.20): the school admin, and a teacher (a class teacher for her own class, a teacher
+	// of the offering for her offering; the service decides); the secretary never.
+	"/schulkern.epochs.v1.EnrolmentAdminService/EnrolStudents": ActionOverrideRequests,
 	// A place over the maximum (slice 2D.4): the school admin and the offering's teachers enrol, a coach of the student sends a
 	// request to the teachers (the service decides which); the rule lets the teacher and the school admin in.
 	"/schulkern.epochs.v1.EnrolmentAdminService/EnrolOverMaximum": ActionOverrideRequests,

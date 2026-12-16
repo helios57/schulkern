@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
-import { Module, ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
+import { Module, ModuleKind, OfferingLink } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering, OfferingStatus } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { I18n } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
@@ -62,6 +62,8 @@ export class ModulesPage {
   );
   protected readonly mine = signal<readonly Module[] | null>(null);
   protected readonly all = signal<readonly Module[] | null>(null);
+  /** The released offerings of the school year, by module: the way to a colleague's participants. */
+  protected readonly released = signal<readonly OfferingLink[]>([]);
   protected readonly failed = signal(false);
   /** The filter *Archiviert* (slice 2A.9, UJ-14.E14): the archived modules instead of those in use. */
   protected readonly archived = signal(false);
@@ -253,13 +255,14 @@ export class ModulesPage {
       const archived = this.archived();
       const [mine, all, settings] = await Promise.all([
         this.api.mine(archived),
-        this.api.all(archived),
+        this.api.school(archived),
         this.api.schoolSettings(),
       ]);
       this.schoolSubjects.set(settings?.subjects ?? []);
       this.manyGrids.set((settings?.timeGrids.length ?? 0) > 1);
       this.mine.set(mine);
-      this.all.set(all);
+      this.all.set(all.modules);
+      this.released.set(all.offerings);
     } catch (error) {
       console.warn('the modules did not load', error);
       this.failed.set(true);
@@ -272,13 +275,14 @@ export class ModulesPage {
       const archived = this.archived();
       const [mine, all, settings] = await Promise.all([
         this.api.mine(archived),
-        this.api.all(archived),
+        this.api.school(archived),
         this.api.schoolSettings(),
       ]);
       this.schoolSubjects.set(settings?.subjects ?? []);
       this.manyGrids.set((settings?.timeGrids.length ?? 0) > 1);
       this.mine.set(mine);
-      this.all.set(all);
+      this.all.set(all.modules);
+      this.released.set(all.offerings);
     } catch (error) {
       console.warn('the modules did not load again', error);
     }
@@ -295,6 +299,15 @@ export class ModulesPage {
     this.query.set('');
     this.subject.set('');
     this.kind.set('');
+  }
+
+  /** The released offerings of a module in the school year. */
+  protected linksOf(m: Module): readonly OfferingLink[] {
+    return this.released().filter((o) => o.moduleId === m.id);
+  }
+
+  protected linkText(o: OfferingLink): string {
+    return this.i18n.t('epochs.name', { n: o.epochNumber }) + (o.groupLabel ? ` · ${o.groupLabel}` : '');
   }
 
   protected offered(m: Module): string {

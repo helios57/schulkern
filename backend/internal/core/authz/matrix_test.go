@@ -232,7 +232,7 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.EnrolmentAdminService/GetEnrolmentOverview":  moduleReaders,
 	"/schulkern.epochs.v1.EnrolmentAdminService/GetOfferingEnrolments": office,
 	"/schulkern.epochs.v1.EnrolmentAdminService/AddToWaitlist":         schoolAdmin,
-	"/schulkern.epochs.v1.EnrolmentAdminService/EnrolStudents":         schoolAdmin,
+	"/schulkern.epochs.v1.EnrolmentAdminService/EnrolStudents":         moduleWriters,
 	"/schulkern.epochs.v1.EnrolmentAdminService/EnrolOverMaximum":      moduleWriters,
 	// The requests to the owners of soft rules (slice 2D.4): ◐ own coachees and offerings for a teacher (the service decides), ✓ school admin.
 	"/schulkern.core.v1.OverrideService/ListOverrideRequests":     moduleWriters,

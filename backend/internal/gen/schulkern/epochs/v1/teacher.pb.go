@@ -665,7 +665,14 @@ type GetTeacherOfferingResponse struct {
 	// True for an offering the caller does not teach and is no school admin of: every teacher reads it (slice 2D.12).
 	// Who may decide a waiting item is its can_decide (its teachers, the student's coach, the school admin); the
 	// server refuses every other decision as well.
-	ReadOnly      bool `protobuf:"varint,5,opt,name=read_only,json=readOnly,proto3" json:"read_only,omitempty"`
+	ReadOnly bool `protobuf:"varint,5,opt,name=read_only,json=readOnly,proto3" json:"read_only,omitempty"`
+	// True when the caller may enrol several students here (EnrolStudents, slice 2D.20): a teacher of the offering, the
+	// school admin, and a class teacher for her own class.
+	CanEnrol bool `protobuf:"varint,6,opt,name=can_enrol,json=canEnrol,proto3" json:"can_enrol,omitempty"`
+	// For can_enrol: the students she may offer, each with the state she holds in this offering (CONFIRMED among them): everyone
+	// enrolled in the school today for a teacher of the offering and the school admin, the students of her own classes for a class
+	// teacher; a personal offering lists only its student. Empty otherwise.
+	Pool          []*Candidate `protobuf:"bytes,7,rep,name=pool,proto3" json:"pool,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -735,11 +742,25 @@ func (x *GetTeacherOfferingResponse) GetReadOnly() bool {
 	return false
 }
 
+func (x *GetTeacherOfferingResponse) GetCanEnrol() bool {
+	if x != nil {
+		return x.CanEnrol
+	}
+	return false
+}
+
+func (x *GetTeacherOfferingResponse) GetPool() []*Candidate {
+	if x != nil {
+		return x.Pool
+	}
+	return nil
+}
+
 var File_schulkern_epochs_v1_teacher_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_teacher_proto_rawDesc = "" +
 	"\n" +
-	"!schulkern/epochs/v1/teacher.proto\x12\x13schulkern.epochs.v1\x1a!schulkern/epochs/v1/catalog.proto\x1a\x1fschulkern/epochs/v1/coach.proto\x1a#schulkern/epochs/v1/offerings.proto\x1a\x1fschulkern/epochs/v1/plans.proto\x1a&schulkern/epochs/v1/self_modules.proto\"+\n" +
+	"!schulkern/epochs/v1/teacher.proto\x12\x13schulkern.epochs.v1\x1a!schulkern/epochs/v1/catalog.proto\x1a\x1fschulkern/epochs/v1/coach.proto\x1a$schulkern/epochs/v1/enrolments.proto\x1a#schulkern/epochs/v1/offerings.proto\x1a\x1fschulkern/epochs/v1/plans.proto\x1a&schulkern/epochs/v1/self_modules.proto\"+\n" +
 	"\x13FindStudentsRequest\x12\x14\n" +
 	"\x05query\x18\x01 \x01(\tR\x05query\"V\n" +
 	"\x14FindStudentsResponse\x12>\n" +
@@ -783,13 +804,15 @@ const file_schulkern_epochs_v1_teacher_proto_rawDesc = "" +
 	"\n" +
 	"coach_name\x18\x04 \x01(\tR\tcoachName\x12<\n" +
 	"\x06status\x18\x05 \x01(\x0e2$.schulkern.epochs.v1.EnrolmentStatusR\x06status\x12\x14\n" +
-	"\x05trial\x18\x06 \x01(\bR\x05trial\"\xb5\x02\n" +
+	"\x05trial\x18\x06 \x01(\bR\x05trial\"\x86\x03\n" +
 	"\x1aGetTeacherOfferingResponse\x120\n" +
 	"\x05epoch\x18\x01 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x129\n" +
 	"\boffering\x18\x02 \x01(\v2\x1d.schulkern.epochs.v1.OfferingR\boffering\x12L\n" +
 	"\fparticipants\x18\x03 \x03(\v2(.schulkern.epochs.v1.OfferingParticipantR\fparticipants\x12?\n" +
 	"\apending\x18\x04 \x03(\v2%.schulkern.epochs.v1.PendingEnrolmentR\apending\x12\x1b\n" +
-	"\tread_only\x18\x05 \x01(\bR\breadOnly2\xce\x03\n" +
+	"\tread_only\x18\x05 \x01(\bR\breadOnly\x12\x1b\n" +
+	"\tcan_enrol\x18\x06 \x01(\bR\bcanEnrol\x122\n" +
+	"\x04pool\x18\a \x03(\v2\x1e.schulkern.epochs.v1.CandidateR\x04pool2\xce\x03\n" +
 	"\x0eTeacherService\x12i\n" +
 	"\x0eGetTeacherWeek\x12*.schulkern.epochs.v1.GetTeacherWeekRequest\x1a+.schulkern.epochs.v1.GetTeacherWeekResponse\x12u\n" +
 	"\x12GetTeacherOffering\x12..schulkern.epochs.v1.GetTeacherOfferingRequest\x1a/.schulkern.epochs.v1.GetTeacherOfferingResponse\x12c\n" +
@@ -830,6 +853,7 @@ var file_schulkern_epochs_v1_teacher_proto_goTypes = []any{
 	(*PendingSelfModule)(nil),          // 17: schulkern.epochs.v1.PendingSelfModule
 	(*GridOption)(nil),                 // 18: schulkern.epochs.v1.GridOption
 	(EnrolmentStatus)(0),               // 19: schulkern.epochs.v1.EnrolmentStatus
+	(*Candidate)(nil),                  // 20: schulkern.epochs.v1.Candidate
 }
 var file_schulkern_epochs_v1_teacher_proto_depIdxs = []int32{
 	11, // 0: schulkern.epochs.v1.FindStudentsResponse.students:type_name -> schulkern.epochs.v1.StudentOption
@@ -847,19 +871,20 @@ var file_schulkern_epochs_v1_teacher_proto_depIdxs = []int32{
 	15, // 12: schulkern.epochs.v1.GetTeacherOfferingResponse.offering:type_name -> schulkern.epochs.v1.Offering
 	9,  // 13: schulkern.epochs.v1.GetTeacherOfferingResponse.participants:type_name -> schulkern.epochs.v1.OfferingParticipant
 	16, // 14: schulkern.epochs.v1.GetTeacherOfferingResponse.pending:type_name -> schulkern.epochs.v1.PendingEnrolment
-	5,  // 15: schulkern.epochs.v1.TeacherService.GetTeacherWeek:input_type -> schulkern.epochs.v1.GetTeacherWeekRequest
-	8,  // 16: schulkern.epochs.v1.TeacherService.GetTeacherOffering:input_type -> schulkern.epochs.v1.GetTeacherOfferingRequest
-	0,  // 17: schulkern.epochs.v1.TeacherService.FindStudents:input_type -> schulkern.epochs.v1.FindStudentsRequest
-	2,  // 18: schulkern.epochs.v1.TeacherService.GetStudentWeekPlan:input_type -> schulkern.epochs.v1.GetStudentWeekPlanRequest
-	7,  // 19: schulkern.epochs.v1.TeacherService.GetTeacherWeek:output_type -> schulkern.epochs.v1.GetTeacherWeekResponse
-	10, // 20: schulkern.epochs.v1.TeacherService.GetTeacherOffering:output_type -> schulkern.epochs.v1.GetTeacherOfferingResponse
-	1,  // 21: schulkern.epochs.v1.TeacherService.FindStudents:output_type -> schulkern.epochs.v1.FindStudentsResponse
-	4,  // 22: schulkern.epochs.v1.TeacherService.GetStudentWeekPlan:output_type -> schulkern.epochs.v1.GetStudentWeekPlanResponse
-	19, // [19:23] is the sub-list for method output_type
-	15, // [15:19] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	20, // 15: schulkern.epochs.v1.GetTeacherOfferingResponse.pool:type_name -> schulkern.epochs.v1.Candidate
+	5,  // 16: schulkern.epochs.v1.TeacherService.GetTeacherWeek:input_type -> schulkern.epochs.v1.GetTeacherWeekRequest
+	8,  // 17: schulkern.epochs.v1.TeacherService.GetTeacherOffering:input_type -> schulkern.epochs.v1.GetTeacherOfferingRequest
+	0,  // 18: schulkern.epochs.v1.TeacherService.FindStudents:input_type -> schulkern.epochs.v1.FindStudentsRequest
+	2,  // 19: schulkern.epochs.v1.TeacherService.GetStudentWeekPlan:input_type -> schulkern.epochs.v1.GetStudentWeekPlanRequest
+	7,  // 20: schulkern.epochs.v1.TeacherService.GetTeacherWeek:output_type -> schulkern.epochs.v1.GetTeacherWeekResponse
+	10, // 21: schulkern.epochs.v1.TeacherService.GetTeacherOffering:output_type -> schulkern.epochs.v1.GetTeacherOfferingResponse
+	1,  // 22: schulkern.epochs.v1.TeacherService.FindStudents:output_type -> schulkern.epochs.v1.FindStudentsResponse
+	4,  // 23: schulkern.epochs.v1.TeacherService.GetStudentWeekPlan:output_type -> schulkern.epochs.v1.GetStudentWeekPlanResponse
+	20, // [20:24] is the sub-list for method output_type
+	16, // [16:20] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_teacher_proto_init() }
@@ -869,6 +894,7 @@ func file_schulkern_epochs_v1_teacher_proto_init() {
 	}
 	file_schulkern_epochs_v1_catalog_proto_init()
 	file_schulkern_epochs_v1_coach_proto_init()
+	file_schulkern_epochs_v1_enrolments_proto_init()
 	file_schulkern_epochs_v1_offerings_proto_init()
 	file_schulkern_epochs_v1_plans_proto_init()
 	file_schulkern_epochs_v1_self_modules_proto_init()

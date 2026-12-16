@@ -231,6 +231,23 @@ export interface ListAllModulesRequest {
 export interface ListAllModulesResponse {
   /** The modules, by title, each with editable set for the caller. */
   modules: Module[];
+  /**
+   * The released offerings of the school year that holds today (personal offerings left out), by epoch: where a teacher
+   * reaches the participants of a colleague's offering (slice 2D.20), and enrols students if she may.
+   */
+  offerings: OfferingLink[];
+}
+
+/** A released offering with the epoch it runs in. */
+export interface OfferingLink {
+  /** The ID of the offering (UUID). */
+  offeringId: string;
+  /** The ID of its module (UUID). */
+  moduleId: string;
+  /** The number of its epoch in the school year. */
+  epochNumber: number;
+  /** The group's label, "" for a single group. */
+  groupLabel: string;
 }
 
 /** Asks for one module. */
@@ -1179,13 +1196,16 @@ export const ListAllModulesRequest: MessageFns<ListAllModulesRequest> = {
 };
 
 function createBaseListAllModulesResponse(): ListAllModulesResponse {
-  return { modules: [] };
+  return { modules: [], offerings: [] };
 }
 
 export const ListAllModulesResponse: MessageFns<ListAllModulesResponse> = {
   encode(message: ListAllModulesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     for (const v of message.modules) {
       Module.encode(v!, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.offerings) {
+      OfferingLink.encode(v!, writer.uint32(18).fork()).join();
     }
     return writer;
   },
@@ -1211,6 +1231,14 @@ export const ListAllModulesResponse: MessageFns<ListAllModulesResponse> = {
             message.modules.push(Module.decode(reader, reader.uint32()));
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.offerings.push(OfferingLink.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1226,6 +1254,9 @@ export const ListAllModulesResponse: MessageFns<ListAllModulesResponse> = {
   fromJSON(object: any): ListAllModulesResponse {
     return {
       modules: globalThis.Array.isArray(object?.modules) ? object.modules.map((e: any) => Module.fromJSON(e)) : [],
+      offerings: globalThis.Array.isArray(object?.offerings)
+        ? object.offerings.map((e: any) => OfferingLink.fromJSON(e))
+        : [],
     };
   },
 
@@ -1233,6 +1264,9 @@ export const ListAllModulesResponse: MessageFns<ListAllModulesResponse> = {
     const obj: any = {};
     if (message.modules?.length) {
       obj.modules = message.modules.map((e) => Module.toJSON(e));
+    }
+    if (message.offerings?.length) {
+      obj.offerings = message.offerings.map((e) => OfferingLink.toJSON(e));
     }
     return obj;
   },
@@ -1243,6 +1277,140 @@ export const ListAllModulesResponse: MessageFns<ListAllModulesResponse> = {
   fromPartial(object: DeepPartial<ListAllModulesResponse>): ListAllModulesResponse {
     const message = createBaseListAllModulesResponse();
     message.modules = object.modules?.map((e) => Module.fromPartial(e)) || [];
+    message.offerings = object.offerings?.map((e) => OfferingLink.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseOfferingLink(): OfferingLink {
+  return { offeringId: "", moduleId: "", epochNumber: 0, groupLabel: "" };
+}
+
+export const OfferingLink: MessageFns<OfferingLink> = {
+  encode(message: OfferingLink, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.offeringId !== "") {
+      writer.uint32(10).string(message.offeringId);
+    }
+    if (message.moduleId !== "") {
+      writer.uint32(18).string(message.moduleId);
+    }
+    if (message.epochNumber !== 0) {
+      writer.uint32(24).int32(message.epochNumber);
+    }
+    if (message.groupLabel !== "") {
+      writer.uint32(34).string(message.groupLabel);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): OfferingLink {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseOfferingLink();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.moduleId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.epochNumber = reader.int32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.groupLabel = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): OfferingLink {
+    return {
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+      moduleId: isSet(object.moduleId)
+        ? globalThis.String(object.moduleId)
+        : isSet(object.module_id)
+        ? globalThis.String(object.module_id)
+        : "",
+      epochNumber: isSet(object.epochNumber)
+        ? globalThis.Number(object.epochNumber)
+        : isSet(object.epoch_number)
+        ? globalThis.Number(object.epoch_number)
+        : 0,
+      groupLabel: isSet(object.groupLabel)
+        ? globalThis.String(object.groupLabel)
+        : isSet(object.group_label)
+        ? globalThis.String(object.group_label)
+        : "",
+    };
+  },
+
+  toJSON(message: OfferingLink): unknown {
+    const obj: any = {};
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    if (message.moduleId !== "") {
+      obj.moduleId = message.moduleId;
+    }
+    if (message.epochNumber !== 0) {
+      obj.epochNumber = Math.round(message.epochNumber);
+    }
+    if (message.groupLabel !== "") {
+      obj.groupLabel = message.groupLabel;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<OfferingLink>): OfferingLink {
+    return OfferingLink.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<OfferingLink>): OfferingLink {
+    const message = createBaseOfferingLink();
+    message.offeringId = object.offeringId ?? "";
+    message.moduleId = object.moduleId ?? "";
+    message.epochNumber = object.epochNumber ?? 0;
+    message.groupLabel = object.groupLabel ?? "";
     return message;
   },
 };

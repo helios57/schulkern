@@ -218,6 +218,19 @@ func (t *TeacherService) GetTeacherOffering(ctx context.Context, req *epochsv1.G
 	if out.Pending, err = pendingItems(ctx, s.pool, p, now, []catalog.Epoch{e}, req.GetOfferingId(), "", "", true, readOnly); err != nil {
 		return nil, s.done("listing the pending enrolments", err)
 	}
+	// Who may enrol several students here (slice 2D.20): the school admin and a teacher of the offering any students, a class
+	// teacher the students of her own classes.
+	classTeacher := ""
+	if readOnly {
+		classTeacher = p.UserID
+	}
+	{
+		pool, err := poolOf(ctx, s.pool, req.GetOfferingId(), catalog.Day(now).Format(time.DateOnly), e.ID, out.Offering.GetPersonalStudentId(), classTeacher)
+		if err != nil {
+			return nil, s.done("listing the students", err)
+		}
+		out.Pool, out.CanEnrol = pool, !readOnly || len(pool) > 0
+	}
 	return out, nil
 }
 

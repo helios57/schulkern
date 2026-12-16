@@ -7984,17 +7984,18 @@
    "name": "EnrolStudents",
    "path": "/api/v1/schulkern.epochs.v1.EnrolmentAdminService/EnrolStudents",
    "feature": "epochs",
-   "summary": "The school admin enrols several students in one offering in one transaction, after the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing.",
-   "description": "The school admin enrols several students in one offering in one transaction, after the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing. INVALID_ARGUMENT \"offering_id\", \"student_ids\" (none, not IDs or more than 300 different ones), \"override_reason\" (over 500 characters, or empty when the run gives a student a warning and is no preview) and \"idempotency_key\"; NOT_FOUND \"offering\" for an offering that is not released; PERMISSION_DENIED \"school admin\" for anyone else. A student who is left out is no error: see StudentEnrolResult.skipped.",
+   "summary": "The school admin, a teacher of the offering and a class teacher enrol several students in one offering in one transaction, after the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing.",
+   "description": "The school admin, a teacher of the offering and a class teacher enrol several students in one offering in one transaction, after the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes nothing. The school admin and a teacher of the offering own every warning (CONFIRMED with the exception and the reason). A class teacher enrols only students of her own class (in any offering) and owns only the warnings of her own coachees: their entries are CONFIRMED with the exception, every other entry with a warning is saved PENDING with the reason as her optional note and waits for the offering's teacher or the coach. The reason is required as soon as an entry she owns has a warning. INVALID_ARGUMENT \"offering_id\", \"student_ids\" (none, not IDs or more than 300 different ones), \"override_reason\" (over 500 characters, or empty when the run gives a student she owns a warning and is no preview) and \"idempotency_key\"; NOT_FOUND \"offering\" for an offering that is not released; PERMISSION_DENIED \"class\" for the whole run when a teacher who does not teach the offering names a student outside her own class (or one who is not enrolled today), and \"teacher\" for anyone who is neither a teacher nor the school admin (the secretary, students, guardians). A student who is left out is no error: see StudentEnrolResult.skipped.",
    "command": true,
    "template": true,
    "notes": [],
    "overridable": true,
    "warnings": true,
    "rights": {
-    "action": "epochs.enrolments.write",
-    "row": "Move, add to the waitlist, cancel an offering with enrolments",
+    "action": "override.requests",
+    "row": "Override a soft rule",
     "roles": [
+     "TEACHER",
      "SCHOOL_ADMIN"
     ],
     "readOnly": false,
@@ -8011,7 +8012,9 @@
     "student_ids",
     "override_reason",
     "idempotency_key",
-    "offering"
+    "offering",
+    "class",
+    "teacher"
    ],
    "warningCodes": [],
    "request": {
@@ -9138,6 +9141,12 @@
       "json": "modules",
       "type": "Module[]",
       "description": "The modules, by title, each with editable set for the caller."
+     },
+     {
+      "name": "offerings",
+      "json": "offerings",
+      "type": "OfferingLink[]",
+      "description": "The released offerings of the school year that holds today (personal offerings left out), by epoch: where a teacher reaches the participants of a colleague's offering, and enrols students if she may."
      }
     ]
    },
@@ -11639,6 +11648,18 @@
       "json": "readOnly",
       "type": "bool",
       "description": "True for an offering the caller does not teach and is no school admin of: every teacher reads it. Who may decide a waiting item is its can_decide (its teachers, the student's coach, the school admin); the server refuses every other decision as well."
+     },
+     {
+      "name": "can_enrol",
+      "json": "canEnrol",
+      "type": "bool",
+      "description": "True when the caller may enrol several students here (EnrolStudents): a teacher of the offering, the school admin, and a class teacher for her own class."
+     },
+     {
+      "name": "pool",
+      "json": "pool",
+      "type": "Candidate[]",
+      "description": "For can_enrol: the students she may offer, each with the state she holds in this offering (CONFIRMED among them): everyone enrolled in the school today for a teacher of the offering and the school admin, the students of her own classes for a class teacher; a personal offering lists only its student. Empty otherwise."
      }
     ]
    },

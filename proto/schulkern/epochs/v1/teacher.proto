@@ -9,6 +9,7 @@ package schulkern.epochs.v1;
 
 import "schulkern/epochs/v1/catalog.proto";
 import "schulkern/epochs/v1/coach.proto";
+import "schulkern/epochs/v1/enrolments.proto";
 import "schulkern/epochs/v1/offerings.proto";
 import "schulkern/epochs/v1/plans.proto";
 import "schulkern/epochs/v1/self_modules.proto";
@@ -165,4 +166,11 @@ message GetTeacherOfferingResponse {
   // Who may decide a waiting item is its can_decide (its teachers, the student's coach, the school admin); the
   // server refuses every other decision as well.
   bool read_only = 5;
+  // True when the caller may enrol several students here (EnrolStudents, slice 2D.20): a teacher of the offering, the
+  // school admin, and a class teacher for her own class.
+  bool can_enrol = 6;
+  // For can_enrol: the students she may offer, each with the state she holds in this offering (CONFIRMED among them): everyone
+  // enrolled in the school today for a teacher of the offering and the school admin, the students of her own classes for a class
+  // teacher; a personal offering lists only its student. Empty otherwise.
+  repeated Candidate pool = 7;
 }

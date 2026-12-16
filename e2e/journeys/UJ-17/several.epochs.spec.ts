@@ -189,7 +189,8 @@ test.describe('UJ-17 several students at once', () => {
     const denied = `${GrpcStatus.PERMISSION_DENIED}:permission denied`;
     expect(await enrolStudents(andrea, server, klassenrat, [lara, tim])).toBe(denied);
     await simon.goto('/');
-    expect(await enrolStudents(simon, server, klassenrat, [lara, tim])).toBe(denied);
+    // Simon Hunziker is a class teacher, but not of OS 7/8: the whole run is refused by the service (slice 2D.20).
+    expect(await enrolStudents(simon, server, klassenrat, [lara, tim])).toBe(`${GrpcStatus.PERMISSION_DENIED}:class`);
     await page.goto(`/modules/offerings/${klassenrat}`);
     await expect(page.getByTestId('offeringDetail.noParticipants')).toBeVisible();
   });

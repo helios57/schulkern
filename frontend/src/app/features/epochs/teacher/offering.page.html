@@ -49,6 +49,14 @@
 
   <sk-request-list [targetId]="id()" />
 
+  @if (data()?.canEnrol && offering(); as o) {
+    <section class="sk-card sk-vstack" aria-labelledby="tm-act-title" data-e2e="tm.actions">
+      <h2 class="sk-h3" id="tm-act-title">{{ i18n.t('epochs.od.actions') }}</h2>
+      <sk-several-panel mode="students" [offering]="o" [pool]="data()!.pool" (saved)="enrolled()" />
+      <sk-several-panel mode="class" [offering]="o" [pool]="data()!.pool" (saved)="enrolled()" />
+    </section>
+  }
+
   <section class="sk-card sk-vstack" aria-labelledby="tm-people" data-e2e="tm.participants">
     <h2 class="sk-h3" id="tm-people">{{ i18n.t('epochs.tm.participants') }}</h2>
     <ul class="sk-tk-rows">

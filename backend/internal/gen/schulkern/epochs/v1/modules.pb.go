@@ -596,7 +596,10 @@ func (x *ListAllModulesRequest) GetArchived() bool {
 type ListAllModulesResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The modules, by title, each with editable set for the caller.
-	Modules       []*Module `protobuf:"bytes,1,rep,name=modules,proto3" json:"modules,omitempty"`
+	Modules []*Module `protobuf:"bytes,1,rep,name=modules,proto3" json:"modules,omitempty"`
+	// The released offerings of the school year that holds today (personal offerings left out), by epoch: where a teacher
+	// reaches the participants of a colleague's offering (slice 2D.20), and enrols students if she may.
+	Offerings     []*OfferingLink `protobuf:"bytes,2,rep,name=offerings,proto3" json:"offerings,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -638,6 +641,86 @@ func (x *ListAllModulesResponse) GetModules() []*Module {
 	return nil
 }
 
+func (x *ListAllModulesResponse) GetOfferings() []*OfferingLink {
+	if x != nil {
+		return x.Offerings
+	}
+	return nil
+}
+
+// A released offering with the epoch it runs in.
+type OfferingLink struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the offering (UUID).
+	OfferingId string `protobuf:"bytes,1,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
+	// The ID of its module (UUID).
+	ModuleId string `protobuf:"bytes,2,opt,name=module_id,json=moduleId,proto3" json:"module_id,omitempty"`
+	// The number of its epoch in the school year.
+	EpochNumber int32 `protobuf:"varint,3,opt,name=epoch_number,json=epochNumber,proto3" json:"epoch_number,omitempty"`
+	// The group's label, "" for a single group.
+	GroupLabel    string `protobuf:"bytes,4,opt,name=group_label,json=groupLabel,proto3" json:"group_label,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OfferingLink) Reset() {
+	*x = OfferingLink{}
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OfferingLink) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OfferingLink) ProtoMessage() {}
+
+func (x *OfferingLink) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OfferingLink.ProtoReflect.Descriptor instead.
+func (*OfferingLink) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *OfferingLink) GetOfferingId() string {
+	if x != nil {
+		return x.OfferingId
+	}
+	return ""
+}
+
+func (x *OfferingLink) GetModuleId() string {
+	if x != nil {
+		return x.ModuleId
+	}
+	return ""
+}
+
+func (x *OfferingLink) GetEpochNumber() int32 {
+	if x != nil {
+		return x.EpochNumber
+	}
+	return 0
+}
+
+func (x *OfferingLink) GetGroupLabel() string {
+	if x != nil {
+		return x.GroupLabel
+	}
+	return ""
+}
+
 // Asks for one module.
 type GetModuleRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -649,7 +732,7 @@ type GetModuleRequest struct {
 
 func (x *GetModuleRequest) Reset() {
 	*x = GetModuleRequest{}
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[6]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -661,7 +744,7 @@ func (x *GetModuleRequest) String() string {
 func (*GetModuleRequest) ProtoMessage() {}
 
 func (x *GetModuleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[6]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -674,7 +757,7 @@ func (x *GetModuleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetModuleRequest.ProtoReflect.Descriptor instead.
 func (*GetModuleRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{6}
+	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GetModuleRequest) GetModuleId() string {
@@ -695,7 +778,7 @@ type GetModuleResponse struct {
 
 func (x *GetModuleResponse) Reset() {
 	*x = GetModuleResponse{}
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[7]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -707,7 +790,7 @@ func (x *GetModuleResponse) String() string {
 func (*GetModuleResponse) ProtoMessage() {}
 
 func (x *GetModuleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[7]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -720,7 +803,7 @@ func (x *GetModuleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetModuleResponse.ProtoReflect.Descriptor instead.
 func (*GetModuleResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{7}
+	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetModuleResponse) GetModule() *Module {
@@ -760,7 +843,7 @@ type ModuleFields struct {
 
 func (x *ModuleFields) Reset() {
 	*x = ModuleFields{}
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[8]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -772,7 +855,7 @@ func (x *ModuleFields) String() string {
 func (*ModuleFields) ProtoMessage() {}
 
 func (x *ModuleFields) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[8]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -785,7 +868,7 @@ func (x *ModuleFields) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModuleFields.ProtoReflect.Descriptor instead.
 func (*ModuleFields) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{8}
+	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ModuleFields) GetTitle() string {
@@ -865,7 +948,7 @@ type CreateModuleRequest struct {
 
 func (x *CreateModuleRequest) Reset() {
 	*x = CreateModuleRequest{}
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[9]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -877,7 +960,7 @@ func (x *CreateModuleRequest) String() string {
 func (*CreateModuleRequest) ProtoMessage() {}
 
 func (x *CreateModuleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[9]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -890,7 +973,7 @@ func (x *CreateModuleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateModuleRequest.ProtoReflect.Descriptor instead.
 func (*CreateModuleRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{9}
+	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *CreateModuleRequest) GetIdempotencyKey() string {
@@ -918,7 +1001,7 @@ type CreateModuleResponse struct {
 
 func (x *CreateModuleResponse) Reset() {
 	*x = CreateModuleResponse{}
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[10]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -930,7 +1013,7 @@ func (x *CreateModuleResponse) String() string {
 func (*CreateModuleResponse) ProtoMessage() {}
 
 func (x *CreateModuleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[10]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -943,7 +1026,7 @@ func (x *CreateModuleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateModuleResponse.ProtoReflect.Descriptor instead.
 func (*CreateModuleResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{10}
+	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *CreateModuleResponse) GetModule() *Module {
@@ -969,7 +1052,7 @@ type UpdateModuleRequest struct {
 
 func (x *UpdateModuleRequest) Reset() {
 	*x = UpdateModuleRequest{}
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[11]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -981,7 +1064,7 @@ func (x *UpdateModuleRequest) String() string {
 func (*UpdateModuleRequest) ProtoMessage() {}
 
 func (x *UpdateModuleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[11]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -994,7 +1077,7 @@ func (x *UpdateModuleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateModuleRequest.ProtoReflect.Descriptor instead.
 func (*UpdateModuleRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{11}
+	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *UpdateModuleRequest) GetIdempotencyKey() string {
@@ -1029,7 +1112,7 @@ type UpdateModuleResponse struct {
 
 func (x *UpdateModuleResponse) Reset() {
 	*x = UpdateModuleResponse{}
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[12]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1041,7 +1124,7 @@ func (x *UpdateModuleResponse) String() string {
 func (*UpdateModuleResponse) ProtoMessage() {}
 
 func (x *UpdateModuleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[12]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1054,7 +1137,7 @@ func (x *UpdateModuleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateModuleResponse.ProtoReflect.Descriptor instead.
 func (*UpdateModuleResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{12}
+	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *UpdateModuleResponse) GetModule() *Module {
@@ -1081,7 +1164,7 @@ type SetModuleRulesRequest struct {
 
 func (x *SetModuleRulesRequest) Reset() {
 	*x = SetModuleRulesRequest{}
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[13]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1093,7 +1176,7 @@ func (x *SetModuleRulesRequest) String() string {
 func (*SetModuleRulesRequest) ProtoMessage() {}
 
 func (x *SetModuleRulesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[13]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1106,7 +1189,7 @@ func (x *SetModuleRulesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetModuleRulesRequest.ProtoReflect.Descriptor instead.
 func (*SetModuleRulesRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{13}
+	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *SetModuleRulesRequest) GetIdempotencyKey() string {
@@ -1141,7 +1224,7 @@ type SetModuleRulesResponse struct {
 
 func (x *SetModuleRulesResponse) Reset() {
 	*x = SetModuleRulesResponse{}
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[14]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1153,7 +1236,7 @@ func (x *SetModuleRulesResponse) String() string {
 func (*SetModuleRulesResponse) ProtoMessage() {}
 
 func (x *SetModuleRulesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[14]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1166,7 +1249,7 @@ func (x *SetModuleRulesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetModuleRulesResponse.ProtoReflect.Descriptor instead.
 func (*SetModuleRulesResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{14}
+	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *SetModuleRulesResponse) GetModule() *Module {
@@ -1190,7 +1273,7 @@ type DeleteModuleRequest struct {
 
 func (x *DeleteModuleRequest) Reset() {
 	*x = DeleteModuleRequest{}
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[15]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1202,7 +1285,7 @@ func (x *DeleteModuleRequest) String() string {
 func (*DeleteModuleRequest) ProtoMessage() {}
 
 func (x *DeleteModuleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[15]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1215,7 +1298,7 @@ func (x *DeleteModuleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteModuleRequest.ProtoReflect.Descriptor instead.
 func (*DeleteModuleRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{15}
+	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *DeleteModuleRequest) GetIdempotencyKey() string {
@@ -1241,7 +1324,7 @@ type DeleteModuleResponse struct {
 
 func (x *DeleteModuleResponse) Reset() {
 	*x = DeleteModuleResponse{}
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[16]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1253,7 +1336,7 @@ func (x *DeleteModuleResponse) String() string {
 func (*DeleteModuleResponse) ProtoMessage() {}
 
 func (x *DeleteModuleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[16]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1266,7 +1349,7 @@ func (x *DeleteModuleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteModuleResponse.ProtoReflect.Descriptor instead.
 func (*DeleteModuleResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{16}
+	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{17}
 }
 
 // Archives a module.
@@ -1283,7 +1366,7 @@ type ArchiveModuleRequest struct {
 
 func (x *ArchiveModuleRequest) Reset() {
 	*x = ArchiveModuleRequest{}
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[17]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1295,7 +1378,7 @@ func (x *ArchiveModuleRequest) String() string {
 func (*ArchiveModuleRequest) ProtoMessage() {}
 
 func (x *ArchiveModuleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[17]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1308,7 +1391,7 @@ func (x *ArchiveModuleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchiveModuleRequest.ProtoReflect.Descriptor instead.
 func (*ArchiveModuleRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{17}
+	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ArchiveModuleRequest) GetIdempotencyKey() string {
@@ -1336,7 +1419,7 @@ type ArchiveModuleResponse struct {
 
 func (x *ArchiveModuleResponse) Reset() {
 	*x = ArchiveModuleResponse{}
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[18]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1348,7 +1431,7 @@ func (x *ArchiveModuleResponse) String() string {
 func (*ArchiveModuleResponse) ProtoMessage() {}
 
 func (x *ArchiveModuleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[18]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1361,7 +1444,7 @@ func (x *ArchiveModuleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchiveModuleResponse.ProtoReflect.Descriptor instead.
 func (*ArchiveModuleResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{18}
+	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ArchiveModuleResponse) GetModule() *Module {
@@ -1385,7 +1468,7 @@ type RestoreModuleRequest struct {
 
 func (x *RestoreModuleRequest) Reset() {
 	*x = RestoreModuleRequest{}
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[19]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1397,7 +1480,7 @@ func (x *RestoreModuleRequest) String() string {
 func (*RestoreModuleRequest) ProtoMessage() {}
 
 func (x *RestoreModuleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[19]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1410,7 +1493,7 @@ func (x *RestoreModuleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreModuleRequest.ProtoReflect.Descriptor instead.
 func (*RestoreModuleRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{19}
+	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *RestoreModuleRequest) GetIdempotencyKey() string {
@@ -1438,7 +1521,7 @@ type RestoreModuleResponse struct {
 
 func (x *RestoreModuleResponse) Reset() {
 	*x = RestoreModuleResponse{}
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[20]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1450,7 +1533,7 @@ func (x *RestoreModuleResponse) String() string {
 func (*RestoreModuleResponse) ProtoMessage() {}
 
 func (x *RestoreModuleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[20]
+	mi := &file_schulkern_epochs_v1_modules_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1463,7 +1546,7 @@ func (x *RestoreModuleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreModuleResponse.ProtoReflect.Descriptor instead.
 func (*RestoreModuleResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{20}
+	return file_schulkern_epochs_v1_modules_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *RestoreModuleResponse) GetModule() *Module {
@@ -1515,9 +1598,17 @@ const file_schulkern_epochs_v1_modules_proto_rawDesc = "" +
 	"\x15ListMyModulesResponse\x125\n" +
 	"\amodules\x18\x01 \x03(\v2\x1b.schulkern.epochs.v1.ModuleR\amodules\"3\n" +
 	"\x15ListAllModulesRequest\x12\x1a\n" +
-	"\barchived\x18\x01 \x01(\bR\barchived\"O\n" +
+	"\barchived\x18\x01 \x01(\bR\barchived\"\x90\x01\n" +
 	"\x16ListAllModulesResponse\x125\n" +
-	"\amodules\x18\x01 \x03(\v2\x1b.schulkern.epochs.v1.ModuleR\amodules\"/\n" +
+	"\amodules\x18\x01 \x03(\v2\x1b.schulkern.epochs.v1.ModuleR\amodules\x12?\n" +
+	"\tofferings\x18\x02 \x03(\v2!.schulkern.epochs.v1.OfferingLinkR\tofferings\"\x90\x01\n" +
+	"\fOfferingLink\x12\x1f\n" +
+	"\voffering_id\x18\x01 \x01(\tR\n" +
+	"offeringId\x12\x1b\n" +
+	"\tmodule_id\x18\x02 \x01(\tR\bmoduleId\x12!\n" +
+	"\fepoch_number\x18\x03 \x01(\x05R\vepochNumber\x12\x1f\n" +
+	"\vgroup_label\x18\x04 \x01(\tR\n" +
+	"groupLabel\"/\n" +
 	"\x10GetModuleRequest\x12\x1b\n" +
 	"\tmodule_id\x18\x01 \x01(\tR\bmoduleId\"H\n" +
 	"\x11GetModuleResponse\x123\n" +
@@ -1601,7 +1692,7 @@ func file_schulkern_epochs_v1_modules_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_epochs_v1_modules_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_schulkern_epochs_v1_modules_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
+var file_schulkern_epochs_v1_modules_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_schulkern_epochs_v1_modules_proto_goTypes = []any{
 	(ModuleKind)(0),                // 0: schulkern.epochs.v1.ModuleKind
 	(RuleKind)(0),                  // 1: schulkern.epochs.v1.RuleKind
@@ -1611,21 +1702,22 @@ var file_schulkern_epochs_v1_modules_proto_goTypes = []any{
 	(*ListMyModulesResponse)(nil),  // 5: schulkern.epochs.v1.ListMyModulesResponse
 	(*ListAllModulesRequest)(nil),  // 6: schulkern.epochs.v1.ListAllModulesRequest
 	(*ListAllModulesResponse)(nil), // 7: schulkern.epochs.v1.ListAllModulesResponse
-	(*GetModuleRequest)(nil),       // 8: schulkern.epochs.v1.GetModuleRequest
-	(*GetModuleResponse)(nil),      // 9: schulkern.epochs.v1.GetModuleResponse
-	(*ModuleFields)(nil),           // 10: schulkern.epochs.v1.ModuleFields
-	(*CreateModuleRequest)(nil),    // 11: schulkern.epochs.v1.CreateModuleRequest
-	(*CreateModuleResponse)(nil),   // 12: schulkern.epochs.v1.CreateModuleResponse
-	(*UpdateModuleRequest)(nil),    // 13: schulkern.epochs.v1.UpdateModuleRequest
-	(*UpdateModuleResponse)(nil),   // 14: schulkern.epochs.v1.UpdateModuleResponse
-	(*SetModuleRulesRequest)(nil),  // 15: schulkern.epochs.v1.SetModuleRulesRequest
-	(*SetModuleRulesResponse)(nil), // 16: schulkern.epochs.v1.SetModuleRulesResponse
-	(*DeleteModuleRequest)(nil),    // 17: schulkern.epochs.v1.DeleteModuleRequest
-	(*DeleteModuleResponse)(nil),   // 18: schulkern.epochs.v1.DeleteModuleResponse
-	(*ArchiveModuleRequest)(nil),   // 19: schulkern.epochs.v1.ArchiveModuleRequest
-	(*ArchiveModuleResponse)(nil),  // 20: schulkern.epochs.v1.ArchiveModuleResponse
-	(*RestoreModuleRequest)(nil),   // 21: schulkern.epochs.v1.RestoreModuleRequest
-	(*RestoreModuleResponse)(nil),  // 22: schulkern.epochs.v1.RestoreModuleResponse
+	(*OfferingLink)(nil),           // 8: schulkern.epochs.v1.OfferingLink
+	(*GetModuleRequest)(nil),       // 9: schulkern.epochs.v1.GetModuleRequest
+	(*GetModuleResponse)(nil),      // 10: schulkern.epochs.v1.GetModuleResponse
+	(*ModuleFields)(nil),           // 11: schulkern.epochs.v1.ModuleFields
+	(*CreateModuleRequest)(nil),    // 12: schulkern.epochs.v1.CreateModuleRequest
+	(*CreateModuleResponse)(nil),   // 13: schulkern.epochs.v1.CreateModuleResponse
+	(*UpdateModuleRequest)(nil),    // 14: schulkern.epochs.v1.UpdateModuleRequest
+	(*UpdateModuleResponse)(nil),   // 15: schulkern.epochs.v1.UpdateModuleResponse
+	(*SetModuleRulesRequest)(nil),  // 16: schulkern.epochs.v1.SetModuleRulesRequest
+	(*SetModuleRulesResponse)(nil), // 17: schulkern.epochs.v1.SetModuleRulesResponse
+	(*DeleteModuleRequest)(nil),    // 18: schulkern.epochs.v1.DeleteModuleRequest
+	(*DeleteModuleResponse)(nil),   // 19: schulkern.epochs.v1.DeleteModuleResponse
+	(*ArchiveModuleRequest)(nil),   // 20: schulkern.epochs.v1.ArchiveModuleRequest
+	(*ArchiveModuleResponse)(nil),  // 21: schulkern.epochs.v1.ArchiveModuleResponse
+	(*RestoreModuleRequest)(nil),   // 22: schulkern.epochs.v1.RestoreModuleRequest
+	(*RestoreModuleResponse)(nil),  // 23: schulkern.epochs.v1.RestoreModuleResponse
 }
 var file_schulkern_epochs_v1_modules_proto_depIdxs = []int32{
 	0,  // 0: schulkern.epochs.v1.Module.kind:type_name -> schulkern.epochs.v1.ModuleKind
@@ -1633,39 +1725,40 @@ var file_schulkern_epochs_v1_modules_proto_depIdxs = []int32{
 	1,  // 2: schulkern.epochs.v1.ModuleRule.kind:type_name -> schulkern.epochs.v1.RuleKind
 	2,  // 3: schulkern.epochs.v1.ListMyModulesResponse.modules:type_name -> schulkern.epochs.v1.Module
 	2,  // 4: schulkern.epochs.v1.ListAllModulesResponse.modules:type_name -> schulkern.epochs.v1.Module
-	2,  // 5: schulkern.epochs.v1.GetModuleResponse.module:type_name -> schulkern.epochs.v1.Module
-	0,  // 6: schulkern.epochs.v1.ModuleFields.kind:type_name -> schulkern.epochs.v1.ModuleKind
-	10, // 7: schulkern.epochs.v1.CreateModuleRequest.fields:type_name -> schulkern.epochs.v1.ModuleFields
-	2,  // 8: schulkern.epochs.v1.CreateModuleResponse.module:type_name -> schulkern.epochs.v1.Module
-	10, // 9: schulkern.epochs.v1.UpdateModuleRequest.fields:type_name -> schulkern.epochs.v1.ModuleFields
-	2,  // 10: schulkern.epochs.v1.UpdateModuleResponse.module:type_name -> schulkern.epochs.v1.Module
-	3,  // 11: schulkern.epochs.v1.SetModuleRulesRequest.rules:type_name -> schulkern.epochs.v1.ModuleRule
-	2,  // 12: schulkern.epochs.v1.SetModuleRulesResponse.module:type_name -> schulkern.epochs.v1.Module
-	2,  // 13: schulkern.epochs.v1.ArchiveModuleResponse.module:type_name -> schulkern.epochs.v1.Module
-	2,  // 14: schulkern.epochs.v1.RestoreModuleResponse.module:type_name -> schulkern.epochs.v1.Module
-	4,  // 15: schulkern.epochs.v1.ModuleService.ListMyModules:input_type -> schulkern.epochs.v1.ListMyModulesRequest
-	6,  // 16: schulkern.epochs.v1.ModuleService.ListAllModules:input_type -> schulkern.epochs.v1.ListAllModulesRequest
-	8,  // 17: schulkern.epochs.v1.ModuleService.GetModule:input_type -> schulkern.epochs.v1.GetModuleRequest
-	11, // 18: schulkern.epochs.v1.ModuleService.CreateModule:input_type -> schulkern.epochs.v1.CreateModuleRequest
-	13, // 19: schulkern.epochs.v1.ModuleService.UpdateModule:input_type -> schulkern.epochs.v1.UpdateModuleRequest
-	15, // 20: schulkern.epochs.v1.ModuleService.SetModuleRules:input_type -> schulkern.epochs.v1.SetModuleRulesRequest
-	17, // 21: schulkern.epochs.v1.ModuleService.DeleteModule:input_type -> schulkern.epochs.v1.DeleteModuleRequest
-	19, // 22: schulkern.epochs.v1.ModuleService.ArchiveModule:input_type -> schulkern.epochs.v1.ArchiveModuleRequest
-	21, // 23: schulkern.epochs.v1.ModuleService.RestoreModule:input_type -> schulkern.epochs.v1.RestoreModuleRequest
-	5,  // 24: schulkern.epochs.v1.ModuleService.ListMyModules:output_type -> schulkern.epochs.v1.ListMyModulesResponse
-	7,  // 25: schulkern.epochs.v1.ModuleService.ListAllModules:output_type -> schulkern.epochs.v1.ListAllModulesResponse
-	9,  // 26: schulkern.epochs.v1.ModuleService.GetModule:output_type -> schulkern.epochs.v1.GetModuleResponse
-	12, // 27: schulkern.epochs.v1.ModuleService.CreateModule:output_type -> schulkern.epochs.v1.CreateModuleResponse
-	14, // 28: schulkern.epochs.v1.ModuleService.UpdateModule:output_type -> schulkern.epochs.v1.UpdateModuleResponse
-	16, // 29: schulkern.epochs.v1.ModuleService.SetModuleRules:output_type -> schulkern.epochs.v1.SetModuleRulesResponse
-	18, // 30: schulkern.epochs.v1.ModuleService.DeleteModule:output_type -> schulkern.epochs.v1.DeleteModuleResponse
-	20, // 31: schulkern.epochs.v1.ModuleService.ArchiveModule:output_type -> schulkern.epochs.v1.ArchiveModuleResponse
-	22, // 32: schulkern.epochs.v1.ModuleService.RestoreModule:output_type -> schulkern.epochs.v1.RestoreModuleResponse
-	24, // [24:33] is the sub-list for method output_type
-	15, // [15:24] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	8,  // 5: schulkern.epochs.v1.ListAllModulesResponse.offerings:type_name -> schulkern.epochs.v1.OfferingLink
+	2,  // 6: schulkern.epochs.v1.GetModuleResponse.module:type_name -> schulkern.epochs.v1.Module
+	0,  // 7: schulkern.epochs.v1.ModuleFields.kind:type_name -> schulkern.epochs.v1.ModuleKind
+	11, // 8: schulkern.epochs.v1.CreateModuleRequest.fields:type_name -> schulkern.epochs.v1.ModuleFields
+	2,  // 9: schulkern.epochs.v1.CreateModuleResponse.module:type_name -> schulkern.epochs.v1.Module
+	11, // 10: schulkern.epochs.v1.UpdateModuleRequest.fields:type_name -> schulkern.epochs.v1.ModuleFields
+	2,  // 11: schulkern.epochs.v1.UpdateModuleResponse.module:type_name -> schulkern.epochs.v1.Module
+	3,  // 12: schulkern.epochs.v1.SetModuleRulesRequest.rules:type_name -> schulkern.epochs.v1.ModuleRule
+	2,  // 13: schulkern.epochs.v1.SetModuleRulesResponse.module:type_name -> schulkern.epochs.v1.Module
+	2,  // 14: schulkern.epochs.v1.ArchiveModuleResponse.module:type_name -> schulkern.epochs.v1.Module
+	2,  // 15: schulkern.epochs.v1.RestoreModuleResponse.module:type_name -> schulkern.epochs.v1.Module
+	4,  // 16: schulkern.epochs.v1.ModuleService.ListMyModules:input_type -> schulkern.epochs.v1.ListMyModulesRequest
+	6,  // 17: schulkern.epochs.v1.ModuleService.ListAllModules:input_type -> schulkern.epochs.v1.ListAllModulesRequest
+	9,  // 18: schulkern.epochs.v1.ModuleService.GetModule:input_type -> schulkern.epochs.v1.GetModuleRequest
+	12, // 19: schulkern.epochs.v1.ModuleService.CreateModule:input_type -> schulkern.epochs.v1.CreateModuleRequest
+	14, // 20: schulkern.epochs.v1.ModuleService.UpdateModule:input_type -> schulkern.epochs.v1.UpdateModuleRequest
+	16, // 21: schulkern.epochs.v1.ModuleService.SetModuleRules:input_type -> schulkern.epochs.v1.SetModuleRulesRequest
+	18, // 22: schulkern.epochs.v1.ModuleService.DeleteModule:input_type -> schulkern.epochs.v1.DeleteModuleRequest
+	20, // 23: schulkern.epochs.v1.ModuleService.ArchiveModule:input_type -> schulkern.epochs.v1.ArchiveModuleRequest
+	22, // 24: schulkern.epochs.v1.ModuleService.RestoreModule:input_type -> schulkern.epochs.v1.RestoreModuleRequest
+	5,  // 25: schulkern.epochs.v1.ModuleService.ListMyModules:output_type -> schulkern.epochs.v1.ListMyModulesResponse
+	7,  // 26: schulkern.epochs.v1.ModuleService.ListAllModules:output_type -> schulkern.epochs.v1.ListAllModulesResponse
+	10, // 27: schulkern.epochs.v1.ModuleService.GetModule:output_type -> schulkern.epochs.v1.GetModuleResponse
+	13, // 28: schulkern.epochs.v1.ModuleService.CreateModule:output_type -> schulkern.epochs.v1.CreateModuleResponse
+	15, // 29: schulkern.epochs.v1.ModuleService.UpdateModule:output_type -> schulkern.epochs.v1.UpdateModuleResponse
+	17, // 30: schulkern.epochs.v1.ModuleService.SetModuleRules:output_type -> schulkern.epochs.v1.SetModuleRulesResponse
+	19, // 31: schulkern.epochs.v1.ModuleService.DeleteModule:output_type -> schulkern.epochs.v1.DeleteModuleResponse
+	21, // 32: schulkern.epochs.v1.ModuleService.ArchiveModule:output_type -> schulkern.epochs.v1.ArchiveModuleResponse
+	23, // 33: schulkern.epochs.v1.ModuleService.RestoreModule:output_type -> schulkern.epochs.v1.RestoreModuleResponse
+	25, // [25:34] is the sub-list for method output_type
+	16, // [16:25] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_modules_proto_init() }
@@ -1679,7 +1772,7 @@ func file_schulkern_epochs_v1_modules_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_epochs_v1_modules_proto_rawDesc), len(file_schulkern_epochs_v1_modules_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   21,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
