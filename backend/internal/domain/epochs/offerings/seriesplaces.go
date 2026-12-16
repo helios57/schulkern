@@ -20,6 +20,10 @@ import (
 // draw is due; a series that loses it forgets both, and its draw run goes (the enrolments keep their state). reset starts the
 // bookkeeping again for a series that is marked just now. It returns the offerings it wrote.
 func setSeriesMax(ctx context.Context, tx pgx.Tx, now time.Time, seriesID string, max int32, reset bool) ([]string, error) {
+	// Lock order of every series command and of the draw job: the offerings by ID, then the series row.
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM module_offerings WHERE series_id = $1::uuid ORDER BY offering_id FOR UPDATE`, seriesID); err != nil {
+		return nil, err
+	}
 	rows, err := tx.Query(ctx, `
 		UPDATE module_offerings SET max_participants = NULLIF($3::integer, 0), updated_at = $2, row_version = row_version + 1
 		WHERE series_id = $1::uuid AND max_participants IS DISTINCT FROM NULLIF($3::integer, 0) RETURNING offering_id::text`, seriesID, now, max)

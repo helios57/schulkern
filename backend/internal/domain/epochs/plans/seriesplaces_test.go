@@ -328,18 +328,19 @@ func TestSeriesPlaces(t *testing.T) {
 		t.Fatalf("after every place of one student is free: %v", got)
 	}
 	// The school admin removes from one epoch too; the secretary, a student and a guardian may not.
+	kept := order[1] // the lottery order differs from run to run: her enrolments are still in place
 	secretary := w.as(w.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND roles & $2 = 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSecretary), int32(authz.RoleSchoolAdmin)))
 	removeOne := func(ctx context.Context, student string) error {
 		_, err := w.svc.RemoveFromSeries(ctx, &epochsv1.RemoveFromSeriesRequest{IdempotencyKey: key(), StudentId: student, OfferingId: w.offs[0],
 			FromEpochNumber: 5, OnlyThisEpoch: true, Reason: "Lager"})
 		return err
 	}
-	for who, ctx := range map[string]context.Context{"secretary": secretary, "student": w.as(w.users[1]), "guardian": w.as(w.guardianOf(w.students[1]))} {
-		if err := removeOne(ctx, w.students[1]); code(err) != codes.PermissionDenied {
+	for who, ctx := range map[string]context.Context{"secretary": secretary, "student": w.as(user(kept)), "guardian": w.as(w.guardianOf(kept))} {
+		if err := removeOne(ctx, kept); code(err) != codes.PermissionDenied {
 			t.Errorf("%s: %v", who, err)
 		}
 	}
-	if err := removeOne(w.admin, w.students[1]); err != nil {
+	if err := removeOne(w.admin, kept); err != nil {
 		t.Fatalf("the school admin: %v", err)
 	}
 	// No path puts a student into one epoch only: the office's over-the-maximum and waitlist calls are refused.
@@ -351,4 +352,216 @@ func TestSeriesPlaces(t *testing.T) {
 		t.Errorf("waitlist: %v", err)
 	}
 	_ = authz.RoleTeacher
+}
+
+// seriesInvariant fails when a student holds different states in the offerings of the series, or an offering holds more confirmed
+// students than its maximum.
+func (w *placesWorld) seriesInvariant(max int) {
+	w.t.Helper()
+	for _, u := range w.users {
+		got := w.states(u)
+		for _, st := range got[1:] {
+			if st != got[0] && got[0] != "PENDING" && got[0] != "NONE" {
+				w.t.Errorf("one student, different states in the series: %v", got)
+				break
+			}
+		}
+	}
+	for _, o := range w.offs {
+		if n := w.count(`SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED' AND NOT trial`, o); n > max {
+			w.t.Errorf("%d confirmed students over the maximum %d", n, max)
+		}
+	}
+}
+
+// UJ-14.E28 (Go side, concurrency): two accepts of pending enrolments that compete for the one free place of a whole-year series, and
+// a maximum change racing the draw job of the series, never deadlock, never put a student over the maximum and leave every student
+// in the same state in every offering.
+func TestSeriesPlaces_concurrent(t *testing.T) {
+	t.Run("two accepts for one place", func(t *testing.T) {
+		w := newPlacesWorld(t)
+		if err := w.setMax(w.offs[1], 2); err != nil {
+			t.Fatal(err)
+		}
+		for _, u := range w.users[:2] {
+			if _, err := w.enrol(w.as(u), w.offs[0], ""); err != nil {
+				t.Fatal(err)
+			}
+		}
+		w.drawAt(2)
+		// Both late students are pending in Epoch 2 and wait behind the maximum in the others; one place becomes free.
+		w.clock.Set(time.Date(2026, 10, 20, 9, 0, 0, 0, clock.Zurich))
+		for _, u := range w.users[2:4] {
+			if _, err := w.enrol(w.as(u), w.offs[1], ""); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := w.setMax(w.offs[0], 3); err != nil {
+			t.Fatal(err)
+		}
+		teacher := w.as(w.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Zeichnen'`))
+		var ids []string
+		for _, u := range w.users[2:4] {
+			ids = append(ids, w.id(`SELECT en.enrolment_id::text FROM enrolments en JOIN epoch_plans p USING (plan_id) JOIN students s ON s.student_id = p.student_id
+				WHERE s.user_id = $1::uuid AND en.offering_id = $2::uuid AND en.status = 'PENDING'`, u, w.offs[0]))
+		}
+		errs := make(chan error, len(ids))
+		for _, id := range ids {
+			go func() {
+				_, err := w.svc.DecideEnrolment(teacher, &epochsv1.DecideEnrolmentRequest{IdempotencyKey: key(), EnrolmentId: id, Accept: true})
+				errs <- err
+			}()
+		}
+		for range ids {
+			if err := <-errs; err != nil {
+				t.Fatal(err)
+			}
+		}
+		w.seriesInvariant(3)
+		confirmed := 0
+		for _, u := range w.users[2:4] {
+			switch got := w.states(u); {
+			case slices.Equal(got, all("CONFIRMED", 4)):
+				confirmed++
+			case slices.Equal(got, all("WAITLISTED", 4)):
+			default:
+				t.Errorf("a student after the race: %v", got)
+			}
+		}
+		if confirmed != 1 {
+			t.Errorf("%d of two students got the one place", confirmed)
+		}
+	})
+	t.Run("a maximum change and the draw job", func(t *testing.T) {
+		w := newPlacesWorld(t)
+		if err := w.setMax(w.offs[1], 2); err != nil {
+			t.Fatal(err)
+		}
+		for _, u := range w.users[:4] {
+			if _, err := w.enrol(w.as(u), w.offs[0], ""); err != nil {
+				t.Fatal(err)
+			}
+		}
+		epoch := w.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
+		e, err := catalog.Get(context.Background(), w.pool, epoch)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, closes := e.Window()
+		w.clock.Set(closes)
+		errs := make(chan error, 2)
+		go func() {
+			errs <- w.svc.DrawJob(context.Background(), jobs.Job{Payload: jobPayload(w.t, w.site, epoch, closes)})
+		}()
+		go func() { errs <- w.setMax(w.offs[2], 3) }()
+		for range 2 {
+			if err := <-errs; err != nil {
+				t.Fatal(err)
+			}
+		}
+		w.seriesInvariant(3)
+		if w.count(`SELECT count(*) FROM offering_series WHERE settled_at IS NOT NULL`) != 1 {
+			t.Error("the series is not settled")
+		}
+	})
+}
+
+// UJ-14.S30, UJ-14.E28 (Go side): a student whose series enrolments all wait as PENDING is left out of the waitlist promotion at every
+// maximum, also without one, and does not join an offering that joins the series before her enrolment is accepted.
+func TestSeriesPlaces_pendingStudent(t *testing.T) {
+	w := newPlacesWorld(t)
+	if err := w.setMax(w.offs[1], 2); err != nil {
+		t.Fatal(err)
+	}
+	for _, u := range w.users[:3] {
+		if _, err := w.enrol(w.as(u), w.offs[0], ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	w.drawAt(2)
+	w.clock.Set(time.Date(2026, 10, 20, 9, 0, 0, 0, clock.Zurich))
+	late := w.users[3]
+	if _, err := w.enrol(w.as(late), w.offs[1], ""); err != nil {
+		t.Fatal(err)
+	}
+	if got := w.states(late); got[0] != "PENDING" || got[1] != "WAITLISTED" {
+		t.Fatalf("the late enrolment: %v", got)
+	}
+	// Taking the maximum away confirms everyone on the waitlist, but not the student with a pending enrolment.
+	if err := w.setMax(w.offs[0], 0); err != nil {
+		t.Fatal(err)
+	}
+	if got := w.states(late); !slices.Equal(got, []string{"PENDING", "WAITLISTED", "WAITLISTED", "WAITLISTED"}) {
+		t.Fatalf("a pending student without a maximum: %v", got)
+	}
+	for _, u := range w.users[:3] {
+		if got := w.states(u); !slices.Equal(got, all("CONFIRMED", 4)) {
+			t.Fatalf("the others without a maximum: %v", got)
+		}
+	}
+}
+
+// UJ-14.S30 (Go side): a student whose series enrolments all wait as PENDING does not join an offering that joins the series; she joins
+// it when her enrolment is accepted.
+func TestSeriesJoin_pendingStudentStaysOut(t *testing.T) {
+	w := newPlacesWorld(t)
+	if err := w.save(true, w.offs[0], w.offs[1]); err != nil {
+		t.Fatal(err)
+	}
+	epoch := w.id(`SELECT epoch_id::text FROM epochs WHERE number = 3`)
+	e, err := catalog.Get(context.Background(), w.pool, epoch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, closes := e.Window()
+	w.clock.Set(closes.Add(time.Hour))
+	u := w.users[0]
+	if _, err := w.enrol(w.as(u), w.offs[0], ""); err != nil {
+		t.Fatal(err)
+	}
+	if got := w.states(u); !slices.Equal(got, []string{"PENDING", "PENDING", "NONE", "NONE"}) {
+		t.Fatalf("her enrolments: %v", got)
+	}
+	if err := w.save(true, w.offs[0], w.offs[1], w.offs[2]); err != nil {
+		t.Fatal(err)
+	}
+	if got := w.states(u); !slices.Equal(got, []string{"PENDING", "PENDING", "NONE", "NONE"}) {
+		t.Fatalf("she joined the new offering while pending: %v", got)
+	}
+}
+
+// UJ-14.E27, UJ-14.E28 (Go side): when an offering leaves a whole-year series that stays whole-year, the waitlist of the shorter series
+// moves up if the epoch that left was the only one without a free place.
+func TestSeriesPlaces_promotionAfterAnOfferingLeft(t *testing.T) {
+	w := newPlacesWorld(t)
+	if err := w.setMax(w.offs[1], 2); err != nil {
+		t.Fatal(err)
+	}
+	for _, u := range w.users[:3] {
+		if _, err := w.enrol(w.as(u), w.offs[0], ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	w.drawAt(2)
+	order := plans.Lottery(w.epochSeed(2), w.offs[0], w.students[:3])
+	user := func(student string) string { return w.users[slices.Index(w.students, student)] }
+	waiting, holder := user(order[2]), order[0]
+	if got := w.states(waiting); !slices.Equal(got, all("WAITLISTED", 4)) {
+		t.Fatalf("the waitlist after the draw: %v", got)
+	}
+	// One confirmed student leaves from Epoch 3 on: Epochs 3-5 have a free place, Epoch 2 does not, so nobody moves up yet.
+	if _, err := w.svc.RemoveFromSeries(w.as(w.coachOf(holder)), &epochsv1.RemoveFromSeriesRequest{IdempotencyKey: key(), StudentId: holder,
+		OfferingId: w.offs[0], FromEpochNumber: 3, Reason: "Umzug"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := w.states(waiting); !slices.Equal(got, all("WAITLISTED", 4)) {
+		t.Fatalf("a place free in three of four epochs: %v", got)
+	}
+	// Epoch 2 leaves the series: the shorter series has a free place in every epoch, and the first waitlisted student moves up in it.
+	if err := w.save(true, w.offs[1], w.offs[2], w.offs[3]); err != nil {
+		t.Fatal(err)
+	}
+	if got := w.states(waiting); !slices.Equal(got, []string{"WAITLISTED", "CONFIRMED", "CONFIRMED", "CONFIRMED"}) {
+		t.Fatalf("after Epoch 2 left: %v", got)
+	}
 }

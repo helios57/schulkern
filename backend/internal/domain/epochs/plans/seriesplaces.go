@@ -162,10 +162,10 @@ func (s *Service) promoteSeries(ctx context.Context, tx pgx.Tx, now time.Time, a
 			SELECT pl.student_id::text FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 			JOIN module_offerings o ON o.offering_id = en.offering_id JOIN epochs e ON e.epoch_id = o.epoch_id
 			WHERE o.series_id = $1::uuid AND upper(e.active_period) > $2::date AND en.status IN ('WAITLISTED', 'REQUESTED')
-			  AND ($3 OR NOT EXISTS (SELECT 1 FROM enrolments pe JOIN epoch_plans pp ON pp.plan_id = pe.plan_id
+			  AND (NOT EXISTS (SELECT 1 FROM enrolments pe JOIN epoch_plans pp ON pp.plan_id = pe.plan_id
 			                         JOIN module_offerings po ON po.offering_id = pe.offering_id
 			                         WHERE po.series_id = $1::uuid AND pp.student_id = pl.student_id AND pe.status = 'PENDING'))
-			GROUP BY pl.student_id ORDER BY min(coalesce(en.draw_position, `+fmt.Sprint(maxPosition)+`)), pl.student_id`, seriesID, day, max == 0)
+			GROUP BY pl.student_id ORDER BY min(coalesce(en.draw_position, `+fmt.Sprint(maxPosition)+`)), pl.student_id`, seriesID, day)
 		if err != nil {
 			return err
 		}
@@ -250,7 +250,7 @@ func (s *Service) drawSeries(ctx context.Context, tx pgx.Tx, now time.Time, e ca
 		  AND $1::uuid = (SELECT x.epoch_id FROM module_offerings xo JOIN epochs x ON x.epoch_id = xo.epoch_id
 		                  WHERE xo.series_id = s.series_id AND upper(x.enrolment_window) > s.max_set_at
 		                  ORDER BY upper(x.enrolment_window), x.number LIMIT 1)
-		ORDER BY s.series_id FOR UPDATE OF s`, e.ID)
+		ORDER BY s.series_id`, e.ID)
 	if err != nil {
 		return err
 	}
@@ -265,6 +265,11 @@ func (s *Service) drawSeries(ctx context.Context, tx pgx.Tx, now time.Time, e ca
 func (s *Service) drawOneSeries(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.Epoch, seriesID string) error {
 	members, err := lockSeriesOfferings(ctx, tx, seriesID)
 	if err != nil {
+		return err
+	}
+	// The offerings are locked before the series row, like every command that changes the series' maximum; due is read again under the lock.
+	var due bool
+	if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT max_set_at IS NOT NULL AND settled_at IS NULL FROM offering_series WHERE series_id = $1::uuid FOR UPDATE), false)`, seriesID).Scan(&due); err != nil || !due {
 		return err
 	}
 	first := slices.MinFunc(members, func(a, b seriesOffering) int { return a.number - b.number })
@@ -391,7 +396,7 @@ func positionOf(run string, i int) int {
 
 // JoinSeries enrols every student of a whole-year series in an offering that joined it (offerings.Places, slice 2D.24;
 // REQ-CUST-ACAD-047; UJ-14.S30): in the state of her series enrolment (the latest epoch's one that is not pending; her place on
-// the waitlist stays the same), entered by p; a clash it causes is only the warning CLASH. One audit row per enrolment; the
+// the waitlist stays the same; a student whose series enrolments all wait as PENDING is skipped), entered by p; a clash it causes is only the warning CLASH. One audit row per enrolment; the
 // student's family and coach are told, never p, and the plan reaches the people who read it live.
 func (s *Service) JoinSeries(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, seriesID, offeringID string) error {
 	var epoch string
@@ -428,6 +433,9 @@ func (s *Service) JoinSeries(ctx context.Context, tx pgx.Tx, now time.Time, p se
 		state, position, err := seriesState(ctx, tx, now, seriesID, student)
 		if err != nil {
 			return err
+		}
+		if state == "" {
+			continue // her series enrolments all wait as PENDING: she joins after the acceptance
 		}
 		planID, err := planFor(ctx, tx, now, student, epoch)
 		if err != nil {
@@ -475,8 +483,8 @@ func (s *Service) JoinSeries(ctx context.Context, tx pgx.Tx, now time.Time, p se
 }
 
 // seriesState is the state a student's enrolment in an offering that joined her series takes: the one of her enrolment in the
-// latest epoch of it that is not pending, with her place on the waitlist; when all of hers wait as PENDING, the state of a new
-// pick without a warning.
+// latest epoch of it that is not pending, with her place on the waitlist; "" when all of hers wait as PENDING (she joins after
+// the acceptance).
 func seriesState(ctx context.Context, tx pgx.Tx, now time.Time, seriesID, student string) (string, int, error) {
 	var state string
 	var position int
@@ -491,14 +499,7 @@ func seriesState(ctx context.Context, tx pgx.Tx, now time.Time, seriesID, studen
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return "", 0, err
 	}
-	var limited bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM module_offerings WHERE series_id = $1::uuid AND max_participants > 0)`, seriesID).Scan(&limited); err != nil {
-		return "", 0, err
-	}
-	if !limited {
-		return Confirmed, 0, nil
-	}
-	return afterDrawSeries(ctx, tx, now, seriesID, student)
+	return "", 0, nil
 }
 
 // SeriesLoosened tells the students enrolled in a whole-year series that their enrolments stay as plain ones (offerings.Places,
