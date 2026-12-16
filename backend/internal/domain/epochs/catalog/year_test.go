@@ -485,9 +485,9 @@ func TestTellYearOpen_limits(t *testing.T) {
 	}
 }
 
-// UJ-17.E63 (Go side): the year after the running one takes no enrolments before it begins, so a date before its first day is
-// refused, as one after the last window.
-func TestSetYearPlanningDate_nextYear(t *testing.T) {
+// UJ-17.S85 (Go side): a date in the summer break, in the window of the next school year that opens before the year begins, is
+// accepted; its notice waits until the next year is the year of today and the date is reached, and goes to the students of the next year.
+func TestSetYearPlanningDate_nextYearNotice(t *testing.T) {
 	s := newSite(t)
 	s.clock.Set(at(2027, time.January, 11, 8, 0))
 	var next string
@@ -497,28 +497,6 @@ func TestSetYearPlanningDate_nextYear(t *testing.T) {
 	if _, err := s.svc.SaveEpoch(s.admin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), YearId: next, Dates: nextYearDates(16, 1)}); err != nil {
 		t.Fatal(err)
 	}
-	_, err := s.svc.SetYearPlanningDate(s.admin, &epochsv1.SetYearPlanningDateRequest{IdempotencyKey: key(), YearId: next, Date: ld(2027, 7, 1)})
-	if code(err) != codes.InvalidArgument || msg(err) != "year_planning_date" {
-		t.Fatalf("a date before the year begins: %v", err)
-	}
-}
-
-// UJ-17.E63 (Go side): the date of the next school year queues its job for the date and tells nobody before it.
-func TestSetYearPlanningDate_nextYearNotice(t *testing.T) {
-	s := newSite(t)
-	s.clock.Set(at(2027, time.January, 11, 8, 0))
-	var next string
-	if err := s.pool.QueryRow(context.Background(), `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)') RETURNING academic_year_id::text`).Scan(&next); err != nil {
-		t.Fatal(err)
-	}
-	dates := &epochsv1.EpochDates{
-		FirstDay: d(2027, 8, 16), LastDay: d(2027, 10, 1),
-		EnrolmentFirstDay: d(2027, 8, 16), EnrolmentLastDay: d(2027, 8, 27), EnrolmentClosesAt: "12:00",
-		ClosingFirstDay: d(2027, 9, 27), ClosingLastDay: d(2027, 10, 1),
-	}
-	if _, err := s.svc.SaveEpoch(s.admin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), YearId: next, Dates: dates}); err != nil {
-		t.Fatal(err)
-	}
 	// The students with a login who go on into the next year.
 	if _, err := s.pool.Exec(context.Background(), `
 		INSERT INTO student_enrollments (student_id, active_period, grade, class_id, coach_user_id)
@@ -526,7 +504,7 @@ func TestSetYearPlanningDate_nextYearNotice(t *testing.T) {
 		FROM student_enrollments se JOIN students st USING (student_id) WHERE st.user_id IS NOT NULL AND se.active_period @> '2027-01-11'::date`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.svc.SetYearPlanningDate(s.admin, &epochsv1.SetYearPlanningDateRequest{IdempotencyKey: key(), YearId: next, Date: ld(2027, 8, 16)}); err != nil {
+	if _, err := s.svc.SetYearPlanningDate(s.admin, &epochsv1.SetYearPlanningDateRequest{IdempotencyKey: key(), YearId: next, Date: ld(2027, 7, 5)}); err != nil {
 		t.Fatal(err)
 	}
 	if s.notices() != 0 {
@@ -537,7 +515,7 @@ func TestSetYearPlanningDate_nextYearNotice(t *testing.T) {
 	if s.notices() != 0 {
 		t.Fatalf("told before the date: %d", s.notices())
 	}
-	s.clock.Set(at(2027, time.August, 16, 8, 0))
+	s.clock.Set(at(2027, time.July, 5, 8, 0))
 	s.runJobs()
 	if s.notices() == 0 {
 		t.Fatal("nobody told on the date")
