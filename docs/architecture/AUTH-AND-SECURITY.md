@@ -45,7 +45,7 @@ An account signs in with `users.email`, every confirmed row of `auth_login_email
 
 ## 3. Authorization (`internal/core/authz`)
 
-One package decides everything (RPCs, downloads, event fan-out, iCal): **role bitmask + relationship facts + `device_scope`**, deny by default. Checks for a disabled feature never run, because its RPCs are not registered. Facts with a time limit (substitution, trip window, a coach's deputy, a student's coach) carry `valid_until` (and a first day where they start later) and are re-checked at every delivery.
+One package decides everything (RPCs, downloads, event fan-out, iCal): **role bitmask + relationship facts + `device_scope`**, deny by default. Checks for a disabled feature never run, because its RPCs are not registered. Facts with a time limit (substitution, trip window, a student's coach) carry `valid_until` (and a first day where they start later) and are re-checked at every delivery.
 
 | Role | Scope via relationship facts |
 | :--- | :--- |

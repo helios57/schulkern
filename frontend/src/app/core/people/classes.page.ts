@@ -288,11 +288,17 @@ export class ClassesPage {
   /** The text of a refusal of SetCoachDeputy. */
   private deputyRefusal(message: string, coach: CoachSummary): string {
     if (message.startsWith('deputy_overlap')) {
-      const id = message.split(':')[1] ?? '';
-      const other = coach.deputies.find((d) => d.id === id);
-      if (other) {
-        const { from, to } = deputyDays(other.firstDay, other.lastDay);
-        return this.i18n.t('people.classes.deputy.error.overlap', { coach: coach.name, from, to, name: other.name });
+      // deputy_overlap:<id>|<name>|<first day>|<last day>
+      const [, name, first, last] = message.slice('deputy_overlap:'.length).split('|');
+      const day = (text = '') => {
+        const [year, month, d] = text.split('-').map(Number);
+        return year && month && d ? { year, month, day: d } : undefined;
+      };
+      const firstDay = day(first);
+      const lastDay = day(last);
+      if (name && firstDay && lastDay) {
+        const { from, to } = deputyDays(firstDay, lastDay);
+        return this.i18n.t('people.classes.deputy.error.overlap', { coach: coach.name, from, to, name });
       }
       return this.i18n.t('people.classes.deputy.error.overlapAny', { coach: coach.name });
     }

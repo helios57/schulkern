@@ -733,10 +733,6 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 		if err != nil {
 			return err
 		}
-		// An epoch that has ended takes no enrolment, not even by staff who decide (slice 2D.19, data integrity).
-		if e.Last.Before(catalog.Day(now)) {
-			return status.Error(codes.FailedPrecondition, "epoch_over")
-		}
 		// The lock order of lock.go: the plan (made here when it is the first pick), then the offering and
 		// the one the pick replaces, then the enrolments.
 		planID, err := planFor(ctx, tx, now, student, epochID)

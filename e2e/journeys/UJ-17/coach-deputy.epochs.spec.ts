@@ -21,6 +21,7 @@ import {
   setDeputy,
   staffAccount,
   staffId,
+  toldBy,
 } from '../../fixtures/deputy';
 import { signIn, signInByLink, useSession } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
@@ -233,10 +234,17 @@ test.describe('UJ-17 a deputy for a coach', () => {
   }) => {
     await server.clock.set(APPOINT_DAY);
     await server.quiesce();
-    const [andrea, petra, lukas, mirjam] = await Promise.all([newPage(), newPage(), newPage(), newPage()]);
+    const [andrea, petra, lukas, mirjam, karin] = await Promise.all([
+      newPage(),
+      newPage(),
+      newPage(),
+      newPage(),
+      newPage(),
+    ]);
     await Promise.all([
       useSession(andrea, 'andrea'),
       useSession(lukas, 'lukas'),
+      useSession(karin, 'karin'),
       signIn(petra, server, mail, PETRA.email),
       signIn(mirjam, server, mail, seed.people.mirjam.email),
     ]);
@@ -262,11 +270,18 @@ test.describe('UJ-17 a deputy for a coach', () => {
       'Die Stellvertretung von Petra Lang für Lukas Meier gilt neu vom 02.11. bis 06.11.2026 (bisher bis 13.11.2026).';
     expect(await noticeWhat(petra)).toContain(changed);
     expect(await noticeWhat(lukas)).toContain(changed);
+    await toldBy(lukas, changed, 'Andrea Brunner');
     const told = await noticeWhat(mirjam);
     expect(told).toHaveLength(mirjamBefore + 2);
-    expect(told).toContain(
-      'Die Stellvertretung von Petra Lang für Lukas Meier als Coach von Leo gilt neu vom 02.11. bis 06.11.2026 (bisher bis 13.11.2026).',
-    );
+    const leo =
+      'Die Stellvertretung von Petra Lang für Lukas Meier als Coach von Leo gilt neu vom 02.11. bis 06.11.2026 (bisher bis 13.11.2026).';
+    expect(told).toContain(leo);
+    await toldBy(mirjam, leo, 'Andrea Brunner');
+    // One audit row for the change, with the days before and after.
+    expect(await unlockAudit(karin, server, 'COACH_DEPUTY_SET')).toEqual([
+      ' → Petra Lang · 2026-11-02|2026-11-13',
+      'Petra Lang · 2026-11-02|2026-11-13 → Petra Lang · 2026-11-02|2026-11-06',
+    ]);
 
     // On Monday 09.11. the period is over: no section, no right.
     await server.clock.set(SHORTENED_OVER);
@@ -290,10 +305,17 @@ test.describe('UJ-17 a deputy for a coach', () => {
   }) => {
     await server.clock.set(APPOINT_DAY);
     await server.quiesce();
-    const [andrea, petra, lukas, sandra] = await Promise.all([newPage(), newPage(), newPage(), newPage()]);
+    const [andrea, petra, lukas, sandra, karin] = await Promise.all([
+      newPage(),
+      newPage(),
+      newPage(),
+      newPage(),
+      newPage(),
+    ]);
     await Promise.all([
       useSession(andrea, 'andrea'),
       useSession(lukas, 'lukas'),
+      useSession(karin, 'karin'),
       signIn(petra, server, mail, PETRA.email),
       signInByLink(sandra, server, mail, 'sandra@example.ch'),
     ]);
@@ -328,8 +350,15 @@ test.describe('UJ-17 a deputy for a coach', () => {
 
     const ended = 'Die Stellvertretung von Petra Lang für Lukas Meier ist beendet. Coach ist wieder Lukas Meier.';
     expect(await noticeWhat(lukas)).toContain(ended);
+    await toldBy(lukas, ended, 'Andrea Brunner');
     expect(await noticeWhat(sandra)).toContain(ended);
+    await toldBy(sandra, ended, 'Andrea Brunner');
     expect(await noticeWhat(petra)).toContain(ended);
+    // One audit row for the removal.
+    expect(await unlockAudit(karin, server, 'COACH_DEPUTY_SET')).toEqual([
+      ' → Petra Lang · 2026-11-02|2026-11-13',
+      'Petra Lang · 2026-11-02|2026-11-13 → ',
+    ]);
     await withRpc(andrea, server, async (rpc) => {
       expect(await deputiesOf(rpc, 'Lukas Meier')).toEqual([]);
     });

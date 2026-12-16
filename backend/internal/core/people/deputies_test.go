@@ -75,6 +75,14 @@ func TestCoachDeputy_setChangeRemove(t *testing.T) {
 	if s.count(`SELECT count(DISTINCT subject_id) FROM notifications WHERE kind = $1`, notify.KindCoachDeputyFamily) != 10 {
 		t.Fatalf("not ten coachees: %v", families)
 	}
+	// The neutral email names the topic only: its job carries the account and the kind, never a child (AGENTS §5).
+	if n := s.count(`SELECT count(*) FROM background_jobs WHERE kind = $1 AND position($2::bytea IN payload) > 0`, notify.JobNoticeEmail, []byte(notify.KindCoachDeputyFamily)); n == 0 {
+		t.Fatal("no email of the family notice")
+	}
+	if n := s.count(`SELECT count(*) FROM background_jobs j JOIN students st ON position(convert_to(st.first_name, 'UTF8') IN j.payload) > 0
+		WHERE j.kind = $1`, notify.JobNoticeEmail); n != 0 {
+		t.Fatalf("%d email jobs name a child", n)
+	}
 	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'COACH_DEPUTY_SET' AND before_value IS NULL
 		AND after_value = 'Petra Lang · 2026-11-02|2026-11-13' AND subject_id = $1::uuid AND related_id = $2::uuid`, lukas, petra); n != 1 {
 		t.Fatalf("%d audit rows", n)
@@ -158,7 +166,7 @@ func TestCoachDeputy_refusals(t *testing.T) {
 		code codes.Code
 		msg  string
 	}{
-		{&corev1.SetCoachDeputyRequest{CoachUserId: lukas, DeputyUserId: simon, FirstDay: day(2026, 11, 10), LastDay: day(2026, 11, 20)}, codes.InvalidArgument, "deputy_overlap:" + first.GetDeputy().GetId()},
+		{&corev1.SetCoachDeputyRequest{CoachUserId: lukas, DeputyUserId: simon, FirstDay: day(2026, 11, 10), LastDay: day(2026, 11, 20)}, codes.InvalidArgument, "deputy_overlap:" + first.GetDeputy().GetId() + "|Petra Lang|2026-11-02|2026-11-13"},
 		{&corev1.SetCoachDeputyRequest{CoachUserId: daniel, DeputyUserId: miriam, FirstDay: day(2026, 11, 13), LastDay: day(2026, 11, 12)}, codes.InvalidArgument, "period"},
 		{&corev1.SetCoachDeputyRequest{CoachUserId: daniel, DeputyUserId: miriam, FirstDay: day(2026, 10, 26), LastDay: day(2026, 10, 29)}, codes.InvalidArgument, "period"},
 		{&corev1.SetCoachDeputyRequest{CoachUserId: lukas, DeputyUserId: lukas, FirstDay: day(2026, 11, 16), LastDay: day(2026, 11, 20)}, codes.InvalidArgument, "deputy_invalid"},

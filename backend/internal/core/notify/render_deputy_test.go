@@ -1,6 +1,7 @@
 package notify
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/helios57/schulkern/backend/internal/i18n"
@@ -43,5 +44,13 @@ func TestRenderDeputy(t *testing.T) {
 	}
 	if got := renderDeputy(i18n.DeCH, View{Kind: KindCoachDeputy, Params: p}); got.Topic != "Stellvertretung im Coaching" || got.Link != "/" {
 		t.Fatalf("topic %+v", got)
+	}
+	// The neutral email (and the push) carries the topic alone, which takes no parameter: it never names a child.
+	for _, kind := range []string{KindCoachDeputy, KindCoachDeputyFamily} {
+		for _, l := range []i18n.Locale{i18n.DeCH, i18n.FrCH, i18n.ItCH, i18n.En} {
+			if topic := i18n.T(l, topics[kind], map[string]string{"student": "Nora"}); topic == "" || strings.Contains(topic, "Nora") || strings.Contains(topic, "{") {
+				t.Fatalf("the topic of %s in %s: %q", kind, l, topic)
+			}
+		}
 	}
 }
