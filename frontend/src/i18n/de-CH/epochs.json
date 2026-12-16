@@ -514,6 +514,7 @@
   "unlockMany.empty": "Keine Kinder gewählt.",
   "unlockMany.failed": "Die Freischaltung konnte nicht gespeichert werden.",
   "unlockMany.denied": "Mindestens ein Kind gehört nicht zu deinen Coachees. Es wurde nichts freigeschaltet.",
+  "unlockMany.deniedOffice": "Ein Kind ist für dieses Schuljahr nicht eingeschrieben. Es wurde nichts freigeschaltet.",
   "unlockMany.yearOver": "Freigeschaltet wird nur im laufenden Schuljahr.",
   "unlockMany.notUnlockable": "Dieses Raster kann nicht freigeschaltet werden."
 }
