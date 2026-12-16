@@ -2,6 +2,7 @@ package catalog_test
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"testing"
@@ -290,6 +291,33 @@ func TestYearReads_failWithTheDatabase(t *testing.T) {
 	if _, _, err := catalog.LastClose(ctx, s.pool, "00000000-0000-4000-8000-000000000001"); err == nil {
 		t.Fatal("LastClose answered")
 	}
+	if _, err := catalog.Get(ctx, s.pool, "00000000-0000-4000-8000-000000000001"); err == nil || errors.Is(err, catalog.ErrNotFound) {
+		t.Fatalf("Get without a database: %v", err)
+	}
+	if err := catalog.LockYear(ctx, s.pool, "00000000-0000-4000-8000-000000000001"); err == nil {
+		t.Fatal("LockYear answered")
+	}
+	if _, err := catalog.Find(ctx, s.pool, "00000000-0000-4000-8000-000000000001"); err == nil || errors.Is(err, catalog.ErrNotFound) {
+		t.Fatalf("Find without a database: %v", err)
+	}
+	if _, err := catalog.Update(ctx, s.pool, "00000000-0000-4000-8000-000000000001", catalog.Dates{}, catalog.Override{}); err == nil {
+		t.Fatal("Update answered")
+	}
+	if _, err := catalog.Insert(ctx, s.pool, "00000000-0000-4000-8000-000000000001", catalog.Dates{}, 1, catalog.Override{}); !errors.Is(err, catalog.ErrInvalid) {
+		t.Fatalf("Insert of no dates: %v", err)
+	}
+	if _, _, err := catalog.YearAheadUntil(ctx, s.pool, "00000000-0000-4000-8000-000000000001", s.clock.Now()); err == nil {
+		t.Fatal("YearAheadUntil answered")
+	}
+	if _, _, err := catalog.ChooseYear(ctx, s.pool, s.clock.Now(), ""); err == nil {
+		t.Fatal("ChooseYear answered")
+	}
+	if _, err := catalog.Years(ctx, s.pool); err == nil {
+		t.Fatal("Years answered")
+	}
+	if _, _, err := catalog.NextYear(ctx, s.pool, catalog.Year{}); err == nil {
+		t.Fatal("NextYear answered")
+	}
 	payload := yearJobPayload(t, s)
 	if err := s.svc.YearOpenJob(ctx, jobs.Job{Payload: payload}); err == nil {
 		t.Fatal("the job ran without a database")
@@ -472,5 +500,46 @@ func TestSetYearPlanningDate_nextYear(t *testing.T) {
 	_, err := s.svc.SetYearPlanningDate(s.admin, &epochsv1.SetYearPlanningDateRequest{IdempotencyKey: key(), YearId: next, Date: ld(2027, 7, 1)})
 	if code(err) != codes.InvalidArgument || msg(err) != "year_planning_date" {
 		t.Fatalf("a date before the year begins: %v", err)
+	}
+}
+
+// UJ-17.E63 (Go side): the date of the next school year queues its job for the date and tells nobody before it.
+func TestSetYearPlanningDate_nextYearNotice(t *testing.T) {
+	s := newSite(t)
+	s.clock.Set(at(2027, time.January, 11, 8, 0))
+	var next string
+	if err := s.pool.QueryRow(context.Background(), `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)') RETURNING academic_year_id::text`).Scan(&next); err != nil {
+		t.Fatal(err)
+	}
+	dates := &epochsv1.EpochDates{
+		FirstDay: d(2027, 8, 16), LastDay: d(2027, 10, 1),
+		EnrolmentFirstDay: d(2027, 8, 16), EnrolmentLastDay: d(2027, 8, 27), EnrolmentClosesAt: "12:00",
+		ClosingFirstDay: d(2027, 9, 27), ClosingLastDay: d(2027, 10, 1),
+	}
+	if _, err := s.svc.SaveEpoch(s.admin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), YearId: next, Dates: dates}); err != nil {
+		t.Fatal(err)
+	}
+	// The students with a login who go on into the next year.
+	if _, err := s.pool.Exec(context.Background(), `
+		INSERT INTO student_enrollments (student_id, active_period, grade, class_id, coach_user_id)
+		SELECT se.student_id, daterange('2027-08-16', '2028-08-01'), se.grade + 1, se.class_id, se.coach_user_id
+		FROM student_enrollments se JOIN students st USING (student_id) WHERE st.user_id IS NOT NULL AND se.active_period @> '2027-01-11'::date`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.svc.SetYearPlanningDate(s.admin, &epochsv1.SetYearPlanningDateRequest{IdempotencyKey: key(), YearId: next, Date: ld(2027, 8, 16)}); err != nil {
+		t.Fatal(err)
+	}
+	if s.notices() != 0 {
+		t.Fatalf("told before the year begins: %d", s.notices())
+	}
+	s.clock.Set(at(2027, time.July, 3, 8, 0))
+	s.runJobs()
+	if s.notices() != 0 {
+		t.Fatalf("told before the date: %d", s.notices())
+	}
+	s.clock.Set(at(2027, time.August, 16, 8, 0))
+	s.runJobs()
+	if s.notices() == 0 {
+		t.Fatal("nobody told on the date")
 	}
 }
