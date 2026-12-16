@@ -504,10 +504,38 @@ func TestSetYearPlanningDate_nextYearNotice(t *testing.T) {
 	if err := s.pool.QueryRow(ctx, `SELECT student_id::text, user_id::text FROM students WHERE first_name = 'Norah' AND last_name = 'Keller'`).Scan(&leaver, &leaverUser); err != nil {
 		t.Fatal(err)
 	}
+	// A second leaver whose guardians have no other child: one with an account and custody, invited, linked to her alone.
+	var second string
+	var alone []string
+	arows, err := s.pool.Query(ctx, `
+		SELECT sg.student_id::text, g.user_id::text FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
+		JOIN users u ON u.user_id = g.user_id AND u.status <> 'NOT_INVITED'
+		WHERE sg.custody AND NOT sg.info_only AND sg.student_id <> $1::uuid AND sg.valid_period @> '2027-01-11'::date
+		  AND NOT EXISTS (SELECT 1 FROM student_guardians o WHERE o.guardian_id = g.guardian_id AND o.student_id <> sg.student_id)
+		ORDER BY sg.student_id, g.user_id`, leaver)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for arows.Next() {
+		var st, u string
+		if err := arows.Scan(&st, &u); err != nil {
+			t.Fatal(err)
+		}
+		if second == "" {
+			second = st
+		}
+		if st == second {
+			alone = append(alone, u)
+		}
+	}
+	arows.Close()
+	if second == "" || len(alone) == 0 {
+		t.Fatal("the fixture has no student whose guardians have no other child")
+	}
 	if _, err := s.pool.Exec(ctx, `
 		INSERT INTO student_enrollments (student_id, active_period, grade, class_id, coach_user_id)
 		SELECT se.student_id, daterange('2027-08-16', '2028-08-01'), se.grade + 1, se.class_id, se.coach_user_id
-		FROM student_enrollments se WHERE se.active_period @> '2027-01-11'::date AND se.student_id <> $1::uuid`, leaver); err != nil {
+		FROM student_enrollments se WHERE se.active_period @> '2027-01-11'::date AND se.student_id NOT IN ($1::uuid, $2::uuid)`, leaver, second); err != nil {
 		t.Fatal(err)
 	}
 	// 2027-06-01 lies inside 2026/27.
@@ -566,22 +594,10 @@ func TestSetYearPlanningDate_nextYearNotice(t *testing.T) {
 	if told[leaverUser] != 0 {
 		t.Error("the student who leaves was told")
 	}
-	// Guardians of the leaver alone have no child in the next year and are not told.
-	alone, err := s.pool.Query(ctx, `
-		SELECT g.user_id::text FROM guardians g JOIN student_guardians sg ON sg.guardian_id = g.guardian_id
-		WHERE g.user_id IS NOT NULL AND sg.student_id = $1::uuid
-		  AND NOT EXISTS (SELECT 1 FROM student_guardians o WHERE o.guardian_id = g.guardian_id AND o.student_id <> $1::uuid)`, leaver)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for alone.Next() {
-		var u string
-		if err := alone.Scan(&u); err != nil {
-			t.Fatal(err)
-		}
+	// Guardians whose only child leaves have no child in the next year and are not told.
+	for _, u := range alone {
 		if told[u] != 0 {
-			t.Errorf("a guardian of the leaver alone was told")
+			t.Errorf("a guardian whose only child leaves was told")
 		}
 	}
-	alone.Close()
 }
