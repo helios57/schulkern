@@ -47,6 +47,14 @@ test.describe('UJ-15 Nora plans the later epochs at the start of the school year
     await useSession(lukas, 'lukas');
     const lukasBefore = await noticeList(lukas);
 
+    // Lukas has the Epoch 3 list of his coachees open; it follows Nora's picks without a reload.
+    await lukas.goto('/coachees');
+    await lukas.getByTestId('coach.epoch').selectOption({ index: 2 });
+    const noraRow = lukas
+      .getByTestId('coach.row')
+      .filter({ has: lukas.getByTestId('coach.row.name').getByText('Norah Keller', { exact: true }) });
+    const stateBefore = await noraRow.getByTestId('coach.row.state').innerText();
+
     // The epoch choice: Epochs 2–5 open, Epoch 1 closed.
     await page.goto('/plan');
     await expect(page.getByTestId('plan.epoch.name')).toHaveText(['1', '2', '3', '4', '5'].map((n) => `Epoche ${n}`));
@@ -64,6 +72,7 @@ test.describe('UJ-15 Nora plans the later epochs at the start of the school year
     await holz.click();
     await expect(holz).toHaveAttribute('aria-checked', 'true');
     await expect(holz.getByTestId('plan.option.chip')).toHaveText('Platz angefragt');
+    await expect(noraRow.getByTestId('coach.row.state')).not.toHaveText(stateBefore);
 
     // Epoch 4: Freies Schreiben is confirmed at once.
     await choose(page, 4);
@@ -102,7 +111,7 @@ test.describe('UJ-15 Nora plans the later epochs at the start of the school year
     await expect(page.getByTestId('browse.ws')).toHaveText('4');
     await shot('UJ-15.S40', 'Browse');
 
-    // Lukas's list follows, and nobody is told.
+    // Nobody is told.
     expect(await noticeList(lukas)).toEqual(lukasBefore);
   });
 
