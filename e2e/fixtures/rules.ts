@@ -96,3 +96,10 @@ export async function ruleAudit(page: Page, server: Server): Promise<string[]> {
       .reverse();
   });
 }
+
+/** The stored rules of a grid as "grade/site" (the site "" for every site), by grade. */
+export async function ruleList(rpc: RawRpc, gridId: string): Promise<string[]> {
+  const catalog = CatalogServiceDefinition;
+  const list = await firstValueFrom(rpc.transport.request(catalog, catalog.methods.listGridGradeRules, { gridId }));
+  return list.rules.map((r) => `${r.grade}/${r.siteId}`);
+}

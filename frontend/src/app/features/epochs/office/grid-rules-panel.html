@@ -51,6 +51,7 @@
             variant="ghost"
             class="sk-self-start"
             type="button"
+            [disabled]="!editable()"
             [attr.aria-label]="i18n.t('epochs.rules.remove', { name: rowTitle(r) })"
             (click)="remove(r.key)"
             data-e2e="rules.row.remove"
@@ -66,7 +67,7 @@
     @if (errors()[0]) {
       <p class="sk-error sk-m0" role="alert" data-e2e="rules.error">{{ errors()[0] }}</p>
     }
-    <button skButton class="sk-btn--block" type="button" (click)="add()" data-e2e="rules.add">
+    <button skButton class="sk-btn--block" type="button" [disabled]="!editable()" (click)="add()" data-e2e="rules.add">
       <sk-icon name="plus" />{{ i18n.t('epochs.rules.add') }}
     </button>
     <div class="sk-actions">
@@ -75,7 +76,7 @@
         variant="primary"
         class="sk-btn--block"
         type="button"
-        [disabled]="saving() || !dirty()"
+        [disabled]="saving() || !dirty() || !editable()"
         (click)="save()"
         data-e2e="rules.save"
       >

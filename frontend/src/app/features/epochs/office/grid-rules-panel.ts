@@ -46,14 +46,24 @@ export class GridRulesPanel {
   protected readonly errors = signal<Record<number, string>>({});
   protected readonly dirty = computed(() => isDirty(this.rows(), this.saved()));
   private key = crypto.randomUUID();
-  private loaded = '';
+  /** The grid whose rules are on the page: set only after a successful load, so nothing can be changed while another grid is shown. */
+  private readonly loadedGrid = signal('');
+  protected readonly editable = computed(() => this.loadedGrid() === this.gridId());
 
   constructor() {
     void this.i18n.register('epochs', epochsDictionary).then(() => this.ready.set(true));
     effect(() => {
       const grid = this.gridId();
       if (!this.ready() || this.isDefault()) return;
-      untracked(() => void this.load(grid));
+      untracked(() => {
+        // Another grid: nothing of the one before stays on the page until the rules of this one arrive.
+        this.loadedGrid.set('');
+        this.saved.set([]);
+        this.rows.set([]);
+        this.errors.set({});
+        this.note.set('');
+        void this.load(grid);
+      });
     });
   }
 
@@ -62,7 +72,7 @@ export class GridRulesPanel {
       const rules = await this.api.list(grid);
       if (grid !== this.gridId()) return;
       this.take(rules);
-      this.loaded = grid;
+      this.loadedGrid.set(grid);
       this.failed.set(false);
     } catch (error) {
       console.warn('the rules did not load', error);
@@ -96,30 +106,34 @@ export class GridRulesPanel {
   }
 
   protected add(): void {
+    if (!this.editable()) return;
     this.rows.update((rows) => withAdded(rows, this.gridSite()));
     this.note.set('');
   }
 
   protected setGrade(key: number, grade: number): void {
+    if (!this.editable()) return;
     this.rows.update((rows) => rows.map((r) => (r.key === key ? { ...r, grade } : r)));
     this.errors.set({});
     this.note.set('');
   }
 
   protected setSite(key: number, siteId: string): void {
+    if (!this.editable()) return;
     this.rows.update((rows) => rows.map((r) => (r.key === key ? { ...r, siteId } : r)));
     this.errors.set({});
     this.note.set('');
   }
 
   protected remove(key: number): void {
+    if (!this.editable()) return;
     this.rows.update((rows) => rows.filter((r) => r.key !== key));
     this.errors.set({});
     this.note.set('');
   }
 
   protected async save(): Promise<void> {
-    if (this.saving() || !this.dirty() || this.loaded !== this.gridId()) return;
+    if (this.saving() || !this.dirty() || !this.editable()) return;
     const twice = hasDuplicate(this.rows());
     if (twice) {
       const last = [...this.rows()].reverse().find((r) => r.added);

@@ -16,6 +16,7 @@ import {
   moveClass,
   openGrid,
   ruleAudit,
+  ruleList,
   ruleRefusal,
   siteIds,
 } from '../../fixtures/rules';
@@ -106,6 +107,10 @@ test.describe('UJ-17 the school shows the offerings of another grid to a grade',
     await useSession(lukas, 'lukas');
     await signIn(ruthPage, server, mail, ruth.email);
     const before = [await noticeList(w.mirjam), await noticeList(lukas), await noticeList(ruthPage)];
+    const retoAddress = seed.roster.guardians.find((g) => g.name === 'Reto Wyss')!.email;
+    const neutralOf = async () =>
+      (await mail.to(retoAddress)).filter((m) => m.subject === `Neue Mitteilung von ${seed.school.name}`);
+    const neutralBefore = (await neutralOf()).length;
     await expect(w.sandra.getByTestId('planner.grid')).toHaveText('Zeitraster: Mittelstufe Pavillon');
     await w.sandra.goto('/plan');
     await showThursday(w.sandra);
@@ -141,6 +146,10 @@ test.describe('UJ-17 the school shows the offerings of another grid to a grade',
     expect(await noticeTexts(w.reto)).toContain(told('Mael'));
     for (const p of w.parents) expect(await noticeTexts(p.page)).toContain(told(p.child));
     await server.quiesce();
+    // The neutral email and the push text name neither the child nor the grid.
+    const neutral = await neutralOf();
+    expect(neutral.length).toBeGreaterThan(neutralBefore);
+    for (const m of neutral) expect(m.text).not.toMatch(new RegExp(`Mael|${upper}`));
     // Nobody else: not UP-01, not the coaches.
     expect([await noticeList(w.mirjam), await noticeList(lukas), await noticeList(ruthPage)]).toEqual(before);
     const audit = await ruleAudit(page, server);
@@ -165,6 +174,15 @@ test.describe('UJ-17 the school shows the offerings of another grid to a grade',
     await server.quiesce();
     await showThursday(w.sandra);
     await expect(titlesIn(cell(w.sandra, 4, 3))).toHaveText(['Fotografie', 'Schach']);
+    // Sandra enrols Mael in Fotografie before anything is refused or moved.
+    await titlesIn(cell(w.sandra, 4, 3))
+      .filter({ hasText: 'Fotografie' })
+      .click();
+    await expect(cell(w.sandra, 4, 3).getByTestId('plan.option').filter({ hasText: 'Fotografie' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await server.quiesce();
     const noticesBefore = [await noticeList(w.sandra), await noticeList(w.reto)];
     const auditBefore = await ruleAudit(page, server);
 
@@ -195,6 +213,9 @@ test.describe('UJ-17 the school shows the offerings of another grid to a grade',
       }
     }
     expect(await ruleAudit(page, server)).toEqual(auditBefore);
+    expect(await withRpc(page, server, (rpc) => ruleList(rpc, upperId))).toEqual([
+      `${RULE_GRADE}/${sites['Pavillon']!}`,
+    ]);
 
     // The own grid of the children: the line is saved, one audit row, nobody is told.
     await openGrid(page, seed.grids.grids[0]!.name);
@@ -207,13 +228,20 @@ test.describe('UJ-17 the school shows the offerings of another grid to a grade',
     await server.quiesce();
     expect([await noticeList(w.sandra), await noticeList(w.reto)]).toEqual(noticesBefore);
 
-    // The class moves to the Hauptgebäude: the offerings of the Pavillon disappear for Mael, without a notice, and the rule stays.
+    // The class moves to the Hauptgebäude: Schach of the Pavillon is gone for Mael, without a notice, his enrolment in Fotografie
+    // stays, and the rule stays as it was.
     await withRpc(page, server, (rpc) => moveClass(rpc, RULE_CLASS, 'Hauptgebäude'));
     await server.quiesce();
     await w.sandra.goto('/plan');
-    await showThursday(w.sandra);
-    await expect(titlesIn(cell(w.sandra, 4, 3).filter({ hasText: 'Schach' }))).toHaveCount(0);
+    await w.sandra.getByTestId('plan.nav.search').click();
+    await w.sandra.getByTestId('browse.showAll').click();
+    await expect(w.sandra.getByTestId('browse.card.title').filter({ hasText: 'Fotografie' })).toHaveCount(1);
+    await expect(w.sandra.getByTestId('browse.card.title').filter({ hasText: 'Schach' })).toHaveCount(0);
+    await shot('UJ-17.E57', 'Browse', w.sandra);
     expect([await noticeList(w.sandra), await noticeList(w.reto)]).toEqual(noticesBefore);
+    expect(await withRpc(page, server, (rpc) => ruleList(rpc, upperId))).toEqual([
+      `${RULE_GRADE}/${sites['Pavillon']!}`,
+    ]);
   });
 
   test('Klassenstufe entfernt: Schach disappears live, Fotografie stays as Mael’s choice, the families are told @UJ-17.E58', async ({
@@ -224,6 +252,9 @@ test.describe('UJ-17 the school shows the offerings of another grid to a grade',
     shot,
   }) => {
     const w = await setUp({ page, server, mail, newPage });
+    const [lukas, ruthPage] = await Promise.all([newPage(), newPage()]);
+    await useSession(lukas, 'lukas');
+    await signIn(ruthPage, server, mail, ruth.email);
     const sites = await withRpc(page, server, siteIds);
     await withRpc(page, server, async (rpc) => {
       expect(
@@ -241,6 +272,9 @@ test.describe('UJ-17 the school shows the offerings of another grid to a grade',
       .click();
     const option = cell(w.reto, 4, 3).getByTestId('plan.option').filter({ hasText: 'Fotografie' });
     await expect(option).toHaveAttribute('aria-checked', 'true');
+
+    await server.quiesce();
+    const coachesBefore = [await noticeList(lukas), await noticeList(ruthPage)];
 
     // UP-09 removes the grade from the list and saves.
     await openGrid(page, upper);
@@ -263,6 +297,9 @@ test.describe('UJ-17 the school shows the offerings of another grid to a grade',
     expect(await noticeTexts(w.sandra)).toContain(hidden('Mael'));
     await expect(w.reto.getByTestId('notifications.entry.by').first()).toContainText('Karin Tobler');
     for (const p of w.parents) expect(await noticeTexts(p.page)).toContain(hidden(p.child));
+    await server.quiesce();
+    // Nobody else: not the coaches, not UP-01.
+    expect([await noticeList(lukas), await noticeList(ruthPage)]).toEqual(coachesBefore);
     const mirjamNotices = await noticeList(w.mirjam);
     expect(mirjamNotices.filter((t) => t.includes(upper))).toHaveLength(0);
     expect(await ruleAudit(page, server)).toHaveLength(2);
