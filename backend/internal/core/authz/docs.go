@@ -33,7 +33,7 @@ var actionRows = map[Action]string{
 	ActionStudentLevel:     "A student's level by hand for the school year",
 	ActionDaySheet:         "Day sheet Blockzeiten (PDF)",
 	ActionNotThere:         "Marking nicht da (per child, day and window)",
-	ActionCatalogScope:     "Narrow *Alle Module der Schule* and the offerings of an epoch to one level at one site",
+	ActionCatalogScope:     "Narrow Alle Module der Schule and the offerings of an epoch to one level at one site",
 	ActionGridUnlock:       "Unlock the offerings of another level for one student",
 	ActionOverrideRequests: "Override a soft rule",
 }

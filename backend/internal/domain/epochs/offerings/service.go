@@ -1393,7 +1393,7 @@ func (s *Service) ListEpochOfferings(ctx context.Context, req *epochsv1.ListEpoc
 		return nil, s.done("listing the offerings of an epoch", err)
 	}
 	for _, r := range rows {
-		if scope.Narrows() && !slices.Contains(grids, r.offering.GetFields().GetGridId()) {
+		if grids != nil && !slices.Contains(grids, r.offering.GetFields().GetGridId()) {
 			continue
 		}
 		if r.visible(p) {
