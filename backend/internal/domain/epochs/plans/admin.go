@@ -301,7 +301,7 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 	// The students the school admin can add, with the state of each here (a personal offering names only its student).
 	// The pool is everyone enrolled today (the picker of several students and its whole-class panel); the candidates are those
 	// of them without a place here.
-	out.Pool, err = poolOf(ctx, db, offeringID, today, o.Fields.GetEpochId(), o.PersonalStudentId, "")
+	out.Pool, err = poolOf(ctx, db, offeringID, today, o.Fields.GetEpochId(), o.PersonalStudentId, "", nil)
 	if err != nil {
 		return nil, err
 	}
@@ -321,24 +321,25 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 }
 
 // poolOf lists the students enrolled today with the state each holds in the offering (UNSPECIFIED without one); a personal
-// offering names only its student, and a class teacher's list is limited to her own classes (`classTeacher`, a user ID).
-func poolOf(ctx context.Context, db querier, offeringID, today, epochID, personal, classTeacher string) ([]*epochsv1.Candidate, error) {
+// offering names only its student, and the list of a class teacher or a coach is limited to her own classes (`classTeacher`, a
+// user ID) and her coachees (`coachees`, student IDs; non-nil whenever `classTeacher` is set).
+func poolOf(ctx context.Context, db querier, offeringID, today, epochID, personal, classTeacher string, coachees []string) ([]*epochsv1.Candidate, error) {
 	rows, err := db.Query(ctx, `
-		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''), coalesce(en.status, '')
+		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''), coalesce(en.status, ''), ($5 = '' OR c.class_teacher_user_id = $5::uuid)
 		FROM students st
 		JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $2::date
 		LEFT JOIN classes c ON c.class_id = se.class_id
 		LEFT JOIN epoch_plans pl ON pl.student_id = st.student_id AND pl.epoch_id = $3::uuid
 		LEFT JOIN enrolments en ON en.plan_id = pl.plan_id AND en.offering_id = $1::uuid AND en.status NOT IN ('CANCELLED', 'REJECTED')
-		WHERE ($4 = '' OR st.student_id = $4::uuid) AND ($5 = '' OR c.class_teacher_user_id = $5::uuid)
-		ORDER BY st.last_name, st.first_name, st.student_id`, offeringID, today, epochID, personal, classTeacher)
+		WHERE ($4 = '' OR st.student_id = $4::uuid) AND ($5 = '' OR c.class_teacher_user_id = $5::uuid OR st.student_id = ANY($6::uuid[]))
+		ORDER BY st.last_name, st.first_name, st.student_id`, offeringID, today, epochID, personal, classTeacher, coachees)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.Candidate, error) {
 		var x epochsv1.Candidate
 		var state string
-		err := r.Scan(&x.StudentId, &x.Name, &x.ClassName, &state)
+		err := r.Scan(&x.StudentId, &x.Name, &x.ClassName, &state, &x.WholeClass)
 		x.Status = enrolmentStatuses[state]
 		return &x, err
 	})

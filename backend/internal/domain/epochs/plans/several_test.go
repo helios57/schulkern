@@ -64,9 +64,9 @@ func TestEnrolStudents(t *testing.T) {
 	}
 
 	// The rights: the school admin alone; the teacher and the secretary are refused, nothing is written.
-	for _, who := range []authz.Role{authz.RoleSecretary, authz.RoleTeacher} {
-		if _, err := s.run(s.staff(who), rat, ids[:2], "r", false); code(err) != codes.PermissionDenied {
-			t.Fatalf("%v: %v", who, err)
+	for name, who := range map[string]context.Context{"secretary": s.staff(authz.RoleSecretary), "teacher": s.as(s.idleTeacher())} {
+		if _, err := s.run(who, rat, ids[:2], "r", false); code(err) != codes.PermissionDenied {
+			t.Fatalf("%v: %v", name, err)
 		}
 	}
 	// The arguments.

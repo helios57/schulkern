@@ -177,6 +177,11 @@ export interface Candidate {
   status: EnrolmentStatus;
   /** The place on the waitlist, 1 for the first; 0 unless WAITLISTED. */
   waitlistPosition: number;
+  /**
+   * Only in pool: she belongs to a class the caller may enrol as a whole (*Ganze Klasse hinzufügen*): every class for the school
+   * admin and a teacher of the offering, her own classes for a class teacher; false for a coachee of a coach in another class.
+   */
+  wholeClass: boolean;
 }
 
 /** One offering with its participants, waitlist, draw result and, for the school admin, pickers. */
@@ -1600,7 +1605,7 @@ export const Participant: MessageFns<Participant> = {
 };
 
 function createBaseCandidate(): Candidate {
-  return { studentId: "", name: "", className: "", status: 0, waitlistPosition: 0 };
+  return { studentId: "", name: "", className: "", status: 0, waitlistPosition: 0, wholeClass: false };
 }
 
 export const Candidate: MessageFns<Candidate> = {
@@ -1619,6 +1624,9 @@ export const Candidate: MessageFns<Candidate> = {
     }
     if (message.waitlistPosition !== 0) {
       writer.uint32(40).int32(message.waitlistPosition);
+    }
+    if (message.wholeClass !== false) {
+      writer.uint32(48).bool(message.wholeClass);
     }
     return writer;
   },
@@ -1676,6 +1684,14 @@ export const Candidate: MessageFns<Candidate> = {
             message.waitlistPosition = reader.int32();
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.wholeClass = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1707,6 +1723,11 @@ export const Candidate: MessageFns<Candidate> = {
         : isSet(object.waitlist_position)
         ? globalThis.Number(object.waitlist_position)
         : 0,
+      wholeClass: isSet(object.wholeClass)
+        ? globalThis.Boolean(object.wholeClass)
+        : isSet(object.whole_class)
+        ? globalThis.Boolean(object.whole_class)
+        : false,
     };
   },
 
@@ -1727,6 +1748,9 @@ export const Candidate: MessageFns<Candidate> = {
     if (message.waitlistPosition !== 0) {
       obj.waitlistPosition = Math.round(message.waitlistPosition);
     }
+    if (message.wholeClass !== false) {
+      obj.wholeClass = message.wholeClass;
+    }
     return obj;
   },
 
@@ -1740,6 +1764,7 @@ export const Candidate: MessageFns<Candidate> = {
     message.className = object.className ?? "";
     message.status = object.status ?? 0;
     message.waitlistPosition = object.waitlistPosition ?? 0;
+    message.wholeClass = object.wholeClass ?? false;
     return message;
   },
 };
@@ -3707,11 +3732,11 @@ export const EnrolmentAdminServiceDefinition = {
       options: {},
     },
     /**
-     * The school admin, a teacher of the offering and a class teacher enrol several students in one offering in one transaction,
+     * The school admin, a teacher of the offering, a class teacher and a coach enrol several students in one offering in one transaction,
      * after the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes
      * nothing. The school admin and a teacher of the offering own every warning and place a student at once (CONFIRMED with the
      * exception and the reason; over the maximum with the reason). A class teacher enrols only students of her own class (slice
-     * 2D.20; in any offering) and owns only the warnings of her own coachees, but never a place over the maximum (CAPACITY):
+     * 2D.20; in any offering) and a coach only her coachees of the day, also as a deputy (slice 2E.10), and each owns only the warnings of her own coachees, but never a place over the maximum (CAPACITY):
      * their entries are CONFIRMED with the exception, every other entry with a warning, and her coachee over the maximum, is
      * saved PENDING with the reason as her optional note and waits for the offering's teachers or the coach. In an offering
      * with a maximum whose places are not settled (the draw has not run, also after the window closed while requests wait for
@@ -3721,8 +3746,8 @@ export const EnrolmentAdminServiceDefinition = {
      * "override_reason" (over 500 characters, or empty when the run gives a student she owns a warning and is no preview) and
      * "idempotency_key"; NOT_FOUND "offering" for an offering that is not released. PERMISSION_DENIED: the interceptor refuses
      * everyone who is neither a teacher nor the school admin (the secretary, students, guardians); the service refuses with
-     * "class" the whole run of a teacher who does not teach the offering when a student is outside her own class or not
-     * enrolled today. The answer carries the roster of the offering (`offering`) only for the office. A student who is left out
+     * "class" the whole run of a teacher who does not teach the offering when a student is neither in her own class nor her
+     * coachee of the day, or not enrolled today. The answer carries the roster of the offering (`offering`) only for the office. A student who is left out
      * is no error: see StudentEnrolResult.skipped.
      */
     enrolStudents: {

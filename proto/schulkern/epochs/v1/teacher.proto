@@ -173,11 +173,14 @@ message GetTeacherOfferingResponse {
   // Who may decide a waiting item is its can_decide (its teachers, the student's coach, the school admin); the
   // server refuses every other decision as well.
   bool read_only = 5;
-  // True when the caller may enrol several students here (EnrolStudents, slice 2D.20): a teacher of the offering, the
-  // school admin, and a class teacher (for her own class).
+  // True when the caller may enrol several students here (EnrolStudents, slices 2D.20 and 2E.10): a teacher of the offering,
+  // the school admin, a class teacher (for her own class) and a coach (for her coachees of the day, also as a deputy).
   bool can_enrol = 6;
   // With with_pool and can_enrol: the students she may offer, each with the state she holds in this offering (CONFIRMED among them): everyone
-  // enrolled in the school today for a teacher of the offering and the school admin, the students of her own classes for a class
-  // teacher; a personal offering lists only its student. Empty otherwise.
+  // enrolled in the school today for a teacher of the offering and the school admin, the students of her own classes and her
+  // coachees for a class teacher or a coach; a personal offering lists only its student. Empty otherwise.
   repeated Candidate pool = 7;
+  // True when the caller may also enrol a whole class (the further action *Ganze Klasse hinzufügen*): a teacher of the
+  // offering, the school admin and a class teacher; never a coach who is no class teacher (slice 2E.10).
+  bool can_enrol_class = 8;
 }

@@ -223,21 +223,28 @@ func (t *TeacherService) GetTeacherOffering(ctx context.Context, req *epochsv1.G
 	if out.Pending, err = pendingItems(ctx, s.pool, p, now, []catalog.Epoch{e}, req.GetOfferingId(), "", "", true, readOnly); err != nil {
 		return nil, s.done("listing the pending enrolments", err)
 	}
-	// Who may enrol several students here (slice 2D.20): the school admin and a teacher of the offering any students, a class
-	// teacher the students of her own classes.
+	// Who may enrol several students here (slice 2D.20, 2E.10): the school admin and a teacher of the offering any students and
+	// whole classes, a class teacher the students of her own classes and a coach her coachees of the day, also as a deputy
+	// (REQ-CUST-ACAD-027). The whole-class action stays with the class teacher, the teacher of the offering and the school admin.
 	classTeacher := ""
-	out.CanEnrol = !readOnly && out.Offering.GetStatus() == epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED
+	var coachees []string
+	released := out.Offering.GetStatus() == epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED
+	out.CanEnrol, out.CanEnrolClass = !readOnly && released, !readOnly && released
 	if readOnly {
-		// Not a teacher of the offering: only as the class teacher of some class.
+		// Not a teacher of the offering: only as the class teacher of some class or the coach of some students.
 		classTeacher = p.UserID
 		if err := s.pool.QueryRow(ctx, `SELECT $2 AND EXISTS (SELECT 1 FROM classes WHERE class_teacher_user_id = $1::uuid)`, p.UserID,
-			out.Offering.GetStatus() == epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED).Scan(&out.CanEnrol); err != nil {
+			released).Scan(&out.CanEnrolClass); err != nil {
 			return nil, s.done("finding the class", err)
 		}
+		if coachees, err = coacheeIDs(ctx, s.pool, now, p.UserID); err != nil {
+			return nil, s.done("finding the coachees", err)
+		}
+		out.CanEnrol = released && (out.CanEnrolClass || len(coachees) > 0)
 	}
 	// The list of students is read only when a panel opens (with_pool), never on a plain read or a live reload.
 	if out.CanEnrol && req.GetWithPool() {
-		if out.Pool, err = poolOf(ctx, s.pool, req.GetOfferingId(), catalog.Day(now).Format(time.DateOnly), e.ID, out.Offering.GetPersonalStudentId(), classTeacher); err != nil {
+		if out.Pool, err = poolOf(ctx, s.pool, req.GetOfferingId(), catalog.Day(now).Format(time.DateOnly), e.ID, out.Offering.GetPersonalStudentId(), classTeacher, coachees); err != nil {
 			return nil, s.done("listing the students", err)
 		}
 	}

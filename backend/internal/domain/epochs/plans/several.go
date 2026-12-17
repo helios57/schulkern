@@ -393,8 +393,9 @@ func (a *AdminService) saveOne(ctx context.Context, tx pgx.Tx, p session.Princip
 }
 
 // runRights is what the caller may do in a run: the school admin and a teacher of the offering own every warning and enrol any
-// students; a class teacher enrols only students of her own class (PERMISSION_DENIED for the whole run otherwise, also for a
-// student who is not enrolled today) and owns the warnings of her coachees only; any other teacher is refused.
+// students; a class teacher enrols only students of her own class and a coach only her coachees of the day (also as a deputy,
+// REQ-CUST-GOV-030), and each owns the warnings of her coachees only; PERMISSION_DENIED for the whole run when one student
+// is neither (also a student who is not enrolled today), and for any other teacher.
 type runRights struct{ owns bool }
 
 func (a *AdminService) rightsOf(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, offering string, ids []string) (runRights, error) {
@@ -403,15 +404,23 @@ func (a *AdminService) rightsOf(ctx context.Context, tx pgx.Tx, p session.Princi
 	} else if status.Code(err) != codes.PermissionDenied {
 		return runRights{}, err
 	}
+	if !p.Roles.Has(authz.RoleTeacher) {
+		return runRights{}, status.Error(codes.PermissionDenied, "class")
+	}
+	mine, err := coacheeIDs(ctx, tx, now, p.UserID)
+	if err != nil {
+		return runRights{}, err
+	}
 	var outside int
 	if err := tx.QueryRow(ctx, `
 		SELECT count(*)::integer FROM unnest($1::uuid[]) AS ask(student_id)
-		WHERE NOT EXISTS (SELECT 1 FROM student_enrollments se JOIN classes c ON c.class_id = se.class_id
+		WHERE ask.student_id <> ALL($4::uuid[])
+		  AND NOT EXISTS (SELECT 1 FROM student_enrollments se JOIN classes c ON c.class_id = se.class_id
 		                  WHERE se.student_id = ask.student_id AND se.active_period @> $2::date AND c.class_teacher_user_id = $3::uuid)`,
-		ids, catalog.Day(now).Format(time.DateOnly), p.UserID).Scan(&outside); err != nil {
+		ids, catalog.Day(now).Format(time.DateOnly), p.UserID, mine).Scan(&outside); err != nil {
 		return runRights{}, err
 	}
-	if outside > 0 || !p.Roles.Has(authz.RoleTeacher) {
+	if outside > 0 {
 		return runRights{}, status.Error(codes.PermissionDenied, "class")
 	}
 	return runRights{}, nil
