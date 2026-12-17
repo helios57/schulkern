@@ -43,18 +43,29 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Sie schicken einen Plan mit Notiz zurück oder bestätigen ihn.
 - **Ein bestätigter Plan ist verbindlich:** Die Schüler:in kann ihn nicht mehr selbst ändern. Wer etwas ändern möchte, spricht mit dem Coach. Der Coach kann den Plan zurückschicken oder für die Schüler:in ändern.
 
+### Epochen: Listen, Kalender und Ausdrucke
+
+- Teilnehmerlisten, Einschreibungen und Pläne als Datei (CSV) herunterladen; die Teilnehmerliste auch als PDF.
+- Als PDF drucken: Kontrollblatt eines Angebots, Wochenplan einer Schüler:in, Wochenübersicht des Coachs und Modulkatalog einer Epoche, jeweils A4 hochkant mit dem Zeichen der Schule.
+- *Blockzeiten*: das Tagesblatt zeigt pro Zeitfenster, wer wo ist, mit dem Schalter *nicht da* für das Sekretariat und für Lehrpersonen (für ihre Teilnehmenden und Coachees); auch als PDF zum Drucken.
+- Der Kalender einer Schüler:in oder Familie lässt sich als Datei laden oder auf dem Handy abonnieren.
+- Jede Person wählt, ob sie Benachrichtigungen einzeln oder als tägliche Zusammenfassung bekommt.
+- Der Modulkatalog lässt sich aus einer Datei einlesen.
+- Module und Angebote lassen sich auf eine Stufe an einem Standort eingrenzen; vorgewählt ist die Stufe der eigenen Klasse.
+- Die Schulleitung gibt für jedes Paar von Standorten die Reisezeit in Minuten an. Ist die Pause zwischen zwei Angeboten an verschiedenen Standorten kürzer, gibt es eine Warnung, nie eine Sperre.
+- Eine Lehrperson, die weder Coach noch Lehrperson eines Angebots ist, sieht den Plan nur dort, wo sie es darf; das Sekretariat sieht den Katalog nur lesend.
+
 ## Was als Nächstes kommt
 
-In dieser Reihenfolge:
+In dieser Reihenfolge (die Punkte 3 und 4 sind die nächsten Meilensteine 2F und 2G):
 
 1. **Rückmeldungen der Schulleitung (zuerst):** Coaches sehen die Wochenpläne ihrer Coachees in allen Epochen aller Schuljahre, vergangen, laufend und kommend; die Pläne früherer Schuljahre nur zum Ansehen. Jede Lehrperson kann den Plan jeder Schüler:in so ansehen, wie ihn der Coach sieht, aber ohne etwas zu ändern. Überhaupt sehen alle Lehrpersonen die schulischen Angaben aller Kinder (Pläne, Abschlüsse, Reflexionen, Berichte, Teilnehmerlisten, Ämtli), weil alle für alle Kinder verantwortlich sind; Gesundheitsangaben, Lohn, Rechnungen und Sorgerecht bleiben geschützt. Danach legt die Schulleitung in den Einstellungen die Stufen der Schule selbst fest, zum Beispiel Unterstufe, Mittelstufe und Oberstufe mit ihren Klassenstufen, und bei Bedarf auch eigene Bezeichnungen der Klassenstufen, und erstellt, benennt und archiviert die Klassen selbst, auch ohne Import; eine umbenannte Klasse behält ihren Namen auch nach dem nächsten Import. Dann eigene Zeitraster pro Standort und Stufe, zum Beispiel andere Anfangszeiten für die Mittelstufe an einem Standort; jede Schüler:in sieht im Wochenplaner das Raster ihres Standorts und ihrer Stufe und nur dessen Angebote. Coach und Schulleitung können die Stufe eines Kindes für das laufende Schuljahr von Hand ändern, wenn es während des Jahres in die nächste Stufe wechselt; Coach, Büro und Schulleitung können für einzelne Kinder die Angebote einer anderen Stufe am selben Standort freischalten, bis Ende Schuljahr. Die Klassenstufen lassen sich mit einem Klick *1H* bis *11H* nennen. Zuletzt eigene Arten von Angeboten pro Raster, mit selbst gewählten Namen und Farben. Eine Schule ohne Standorte und Stufen merkt davon nichts.
 2. **Änderungen während der Epoche:** Absage-Anfragen der Lehrperson an die Schulleitung, Abmelde-Anfragen nach Anmeldeschluss (nur solange der Plan nicht bestätigt ist), mehrere Schüler:innen oder eine ganze Klasse auf einmal einschreiben.
-3. **Listen und Kalender:** Teilnehmerlisten, Kontrollblätter, Wochenpläne, Coach-Übersicht und Katalog als PDF drucken, Tagesblatt mit Blockzeiten und wer nicht da ist, Familienkalender auf dem Handy abonnieren, tägliche Zusammenfassung statt vieler einzelner Nachrichten, Modulkatalog importieren.
-4. **Abschlüsse und Reflexion:** Abschlussblätter mit zweitem Versuch, Bewertung der Lernziele, Selbstreflexion, Wochenrückblick, Zeiterfassung und persönliche Ziele.
-5. **Berichte und Statistiken:** Epochenbericht, Jahresbericht, Statistiken für Coaches und Schulleitung, Gruppenübersicht zum Drucken.
-6. **Umfragen:** Umfragen erstellen, anonym beantworten, Ergebnisse nach Abschluss ansehen. Sie brauchen die Serienbriefe; beide sind nicht dringend und folgen später.
+3. **Abschlüsse und Reflexion:** Abschlussblätter mit zweitem Versuch, Bewertung der Lernziele, Selbstreflexion, Wochenrückblick, Zeiterfassung und persönliche Ziele.
+4. **Berichte und Statistiken:** Epochenbericht, Jahresbericht, Statistiken für Coaches und Schulleitung, Gruppenübersicht zum Drucken.
+5. **Umfragen:** Umfragen erstellen, anonym beantworten, Ergebnisse nach Abschluss ansehen. Sie brauchen die Serienbriefe; beide sind nicht dringend und folgen später.
 
-Mit den Schritten 1 bis 5 ist die erste Testversion mit den Epochen vollständig; danach kommen Schulgeld und Mittagessen.
+Mit den Schritten 1 bis 4 ist die erste Testversion mit den Epochen vollständig; danach kommen Schulgeld und Mittagessen.
 
 ### Weitere Funktionen der Grundlagen
 

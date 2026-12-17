@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-17: milestone 2E done
+
+Slices 2E.1 to 2E.9 (with 2E.5a) are built and accepted: lists and exports, calendar file and subscription, notification choice, catalog import, printouts, day sheet, catalog scope per level and site, travel time between sites. The security review of the milestone found no blockers. `docs/STAND.md` and PLAN Status say 2A to 2E are built; 2F follows, then 2G.
+
 ## 2026-12-17: slice 2E.9, travel time between sites
 
 The school admin sets the travel time in minutes for each pair of sites in *Standorte* (`REQ-CUST-ACAD-050`, [#135](https://github.com/helios57/schulkern/issues/135), `UJ-17.S87`, `E71`, `UJ-15.S45`, `E31`, `UJ-14.E30`; table `site_travel`, migration 0144, set with `SaveSchoolSettings`). A same-day gap between two offerings at different sites that is shorter than it is the warning `CLASH` of an enrolment and `TEACHER_BUSY` of a teacher's offerings; never a block. The demo school has 40 minutes between its two towns.
