@@ -311,6 +311,31 @@ const ActionCatalogImport Action = "epochs.catalog.import"
 // does not own the rule). The secretary, students, guardians and everyone else are denied.
 const ActionOverrideRequests Action = "override.requests"
 
+// ActionDaySheet is reading the day sheet *Blockzeiten* and the marks *nicht da* (DaySheetService GetDaySheet, ListNotThere and
+// GetDaySheetPdf, slice 2E.6): the PROFILES §3 row "Day sheet *Blockzeiten* (PDF)", R every teacher (ADR-27), ✓ secretary and school
+// admin. Students, guardians and the rest are denied.
+const ActionDaySheet Action = "epochs.daysheet.read"
+
+// ActionNotThere is marking a student *nicht da* and removing the mark (DaySheetService SetNotThere and ClearNotThere, slice 2E.6):
+// the PROFILES §3 row "Marking *nicht da*", ✓ secretary and school admin for every student, ◐ a teacher for the participants of her
+// own offerings and her own coachees (MarksNotThere decides with the facts the service reads). Students, guardians and the rest
+// are denied.
+const ActionNotThere Action = "epochs.daysheet.mark"
+
+// NotThereFacts are the relationship facts that decide whether a teacher marks one student: she teaches an offering the student
+// is confirmed in during the epoch of the date, or she is the student's coach (also as her deputy) on the date.
+type NotThereFacts struct {
+	Teaches, Coaches bool
+}
+
+// MarksNotThere reports whether the person may mark the student *nicht da*: the office any student, a teacher only with a fact.
+func MarksNotThere(s Subject, f NotThereFacts) bool {
+	if !Allow(s, ActionNotThere) {
+		return false
+	}
+	return s.Roles&Office != 0 || f.Teaches || f.Coaches
+}
+
 // Office is the roles of the office: they work with the people of the school.
 const Office = RoleSecretary | RoleSchoolAdmin
 
@@ -342,6 +367,8 @@ func Allow(s Subject, action Action) bool {
 	case ActionCoachPlans, ActionDecideEnrolment, ActionStudentPlansRead, ActionStudentLevel, ActionOverrideRequests:
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionGridUnlock:
+		return s.Roles&(RoleTeacher|Office) != 0
+	case ActionDaySheet, ActionNotThere:
 		return s.Roles&(RoleTeacher|Office) != 0
 	case ActionSchoolDataRead, ActionPersonRead, ActionParticipantLists:
 		return s.Roles&(RoleTeacher|Office) != 0

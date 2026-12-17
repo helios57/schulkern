@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Blockzeiten</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><span class="sk-account-label">Ansicht</span><a href="Dashboard.dc.html" aria-current="true"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Schulleitung</a><a href="TeacherWeek.dc.html"><span style="width: 20px"></span>Lehrperson</a><span class="sk-account-sep" role="separator"></span><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="#blockzeiten" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Blockzeiten</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></span></div>
+
+
+  <main class="sk-main">
+    <div class="sk-pagehead">
+      <div>
+        <h1 class="sk-h1">Blockzeiten</h1>
+        <p class="sk-sm sk-muted" style="margin: 0">Wer in welchem Zeitfenster nicht da ist, und das Tagesblatt zum Ausdrucken.</p>
+      </div>
+    </div>
+
+    <section class="sk-card" aria-label="Blockzeiten" style="display: flex; flex-direction: column; gap: 12px">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px">
+        <div class="sk-field">
+          <label class="sk-label" for="ds-epoch">Epoche</label>
+          <select class="sk-input" id="ds-epoch">
+            <option>Epoche 1</option>
+            <option selected>Epoche 2</option>
+            <option>Epoche 3</option>
+          </select>
+        </div>
+        <div class="sk-field">
+          <label class="sk-label" for="ds-date">Datum</label>
+          <input class="sk-input sk-num" id="ds-date" type="text" value="02.11.2026" readonly>
+          <div class="sk-help">Montag · Epoche 2 läuft vom 26.10. bis 18.12.2026.</div>
+        </div>
+      </div>
+      <label class="sk-switch"><input type="checkbox" checked><span></span>Mit Datum und nicht-da-Markierungen drucken</label>
+      <div class="sk-actions">
+        <a href="DaySheetPdf.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Blockzeiten als PDF</a>
+      </div>
+    </section>
+
+    <section class="sk-card" aria-labelledby="ds-list" style="display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+        <h2 class="sk-h3" id="ds-list" style="flex: 1 1 200px; margin: 0">02.11.2026</h2>
+        <span class="sk-chip sk-num">{{count}}</span>
+      </div>
+      <div class="sk-field">
+        <span class="sk-label" id="ds-windows">Zeitfenster</span>
+        <div class="sk-seg" role="group" aria-labelledby="ds-windows" style="display: flex; flex-wrap: wrap">
+          <sc-for list="{{windows}}" as="w" hint-placeholder-count="5">
+            <button type="button" aria-pressed="{{w.on}}" onClick="{{w.pick}}" class="sk-num">{{w.name}}</button>
+          </sc-for>
+        </div>
+      </div>
+      <div class="sk-field" style="max-width: 360px">
+        <label class="sk-label" for="ds-class">Klasse</label>
+        <select class="sk-input" id="ds-class">
+          <option selected>Alle Klassen</option>
+          <option>5./6. Klasse</option>
+          <option>OS 7/8</option>
+          <option>OS 8/9</option>
+        </select>
+      </div>
+      <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
+        <sc-for list="{{students}}" as="s" hint-placeholder-count="6">
+          <li style="display: grid; grid-template-columns: {{rowGrid}}; gap: 8px 16px; align-items: center; padding: 8px 0; border-top: 1px solid var(--sk-border)">
+            <div style="display: flex; flex-direction: column"><span class="sk-strong">{{s.name}}</span><span class="sk-xs sk-muted">{{s.cls}}</span></div>
+            <div style="display: flex; flex-wrap: wrap; gap: 4px"><span class="sk-subj sk-sm" data-colour="{{s.colour}}">{{s.offer}}</span></div>
+            <label class="sk-switch"><input type="checkbox" checked="{{s.away}}" onChange="{{s.flip}}"><span></span>nicht da</label>
+          </li>
+        </sc-for>
+      </ul>
+      <p class="sk-xs sk-muted" style="margin: 0">Markieren können Sie die Teilnehmenden Ihrer Angebote und Ihre Coachees.</p>
+    </section>
+
+    <section class="sk-card" aria-labelledby="ds-marks" style="display: flex; flex-direction: column; gap: 6px">
+      <h2 class="sk-h3" id="ds-marks" style="margin: 0">Markierungen</h2>
+      <ul style="list-style: none; margin: 0; padding: 0">
+        <sc-for list="{{marks}}" as="m" hint-placeholder-count="5">
+          <li class="sk-sm" style="padding: 6px 0; border-top: 1px solid var(--sk-border)">{{m.line}}</li>
+        </sc-for>
+      </ul>
+    </section>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { win: 1, away: { 'lara/1': true, 'lara/2': true, 'ben/4': true, 'tim/4': true, 'noah/4': true } };
+  }
+  renderVals() {
+    const st = this.state;
+    const phone = this.props.frame === 'phone';
+    const mode = this.props.scheme ?? 'light';
+    const people = [
+      { id: 'lara', name: 'Lara Wenger', cls: 'OS 7/8', offers: { 1: 'Holzwerkstatt II', 2: 'Holzwerkstatt II', 5: 'Theater' }, colour: 1 },
+      { id: 'noah', name: 'Noah Stucki', cls: 'OS 7/8', offers: { 4: 'Mathematik: Prozentrechnen' }, colour: 8 },
+      { id: 'tim', name: 'Tim Aebi', cls: 'OS 7/8', offers: { 4: 'Mathematik: Prozentrechnen' }, colour: 8 },
+      { id: 'ben', name: 'Ben Kaufmann', cls: '5./6. Klasse', offers: { 3: 'Deutsch: Lesetagebuch' }, colour: 0 },
+      { id: 'elin', name: 'Elin Bucher', cls: 'OS 7/8', offers: { 2: 'Geschichte: Entdeckungen' }, colour: 0 }
+    ];
+    const wins = [['W1', '08:30–09:30'], ['W2', '09:45–10:45'], ['W3', '11:00–12:00'], ['W4', '13:30–14:30'], ['W5', '14:45–15:45']];
+    const keys = Object.keys(st.away).filter((k) => st.away[k]);
+    const names = { lara: 'Lara Wenger', ben: 'Ben Kaufmann', tim: 'Tim Aebi', noah: 'Noah Stucki', elin: 'Elin Bucher' };
+    const who = { lara: 'Andrea Brunner', ben: 'Karin Tobler', tim: 'Lukas Meier', noah: 'Lukas Meier', elin: 'Karin Tobler' };
+    return {
+      count: keys.length + ' nicht da',
+      windows: wins.map((w, i) => ({ name: w[0] + ' ' + w[1], on: st.win === i + 1, pick: () => this.setState({ win: i + 1 }) })),
+      students: people.map((p) => ({
+        name: p.name, cls: p.cls, offer: p.offers[st.win] || 'kein Angebot', colour: p.offers[st.win] ? p.colour : '',
+        away: !!st.away[p.id + '/' + st.win],
+        flip: () => this.setState({ away: { ...st.away, [p.id + '/' + st.win]: !st.away[p.id + '/' + st.win] } })
+      })),
+      marks: keys.sort((a, b) => a.split('/')[1] - b.split('/')[1]).map((k) => {
+        const [id, w] = k.split('/');
+        return { line: names[id] + ' · W' + w + ' · ' + who[id] + ' · 02.11.2026, 08:' + (id === 'lara' ? '05' : id === 'ben' ? '12' : '20') };
+      }),
+      rowGrid: phone ? 'minmax(0, 1fr)' : 'minmax(0, 1.2fr) minmax(0, 1.6fr) auto',
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1100px'
+    };
+  }
+}
+</script>
+</body>
+</html>

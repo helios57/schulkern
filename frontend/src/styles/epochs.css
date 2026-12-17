@@ -386,3 +386,50 @@
 .sk-ep-plan {
   max-width: 560px;
 }
+
+/* Blockzeiten of the office and the teachers (slice 2E.6; board DaySheet): the choice of epoch, day and grid, the students of one
+   time window with the switch *nicht da*, the marks of the day. One column on a phone. */
+.sk-ds-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.sk-ds-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-ds-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.6fr) auto;
+  gap: 8px 16px;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid var(--sk-border);
+}
+
+.sk-ds-who {
+  display: flex;
+  flex-direction: column;
+}
+
+.sk-ds-cell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sk-ds-mark {
+  padding: 6px 0;
+  border-top: 1px solid var(--sk-border);
+}
+
+@media (max-width: 640px) {
+  .sk-ds-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

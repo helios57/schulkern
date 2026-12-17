@@ -1,0 +1,216 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { GrpcError, GrpcStatus } from 'nggorpc';
+import { GetDaySheetResponse, NotThereMark } from '../../../../gen/schulkern/epochs/v1/daysheet';
+import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
+import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { checked, numericDate, value, zurichDateTime } from '../../../core/people/labels';
+import { SessionStore } from '../../../core/rpc/session.store';
+import { Icon } from '../../../ui/icon';
+import { PrintButton } from '../exports/print-button';
+import { DaySheetApi, SheetQuery } from './day-sheet.api';
+import {
+  cellTexts,
+  classesOf,
+  inClass,
+  isoOf,
+  localDateOf,
+  markKey,
+  refusalKey,
+  weekdayOfIso,
+  windowLabel,
+} from './day-sheet';
+
+const WEEKDAYS: readonly { n: number; key: I18nKey }[] = [
+  { n: 1, key: 'epochs.ds.day.1' },
+  { n: 2, key: 'epochs.ds.day.2' },
+  { n: 3, key: 'epochs.ds.day.3' },
+  { n: 4, key: 'epochs.ds.day.4' },
+  { n: 5, key: 'epochs.ds.day.5' },
+];
+
+/**
+ * *Blockzeiten* of the office and the teachers (board DaySheet; slice 2E.6, UJ-17.S64, S65, E32, E33): the epoch and the day,
+ * per time window the students with the switch *nicht da*, the marks of the day with who set them and when, and the day sheet as an
+ * A4 PDF. A teacher reads everything and marks only the participants of her offerings and her coachees; a mark tells nobody.
+ */
+@Component({
+  selector: 'sk-day-sheet-page',
+  imports: [Icon, PrintButton],
+  templateUrl: './day-sheet.page.html',
+  host: { class: 'sk-page' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class DaySheetPage {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(DaySheetApi);
+  private readonly session = inject(SessionStore);
+  protected readonly value = value;
+  protected readonly checked = checked;
+  protected readonly days = WEEKDAYS;
+
+  protected readonly data = signal<GetDaySheetResponse | undefined>(undefined);
+  /** The epochs of the school year and the grids, kept while a date is refused. */
+  protected readonly epochs = signal<GetDaySheetResponse['epochs']>([]);
+  protected readonly grids = signal<GetDaySheetResponse['grids']>([]);
+  protected readonly marks = signal<NotThereMark[]>([]);
+  protected readonly loaded = signal(false);
+  protected readonly failed = signal(false);
+  protected readonly error = signal('');
+  protected readonly busy = signal(false);
+
+  /** The epoch picked; empty until the first answer names the epoch that holds today. */
+  protected readonly epochId = signal('');
+  /** The date as "2026-11-02"; empty for the sheet of a weekday. */
+  protected readonly date = signal('');
+  protected readonly weekday = signal(0);
+  protected readonly gridId = signal('');
+  protected readonly windowId = signal('');
+  protected readonly className = signal('');
+  protected readonly printDate = signal(true);
+  private seeded = false;
+
+  private readonly query = computed<SheetQuery>(() => ({
+    epochId: this.epochId(),
+    date: localDateOf(this.date()),
+    weekday: this.weekday(),
+    gridId: this.gridId(),
+  }));
+  protected readonly windows = computed(() => this.data()?.windows ?? []);
+  protected readonly picked = computed(() => {
+    const list = this.windows();
+    return list.find((w) => w.id === this.windowId()) ?? list.find((w) => !w.fixed) ?? list[0];
+  });
+  protected readonly classes = computed(() => classesOf(this.data()?.students ?? []));
+  protected readonly students = computed(() => inClass(this.data()?.students ?? [], this.className()));
+  protected readonly markedKeys = computed(() => new Set(this.marks().map((m) => markKey(m.studentId, m.windowId))));
+  protected readonly readonly = computed(() => (this.data()?.students ?? []).some((s) => !s.canMark));
+  protected readonly first = computed(() => isoOf(this.data()?.epoch?.dates?.firstDay));
+  protected readonly last = computed(() => isoOf(this.data()?.epoch?.dates?.lastDay));
+  /** The weekday of the sheet: the date's, else the one picked. */
+  protected readonly shownWeekday = computed(() => (this.date() ? weekdayOfIso(this.date()) : this.weekday()));
+  /** The request of the PDF: with the date and its marks, or the sheet of the weekday. */
+  protected readonly pdfQuery = computed<SheetQuery>(() => {
+    const q = this.query();
+    return this.printDate() && q.date ? { ...q, weekday: 0 } : { ...q, date: undefined, weekday: this.shownWeekday() };
+  });
+  protected readonly make = (): Promise<ExportFile> => this.api.pdf(this.pdfQuery());
+
+  constructor() {
+    effect(() => {
+      const q = this.query();
+      this.api.changes();
+      untracked(() => void this.load(q));
+    });
+  }
+
+  private async load(q: SheetQuery): Promise<void> {
+    try {
+      const d = await this.api.sheet(q);
+      this.data.set(d);
+      this.epochs.set(d.epochs);
+      this.grids.set(d.grids);
+      this.error.set('');
+      this.failed.set(false);
+      if (!this.windows().some((w) => w.id === this.windowId())) this.windowId.set('');
+      if (!q.epochId && d.epoch) this.epochId.set(d.epoch.id);
+      if (!q.date && this.weekday() === 0 && d.weekday) this.weekday.set(d.weekday);
+      if (!this.seeded && d.epoch) this.seed(d);
+      this.marks.set(q.date ? await this.api.marks(q.date) : []);
+    } catch (e) {
+      this.data.set(undefined);
+      this.marks.set([]);
+      if (e instanceof GrpcError && e.code === GrpcStatus.FAILED_PRECONDITION)
+        this.error.set(this.i18n.t(refusalKey(e.message)));
+      else this.failed.set(true);
+    } finally {
+      this.loaded.set(true);
+    }
+  }
+
+  /** The first time: today's date when it lies inside the epoch shown and is a school day. */
+  private seed(d: GetDaySheetResponse): void {
+    this.seeded = true;
+    const today = isoOf(this.session.me()?.today);
+    if (
+      today &&
+      today >= isoOf(d.epoch?.dates?.firstDay) &&
+      today <= isoOf(d.epoch?.dates?.lastDay) &&
+      weekdayOfIso(today) <= 5
+    )
+      this.date.set(today);
+  }
+
+  protected pickEpoch(id: string): void {
+    this.epochId.set(id);
+    this.error.set('');
+  }
+
+  protected pickDate(iso: string): void {
+    this.date.set(iso);
+    this.error.set('');
+  }
+
+  protected epochName(n: number): string {
+    return this.i18n.t('epochs.name', { n });
+  }
+
+  protected title(w: { fixed: boolean; label: string; position: number; startsAt: string; endsAt: string }): string {
+    return `${windowLabel(w as Parameters<typeof windowLabel>[0])} ${w.startsAt}–${w.endsAt}`;
+  }
+
+  protected cells(student: Parameters<typeof cellTexts>[0]): string[] {
+    return cellTexts(student, this.picked()?.id ?? '');
+  }
+
+  protected colourOf(student: Parameters<typeof cellTexts>[0]): number | null {
+    const c = student.cells.find((x) => x.windowId === this.picked()?.id);
+    return c && c.colour > 0 ? c.colour : null;
+  }
+
+  protected isMarked(studentId: string): boolean {
+    return this.markedKeys().has(markKey(studentId, this.picked()?.id ?? ''));
+  }
+
+  protected windowOf(m: NotThereMark): string {
+    return `W${m.position}`;
+  }
+
+  protected whenOf(m: NotThereMark): string {
+    return zurichDateTime(m.markedAt);
+  }
+
+  protected dateText(): string {
+    const d = localDateOf(this.date());
+    return d ? numericDate(d) : '';
+  }
+
+  protected count(): string {
+    return this.i18n.t('epochs.ds.count', { n: this.marks().length });
+  }
+
+  protected markLine(m: NotThereMark): string {
+    return this.i18n.t('epochs.ds.mark.line', {
+      name: m.studentName,
+      window: this.windowOf(m),
+      by: m.markedByName,
+      when: this.whenOf(m),
+    });
+  }
+
+  /** The switch *nicht da* of a student in the window shown. */
+  protected async toggle(studentId: string, on: boolean): Promise<void> {
+    const date = localDateOf(this.date());
+    const window = this.picked();
+    if (!date || !window || window.fixed || this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      await (on ? this.api.mark(studentId, date, window.id) : this.api.unmark(studentId, date, window.id));
+    } catch (e) {
+      this.error.set(this.i18n.t(refusalKey(e instanceof GrpcError && e.message ? e.message : 'failed')));
+    } finally {
+      this.busy.set(false);
+    }
+    await this.load(this.query());
+  }
+}

@@ -271,6 +271,12 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.PlanService/GetWeekPlanPdf":       planBuilders,
 	"/schulkern.epochs.v1.PlanService/GetCataloguePdf":      planBuilders,
 	"/schulkern.epochs.v1.CoachService/GetWeekOverviewPdf":  planReaders,
+	// The day sheet and the marks *nicht da* (slice 2E.6): every teacher (UP-04), the secretary (UP-12) and the school admin (UP-09).
+	"/schulkern.epochs.v1.DaySheetService/GetDaySheet":    moduleReaders,
+	"/schulkern.epochs.v1.DaySheetService/ListNotThere":   moduleReaders,
+	"/schulkern.epochs.v1.DaySheetService/GetDaySheetPdf": moduleReaders,
+	"/schulkern.epochs.v1.DaySheetService/SetNotThere":    moduleReaders,
+	"/schulkern.epochs.v1.DaySheetService/ClearNotThere":  moduleReaders,
 }
 
 // offeringReaders is the row of reading one offering: UP-01 (guardian) and UP-03 (student) read

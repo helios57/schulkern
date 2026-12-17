@@ -110,6 +110,9 @@ var reads = map[string]bool{
 	"/schulkern.epochs.v1.PlanService/GetWeekPlanPdf":                  true,
 	"/schulkern.epochs.v1.PlanService/GetCataloguePdf":                 true,
 	"/schulkern.epochs.v1.CoachService/GetWeekOverviewPdf":             true,
+	"/schulkern.epochs.v1.DaySheetService/GetDaySheet":                 true,
+	"/schulkern.epochs.v1.DaySheetService/ListNotThere":                true,
+	"/schulkern.epochs.v1.DaySheetService/GetDaySheetPdf":              true,
 }
 
 // ReadOnlyRPC reports whether the RPC only reads.

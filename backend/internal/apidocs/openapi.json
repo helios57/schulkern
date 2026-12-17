@@ -5604,6 +5604,33 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.ClearNotThereRequest": {
+        "description": "Removes one mark.",
+        "properties": {
+          "date": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The date."
+          },
+          "idempotencyKey": {
+            "description": "A client UUIDv7 that deduplicates a retry.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student (UUID).",
+            "type": "string"
+          },
+          "windowId": {
+            "description": "The window (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ClearNotThereResponse": {
+        "description": "Nothing is returned: the mark is gone.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.epochs.v1.Coachee": {
         "description": "A coachee in the list.",
         "properties": {
@@ -5877,6 +5904,93 @@
           "offering": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.Offering",
             "description": "The new draft offering."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.DaySheetCell": {
+        "description": "What a student attends in one window.",
+        "properties": {
+          "colour": {
+            "description": "The colour of the offering's Art, else of its subject (1–12); 0 neutral.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "times": {
+            "description": "The real times \"HH:MM–HH:MM\" of an offering with an own time or of another grid; empty otherwise.",
+            "type": "string"
+          },
+          "title": {
+            "description": "The offering, \"Title · group\"; offerings with an own time carry their real times in `times`.",
+            "type": "string"
+          },
+          "trial": {
+            "description": "A trial enrolment (*Schnuppern*).",
+            "type": "boolean"
+          },
+          "windowId": {
+            "description": "The ID of the window the cell belongs to.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.DaySheetStudent": {
+        "description": "One student of the screen.",
+        "properties": {
+          "canMark": {
+            "description": "The caller may mark her *nicht da*.",
+            "type": "boolean"
+          },
+          "cells": {
+            "description": "Her offerings by window; a window without an offering has no cell.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.DaySheetCell"
+            },
+            "type": "array"
+          },
+          "className": {
+            "description": "The name of her class.",
+            "type": "string"
+          },
+          "name": {
+            "description": "First and last name.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The ID of the student (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.DaySheetWindow": {
+        "description": "A time window or fixed block of the weekday.",
+        "properties": {
+          "endsAt": {
+            "description": "The end, \"HH:MM\".",
+            "type": "string"
+          },
+          "fixed": {
+            "description": "A fixed block (*Coaching*): it takes no mark.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The ID of the window (UUID).",
+            "type": "string"
+          },
+          "label": {
+            "description": "The label of a fixed block; empty for a module window.",
+            "type": "string"
+          },
+          "position": {
+            "description": "1, 2, … within the weekday.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "startsAt": {
+            "description": "The start, \"HH:MM\".",
+            "type": "string"
           }
         },
         "type": "object"
@@ -6836,6 +6950,113 @@
           "studentId": {
             "description": "UUID of the student.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetDaySheetPdfRequest": {
+        "description": "Asks for the day sheet as a PDF.",
+        "properties": {
+          "date": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The date inside the epoch, or unset for a sheet without marks."
+          },
+          "epochId": {
+            "description": "The epoch; empty for the one that holds today, else the one being planned.",
+            "type": "string"
+          },
+          "gridId": {
+            "description": "The time grid; empty for the default grid.",
+            "type": "string"
+          },
+          "weekday": {
+            "description": "The weekday 1–5, used only without a date; 0 as in GetDaySheetRequest.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetDaySheetPdfResponse": {
+        "description": "The day sheet as a file.",
+        "properties": {
+          "file": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ExportFile",
+            "description": "The PDF; rows is the number of people on it."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetDaySheetRequest": {
+        "description": "Asks for the screen *Blockzeiten*.",
+        "properties": {
+          "date": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The date, inside the epoch; its weekday decides the windows. Unset: the weekday field decides and no marks are shown."
+          },
+          "epochId": {
+            "description": "The epoch; empty for the one that holds today, else the one being planned.",
+            "type": "string"
+          },
+          "gridId": {
+            "description": "The time grid; empty for the default grid.",
+            "type": "string"
+          },
+          "weekday": {
+            "description": "1 Monday … 5 Friday, used only without a date; 0 is the weekday of today, a Saturday or Sunday Monday.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetDaySheetResponse": {
+        "description": "The screen *Blockzeiten*.",
+        "properties": {
+          "date": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The date shown; unset without one."
+          },
+          "epoch": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch",
+            "description": "The epoch shown; unset while the school has no epoch."
+          },
+          "epochs": {
+            "description": "The epochs of the school year the epoch belongs to.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch"
+            },
+            "type": "array"
+          },
+          "gridId": {
+            "description": "The grid shown.",
+            "type": "string"
+          },
+          "grids": {
+            "description": "The time grids to choose from; filled from two grids on.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.GridOption"
+            },
+            "type": "array"
+          },
+          "students": {
+            "description": "The active students of the grid, ordered by class and name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.DaySheetStudent"
+            },
+            "type": "array"
+          },
+          "weekday": {
+            "description": "1 Monday … 5 Friday.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "windows": {
+            "description": "The windows and fixed blocks of the weekday in the grid, by position.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.DaySheetWindow"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -8081,6 +8302,29 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.ListNotThereRequest": {
+        "description": "Asks for the marks of one date.",
+        "properties": {
+          "date": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The date, inside an epoch."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListNotThereResponse": {
+        "description": "The marks of one date.",
+        "properties": {
+          "marks": {
+            "description": "By window position, then class and name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.NotThereMark"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.ListOfferingTypesRequest": {
         "description": "Asks for the stored kinds (*Arten*) of a time grid.",
         "properties": {
@@ -8399,6 +8643,41 @@
             "description": "1 Monday … 5 Friday; 0 without a fixed time.",
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.NotThereMark": {
+        "description": "One mark *nicht da*.",
+        "properties": {
+          "className": {
+            "description": "The name of her class on the date.",
+            "type": "string"
+          },
+          "markedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was set."
+          },
+          "markedByName": {
+            "description": "Who set the mark.",
+            "type": "string"
+          },
+          "position": {
+            "description": "The position of the window within the weekday.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "studentId": {
+            "description": "The student (UUID).",
+            "type": "string"
+          },
+          "studentName": {
+            "description": "First and last name.",
+            "type": "string"
+          },
+          "windowId": {
+            "description": "The window (UUID).",
+            "type": "string"
           }
         },
         "type": "object"
@@ -10164,6 +10443,38 @@
           "module": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.Module",
             "description": "The module with its new rules."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SetNotThereRequest": {
+        "description": "Marks one student in one window of one date.",
+        "properties": {
+          "date": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The date, inside an epoch."
+          },
+          "idempotencyKey": {
+            "description": "A client UUIDv7 that deduplicates a retry.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student (UUID).",
+            "type": "string"
+          },
+          "windowId": {
+            "description": "The MODULE window of the date's weekday (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SetNotThereResponse": {
+        "description": "The mark as saved.",
+        "properties": {
+          "mark": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.NotThereMark",
+            "description": "The mark."
           }
         },
         "type": "object"
@@ -19156,6 +19467,452 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.epochs.v1.DaySheetService/ClearNotThere": {
+      "post": {
+        "description": "Removes a mark: the row is deleted and nothing remains of it. Removing a mark that does not exist changes nothing. The same rights and errors as SetNotThere: PERMISSION_DENIED, INVALID_ARGUMENT, NOT_FOUND and FAILED_PRECONDITION.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Marking nicht da (per child, day and window)\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "DaySheetService_ClearNotThere",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "date": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "windowId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.ClearNotThereRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.ClearNotThereResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Removes a mark: the row is deleted and nothing remains of it.",
+        "tags": [
+          "DaySheetService"
+        ],
+        "x-schulkern-action": "epochs.daysheet.mark",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Marking nicht da (per child, day and window)",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.DaySheetService/GetDaySheet": {
+      "post": {
+        "description": "The screen *Blockzeiten*: the epochs of the school year, the epoch asked for (empty: the one that holds today, else the one being planned), the time grids when the school has more than one, the MODULE windows and fixed blocks of the weekday in the grid chosen and one row per active student of that grid, ordered by class and name, with her offering in each window (`CONFIRMED` enrolments only) and whether the caller may mark her. With a date the weekday follows from it. Office and teachers; others get PERMISSION_DENIED \"daysheet\". INVALID_ARGUMENT \"epoch_id\", \"grid_id\" or \"weekday\" for a value that does not fit; NOT_FOUND \"epoch\" or \"grid\" for an unknown ID; FAILED_PRECONDITION \"outside_epoch\" for a date that lies in no epoch, \"other_epoch\" for a date that lies in another epoch than the one asked for and \"weekend\" for a Saturday or Sunday.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Day sheet Blockzeiten (PDF)\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "DaySheetService_GetDaySheet",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "date": {
+                  "year": 2027,
+                  "month": 1,
+                  "day": 11
+                },
+                "weekday": 1,
+                "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetDaySheetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetDaySheetResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The screen *Blockzeiten*: the epochs of the school year, the epoch asked for (empty: the one that holds today, else the one being planned), the time grids when the school has more than one, the MODULE windows and fixed blocks of the weekday in the grid chosen and one row per active student of that grid, ordered by class and name, with her offering in each window (`CONFIRMED` enrolments only) and whether the caller may mark her.",
+        "tags": [
+          "DaySheetService"
+        ],
+        "x-schulkern-action": "epochs.daysheet.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Day sheet Blockzeiten (PDF)",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "daysheet",
+          "epoch_id",
+          "grid_id",
+          "weekday",
+          "epoch",
+          "grid",
+          "outside_epoch",
+          "other_epoch",
+          "weekend"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.DaySheetService/GetDaySheetPdf": {
+      "post": {
+        "description": "The day sheet as an A4 portrait PDF in the caller's language: one row per person, first the staff who teach a released offering that weekday (by last name), then every active student by class and name, one column per window of the weekday in the grid chosen (a fixed block shaded and labelled) and the empty column *Notizen*. With a date the marks *nicht da* of that date replace the offering in their cell; without a date no mark is shown. Computed on request, nothing is stored or sent. Office and teachers; others get PERMISSION_DENIED \"daysheet\". INVALID_ARGUMENT \"epoch_id\", \"grid_id\", \"weekday\" or \"date\"; NOT_FOUND \"epoch\" or \"grid\"; FAILED_PRECONDITION \"outside_epoch\", \"other_epoch\", \"weekend\" as GetDaySheet and \"too_large\" for a file over 240 KiB.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Day sheet Blockzeiten (PDF)\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "DaySheetService_GetDaySheetPdf",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "weekday": 1,
+                "date": {
+                  "year": 2027,
+                  "month": 1,
+                  "day": 11
+                },
+                "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetDaySheetPdfRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetDaySheetPdfResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The day sheet as an A4 portrait PDF in the caller's language: one row per person, first the staff who teach a released offering that weekday (by last name), then every active student by class and name, one column per window of the weekday in the grid chosen (a fixed block shaded and labelled) and the empty column *Notizen*.",
+        "tags": [
+          "DaySheetService"
+        ],
+        "x-schulkern-action": "epochs.daysheet.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Day sheet Blockzeiten (PDF)",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "daysheet",
+          "epoch_id",
+          "grid_id",
+          "weekday",
+          "date",
+          "epoch",
+          "grid",
+          "outside_epoch",
+          "other_epoch",
+          "weekend",
+          "too_large"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.DaySheetService/ListNotThere": {
+      "post": {
+        "description": "The marks of one date, by window and name, with who set each and when. Office and teachers (every teacher reads them); others get PERMISSION_DENIED \"daysheet\". INVALID_ARGUMENT \"date\"; FAILED_PRECONDITION \"outside_epoch\" for a date in no epoch.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Day sheet Blockzeiten (PDF)\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "DaySheetService_ListNotThere",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "date": {
+                  "year": 2027,
+                  "month": 1,
+                  "day": 11
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.ListNotThereRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.ListNotThereResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The marks of one date, by window and name, with who set each and when.",
+        "tags": [
+          "DaySheetService"
+        ],
+        "x-schulkern-action": "epochs.daysheet.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Day sheet Blockzeiten (PDF)",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "daysheet",
+          "date",
+          "outside_epoch"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.DaySheetService/SetNotThere": {
+      "post": {
+        "description": "Marks a student *nicht da* on a date in a time window (once per idempotency key; marking again changes nothing). The mark stores the student, the date, the window, who set it and when, and nothing else. Live to the staff, nobody is told. PERMISSION_DENIED \"student\" for a teacher who neither teaches the student in an offering of the epoch nor is her coach, and for every other caller outside the office and the teachers (PERMISSION_DENIED \"daysheet\"). INVALID_ARGUMENT \"student_id\", \"window_id\", \"date\" or \"idempotency_key\"; NOT_FOUND \"student\" or \"window\"; FAILED_PRECONDITION \"outside_epoch\" (the date lies in no epoch), \"weekend\", \"window_day\" (the window is one of another weekday) and \"fixed_block\" (a fixed block takes no mark); nothing is stored then.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Marking nicht da (per child, day and window)\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "DaySheetService_SetNotThere",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "date": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "windowId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SetNotThereRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SetNotThereResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Marks a student *nicht da* on a date in a time window (once per idempotency key; marking again changes nothing).",
+        "tags": [
+          "DaySheetService"
+        ],
+        "x-schulkern-action": "epochs.daysheet.mark",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Marking nicht da (per child, day and window)",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student",
+          "daysheet",
+          "student_id",
+          "window_id",
+          "date",
+          "idempotency_key",
+          "window",
+          "outside_epoch",
+          "weekend",
+          "window_day",
+          "fixed_block"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.epochs.v1.EnrolmentAdminService/AddToWaitlist": {
       "post": {
         "description": "Puts a student who holds no active enrolment in the offering at the end of its waitlist (WAITLISTED, entered by the caller). FAILED_PRECONDITION \"not_limited\" for an offering without a maximum and \"not_drawn\" before its places are settled (the draw ran, or the window closed with no request left) and \"not_full\" while a place is free (a free place goes to the next accepted enrolment); ALREADY_EXISTS \"enrolled\" when she holds an active enrolment (a cancelled or rejected one does not count); NOT_FOUND \"offering\" for an offering that does not exist for her (a draft, a personal offering of another student) and \"student\" for one who is not enrolled at the school today. INVALID_ARGUMENT \"offering_id\" (offering_id or student_id is not a UUID). PERMISSION_DENIED \"school admin\" for anyone else.\n\nRights: roles SCHOOL_ADMIN (row \"Move, add to the waitlist, cancel an offering with enrolments\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
@@ -23152,6 +23909,10 @@
     {
       "description": "The RPCs of schulkern.epochs.v1.CoachService.",
       "name": "CoachService"
+    },
+    {
+      "description": "The RPCs of schulkern.epochs.v1.DaySheetService.",
+      "name": "DaySheetService"
     },
     {
       "description": "The RPCs of schulkern.epochs.v1.EnrolmentAdminService.",

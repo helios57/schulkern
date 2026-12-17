@@ -108,6 +108,8 @@
   "nav.enrolments": "Enrolments",
   "nav.enrolments.short": "Enrol.",
   "nav.exports": "Exports",
+  "nav.daysheet": "Block times",
+  "nav.daysheet.short": "Blocks",
   "nav.coachees": "Coachees",
   "stepUp.action.apiKey": "Create an API key"
 }

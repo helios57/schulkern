@@ -183,8 +183,8 @@ Sample data is synthetic (*Spiel-Schule*, the personas). UI copy on the boards i
 | SurveyAdmin | Admin: open and remind a survey, statements, who is missing | `UJ-19.S14`, `UJ-19.S17`, `UJ-19.E18` |
 | SurveyAnswer | Student, guardian: answer an offering or coach survey once, anonymity notice | `UJ-19.S15`, `UJ-19.S17`, `UJ-19.E13`, `UJ-19.E14`, `UJ-19.E31` |
 | SurveyResults | Teacher, coach, admin: results after closing, whatever the number of answers | `UJ-19.S16`, `UJ-19.S18`, `UJ-19.E15`, `UJ-19.E35` |
-| DaySheet | Office, teacher: choose epoch and date, per window the students with the toggle *nicht da*, class filter, *Blockzeiten als PDF* (Phase 2, slice 2E.6) | `UJ-17.S64`, `UJ-17.S65`, `UJ-17.E32`, `UJ-17.E33`, `UJ-17.E34`, `UJ-17.E35` |
-| DaySheetPdf | Server PDF: day sheet *Blockzeiten*, one row per person, one column per time window, offerings coloured by subject, notes column, A4 portrait | `UJ-17.S65`, `UJ-17.E34` |
+| `DaySheet` | Office, teacher: choose epoch and date, per window the students with the toggle *nicht da*, class filter, the count and the marks of the day with who and when, *Blockzeiten als PDF* with the switch for date and marks (drawn in slice 2E.6; the phone board stacks the choice and the rows) | `UJ-17.S64`, `UJ-17.S65`, `UJ-17.E32`, `UJ-17.E33`, `UJ-17.E34`, `UJ-17.E35` | `UJ-17.S64` |
+| `DaySheetPdf` | Server PDF: day sheet *Blockzeiten*, one row per person (staff first), one column per time window and a shaded fixed block, offerings in the colour of their *Art* or subject, *nicht da* in the cell, notes column, A4 portrait, the head repeated on every page (drawn in slice 2E.6) | `UJ-17.S65`, `UJ-17.E34` | — (PDF) |
 
 Their names are written without backticks until the board file exists, so the checks of [AGENTS.md §8](../AGENTS.md) read only drawn boards.
 

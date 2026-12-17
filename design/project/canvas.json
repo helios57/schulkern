@@ -825,6 +825,31 @@
       "h": 844,
       "title": "Exports (phone)",
       "is_interactive": true
+    },
+    "DaySheet.dc.html": {
+      "x": 0,
+      "y": 30303,
+      "w": 1280,
+      "h": 1100,
+      "title": "Day sheet (Blockzeiten)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "DaySheetPhone.dc.html": {
+      "x": 1360,
+      "y": 30303,
+      "w": 390,
+      "h": 844,
+      "title": "Day sheet (phone)",
+      "is_interactive": true
+    },
+    "DaySheetPdf.dc.html": {
+      "x": 1830,
+      "y": 30303,
+      "w": 794,
+      "h": 1123,
+      "title": "PDF: day sheet (A4)",
+      "paper": "a4"
     }
   },
   "order": [
@@ -875,6 +900,7 @@
     "WeekPlanPdf.dc.html",
     "WeekOverviewPdf.dc.html",
     "CataloguePdf.dc.html",
+    "DaySheetPdf.dc.html",
     "Modules.dc.html",
     "ModulesPhone.dc.html",
     "ModuleEdit.dc.html",
@@ -924,7 +950,9 @@
     "Requests.dc.html",
     "RequestsPhone.dc.html",
     "Exports.dc.html",
-    "ExportsPhone.dc.html"
+    "ExportsPhone.dc.html",
+    "DaySheet.dc.html",
+    "DaySheetPhone.dc.html"
   ],
   "notes": {
     "t1": {

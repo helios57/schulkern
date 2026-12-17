@@ -85,6 +85,7 @@ describe('Shell', () => {
     expect(entries(teacher.el)).toEqual([
       'shell.nav.start',
       'shell.nav.modules',
+      'shell.nav.daysheet',
       'shell.nav.coachees',
       'shell.nav.enrolments',
     ]);
