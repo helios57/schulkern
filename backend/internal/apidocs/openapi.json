@@ -18811,7 +18811,7 @@
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/SetCatalogScope": {
       "post": {
-        "description": "Saves the level and the site the caller narrows *Alle Module der Schule* and the offerings of an epoch to: the whole choice, also all levels and all sites, kept per person on the server and applied by ListAllModules and ListEpochOfferings from then on. Teachers and the school admin; the secretary, students and guardians are PERMISSION_DENIED. A view setting: no audit row, nobody is told. INVALID_ARGUMENT \"idempotency_key\" (no UUID, or used by another command), \"level_id\" and \"site_id\" (not empty and no UUID); NOT_FOUND \"level\" and \"site\" for an unknown one.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Narrow *Alle Module der Schule* and the offerings of an epoch to one level at one site\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Saves the level and the site the caller narrows *Alle Module der Schule* and the offerings of an epoch to: the whole choice, also all levels and all sites, kept per person on the server and applied by ListAllModules and ListEpochOfferings from then on. Teachers and the school admin; the secretary, students and guardians are PERMISSION_DENIED. A view setting: no audit row, nobody is told. INVALID_ARGUMENT \"idempotency_key\" (no UUID, or used by another command), \"level_id\" and \"site_id\" (not empty and no UUID); NOT_FOUND \"level\" and \"site\" for an unknown one.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Narrow Alle Module der Schule and the offerings of an epoch to one level at one site\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CatalogService_SetCatalogScope",
         "parameters": [
           {
@@ -18879,7 +18879,7 @@
         ],
         "x-schulkern-command": true,
         "x-schulkern-feature": "epochs",
-        "x-schulkern-profiles-row": "Narrow *Alle Module der Schule* and the offerings of an epoch to one level at one site",
+        "x-schulkern-profiles-row": "Narrow Alle Module der Schule and the offerings of an epoch to one level at one site",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "idempotency_key",
