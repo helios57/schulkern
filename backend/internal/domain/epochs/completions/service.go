@@ -6,6 +6,7 @@
 package completions
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"log/slog"
@@ -99,10 +100,13 @@ func statusOf(s string) epochsv1.CompletionStatus {
 	return epochsv1.CompletionStatus_COMPLETION_STATUS_UNSPECIFIED
 }
 
-// offeringFacts are what the rights and the closing week depend on.
+// offeringFacts are what the rights and the closing week depend on, and what the sheet shows: the module's learning goals as they
+// are today and the offering's pass mark.
 type offeringFacts struct {
 	epochID, title string
 	teaches        bool
+	goals          []string
+	pass           *int16
 }
 
 // facts reads a released offering and whether the caller teaches it; NOT_FOUND "offering" for any other.
@@ -110,9 +114,10 @@ func facts(ctx context.Context, db catalog.DB, p session.Principal, offering str
 	var f offeringFacts
 	err := db.QueryRow(ctx, `
 		SELECT o.epoch_id::text, m.title || coalesce(' · ' || o.group_label, ''),
-		       EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.user_id = $2::uuid)
+		       EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.user_id = $2::uuid),
+		       m.learning_goals, o.pass_percent
 		FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
-		WHERE o.offering_id = $1::uuid AND o.status = 'RELEASED'`, offering, p.UserID).Scan(&f.epochID, &f.title, &f.teaches)
+		WHERE o.offering_id = $1::uuid AND o.status = 'RELEASED'`, offering, p.UserID).Scan(&f.epochID, &f.title, &f.teaches, &f.goals, &f.pass)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return f, status.Error(codes.NotFound, "offering")
 	}
@@ -128,10 +133,15 @@ func view(ctx context.Context, db catalog.DB, p session.Principal, now time.Time
 	admin := p.Roles.Has(authz.RoleSchoolAdmin)
 	out := &epochsv1.GetCompletionsResponse{OfferingId: offering, Epoch: catalog.EpochProto(e, now),
 		ClosingPassed: catalog.Day(now).After(e.ClosingLast), CanRecord: admin || f.teaches, ReadOnly: !admin && !f.teaches}
+	if f.pass != nil {
+		v := int32(*f.pass)
+		out.PassPercent = &v
+	}
 	found, err := db.Query(ctx, `
 		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''), coalesce(mc.status, ''), coalesce(mc.comment, ''),
 		       mc.tests_percent, mc.tasks_percent, coalesce(mc.late_reason, ''),
-		       coalesce(u.first_name || ' ' || u.last_name, ''), mc.recorded_at
+		       coalesce(u.first_name || ' ' || u.last_name, ''), mc.recorded_at,
+		       mc.assessed_on, mc.required_percent, mc.retake_on, mc.retake_percent, mc.goal_ratings
 		FROM enrolments en
 		JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 		JOIN students st ON st.student_id = pl.student_id
@@ -148,11 +158,28 @@ func view(ctx context.Context, db catalog.DB, p session.Principal, now time.Time
 	out.Rows, err = pgx.CollectRows(found, func(r pgx.CollectableRow) (*epochsv1.CompletionRow, error) {
 		var row epochsv1.CompletionRow
 		var st string
-		var tests, tasks *int16
-		var at *time.Time
-		if err := r.Scan(&row.StudentId, &row.Name, &row.ClassName, &st, &row.Comment, &tests, &tasks, &row.LateReason, &row.RecordedByName, &at); err != nil {
+		var tests, tasks, required, retakePct *int16
+		var at, assessed, retake *time.Time
+		var stored []byte
+		if err := r.Scan(&row.StudentId, &row.Name, &row.ClassName, &st, &row.Comment, &tests, &tasks, &row.LateReason, &row.RecordedByName, &at,
+			&assessed, &required, &retake, &retakePct, &stored); err != nil {
 			return nil, err
 		}
+		if required != nil {
+			v := int32(*required)
+			row.RequiredPercent = &v
+		}
+		if retakePct != nil {
+			v := int32(*retakePct)
+			row.RetakePercent = &v
+		}
+		if assessed != nil {
+			row.AssessedOn = localDate(*assessed)
+		}
+		if retake != nil {
+			row.RetakeOn = localDate(*retake)
+		}
+		row.Goals = goalsOf(stored, f.goals)
 		row.Status = statusOf(st)
 		if tests != nil {
 			v := int32(*tests)
@@ -168,6 +195,64 @@ func view(ctx context.Context, db catalog.DB, p session.Principal, now time.Time
 		return &row, nil
 	})
 	return out, err
+}
+
+// goalsOf is the learning goals of a sheet: the saved ones with their rating, else the module's current goals, unrated.
+func goalsOf(stored []byte, current []string) []*epochsv1.GoalRating {
+	if len(stored) > 0 {
+		var s epochsv1.StoredGoalRatings
+		if proto.Unmarshal(stored, &s) == nil {
+			return s.Goals
+		}
+	}
+	out := make([]*epochsv1.GoalRating, 0, len(current))
+	for _, g := range current {
+		out = append(out, &epochsv1.GoalRating{Text: g})
+	}
+	return out
+}
+
+// dayOf is the date of a LocalDate as text: "" for none, ok false for a date that does not exist.
+func dayOf(d *commonv1.LocalDate) (text string, ok bool) {
+	if d == nil {
+		return "", true
+	}
+	t := time.Date(int(d.Year), time.Month(d.Month), int(d.Day), 0, 0, 0, 0, time.UTC)
+	if t.Year() != int(d.Year) || int(t.Month()) != int(d.Month) || t.Day() != int(d.Day) {
+		return "", false
+	}
+	return dateText(t), true
+}
+
+// GetCompletionSheet reads the sheet of one participant. See the contract in completions.proto.
+func (s *Service) GetCompletionSheet(ctx context.Context, req *epochsv1.GetCompletionSheetRequest) (*epochsv1.GetCompletionSheetResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !authz.Allow(authz.Subject{UserID: p.UserID, Roles: p.Roles}, authz.ActionStudentPlansRead) {
+		return nil, status.Error(codes.PermissionDenied, "permission denied")
+	}
+	if !isUUID(req.GetOfferingId()) {
+		return nil, status.Error(codes.InvalidArgument, "offering_id")
+	}
+	if !isUUID(req.GetStudentId()) {
+		return nil, status.Error(codes.InvalidArgument, "student_id")
+	}
+	f, err := facts(ctx, s.db, p, req.GetOfferingId())
+	if err != nil {
+		return nil, s.done("reading the offering", err)
+	}
+	v, err := view(ctx, s.db, p, s.clock.Now(), req.GetOfferingId(), f)
+	if err != nil {
+		return nil, s.done("reading the completions", err)
+	}
+	for _, r := range v.Rows {
+		if r.StudentId == req.GetStudentId() {
+			return &epochsv1.GetCompletionSheetResponse{OfferingId: v.OfferingId, Row: r, PassPercent: v.PassPercent, CanRecord: v.CanRecord, ReadOnly: v.ReadOnly}, nil
+		}
+	}
+	return nil, status.Error(codes.NotFound, "student")
 }
 
 // GetCompletions lists the completions of an offering. See the contract in completions.proto.
@@ -236,12 +321,18 @@ func (s *Service) command(ctx context.Context, p session.Principal, key, method 
 type saved struct {
 	status, comment, late string
 	tests, tasks          *int32
+	// The sheet: dates as text ("" for none), the percents, and the ratings as stored.
+	assessed, retake  string
+	required, retakeP *int32
+	ratings           []byte
 }
 
 func equalPercent(a, b *int32) bool { return (a == nil) == (b == nil) && (a == nil || *a == *b) }
 
 func (a saved) same(b saved) bool {
-	return a.status == b.status && a.comment == b.comment && equalPercent(a.tests, b.tests) && equalPercent(a.tasks, b.tasks)
+	return a.status == b.status && a.comment == b.comment && equalPercent(a.tests, b.tests) && equalPercent(a.tasks, b.tasks) &&
+		a.assessed == b.assessed && a.retake == b.retake && equalPercent(a.required, b.required) && equalPercent(a.retakeP, b.retakeP) &&
+		bytes.Equal(a.ratings, b.ratings)
 }
 
 // RecordCompletions records the completions of some participants. See the contract in completions.proto.
@@ -300,7 +391,8 @@ func (s *Service) RecordCompletions(ctx context.Context, req *epochsv1.RecordCom
 		people := map[string]participant{}
 		found, err := tx.Query(ctx, `
 			SELECT pl.student_id::text, en.enrolment_id::text, coalesce(mc.status, ''), coalesce(mc.comment, ''), mc.tests_percent, mc.tasks_percent,
-			       coalesce(mc.late_reason, '')
+			       coalesce(mc.late_reason, ''), coalesce(mc.assessed_on::text, ''), mc.required_percent, coalesce(mc.retake_on::text, ''),
+			       mc.retake_percent, mc.goal_ratings
 			FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 			LEFT JOIN module_completions mc ON mc.enrolment_id = en.enrolment_id
 			WHERE en.offering_id = $1::uuid AND en.status = 'CONFIRMED' AND NOT en.trial`, offering)
@@ -310,8 +402,9 @@ func (s *Service) RecordCompletions(ctx context.Context, req *epochsv1.RecordCom
 		for found.Next() {
 			var student, enrolment string
 			var cur saved
-			var tests, tasks *int16
-			if err := found.Scan(&student, &enrolment, &cur.status, &cur.comment, &tests, &tasks, &cur.late); err != nil {
+			var tests, tasks, required, retakeP *int16
+			if err := found.Scan(&student, &enrolment, &cur.status, &cur.comment, &tests, &tasks, &cur.late, &cur.assessed, &required, &cur.retake,
+				&retakeP, &cur.ratings); err != nil {
 				found.Close()
 				return err
 			}
@@ -322,6 +415,14 @@ func (s *Service) RecordCompletions(ctx context.Context, req *epochsv1.RecordCom
 			if tasks != nil {
 				v := int32(*tasks)
 				cur.tasks = &v
+			}
+			if required != nil {
+				v := int32(*required)
+				cur.required = &v
+			}
+			if retakeP != nil {
+				v := int32(*retakeP)
+				cur.retakeP = &v
 			}
 			pt := participant{enrolment: enrolment}
 			if cur.status != "" {
@@ -361,10 +462,44 @@ func (s *Service) RecordCompletions(ctx context.Context, req *epochsv1.RecordCom
 				bad("assignments_percent", "range")
 				valid = false
 			}
+			if v := en.RequiredPercent; v != nil && (*v < 0 || *v > 100) {
+				bad("required_percent", "range")
+				valid = false
+			}
+			if v := en.RetakePercent; v != nil && (*v < 0 || *v > 100) {
+				bad("retake_percent", "range")
+				valid = false
+			}
+			assessed, okA := dayOf(en.AssessedOn)
+			retake, okR := dayOf(en.RetakeOn)
+			switch {
+			case !okA:
+				bad("assessed_on", "invalid")
+				valid = false
+			case !okR:
+				bad("retake_on", "invalid")
+				valid = false
+			case retake == "" && en.RetakePercent != nil:
+				bad("retake_on", "missing")
+				valid = false
+			case retake != "" && assessed != "" && retake < assessed:
+				bad("retake_on", "before_assessment")
+				valid = false
+			}
+			next := saved{status: Completed, comment: comment, tests: en.TestsPercent, tasks: en.AssignmentsPercent,
+				assessed: assessed, retake: retake, required: en.RequiredPercent, retakeP: en.RetakePercent}
+			switch ratings, err := ratingsOf(pt.current, f.goals, en.GoalLevels); {
+			case errors.Is(err, errTooManyLevels):
+				bad("goal_levels", "range")
+				valid = false
+			case err != nil:
+				return err
+			default:
+				next.ratings = ratings
+			}
 			if !valid {
 				continue
 			}
-			next := saved{status: Completed, comment: comment, tests: en.TestsPercent, tasks: en.AssignmentsPercent}
 			if en.GetStatus() == epochsv1.CompletionStatus_COMPLETION_STATUS_NOT_COMPLETED {
 				next.status = NotCompleted
 			}
@@ -388,12 +523,16 @@ func (s *Service) RecordCompletions(ctx context.Context, req *epochsv1.RecordCom
 				lateReason = reason
 			}
 			if _, err := tx.Exec(ctx, `
-				INSERT INTO module_completions (enrolment_id, status, comment, tests_percent, tasks_percent, late_reason, recorded_by, recorded_at)
-				VALUES ($1::uuid, $2, $3, $4, $5, NULLIF($6, ''), $7::uuid, $8)
+				INSERT INTO module_completions (enrolment_id, status, comment, tests_percent, tasks_percent, late_reason, recorded_by, recorded_at,
+				       assessed_on, required_percent, retake_on, retake_percent, goal_ratings)
+				VALUES ($1::uuid, $2, $3, $4, $5, NULLIF($6, ''), $7::uuid, $8, NULLIF($9, '')::date, $10, NULLIF($11, '')::date, $12, $13)
 				ON CONFLICT (enrolment_id) DO UPDATE SET status = EXCLUDED.status, comment = EXCLUDED.comment, tests_percent = EXCLUDED.tests_percent,
 				       tasks_percent = EXCLUDED.tasks_percent, late_reason = EXCLUDED.late_reason, recorded_by = EXCLUDED.recorded_by,
-				       recorded_at = EXCLUDED.recorded_at, row_version = module_completions.row_version + 1`,
-				c.enrolment, c.now.status, c.now.comment, c.now.tests, c.now.tasks, lateReason, p.UserID, now); err != nil {
+				       recorded_at = EXCLUDED.recorded_at, assessed_on = EXCLUDED.assessed_on, required_percent = EXCLUDED.required_percent,
+				       retake_on = EXCLUDED.retake_on, retake_percent = EXCLUDED.retake_percent, goal_ratings = EXCLUDED.goal_ratings,
+				       row_version = module_completions.row_version + 1`,
+				c.enrolment, c.now.status, c.now.comment, c.now.tests, c.now.tasks, lateReason, p.UserID, now,
+				c.now.assessed, c.now.required, c.now.retake, c.now.retakeP, c.now.ratings); err != nil {
 				return err
 			}
 			if late {
@@ -451,4 +590,41 @@ func contains(list []string, v string) bool {
 		}
 	}
 	return false
+}
+
+// errTooManyLevels is an entry that rates more goals than the sheet has.
+var errTooManyLevels = errors.New("more levels than goals")
+
+// ratingsOf is what the sheet stores of the learning goals. The text is copied once, when the sheet is first saved with goals (the
+// module's goals of that day), and stays as it was after that, so a later edit of the module changes no saved sheet; the levels
+// come from the entry. An entry without levels keeps the saved ratings; an existing sheet that holds none stays without.
+func ratingsOf(current *saved, moduleGoals []string, levels []epochsv1.GoalLevel) ([]byte, error) {
+	var goals []*epochsv1.GoalRating
+	switch {
+	case current != nil && len(current.ratings) > 0:
+		var kept epochsv1.StoredGoalRatings
+		if err := proto.Unmarshal(current.ratings, &kept); err != nil {
+			return nil, err
+		}
+		goals = kept.Goals
+	case current == nil || len(levels) > 0:
+		goals = goalsOf(nil, moduleGoals)
+	default:
+		return nil, nil
+	}
+	if len(levels) > len(goals) {
+		return nil, errTooManyLevels
+	}
+	if len(goals) == 0 {
+		return nil, nil
+	}
+	if len(levels) > 0 {
+		for i := range goals {
+			goals[i].Level = epochsv1.GoalLevel_GOAL_LEVEL_UNSPECIFIED
+			if i < len(levels) {
+				goals[i].Level = levels[i]
+			}
+		}
+	}
+	return proto.MarshalOptions{Deterministic: true}.Marshal(&epochsv1.StoredGoalRatings{Goals: goals})
 }

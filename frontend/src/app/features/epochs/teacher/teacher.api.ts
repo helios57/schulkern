@@ -14,6 +14,8 @@ import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
 /** The live event of an offering (released offerings reach everyone, scope school). */
 const OFFERING_EVENT = 'schulkern.epochs.v1.OfferingChanged';
 /** The live event of a change of the Arten of a grid (scope school; slice 2D.11). */
+/** A completion recorded (slice 2F.2): the to-do *Abschlüsse eintragen* counts down. */
+const COMPLETION_EVENT = 'schulkern.epochs.v1.CompletionsChanged';
 const TYPES_EVENT = 'schulkern.epochs.v1.OfferingTypesChanged';
 /** The live event of a plan that changed (scopes: the circle, the office and every teacher). */
 const PLAN_EVENT = 'schulkern.epochs.v1.PlanChanged';
@@ -38,6 +40,7 @@ export class TeacherApi {
       // A coach's deputy appointed, changed or removed (slice 2D.19): *Zu erledigen* follows.
       events?.of(PEOPLE_EVENT).subscribe(bump),
       events?.of(TYPES_EVENT).subscribe(bump),
+      events?.of(COMPLETION_EVENT).subscribe(bump),
       events?.of(SETTINGS_CHANGED).subscribe(bump),
       events?.snapshots.subscribe(bump),
     ];

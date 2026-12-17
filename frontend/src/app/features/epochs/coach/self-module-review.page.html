@@ -167,6 +167,10 @@
           </div>
         }
       </section>
+
+      @if (stage() === 'approved') {
+        <sk-self-completion [selfModuleId]="s.id" />
+      }
     </aside>
   </div>
 }

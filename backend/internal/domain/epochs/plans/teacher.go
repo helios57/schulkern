@@ -154,7 +154,36 @@ func (t *TeacherService) GetTeacherWeek(ctx context.Context, req *epochsv1.GetTe
 	if out.SelfModules, err = pendingSelfModules(ctx, s.pool, p, now, open); err != nil {
 		return nil, s.done("listing the self modules", err)
 	}
+	if out.CompletionsToRecord, err = completionsToRecord(ctx, s.pool, p.UserID, now); err != nil {
+		return nil, s.done("listing the completions to record", err)
+	}
 	return out, nil
+}
+
+// completionsToRecord lists the offerings the caller teaches whose closing week has begun and that still have confirmed
+// participants without a completion (slice 2F.2; UJ-16.S11), the oldest epoch first.
+func completionsToRecord(ctx context.Context, db catalog.DB, teacher string, now time.Time) ([]*epochsv1.CompletionToRecord, error) {
+	rows, err := db.Query(ctx, `
+		SELECT o.offering_id::text, m.title || coalesce(' · ' || o.group_label, ''), count(*)
+		FROM module_offerings o JOIN modules m ON m.module_id = o.module_id JOIN epochs e ON e.epoch_id = o.epoch_id
+		JOIN module_offering_teachers t ON t.offering_id = o.offering_id AND t.user_id = $1::uuid
+		JOIN enrolments en ON en.offering_id = o.offering_id AND en.status = 'CONFIRMED' AND NOT en.trial
+		LEFT JOIN module_completions mc ON mc.enrolment_id = en.enrolment_id
+		WHERE o.status = 'RELEASED' AND lower(e.closing_week) <= $2::date AND mc.enrolment_id IS NULL
+		GROUP BY o.offering_id, m.title, o.group_label, e.number
+		ORDER BY e.number, m.title, coalesce(o.group_label, ''), o.offering_id`, teacher, catalog.Day(now).Format(time.DateOnly))
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.CompletionToRecord, error) {
+		var c epochsv1.CompletionToRecord
+		var n int64
+		if err := r.Scan(&c.OfferingId, &c.Title, &n); err != nil {
+			return nil, err
+		}
+		c.Open = int32(n)
+		return &c, nil
+	})
 }
 
 // GetTeacherOffering reads one offering with its participants and the decisions waiting. Every teacher reads every

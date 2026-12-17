@@ -279,8 +279,11 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.DaySheetService/SetNotThere":    moduleReaders,
 	"/schulkern.epochs.v1.DaySheetService/ClearNotThere":  moduleReaders,
 	// The completions (slice 2F.1): every teacher (UP-04) and the school admin (UP-09) read and record (the service limits a teacher to her own offerings).
-	"/schulkern.epochs.v1.CompletionService/GetCompletions":    planReaders,
-	"/schulkern.epochs.v1.CompletionService/RecordCompletions": moduleWriters,
+	"/schulkern.epochs.v1.CompletionService/GetCompletions":             planReaders,
+	"/schulkern.epochs.v1.CompletionService/RecordCompletions":          moduleWriters,
+	"/schulkern.epochs.v1.CompletionService/GetCompletionSheet":         planReaders,
+	"/schulkern.epochs.v1.CompletionService/GetSelfModuleCompletion":    planReaders,
+	"/schulkern.epochs.v1.CompletionService/RecordSelfModuleCompletion": moduleWriters,
 }
 
 // offeringReaders is the row of reading one offering: UP-01 (guardian) and UP-03 (student) read

@@ -6,6 +6,7 @@ import {
   CompletionRow,
   CompletionStatus,
   GetCompletionsResponse,
+  GoalLevel,
 } from '../../../../gen/schulkern/epochs/v1/completions';
 import { I18n } from '../../../core/i18n/i18n';
 import type { I18nKey } from '../../../core/i18n/keys';
@@ -15,7 +16,7 @@ import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { date } from './offering-labels';
 import { CompletionApi } from './completion.api';
-import { Draft, draftOf, percentOf, recorded } from './completion';
+import { Draft, LEVELS, dayOf, draftOf, percentOf, recorded } from './completion';
 
 /**
  * The tab *Abschluss* of an offering (board TeacherModule, slice 2F.1; UJ-16.E6, E7): per participant *Ja* or *Nein*, and behind
@@ -44,6 +45,8 @@ export class CompletionPanel {
   protected readonly saving = signal(false);
   protected readonly savedNote = signal(false);
   protected readonly st = CompletionStatus;
+  protected readonly levels = LEVELS;
+  protected readonly passMark = computed(() => this.data()?.passPercent);
 
   protected readonly rows = computed(() => this.data()?.rows ?? []);
   protected readonly canRecord = computed(() => this.data()?.canRecord ?? false);
@@ -84,13 +87,27 @@ export class CompletionPanel {
     const next: Record<string, Draft> = {};
     for (const r of rows) {
       const kept = now[r.studentId];
-      next[r.studentId] = kept?.dirty ? kept : draftOf(r, kept?.sheet ?? false);
+      next[r.studentId] = kept?.dirty ? kept : draftOf(r, kept?.sheet ?? false, this.data()?.passPercent);
     }
     this.drafts.set(next);
   }
 
   protected draft(id: string): Draft {
-    return this.drafts()[id] ?? { status: 0, comment: '', tests: '', tasks: '', dirty: false, sheet: false };
+    return (
+      this.drafts()[id] ?? {
+        status: 0,
+        comment: '',
+        tests: '',
+        tasks: '',
+        assessed: '',
+        required: '',
+        retakeOn: '',
+        retakePct: '',
+        levels: [],
+        dirty: false,
+        sheet: false,
+      }
+    );
   }
 
   private patch(id: string, p: Partial<Draft>): void {
@@ -103,7 +120,11 @@ export class CompletionPanel {
     this.clear(id);
   }
 
-  protected typed(id: string, field: 'comment' | 'tests' | 'tasks', ev: Event): void {
+  protected typed(
+    id: string,
+    field: 'comment' | 'tests' | 'tasks' | 'assessed' | 'required' | 'retakeOn' | 'retakePct',
+    ev: Event,
+  ): void {
     this.patch(id, { [field]: (ev.target as HTMLInputElement).value, dirty: true });
     this.clear(id);
   }
@@ -121,6 +142,27 @@ export class CompletionPanel {
     this.reasonMissing.set(false);
   }
 
+  protected levelKey(l: GoalLevel): I18nKey {
+    return l === GoalLevel.GOAL_LEVEL_VERY_GOOD
+      ? 'epochs.cmp.level.verygood'
+      : l === GoalLevel.GOAL_LEVEL_GOOD
+        ? 'epochs.cmp.level.good'
+        : 'epochs.cmp.level.practising';
+  }
+
+  /** Rates a goal; choosing the level again clears it (a goal may stay unrated). */
+  protected rate(id: string, goal: number, level: GoalLevel): void {
+    const levels = [...this.draft(id).levels];
+    while (levels.length <= goal) levels.push(GoalLevel.GOAL_LEVEL_UNSPECIFIED);
+    levels[goal] = levels[goal] === level ? GoalLevel.GOAL_LEVEL_UNSPECIFIED : level;
+    this.patch(id, { levels, dirty: true });
+    this.clear(id);
+  }
+
+  protected level(id: string, goal: number): GoalLevel {
+    return this.draft(id).levels[goal] ?? GoalLevel.GOAL_LEVEL_UNSPECIFIED;
+  }
+
   /** The label of a row's state: *Offen*, *Abgeschlossen* or *Nicht abgeschlossen*, from what is saved. */
   protected stateText(r: CompletionRow): string {
     if (r.status === CompletionStatus.COMPLETION_STATUS_COMPLETED) return this.i18n.t('epochs.cmp.state.done');
@@ -128,9 +170,10 @@ export class CompletionPanel {
     return this.i18n.t('epochs.cmp.state.open');
   }
 
-  /** The text of one field's error of a row, empty for none. */
+  /** The text of one field's error of a row, empty for none; an error is `field` or `field:code`. */
   protected fieldError(id: string, field: string): string {
-    return this.hasError(id, field) ? this.i18n.t(ERROR_KEYS[field] ?? 'epochs.cmp.error.student') : '';
+    const found = (this.errors()[id] ?? []).find((e) => e === field || e.startsWith(`${field}:`));
+    return found ? this.i18n.t(ERROR_KEYS[found] ?? ERROR_KEYS[field] ?? 'epochs.cmp.error.student') : '';
   }
 
   protected testsError(id: string): string {
@@ -139,6 +182,22 @@ export class CompletionPanel {
 
   protected tasksError(id: string): string {
     return this.fieldError(id, 'assignments_percent');
+  }
+
+  protected requiredError(id: string): string {
+    return this.fieldError(id, 'required_percent');
+  }
+
+  protected retakePctError(id: string): string {
+    return this.fieldError(id, 'retake_percent');
+  }
+
+  protected retakeOnError(id: string): string {
+    return this.fieldError(id, 'retake_on');
+  }
+
+  protected assessedError(id: string): string {
+    return this.fieldError(id, 'assessed_on');
   }
 
   protected commentError(id: string): string {
@@ -157,7 +216,11 @@ export class CompletionPanel {
       if (!d.dirty) continue;
       const tests = percentOf(d.tests);
       const tasks = percentOf(d.tasks);
+      const required = percentOf(d.required);
+      const retakePct = percentOf(d.retakePct);
       const bad: string[] = [];
+      if (required !== undefined && Number.isNaN(required)) bad.push('required_percent');
+      if (retakePct !== undefined && Number.isNaN(retakePct)) bad.push('retake_percent');
       if (d.status === CompletionStatus.COMPLETION_STATUS_UNSPECIFIED) bad.push('status');
       if (tests !== undefined && Number.isNaN(tests)) bad.push('tests_percent');
       if (tasks !== undefined && Number.isNaN(tasks)) bad.push('assignments_percent');
@@ -171,6 +234,11 @@ export class CompletionPanel {
         comment: d.comment,
         testsPercent: tests,
         assignmentsPercent: tasks,
+        assessedOn: dayOf(d.assessed),
+        requiredPercent: required,
+        retakeOn: dayOf(d.retakeOn),
+        retakePercent: retakePct,
+        goalLevels: d.levels,
       });
     }
     this.errors.set(local);
@@ -205,11 +273,18 @@ const ERROR_KEYS: Record<string, I18nKey> = {
   status: 'epochs.cmp.error.status',
   tests_percent: 'epochs.cmp.error.tests_percent',
   assignments_percent: 'epochs.cmp.error.assignments_percent',
+  required_percent: 'epochs.cmp.error.required_percent',
+  retake_percent: 'epochs.cmp.error.retake_percent',
+  assessed_on: 'epochs.cmp.error.assessed_on',
+  retake_on: 'epochs.cmp.error.retake_on',
+  'retake_on:before_assessment': 'epochs.cmp.error.retake_before',
+  'retake_on:missing': 'epochs.cmp.error.retake_missing',
+  goal_levels: 'epochs.cmp.error.goal_levels',
   comment: 'epochs.cmp.error.comment',
   student: 'epochs.cmp.error.student',
 };
 
 /** The key of the field error of an entry. */
 function field(e: CompletionEntryError): string {
-  return e.field === 'student' ? 'student' : e.field;
+  return e.field === 'retake_on' ? `retake_on:${e.code}` : e.field;
 }

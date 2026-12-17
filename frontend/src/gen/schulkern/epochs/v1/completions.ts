@@ -17,8 +17,9 @@ export const protobufFileName = "schulkern/epochs/v1/completions.proto";
  * The messages of CompletionService (PROTO-CONTRACTS §3, epochs.v1): the completions of an offering, entered by its teachers
  * (slice 2F.1; REQ-CUST-ACAD-018, REQ-CUST-GOV-021, REQ-CUST-ACAD-023; UJ-16.E6, E7, UJ-02.E9, UJ-15.S31; board TeacherModule,
  * tab *Abschluss*). Per participant a completion is COMPLETED or NOT_COMPLETED with an optional comment and the percents of the
- * tests and the assignments; one without a row is *Offen*. The sheet with the assessment date, the second attempt and the
- * ratings of the learning goals follows in slice 2F.2.
+ * tests and the assignments; one without a row is *Offen*. Slice 2F.2 adds the completion sheet: the assessment date, the percent
+ * required, the second attempt and the ratings of the learning goals (UJ-16.E11), and the completion of a self module that the
+ * coach records (REQ-CUST-ACAD-018).
  */
 
 /** The state of a participant's completion. */
@@ -64,6 +65,56 @@ export function completionStatusToJSON(object: CompletionStatus): string {
   }
 }
 
+/** The rating of a learning goal on three levels. */
+export enum GoalLevel {
+  /** GOAL_LEVEL_UNSPECIFIED - Not rated: a goal may stay unrated. */
+  GOAL_LEVEL_UNSPECIFIED = 0,
+  /** GOAL_LEVEL_PRACTISING - noch am Üben*. */
+  GOAL_LEVEL_PRACTISING = 1,
+  /** GOAL_LEVEL_GOOD - gut*. */
+  GOAL_LEVEL_GOOD = 2,
+  /** GOAL_LEVEL_VERY_GOOD - sehr gut*. */
+  GOAL_LEVEL_VERY_GOOD = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function goalLevelFromJSON(object: any): GoalLevel {
+  switch (object) {
+    case 0:
+    case "GOAL_LEVEL_UNSPECIFIED":
+      return GoalLevel.GOAL_LEVEL_UNSPECIFIED;
+    case 1:
+    case "GOAL_LEVEL_PRACTISING":
+      return GoalLevel.GOAL_LEVEL_PRACTISING;
+    case 2:
+    case "GOAL_LEVEL_GOOD":
+      return GoalLevel.GOAL_LEVEL_GOOD;
+    case 3:
+    case "GOAL_LEVEL_VERY_GOOD":
+      return GoalLevel.GOAL_LEVEL_VERY_GOOD;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return GoalLevel.UNRECOGNIZED;
+  }
+}
+
+export function goalLevelToJSON(object: GoalLevel): string {
+  switch (object) {
+    case GoalLevel.GOAL_LEVEL_UNSPECIFIED:
+      return "GOAL_LEVEL_UNSPECIFIED";
+    case GoalLevel.GOAL_LEVEL_PRACTISING:
+      return "GOAL_LEVEL_PRACTISING";
+    case GoalLevel.GOAL_LEVEL_GOOD:
+      return "GOAL_LEVEL_GOOD";
+    case GoalLevel.GOAL_LEVEL_VERY_GOOD:
+      return "GOAL_LEVEL_VERY_GOOD";
+    case GoalLevel.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 /** Asks for the completions of one offering. */
 export interface GetCompletionsRequest {
   /** The ID of the offering (UUID). */
@@ -98,7 +149,47 @@ export interface CompletionRow {
   /** The display name of the person who recorded it last; empty while nothing is recorded. */
   recordedByName: string;
   /** The day it was recorded or changed last; unset while nothing is recorded. */
-  recordedOn: LocalDate | undefined;
+  recordedOn:
+    | LocalDate
+    | undefined;
+  /** Lernkontrolle am*; unset for none (slice 2F.2). */
+  assessedOn:
+    | LocalDate
+    | undefined;
+  /** Verlangt*: the percent required for this student; unset until the teacher sets it (the screen shows the offering's pass mark). */
+  requiredPercent?:
+    | number
+    | undefined;
+  /** The date of the second attempt; unset for none. */
+  retakeOn:
+    | LocalDate
+    | undefined;
+  /** The percent reached in the second attempt; unset for none. */
+  retakePercent?:
+    | number
+    | undefined;
+  /**
+   * The learning goals as copied when the sheet was saved, with their rating; empty while nothing is recorded or when the module
+   * had no goals then.
+   */
+  goals: GoalRating[];
+}
+
+/** One learning goal with its rating. */
+export interface GoalRating {
+  /** The text of the goal as copied from the module when the sheet was saved (the module's current text while nothing is saved). */
+  text: string;
+  /** The rating; UNSPECIFIED for a goal not rated. */
+  level: GoalLevel;
+}
+
+/**
+ * What the database keeps of the ratings of a sheet (module_completions.goal_ratings): the goals as they were copied, in the
+ * module's order.
+ */
+export interface StoredGoalRatings {
+  /** The goals with their rating. */
+  goals: GoalRating[];
 }
 
 /** The completions of one offering. */
@@ -117,6 +208,8 @@ export interface GetCompletionsResponse {
   readOnly: boolean;
   /** One row per confirmed participant (trial enrolments excluded), by class and name. */
   rows: CompletionRow[];
+  /** The pass mark of the offering in percent, shown beside *Verlangt* and never enforced; unset for none (slice 2F.2). */
+  passPercent?: number | undefined;
 }
 
 /** One participant's completion as the screen sends it. */
@@ -132,7 +225,30 @@ export interface CompletionEntry {
     | number
     | undefined;
   /** The percent reached in the assignments, 0–100; unset for none. */
-  assignmentsPercent?: number | undefined;
+  assignmentsPercent?:
+    | number
+    | undefined;
+  /** Lernkontrolle am*; unset for none (slice 2F.2). */
+  assessedOn:
+    | LocalDate
+    | undefined;
+  /** Verlangt*, 0–100; unset for none. */
+  requiredPercent?:
+    | number
+    | undefined;
+  /** The date of the second attempt; must not lie before assessed_on; unset for none. */
+  retakeOn:
+    | LocalDate
+    | undefined;
+  /** The percent of the second attempt, 0–100; needs retake_on (a percent without a date is an error); unset for none. */
+  retakePercent?:
+    | number
+    | undefined;
+  /**
+   * The rating of each learning goal in the module's order (at most 15), for the goals the teacher rated; shorter than the module's
+   * goals is fine, an unrated goal stays unrated. Empty leaves the ratings of a saved sheet as they are.
+   */
+  goalLevels: GoalLevel[];
 }
 
 /** Asks to record the completions of some participants. */
@@ -154,11 +270,17 @@ export interface RecordCompletionsRequest {
 export interface CompletionEntryError {
   /** The ID of the student (UUID) of the entry. */
   studentId: string;
-  /** The field: "tests_percent", "assignments_percent", "comment" or "student" (not a participant of the offering). */
+  /**
+   * The field: "tests_percent", "assignments_percent", "required_percent", "retake_percent", "retake_on", "assessed_on", "goal_levels", "comment" or
+   * "student" (not a participant of the offering).
+   */
   field: string;
   /**
    * "range" for a percent outside 0–100, "too_long" for a comment over 500 characters, "not_participant" for a student who is
-   * not a confirmed, non-trial participant.
+   * not a confirmed, non-trial participant, "before_assessment" for a second attempt dated before the assessment (field
+   * "retake_on") and "missing" for a second-attempt percent without a date (field "retake_on"); "invalid" for a date that does
+   * not exist (fields "assessed_on" and "retake_on"); "range" also for goal_levels with more entries than the module has goals
+   * (field "goal_levels").
    */
   code: string;
 }
@@ -180,8 +302,87 @@ export interface RecordCompletionsResponse {
  * offering only, so the open screens read the completions again.
  */
 export interface CompletionsChanged {
+  /** The ID of the offering (UUID); empty for the completion of a self module. */
+  offeringId: string;
+  /** The ID of the self module (UUID) of a self-module completion; empty otherwise (slice 2F.2). */
+  selfModuleId: string;
+}
+
+/** Asks for the completion sheet of one participant. */
+export interface GetCompletionSheetRequest {
   /** The ID of the offering (UUID). */
   offeringId: string;
+  /** The ID of the student (UUID). */
+  studentId: string;
+}
+
+/** The completion sheet of one participant. */
+export interface GetCompletionSheetResponse {
+  /** The ID of the offering (UUID). */
+  offeringId: string;
+  /**
+   * The participant's row with the sheet fields; its goals hold the saved ones, or the module's current goals unrated while
+   * nothing is recorded.
+   */
+  row:
+    | CompletionRow
+    | undefined;
+  /** The pass mark of the offering in percent; unset for none. Shown, never enforced. */
+  passPercent?:
+    | number
+    | undefined;
+  /** True when the caller may record: a teacher of the offering and the school admin. */
+  canRecord: boolean;
+  /** True for an offering the caller does not teach and is no school admin of. */
+  readOnly: boolean;
+}
+
+/** Asks for the completion of an approved self module. */
+export interface GetSelfModuleCompletionRequest {
+  /** The ID of the self module (UUID). */
+  selfModuleId: string;
+}
+
+/** The completion of an approved self module, as the coach recorded it. */
+export interface SelfModuleCompletion {
+  /** The ID of the self module (UUID). */
+  selfModuleId: string;
+  /** UNSPECIFIED while nothing is recorded (*Offen*). */
+  status: CompletionStatus;
+  /** The comment, at most 500 characters; empty for none. */
+  comment: string;
+  /** The display name of the person who recorded it last; empty while nothing is recorded. */
+  recordedByName: string;
+  /** The day it was recorded or changed last; unset while nothing is recorded. */
+  recordedOn:
+    | LocalDate
+    | undefined;
+  /** True for the student's coach and the school admin. */
+  canRecord: boolean;
+}
+
+/** Asks to record the completion of an approved self module. */
+export interface RecordSelfModuleCompletionRequest {
+  /** UUID that makes the command repeatable. */
+  idempotencyKey: string;
+  /** The ID of the self module (UUID). */
+  selfModuleId: string;
+  /** COMPLETED or NOT_COMPLETED. */
+  status: CompletionStatus;
+  /** The comment, at most 500 characters after trimming spaces; empty for none. */
+  comment: string;
+}
+
+/** The completion of an approved self module. */
+export interface GetSelfModuleCompletionResponse {
+  /** The completion, or *Offen* while nothing is recorded. */
+  completion: SelfModuleCompletion | undefined;
+}
+
+/** The completion of an approved self module after the call. */
+export interface RecordSelfModuleCompletionResponse {
+  /** The completion after the call. */
+  completion: SelfModuleCompletion | undefined;
 }
 
 function createBaseGetCompletionsRequest(): GetCompletionsRequest {
@@ -269,6 +470,11 @@ function createBaseCompletionRow(): CompletionRow {
     lateReason: "",
     recordedByName: "",
     recordedOn: undefined,
+    assessedOn: undefined,
+    requiredPercent: undefined,
+    retakeOn: undefined,
+    retakePercent: undefined,
+    goals: [],
   };
 }
 
@@ -303,6 +509,21 @@ export const CompletionRow: MessageFns<CompletionRow> = {
     }
     if (message.recordedOn !== undefined) {
       LocalDate.encode(message.recordedOn, writer.uint32(82).fork()).join();
+    }
+    if (message.assessedOn !== undefined) {
+      LocalDate.encode(message.assessedOn, writer.uint32(90).fork()).join();
+    }
+    if (message.requiredPercent !== undefined) {
+      writer.uint32(96).int32(message.requiredPercent);
+    }
+    if (message.retakeOn !== undefined) {
+      LocalDate.encode(message.retakeOn, writer.uint32(106).fork()).join();
+    }
+    if (message.retakePercent !== undefined) {
+      writer.uint32(112).int32(message.retakePercent);
+    }
+    for (const v of message.goals) {
+      GoalRating.encode(v!, writer.uint32(122).fork()).join();
     }
     return writer;
   },
@@ -400,6 +621,46 @@ export const CompletionRow: MessageFns<CompletionRow> = {
             message.recordedOn = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.assessedOn = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 12: {
+            if (tag !== 96) {
+              break;
+            }
+
+            message.requiredPercent = reader.int32();
+            continue;
+          }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.retakeOn = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 14: {
+            if (tag !== 112) {
+              break;
+            }
+
+            message.retakePercent = reader.int32();
+            continue;
+          }
+          case 15: {
+            if (tag !== 122) {
+              break;
+            }
+
+            message.goals.push(GoalRating.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -452,6 +713,29 @@ export const CompletionRow: MessageFns<CompletionRow> = {
         : isSet(object.recorded_on)
         ? LocalDate.fromJSON(object.recorded_on)
         : undefined,
+      assessedOn: isSet(object.assessedOn)
+        ? LocalDate.fromJSON(object.assessedOn)
+        : isSet(object.assessed_on)
+        ? LocalDate.fromJSON(object.assessed_on)
+        : undefined,
+      requiredPercent: isSet(object.requiredPercent)
+        ? globalThis.Number(object.requiredPercent)
+        : isSet(object.required_percent)
+        ? globalThis.Number(object.required_percent)
+        : undefined,
+      retakeOn: isSet(object.retakeOn)
+        ? LocalDate.fromJSON(object.retakeOn)
+        : isSet(object.retake_on)
+        ? LocalDate.fromJSON(object.retake_on)
+        : undefined,
+      retakePercent: isSet(object.retakePercent)
+        ? globalThis.Number(object.retakePercent)
+        : isSet(object.retake_percent)
+        ? globalThis.Number(object.retake_percent)
+        : undefined,
+      goals: globalThis.Array.isArray(object?.goals)
+        ? object.goals.map((e: any) => GoalRating.fromJSON(e))
+        : [],
     };
   },
 
@@ -487,6 +771,21 @@ export const CompletionRow: MessageFns<CompletionRow> = {
     if (message.recordedOn !== undefined) {
       obj.recordedOn = LocalDate.toJSON(message.recordedOn);
     }
+    if (message.assessedOn !== undefined) {
+      obj.assessedOn = LocalDate.toJSON(message.assessedOn);
+    }
+    if (message.requiredPercent !== undefined) {
+      obj.requiredPercent = Math.round(message.requiredPercent);
+    }
+    if (message.retakeOn !== undefined) {
+      obj.retakeOn = LocalDate.toJSON(message.retakeOn);
+    }
+    if (message.retakePercent !== undefined) {
+      obj.retakePercent = Math.round(message.retakePercent);
+    }
+    if (message.goals?.length) {
+      obj.goals = message.goals.map((e) => GoalRating.toJSON(e));
+    }
     return obj;
   },
 
@@ -507,12 +806,183 @@ export const CompletionRow: MessageFns<CompletionRow> = {
     message.recordedOn = (object.recordedOn !== undefined && object.recordedOn !== null)
       ? LocalDate.fromPartial(object.recordedOn)
       : undefined;
+    message.assessedOn = (object.assessedOn !== undefined && object.assessedOn !== null)
+      ? LocalDate.fromPartial(object.assessedOn)
+      : undefined;
+    message.requiredPercent = object.requiredPercent ?? undefined;
+    message.retakeOn = (object.retakeOn !== undefined && object.retakeOn !== null)
+      ? LocalDate.fromPartial(object.retakeOn)
+      : undefined;
+    message.retakePercent = object.retakePercent ?? undefined;
+    message.goals = object.goals?.map((e) => GoalRating.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseGoalRating(): GoalRating {
+  return { text: "", level: 0 };
+}
+
+export const GoalRating: MessageFns<GoalRating> = {
+  encode(message: GoalRating, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.text !== "") {
+      writer.uint32(10).string(message.text);
+    }
+    if (message.level !== 0) {
+      writer.uint32(16).int32(message.level);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GoalRating {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGoalRating();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.text = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.level = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GoalRating {
+    return {
+      text: isSet(object.text) ? globalThis.String(object.text) : "",
+      level: isSet(object.level) ? goalLevelFromJSON(object.level) : 0,
+    };
+  },
+
+  toJSON(message: GoalRating): unknown {
+    const obj: any = {};
+    if (message.text !== "") {
+      obj.text = message.text;
+    }
+    if (message.level !== 0) {
+      obj.level = goalLevelToJSON(message.level);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GoalRating>): GoalRating {
+    return GoalRating.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GoalRating>): GoalRating {
+    const message = createBaseGoalRating();
+    message.text = object.text ?? "";
+    message.level = object.level ?? 0;
+    return message;
+  },
+};
+
+function createBaseStoredGoalRatings(): StoredGoalRatings {
+  return { goals: [] };
+}
+
+export const StoredGoalRatings: MessageFns<StoredGoalRatings> = {
+  encode(message: StoredGoalRatings, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.goals) {
+      GoalRating.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): StoredGoalRatings {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseStoredGoalRatings();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.goals.push(GoalRating.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): StoredGoalRatings {
+    return {
+      goals: globalThis.Array.isArray(object?.goals) ? object.goals.map((e: any) => GoalRating.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: StoredGoalRatings): unknown {
+    const obj: any = {};
+    if (message.goals?.length) {
+      obj.goals = message.goals.map((e) => GoalRating.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<StoredGoalRatings>): StoredGoalRatings {
+    return StoredGoalRatings.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<StoredGoalRatings>): StoredGoalRatings {
+    const message = createBaseStoredGoalRatings();
+    message.goals = object.goals?.map((e) => GoalRating.fromPartial(e)) || [];
     return message;
   },
 };
 
 function createBaseGetCompletionsResponse(): GetCompletionsResponse {
-  return { offeringId: "", epoch: undefined, closingPassed: false, canRecord: false, readOnly: false, rows: [] };
+  return {
+    offeringId: "",
+    epoch: undefined,
+    closingPassed: false,
+    canRecord: false,
+    readOnly: false,
+    rows: [],
+    passPercent: undefined,
+  };
 }
 
 export const GetCompletionsResponse: MessageFns<GetCompletionsResponse> = {
@@ -534,6 +1004,9 @@ export const GetCompletionsResponse: MessageFns<GetCompletionsResponse> = {
     }
     for (const v of message.rows) {
       CompletionRow.encode(v!, writer.uint32(50).fork()).join();
+    }
+    if (message.passPercent !== undefined) {
+      writer.uint32(56).int32(message.passPercent);
     }
     return writer;
   },
@@ -599,6 +1072,14 @@ export const GetCompletionsResponse: MessageFns<GetCompletionsResponse> = {
             message.rows.push(CompletionRow.decode(reader, reader.uint32()));
             continue;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.passPercent = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -637,6 +1118,11 @@ export const GetCompletionsResponse: MessageFns<GetCompletionsResponse> = {
       rows: globalThis.Array.isArray(object?.rows)
         ? object.rows.map((e: any) => CompletionRow.fromJSON(e))
         : [],
+      passPercent: isSet(object.passPercent)
+        ? globalThis.Number(object.passPercent)
+        : isSet(object.pass_percent)
+        ? globalThis.Number(object.pass_percent)
+        : undefined,
     };
   },
 
@@ -660,6 +1146,9 @@ export const GetCompletionsResponse: MessageFns<GetCompletionsResponse> = {
     if (message.rows?.length) {
       obj.rows = message.rows.map((e) => CompletionRow.toJSON(e));
     }
+    if (message.passPercent !== undefined) {
+      obj.passPercent = Math.round(message.passPercent);
+    }
     return obj;
   },
 
@@ -674,12 +1163,24 @@ export const GetCompletionsResponse: MessageFns<GetCompletionsResponse> = {
     message.canRecord = object.canRecord ?? false;
     message.readOnly = object.readOnly ?? false;
     message.rows = object.rows?.map((e) => CompletionRow.fromPartial(e)) || [];
+    message.passPercent = object.passPercent ?? undefined;
     return message;
   },
 };
 
 function createBaseCompletionEntry(): CompletionEntry {
-  return { studentId: "", status: 0, comment: "", testsPercent: undefined, assignmentsPercent: undefined };
+  return {
+    studentId: "",
+    status: 0,
+    comment: "",
+    testsPercent: undefined,
+    assignmentsPercent: undefined,
+    assessedOn: undefined,
+    requiredPercent: undefined,
+    retakeOn: undefined,
+    retakePercent: undefined,
+    goalLevels: [],
+  };
 }
 
 export const CompletionEntry: MessageFns<CompletionEntry> = {
@@ -698,6 +1199,25 @@ export const CompletionEntry: MessageFns<CompletionEntry> = {
     }
     if (message.assignmentsPercent !== undefined) {
       writer.uint32(40).int32(message.assignmentsPercent);
+    }
+    if (message.assessedOn !== undefined) {
+      LocalDate.encode(message.assessedOn, writer.uint32(50).fork()).join();
+    }
+    if (message.requiredPercent !== undefined) {
+      writer.uint32(56).int32(message.requiredPercent);
+    }
+    if (message.retakeOn !== undefined) {
+      LocalDate.encode(message.retakeOn, writer.uint32(66).fork()).join();
+    }
+    if (message.retakePercent !== undefined) {
+      writer.uint32(72).int32(message.retakePercent);
+    }
+    if (message.goalLevels.length !== 0) {
+      writer.uint32(82).fork();
+      for (const v of message.goalLevels) {
+        writer.int32(v);
+      }
+      writer.join();
     }
     return writer;
   },
@@ -755,6 +1275,56 @@ export const CompletionEntry: MessageFns<CompletionEntry> = {
             message.assignmentsPercent = reader.int32();
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.assessedOn = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.requiredPercent = reader.int32();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.retakeOn = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.retakePercent = reader.int32();
+            continue;
+          }
+          case 10: {
+            if (tag === 80) {
+              message.goalLevels.push(reader.int32() as any);
+
+              continue;
+            }
+
+            if (tag === 82) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.goalLevels.push(reader.int32() as any);
+              }
+
+              continue;
+            }
+
+            break;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -786,6 +1356,31 @@ export const CompletionEntry: MessageFns<CompletionEntry> = {
         : isSet(object.assignments_percent)
         ? globalThis.Number(object.assignments_percent)
         : undefined,
+      assessedOn: isSet(object.assessedOn)
+        ? LocalDate.fromJSON(object.assessedOn)
+        : isSet(object.assessed_on)
+        ? LocalDate.fromJSON(object.assessed_on)
+        : undefined,
+      requiredPercent: isSet(object.requiredPercent)
+        ? globalThis.Number(object.requiredPercent)
+        : isSet(object.required_percent)
+        ? globalThis.Number(object.required_percent)
+        : undefined,
+      retakeOn: isSet(object.retakeOn)
+        ? LocalDate.fromJSON(object.retakeOn)
+        : isSet(object.retake_on)
+        ? LocalDate.fromJSON(object.retake_on)
+        : undefined,
+      retakePercent: isSet(object.retakePercent)
+        ? globalThis.Number(object.retakePercent)
+        : isSet(object.retake_percent)
+        ? globalThis.Number(object.retake_percent)
+        : undefined,
+      goalLevels: globalThis.Array.isArray(object?.goalLevels)
+        ? object.goalLevels.map((e: any) => goalLevelFromJSON(e))
+        : globalThis.Array.isArray(object?.goal_levels)
+        ? object.goal_levels.map((e: any) => goalLevelFromJSON(e))
+        : [],
     };
   },
 
@@ -806,6 +1401,21 @@ export const CompletionEntry: MessageFns<CompletionEntry> = {
     if (message.assignmentsPercent !== undefined) {
       obj.assignmentsPercent = Math.round(message.assignmentsPercent);
     }
+    if (message.assessedOn !== undefined) {
+      obj.assessedOn = LocalDate.toJSON(message.assessedOn);
+    }
+    if (message.requiredPercent !== undefined) {
+      obj.requiredPercent = Math.round(message.requiredPercent);
+    }
+    if (message.retakeOn !== undefined) {
+      obj.retakeOn = LocalDate.toJSON(message.retakeOn);
+    }
+    if (message.retakePercent !== undefined) {
+      obj.retakePercent = Math.round(message.retakePercent);
+    }
+    if (message.goalLevels?.length) {
+      obj.goalLevels = message.goalLevels.map((e) => goalLevelToJSON(e));
+    }
     return obj;
   },
 
@@ -819,6 +1429,15 @@ export const CompletionEntry: MessageFns<CompletionEntry> = {
     message.comment = object.comment ?? "";
     message.testsPercent = object.testsPercent ?? undefined;
     message.assignmentsPercent = object.assignmentsPercent ?? undefined;
+    message.assessedOn = (object.assessedOn !== undefined && object.assessedOn !== null)
+      ? LocalDate.fromPartial(object.assessedOn)
+      : undefined;
+    message.requiredPercent = object.requiredPercent ?? undefined;
+    message.retakeOn = (object.retakeOn !== undefined && object.retakeOn !== null)
+      ? LocalDate.fromPartial(object.retakeOn)
+      : undefined;
+    message.retakePercent = object.retakePercent ?? undefined;
+    message.goalLevels = object.goalLevels?.map((e) => e) || [];
     return message;
   },
 };
@@ -1161,13 +1780,16 @@ export const RecordCompletionsResponse: MessageFns<RecordCompletionsResponse> = 
 };
 
 function createBaseCompletionsChanged(): CompletionsChanged {
-  return { offeringId: "" };
+  return { offeringId: "", selfModuleId: "" };
 }
 
 export const CompletionsChanged: MessageFns<CompletionsChanged> = {
   encode(message: CompletionsChanged, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.offeringId !== "") {
       writer.uint32(10).string(message.offeringId);
+    }
+    if (message.selfModuleId !== "") {
+      writer.uint32(18).string(message.selfModuleId);
     }
     return writer;
   },
@@ -1193,6 +1815,14 @@ export const CompletionsChanged: MessageFns<CompletionsChanged> = {
             message.offeringId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.selfModuleId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1212,6 +1842,11 @@ export const CompletionsChanged: MessageFns<CompletionsChanged> = {
         : isSet(object.offering_id)
         ? globalThis.String(object.offering_id)
         : "",
+      selfModuleId: isSet(object.selfModuleId)
+        ? globalThis.String(object.selfModuleId)
+        : isSet(object.self_module_id)
+        ? globalThis.String(object.self_module_id)
+        : "",
     };
   },
 
@@ -1219,6 +1854,9 @@ export const CompletionsChanged: MessageFns<CompletionsChanged> = {
     const obj: any = {};
     if (message.offeringId !== "") {
       obj.offeringId = message.offeringId;
+    }
+    if (message.selfModuleId !== "") {
+      obj.selfModuleId = message.selfModuleId;
     }
     return obj;
   },
@@ -1229,6 +1867,752 @@ export const CompletionsChanged: MessageFns<CompletionsChanged> = {
   fromPartial(object: DeepPartial<CompletionsChanged>): CompletionsChanged {
     const message = createBaseCompletionsChanged();
     message.offeringId = object.offeringId ?? "";
+    message.selfModuleId = object.selfModuleId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetCompletionSheetRequest(): GetCompletionSheetRequest {
+  return { offeringId: "", studentId: "" };
+}
+
+export const GetCompletionSheetRequest: MessageFns<GetCompletionSheetRequest> = {
+  encode(message: GetCompletionSheetRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.offeringId !== "") {
+      writer.uint32(10).string(message.offeringId);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetCompletionSheetRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetCompletionSheetRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetCompletionSheetRequest {
+    return {
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetCompletionSheetRequest): unknown {
+    const obj: any = {};
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetCompletionSheetRequest>): GetCompletionSheetRequest {
+    return GetCompletionSheetRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetCompletionSheetRequest>): GetCompletionSheetRequest {
+    const message = createBaseGetCompletionSheetRequest();
+    message.offeringId = object.offeringId ?? "";
+    message.studentId = object.studentId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetCompletionSheetResponse(): GetCompletionSheetResponse {
+  return { offeringId: "", row: undefined, passPercent: undefined, canRecord: false, readOnly: false };
+}
+
+export const GetCompletionSheetResponse: MessageFns<GetCompletionSheetResponse> = {
+  encode(message: GetCompletionSheetResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.offeringId !== "") {
+      writer.uint32(10).string(message.offeringId);
+    }
+    if (message.row !== undefined) {
+      CompletionRow.encode(message.row, writer.uint32(18).fork()).join();
+    }
+    if (message.passPercent !== undefined) {
+      writer.uint32(24).int32(message.passPercent);
+    }
+    if (message.canRecord !== false) {
+      writer.uint32(32).bool(message.canRecord);
+    }
+    if (message.readOnly !== false) {
+      writer.uint32(40).bool(message.readOnly);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetCompletionSheetResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetCompletionSheetResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.row = CompletionRow.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.passPercent = reader.int32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.canRecord = reader.bool();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.readOnly = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetCompletionSheetResponse {
+    return {
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+      row: isSet(object.row) ? CompletionRow.fromJSON(object.row) : undefined,
+      passPercent: isSet(object.passPercent)
+        ? globalThis.Number(object.passPercent)
+        : isSet(object.pass_percent)
+        ? globalThis.Number(object.pass_percent)
+        : undefined,
+      canRecord: isSet(object.canRecord)
+        ? globalThis.Boolean(object.canRecord)
+        : isSet(object.can_record)
+        ? globalThis.Boolean(object.can_record)
+        : false,
+      readOnly: isSet(object.readOnly)
+        ? globalThis.Boolean(object.readOnly)
+        : isSet(object.read_only)
+        ? globalThis.Boolean(object.read_only)
+        : false,
+    };
+  },
+
+  toJSON(message: GetCompletionSheetResponse): unknown {
+    const obj: any = {};
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    if (message.row !== undefined) {
+      obj.row = CompletionRow.toJSON(message.row);
+    }
+    if (message.passPercent !== undefined) {
+      obj.passPercent = Math.round(message.passPercent);
+    }
+    if (message.canRecord !== false) {
+      obj.canRecord = message.canRecord;
+    }
+    if (message.readOnly !== false) {
+      obj.readOnly = message.readOnly;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetCompletionSheetResponse>): GetCompletionSheetResponse {
+    return GetCompletionSheetResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetCompletionSheetResponse>): GetCompletionSheetResponse {
+    const message = createBaseGetCompletionSheetResponse();
+    message.offeringId = object.offeringId ?? "";
+    message.row = (object.row !== undefined && object.row !== null) ? CompletionRow.fromPartial(object.row) : undefined;
+    message.passPercent = object.passPercent ?? undefined;
+    message.canRecord = object.canRecord ?? false;
+    message.readOnly = object.readOnly ?? false;
+    return message;
+  },
+};
+
+function createBaseGetSelfModuleCompletionRequest(): GetSelfModuleCompletionRequest {
+  return { selfModuleId: "" };
+}
+
+export const GetSelfModuleCompletionRequest: MessageFns<GetSelfModuleCompletionRequest> = {
+  encode(message: GetSelfModuleCompletionRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.selfModuleId !== "") {
+      writer.uint32(10).string(message.selfModuleId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetSelfModuleCompletionRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetSelfModuleCompletionRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.selfModuleId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetSelfModuleCompletionRequest {
+    return {
+      selfModuleId: isSet(object.selfModuleId)
+        ? globalThis.String(object.selfModuleId)
+        : isSet(object.self_module_id)
+        ? globalThis.String(object.self_module_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetSelfModuleCompletionRequest): unknown {
+    const obj: any = {};
+    if (message.selfModuleId !== "") {
+      obj.selfModuleId = message.selfModuleId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetSelfModuleCompletionRequest>): GetSelfModuleCompletionRequest {
+    return GetSelfModuleCompletionRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetSelfModuleCompletionRequest>): GetSelfModuleCompletionRequest {
+    const message = createBaseGetSelfModuleCompletionRequest();
+    message.selfModuleId = object.selfModuleId ?? "";
+    return message;
+  },
+};
+
+function createBaseSelfModuleCompletion(): SelfModuleCompletion {
+  return { selfModuleId: "", status: 0, comment: "", recordedByName: "", recordedOn: undefined, canRecord: false };
+}
+
+export const SelfModuleCompletion: MessageFns<SelfModuleCompletion> = {
+  encode(message: SelfModuleCompletion, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.selfModuleId !== "") {
+      writer.uint32(10).string(message.selfModuleId);
+    }
+    if (message.status !== 0) {
+      writer.uint32(16).int32(message.status);
+    }
+    if (message.comment !== "") {
+      writer.uint32(26).string(message.comment);
+    }
+    if (message.recordedByName !== "") {
+      writer.uint32(34).string(message.recordedByName);
+    }
+    if (message.recordedOn !== undefined) {
+      LocalDate.encode(message.recordedOn, writer.uint32(42).fork()).join();
+    }
+    if (message.canRecord !== false) {
+      writer.uint32(48).bool(message.canRecord);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SelfModuleCompletion {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSelfModuleCompletion();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.selfModuleId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.comment = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.recordedByName = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.recordedOn = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.canRecord = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SelfModuleCompletion {
+    return {
+      selfModuleId: isSet(object.selfModuleId)
+        ? globalThis.String(object.selfModuleId)
+        : isSet(object.self_module_id)
+        ? globalThis.String(object.self_module_id)
+        : "",
+      status: isSet(object.status) ? completionStatusFromJSON(object.status) : 0,
+      comment: isSet(object.comment) ? globalThis.String(object.comment) : "",
+      recordedByName: isSet(object.recordedByName)
+        ? globalThis.String(object.recordedByName)
+        : isSet(object.recorded_by_name)
+        ? globalThis.String(object.recorded_by_name)
+        : "",
+      recordedOn: isSet(object.recordedOn)
+        ? LocalDate.fromJSON(object.recordedOn)
+        : isSet(object.recorded_on)
+        ? LocalDate.fromJSON(object.recorded_on)
+        : undefined,
+      canRecord: isSet(object.canRecord)
+        ? globalThis.Boolean(object.canRecord)
+        : isSet(object.can_record)
+        ? globalThis.Boolean(object.can_record)
+        : false,
+    };
+  },
+
+  toJSON(message: SelfModuleCompletion): unknown {
+    const obj: any = {};
+    if (message.selfModuleId !== "") {
+      obj.selfModuleId = message.selfModuleId;
+    }
+    if (message.status !== 0) {
+      obj.status = completionStatusToJSON(message.status);
+    }
+    if (message.comment !== "") {
+      obj.comment = message.comment;
+    }
+    if (message.recordedByName !== "") {
+      obj.recordedByName = message.recordedByName;
+    }
+    if (message.recordedOn !== undefined) {
+      obj.recordedOn = LocalDate.toJSON(message.recordedOn);
+    }
+    if (message.canRecord !== false) {
+      obj.canRecord = message.canRecord;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SelfModuleCompletion>): SelfModuleCompletion {
+    return SelfModuleCompletion.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SelfModuleCompletion>): SelfModuleCompletion {
+    const message = createBaseSelfModuleCompletion();
+    message.selfModuleId = object.selfModuleId ?? "";
+    message.status = object.status ?? 0;
+    message.comment = object.comment ?? "";
+    message.recordedByName = object.recordedByName ?? "";
+    message.recordedOn = (object.recordedOn !== undefined && object.recordedOn !== null)
+      ? LocalDate.fromPartial(object.recordedOn)
+      : undefined;
+    message.canRecord = object.canRecord ?? false;
+    return message;
+  },
+};
+
+function createBaseRecordSelfModuleCompletionRequest(): RecordSelfModuleCompletionRequest {
+  return { idempotencyKey: "", selfModuleId: "", status: 0, comment: "" };
+}
+
+export const RecordSelfModuleCompletionRequest: MessageFns<RecordSelfModuleCompletionRequest> = {
+  encode(message: RecordSelfModuleCompletionRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.selfModuleId !== "") {
+      writer.uint32(18).string(message.selfModuleId);
+    }
+    if (message.status !== 0) {
+      writer.uint32(24).int32(message.status);
+    }
+    if (message.comment !== "") {
+      writer.uint32(34).string(message.comment);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RecordSelfModuleCompletionRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRecordSelfModuleCompletionRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.selfModuleId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.comment = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RecordSelfModuleCompletionRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      selfModuleId: isSet(object.selfModuleId)
+        ? globalThis.String(object.selfModuleId)
+        : isSet(object.self_module_id)
+        ? globalThis.String(object.self_module_id)
+        : "",
+      status: isSet(object.status) ? completionStatusFromJSON(object.status) : 0,
+      comment: isSet(object.comment) ? globalThis.String(object.comment) : "",
+    };
+  },
+
+  toJSON(message: RecordSelfModuleCompletionRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.selfModuleId !== "") {
+      obj.selfModuleId = message.selfModuleId;
+    }
+    if (message.status !== 0) {
+      obj.status = completionStatusToJSON(message.status);
+    }
+    if (message.comment !== "") {
+      obj.comment = message.comment;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RecordSelfModuleCompletionRequest>): RecordSelfModuleCompletionRequest {
+    return RecordSelfModuleCompletionRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RecordSelfModuleCompletionRequest>): RecordSelfModuleCompletionRequest {
+    const message = createBaseRecordSelfModuleCompletionRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.selfModuleId = object.selfModuleId ?? "";
+    message.status = object.status ?? 0;
+    message.comment = object.comment ?? "";
+    return message;
+  },
+};
+
+function createBaseGetSelfModuleCompletionResponse(): GetSelfModuleCompletionResponse {
+  return { completion: undefined };
+}
+
+export const GetSelfModuleCompletionResponse: MessageFns<GetSelfModuleCompletionResponse> = {
+  encode(message: GetSelfModuleCompletionResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.completion !== undefined) {
+      SelfModuleCompletion.encode(message.completion, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetSelfModuleCompletionResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetSelfModuleCompletionResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.completion = SelfModuleCompletion.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetSelfModuleCompletionResponse {
+    return { completion: isSet(object.completion) ? SelfModuleCompletion.fromJSON(object.completion) : undefined };
+  },
+
+  toJSON(message: GetSelfModuleCompletionResponse): unknown {
+    const obj: any = {};
+    if (message.completion !== undefined) {
+      obj.completion = SelfModuleCompletion.toJSON(message.completion);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetSelfModuleCompletionResponse>): GetSelfModuleCompletionResponse {
+    return GetSelfModuleCompletionResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetSelfModuleCompletionResponse>): GetSelfModuleCompletionResponse {
+    const message = createBaseGetSelfModuleCompletionResponse();
+    message.completion = (object.completion !== undefined && object.completion !== null)
+      ? SelfModuleCompletion.fromPartial(object.completion)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseRecordSelfModuleCompletionResponse(): RecordSelfModuleCompletionResponse {
+  return { completion: undefined };
+}
+
+export const RecordSelfModuleCompletionResponse: MessageFns<RecordSelfModuleCompletionResponse> = {
+  encode(message: RecordSelfModuleCompletionResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.completion !== undefined) {
+      SelfModuleCompletion.encode(message.completion, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RecordSelfModuleCompletionResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRecordSelfModuleCompletionResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.completion = SelfModuleCompletion.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RecordSelfModuleCompletionResponse {
+    return { completion: isSet(object.completion) ? SelfModuleCompletion.fromJSON(object.completion) : undefined };
+  },
+
+  toJSON(message: RecordSelfModuleCompletionResponse): unknown {
+    const obj: any = {};
+    if (message.completion !== undefined) {
+      obj.completion = SelfModuleCompletion.toJSON(message.completion);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RecordSelfModuleCompletionResponse>): RecordSelfModuleCompletionResponse {
+    return RecordSelfModuleCompletionResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RecordSelfModuleCompletionResponse>): RecordSelfModuleCompletionResponse {
+    const message = createBaseRecordSelfModuleCompletionResponse();
+    message.completion = (object.completion !== undefined && object.completion !== null)
+      ? SelfModuleCompletion.fromPartial(object.completion)
+      : undefined;
     return message;
   },
 };
@@ -1280,6 +2664,51 @@ export const CompletionServiceDefinition = {
       requestType: RecordCompletionsRequest as typeof RecordCompletionsRequest,
       requestStream: false,
       responseType: RecordCompletionsResponse as typeof RecordCompletionsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The completion sheet of one participant of an offering (slice 2F.2): her row with the sheet fields, the pass mark of the
+     * offering and the learning goals (the saved ones, or the module's current ones while nothing is recorded). Same rights as
+     * GetCompletions: every teacher reads (read_only set for one who does not teach the offering), the school admin records;
+     * students, guardians and the other roles are PERMISSION_DENIED "permission denied". Errors: INVALID_ARGUMENT "offering_id" or
+     * "student_id" for a malformed ID; NOT_FOUND "offering" for an offering that does not exist or is not RELEASED; NOT_FOUND
+     * "student" for a student who is not a confirmed, non-trial participant.
+     */
+    getCompletionSheet: {
+      name: "GetCompletionSheet",
+      requestType: GetCompletionSheetRequest as typeof GetCompletionSheetRequest,
+      requestStream: false,
+      responseType: GetCompletionSheetResponse as typeof GetCompletionSheetResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The completion of an approved self module (slice 2F.2). The student's coach and the school admin read it with can_record set;
+     * every teacher reads it with read_only (ADR-27); the other roles are PERMISSION_DENIED "permission denied". Errors:
+     * INVALID_ARGUMENT "self_module_id"; NOT_FOUND "self_module" for one that does not exist or is not APPROVED.
+     */
+    getSelfModuleCompletion: {
+      name: "GetSelfModuleCompletion",
+      requestType: GetSelfModuleCompletionRequest as typeof GetSelfModuleCompletionRequest,
+      requestStream: false,
+      responseType: GetSelfModuleCompletionResponse as typeof GetSelfModuleCompletionResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Records or changes the completion of an approved self module (once per idempotency key): the status and a comment. Shown as
+     * recorded by the caller; the student, her guardians and her coach (never the caller) are told in the same transaction and
+     * follow live. An entry equal to the saved completion changes nothing and tells nobody. Errors: PERMISSION_DENIED "self_module"
+     * for a teacher who is neither the student's coach nor the school admin, and "permission denied" for every other role;
+     * NOT_FOUND "self_module"; INVALID_ARGUMENT "idempotency_key", "self_module_id", "status" (neither COMPLETED nor NOT_COMPLETED)
+     * or "comment" (more than 500 characters after trimming spaces).
+     */
+    recordSelfModuleCompletion: {
+      name: "RecordSelfModuleCompletion",
+      requestType: RecordSelfModuleCompletionRequest as typeof RecordSelfModuleCompletionRequest,
+      requestStream: false,
+      responseType: RecordSelfModuleCompletionResponse as typeof RecordSelfModuleCompletionResponse,
       responseStream: false,
       options: {},
     },

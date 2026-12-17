@@ -92,7 +92,15 @@ export class TeacherWeekPage {
   });
   /** *Zu erledigen*: the plans to confirm and the enrolments waiting for a decision. */
   protected readonly todos = computed(() => {
-    const out: { key: string; e2e: string; n: number; title: string; sub: string; link: string }[] = [];
+    const out: {
+      key: string;
+      e2e: string;
+      n: number;
+      title: string;
+      sub: string;
+      link: string;
+      query?: Record<string, string>;
+    }[] = [];
     const all = this.week()?.plansToConfirm ?? [];
     const plans = all.filter((p) => !p.deputyFor);
     if (plans.length > 0)
@@ -144,6 +152,17 @@ export class TeacherWeekPage {
         }),
         sub: '',
         link: '',
+      });
+    // The completions of an offering whose closing week has begun (slice 2F.2; UJ-16.S11): one row for each, leading to its tab.
+    for (const c of this.week()?.completionsToRecord ?? [])
+      out.push({
+        key: `cmp-${c.offeringId}`,
+        e2e: 'completions',
+        n: c.open,
+        title: this.i18n.t('epochs.week.todo.completions'),
+        sub: this.i18n.t('epochs.week.todo.completions.sub', { title: c.title, n: c.open }),
+        link: `/modules/offering/${c.offeringId}`,
+        query: { tab: 'completion' },
       });
     // A self-module proposal waits for the coach (slice 2D.1; UJ-02.S3): one row for each, with the way to its review.
     for (const p of this.week()?.selfModules ?? [])

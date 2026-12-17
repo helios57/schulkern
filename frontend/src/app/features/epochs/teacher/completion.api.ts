@@ -6,6 +6,7 @@ import {
   CompletionServiceDefinition,
   GetCompletionsResponse,
   RecordCompletionsResponse,
+  SelfModuleCompletion,
 } from '../../../../gen/schulkern/epochs/v1/completions';
 import { EventStream } from '../../../core/rpc/events';
 
@@ -31,6 +32,24 @@ export class CompletionApi {
 
   get(offeringId: string): Promise<GetCompletionsResponse> {
     return firstValueFrom(this.transport.request(this.service, this.service.methods.getCompletions, { offeringId }));
+  }
+
+  /** The completion of an approved self module (slice 2F.2). */
+  getSelf(selfModuleId: string): Promise<SelfModuleCompletion> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.getSelfModuleCompletion, { selfModuleId }),
+    ).then((r) => r.completion!);
+  }
+
+  recordSelf(selfModuleId: string, status: number, comment: string): Promise<SelfModuleCompletion> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.recordSelfModuleCompletion, {
+        idempotencyKey: crypto.randomUUID(),
+        selfModuleId,
+        status,
+        comment,
+      }),
+    ).then((r) => r.completion!);
   }
 
   record(offeringId: string, entries: CompletionEntry[], reason: string): Promise<RecordCompletionsResponse> {

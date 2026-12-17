@@ -101,6 +101,16 @@ message PlanToConfirm {
   string deputy_for = 3;
 }
 
+// An offering of the caller whose completions are not all recorded (slice 2F.2; UJ-16.S11).
+message CompletionToRecord {
+  // The ID of the offering (UUID).
+  string offering_id = 1;
+  // The title of the module with its group.
+  string title = 2;
+  // How many confirmed participants have no completion yet.
+  int32 open = 3;
+}
+
 // The teacher's week: her offerings by time window, her coachees and what waits for her.
 message GetTeacherWeekResponse {
   // The epoch the week belongs to.
@@ -126,6 +136,10 @@ message GetTeacherWeekResponse {
   string grid_id = 8;
   // The grids to switch to, the default grid first; empty when the school has only one grid.
   repeated GridOption grids = 9;
+  // The offerings she teaches (the school admin: also only hers) whose closing week has begun (or is over) and that still have
+  // confirmed participants without a completion, by epoch and title; *Abschlüsse eintragen* (slice 2F.2). Offerings of every
+  // epoch whose closing week has begun count, not only the epoch drawn.
+  repeated CompletionToRecord completions_to_record = 10;
 }
 
 // Asks for one offering with its participants.

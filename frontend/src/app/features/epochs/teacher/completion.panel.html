@@ -71,6 +71,16 @@
         </button>
         @if (d.sheet) {
           <div class="sk-cmp-sheet" data-e2e="cmp.sheet.body">
+            <sk-field [label]="i18n.t('epochs.cmp.assessed')" [error]="assessedError(r.studentId)">
+              <input
+                skInput
+                type="date"
+                [value]="d.assessed"
+                [disabled]="!canRecord()"
+                (change)="typed(r.studentId, 'assessed', $event)"
+                data-e2e="cmp.assessed"
+              />
+            </sk-field>
             <sk-field [label]="i18n.t('epochs.cmp.tests')" [error]="testsError(r.studentId)">
               <input
                 skInput
@@ -97,6 +107,75 @@
                 data-e2e="cmp.tasks"
               />
             </sk-field>
+            <sk-field [label]="i18n.t('epochs.cmp.required')" [error]="requiredError(r.studentId)">
+              <input
+                skInput
+                class="sk-num"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [value]="d.required"
+                [disabled]="!canRecord()"
+                (input)="typed(r.studentId, 'required', $event)"
+                data-e2e="cmp.required"
+              />
+            </sk-field>
+            @if (passMark(); as pass) {
+              <p class="sk-xs sk-muted sk-m0 sk-cmp-wide" data-e2e="cmp.pass">
+                {{ i18n.t('epochs.cmp.pass', { n: pass }) }}
+              </p>
+            }
+            <sk-field [label]="i18n.t('epochs.cmp.retakeOn')" [error]="retakeOnError(r.studentId)">
+              <input
+                skInput
+                type="date"
+                [value]="d.retakeOn"
+                [disabled]="!canRecord()"
+                (change)="typed(r.studentId, 'retakeOn', $event)"
+                data-e2e="cmp.retake.on"
+              />
+            </sk-field>
+            <sk-field [label]="i18n.t('epochs.cmp.retakePct')" [error]="retakePctError(r.studentId)">
+              <input
+                skInput
+                class="sk-num"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [value]="d.retakePct"
+                [disabled]="!canRecord()"
+                (input)="typed(r.studentId, 'retakePct', $event)"
+                data-e2e="cmp.retake.pct"
+              />
+            </sk-field>
+            @if (r.goals.length > 0) {
+              <div
+                class="sk-vstack sk-cmp-wide"
+                role="group"
+                [attr.aria-label]="i18n.t('epochs.cmp.goals')"
+                data-e2e="cmp.goals"
+              >
+                <span class="sk-strong sk-sm">{{ i18n.t('epochs.cmp.goals') }}</span>
+                @for (g of r.goals; track $index; let gi = $index) {
+                  <div class="sk-cmp-goal" data-e2e="cmp.goal">
+                    <span class="sk-sm" data-e2e="cmp.goal.text">{{ g.text }}</span>
+                    <div class="sk-seg" role="group" [attr.aria-label]="g.text">
+                      @for (l of levels; track l) {
+                        <button
+                          type="button"
+                          [attr.aria-pressed]="level(r.studentId, gi) === l"
+                          [disabled]="!canRecord()"
+                          (click)="rate(r.studentId, gi, l)"
+                          [attr.data-e2e]="`cmp.level.${l}`"
+                        >
+                          {{ i18n.t(levelKey(l)) }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            }
             <sk-field [label]="i18n.t('epochs.cmp.comment')" [error]="commentError(r.studentId)">
               <textarea
                 skInput
