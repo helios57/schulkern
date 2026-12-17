@@ -237,3 +237,19 @@ func copyWeeks(ctx context.Context, tx pgx.Tx, offeringID, epochID, copyID strin
 	}
 	return dropped, len(target), nil
 }
+
+// SchoolWeeks lists the Mondays of the school weeks of an epoch (slice 2E.5: the columns of the control sheet).
+func SchoolWeeks(ctx context.Context, db interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, epochID string) ([]time.Time, error) {
+	weeks, err := weeksOf(ctx, db, epochID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]time.Time, len(weeks))
+	for i, w := range weeks {
+		out[i] = w.start
+	}
+	return out, nil
+}

@@ -1,0 +1,371 @@
+package printouts
+
+import (
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
+	"github.com/helios57/schulkern/backend/internal/pdf"
+)
+
+// The geometry of the week plan (points).
+const (
+	planTimeWidth = 20.0
+	planHeadRow   = 14.0
+	planMinRow    = 26.0
+	planBodySize  = 7.0
+	planLead      = 8.2
+	planPad       = 3.0
+)
+
+// kindKey names a module kind.
+func kindKey(k epochsv1.ModuleKind) i18n.Key {
+	switch k {
+	case epochsv1.ModuleKind_MODULE_KIND_GUIDED_TASKS:
+		return i18n.PrintKindGuidedTasks
+	case epochsv1.ModuleKind_MODULE_KIND_TASKS:
+		return i18n.PrintKindTasks
+	case epochsv1.ModuleKind_MODULE_KIND_SELF:
+		return i18n.PrintKindSelf
+	case epochsv1.ModuleKind_MODULE_KIND_STUDY_TIME:
+		return i18n.PrintKindStudy
+	}
+	return i18n.PrintKindGuided
+}
+
+// artOf is what an offering shows for its Art: the school's label, else the name of its kind.
+func (c Context) artOf(o *epochsv1.Offering) string {
+	if o.GetTypeLabel() != "" {
+		return o.GetTypeLabel()
+	}
+	return c.t(kindKey(o.GetModuleKind()), nil)
+}
+
+// colourOf is the colour of an offering's Art, else of its subject (REQ-CUST-ACAD-039); ok is false for neutral.
+func colourOf(o *epochsv1.Offering) (pdf.RGB, bool) {
+	if o.GetTypeLabel() != "" && o.GetTypeColour() > 0 {
+		return Tint(o.GetTypeColour())
+	}
+	return Tint(o.GetSubjectColour())
+}
+
+// planLine is one line of a block.
+type planLine struct {
+	bold bool
+	text string
+}
+
+// planBlock is one module, self module or fixed block placed in the grid: the rows it covers on its weekday.
+type planBlock struct {
+	weekday, from, to int
+	lead              string // the bold title
+	when              string // the time, from the first window's start to the last one's end, or the own time
+	info              []string
+	fill              pdf.RGB
+	tinted, fixed     bool
+	lane              int
+}
+
+// plan is what the week plan draws, derived from the view.
+type plan struct {
+	rows    []int // the window positions of the grid, W1, W2, …
+	blocks  []*planBlock
+	outside []string
+	modules int
+}
+
+func titleOf(o *epochsv1.Offering) string {
+	t := o.GetModuleTitle()
+	if g := o.GetFields().GetGroupLabel(); g != "" {
+		t += " · " + g
+	}
+	return t
+}
+
+// layoutPlan places every active enrolment and approved self module of the view in the grid of the student: an own time sits in
+// each window of its weekday that it overlaps, a module of windows in the windows it names, one without a fixed time under the grid.
+func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
+	var out plan
+	windows := v.GetGrid().GetWindows()
+	// The rows are the positions of the windows (W1, W2, …): the windows of a position have the times of their weekday.
+	for _, w := range windows {
+		if !slices.Contains(out.rows, int(w.Position)) {
+			out.rows = append(out.rows, int(w.Position))
+		}
+	}
+	sort.Ints(out.rows)
+	rowOf := func(w *epochsv1.GridWindow) int { return slices.Index(out.rows, int(w.Position)) }
+	for _, w := range windows {
+		if w.Fixed {
+			r := rowOf(w)
+			out.blocks = append(out.blocks, &planBlock{weekday: int(w.Weekday), from: r, to: r, lead: w.Label, when: w.StartsAt + "–" + w.EndsAt, fixed: true})
+		}
+	}
+	// covered are the rows an offering or self module fills on its weekday, by window position or by overlap of real times.
+	covered := func(weekday, first, last int, start, end string, byTime bool) (from, to int, when string) {
+		from, to = -1, -1
+		var begins, ends string
+		for _, w := range windows {
+			if int(w.Weekday) != weekday || w.Fixed {
+				continue
+			}
+			in := first <= int(w.Position) && int(w.Position) <= last
+			if byTime {
+				in = start < w.EndsAt && w.StartsAt < end
+			}
+			if !in {
+				continue
+			}
+			if r := rowOf(w); from < 0 || r < from {
+				from = r
+			}
+			if r := rowOf(w); r > to {
+				to = r
+			}
+			if begins == "" || w.StartsAt < begins {
+				begins = w.StartsAt
+			}
+			if w.EndsAt > ends {
+				ends = w.EndsAt
+			}
+		}
+		return from, to, begins + "–" + ends
+	}
+	byID := map[string]*epochsv1.Offering{}
+	for _, o := range v.GetGrid().GetOfferings() {
+		byID[o.Id] = o
+	}
+	for _, en := range v.GetPlan().GetEnrolments() {
+		o := byID[en.OfferingId]
+		if o == nil {
+			continue
+		}
+		if o.GetModuleKind() != epochsv1.ModuleKind_MODULE_KIND_STUDY_TIME && !en.Trial {
+			out.modules++
+		}
+		info := []string{c.artOf(o)}
+		if ws := o.GetWorkloadTenths(); ws > 0 {
+			info[0] += " · " + c.t(i18n.PrintWS, map[string]string{"n": c.tenths(ws)})
+		}
+		f := o.GetFields()
+		own := f.GetOwnStart() != ""
+		if place := strings.Join(append([]string{o.GetRoomName()}, o.GetTeacherNames()...), " · "); strings.Trim(place, " ·") != "" {
+			info = append(info, strings.TrimPrefix(place, " · "))
+		}
+		status := ""
+		switch {
+		case en.Status == epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING && en.Trial:
+			status = c.t(i18n.PrintTrial, nil) + " · " + c.t(i18n.PrintPending, nil)
+		case en.Status == epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING:
+			status = c.t(i18n.PrintPending, nil)
+		case en.Trial:
+			status = c.t(i18n.PrintTrial, nil)
+		case en.Status == epochsv1.EnrolmentStatus_ENROLMENT_STATUS_REQUESTED:
+			status = c.t(i18n.PrintRequested, nil)
+		case en.Status == epochsv1.EnrolmentStatus_ENROLMENT_STATUS_WAITLISTED:
+			status = c.t(i18n.PrintWaitlist, nil)
+		}
+		if status != "" {
+			info = append(info, status)
+		}
+		if f.GetWeekday() == 0 {
+			out.outside = append(out.outside, titleOf(o)+" · "+strings.Join(info, " · "))
+			continue
+		}
+		from, to, when := covered(int(f.GetWeekday()), int(f.GetFirstWindow()), int(f.GetLastWindow()), o.GetStartsAt(), o.GetEndsAt(), own)
+		if from < 0 {
+			out.outside = append(out.outside, titleOf(o)+" · "+c.weekday(int(f.GetWeekday()))+" "+o.GetStartsAt()+"–"+o.GetEndsAt()+" · "+strings.Join(info, " · "))
+			continue
+		}
+		if own {
+			when = f.GetOwnStart() + "–" + f.GetOwnEnd()
+		}
+		b := &planBlock{weekday: int(f.GetWeekday()), from: from, to: to, lead: titleOf(o), when: when, info: info}
+		b.fill, b.tinted = colourOf(o)
+		out.blocks = append(out.blocks, b)
+	}
+	for _, m := range v.GetPlan().GetSelfModules() {
+		if m.GetState() != epochsv1.SelfModuleState_SELF_MODULE_STATE_APPROVED {
+			continue
+		}
+		out.modules++
+		f := m.GetFields()
+		info := []string{c.t(i18n.PrintKindSelf, nil) + " · " + c.t(i18n.PrintWS, map[string]string{"n": c.tenths(f.GetWorkloadTenths())})}
+		from, to, when := -1, -1, ""
+		if f.GetWeekday() > 0 {
+			from, to, when = covered(int(f.GetWeekday()), int(f.GetWindow()), int(f.GetWindow()), "", "", false)
+		}
+		if from < 0 {
+			out.outside = append(out.outside, f.GetTitle()+" · "+strings.Join(info, " · "))
+			continue
+		}
+		out.blocks = append(out.blocks, &planBlock{weekday: int(f.GetWeekday()), from: from, to: to, lead: f.GetTitle(), when: when, info: info})
+	}
+	return out
+}
+
+// lines breaks a block's text for the width: the title in bold up to two lines, each info line up to two.
+func (b *planBlock) lines(width float64) []planLine {
+	var out []planLine
+	for _, l := range pdf.Wrap(b.lead, width, planBodySize, true, 5) {
+		out = append(out, planLine{true, l})
+	}
+	if b.when != "" {
+		out = append(out, planLine{false, b.when})
+	}
+	for _, t := range b.info {
+		for _, l := range pdf.Wrap(t, width, planBodySize, false, 4) {
+			out = append(out, planLine{false, l})
+		}
+	}
+	return out
+}
+
+// WeekPlan is the week plan (*Wochenplan*) of one student for an epoch: the week grid by time window with every active enrolment,
+// the fixed blocks, the modules without a fixed time and the WS total against the target.
+func WeekPlan(c Context, e catalog.Epoch, v *epochsv1.GetCoacheePlanResponse) ([]byte, error) {
+	p := pdf.NewPage()
+	lh := c.drawWeekPlan(p, e, v)
+	return compose([]*pdf.Page{p}, lh), nil
+}
+
+// weekPlanLetterhead is the letterhead of one student's week plan.
+func (c Context) weekPlanLetterhead(e catalog.Epoch, v *epochsv1.GetCoacheePlanResponse) pdf.Letterhead {
+	return c.letterhead([]pdf.Fact{
+		{Label: c.t(i18n.PrintFactStudent, nil), Value: v.GetName()},
+		{Label: c.t(i18n.ExportColClass, nil), Value: v.GetClassName()},
+		{Label: c.t(i18n.ExportColCoach, nil), Value: v.GetCoachName()},
+		{Label: c.t(i18n.ExportFactEpoch, nil), Value: c.t(i18n.ExportEpoch, map[string]string{"n": strconv.Itoa(e.Number), "first": Day(e.First), "last": Day(e.Last)})},
+	})
+}
+
+// drawWeekPlan draws one student's week plan on a page and returns the letterhead it used.
+func (c Context) drawWeekPlan(p *pdf.Page, e catalog.Epoch, v *epochsv1.GetCoacheePlanResponse) pdf.Letterhead {
+	lh := c.weekPlanLetterhead(e, v)
+	y := p.Header(c.t(i18n.PrintWeekPlanTitle, map[string]string{"name": v.GetName()}), "", lh)
+	pl := c.layoutPlan(v)
+	pn := v.GetPlan()
+	total := c.t(i18n.PrintTotal, map[string]string{"n": strconv.Itoa(pl.modules), "ws": c.tenths(pn.GetTotalTenths()),
+		"target": c.target(pn.GetTargetMinTenths(), pn.GetTargetMaxTenths())})
+	p.Text(true, 10, pdf.Margin, y-10, total)
+	y -= 20
+
+	colW := (pdf.PageWidth - 2*pdf.Margin - planTimeWidth) / 5
+	// Lanes: blocks that overlap on a weekday stand side by side.
+	lanes := [6]int{}
+	for wd := 1; wd <= 5; wd++ {
+		var day []*planBlock
+		for _, b := range pl.blocks {
+			if b.weekday == wd {
+				day = append(day, b)
+			}
+		}
+		sort.SliceStable(day, func(i, j int) bool { return day[i].from < day[j].from })
+		var ends []int
+		for _, b := range day {
+			lane := -1
+			for i, end := range ends {
+				if end < b.from {
+					lane = i
+					break
+				}
+			}
+			if lane < 0 {
+				ends = append(ends, 0)
+				lane = len(ends) - 1
+			}
+			ends[lane], b.lane = b.to, lane
+		}
+		lanes[wd] = max(1, len(ends))
+	}
+	// Row heights: a block that does not fit its rows makes them taller.
+	heights := make([]float64, len(pl.rows))
+	for i := range heights {
+		heights[i] = planMinRow
+	}
+	for _, b := range pl.blocks {
+		need := float64(len(b.lines(colW/float64(lanes[b.weekday])-2*planPad)))*planLead + 2*planPad
+		have := 0.0
+		for r := b.from; r <= b.to; r++ {
+			have += heights[r]
+		}
+		if need > have {
+			for r := b.from; r <= b.to; r++ {
+				heights[r] += (need - have) / float64(b.to-b.from+1)
+			}
+		}
+	}
+	left := pdf.Margin
+	p.Fill(pdf.RGB{R: 0.9, G: 0.9, B: 0.9}, left, y-planHeadRow, pdf.PageWidth-2*pdf.Margin, planHeadRow)
+	for wd := 1; wd <= 5; wd++ {
+		p.TextCentre(true, 8, left+planTimeWidth+float64(wd-1)*colW, y-planHeadRow+4, colW, c.weekday(wd))
+	}
+	y -= planHeadRow
+	tops := make([]float64, len(pl.rows)+1)
+	for i, h := range heights {
+		tops[i] = y
+		y -= h
+	}
+	tops[len(pl.rows)] = y
+	// Each weekday's window of a row shows its time; a weekday without a window in a row is shaded.
+	has := map[[2]int]*epochsv1.GridWindow{}
+	for _, w := range v.GetGrid().GetWindows() {
+		has[[2]int{int(w.Weekday), slices.Index(pl.rows, int(w.Position))}] = w
+	}
+	for i, pos := range pl.rows {
+		p.Text(true, planBodySize, left+2, tops[i]-planPad-planBodySize, "W"+strconv.Itoa(pos))
+		for wd := 1; wd <= 5; wd++ {
+			x := left + planTimeWidth + float64(wd-1)*colW
+			if w := has[[2]int{wd, i}]; w != nil {
+				p.Grey(0.45)
+				p.TextIn(false, 6, x+planPad, tops[i]-planPad-6, colW-2*planPad, w.StartsAt+"–"+w.EndsAt)
+				p.Grey(0)
+			} else {
+				p.Fill(pdf.RGB{R: 0.95, G: 0.95, B: 0.95}, x, tops[i+1], colW, heights[i])
+			}
+		}
+	}
+	for _, b := range pl.blocks {
+		w := colW / float64(lanes[b.weekday])
+		x := left + planTimeWidth + float64(b.weekday-1)*colW + float64(b.lane)*w
+		top, bottom := tops[b.from], tops[b.to+1]
+		switch {
+		case b.fixed:
+			p.Fill(pdf.RGB{R: 0.85, G: 0.85, B: 0.85}, x, bottom, w, top-bottom)
+		case b.tinted:
+			p.Fill(b.fill, x, bottom, w, top-bottom)
+		}
+		p.Box(x, bottom, w, top-bottom, 0.5)
+		ty := top - planPad - planBodySize
+		for _, l := range b.lines(w - 2*planPad) {
+			p.TextIn(l.bold, planBodySize, x+planPad, ty, w-2*planPad, l.text)
+			ty -= planLead
+		}
+	}
+	// The grid lines.
+	for i := range pl.rows {
+		p.Line(left, tops[i], pdf.PageWidth-pdf.Margin, tops[i], 0.25)
+	}
+	p.Line(left, y, pdf.PageWidth-pdf.Margin, y, 0.25)
+	for wd := 0; wd <= 5; wd++ {
+		x := left + planTimeWidth + float64(wd)*colW
+		p.Line(x, tops[0], x, y, 0.25)
+	}
+	p.Line(left, tops[0], left, y, 0.25)
+	y -= 14
+	if len(pl.outside) > 0 {
+		p.Text(true, 9, pdf.Margin, y-9, c.t(i18n.PrintOutside, nil))
+		y -= 14
+		for _, l := range pl.outside {
+			for _, w := range pdf.Wrap("• "+l, pdf.PageWidth-2*pdf.Margin, 8, false, 0) {
+				p.Text(false, 8, pdf.Margin, y-8, w)
+				y -= 10.5
+			}
+		}
+	}
+	return lh
+}

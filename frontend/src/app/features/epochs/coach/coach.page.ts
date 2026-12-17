@@ -15,6 +15,7 @@ import { SelfModule, SelfModuleState } from '../../../../gen/schulkern/epochs/v1
 import { EnrolmentStatus, PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { Button } from '../../../ui/button';
+import { PrintButton } from '../exports/print-button';
 import { Chip } from '../../../ui/chip';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
@@ -74,6 +75,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
     Icon,
     Input,
     NgTemplateOutlet,
+    PrintButton,
     RequestList,
     RouterLink,
     SeriesRemoval,
@@ -92,6 +94,10 @@ export class CoachPage {
   }
   protected readonly i18n = inject(I18n);
   protected readonly value = value;
+  /** *Wochenübersicht als PDF* of the epoch on the screen and *Wochenplan als PDF* of the coachee on the screen (slice 2E.5). */
+  protected readonly makeOverview = () => this.api.weekOverviewPdf(this.list()?.epoch?.id ?? this.epochId());
+  protected readonly makeWeekPlan = () =>
+    this.api.weekPlanPdf(this.selected(), this.list()?.epoch?.id ?? this.epochId());
   private readonly api = inject(CoachApi);
   private readonly decide = inject(DecideApi);
   private readonly requests = inject(RequestsApi);

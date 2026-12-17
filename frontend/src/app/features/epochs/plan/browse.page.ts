@@ -56,6 +56,7 @@ import {
   trialChip,
   waitsToOpen,
 } from './plan';
+import { PrintButton } from '../exports/print-button';
 import { EpochChoice } from './epoch-choice';
 import { warningLines } from './warnings';
 import { ruleText } from '../teacher/rules';
@@ -116,7 +117,7 @@ interface Card {
  */
 @Component({
   selector: 'sk-browse-page',
-  imports: [EpochChoice, Chip, EnrolSheet, Icon, RequestSheet, RouterLink, UndoToast],
+  imports: [EpochChoice, Chip, EnrolSheet, Icon, PrintButton, RequestSheet, RouterLink, UndoToast],
   templateUrl: './browse.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -149,6 +150,8 @@ export class BrowsePage {
   private asked = 0;
 
   protected readonly epoch = computed(() => this.answer()?.epoch);
+  /** *Katalog als PDF* of the epoch on the screen (slice 2E.5; UJ-15.S34, E23). */
+  protected readonly makeCatalogue = () => this.api.cataloguePdf(this.epoch()?.id ?? '');
   /** The coach confirmed the plan: the student and her guardians only read the list (slice 2D.6; UJ-15.S37). */
   protected readonly binding = computed(() => bound(this.answer()?.plan, this.api.behalf()));
   /** The hint shows only to someone who could otherwise change the plan (as on the planner). */

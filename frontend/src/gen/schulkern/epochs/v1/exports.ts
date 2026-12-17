@@ -211,6 +211,18 @@ export interface ExportEnrolmentsResponse {
   file: ExportFile | undefined;
 }
 
+/** Asks for the control sheet of an offering. */
+export interface ExportControlSheetRequest {
+  /** The released offering. */
+  offeringId: string;
+}
+
+/** The control sheet as a file. */
+export interface ExportControlSheetResponse {
+  /** The generated PDF; rows is the number of participants. */
+  file: ExportFile | undefined;
+}
+
 function createBaseGetExportsRequest(): GetExportsRequest {
   return { epochId: "" };
 }
@@ -1144,6 +1156,148 @@ export const ExportEnrolmentsResponse: MessageFns<ExportEnrolmentsResponse> = {
   },
 };
 
+function createBaseExportControlSheetRequest(): ExportControlSheetRequest {
+  return { offeringId: "" };
+}
+
+export const ExportControlSheetRequest: MessageFns<ExportControlSheetRequest> = {
+  encode(message: ExportControlSheetRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.offeringId !== "") {
+      writer.uint32(10).string(message.offeringId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ExportControlSheetRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseExportControlSheetRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ExportControlSheetRequest {
+    return {
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ExportControlSheetRequest): unknown {
+    const obj: any = {};
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ExportControlSheetRequest>): ExportControlSheetRequest {
+    return ExportControlSheetRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ExportControlSheetRequest>): ExportControlSheetRequest {
+    const message = createBaseExportControlSheetRequest();
+    message.offeringId = object.offeringId ?? "";
+    return message;
+  },
+};
+
+function createBaseExportControlSheetResponse(): ExportControlSheetResponse {
+  return { file: undefined };
+}
+
+export const ExportControlSheetResponse: MessageFns<ExportControlSheetResponse> = {
+  encode(message: ExportControlSheetResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.file !== undefined) {
+      ExportFile.encode(message.file, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ExportControlSheetResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseExportControlSheetResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.file = ExportFile.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ExportControlSheetResponse {
+    return { file: isSet(object.file) ? ExportFile.fromJSON(object.file) : undefined };
+  },
+
+  toJSON(message: ExportControlSheetResponse): unknown {
+    const obj: any = {};
+    if (message.file !== undefined) {
+      obj.file = ExportFile.toJSON(message.file);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ExportControlSheetResponse>): ExportControlSheetResponse {
+    return ExportControlSheetResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ExportControlSheetResponse>): ExportControlSheetResponse {
+    const message = createBaseExportControlSheetResponse();
+    message.file = (object.file !== undefined && object.file !== null)
+      ? ExportFile.fromPartial(object.file)
+      : undefined;
+    return message;
+  },
+};
+
 /**
  * The exports. Authorization rows (PROFILES §3): "Participant lists" R every teacher, ✓ secretary and school admin
  * (a teacher downloads the list of any offering, ADR-27); "Exports" (the enrolments of an epoch, the history)
@@ -1202,6 +1356,22 @@ export const ExportServiceDefinition = {
       requestType: ExportEnrolmentsRequest as typeof ExportEnrolmentsRequest,
       requestStream: false,
       responseType: ExportEnrolmentsResponse as typeof ExportEnrolmentsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The control sheet (*Kontrollblatt*) of a released offering as an A4 portrait PDF in the caller's language (slice 2E.5;
+     * REQ-CUST-ACAD-023; UJ-16.S26): the offering, its group, epoch, time, room and teachers, one row per participant (its confirmed
+     * enrolments, trial ones too) and per school week of the epoch four empty boxes to fill in by hand, four weeks to a page, the names
+     * repeated on every page. Nothing is stored or sent: no row of the history. Office and every teacher, as for ExportParticipants;
+     * others get PERMISSION_DENIED "participants". INVALID_ARGUMENT "offering_id" (no UUID); NOT_FOUND "offering" for an offering that is
+     * unknown or not released; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
+     */
+    exportControlSheet: {
+      name: "ExportControlSheet",
+      requestType: ExportControlSheetRequest as typeof ExportControlSheetRequest,
+      requestStream: false,
+      responseType: ExportControlSheetResponse as typeof ExportControlSheetResponse,
       responseStream: false,
       options: {},
     },

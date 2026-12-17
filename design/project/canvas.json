@@ -371,6 +371,38 @@
       "title": "PDF: year report (A4)",
       "paper": "a4"
     },
+    "ControlSheetPdf.dc.html": {
+      "x": 2148,
+      "y": 12440,
+      "w": 794,
+      "h": 1123,
+      "title": "PDF: control sheet (A4)",
+      "paper": "a4"
+    },
+    "WeekPlanPdf.dc.html": {
+      "x": 3222,
+      "y": 12440,
+      "w": 794,
+      "h": 1123,
+      "title": "PDF: week plan (A4)",
+      "paper": "a4"
+    },
+    "WeekOverviewPdf.dc.html": {
+      "x": 4296,
+      "y": 12440,
+      "w": 794,
+      "h": 1123,
+      "title": "PDF: week overview (A4)",
+      "paper": "a4"
+    },
+    "CataloguePdf.dc.html": {
+      "x": 5370,
+      "y": 12440,
+      "w": 794,
+      "h": 1123,
+      "title": "PDF: module catalogue (A4)",
+      "paper": "a4"
+    },
     "Modules.dc.html": {
       "x": 0,
       "y": 14283,
@@ -839,6 +871,10 @@
     "ReportsPhone.dc.html",
     "ReportPdf.dc.html",
     "ReportYearPdf.dc.html",
+    "ControlSheetPdf.dc.html",
+    "WeekPlanPdf.dc.html",
+    "WeekOverviewPdf.dc.html",
+    "CataloguePdf.dc.html",
     "Modules.dc.html",
     "ModulesPhone.dc.html",
     "ModuleEdit.dc.html",

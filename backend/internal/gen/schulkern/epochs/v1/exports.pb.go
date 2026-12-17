@@ -705,6 +705,98 @@ func (x *ExportEnrolmentsResponse) GetFile() *ExportFile {
 	return nil
 }
 
+// Asks for the control sheet of an offering.
+type ExportControlSheetRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The released offering.
+	OfferingId    string `protobuf:"bytes,1,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExportControlSheetRequest) Reset() {
+	*x = ExportControlSheetRequest{}
+	mi := &file_schulkern_epochs_v1_exports_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExportControlSheetRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExportControlSheetRequest) ProtoMessage() {}
+
+func (x *ExportControlSheetRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_exports_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExportControlSheetRequest.ProtoReflect.Descriptor instead.
+func (*ExportControlSheetRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_exports_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ExportControlSheetRequest) GetOfferingId() string {
+	if x != nil {
+		return x.OfferingId
+	}
+	return ""
+}
+
+// The control sheet as a file.
+type ExportControlSheetResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The generated PDF; rows is the number of participants.
+	File          *ExportFile `protobuf:"bytes,1,opt,name=file,proto3" json:"file,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExportControlSheetResponse) Reset() {
+	*x = ExportControlSheetResponse{}
+	mi := &file_schulkern_epochs_v1_exports_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExportControlSheetResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExportControlSheetResponse) ProtoMessage() {}
+
+func (x *ExportControlSheetResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_exports_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExportControlSheetResponse.ProtoReflect.Descriptor instead.
+func (*ExportControlSheetResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_exports_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *ExportControlSheetResponse) GetFile() *ExportFile {
+	if x != nil {
+		return x.File
+	}
+	return nil
+}
+
 var File_schulkern_epochs_v1_exports_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_exports_proto_rawDesc = "" +
@@ -746,6 +838,11 @@ const file_schulkern_epochs_v1_exports_proto_rawDesc = "" +
 	"\x1aExportParticipantsResponse\x123\n" +
 	"\x04file\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.ExportFileR\x04file\"O\n" +
 	"\x18ExportEnrolmentsResponse\x123\n" +
+	"\x04file\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.ExportFileR\x04file\"<\n" +
+	"\x19ExportControlSheetRequest\x12\x1f\n" +
+	"\voffering_id\x18\x01 \x01(\tR\n" +
+	"offeringId\"Q\n" +
+	"\x1aExportControlSheetResponse\x123\n" +
 	"\x04file\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.ExportFileR\x04file*[\n" +
 	"\fExportFormat\x12\x1d\n" +
 	"\x19EXPORT_FORMAT_UNSPECIFIED\x10\x00\x12\x15\n" +
@@ -756,12 +853,13 @@ const file_schulkern_epochs_v1_exports_proto_rawDesc = "" +
 	"\x17EXPORT_KIND_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cEXPORT_KIND_PARTICIPANTS_CSV\x10\x01\x12 \n" +
 	"\x1cEXPORT_KIND_PARTICIPANTS_PDF\x10\x02\x12\x1e\n" +
-	"\x1aEXPORT_KIND_ENROLMENTS_CSV\x10\x032\xd6\x02\n" +
+	"\x1aEXPORT_KIND_ENROLMENTS_CSV\x10\x032\xcd\x03\n" +
 	"\rExportService\x12]\n" +
 	"\n" +
 	"GetExports\x12&.schulkern.epochs.v1.GetExportsRequest\x1a'.schulkern.epochs.v1.GetExportsResponse\x12u\n" +
 	"\x12ExportParticipants\x12..schulkern.epochs.v1.ExportParticipantsRequest\x1a/.schulkern.epochs.v1.ExportParticipantsResponse\x12o\n" +
-	"\x10ExportEnrolments\x12,.schulkern.epochs.v1.ExportEnrolmentsRequest\x1a-.schulkern.epochs.v1.ExportEnrolmentsResponseBQZOgithub.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1b\x06proto3"
+	"\x10ExportEnrolments\x12,.schulkern.epochs.v1.ExportEnrolmentsRequest\x1a-.schulkern.epochs.v1.ExportEnrolmentsResponse\x12u\n" +
+	"\x12ExportControlSheet\x12..schulkern.epochs.v1.ExportControlSheetRequest\x1a/.schulkern.epochs.v1.ExportControlSheetResponseBQZOgithub.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1b\x06proto3"
 
 var (
 	file_schulkern_epochs_v1_exports_proto_rawDescOnce sync.Once
@@ -776,7 +874,7 @@ func file_schulkern_epochs_v1_exports_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_epochs_v1_exports_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_schulkern_epochs_v1_exports_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_schulkern_epochs_v1_exports_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_schulkern_epochs_v1_exports_proto_goTypes = []any{
 	(ExportFormat)(0),                  // 0: schulkern.epochs.v1.ExportFormat
 	(ExportKind)(0),                    // 1: schulkern.epochs.v1.ExportKind
@@ -789,32 +887,37 @@ var file_schulkern_epochs_v1_exports_proto_goTypes = []any{
 	(*ExportFile)(nil),                 // 8: schulkern.epochs.v1.ExportFile
 	(*ExportParticipantsResponse)(nil), // 9: schulkern.epochs.v1.ExportParticipantsResponse
 	(*ExportEnrolmentsResponse)(nil),   // 10: schulkern.epochs.v1.ExportEnrolmentsResponse
-	(*Offering)(nil),                   // 11: schulkern.epochs.v1.Offering
-	(*timestamppb.Timestamp)(nil),      // 12: google.protobuf.Timestamp
-	(*Epoch)(nil),                      // 13: schulkern.epochs.v1.Epoch
+	(*ExportControlSheetRequest)(nil),  // 11: schulkern.epochs.v1.ExportControlSheetRequest
+	(*ExportControlSheetResponse)(nil), // 12: schulkern.epochs.v1.ExportControlSheetResponse
+	(*Offering)(nil),                   // 13: schulkern.epochs.v1.Offering
+	(*timestamppb.Timestamp)(nil),      // 14: google.protobuf.Timestamp
+	(*Epoch)(nil),                      // 15: schulkern.epochs.v1.Epoch
 }
 var file_schulkern_epochs_v1_exports_proto_depIdxs = []int32{
-	11, // 0: schulkern.epochs.v1.ExportOffering.offering:type_name -> schulkern.epochs.v1.Offering
+	13, // 0: schulkern.epochs.v1.ExportOffering.offering:type_name -> schulkern.epochs.v1.Offering
 	1,  // 1: schulkern.epochs.v1.ExportRun.kind:type_name -> schulkern.epochs.v1.ExportKind
-	12, // 2: schulkern.epochs.v1.ExportRun.at:type_name -> google.protobuf.Timestamp
-	13, // 3: schulkern.epochs.v1.GetExportsResponse.epochs:type_name -> schulkern.epochs.v1.Epoch
-	13, // 4: schulkern.epochs.v1.GetExportsResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
+	14, // 2: schulkern.epochs.v1.ExportRun.at:type_name -> google.protobuf.Timestamp
+	15, // 3: schulkern.epochs.v1.GetExportsResponse.epochs:type_name -> schulkern.epochs.v1.Epoch
+	15, // 4: schulkern.epochs.v1.GetExportsResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
 	3,  // 5: schulkern.epochs.v1.GetExportsResponse.offerings:type_name -> schulkern.epochs.v1.ExportOffering
 	4,  // 6: schulkern.epochs.v1.GetExportsResponse.history:type_name -> schulkern.epochs.v1.ExportRun
 	0,  // 7: schulkern.epochs.v1.ExportParticipantsRequest.format:type_name -> schulkern.epochs.v1.ExportFormat
 	8,  // 8: schulkern.epochs.v1.ExportParticipantsResponse.file:type_name -> schulkern.epochs.v1.ExportFile
 	8,  // 9: schulkern.epochs.v1.ExportEnrolmentsResponse.file:type_name -> schulkern.epochs.v1.ExportFile
-	2,  // 10: schulkern.epochs.v1.ExportService.GetExports:input_type -> schulkern.epochs.v1.GetExportsRequest
-	6,  // 11: schulkern.epochs.v1.ExportService.ExportParticipants:input_type -> schulkern.epochs.v1.ExportParticipantsRequest
-	7,  // 12: schulkern.epochs.v1.ExportService.ExportEnrolments:input_type -> schulkern.epochs.v1.ExportEnrolmentsRequest
-	5,  // 13: schulkern.epochs.v1.ExportService.GetExports:output_type -> schulkern.epochs.v1.GetExportsResponse
-	9,  // 14: schulkern.epochs.v1.ExportService.ExportParticipants:output_type -> schulkern.epochs.v1.ExportParticipantsResponse
-	10, // 15: schulkern.epochs.v1.ExportService.ExportEnrolments:output_type -> schulkern.epochs.v1.ExportEnrolmentsResponse
-	13, // [13:16] is the sub-list for method output_type
-	10, // [10:13] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	8,  // 10: schulkern.epochs.v1.ExportControlSheetResponse.file:type_name -> schulkern.epochs.v1.ExportFile
+	2,  // 11: schulkern.epochs.v1.ExportService.GetExports:input_type -> schulkern.epochs.v1.GetExportsRequest
+	6,  // 12: schulkern.epochs.v1.ExportService.ExportParticipants:input_type -> schulkern.epochs.v1.ExportParticipantsRequest
+	7,  // 13: schulkern.epochs.v1.ExportService.ExportEnrolments:input_type -> schulkern.epochs.v1.ExportEnrolmentsRequest
+	11, // 14: schulkern.epochs.v1.ExportService.ExportControlSheet:input_type -> schulkern.epochs.v1.ExportControlSheetRequest
+	5,  // 15: schulkern.epochs.v1.ExportService.GetExports:output_type -> schulkern.epochs.v1.GetExportsResponse
+	9,  // 16: schulkern.epochs.v1.ExportService.ExportParticipants:output_type -> schulkern.epochs.v1.ExportParticipantsResponse
+	10, // 17: schulkern.epochs.v1.ExportService.ExportEnrolments:output_type -> schulkern.epochs.v1.ExportEnrolmentsResponse
+	12, // 18: schulkern.epochs.v1.ExportService.ExportControlSheet:output_type -> schulkern.epochs.v1.ExportControlSheetResponse
+	15, // [15:19] is the sub-list for method output_type
+	11, // [11:15] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_exports_proto_init() }
@@ -830,7 +933,7 @@ func file_schulkern_epochs_v1_exports_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_epochs_v1_exports_proto_rawDesc), len(file_schulkern_epochs_v1_exports_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   9,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

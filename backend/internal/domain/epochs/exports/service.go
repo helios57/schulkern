@@ -368,25 +368,9 @@ func (s *Service) ExportParticipants(ctx context.Context, req *epochsv1.ExportPa
 		return nil, status.Error(codes.InvalidArgument, "format")
 	}
 	now := s.clock.Now()
-	var epochID string
-	if err := s.pool.QueryRow(ctx, `SELECT epoch_id::text FROM module_offerings WHERE offering_id = $1::uuid AND status = 'RELEASED'`,
-		req.GetOfferingId()).Scan(&epochID); errors.Is(err, pgx.ErrNoRows) {
-		return nil, status.Error(codes.NotFound, "offering")
-	} else if err != nil {
-		return nil, s.done("reading the offering", err)
-	}
-	offs, err := plans.ReleasedOfferings(ctx, s.pool, epochID, req.GetOfferingId())
-	if err != nil || len(offs) != 1 {
-		if err == nil {
-			err = status.Error(codes.NotFound, "offering")
-		}
-		return nil, s.done("reading the offering", err)
-	}
-	o := offs[0]
-	// Class and coach as they are on the epoch's first day while it lies ahead, today while it runs, its last day once it is over.
-	e, err := catalog.Find(ctx, s.pool, epochID)
+	o, e, err := s.releasedOffering(ctx, req.GetOfferingId())
 	if err != nil {
-		return nil, s.done("finding the epoch", err)
+		return nil, s.done("reading the offering", err)
 	}
 	list, err := s.participants(ctx, o.Id, clampDay(catalog.Day(now), e))
 	if err != nil {
@@ -455,4 +439,23 @@ func clampDay(today time.Time, e catalog.Epoch) time.Time {
 		return e.Last
 	}
 	return today
+}
+
+// releasedOffering is a released offering with its epoch; NOT_FOUND "offering" for one that is unknown or not released.
+func (s *Service) releasedOffering(ctx context.Context, id string) (*epochsv1.Offering, catalog.Epoch, error) {
+	var epochID string
+	if err := s.pool.QueryRow(ctx, `SELECT epoch_id::text FROM module_offerings WHERE offering_id = $1::uuid AND status = 'RELEASED'`, id).Scan(&epochID); errors.Is(err, pgx.ErrNoRows) {
+		return nil, catalog.Epoch{}, status.Error(codes.NotFound, "offering")
+	} else if err != nil {
+		return nil, catalog.Epoch{}, err
+	}
+	offs, err := plans.ReleasedOfferings(ctx, s.pool, epochID, id)
+	if err != nil {
+		return nil, catalog.Epoch{}, err
+	}
+	if len(offs) != 1 {
+		return nil, catalog.Epoch{}, status.Error(codes.NotFound, "offering")
+	}
+	e, err := catalog.Find(ctx, s.pool, epochID)
+	return offs[0], e, err
 }

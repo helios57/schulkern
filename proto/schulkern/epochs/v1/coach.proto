@@ -9,6 +9,7 @@ package schulkern.epochs.v1;
 
 import "schulkern/common/v1/types.proto";
 import "schulkern/epochs/v1/catalog.proto";
+import "schulkern/epochs/v1/exports.proto";
 import "schulkern/epochs/v1/plans.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
@@ -58,6 +59,13 @@ service CoachService {
   // passes for any enrolled student; her deputy of today, slice 2D.19, for the coach's coachees); NOT_FOUND "epoch" for an epoch
   // outside the current school year.
   rpc SetTargetBand(SetTargetBandRequest) returns (SetTargetBandResponse);
+  // The week overview (*Wochenübersicht*) of a coach for an epoch of any school year as an A4 portrait PDF in the caller's language
+  // (slice 2E.5; REQ-CUST-ACAD-023; UJ-16.S29, E13): a summary page with one row per coachee of the coach today (name, class, plan
+  // state, WS total against the target, open decisions), then one page with the week plan of each coachee. Nothing is stored or
+  // sent. Every teacher and the school admin read it for any coach (ADR-27); the secretary, students, guardians and the rest get
+  // PERMISSION_DENIED. INVALID_ARGUMENT "coach_user_id" or "epoch_id" (no UUID); NOT_FOUND "epoch" as for ListCoachees and "coach" for
+  // an unknown user; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
+  rpc GetWeekOverviewPdf(GetWeekOverviewPdfRequest) returns (GetWeekOverviewPdfResponse);
 }
 
 // One of the workload bands of a level, in tenths of a WS (22–24 WS is 220 and 240).
@@ -268,4 +276,18 @@ message TargetRange {
 message SetTargetBandResponse {
   // The plan with its new target band.
   Plan plan = 1;
+}
+
+// Asks for the week overview of a coach as a PDF.
+message GetWeekOverviewPdfRequest {
+  // The coach; empty for the caller.
+  string coach_user_id = 1;
+  // The epoch; empty for the epoch being planned.
+  string epoch_id = 2;
+}
+
+// The week overview as a file.
+message GetWeekOverviewPdfResponse {
+  // The generated PDF; rows is the number of coachees.
+  ExportFile file = 1;
 }

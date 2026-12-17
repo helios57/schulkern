@@ -22,6 +22,7 @@ package schulkern.epochs.v1;
 
 import "schulkern/common/v1/types.proto";
 import "schulkern/epochs/v1/catalog.proto";
+import "schulkern/epochs/v1/exports.proto";
 import "schulkern/epochs/v1/modules.proto";
 import "schulkern/epochs/v1/offerings.proto";
 import "schulkern/epochs/v1/self_modules.proto";
@@ -118,6 +119,20 @@ service PlanService {
   // student's personal one), "epoch" when its epoch is not in the school year that holds today.
   // INVALID_ARGUMENT "offering_id" or "student_id" (not a UUID); PERMISSION_DENIED "student" as for GetPlan.
   rpc GetOfferingInfo(GetOfferingInfoRequest) returns (GetOfferingInfoResponse);
+  // The week plan (*Wochenplan*) of a student for an epoch as an A4 portrait PDF in the caller's language (slice 2E.5;
+  // REQ-CUST-ACAD-023; UJ-16.E13): the week grid by time window with every active enrolment (a pending one marked, a waiting one too),
+  // the fixed blocks, the modules without a fixed time and the approved self modules, and the WS total against the target. It shows
+  // what the student's week shows and no goal. Nothing is stored or sent. Read by whoever reads her plan: the student, her guardians
+  // (also information only), her coach, the secretary, the school admin and every teacher for a student enrolled today (ADR-27); any
+  // other student, guardian or staff member gets PERMISSION_DENIED "student". INVALID_ARGUMENT "student_id" or "epoch_id" (no UUID);
+  // NOT_FOUND "epoch" as for GetWeekGrid; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
+  rpc GetWeekPlanPdf(GetWeekPlanPdfRequest) returns (GetWeekPlanPdfResponse);
+  // The module catalogue of an epoch as an A4 portrait PDF in the caller's language (slice 2E.5; REQ-CUST-ACAD-023; UJ-15.S34, E23):
+  // the released offerings the student sees (her grid, the grids unlocked for her, her own personal offerings; never a draft, a
+  // cancelled one or another student's personal one), by subject and title, each with Art, WS, weekday and window or own time or no
+  // fixed time, room, teachers, description, learning goals and the places that are free (the maximum less the confirmed and the asked-for places). Nothing is stored or sent. Read by whoever
+  // reads her plan, as GetWeekPlanPdf. INVALID_ARGUMENT "student_id" or "epoch_id" (no UUID); PERMISSION_DENIED "student"; NOT_FOUND "epoch"; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
+  rpc GetCataloguePdf(GetCataloguePdfRequest) returns (GetCataloguePdfResponse);
   // Names, changes or clears (empty alternative_offering_id) the alternative of a REQUESTED enrolment
   // inside the enrolment window. INVALID_ARGUMENT "alternative_offering_id" when the offering is not one of
   // the alternatives GetOfferingInfo lists (another window, itself, another epoch, one the plan holds), or
@@ -233,6 +248,34 @@ message GetWeekGridResponse {
   string grid_id = 7;
   // The name of the drawn time grid.
   string grid_name = 8;
+}
+
+// Asks for the week plan of a student as a PDF.
+message GetWeekPlanPdfRequest {
+  // The student; empty for the caller's own.
+  string student_id = 1;
+  // The epoch; empty for the epoch being planned.
+  string epoch_id = 2;
+}
+
+// The week plan as a file.
+message GetWeekPlanPdfResponse {
+  // The generated PDF.
+  ExportFile file = 1;
+}
+
+// Asks for the catalogue of an epoch as a PDF.
+message GetCataloguePdfRequest {
+  // The student whose view the catalogue is; empty for the caller's own.
+  string student_id = 1;
+  // The epoch; empty for the epoch being planned.
+  string epoch_id = 2;
+}
+
+// The catalogue as a file.
+message GetCataloguePdfResponse {
+  // The generated PDF.
+  ExportFile file = 1;
 }
 
 // Where an epoch plan stands: draft, submitted to the coach, confirmed by the coach.

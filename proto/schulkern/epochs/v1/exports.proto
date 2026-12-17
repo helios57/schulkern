@@ -40,6 +40,13 @@ service ExportService {
   // A reason is ignored when every student has an external ID. FAILED_PRECONDITION "too_large" for a file
   // over 240 KiB.
   rpc ExportEnrolments(ExportEnrolmentsRequest) returns (ExportEnrolmentsResponse);
+  // The control sheet (*Kontrollblatt*) of a released offering as an A4 portrait PDF in the caller's language (slice 2E.5;
+  // REQ-CUST-ACAD-023; UJ-16.S26): the offering, its group, epoch, time, room and teachers, one row per participant (its confirmed
+  // enrolments, trial ones too) and per school week of the epoch four empty boxes to fill in by hand, four weeks to a page, the names
+  // repeated on every page. Nothing is stored or sent: no row of the history. Office and every teacher, as for ExportParticipants;
+  // others get PERMISSION_DENIED "participants". INVALID_ARGUMENT "offering_id" (no UUID); NOT_FOUND "offering" for an offering that is
+  // unknown or not released; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
+  rpc ExportControlSheet(ExportControlSheetRequest) returns (ExportControlSheetResponse);
 }
 
 // The file format of a participant list.
@@ -151,5 +158,17 @@ message ExportParticipantsResponse {
 // The enrolments as a file.
 message ExportEnrolmentsResponse {
   // The generated file.
+  ExportFile file = 1;
+}
+
+// Asks for the control sheet of an offering.
+message ExportControlSheetRequest {
+  // The released offering.
+  string offering_id = 1;
+}
+
+// The control sheet as a file.
+message ExportControlSheetResponse {
+  // The generated PDF; rows is the number of participants.
   ExportFile file = 1;
 }

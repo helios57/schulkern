@@ -143,6 +143,13 @@ export class ExportsPage {
     await this.run(() => this.api.participants(id, format));
   }
 
+  /** *Kontrollblatt (A4 hoch)* of the offering picked under *Teilnehmerlisten* (slice 2E.5; UJ-16.S26). */
+  protected async downloadControlSheet(): Promise<void> {
+    const id = this.picked()?.offering?.id;
+    if (!id) return;
+    await this.run(() => this.api.controlSheet(id));
+  }
+
   /** *CSV herunterladen* / *Trotzdem exportieren*: without people lacking an external ID at once, else with a reason. */
   protected async downloadEnrolments(): Promise<void> {
     const override = this.missing() > 0;

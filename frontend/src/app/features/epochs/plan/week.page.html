@@ -30,6 +30,14 @@
       </div>
     }
   </div>
+  @if (model()) {
+    <sk-print-button
+      [label]="i18n.t('plan.week.pdf')"
+      [failure]="i18n.t('plan.print.failed')"
+      [make]="makeWeekPlan"
+      e2e="week.pdf"
+    />
+  }
 </header>
 
 @if (failed()) {
