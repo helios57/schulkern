@@ -26,13 +26,13 @@ import { seed } from '../../fixtures/seed';
 
 // UJ-16.S43, S44, E35, E36: a teacher and the school admin narrow *Alle Module der Schule* and the offerings of an epoch to one level
 // at one site (slice 2E.8, feature epochs, boards Modules, Catalog and TeacherModule; REQ-CUST-ACAD-049, #128). Lukas Meier is the
-// class teacher of *3./4. Klasse* (grades 5 and 6, *Mittelstufe*, site *Pavillon*); the school admin writes the grids of UJ-17.S69,
-// *Oberstufe Pavillon* with *Fotografie* and *Schach*, *Schulgarten*, *Velo-Werkstatt* on *Mittelstufe Pavillon* and *Backen* on
-// *Mittelstufe Hauptgebäude*, so that the school has 21 modules and Epoch 3 five offerings; the day is 2026-12-08.
+// class teacher of *3./4. Klasse* (grades 5 and 6, *Mittelstufe*, site *Spielhausen*); the school admin writes the grids of UJ-17.S69,
+// *Oberstufe Spielhausen* with *Fotografie* and *Schach*, *Schulgarten*, *Velo-Werkstatt* on *Mittelstufe Spielhausen* and *Backen* on
+// *Mittelstufe Lernwil*, so that the school has 21 modules and Epoch 3 five offerings; the day is 2026-12-08.
 
 const catalog = CatalogServiceDefinition;
 const modules = ModuleServiceDefinition;
-const OBER = 'Oberstufe Pavillon';
+const OBER = 'Oberstufe Spielhausen';
 const MP = seed.grids.grids[0]!.name;
 const MH = seed.grids.grids[1]!.name;
 const ruth = seed.roster.staff.find((s) => s.name === 'Ruth Ammann')!;
@@ -110,7 +110,7 @@ const scopeOf = (page: Page, server: Server) =>
   );
 
 test.describe('UJ-16 modules and offerings of one level at one site', () => {
-  test('Lukas Meier opens both lists on Mittelstufe at Pavillon from his class: six modules, one offering, read-only, and the participants of Velo-Werkstatt with the actions to enrol several @UJ-16.S43 @phone', async ({
+  test('Lukas Meier opens both lists on Mittelstufe at Spielhausen from his class: six modules, one offering, read-only, and the participants of Velo-Werkstatt with the actions to enrol several @UJ-16.S43 @phone', async ({
     page,
     newPage,
     server,
@@ -118,10 +118,10 @@ test.describe('UJ-16 modules and offerings of one level at one site', () => {
   }) => {
     const { lukas } = await setUp({ page, server, newPage });
 
-    // Alle Module der Schule: his class gives Mittelstufe and Pavillon; his own five and Velo-Werkstatt.
+    // Alle Module der Schule: his class gives Mittelstufe and Spielhausen; his own five and Velo-Werkstatt.
     await openAllModules(lukas);
     await expect(picked(lukas, 'level')).toHaveText('Mittelstufe');
-    await expect(picked(lukas, 'site')).toHaveText('Pavillon');
+    await expect(picked(lukas, 'site')).toHaveText('Spielhausen');
     await expect(lukas.getByTestId('scope.byClass')).toBeVisible();
     await expect(moduleRows(lukas)).toHaveText(withOwn(LUKAS_OWN, 'Velo-Werkstatt'));
     await expect(lukas.getByTestId('modules.count')).toHaveText(modulesOf(6));
@@ -136,7 +136,7 @@ test.describe('UJ-16 modules and offerings of one level at one site', () => {
     await lukas.getByTestId('modules.catalog').click();
     await expect(lukas.getByTestId('catalog.card.title')).toContainText('Epoche 3');
     await expect(picked(lukas, 'level')).toHaveText('Mittelstufe');
-    await expect(picked(lukas, 'site')).toHaveText('Pavillon');
+    await expect(picked(lukas, 'site')).toHaveText('Spielhausen');
     await expect(picked(lukas, 'grid')).toHaveText(MP);
     await expect(offeringRows(lukas)).toHaveText(['Velo-Werkstatt']);
     await expect(lukas.getByTestId('catalog.count')).toHaveText(count(1));
@@ -153,7 +153,7 @@ test.describe('UJ-16 modules and offerings of one level at one site', () => {
     await shot('UJ-16.S43', 'TeacherModule', lukas);
   });
 
-  test('Lukas Meier picks Oberstufe at Pavillon, all, and Mittelstufe at Hauptgebäude; the choice stays after a reload and on a second browser @UJ-16.S44 @phone', async ({
+  test('Lukas Meier picks Oberstufe at Spielhausen, all, and Mittelstufe at Lernwil; the choice stays after a reload and on a second browser @UJ-16.S44 @phone', async ({
     page,
     newPage,
     server,
@@ -163,15 +163,15 @@ test.describe('UJ-16 modules and offerings of one level at one site', () => {
     await openAllModules(lukas);
     await expect(moduleRows(lukas)).toHaveText(withOwn(LUKAS_OWN, 'Velo-Werkstatt'));
 
-    // Oberstufe at Pavillon: Fotografie and Schach; the hint of the class is gone, the choice is his.
-    await pick(lukas, 'Oberstufe', 'Pavillon');
+    // Oberstufe at Spielhausen: Fotografie and Schach; the hint of the class is gone, the choice is his.
+    await pick(lukas, 'Oberstufe', 'Spielhausen');
     await expect(moduleRows(lukas)).toHaveText(withOwn(LUKAS_OWN, 'Fotografie', 'Schach'));
     await expect(lukas.getByTestId('modules.count')).toHaveText(modulesOf(7));
     await expect(lukas.getByTestId('scope.byClass')).toHaveCount(0);
     await shot('UJ-16.S44', 'Modules', lukas);
     await lukas.getByTestId('modules.catalog').click();
     await expect(picked(lukas, 'level')).toHaveText('Oberstufe');
-    await expect(picked(lukas, 'site')).toHaveText('Pavillon');
+    await expect(picked(lukas, 'site')).toHaveText('Spielhausen');
     await expect(picked(lukas, 'grid')).toHaveText(OBER);
     await expect(offeringRows(lukas)).toHaveText(['Fotografie', 'Schach']);
     await expect(lukas.getByTestId('catalog.count')).toHaveText(count(2));
@@ -196,12 +196,12 @@ test.describe('UJ-16 modules and offerings of one level at one site', () => {
     await expect(second.getByTestId('modules.count')).toHaveText(modulesOf(21));
     await expect(second.getByTestId('scope.byClass')).toHaveCount(0);
 
-    // Mittelstufe at Hauptgebäude: Backen; it stays after a reload, and Meine Module is the same.
-    await pick(lukas, 'Mittelstufe', 'Hauptgebäude');
+    // Mittelstufe at Lernwil: Backen; it stays after a reload, and Meine Module is the same.
+    await pick(lukas, 'Mittelstufe', 'Lernwil');
     await expect(moduleRows(lukas)).toHaveText(withOwn(LUKAS_OWN, 'Backen'));
     await openAllModules(lukas);
     await expect(picked(lukas, 'level')).toHaveText('Mittelstufe');
-    await expect(picked(lukas, 'site')).toHaveText('Hauptgebäude');
+    await expect(picked(lukas, 'site')).toHaveText('Lernwil');
     await expect(moduleRows(lukas)).toHaveText(withOwn(LUKAS_OWN, 'Backen'));
     await lukas.getByTestId('modules.view.mine').click();
     await expect(lukas.getByTestId('modules.card.title')).toHaveText(LUKAS_OWN);
@@ -238,7 +238,7 @@ test.describe('UJ-16 modules and offerings of one level at one site', () => {
     await studentAccepts(page, luca, server, mail, LUCA);
     const mirjam = await newPage();
     await signInByLink(mirjam, server, mail, seed.people.mirjam.email);
-    // The values the step names: Oberstufe at Pavillon, by their ids.
+    // The values the step names: Oberstufe at Spielhausen, by their ids.
     const school = await withRpc(
       page,
       server,
@@ -250,7 +250,7 @@ test.describe('UJ-16 modules and offerings of one level at one site', () => {
         ).settings!,
     );
     const oberstufe = school.levels.find((l) => l.name === 'Oberstufe')!.id;
-    const pavillon = school.sites.find((x) => x.name === 'Pavillon')!.id;
+    const pavillon = school.sites.find((x) => x.name === 'Spielhausen')!.id;
     for (const who of [andrea, luca, mirjam]) {
       expect(await setScope(who, server, oberstufe, pavillon)).toMatch(new RegExp(`^${GrpcStatus.PERMISSION_DENIED}:`));
     }
@@ -289,8 +289,8 @@ test.describe('UJ-16 modules and offerings of one level at one site', () => {
     await expect(ruthPage.getByTestId('catalog.card.title')).toContainText('Epoche 3');
     expect(await offeringsOfEveryGrid(ruthPage)).toEqual(OFFERINGS);
 
-    // Mittelstufe at Hauptgebäude: her own two modules and Backen; Backen alone as an offering; also after a reload.
-    await pick(ruthPage, 'Mittelstufe', 'Hauptgebäude');
+    // Mittelstufe at Lernwil: her own two modules and Backen; Backen alone as an offering; also after a reload.
+    await pick(ruthPage, 'Mittelstufe', 'Lernwil');
     await expect(picked(ruthPage, 'grid')).toHaveText(MH);
     await expect(offeringRows(ruthPage)).toHaveText(['Backen']);
     await expect(ruthPage.getByTestId('catalog.count')).toHaveText(count(1));
@@ -308,13 +308,13 @@ test.describe('UJ-16 modules and offerings of one level at one site', () => {
     expect(await setScope(ruthPage, server, 'x', '')).toBe(`${GrpcStatus.INVALID_ARGUMENT}:level_id`);
     await openAllModules(ruthPage);
     await expect(picked(ruthPage, 'level')).toHaveText('Mittelstufe');
-    await expect(picked(ruthPage, 'site')).toHaveText('Hauptgebäude');
+    await expect(picked(ruthPage, 'site')).toHaveText('Lernwil');
     await expect(ruthPage.getByTestId('modules.count')).toHaveText(modulesOf(4));
 
     // Lukas Meier's list still follows his class.
     await openAllModules(lukas);
     await expect(picked(lukas, 'level')).toHaveText('Mittelstufe');
-    await expect(picked(lukas, 'site')).toHaveText('Pavillon');
+    await expect(picked(lukas, 'site')).toHaveText('Spielhausen');
     await expect(lukas.getByTestId('scope.byClass')).toBeVisible();
   });
 });

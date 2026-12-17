@@ -61,9 +61,9 @@ func TestScopesOf_theGridOfTheFamily(t *testing.T) {
 	// Her class moves to a site that has a grid: her stream follows it (the facts changed, Revise reads again).
 	var grid string
 	if err := pool.QueryRow(ctx, `
-		WITH a AS (INSERT INTO sites (name) VALUES ('Hauptgebäude') RETURNING site_id),
-		     b AS (INSERT INTO sites (name) VALUES ('Pavillon') RETURNING site_id),
-		     g AS (INSERT INTO time_grids (name, site_id) SELECT 'Pavillon', site_id FROM b RETURNING time_grid_id),
+		WITH a AS (INSERT INTO sites (name) VALUES ('Lernwil') RETURNING site_id),
+		     b AS (INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id),
+		     g AS (INSERT INTO time_grids (name, site_id) SELECT 'Spielhausen', site_id FROM b RETURNING time_grid_id),
 		     c AS (UPDATE classes SET site_id = (SELECT site_id FROM b) WHERE class_id IN
 		           (SELECT se.class_id FROM student_enrollments se JOIN students st ON st.student_id = se.student_id WHERE st.user_id = $1::uuid) RETURNING 1)
 		SELECT time_grid_id::text FROM g`, nora.UserID).Scan(&grid); err != nil {

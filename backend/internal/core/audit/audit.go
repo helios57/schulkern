@@ -94,7 +94,7 @@ const (
 
 	// StudentGridUnlocked and StudentGridUnlockRemoved: the offerings of another time grid were shown to one student for a
 	// school year, or that was taken back (slice 2D.13; subject the student, related the grid, field "grid", after or
-	// before the grid's name and the school year, "Oberstufe Pavillon · 2026/27").
+	// before the grid's name and the school year, "Oberstufe Spielhausen · 2026/27").
 	StudentGridUnlocked      Action = "STUDENT_GRID_UNLOCKED"
 	StudentGridUnlockRemoved Action = "STUDENT_GRID_UNLOCK_REMOVED"
 

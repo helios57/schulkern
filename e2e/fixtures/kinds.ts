@@ -9,7 +9,7 @@ import { seed } from './seed';
 /**
  * The kinds (*Arten*) of UJ-17.S70, written through the school admin's own raw client as the setup of a step: in the
  * Standardraster *Input* (Treffpunkt, Blau), *Werkstatt* (Treffpunkt, Grün) and *Input mit Auftrag* (Treffpunkt mit
- * Aufträgen, Orange); in *Mittelstufe Pavillon* *Blockzeit* (Lernzeit/Blockzeit, Grün). The numbers are those of the palette.
+ * Aufträgen, Orange); in *Mittelstufe Spielhausen* *Blockzeit* (Lernzeit/Blockzeit, Grün). The numbers are those of the palette.
  */
 const catalog = CatalogServiceDefinition;
 
@@ -40,7 +40,7 @@ export async function saveArten(
   return Object.fromEntries(saved.types.map((t) => [t.label, t.id]));
 }
 
-/** UJ-17.S70's result: the Arten of the Standardraster and of *Mittelstufe Pavillon*; the IDs by label. */
+/** UJ-17.S70's result: the Arten of the Standardraster and of *Mittelstufe Spielhausen*; the IDs by label. */
 export async function setUpArten(rpc: RawRpc, grids: Record<string, string>): Promise<Record<string, string>> {
   const def = await gridId(rpc, seed.grids.defaultName);
   const standard = await saveArten(rpc, def, [ARTEN.input, ARTEN.werkstatt, ARTEN.auftrag]);

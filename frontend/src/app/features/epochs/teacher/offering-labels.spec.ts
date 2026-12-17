@@ -65,17 +65,17 @@ describe('the time line of an offering', () => {
   const o = Offering.fromPartial({
     startsAt: '08:15',
     endsAt: '09:45',
-    gridName: 'Pavillon',
+    gridName: 'Spielhausen',
     fields: { weekday: 4, groupLabel: 'G1' },
   });
 
   it('names the grid after the time from two grids on only', () => {
     expect(summaryText(i18n, o)).toBe('G1 · modules.day.4 08:15–09:45');
-    expect(summaryText(i18n, o, true)).toBe('G1 · modules.day.4 08:15–09:45 · Pavillon');
+    expect(summaryText(i18n, o, true)).toBe('G1 · modules.day.4 08:15–09:45 · Spielhausen');
   });
 
   it('names no grid for an offering without a fixed time', () => {
-    const none = Offering.fromPartial({ gridName: 'Pavillon', fields: { noFixedTime: true } });
+    const none = Offering.fromPartial({ gridName: 'Spielhausen', fields: { noFixedTime: true } });
     expect(summaryText(i18n, none, true)).toBe('modules.offer.noFixedTime');
   });
 });

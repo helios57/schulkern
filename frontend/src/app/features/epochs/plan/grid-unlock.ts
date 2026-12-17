@@ -39,7 +39,7 @@ export function unlockFailure(error: unknown): I18nKey {
 }
 
 /**
- * The grids shown to one student besides her own: *Freigeschaltet: Oberstufe Pavillon · Schuljahr 2026/27* with *Aufheben*
+ * The grids shown to one student besides her own: *Freigeschaltet: Oberstufe Spielhausen · Schuljahr 2026/27* with *Aufheben*
  * and, for whoever may unlock (her coach, the office), *Andere Stufe freischalten* with the grids to choose from (boards
  * CoachPlans and Planner; slice 2D.13; UJ-16.S33, E24, E25, UJ-17.S75). Without the right it only reads. One column of
  * 44 px targets on a phone.

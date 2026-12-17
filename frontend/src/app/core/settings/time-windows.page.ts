@@ -107,7 +107,7 @@ export class TimeWindowsPage {
       site: site ?? this.i18n.t('settings.tw.grid.allSites'),
       level: level ?? this.i18n.t('settings.tw.grid.allLevels'),
     });
-    // The grades that also see the grid (slice 2D.17): "Pavillon · Oberstufe · auch 4. Klasse".
+    // The grades that also see the grid (slice 2D.17): "Spielhausen · Oberstufe · auch 4. Klasse".
     const noted = this.ruleNotes.rules();
     if (g.isDefault || noted.gridId !== g.id || noted.grades.length === 0) return base;
     return `${base} · ${this.i18n.t('settings.tw.grid.also', { grades: gradeNames(this.i18n, noted.grades).join(', ') })}`;

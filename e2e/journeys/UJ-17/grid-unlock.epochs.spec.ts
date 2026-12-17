@@ -17,7 +17,7 @@ import {
 import { guardianAccepts, studentIds } from '../../fixtures/week';
 
 // UJ-17.S75: the office unlocks another level for one student (slice 2D.13, feature epochs, boards PersonDetail and
-// Planner; REQ-CUST-ACAD-042, ADR-23). Mael Wyss (4. Klasse, 3./4. Klasse at Pavillon, coach Lukas Meier) belongs to Reto
+// Planner; REQ-CUST-ACAD-042, ADR-23). Mael Wyss (4. Klasse, 3./4. Klasse at Spielhausen, coach Lukas Meier) belongs to Reto
 // and Sandra; the school admin writes the grids and the offerings of UJ-16.S33 through the domain services; the day is
 // 2026-12-08, when the Epoch 3 window is open.
 
@@ -26,7 +26,7 @@ const upper = OBERSTUFE_PAVILLON.name;
 const TOLD = `Für Mael sind jetzt auch die Angebote von «${upper}» sichtbar, bis Ende Schuljahr ${YEAR}.`;
 
 test.describe('UJ-17 the office unlocks another level for one student', () => {
-  test('Andrea Brunner opens Mael’s plan from his person page and unlocks Oberstufe Pavillon; the family and his coach are told, one audit row @UJ-17.S75 @phone', async ({
+  test('Andrea Brunner opens Mael’s plan from his person page and unlocks Oberstufe Spielhausen; the family and his coach are told, one audit row @UJ-17.S75 @phone', async ({
     page,
     newPage,
     server,
@@ -68,7 +68,7 @@ test.describe('UJ-17 the office unlocks another level for one student', () => {
     );
     await expect(andrea.getByTestId('plan.over')).toContainText('Epoche 3');
 
-    // Andere Stufe freischalten: only Oberstufe Pavillon.
+    // Andere Stufe freischalten: only Oberstufe Spielhausen.
     await andrea.getByTestId('unlock.open').click();
     await expect(andrea.getByTestId('unlock.form').locator('label')).toHaveText([upper]);
     await shot('UJ-17.S75', 'Planner', andrea);

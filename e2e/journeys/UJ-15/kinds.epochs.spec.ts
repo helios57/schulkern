@@ -16,8 +16,8 @@ import { createModule, moduleId, moveWindow, offer } from '../../fixtures/warnin
 
 // UJ-15.S39: the Art and its colour on the student's screens (slice 2D.11, feature epochs, boards Planner, Browse,
 // OfferingInfo and MyWeek; REQ-CUST-ACAD-039, ADR-27). Nora has a login (noraAccepts); Leo (3. Klasse, 3./4. Klasse at
-// Pavillon, no login) is Mirjam's. The school admin writes the grids, the Arten of UJ-17.S70, Holzwerkstatt III with the
-// Art Werkstatt (UJ-14.S27), Zeichnen without one and Werken on Mittelstufe Pavillon (UJ-14.S26) through the domain
+// Spielhausen, no login) is Mirjam's. The school admin writes the grids, the Arten of UJ-17.S70, Holzwerkstatt III with the
+// Art Werkstatt (UJ-14.S27), Zeichnen without one and Werken on Mittelstufe Spielhausen (UJ-14.S26) through the domain
 // services; Werken is orange. The day is 2026-12-01: the Epoch 3 window is open.
 
 const catalog = CatalogServiceDefinition;
@@ -165,7 +165,7 @@ test.describe('UJ-15 the Art on the student screens', () => {
     await expect(slot).toHaveAttribute('data-colour', String(GREEN));
     await shot('UJ-15.S39', 'MyWeek');
 
-    // Leo's planner (Mittelstufe Pavillon has no own Art of Werken's kind): Werken reads Treffpunkt in its subject's orange.
+    // Leo's planner (Mittelstufe Spielhausen has no own Art of Werken's kind): Werken reads Treffpunkt in its subject's orange.
     await mirjam.goto('/plan');
     await expect(mirjam.getByTestId('plan.child').first()).toHaveAttribute('aria-pressed', 'true');
     await expect(mirjam.getByTestId('plan.grid')).toBeVisible();

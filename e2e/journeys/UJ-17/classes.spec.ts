@@ -112,7 +112,7 @@ test.describe('UJ-17 classes and coaches', () => {
     ).toBeChecked();
     await expect(page.getByTestId('people.classes.move')).toHaveText('Verschieben (1)');
 
-    // From two sites on (UJ-17.S62): Basisstufe at Pavillon, and the filter Standort.
+    // From two sites on (UJ-17.S62): Basisstufe at Spielhausen, and the filter Standort.
     const rpc = await rawRpc(page.request, server.url);
     try {
       const settings = SettingsServiceDefinition;
@@ -125,14 +125,14 @@ test.describe('UJ-17 classes and coaches', () => {
           section: {
             $case: 'sites',
             sites: {
-              sites: ['Hauptgebäude', 'Pavillon'].map((name) => ({ id: '', name, inUse: false })),
+              sites: ['Lernwil', 'Spielhausen'].map((name) => ({ id: '', name, inUse: false })),
               classes: [],
               rooms: [],
             },
           },
         }),
       );
-      const pavillon = saved.settings!.sites.find((x) => x.name === 'Pavillon')!;
+      const pavillon = saved.settings!.sites.find((x) => x.name === 'Spielhausen')!;
       const basis = (await firstValueFrom(rpc.transport.request(people, people.methods.listClasses, {}))).classes.find(
         (c) => c.name === 'Basisstufe',
       )!;
@@ -151,8 +151,8 @@ test.describe('UJ-17 classes and coaches', () => {
     }
     await page.reload();
     const site = page.getByTestId('people.classes.site');
-    await expect(site.locator('option')).toHaveText(['Alle Standorte', 'Hauptgebäude', 'Pavillon']);
-    await site.selectOption({ label: 'Pavillon' });
+    await expect(site.locator('option')).toHaveText(['Alle Standorte', 'Lernwil', 'Spielhausen']);
+    await site.selectOption({ label: 'Spielhausen' });
     const basisstufe = roster.students.filter((s) => s.class === 'Basisstufe');
     await expect(page.getByTestId('people.classes.class.name')).toHaveText(['Basisstufe']);
     await expect(page.getByTestId('people.classes.counts')).toHaveText(

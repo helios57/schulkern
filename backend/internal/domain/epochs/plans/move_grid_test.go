@@ -13,9 +13,9 @@ import (
 // toPavilion moves the class of a student to a second site with a grid of its own (the student's grid changes).
 func (s *site) toPavilion(user string) {
 	s.t.Helper()
-	s.id(`INSERT INTO sites (name) VALUES ('Hauptgebäude') RETURNING site_id::text`)
-	site := s.id(`INSERT INTO sites (name) VALUES ('Pavillon') RETURNING site_id::text`)
-	s.id(`INSERT INTO time_grids (name, site_id) VALUES ('Pavillon', $1::uuid) RETURNING time_grid_id::text`, site)
+	s.id(`INSERT INTO sites (name) VALUES ('Lernwil') RETURNING site_id::text`)
+	site := s.id(`INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id::text`)
+	s.id(`INSERT INTO time_grids (name, site_id) VALUES ('Spielhausen', $1::uuid) RETURNING time_grid_id::text`, site)
 	s.mustExec(`UPDATE classes SET site_id = $2::uuid WHERE class_id = (SELECT class_id FROM student_enrollments WHERE student_id = $1::uuid LIMIT 1)`, s.studentOf(user), site)
 }
 

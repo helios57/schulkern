@@ -2061,10 +2061,10 @@
     "defaultName": "Standardraster",
     "sites": [
       {
-        "name": "Hauptgebäude"
+        "name": "Lernwil"
       },
       {
-        "name": "Pavillon"
+        "name": "Spielhausen"
       }
     ],
     "pavilionClasses": [
@@ -2104,8 +2104,8 @@
     },
     "grids": [
       {
-        "name": "Mittelstufe Pavillon",
-        "site": "Pavillon",
+        "name": "Mittelstufe Spielhausen",
+        "site": "Spielhausen",
         "level": "Mittelstufe",
         "windows": [
           {
@@ -2123,8 +2123,8 @@
         ]
       },
       {
-        "name": "Mittelstufe Hauptgebäude",
-        "site": "Hauptgebäude",
+        "name": "Mittelstufe Lernwil",
+        "site": "Lernwil",
         "level": "Mittelstufe",
         "windows": [
           {
@@ -2143,8 +2143,8 @@
       }
     ],
     "oberstufe": {
-      "name": "Oberstufe Hauptgebäude",
-      "site": "Hauptgebäude",
+      "name": "Oberstufe Lernwil",
+      "site": "Lernwil",
       "level": "Oberstufe",
       "windows": [
         {
@@ -2161,6 +2161,6 @@
         }
       ]
     },
-    "clashGrid": "Pavillon Blockzeit"
+    "clashGrid": "Spielhausen Blockzeit"
   }
 }

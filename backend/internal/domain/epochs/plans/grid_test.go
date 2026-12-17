@@ -27,9 +27,9 @@ func TestGrids_aStudentSeesTheOfferingsOfHerGrid(t *testing.T) {
 	epoch := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
 
 	// The grid of a second site, with its own windows: Thursday 08:15-09:45 and 10:15-11:45.
-	s.id(`INSERT INTO sites (name) VALUES ('Hauptgebäude') RETURNING site_id::text`) // the first site: where a class without one belongs
-	site := s.id(`INSERT INTO sites (name) VALUES ('Pavillon') RETURNING site_id::text`)
-	grid := s.id(`INSERT INTO time_grids (name, site_id) VALUES ('Pavillon', $1::uuid) RETURNING time_grid_id::text`, site)
+	s.id(`INSERT INTO sites (name) VALUES ('Lernwil') RETURNING site_id::text`) // the first site: where a class without one belongs
+	site := s.id(`INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id::text`)
+	grid := s.id(`INSERT INTO time_grids (name, site_id) VALUES ('Spielhausen', $1::uuid) RETURNING time_grid_id::text`, site)
 	if _, err := s.pool.Exec(ctx, `
 		INSERT INTO time_windows (grid_id, weekday, position, starts_at, ends_at, kind) VALUES
 		($1::uuid, 4, 1, '08:15', '09:45', 'MODULE'), ($1::uuid, 4, 2, '10:15', '11:45', 'MODULE')`, grid); err != nil {
@@ -66,7 +66,7 @@ func TestGrids_aStudentSeesTheOfferingsOfHerGrid(t *testing.T) {
 		t.Fatalf("an offering without a grid is on the default grid")
 	}
 
-	// Finn's class moves to the second site: her grid is Pavillon, and the other student's stays the default.
+	// Finn's class moves to the second site: her grid is Spielhausen, and the other student's stays the default.
 	if _, err := s.pool.Exec(ctx, `UPDATE classes SET site_id = $2::uuid WHERE class_id = (SELECT class_id FROM student_enrollments WHERE student_id = $1::uuid LIMIT 1)`, finn, site); err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func TestGrids_aStudentSeesTheOfferingsOfHerGrid(t *testing.T) {
 		return out
 	}
 	mine, err := s.svc.GetWeekGrid(finnCtx, &epochsv1.GetWeekGridRequest{})
-	if err != nil || mine.GridName != "Pavillon" || mine.GridId != grid || len(mine.Windows) != 2 {
+	if err != nil || mine.GridName != "Spielhausen" || mine.GridId != grid || len(mine.Windows) != 2 {
 		t.Fatalf("her grid: %v %v", mine, err)
 	}
 	if !slices.Contains(ids(mine.Offerings), onPavilion) || slices.Contains(ids(mine.Offerings), onDefault) {
@@ -125,7 +125,7 @@ func TestGrids_aStudentSeesTheOfferingsOfHerGrid(t *testing.T) {
 		t.Fatal(err)
 	}
 	moved, err := s.svc.GetWeekGrid(otherCtx, &epochsv1.GetWeekGridRequest{})
-	if err != nil || moved.GridName != "Pavillon" {
+	if err != nil || moved.GridName != "Spielhausen" {
 		t.Fatalf("after the move: %v %v", moved, err)
 	}
 	var placed *epochsv1.Offering

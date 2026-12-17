@@ -10,7 +10,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/seed"
 )
 
-// UJ-16.E26 (slice 2D.13, REQ-CUST-ACAD-042): an unlock holds only for its school year. Nora has the grid Oberstufe Pavillon
+// UJ-16.E26 (slice 2D.13, REQ-CUST-ACAD-042): an unlock holds only for its school year. Nora has the grid Oberstufe Spielhausen
 // unlocked for 2026/27 and an enrolment in an offering on it; with the school year 2027/28, her enrolment in it, a released
 // offering on the same grid and the clock on 2027-08-16 the new year shows no unlock and not that offering, nobody was told,
 // and her Epoch 3 plan of 2026/27 still lists the unlock and keeps the enrolment.
@@ -21,14 +21,14 @@ func TestUnlock_endsWithTheSchoolYear(t *testing.T) {
 	h.setClock(zurich(2026, 12, 8, 9))
 	karin, mirjam := h.rpcAs(seed.Karin), h.rpcAs(seed.Mirjam)
 
-	// The grids: the Pavillon with a grid of its own and a level other than Nora's; her class is at the Pavillon.
+	// The grids: the Spielhausen with a grid of its own and a level other than Nora's; her class is at the Spielhausen.
 	nora := h.text(`SELECT s.student_id::text FROM students s JOIN users u ON u.user_id = s.user_id WHERE lower(u.email::text) = lower($1)`, seed.Nora.Email)
-	h.text(`INSERT INTO sites (name) VALUES ('Hauptgebäude') RETURNING site_id::text`)
-	site := h.text(`INSERT INTO sites (name) VALUES ('Pavillon') RETURNING site_id::text`)
+	h.text(`INSERT INTO sites (name) VALUES ('Lernwil') RETURNING site_id::text`)
+	site := h.text(`INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id::text`)
 	h.exec(`UPDATE classes SET site_id = $2::uuid WHERE class_id IN (SELECT class_id FROM student_enrollments WHERE student_id = $1::uuid)`, nora, site)
 	level := h.text(`SELECT level_id::text FROM school_levels WHERE level_id <> (SELECT l.level_id FROM student_enrollments se
 		JOIN school_levels l ON se.grade BETWEEN l.grade_from AND l.grade_to WHERE se.student_id = $1::uuid LIMIT 1) ORDER BY grade_from DESC LIMIT 1`, nora)
-	upper := h.text(`INSERT INTO time_grids (name, site_id, level_id) VALUES ('Oberstufe Pavillon', $1::uuid, $2::uuid) RETURNING time_grid_id::text`, site, level)
+	upper := h.text(`INSERT INTO time_grids (name, site_id, level_id) VALUES ('Oberstufe Spielhausen', $1::uuid, $2::uuid) RETURNING time_grid_id::text`, site, level)
 	h.exec(`INSERT INTO time_windows (grid_id, weekday, position, starts_at, ends_at, kind) VALUES ($1::uuid, 4, 1, '13:15', '14:45', 'MODULE')`, upper)
 
 	// A released offering of Epoch 3 on that grid; the school admin unlocks the grid for Nora and enrols her in it.
@@ -92,7 +92,7 @@ func TestUnlock_endsWithTheSchoolYear(t *testing.T) {
 
 	// Her Epoch 3 plan of 2026/27 still lists the unlock and keeps the enrolment.
 	unary(t, karin, planService+"GetPlan", &epochsv1.GetPlanRequest{StudentId: nora, EpochId: epoch3}, &plan)
-	if len(plan.GridUnlocks.Unlocked) != 1 || plan.GridUnlocks.Unlocked[0].Name != "Oberstufe Pavillon" || plan.GridUnlocks.YearName != "2026/27" || plan.GridUnlocks.CanUnlock {
+	if len(plan.GridUnlocks.Unlocked) != 1 || plan.GridUnlocks.Unlocked[0].Name != "Oberstufe Spielhausen" || plan.GridUnlocks.YearName != "2026/27" || plan.GridUnlocks.CanUnlock {
 		t.Errorf("the old school year: %v", plan.GridUnlocks)
 	}
 	if len(plan.Plan.Enrolments) != 1 || plan.Plan.Enrolments[0].OfferingId != photo {

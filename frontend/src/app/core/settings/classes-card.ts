@@ -103,7 +103,7 @@ export class ClassesCard {
     return this.sites().find((s) => s.id === id)?.name ?? '';
   }
 
-  /** "Hauptgebäude · Petra Lang · 14 · Orientierungsschule": what a class card shows below its name. */
+  /** "Lernwil · Petra Lang · 14 · Orientierungsschule": what a class card shows below its name. */
   protected meta(c: SchoolClass): string {
     const parts: string[] = [];
     if (this.sites().length > 0) parts.push(this.siteName(c.siteId));

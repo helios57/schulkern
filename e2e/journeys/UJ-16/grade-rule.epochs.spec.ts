@@ -15,7 +15,7 @@ import {
 import { guardianAccepts, studentIds } from '../../fixtures/week';
 
 // UJ-16.E27: the plan of a coachee shows a grid by the school's rule without *Aufheben* and offers nothing to unlock (slice
-// 2D.17, feature epochs, board CoachPlans; REQ-CUST-ACAD-043). Mael Wyss (grade 6, 3./4. Klasse at Pavillon, coach Lukas
+// 2D.17, feature epochs, board CoachPlans; REQ-CUST-ACAD-043). Mael Wyss (grade 6, 3./4. Klasse at Spielhausen, coach Lukas
 // Meier); the rule of UJ-17.S79 is written by the school admin as the precondition; the day is 2026-12-08.
 
 const upper = OBERSTUFE_PAVILLON.name;
@@ -35,7 +35,7 @@ test.describe('UJ-16 the plan of the coach shows a grid by the school’s rule',
       const world = await unlockWorld(admin);
       const sites = await siteIds(admin);
       expect(
-        await ruleRefusal(admin, world.grids[upper]!, [{ grade: RULE_GRADE, siteId: sites['Pavillon']! }]),
+        await ruleRefusal(admin, world.grids[upper]!, [{ grade: RULE_GRADE, siteId: sites['Spielhausen']! }]),
       ).toBeUndefined();
       return { ...world, mael: (await studentIds(admin)).get('Mael Wyss')! };
     });

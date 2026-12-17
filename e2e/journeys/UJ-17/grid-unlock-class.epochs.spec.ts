@@ -16,8 +16,8 @@ import {
 import { studentIds } from '../../fixtures/week';
 
 // UJ-17.S80: the office unlocks another level for a whole class (slice 2D.18, feature epochs, board Classes;
-// REQ-CUST-ACAD-044, ADR-23). 3./4. Klasse at Pavillon holds nine students; Rafael Oberli (coach Ruth Ammann) has
-// *Oberstufe Pavillon* already; Andrea Brunner unticks Anna Nussbaum. The day is 2026-12-08, when the Epoch 3 window is open.
+// REQ-CUST-ACAD-044, ADR-23). 3./4. Klasse at Spielhausen holds nine students; Rafael Oberli (coach Ruth Ammann) has
+// *Oberstufe Spielhausen* already; Andrea Brunner unticks Anna Nussbaum. The day is 2026-12-08, when the Epoch 3 window is open.
 
 const YEAR = seed.roster.schoolYear;
 const upper = OBERSTUFE_PAVILLON.name;
@@ -53,7 +53,7 @@ test.describe('UJ-17 the office unlocks another level for a class', () => {
     const made = await withRpc(page, server, async (admin) => {
       const world = await unlockWorld(admin);
       const all = await studentIds(admin);
-      // Only Rafael Oberli has *Oberstufe Pavillon* unlocked already.
+      // Only Rafael Oberli has *Oberstufe Spielhausen* unlocked already.
       expect(await unlockCode(admin, all.get('Rafael Oberli')!, world.epochId, world.grids[upper]!)).toBeUndefined();
       return { world, all };
     });

@@ -65,7 +65,7 @@ export class MyWeekPage {
   );
   protected readonly epoch = computed(() => this.model()?.grid.epoch);
   private readonly schoolGrids = inject(SchoolGrids);
-  /** *Zeitraster: Mittelstufe Pavillon*, from two grids on. */
+  /** *Zeitraster: Mittelstufe Spielhausen*, from two grids on. */
   protected readonly gridCaption = computed(() => {
     const name = this.model()?.grid.gridName ?? '';
     return name && this.schoolGrids.many() ? this.i18n.t('plan.grid.caption', { name }) : '';

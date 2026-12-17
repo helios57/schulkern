@@ -170,7 +170,7 @@ export class CoachPage {
     return d?.grid && d.plan ? new PlanModel(d.grid, d.plan) : undefined;
   });
   private readonly schoolGrids = inject(SchoolGrids);
-  /** *Zeitraster: Mittelstufe Pavillon* of the child's week, from two grids on. */
+  /** *Zeitraster: Mittelstufe Spielhausen* of the child's week, from two grids on. */
   protected readonly gridCaption = computed(() => {
     const name = this.detail()?.grid?.gridName ?? '';
     return name && this.schoolGrids.many() ? this.i18n.t('plan.grid.caption', { name }) : '';

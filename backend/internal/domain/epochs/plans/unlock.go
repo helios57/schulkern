@@ -281,7 +281,7 @@ func (s *Service) told(ctx context.Context, tx pgx.Tx, p session.Principal, now 
 }
 
 // GridUnlockRenderers is the text of the notice in the notification list: «Für Leo sind jetzt auch die Angebote von «Oberstufe
-// Pavillon» sichtbar, bis Ende Schuljahr 2026/27.» The child is named by her first name; the student reads «Für dich».
+// Spielhausen» sichtbar, bis Ende Schuljahr 2026/27.» The child is named by her first name; the student reads «Für dich».
 func GridUnlockRenderers() map[string]notify.Renderer {
 	return map[string]notify.Renderer{
 		// Told to a coach once for a whole run of several students (slice 2D.18).

@@ -117,7 +117,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		}
 		// A persona keeps its account (and so its sender's feedback): found in demo_personas, else,
 		// before the first reset that filled it, by the bound or the persona's own address.
-		people := People()
+		people := append(People(), DemoExtra...)
 		found, claimed := map[string]string{}, map[string]bool{}
 		rows, err := tx.Query(ctx, `SELECT persona, user_id::text FROM demo_personas`)
 		if err != nil {
@@ -160,6 +160,16 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		// The module catalog (it names subjects and teachers) and the roster go first (classes name
 		// their teachers, whose accounts go next); they are written
 		// again below, around the personas' accounts.
+		// The towns' time grids (demo_towns.go) go with their windows; the default grid stays.
+		if _, err := tx.Exec(ctx, `DELETE FROM time_windows WHERE grid_id NOT IN (SELECT time_grid_id FROM time_grids WHERE is_default)`); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM module_offerings`); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM time_grids WHERE NOT is_default`); err != nil {
+			return err
+		}
 		for _, table := range []string{"modules", "module_code_numbers", "field_overrides", "guardian_link_history", "student_enrollments", "student_guardians", "students",
 			"guardians", "classes", "academic_years", "households", "time_windows", "subjects", "rooms", "sites",
 			"invitation_waves", "email_delivery_status"} {

@@ -96,7 +96,7 @@ export class GridRulesPanel {
     return id ? (this.sites().find((s) => s.id === id)?.name ?? '') : this.i18n.t('epochs.rules.allSites');
   }
 
-  /** "6 · 4. Klasse · Pavillon". */
+  /** "6 · 4. Klasse · Spielhausen". */
   protected rowTitle(r: RuleRow): string {
     return `${gradePick(this.i18n, r.grade)} · ${this.siteName(r.siteId)}`;
   }

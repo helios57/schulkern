@@ -13,15 +13,15 @@ import { createModule, moduleId, moveWindow, offer } from './warnings';
 
 /**
  * The preconditions of the unlock of another level (slice 2D.13; UJ-16.S33, E24, E25, E26, UJ-17.S75), written through
- * the domain services as the school admin: the grids of UJ-17.S69, the grid *Oberstufe Pavillon* with *Fotografie* and
+ * the domain services as the school admin: the grids of UJ-17.S69, the grid *Oberstufe Spielhausen* with *Fotografie* and
  * *Schach* (both Thursday 13:15–14:45, Petra Lang) and, on the Standardraster, *Schulgarten*. The day is 2026-12-08,
  * when the window of Epoch 3 is open.
  */
 export const UNLOCK_DAY = '2026-12-08T09:00:00+01:00';
 
-/** *Oberstufe Pavillon*: site *Pavillon*, level *Oberstufe*, Monday to Friday `08:00–09:30`, `10:00–11:30`, `13:15–14:45`. */
+/** *Oberstufe Spielhausen*: site *Spielhausen*, level *Oberstufe*, Monday to Friday `08:00–09:30`, `10:00–11:30`, `13:15–14:45`. */
 export const OBERSTUFE_PAVILLON = {
-  name: 'Oberstufe Pavillon',
+  name: 'Oberstufe Spielhausen',
   site: seed.grids.grids[0]!.site,
   level: 'Oberstufe',
   windows: [

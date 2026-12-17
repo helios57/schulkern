@@ -238,12 +238,12 @@ func TestSaveSites_classesRoomsAndTheFilter(t *testing.T) {
 	s := newSite(t, "")
 	ctx := s.as(seed.Karin.Persona)
 	quiet := s.quiet()
-	out, err := s.save(ctx, sites([]*corev1.Site{{Name: "Hauptgebäude"}, {Name: "Pavillon"}}, nil, nil))
+	out, err := s.save(ctx, sites([]*corev1.Site{{Name: "Lernwil"}, {Name: "Spielhausen"}}, nil, nil))
 	if err != nil {
 		t.Fatal(err)
 	}
 	got := out.GetSettings().GetSites()
-	if len(got) != 2 || got[0].GetName() != "Hauptgebäude" || got[1].GetName() != "Pavillon" || !got[0].GetInUse() || got[1].GetInUse() {
+	if len(got) != 2 || got[0].GetName() != "Lernwil" || got[1].GetName() != "Spielhausen" || !got[0].GetInUse() || got[1].GetInUse() {
 		t.Fatalf("sites %v", got)
 	}
 	main, pavilion := got[0].GetId(), got[1].GetId()
@@ -270,25 +270,25 @@ func TestSaveSites_classesRoomsAndTheFilter(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := s.listAudit()
-	if len(a) != 4 || a[0] != [3]string{"site", "", "Hauptgebäude"} || a[1] != [3]string{"site", "", "Pavillon"} ||
-		a[2] != [3]string{"class_site", `{"name":"Basisstufe","site":"Hauptgebäude"}`, `{"name":"Basisstufe","site":"Pavillon"}`} ||
-		a[3] != [3]string{"room_site", `{"name":"Werkraum","site":"Hauptgebäude"}`, `{"name":"Werkraum","site":"Pavillon"}`} {
+	if len(a) != 4 || a[0] != [3]string{"site", "", "Lernwil"} || a[1] != [3]string{"site", "", "Spielhausen"} ||
+		a[2] != [3]string{"class_site", `{"name":"Basisstufe","site":"Lernwil"}`, `{"name":"Basisstufe","site":"Spielhausen"}`} ||
+		a[3] != [3]string{"room_site", `{"name":"Werkraum","site":"Lernwil"}`, `{"name":"Werkraum","site":"Spielhausen"}`} {
 		t.Fatalf("audit %v", a)
 	}
 	s.noNotices(quiet)
 
-	// The people list: Pavillon shows only the students of Basisstufe.
+	// The people list: Spielhausen shows only the students of Basisstufe.
 	rows, matched, err := people.List(context.Background(), s.pool, fixtureDay, people.Filter{Kind: people.KindStudent, SiteID: pavilion, Limit: 100})
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := s.count(`SELECT count(*) FROM student_enrollments e JOIN classes c USING (class_id) WHERE c.name = 'Basisstufe'`)
 	if matched != want || len(rows) != want || want == 0 {
-		t.Fatalf("Pavillon: %d of %d, want %d", len(rows), matched, want)
+		t.Fatalf("Spielhausen: %d of %d, want %d", len(rows), matched, want)
 	}
 	for _, r := range rows {
 		if r.ClassName != "Basisstufe" {
-			t.Fatalf("Pavillon lists %s of %s", r.LastName, r.ClassName)
+			t.Fatalf("Spielhausen lists %s of %s", r.LastName, r.ClassName)
 		}
 	}
 	classes, _, _, err := people.Classes(context.Background(), s.pool, fixtureDay)
@@ -302,7 +302,7 @@ func TestSaveSites_classesRoomsAndTheFilter(t *testing.T) {
 	}
 
 	// Removing a site in use is refused with its name; an unknown site is refused; a stale ID aborts.
-	if _, err := s.save(ctx, sites(got[:1], nil, nil)); code(err) != codes.InvalidArgument || status.Convert(err).Message() != "site_in_use:Pavillon" {
+	if _, err := s.save(ctx, sites(got[:1], nil, nil)); code(err) != codes.InvalidArgument || status.Convert(err).Message() != "site_in_use:Spielhausen" {
 		t.Fatalf("in use: %v", err)
 	}
 	if _, err := s.save(ctx, sites(got, []*corev1.SiteAssignment{{Id: basis, SiteId: "00000000-0000-4000-8000-00000000abcd"}}, nil)); code(err) != codes.InvalidArgument ||
@@ -313,16 +313,16 @@ func TestSaveSites_classesRoomsAndTheFilter(t *testing.T) {
 		t.Fatalf("unknown class: %v", err)
 	}
 	for name, bad := range map[string]*corev1.SaveSchoolSettingsRequest{
-		"site_duplicate:pavillon": sites(append(got, &corev1.Site{Name: "pavillon"}), nil, nil),
-		"site_name":               sites([]*corev1.Site{{Name: ""}}, nil, nil),
-		"site_unknown":            sites(got, []*corev1.SiteAssignment{{Id: "x", SiteId: main}}, nil),
-		"id":                      sites([]*corev1.Site{{Id: "x", Name: "A"}}, nil, nil),
+		"site_duplicate:spielhausen": sites(append(got, &corev1.Site{Name: "spielhausen"}), nil, nil),
+		"site_name":                  sites([]*corev1.Site{{Name: ""}}, nil, nil),
+		"site_unknown":               sites(got, []*corev1.SiteAssignment{{Id: "x", SiteId: main}}, nil),
+		"id":                         sites([]*corev1.Site{{Id: "x", Name: "A"}}, nil, nil),
 	} {
 		if _, err := s.save(ctx, bad); code(err) != codes.InvalidArgument || status.Convert(err).Message() != name {
 			t.Fatalf("%s: %v", name, err)
 		}
 	}
-	// Back to one site: Basisstufe and Werkraum return, then Pavillon goes; renaming is one row.
+	// Back to one site: Basisstufe and Werkraum return, then Spielhausen goes; renaming is one row.
 	back := sites([]*corev1.Site{{Id: main, Name: "Schulhaus"}},
 		[]*corev1.SiteAssignment{{Id: basis, SiteId: main}}, []*corev1.SiteAssignment{{Id: werkraum, SiteId: main}})
 	out, err = s.save(ctx, back)
@@ -333,7 +333,7 @@ func TestSaveSites_classesRoomsAndTheFilter(t *testing.T) {
 		t.Fatalf("sites %v", out.GetSettings().GetSites())
 	}
 	a = s.listAudit()
-	if len(a) != 8 || a[4] != [3]string{"site", "Hauptgebäude", "Schulhaus"} || a[7] != [3]string{"site", "Pavillon", ""} {
+	if len(a) != 8 || a[4] != [3]string{"site", "Lernwil", "Schulhaus"} || a[7] != [3]string{"site", "Spielhausen", ""} {
 		t.Fatalf("audit %v", a)
 	}
 }

@@ -34,11 +34,11 @@ describe('the texts of the audit trail', () => {
       action: 'SETTINGS_CHANGED',
       override: false,
       field: 'grid_grade_rules',
-      before: '{"grid":"Oberstufe Pavillon","rules":[]}',
-      after: '{"grid":"Oberstufe Pavillon","rules":["6 · Pavillon","7"]}',
+      before: '{"grid":"Oberstufe Spielhausen","rules":[]}',
+      after: '{"grid":"Oberstufe Spielhausen","rules":["6 · Spielhausen","7"]}',
     });
     expect(text.change(change)).toBe(
-      'people.audit.gridRules{"grid":"Oberstufe Pavillon","before":"people.none","after":"6 · Pavillon, 7"}',
+      'people.audit.gridRules{"grid":"Oberstufe Spielhausen","before":"people.none","after":"6 · Spielhausen, 7"}',
     );
     expect(text.change({ ...change, before: 'x', after: '' })).toContain('"before":"people.none"');
   });
@@ -169,12 +169,12 @@ describe('the texts of the audit trail', () => {
     expect(text.change(entry({ action: 'STUDENT_LEVEL_SET', before: 'Unterstufe', after: 'Mittelstufe' }))).toBe(
       'people.trail.change.level{"before":"Unterstufe","after":"Mittelstufe"}',
     );
-    expect(text.change(entry({ action: 'STUDENT_GRID_UNLOCKED', after: 'Oberstufe Pavillon · 2026/27' }))).toBe(
-      'people.trail.change.gridUnlocked{"grid":"Oberstufe Pavillon · 2026/27"}',
+    expect(text.change(entry({ action: 'STUDENT_GRID_UNLOCKED', after: 'Oberstufe Spielhausen · 2026/27' }))).toBe(
+      'people.trail.change.gridUnlocked{"grid":"Oberstufe Spielhausen · 2026/27"}',
     );
-    expect(text.change(entry({ action: 'STUDENT_GRID_UNLOCK_REMOVED', before: 'Oberstufe Pavillon · 2026/27' }))).toBe(
-      'people.trail.change.gridUnlockRemoved{"grid":"Oberstufe Pavillon · 2026/27"}',
-    );
+    expect(
+      text.change(entry({ action: 'STUDENT_GRID_UNLOCK_REMOVED', before: 'Oberstufe Spielhausen · 2026/27' })),
+    ).toBe('people.trail.change.gridUnlockRemoved{"grid":"Oberstufe Spielhausen · 2026/27"}');
     expect(
       text.change(
         entry({

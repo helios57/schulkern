@@ -52,7 +52,7 @@ test.describe('UJ-14 the Art of an offering', () => {
         ownStart: '13:45',
         ownEnd: '15:15',
       });
-      // Werken of UJ-14.S26: on Mittelstufe Pavillon, Thursday's first window.
+      // Werken of UJ-14.S26: on Mittelstufe Spielhausen, Thursday's first window.
       await createModule(admin, WERKEN, 'Werken', ModuleKind.MODULE_KIND_GUIDED, 10);
       await offer(admin, await moduleId(admin, WERKEN), 'Lukas Meier', {
         epochId,
@@ -89,7 +89,7 @@ test.describe('UJ-14 the Art of an offering', () => {
     await expect(type).toHaveAttribute('data-colour', String(GREEN));
     await shot('UJ-14.S27', 'Modules');
 
-    // Werken on Mittelstufe Pavillon has only one Art of its kind: no field Art.
+    // Werken on Mittelstufe Spielhausen has only one Art of its kind: no field Art.
     await card(page, WERKEN).getByTestId('modules.card.change').click();
     await page.getByTestId('offeringEdit.reopen').click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Angebot ändern');
@@ -101,7 +101,7 @@ test.describe('UJ-14 the Art of an offering', () => {
     await server.quiesce();
     await page.goto('/');
     await expect(page.getByTestId('week.over')).toContainText('Epoche 3');
-    // Holzwerkstatt III (own time on the Standardraster) stands on Mittelstufe Pavillon by its real times.
+    // Holzwerkstatt III (own time on the Standardraster) stands on Mittelstufe Spielhausen by its real times.
     await page.getByTestId('week.grid').selectOption({ label: pavillon.name });
     const slot = page
       .getByTestId('week.cell.slot')

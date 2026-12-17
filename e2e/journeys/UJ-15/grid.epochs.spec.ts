@@ -17,7 +17,7 @@ import { createModule, moduleId, moveWindow, offer } from '../../fixtures/warnin
 
 // UJ-15.S38, E28: the planner draws the time grid of the student and shows only the offerings of that grid
 // (slice 2D.10, feature epochs, boards Planner, MyWeek and Browse; REQ-CUST-ACAD-038, -042, ADR-27). Leo
-// (3. Klasse, 3./4. Klasse at Pavillon, no login) is Mirjam's; Nora has a login and is on the Standardraster.
+// (3. Klasse, 3./4. Klasse at Spielhausen, no login) is Mirjam's; Nora has a login and is on the Standardraster.
 // The school admin writes the grids and the Epoch 3 offerings of UJ-15 precondition 4 and Werken of
 // UJ-14.S26 through the domain services; the day is 2026-12-01, when the Epoch 3 window is open.
 
@@ -36,7 +36,7 @@ async function showThursday(page: Page): Promise<void> {
   if (await tab.isVisible()) await tab.click();
 }
 
-/** The grids and the offerings: Schulgarten, Holzwerkstatt III and Zeichnen on the Standardraster, Werken on Pavillon. */
+/** The grids and the offerings: Schulgarten, Holzwerkstatt III and Zeichnen on the Standardraster, Werken on Spielhausen. */
 async function world(admin: RawRpc): Promise<Record<string, string>> {
   const grids = await setUpGrids(admin);
   const epochId = await moveWindow(admin, 3, '2026-11-30', '2026-12-11');
@@ -91,7 +91,7 @@ async function setUp(fx: {
 }
 
 test.describe('UJ-15 the planner draws the time grid of the student', () => {
-  test('Leo plans on Mittelstufe Pavillon and sees only its offerings; Nora keeps the Standardraster without Werken @UJ-15.S38 @phone', async ({
+  test('Leo plans on Mittelstufe Spielhausen and sees only its offerings; Nora keeps the Standardraster without Werken @UJ-15.S38 @phone', async ({
     page,
     server,
     mail,
@@ -100,7 +100,7 @@ test.describe('UJ-15 the planner draws the time grid of the student', () => {
   }) => {
     const { mirjam } = await setUp({ page, server, mail, newPage });
 
-    // Leo (Mirjam acts for him): the three windows of Mittelstufe Pavillon each day, no Coaching.
+    // Leo (Mirjam acts for him): the three windows of Mittelstufe Spielhausen each day, no Coaching.
     await mirjam.goto('/plan');
     await expect(mirjam.getByTestId('plan.child').first()).toHaveAttribute('aria-pressed', 'true');
     await expect(mirjam.getByTestId('plan.grid')).toBeVisible();
@@ -138,7 +138,7 @@ test.describe('UJ-15 the planner draws the time grid of the student', () => {
     await shot('UJ-15.S38', 'Planner');
   });
 
-  test('Nora does not find Werken of Mittelstufe Pavillon; the raw calls are NOT_FOUND @UJ-15.E28', async ({
+  test('Nora does not find Werken of Mittelstufe Spielhausen; the raw calls are NOT_FOUND @UJ-15.E28', async ({
     page,
     server,
     mail,

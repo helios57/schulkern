@@ -41,8 +41,8 @@ func (s *site) exec(sql string, args ...any) {
 
 // sites writes two sites and the classes of Meier and Ryser on them; the other classes have none.
 func (s *site) sites() (first, second string) {
-	first = s.uuid(`INSERT INTO sites (name) VALUES ('Hauptgebäude') RETURNING site_id::text`)
-	second = s.uuid(`INSERT INTO sites (name) VALUES ('Pavillon') RETURNING site_id::text`)
+	first = s.uuid(`INSERT INTO sites (name) VALUES ('Lernwil') RETURNING site_id::text`)
+	second = s.uuid(`INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id::text`)
 	s.exec(`UPDATE classes SET site_id = $1::uuid WHERE name = '3./4. Klasse'`, second)
 	s.exec(`UPDATE classes SET site_id = $1::uuid WHERE name = '5./6. Klasse'`, first)
 	return first, second
@@ -133,9 +133,9 @@ func TestScopeGrids(t *testing.T) {
 	first, second := s.sites()
 	primary, secondary := s.level("Primarschule"), s.level("Orientierungsschule")
 	def := s.uuid(`SELECT time_grid_id::text FROM time_grids WHERE is_default`)
-	g1 := s.grid("Primar Hauptgebäude", first, primary)
+	g1 := s.grid("Primar Lernwil", first, primary)
 	g2 := s.grid("Ober alle", "", secondary)
-	g3 := s.grid("Ober Pavillon", second, secondary)
+	g3 := s.grid("Ober Spielhausen", second, secondary)
 	grids := func(sc catalog.Scope) []string {
 		s.t.Helper()
 		got, err := catalog.ScopeGrids(context.Background(), s.pool, sc)

@@ -100,7 +100,7 @@ describe('the office catalog', () => {
 describe('mostUsedGrid and inGrid', () => {
   const grids = [
     TimeGrid.fromPartial({ id: 'g0', name: 'Standard', isDefault: true }),
-    TimeGrid.fromPartial({ id: 'g1', name: 'Pavillon' }),
+    TimeGrid.fromPartial({ id: 'g1', name: 'Spielhausen' }),
   ];
   const inG = (id: string) => offering({}, { gridId: id });
 

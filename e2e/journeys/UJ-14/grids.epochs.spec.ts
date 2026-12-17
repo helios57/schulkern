@@ -25,7 +25,7 @@ const card = (page: Page, title: string) =>
     .filter({ has: page.getByTestId('modules.card.title').getByText(title, { exact: true }) });
 
 test.describe('UJ-14 offering on a time grid', () => {
-  test('Werken is offered on Mittelstufe Pavillon in the first window of Thursday; Start draws the Standardraster and switches @UJ-14.S26 @phone', async ({
+  test('Werken is offered on Mittelstufe Spielhausen in the first window of Thursday; Start draws the Standardraster and switches @UJ-14.S26 @phone', async ({
     page,
     server,
     newPage,
@@ -58,7 +58,7 @@ test.describe('UJ-14 offering on a time grid', () => {
     await expect(grid.locator('option')).toHaveText([seed.grids.defaultName, seed.grids.grids[1]!.name, pavillon.name]);
     await expect(grid.locator('option:checked')).toHaveText(seed.grids.defaultName);
 
-    // Mittelstufe Pavillon: its three windows per day; the first of Thursday, in the Werkraum at Pavillon.
+    // Mittelstufe Spielhausen: its three windows per day; the first of Thursday, in the Werkraum at Spielhausen.
     await grid.selectOption({ label: pavillon.name });
     await expect(page.getByTestId('offeringEdit.cell.4.3')).toBeVisible();
     await expect(page.getByTestId('offeringEdit.cell.4.4')).toHaveCount(0);

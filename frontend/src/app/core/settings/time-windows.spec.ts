@@ -226,8 +226,8 @@ describe('changedWindows', () => {
 
 describe('time grids', () => {
   it('reads the refusals of the server', () => {
-    expect(gridRefusal('grid_overlap:Pavillon: Mittel')).toEqual({ kind: 'overlap', name: 'Pavillon: Mittel' });
-    expect(gridRefusal('grid_duplicate:Pavillon')).toEqual({ kind: 'duplicate', name: 'Pavillon' });
+    expect(gridRefusal('grid_overlap:Spielhausen: Mittel')).toEqual({ kind: 'overlap', name: 'Spielhausen: Mittel' });
+    expect(gridRefusal('grid_duplicate:Spielhausen')).toEqual({ kind: 'duplicate', name: 'Spielhausen' });
     expect(gridRefusal('grid_scope')).toEqual({ kind: 'scope' });
     expect(gridRefusal('grid_name')).toEqual({ kind: 'name' });
     expect(gridRefusal('grid_in_use:3')).toEqual({ kind: 'inUse', n: 3 });
