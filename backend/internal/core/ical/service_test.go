@@ -283,17 +283,14 @@ func TestFamily_prefixAndRights(t *testing.T) {
 		t.Error("CRLF lines")
 	}
 
-	// An information-only link without academic view gives no module calendar; with academic view it does.
+	// An information-only link reads the calendar too (PROFILES §3 ◐, REQ-CUST-GOV-010), with the same modules.
 	s.exec(`UPDATE student_guardians SET info_only = true, academic_view = false, custody = false WHERE guardian_id IN (SELECT guardian_id FROM guardians WHERE user_id = $1::uuid)`, userID)
-	if f := s.feeds(guardian); len(f) != 0 {
-		t.Errorf("an information-only guardian without academic view has %v", f)
-	}
-	if _, err := s.svc.ExportCalendar(guardian, &accountv1.ExportCalendarRequest{Kind: accountv1.CalendarKind_CALENDAR_KIND_FAMILY}); code(err) != codes.PermissionDenied {
-		t.Errorf("file for an information-only guardian: %v", err)
-	}
-	s.exec(`UPDATE student_guardians SET academic_view = true WHERE guardian_id IN (SELECT guardian_id FROM guardians WHERE user_id = $1::uuid)`, userID)
 	if f := s.feeds(guardian); len(f) != 1 {
-		t.Errorf("information only with academic view: %v", f)
+		t.Errorf("an information-only guardian has %v", f)
+	}
+	again, err := s.svc.ExportCalendar(guardian, &accountv1.ExportCalendarRequest{Kind: accountv1.CalendarKind_CALENDAR_KIND_FAMILY})
+	if err != nil || string(again.Data) != file {
+		t.Errorf("file for an information-only guardian: %v", err)
 	}
 }
 
