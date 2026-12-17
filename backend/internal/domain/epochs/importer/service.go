@@ -17,6 +17,7 @@ import (
 	"uuid"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
@@ -141,12 +142,31 @@ func (s *Service) ApplyCatalogImport(ctx context.Context, req *epochsv1.ApplyCat
 		return nil, status.Error(codes.InvalidArgument, "too_large")
 	}
 	now := s.clock.Now()
+	// A commit writes the school's catalog and tells its teachers: a sensitive action like ApplyRoster
+	// (REQ-TECH-SEC-010); the retry after the code carries the same run_id and commits once.
+	if err := auth.StepUp(ctx, s.pool, p.SessionID, now); err != nil {
+		switch {
+		case errors.Is(err, auth.ErrStepUpRequired):
+			return nil, status.Error(codes.FailedPrecondition, auth.StepUpRequired)
+		case errors.Is(err, auth.ErrNoSession):
+			return nil, status.Error(codes.Unauthenticated, "no session")
+		}
+		return nil, s.internal("checking the step-up")
+	}
 	err = catalog.Retried(func() error {
 		return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-			return s.apply(ctx, tx, p, now, req)
+			if err := s.apply(ctx, tx, p, now, req); err != nil {
+				return err
+			}
+			// Last: still her session, still within the step-up, and held until the commit.
+			return auth.StepUpHeld(ctx, tx, p.SessionID, now)
 		})
 	})
 	switch {
+	case errors.Is(err, auth.ErrStepUpRequired):
+		return nil, status.Error(codes.FailedPrecondition, auth.StepUpRequired)
+	case errors.Is(err, auth.ErrNoSession):
+		return nil, status.Error(codes.Unauthenticated, "no session")
 	case errors.Is(err, errNotFound):
 		return nil, status.Error(codes.NotFound, "no such run")
 	case errors.Is(err, errNotCommittable):
@@ -237,19 +257,23 @@ func write(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, p
 	counts := map[string]int{}
 	for _, o := range pl.offerings {
 		moduleID := ids[o.module]
-		lead := o.lead
-		if lead == "" {
-			// No teacher named: the module's owner teaches the draft and is not told (she was not named).
-			if owner, ok := owners[moduleID]; ok {
-				lead = owner
-			} else if err := tx.QueryRow(ctx, `SELECT coalesce(owner_user_id::text, $2) FROM modules WHERE module_id = $1::uuid`, moduleID, p.UserID).Scan(&lead); err != nil {
+		owner, ok := owners[moduleID]
+		if !ok {
+			if err := tx.QueryRow(ctx, `SELECT coalesce(owner_user_id::text, $2) FROM modules WHERE module_id = $1::uuid`, moduleID, p.UserID).Scan(&owner); err != nil {
 				return nil, err
 			}
+		}
+		lead := o.lead
+		if lead == "" {
+			// No teacher named: the module's owner teaches the draft.
+			lead = owner
 		}
 		if _, err := offerings.ImportDraft(ctx, tx, now, p, moduleID, lead, o.second, Source, o.ext, o.f); err != nil {
 			return nil, err
 		}
-		for _, t := range slices.Compact(slices.Sorted(slices.Values(o.named))) {
+		// Told once per offering: the teachers the file names and the module's owner, who is named by the module row and
+		// holds the draft of her module (the importing school admin is not told, she did it).
+		for _, t := range slices.Compact(slices.Sorted(slices.Values(append(slices.Clone(o.named), owner)))) {
 			if t != p.UserID {
 				counts[t]++
 			}

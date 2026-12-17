@@ -6,6 +6,7 @@ import {
   CatalogImportRun,
   CatalogImportStatus,
 } from '../../../../gen/schulkern/epochs/v1/catalog_import';
+import { StepUpCancelled } from '../../../core/auth/step-up';
 import { I18n } from '../../../core/i18n/i18n';
 import { zurichDateTime } from '../../../core/people/labels';
 import { ChosenFile, MAX_FILE_BYTES, kilobytes, readChosen } from '../../../core/people/roster.api';
@@ -166,6 +167,8 @@ export class ModuleImportPage {
     try {
       await work();
     } catch (error: unknown) {
+      // Abbrechen at the step-up keeps the dry run as it is.
+      if (error instanceof StepUpCancelled) return;
       console.warn('the catalog import failed', error);
       this.problem.set('failed');
     } finally {

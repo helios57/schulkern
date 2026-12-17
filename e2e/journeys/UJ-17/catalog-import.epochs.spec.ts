@@ -243,8 +243,11 @@ test.describe('UJ-17 catalog import', () => {
     expect(await epochOfferings(page, server)).toEqual({ drafts: 66, released: 0 });
 
     // Lukas finds his drafts as *Entwurf* in *Meine Module* without reloading and has one notice from Karin.
+    // His notice counts the drafts of his modules too, also those the file gives to another teacher (REQ-CUST-ACAD-022).
     const mine = f.drafts.get(lukas.name)!;
-    await expect(teacher.getByTestId('modules.card.state').filter({ hasText: 'Entwurf' })).toHaveCount(mine);
+    const taught = f.offerings.rows.filter((o) => o.valid && o.teacher?.name === lukas.name).length;
+    expect(mine).toBeGreaterThan(taught);
+    await expect(teacher.getByTestId('modules.card.state').filter({ hasText: 'Entwurf' })).toHaveCount(taught);
     await teacher.goto('/notifications');
     const entry = teacher.getByTestId('notifications.entry');
     await expect(entry.getByTestId('notifications.entry.what')).toHaveText([

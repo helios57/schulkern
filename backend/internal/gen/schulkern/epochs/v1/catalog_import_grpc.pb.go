@@ -45,8 +45,10 @@ type CatalogImportServiceClient interface {
 	DryRunCatalogImport(ctx context.Context, in *DryRunCatalogImportRequest, opts ...grpc.CallOption) (*DryRunCatalogImportResponse, error)
 	// Commits a dry run in one transaction: the same files are checked again against the catalog as it is now, the
 	// rows without a problem are created (modules with generated codes, offerings as drafts), the teachers named in the
-	// files get one notice each and the report is stored. A committed run answers with its stored report and changes
-	// nothing. NOT_FOUND "no such run" for an unknown ID or one that is no UUID; FAILED_PRECONDITION "not_committable"
+	// files and the owners of the modules get one notice each and the report is stored. A committed run answers with its
+	// stored report and changes nothing. A sensitive action: with a second factor older than 10 minutes, or through an
+	// API key, it answers FAILED_PRECONDITION "STEP_UP_REQUIRED" and changes nothing; the page asks for the code and sends
+	// the same request again. NOT_FOUND "no such run" for an unknown ID or one that is no UUID; FAILED_PRECONDITION "not_committable"
 	// for a run whose files had a problem of the whole file; FAILED_PRECONDITION "files_changed" when the files are
 	// not those of the dry run; PERMISSION_DENIED "permission denied".
 	ApplyCatalogImport(ctx context.Context, in *ApplyCatalogImportRequest, opts ...grpc.CallOption) (*ApplyCatalogImportResponse, error)
@@ -110,8 +112,10 @@ type CatalogImportServiceServer interface {
 	DryRunCatalogImport(context.Context, *DryRunCatalogImportRequest) (*DryRunCatalogImportResponse, error)
 	// Commits a dry run in one transaction: the same files are checked again against the catalog as it is now, the
 	// rows without a problem are created (modules with generated codes, offerings as drafts), the teachers named in the
-	// files get one notice each and the report is stored. A committed run answers with its stored report and changes
-	// nothing. NOT_FOUND "no such run" for an unknown ID or one that is no UUID; FAILED_PRECONDITION "not_committable"
+	// files and the owners of the modules get one notice each and the report is stored. A committed run answers with its
+	// stored report and changes nothing. A sensitive action: with a second factor older than 10 minutes, or through an
+	// API key, it answers FAILED_PRECONDITION "STEP_UP_REQUIRED" and changes nothing; the page asks for the code and sends
+	// the same request again. NOT_FOUND "no such run" for an unknown ID or one that is no UUID; FAILED_PRECONDITION "not_committable"
 	// for a run whose files had a problem of the whole file; FAILED_PRECONDITION "files_changed" when the files are
 	// not those of the dry run; PERMISSION_DENIED "permission denied".
 	ApplyCatalogImport(context.Context, *ApplyCatalogImportRequest) (*ApplyCatalogImportResponse, error)

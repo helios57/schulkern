@@ -56,6 +56,8 @@ const (
 	codeModuleUnknown  = "module_unknown"
 	codeModuleArchived = "module_archived"
 	codeEpochUnknown   = "epoch_unknown"
+	codeEpochMixed     = "epoch_mixed"
+	codeOwnerLocked    = "owner_locked"
 	codeWeekdayInvalid = "weekday_invalid"
 	codeWindowUnknown  = "window_unknown"
 	codeTimeBoth       = "time_both"

@@ -2,6 +2,7 @@ package importer
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -89,7 +90,10 @@ func loadWorld(ctx context.Context, db reader, year catalog.Year, hasYear bool) 
 			rows.Close()
 			return nil, err
 		}
-		w.teachers[ext] = t
+		// The roster account comes first in the order: a later account with the same external ID never replaces it.
+		if _, ok := w.teachers[ext]; !ok {
+			w.teachers[ext] = t
+		}
 	}
 	rows.Close()
 	if rows.Err() != nil {
@@ -348,6 +352,8 @@ func (p *plan) moduleRow(w *world, r adapters.Row, ext string) (moduleRow, []iss
 		t, ok := w.teachers[o]
 		if !ok {
 			bad("owner_external_id", codeOwnerUnknown, o)
+		} else if t.locked {
+			bad("owner_external_id", codeOwnerLocked, o)
 		}
 		row.owner = t.id
 	}
@@ -385,6 +391,12 @@ func (p *plan) offeringsOf(w *world, t adapters.Table, created map[string]knownM
 		row, probs := p.offeringRow(w, r, ext, created)
 		if len(probs) > 0 {
 			p.issues = append(p.issues, probs...)
+			c.Errors++
+			continue
+		}
+		// One import is one epoch: the notices and the report name it.
+		if len(p.offerings) > 0 && row.f.EpochId != p.epochOfFirst {
+			p.add(FileOfferings, r.Line, ext, "epoch", codeEpochMixed, "Epoche "+strconv.Itoa(row.epochNo))
 			c.Errors++
 			continue
 		}
