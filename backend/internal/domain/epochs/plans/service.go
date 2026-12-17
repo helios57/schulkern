@@ -474,22 +474,31 @@ func planOf(ctx context.Context, db interface {
 	var state string
 	var submitted *time.Time
 	err := db.QueryRow(ctx, `
-		SELECT plan_id::text, state, (target_min_ws * 10)::integer, (target_max_ws * 10)::integer, submitted_at, coalesce(coach_note, ''), returned_at IS NOT NULL, override_reason IS NOT NULL,
+		SELECT plan_id::text, state, (target_min_ws * 10)::integer, (target_max_ws * 10)::integer, target_individual, submitted_at, coalesce(coach_note, ''), returned_at IS NOT NULL, override_reason IS NOT NULL,
 		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = returned_by), ''),
 		       CASE WHEN state = 'CONFIRMED' THEN coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = confirmed_by), '') ELSE '' END
 		FROM epoch_plans WHERE student_id = $1::uuid AND epoch_id = $2::uuid`, studentID, epochID).
-		Scan(&plan.Id, &state, &plan.TargetMinTenths, &plan.TargetMaxTenths, &submitted, &plan.CoachNote, &plan.Returned, &plan.Override, &plan.ReturnedByName,
+		Scan(&plan.Id, &state, &plan.TargetMinTenths, &plan.TargetMaxTenths, &plan.TargetIndividual, &submitted, &plan.CoachNote, &plan.Returned, &plan.Override, &plan.ReturnedByName,
 			&plan.ConfirmedByName)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		lo, hi, err := newBand(ctx, db, studentID)
+		t, err := newTarget(ctx, db, now, studentID)
 		if err != nil {
 			return nil, err
 		}
-		plan.TargetMinTenths, plan.TargetMaxTenths = int32(lo), int32(hi)
+		plan.TargetMinTenths, plan.TargetMaxTenths, plan.TargetIndividual = int32(t.lo), int32(t.hi), t.individual
 		return plan, withSelfModules(ctx, db, plan)
 	case err != nil:
 		return nil, err
+	}
+	if plan.TargetIndividual {
+		// A target that equals a band of her level by value is that band: the flag is stale (a plan set through the previous
+		// binary, or bands changed since).
+		bands, _, err := bandsOf(ctx, db, now, studentID)
+		if err != nil {
+			return nil, err
+		}
+		plan.TargetIndividual = bandIndex(bands, plan) == 0
 	}
 	plan.State = planStates[state]
 	if submitted != nil {
@@ -550,21 +559,6 @@ func planOf(ctx context.Context, db interface {
 		plan.TotalTenths += int32(t)
 	}
 	return plan, withSelfModules(ctx, db, plan)
-}
-
-// newBand is the band of a plan that is made now: the one of the student's latest plan, else the
-// school's lowest band (DATA-MODEL §4, workload), in tenths of a WS.
-func newBand(ctx context.Context, db interface {
-	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}, studentID string) (lo, hi int, err error) {
-	err = db.QueryRow(ctx, `
-		SELECT (target_min_ws * 10)::integer, (target_max_ws * 10)::integer FROM epoch_plans
-		WHERE student_id = $1::uuid ORDER BY created_at DESC, plan_id DESC LIMIT 1`, studentID).Scan(&lo, &hi)
-	if errors.Is(err, pgx.ErrNoRows) {
-		err = db.QueryRow(ctx, `SELECT (workload_bands[1] * 10)::integer, (workload_bands[2] * 10)::integer FROM school_settings LIMIT 1`).
-			Scan(&lo, &hi)
-	}
-	return lo, hi, err
 }
 
 // command runs a change once per idempotency key (PROTO-CONTRACTS §4): the answer is stored in

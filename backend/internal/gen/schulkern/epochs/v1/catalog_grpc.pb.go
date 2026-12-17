@@ -27,6 +27,8 @@ const (
 	CatalogService_ListEpochs_FullMethodName             = "/schulkern.epochs.v1.CatalogService/ListEpochs"
 	CatalogService_SaveEpoch_FullMethodName              = "/schulkern.epochs.v1.CatalogService/SaveEpoch"
 	CatalogService_SetYearPlanningDate_FullMethodName    = "/schulkern.epochs.v1.CatalogService/SetYearPlanningDate"
+	CatalogService_ListLevelWorkloadBands_FullMethodName = "/schulkern.epochs.v1.CatalogService/ListLevelWorkloadBands"
+	CatalogService_SaveLevelWorkloadBands_FullMethodName = "/schulkern.epochs.v1.CatalogService/SaveLevelWorkloadBands"
 	CatalogService_ListMyOfferings_FullMethodName        = "/schulkern.epochs.v1.CatalogService/ListMyOfferings"
 	CatalogService_GetOffering_FullMethodName            = "/schulkern.epochs.v1.CatalogService/GetOffering"
 	CatalogService_CreateOffering_FullMethodName         = "/schulkern.epochs.v1.CatalogService/CreateOffering"
@@ -90,6 +92,15 @@ type CatalogServiceClient interface {
 	// UUID, or not the school year of today or the one after it), "date" (impossible), "year_planning_date" (after
 	// the close of the last enrolment window of the school year, or the year has no epoch).
 	SetYearPlanningDate(ctx context.Context, in *SetYearPlanningDateRequest, opts ...grpc.CallOption) (*SetYearPlanningDateResponse, error)
+	// The workload bands (*Zielbereiche*) of every level of the school (slice 2D.25; REQ-CUST-ACAD-048; ADR-27): each level
+	// in the order of its grades, with its own bands or, without any, the defaults 16-18, 22-24 and 28 WS. School admin only.
+	ListLevelWorkloadBands(ctx context.Context, in *ListLevelWorkloadBandsRequest, opts ...grpc.CallOption) (*ListLevelWorkloadBandsResponse, error)
+	// Saves the bands of one level, the whole list (slice 2D.25; REQ-CUST-ACAD-048). School admin only. Up to three bands, each
+	// from above 0 and not above its to, at most 99.9 WS (INVALID_ARGUMENT "band" otherwise); an empty list returns the level to
+	// the defaults. INVALID_ARGUMENT "idempotency_key" (no UUID, or used by another command) and "level_id" (no UUID);
+	// NOT_FOUND "level" for an unknown level. A change is audited (field level_workload_bands) and reaches open clients live
+	// (LevelBandsChanged); nobody is told of it, and the plans keep the target already set on them (PROFILES §3, live only).
+	SaveLevelWorkloadBands(ctx context.Context, in *SaveLevelWorkloadBandsRequest, opts ...grpc.CallOption) (*SaveLevelWorkloadBandsResponse, error)
 	// The offerings (slice 2A.4, REQ-CUST-ACAD-007; PROFILES §3, "Epochs: catalog and offerings"). A
 	// teacher offers any module of the catalog with herself as its teacher and changes and releases her
 	// own offerings; the school admin all. Nobody gets a notice when a draft is saved or changed, or an
@@ -294,6 +305,26 @@ func (c *catalogServiceClient) SetYearPlanningDate(ctx context.Context, in *SetY
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SetYearPlanningDateResponse)
 	err := c.cc.Invoke(ctx, CatalogService_SetYearPlanningDate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *catalogServiceClient) ListLevelWorkloadBands(ctx context.Context, in *ListLevelWorkloadBandsRequest, opts ...grpc.CallOption) (*ListLevelWorkloadBandsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListLevelWorkloadBandsResponse)
+	err := c.cc.Invoke(ctx, CatalogService_ListLevelWorkloadBands_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *catalogServiceClient) SaveLevelWorkloadBands(ctx context.Context, in *SaveLevelWorkloadBandsRequest, opts ...grpc.CallOption) (*SaveLevelWorkloadBandsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SaveLevelWorkloadBandsResponse)
+	err := c.cc.Invoke(ctx, CatalogService_SaveLevelWorkloadBands_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -532,6 +563,15 @@ type CatalogServiceServer interface {
 	// UUID, or not the school year of today or the one after it), "date" (impossible), "year_planning_date" (after
 	// the close of the last enrolment window of the school year, or the year has no epoch).
 	SetYearPlanningDate(context.Context, *SetYearPlanningDateRequest) (*SetYearPlanningDateResponse, error)
+	// The workload bands (*Zielbereiche*) of every level of the school (slice 2D.25; REQ-CUST-ACAD-048; ADR-27): each level
+	// in the order of its grades, with its own bands or, without any, the defaults 16-18, 22-24 and 28 WS. School admin only.
+	ListLevelWorkloadBands(context.Context, *ListLevelWorkloadBandsRequest) (*ListLevelWorkloadBandsResponse, error)
+	// Saves the bands of one level, the whole list (slice 2D.25; REQ-CUST-ACAD-048). School admin only. Up to three bands, each
+	// from above 0 and not above its to, at most 99.9 WS (INVALID_ARGUMENT "band" otherwise); an empty list returns the level to
+	// the defaults. INVALID_ARGUMENT "idempotency_key" (no UUID, or used by another command) and "level_id" (no UUID);
+	// NOT_FOUND "level" for an unknown level. A change is audited (field level_workload_bands) and reaches open clients live
+	// (LevelBandsChanged); nobody is told of it, and the plans keep the target already set on them (PROFILES §3, live only).
+	SaveLevelWorkloadBands(context.Context, *SaveLevelWorkloadBandsRequest) (*SaveLevelWorkloadBandsResponse, error)
 	// The offerings (slice 2A.4, REQ-CUST-ACAD-007; PROFILES §3, "Epochs: catalog and offerings"). A
 	// teacher offers any module of the catalog with herself as its teacher and changes and releases her
 	// own offerings; the school admin all. Nobody gets a notice when a draft is saved or changed, or an
@@ -721,6 +761,12 @@ func (UnimplementedCatalogServiceServer) SaveEpoch(context.Context, *SaveEpochRe
 func (UnimplementedCatalogServiceServer) SetYearPlanningDate(context.Context, *SetYearPlanningDateRequest) (*SetYearPlanningDateResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetYearPlanningDate not implemented")
 }
+func (UnimplementedCatalogServiceServer) ListLevelWorkloadBands(context.Context, *ListLevelWorkloadBandsRequest) (*ListLevelWorkloadBandsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListLevelWorkloadBands not implemented")
+}
+func (UnimplementedCatalogServiceServer) SaveLevelWorkloadBands(context.Context, *SaveLevelWorkloadBandsRequest) (*SaveLevelWorkloadBandsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveLevelWorkloadBands not implemented")
+}
 func (UnimplementedCatalogServiceServer) ListMyOfferings(context.Context, *ListMyOfferingsRequest) (*ListMyOfferingsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListMyOfferings not implemented")
 }
@@ -849,6 +895,42 @@ func _CatalogService_SetYearPlanningDate_Handler(srv interface{}, ctx context.Co
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(CatalogServiceServer).SetYearPlanningDate(ctx, req.(*SetYearPlanningDateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CatalogService_ListLevelWorkloadBands_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListLevelWorkloadBandsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).ListLevelWorkloadBands(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_ListLevelWorkloadBands_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).ListLevelWorkloadBands(ctx, req.(*ListLevelWorkloadBandsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CatalogService_SaveLevelWorkloadBands_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveLevelWorkloadBandsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).SaveLevelWorkloadBands(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_SaveLevelWorkloadBands_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).SaveLevelWorkloadBands(ctx, req.(*SaveLevelWorkloadBandsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1213,6 +1295,14 @@ var CatalogService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SetYearPlanningDate",
 			Handler:    _CatalogService_SetYearPlanningDate_Handler,
+		},
+		{
+			MethodName: "ListLevelWorkloadBands",
+			Handler:    _CatalogService_ListLevelWorkloadBands_Handler,
+		},
+		{
+			MethodName: "SaveLevelWorkloadBands",
+			Handler:    _CatalogService_SaveLevelWorkloadBands_Handler,
 		},
 		{
 			MethodName: "ListMyOfferings",

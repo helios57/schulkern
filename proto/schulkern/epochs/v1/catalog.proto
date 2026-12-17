@@ -50,6 +50,15 @@ service CatalogService {
   // UUID, or not the school year of today or the one after it), "date" (impossible), "year_planning_date" (after
   // the close of the last enrolment window of the school year, or the year has no epoch).
   rpc SetYearPlanningDate(SetYearPlanningDateRequest) returns (SetYearPlanningDateResponse);
+  // The workload bands (*Zielbereiche*) of every level of the school (slice 2D.25; REQ-CUST-ACAD-048; ADR-27): each level
+  // in the order of its grades, with its own bands or, without any, the defaults 16-18, 22-24 and 28 WS. School admin only.
+  rpc ListLevelWorkloadBands(ListLevelWorkloadBandsRequest) returns (ListLevelWorkloadBandsResponse);
+  // Saves the bands of one level, the whole list (slice 2D.25; REQ-CUST-ACAD-048). School admin only. Up to three bands, each
+  // from above 0 and not above its to, at most 99.9 WS (INVALID_ARGUMENT "band" otherwise); an empty list returns the level to
+  // the defaults. INVALID_ARGUMENT "idempotency_key" (no UUID, or used by another command) and "level_id" (no UUID);
+  // NOT_FOUND "level" for an unknown level. A change is audited (field level_workload_bands) and reaches open clients live
+  // (LevelBandsChanged); nobody is told of it, and the plans keep the target already set on them (PROFILES §3, live only).
+  rpc SaveLevelWorkloadBands(SaveLevelWorkloadBandsRequest) returns (SaveLevelWorkloadBandsResponse);
 
   // The offerings (slice 2A.4, REQ-CUST-ACAD-007; PROFILES §3, "Epochs: catalog and offerings"). A
   // teacher offers any module of the catalog with herself as its teacher and changes and releases her
@@ -774,6 +783,59 @@ message SetYearPlanningDateResponse {
 message YearPlanningChanged {
   // The ID of the school year (UUID) whose date changed.
   string year_id = 1;
+}
+
+// One workload band of a level: from-to weekly hours in tenths of a WS (22-24 WS is 220 and 240); a fixed value has both the same.
+message LevelBand {
+  // The lowest value of the band, in tenths of a WS.
+  int32 from_tenths = 1;
+  // The highest value of the band, in tenths of a WS.
+  int32 to_tenths = 2;
+}
+
+// The workload bands of one level.
+message LevelBands {
+  // The level (UUID of core school_levels).
+  string level_id = 1;
+  // The name of the level.
+  string name = 2;
+  // The bands in order, one to three; the defaults 16-18, 22-24 and 28 WS while own is false.
+  repeated LevelBand bands = 3;
+  // The school admin has set bands for this level; false while it uses the defaults.
+  bool own = 4;
+}
+
+// Asks for the bands of every level.
+message ListLevelWorkloadBandsRequest {}
+
+// The bands of every level.
+message ListLevelWorkloadBandsResponse {
+  // The levels in the order of their grades.
+  repeated LevelBands levels = 1;
+}
+
+// Asks to save the bands of one level.
+message SaveLevelWorkloadBandsRequest {
+  // A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4).
+  string idempotency_key = 1;
+  // The level (UUID).
+  string level_id = 2;
+  // The bands in order, none to three; none returns the level to the defaults.
+  repeated LevelBand bands = 3;
+}
+
+// The bands of the level as saved.
+message SaveLevelWorkloadBandsResponse {
+  // The level with its bands; the defaults after an empty list.
+  LevelBands level = 1;
+  // When it was saved (the server's clock).
+  google.protobuf.Timestamp saved_at = 2;
+}
+
+// The live event of a change of the bands of a level (scope school): the level's ID only. Open coach lists load again.
+message LevelBandsChanged {
+  // The level (UUID) whose bands changed.
+  string level_id = 1;
 }
 
 // The other epoch the dates overlap and the days both would run.

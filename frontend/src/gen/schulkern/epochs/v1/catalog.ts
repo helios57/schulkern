@@ -714,6 +714,62 @@ export interface YearPlanningChanged {
   yearId: string;
 }
 
+/** One workload band of a level: from-to weekly hours in tenths of a WS (22-24 WS is 220 and 240); a fixed value has both the same. */
+export interface LevelBand {
+  /** The lowest value of the band, in tenths of a WS. */
+  fromTenths: number;
+  /** The highest value of the band, in tenths of a WS. */
+  toTenths: number;
+}
+
+/** The workload bands of one level. */
+export interface LevelBands {
+  /** The level (UUID of core school_levels). */
+  levelId: string;
+  /** The name of the level. */
+  name: string;
+  /** The bands in order, one to three; the defaults 16-18, 22-24 and 28 WS while own is false. */
+  bands: LevelBand[];
+  /** The school admin has set bands for this level; false while it uses the defaults. */
+  own: boolean;
+}
+
+/** Asks for the bands of every level. */
+export interface ListLevelWorkloadBandsRequest {
+}
+
+/** The bands of every level. */
+export interface ListLevelWorkloadBandsResponse {
+  /** The levels in the order of their grades. */
+  levels: LevelBands[];
+}
+
+/** Asks to save the bands of one level. */
+export interface SaveLevelWorkloadBandsRequest {
+  /** A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4). */
+  idempotencyKey: string;
+  /** The level (UUID). */
+  levelId: string;
+  /** The bands in order, none to three; none returns the level to the defaults. */
+  bands: LevelBand[];
+}
+
+/** The bands of the level as saved. */
+export interface SaveLevelWorkloadBandsResponse {
+  /** The level with its bands; the defaults after an empty list. */
+  level:
+    | LevelBands
+    | undefined;
+  /** When it was saved (the server's clock). */
+  savedAt: Date | undefined;
+}
+
+/** The live event of a change of the bands of a level (scope school): the level's ID only. Open coach lists load again. */
+export interface LevelBandsChanged {
+  /** The level (UUID) whose bands changed. */
+  levelId: string;
+}
+
 /** The other epoch the dates overlap and the days both would run. */
 export interface EpochOverlap {
   /** The number of the other epoch. */
@@ -6299,6 +6355,614 @@ export const YearPlanningChanged: MessageFns<YearPlanningChanged> = {
   },
 };
 
+function createBaseLevelBand(): LevelBand {
+  return { fromTenths: 0, toTenths: 0 };
+}
+
+export const LevelBand: MessageFns<LevelBand> = {
+  encode(message: LevelBand, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.fromTenths !== 0) {
+      writer.uint32(8).int32(message.fromTenths);
+    }
+    if (message.toTenths !== 0) {
+      writer.uint32(16).int32(message.toTenths);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): LevelBand {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseLevelBand();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.fromTenths = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.toTenths = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): LevelBand {
+    return {
+      fromTenths: isSet(object.fromTenths)
+        ? globalThis.Number(object.fromTenths)
+        : isSet(object.from_tenths)
+        ? globalThis.Number(object.from_tenths)
+        : 0,
+      toTenths: isSet(object.toTenths)
+        ? globalThis.Number(object.toTenths)
+        : isSet(object.to_tenths)
+        ? globalThis.Number(object.to_tenths)
+        : 0,
+    };
+  },
+
+  toJSON(message: LevelBand): unknown {
+    const obj: any = {};
+    if (message.fromTenths !== 0) {
+      obj.fromTenths = Math.round(message.fromTenths);
+    }
+    if (message.toTenths !== 0) {
+      obj.toTenths = Math.round(message.toTenths);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<LevelBand>): LevelBand {
+    return LevelBand.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<LevelBand>): LevelBand {
+    const message = createBaseLevelBand();
+    message.fromTenths = object.fromTenths ?? 0;
+    message.toTenths = object.toTenths ?? 0;
+    return message;
+  },
+};
+
+function createBaseLevelBands(): LevelBands {
+  return { levelId: "", name: "", bands: [], own: false };
+}
+
+export const LevelBands: MessageFns<LevelBands> = {
+  encode(message: LevelBands, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.levelId !== "") {
+      writer.uint32(10).string(message.levelId);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    for (const v of message.bands) {
+      LevelBand.encode(v!, writer.uint32(26).fork()).join();
+    }
+    if (message.own !== false) {
+      writer.uint32(32).bool(message.own);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): LevelBands {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseLevelBands();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.levelId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.bands.push(LevelBand.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.own = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): LevelBands {
+    return {
+      levelId: isSet(object.levelId)
+        ? globalThis.String(object.levelId)
+        : isSet(object.level_id)
+        ? globalThis.String(object.level_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      bands: globalThis.Array.isArray(object?.bands) ? object.bands.map((e: any) => LevelBand.fromJSON(e)) : [],
+      own: isSet(object.own) ? globalThis.Boolean(object.own) : false,
+    };
+  },
+
+  toJSON(message: LevelBands): unknown {
+    const obj: any = {};
+    if (message.levelId !== "") {
+      obj.levelId = message.levelId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.bands?.length) {
+      obj.bands = message.bands.map((e) => LevelBand.toJSON(e));
+    }
+    if (message.own !== false) {
+      obj.own = message.own;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<LevelBands>): LevelBands {
+    return LevelBands.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<LevelBands>): LevelBands {
+    const message = createBaseLevelBands();
+    message.levelId = object.levelId ?? "";
+    message.name = object.name ?? "";
+    message.bands = object.bands?.map((e) => LevelBand.fromPartial(e)) || [];
+    message.own = object.own ?? false;
+    return message;
+  },
+};
+
+function createBaseListLevelWorkloadBandsRequest(): ListLevelWorkloadBandsRequest {
+  return {};
+}
+
+export const ListLevelWorkloadBandsRequest: MessageFns<ListLevelWorkloadBandsRequest> = {
+  encode(_: ListLevelWorkloadBandsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListLevelWorkloadBandsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListLevelWorkloadBandsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): ListLevelWorkloadBandsRequest {
+    return {};
+  },
+
+  toJSON(_: ListLevelWorkloadBandsRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListLevelWorkloadBandsRequest>): ListLevelWorkloadBandsRequest {
+    return ListLevelWorkloadBandsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<ListLevelWorkloadBandsRequest>): ListLevelWorkloadBandsRequest {
+    const message = createBaseListLevelWorkloadBandsRequest();
+    return message;
+  },
+};
+
+function createBaseListLevelWorkloadBandsResponse(): ListLevelWorkloadBandsResponse {
+  return { levels: [] };
+}
+
+export const ListLevelWorkloadBandsResponse: MessageFns<ListLevelWorkloadBandsResponse> = {
+  encode(message: ListLevelWorkloadBandsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.levels) {
+      LevelBands.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListLevelWorkloadBandsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListLevelWorkloadBandsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.levels.push(LevelBands.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListLevelWorkloadBandsResponse {
+    return {
+      levels: globalThis.Array.isArray(object?.levels) ? object.levels.map((e: any) => LevelBands.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: ListLevelWorkloadBandsResponse): unknown {
+    const obj: any = {};
+    if (message.levels?.length) {
+      obj.levels = message.levels.map((e) => LevelBands.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListLevelWorkloadBandsResponse>): ListLevelWorkloadBandsResponse {
+    return ListLevelWorkloadBandsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ListLevelWorkloadBandsResponse>): ListLevelWorkloadBandsResponse {
+    const message = createBaseListLevelWorkloadBandsResponse();
+    message.levels = object.levels?.map((e) => LevelBands.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseSaveLevelWorkloadBandsRequest(): SaveLevelWorkloadBandsRequest {
+  return { idempotencyKey: "", levelId: "", bands: [] };
+}
+
+export const SaveLevelWorkloadBandsRequest: MessageFns<SaveLevelWorkloadBandsRequest> = {
+  encode(message: SaveLevelWorkloadBandsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.levelId !== "") {
+      writer.uint32(18).string(message.levelId);
+    }
+    for (const v of message.bands) {
+      LevelBand.encode(v!, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveLevelWorkloadBandsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveLevelWorkloadBandsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.levelId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.bands.push(LevelBand.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveLevelWorkloadBandsRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      levelId: isSet(object.levelId)
+        ? globalThis.String(object.levelId)
+        : isSet(object.level_id)
+        ? globalThis.String(object.level_id)
+        : "",
+      bands: globalThis.Array.isArray(object?.bands) ? object.bands.map((e: any) => LevelBand.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: SaveLevelWorkloadBandsRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.levelId !== "") {
+      obj.levelId = message.levelId;
+    }
+    if (message.bands?.length) {
+      obj.bands = message.bands.map((e) => LevelBand.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveLevelWorkloadBandsRequest>): SaveLevelWorkloadBandsRequest {
+    return SaveLevelWorkloadBandsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveLevelWorkloadBandsRequest>): SaveLevelWorkloadBandsRequest {
+    const message = createBaseSaveLevelWorkloadBandsRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.levelId = object.levelId ?? "";
+    message.bands = object.bands?.map((e) => LevelBand.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseSaveLevelWorkloadBandsResponse(): SaveLevelWorkloadBandsResponse {
+  return { level: undefined, savedAt: undefined };
+}
+
+export const SaveLevelWorkloadBandsResponse: MessageFns<SaveLevelWorkloadBandsResponse> = {
+  encode(message: SaveLevelWorkloadBandsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.level !== undefined) {
+      LevelBands.encode(message.level, writer.uint32(10).fork()).join();
+    }
+    if (message.savedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.savedAt), writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveLevelWorkloadBandsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveLevelWorkloadBandsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.level = LevelBands.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.savedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveLevelWorkloadBandsResponse {
+    return {
+      level: isSet(object.level) ? LevelBands.fromJSON(object.level) : undefined,
+      savedAt: isSet(object.savedAt)
+        ? fromJsonTimestamp(object.savedAt)
+        : isSet(object.saved_at)
+        ? fromJsonTimestamp(object.saved_at)
+        : undefined,
+    };
+  },
+
+  toJSON(message: SaveLevelWorkloadBandsResponse): unknown {
+    const obj: any = {};
+    if (message.level !== undefined) {
+      obj.level = LevelBands.toJSON(message.level);
+    }
+    if (message.savedAt !== undefined) {
+      obj.savedAt = message.savedAt.toISOString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveLevelWorkloadBandsResponse>): SaveLevelWorkloadBandsResponse {
+    return SaveLevelWorkloadBandsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveLevelWorkloadBandsResponse>): SaveLevelWorkloadBandsResponse {
+    const message = createBaseSaveLevelWorkloadBandsResponse();
+    message.level = (object.level !== undefined && object.level !== null)
+      ? LevelBands.fromPartial(object.level)
+      : undefined;
+    message.savedAt = object.savedAt ?? undefined;
+    return message;
+  },
+};
+
+function createBaseLevelBandsChanged(): LevelBandsChanged {
+  return { levelId: "" };
+}
+
+export const LevelBandsChanged: MessageFns<LevelBandsChanged> = {
+  encode(message: LevelBandsChanged, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.levelId !== "") {
+      writer.uint32(10).string(message.levelId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): LevelBandsChanged {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseLevelBandsChanged();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.levelId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): LevelBandsChanged {
+    return {
+      levelId: isSet(object.levelId)
+        ? globalThis.String(object.levelId)
+        : isSet(object.level_id)
+        ? globalThis.String(object.level_id)
+        : "",
+    };
+  },
+
+  toJSON(message: LevelBandsChanged): unknown {
+    const obj: any = {};
+    if (message.levelId !== "") {
+      obj.levelId = message.levelId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<LevelBandsChanged>): LevelBandsChanged {
+    return LevelBandsChanged.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<LevelBandsChanged>): LevelBandsChanged {
+    const message = createBaseLevelBandsChanged();
+    message.levelId = object.levelId ?? "";
+    return message;
+  },
+};
+
 function createBaseEpochOverlap(): EpochOverlap {
   return { number: 0, dates: undefined, firstDay: undefined, lastDay: undefined };
 }
@@ -6621,6 +7285,33 @@ export const CatalogServiceDefinition = {
       requestType: SetYearPlanningDateRequest as typeof SetYearPlanningDateRequest,
       requestStream: false,
       responseType: SetYearPlanningDateResponse as typeof SetYearPlanningDateResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The workload bands (*Zielbereiche*) of every level of the school (slice 2D.25; REQ-CUST-ACAD-048; ADR-27): each level
+     * in the order of its grades, with its own bands or, without any, the defaults 16-18, 22-24 and 28 WS. School admin only.
+     */
+    listLevelWorkloadBands: {
+      name: "ListLevelWorkloadBands",
+      requestType: ListLevelWorkloadBandsRequest as typeof ListLevelWorkloadBandsRequest,
+      requestStream: false,
+      responseType: ListLevelWorkloadBandsResponse as typeof ListLevelWorkloadBandsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Saves the bands of one level, the whole list (slice 2D.25; REQ-CUST-ACAD-048). School admin only. Up to three bands, each
+     * from above 0 and not above its to, at most 99.9 WS (INVALID_ARGUMENT "band" otherwise); an empty list returns the level to
+     * the defaults. INVALID_ARGUMENT "idempotency_key" (no UUID, or used by another command) and "level_id" (no UUID);
+     * NOT_FOUND "level" for an unknown level. A change is audited (field level_workload_bands) and reaches open clients live
+     * (LevelBandsChanged); nobody is told of it, and the plans keep the target already set on them (PROFILES §3, live only).
+     */
+    saveLevelWorkloadBands: {
+      name: "SaveLevelWorkloadBands",
+      requestType: SaveLevelWorkloadBandsRequest as typeof SaveLevelWorkloadBandsRequest,
+      requestStream: false,
+      responseType: SaveLevelWorkloadBandsResponse as typeof SaveLevelWorkloadBandsResponse,
       responseStream: false,
       options: {},
     },

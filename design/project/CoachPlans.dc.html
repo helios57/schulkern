@@ -158,11 +158,18 @@ a{color:inherit}
             <sc-if value="{{hasBand}}" hint-placeholder-val="{{ true }}">
               <div style="min-width: 0">
                 <div class="sk-label" id="cp-band">Ziel in Wochenstunden</div>
-                <div class="sk-seg" role="group" aria-labelledby="cp-band">
+                <div class="sk-seg" role="group" aria-labelledby="cp-band" style="flex-wrap: wrap">
                   <sc-for list="{{bands}}" as="b" hint-placeholder-count="3">
                     <button type="button" aria-pressed="{{b.on}}" onClick="{{b.pick}}">{{b.label}}</button>
                   </sc-for>
+                  <button type="button" aria-pressed="false">Eigene Vorgabe</button>
                 </div>
+                <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-width: 320px; margin-top: 8px">
+                  <div class="sk-field"><label class="sk-xs sk-muted" for="cp-own-from" style="margin-bottom: 4px">Von (WS)</label><input class="sk-input sk-num" id="cp-own-from" type="text" inputmode="decimal" autocomplete="off" value="20"></div>
+                  <div class="sk-field"><label class="sk-xs sk-muted" for="cp-own-to" style="margin-bottom: 4px">Bis (WS)</label><input class="sk-input sk-num" id="cp-own-to" type="text" inputmode="decimal" autocomplete="off" value="21"></div>
+                </div>
+                <div class="sk-error" role="alert" style="display: none">Von muss grösser als 0 und höchstens bis sein.</div>
+                <button type="button" class="sk-btn sk-btn--primary" style="margin-top: 8px">Vorgabe speichern</button>
               </div>
             </sc-if>
             <sc-if value="{{hasBand}}" hint-placeholder-val="{{ true }}">

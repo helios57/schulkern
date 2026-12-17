@@ -247,7 +247,7 @@ export class PlannerPage {
   protected readonly standRight = computed(() => {
     const m = this.model();
     if (!m) return '';
-    return this.i18n.t('plan.target', {
+    return this.i18n.t(m.plan.targetIndividual ? 'plan.target.own' : 'plan.target', {
       min: tenths(m.plan.targetMinTenths, this.decimal()),
       max: tenths(m.plan.targetMaxTenths, this.decimal()),
       n: m.modules,

@@ -1,0 +1,125 @@
+@if (ready()) {
+  <section class="sk-card sk-st-card" aria-labelledby="st-t-bands" data-e2e="settings.bands">
+    <div class="sk-st-head">
+      <h2 class="sk-h3" id="st-t-bands">
+        {{ i18n.t('epochs.bands.title') }} <span skChip>{{ i18n.t('epochs.bands.only') }}</span>
+      </h2>
+    </div>
+    <p class="sk-help sk-m0">{{ i18n.t('epochs.bands.lead') }}</p>
+    @if (failed()) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="settings.bands.loadFailed">
+        {{ i18n.t('epochs.bands.failed.load') }}
+      </p>
+    }
+    <ul class="sk-st-list" [attr.aria-label]="i18n.t('epochs.bands.list')">
+      @for (l of levels(); track l.levelId) {
+        <li class="sk-sm sk-st-bandrow" data-e2e="settings.bands.level">
+          <span class="sk-muted sk-st-bandname" data-e2e="settings.bands.name">{{ l.name }}</span>
+          <span class="sk-strong sk-num sk-grow" data-e2e="settings.bands.range">{{ ranges(l) }}</span>
+          <span skChip tone="primary" data-e2e="settings.bands.min">{{ minimum(l) }}</span>
+          <button
+            skButton
+            variant="ghost"
+            class="sk-st-edit"
+            [attr.aria-label]="i18n.t('epochs.bands.edit', { name: l.name })"
+            [disabled]="editing() !== ''"
+            (click)="open(l)"
+            data-e2e="settings.bands.edit"
+          >
+            {{ i18n.t('settings.edit') }}
+          </button>
+        </li>
+      }
+    </ul>
+    @if (editingLevel(); as level) {
+      <form class="sk-form" novalidate (submit)="$event.preventDefault(); save()" data-e2e="settings.bands.form">
+        <h3 class="sk-strong sk-m0" data-e2e="settings.bands.form.title">
+          {{ i18n.t('epochs.bands.form.title', { name: level.name }) }}
+        </h3>
+        @for (b of drafts(); track $index) {
+          <fieldset class="sk-st-set" data-e2e="settings.bands.band">
+            <legend class="sk-label">{{ i18n.t('epochs.bands.band', { n: $index + 1 }) }}</legend>
+            <div class="sk-st-band">
+              <sk-field [label]="i18n.t('epochs.bands.from')">
+                <input
+                  skInput
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  class="sk-num"
+                  [value]="b.from"
+                  [attr.aria-invalid]="tried() && check().bad.has($index) ? 'true' : null"
+                  (input)="setBand($index, { from: value($event) })"
+                  data-e2e="settings.bands.from"
+                />
+              </sk-field>
+              <sk-field [label]="i18n.t('epochs.bands.to')">
+                <input
+                  skInput
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  class="sk-num"
+                  [value]="b.to"
+                  [attr.aria-invalid]="tried() && check().bad.has($index) ? 'true' : null"
+                  (input)="setBand($index, { to: value($event) })"
+                  data-e2e="settings.bands.to"
+                />
+              </sk-field>
+            </div>
+            @if (tried() && check().bad.has($index)) {
+              <p class="sk-error sk-m0" role="alert" data-e2e="settings.bands.error">
+                <sk-icon name="alert" />{{ i18n.t('epochs.bands.error') }}
+              </p>
+            }
+            <button
+              skButton
+              variant="ghost"
+              class="sk-self-start"
+              type="button"
+              [attr.aria-label]="i18n.t('epochs.bands.remove', { n: $index + 1 })"
+              (click)="remove($index)"
+              data-e2e="settings.bands.remove"
+            >
+              <sk-icon name="trash" />{{ i18n.t('epochs.bands.removeShort') }}
+            </button>
+          </fieldset>
+        }
+        @if (drafts().length < maxBands) {
+          <button skButton type="button" class="sk-self-start" (click)="add()" data-e2e="settings.bands.add">
+            <sk-icon name="plus" />{{ i18n.t('epochs.bands.add') }}
+          </button>
+        }
+        <p class="sk-help sk-m0">{{ i18n.t('epochs.bands.form.help') }}</p>
+        @if (drafts().length === 0) {
+          <p class="sk-sm sk-m0" data-e2e="settings.bands.empty">{{ emptyNote() }}</p>
+        }
+        @if (saveFailed()) {
+          <p class="sk-error sk-m0" role="alert" data-e2e="settings.bands.failed">
+            {{ i18n.t('epochs.bands.failed.save') }}
+          </p>
+        }
+        <div class="sk-actions">
+          <button skButton type="button" (click)="cancel()" data-e2e="settings.bands.cancel">
+            {{ i18n.t('settings.cancel') }}
+          </button>
+          <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="settings.bands.save">
+            {{ i18n.t('settings.save') }}
+          </button>
+        </div>
+      </form>
+    }
+    <div class="sk-xs sk-muted" role="status" data-e2e="settings.bands.saved">
+      @if (saved(); as s) {
+        {{ i18n.t('settings.saved', { time: s.time }) }}
+      }
+    </div>
+    @if (saved(); as s) {
+      @if (s.defaults) {
+        <p class="sk-sm sk-m0" role="status" data-e2e="settings.bands.hint">
+          {{ defaultsNote() }}
+        </p>
+      }
+    }
+  </section>
+}

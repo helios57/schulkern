@@ -164,3 +164,54 @@ func TestMigration0125_theDefaultGrid(t *testing.T) {
 		}
 	}
 }
+
+// 0138 copies the school's workload bands to every level and adds the individual target to the plans; a plan inserted without
+// the new columns (the previous binary) takes the defaults, and the school's own column stays for it. The test puts a clone
+// back into the state before 0138 and runs the migration file again.
+func TestMigration0138_levelBands(t *testing.T) {
+	pool := testfx.NewPool(t)
+	ctx := context.Background()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec(`ALTER TABLE epoch_plans DROP COLUMN target_individual, DROP COLUMN target_level_id`)
+	exec(`DROP TABLE level_workload_bands`)
+	exec(`UPDATE school_settings SET workload_bands = '{15,18,22,24,28,28}'`)
+	sql, err := migrations.FS.ReadFile("0138_epochs_level_bands.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec(string(sql))
+
+	var levels, rows, own int
+	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM school_levels), (SELECT count(*) FROM level_workload_bands),
+		(SELECT count(*) FROM level_workload_bands WHERE position = 1 AND from_ws = 15 AND to_ws = 18)`).Scan(&levels, &rows, &own); err != nil {
+		t.Fatal(err)
+	}
+	if levels == 0 || rows != 3*levels || own != levels {
+		t.Errorf("%d levels, %d band rows, %d with the school's band 1", levels, rows, own)
+	}
+	var column string
+	if err := pool.QueryRow(ctx, `SELECT workload_bands::text FROM school_settings`).Scan(&column); err != nil || column != "{15.0,18.0,22.0,24.0,28.0,28.0}" {
+		t.Errorf("the school's column stays for the previous binary: %q %v", column, err)
+	}
+	// The previous binary inserts a plan without the new columns.
+	var individual bool
+	var level *string
+	if err := pool.QueryRow(ctx, `
+		INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, created_at, updated_at)
+		VALUES ((SELECT student_id FROM students LIMIT 1), (SELECT epoch_id FROM epochs LIMIT 1), 16, 18, now(), now())
+		RETURNING target_individual, target_level_id::text`).Scan(&individual, &level); err != nil || individual || level != nil {
+		t.Errorf("a plan of the previous binary: %t %v %v", individual, level, err)
+	}
+	// A range that is not above 0 or whose from is above its to, and a fourth position, are refused.
+	for _, v := range []string{"(0, 5, 1)", "(10, 5, 1)", "(10, 12, 4)"} {
+		if _, err := pool.Exec(ctx, `INSERT INTO level_workload_bands (level_id, from_ws, to_ws, position)
+			SELECT level_id, `+v[1:len(v)-1]+` FROM school_levels LIMIT 1 ON CONFLICT DO NOTHING`); err == nil {
+			t.Errorf("%s is accepted", v)
+		}
+	}
+}

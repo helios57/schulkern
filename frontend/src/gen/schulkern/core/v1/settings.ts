@@ -349,7 +349,10 @@ export interface SchoolSettings {
   subjects: Subject[];
   /** By weekday and position. */
   timeWindows: TimeWindow[];
-  /** The three workload bands, in order (slice 2A.1; shown while the epochs feature is on). */
+  /**
+   * Deprecated since slice 2D.25 and no longer read or shown: the bands are set per level (epochs.v1 CatalogService
+   * SaveLevelWorkloadBands). The field stays for the previous binary and goes with the column in a later change.
+   */
   workloadBands: WorkloadBand[];
   /** The levels in the order of their grades (slice 1D.16). */
   levels: Level[];

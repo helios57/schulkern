@@ -336,5 +336,6 @@
   "series.lineWhole": "Series: Epoch {from} – {to} · Whole year only",
   "series.enrolWhole": "Enrol for the whole year",
   "series.wholeEnrol": "Only the coach or the teacher can remove you.",
-  "series.wholeStop": "Talk to your coach or the teacher if you want to stop."
+  "series.wholeStop": "Talk to your coach or the teacher if you want to stop.",
+  "target.own": "Target {min}–{max} (individual) · {n} modules"
 }

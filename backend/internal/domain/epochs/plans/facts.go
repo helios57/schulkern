@@ -110,11 +110,11 @@ func (Facts) Plan(ctx context.Context, db people.Querier, now time.Time, student
 		Scan(&state, &out.TargetMinTenths, &out.TargetMaxTenths)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		lo, hi, err := newBand(ctx, db, studentID)
+		t, err := newTarget(ctx, db, now, studentID)
 		if err != nil {
 			return nil, err
 		}
-		out.TargetMinTenths, out.TargetMaxTenths = int32(lo), int32(hi)
+		out.TargetMinTenths, out.TargetMaxTenths = int32(t.lo), int32(t.hi)
 		return out, nil
 	case err != nil:
 		return nil, err

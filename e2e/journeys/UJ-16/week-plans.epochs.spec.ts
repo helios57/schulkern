@@ -303,6 +303,7 @@ test.describe('UJ-16 the week plans of every epoch and of every student', () => 
           firstValueFrom(
             petraRpc.transport.request(coach, coach.methods.setTargetBand, {
               idempotencyKey: crypto.randomUUID(),
+              target: undefined,
               ...target,
               band: plan.band === 3 ? 1 : 3,
             }),

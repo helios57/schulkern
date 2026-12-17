@@ -401,18 +401,18 @@ func lockForOffice(ctx context.Context, tx pgx.Tx, now time.Time, offeringID, st
 	return l, planID, err
 }
 
-// planFor makes or finds the student's plan for the epoch (a new one copies the band of her latest).
+// planFor makes or finds the student's plan for the epoch (a new one takes the target of her latest plan or the lowest band of her level, newTarget).
 func planFor(ctx context.Context, tx pgx.Tx, now time.Time, studentID, epochID string) (string, error) {
-	lo, hi, err := newBand(ctx, tx, studentID)
+	t, err := newTarget(ctx, tx, now, studentID)
 	if err != nil {
 		return "", err
 	}
 	var planID string
 	err = tx.QueryRow(ctx, `
-		INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, created_at, updated_at)
-		VALUES ($1::uuid, $2::uuid, $3::numeric / 10, $4::numeric / 10, $5, $5)
+		INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, target_individual, target_level_id, created_at, updated_at)
+		VALUES ($1::uuid, $2::uuid, $3::numeric / 10, $4::numeric / 10, $5, NULLIF($6, '')::uuid, $7, $7)
 		ON CONFLICT (student_id, epoch_id) DO UPDATE SET updated_at = EXCLUDED.updated_at, row_version = epoch_plans.row_version + 1
-		RETURNING plan_id::text`, studentID, epochID, lo, hi, now).Scan(&planID)
+		RETURNING plan_id::text`, studentID, epochID, t.lo, t.hi, t.individual, t.level, now).Scan(&planID)
 	return planID, err
 }
 

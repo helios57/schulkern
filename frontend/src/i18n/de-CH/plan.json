@@ -336,5 +336,6 @@
   "series.lineWhole": "Reihe: Epoche {from} – {to} · Nur für alle Epochen",
   "series.enrolWhole": "Für das ganze Jahr einschreiben",
   "series.wholeEnrol": "Abmelden geht nur über den Coach oder die Lehrperson.",
-  "series.wholeStop": "Sprich mit deinem Coach oder der Lehrperson, wenn du aufhören möchtest."
+  "series.wholeStop": "Sprich mit deinem Coach oder der Lehrperson, wenn du aufhören möchtest.",
+  "target.own": "Ziel {min}–{max} (eigene Vorgabe) · {n} Module"
 }

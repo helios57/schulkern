@@ -196,7 +196,7 @@
             } @else {
               <div class="sk-co-band">
                 <div class="sk-label" id="coach-band">{{ i18n.t('epochs.coach.band.label') }}</div>
-                <div class="sk-seg" role="group" aria-labelledby="coach-band" data-e2e="coach.bands">
+                <div class="sk-seg sk-seg--wrap" role="group" aria-labelledby="coach-band" data-e2e="coach.bands">
                   @for (b of bands(); track b.index) {
                     <button
                       type="button"
@@ -208,7 +208,62 @@
                       {{ b.label }}
                     </button>
                   }
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="ownOn()"
+                    [disabled]="busy()"
+                    (click)="openOwn()"
+                    data-e2e="coach.band.own"
+                  >
+                    {{ i18n.t('epochs.coach.band.own') }}
+                  </button>
                 </div>
+                @if (ownOpen()) {
+                  <form
+                    class="sk-co-own"
+                    novalidate
+                    [attr.aria-label]="i18n.t('epochs.coach.own.title', { name: firstName() })"
+                    (submit)="$event.preventDefault(); saveOwn()"
+                    data-e2e="coach.own"
+                  >
+                    <div class="sk-co-own-fields">
+                      <sk-field [label]="i18n.t('epochs.coach.own.from')">
+                        <input
+                          skInput
+                          type="text"
+                          inputmode="decimal"
+                          autocomplete="off"
+                          class="sk-num"
+                          [value]="ownFrom()"
+                          [attr.aria-invalid]="ownError() ? 'true' : null"
+                          (input)="ownFrom.set(value($event)); ownRefused.set(false)"
+                          data-e2e="coach.own.from"
+                        />
+                      </sk-field>
+                      <sk-field [label]="i18n.t('epochs.coach.own.to')">
+                        <input
+                          skInput
+                          type="text"
+                          inputmode="decimal"
+                          autocomplete="off"
+                          class="sk-num"
+                          [value]="ownTo()"
+                          [attr.aria-invalid]="ownError() ? 'true' : null"
+                          (input)="ownTo.set(value($event)); ownRefused.set(false)"
+                          data-e2e="coach.own.to"
+                        />
+                      </sk-field>
+                    </div>
+                    @if (ownError()) {
+                      <p class="sk-error sk-m0" role="alert" data-e2e="coach.own.error">
+                        <sk-icon name="alert" />{{ i18n.t('epochs.coach.own.error') }}
+                      </p>
+                    }
+                    <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="coach.own.save">
+                      {{ i18n.t('epochs.coach.own.save') }}
+                    </button>
+                  </form>
+                }
               </div>
               <div class="sk-xs sk-muted sk-co-bandnote">
                 {{ i18n.t('epochs.coach.band.note', { name: firstName() }) }}

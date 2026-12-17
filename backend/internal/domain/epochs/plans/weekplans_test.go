@@ -340,7 +340,7 @@ func TestWeekPlans_everyTeacherReads(t *testing.T) {
 
 // A table that cannot be read makes the teacher's reads INTERNAL.
 func TestWeekPlans_failures(t *testing.T) {
-	for _, table := range []string{"students", "student_enrollments", "academic_years", "epochs", "time_windows", "epoch_plans", "school_settings", "module_offerings", "users"} {
+	for _, table := range []string{"students", "student_enrollments", "academic_years", "epochs", "time_windows", "epoch_plans", "level_workload_bands", "module_offerings", "users"} {
 		t.Run(table, func(t *testing.T) {
 			s := newSite(t)
 			teacher := plans.NewTeacherService(s.svc)

@@ -57,7 +57,11 @@ func TestCoachDeputy_decisions(t *testing.T) {
 		return err
 	}
 
-	// DecideEnrolment and SetTargetBand: refused before, done in the period, refused after.
+	own := func() error {
+		_, err := coach.SetTargetBand(w.as(w.outsider), &epochsv1.SetTargetBandRequest{IdempotencyKey: key(), StudentId: w.student, Target: target(200, 210)})
+		return err
+	}
+	// DecideEnrolment and SetTargetBand (a band or an individual target): refused before, done in the period, refused after.
 	id := w.pending(w.studentUser)
 	if _, err := w.decide(w.outsider, id, true, ""); code(err) != codes.PermissionDenied {
 		t.Fatalf("decide before: %v", err)
@@ -65,9 +69,15 @@ func TestCoachDeputy_decisions(t *testing.T) {
 	if err := band(); code(err) != codes.PermissionDenied {
 		t.Fatalf("band before: %v", err)
 	}
+	if err := own(); code(err) != codes.PermissionDenied {
+		t.Fatalf("an individual target before: %v", err)
+	}
 	d.period("after")
 	if err := band(); code(err) != codes.PermissionDenied {
 		t.Fatalf("band after: %v", err)
+	}
+	if err := own(); code(err) != codes.PermissionDenied {
+		t.Fatalf("an individual target after: %v", err)
 	}
 	if list, err := w.svc.ListPendingEnrolments(w.as(w.outsider), &epochsv1.ListPendingEnrolmentsRequest{}); err != nil || len(list.Items) != 0 {
 		t.Fatalf("the list after: %v %v", list, err)
@@ -82,6 +92,9 @@ func TestCoachDeputy_decisions(t *testing.T) {
 	}
 	if err := band(); err != nil {
 		t.Fatalf("band in the period: %v", err)
+	}
+	if err := own(); err != nil || w.noticeCount(plans.KindPlanBandOwn, w.coach) != 1 {
+		t.Fatalf("an individual target in the period tells the coach: %v", err)
 	}
 
 	// The secretary's entry with a warning waits: the deputy of the day is told, as the coach is (PROFILES §3).

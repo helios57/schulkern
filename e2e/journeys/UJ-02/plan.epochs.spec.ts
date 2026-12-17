@@ -67,6 +67,7 @@ test.describe('UJ-02 the epoch plan', () => {
       await firstValueFrom(
         rpc.transport.request(coach, coach.methods.setTargetBand, {
           idempotencyKey: crypto.randomUUID(),
+          target: undefined,
           studentId: await coacheeId(rpc, NORA.name),
           epochId: '',
           band: 2,

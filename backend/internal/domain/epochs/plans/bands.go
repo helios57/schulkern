@@ -1,0 +1,123 @@
+package plans
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+)
+
+// The workload target of a plan (slice 2D.25; REQ-CUST-ACAD-048; DATA-MODEL §4, "Workload"): one of the bands of the student's
+// level (level_workload_bands, the defaults 16-18, 22-24 and 28 WS without bands of its own) or an individual target set for her
+// current level. The minimum is the lowest value of her level's bands, or the from of the plan's individual target.
+
+// reader is what the target reads need from the database.
+type reader interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+// levelOf is the ID of the student's level today (her own by hand or the one of her grade); "" for a student without a level or
+// who is not enrolled today, whose bands are the defaults.
+func levelOf(ctx context.Context, db reader, now time.Time, student string) (string, error) {
+	l, err := people.ReadStudentLevel(ctx, db, catalog.Day(now), student)
+	if err != nil || l == nil {
+		return "", err
+	}
+	return l.LevelID, nil
+}
+
+// bandProtos are the bands in order as the messages carry them.
+func bandProtos(bands []settings.Band) []*epochsv1.Band {
+	out := make([]*epochsv1.Band, len(bands))
+	for i, b := range bands {
+		out[i] = &epochsv1.Band{Index: int32(i + 1), MinTenths: int32(b.From), MaxTenths: int32(b.To)}
+	}
+	return out
+}
+
+// lowestBand is the band with the lowest from (the first of equals); the bands are never empty.
+func lowestBand(bands []settings.Band) settings.Band {
+	low := bands[0]
+	for _, b := range bands[1:] {
+		if b.From < low.From {
+			low = b
+		}
+	}
+	return low
+}
+
+// bandsOf reads the bands of the student's level and the lowest value of them (the minimum of a plan without an individual
+// target), in tenths of a WS.
+func bandsOf(ctx context.Context, db reader, now time.Time, student string) ([]*epochsv1.Band, int32, error) {
+	level, err := levelOf(ctx, db, now, student)
+	if err != nil {
+		return nil, 0, err
+	}
+	return bandsOfLevel(ctx, db, level)
+}
+
+func bandsOfLevel(ctx context.Context, db reader, level string) ([]*epochsv1.Band, int32, error) {
+	bands, _, err := catalog.LevelBands(ctx, db, level)
+	if err != nil {
+		return nil, 0, err
+	}
+	return bandProtos(bands), int32(lowestBand(bands).From), nil
+}
+
+// minimumOf is the minimum of a plan: the from of its individual target, else the lowest band value of her level.
+func minimumOf(plan *epochsv1.Plan, lowest int32) int32 {
+	if plan.TargetIndividual {
+		return plan.TargetMinTenths
+	}
+	return lowest
+}
+
+// target is a plan's target as stored.
+type target struct {
+	lo, hi     int
+	individual bool
+	level      string
+}
+
+// newTarget is the target of a plan that is made now: the one of the student's latest plan when it is an individual target set
+// for her current level, or when its from and to equal one of the bands of her current level (by value); else the lowest band of
+// her level (DATA-MODEL §4, "Workload").
+func newTarget(ctx context.Context, db reader, now time.Time, student string) (target, error) {
+	level, err := levelOf(ctx, db, now, student)
+	if err != nil {
+		return target{}, err
+	}
+	bands, _, err := catalog.LevelBands(ctx, db, level)
+	if err != nil {
+		return target{}, err
+	}
+	var last target
+	var lastLevel *string
+	err = db.QueryRow(ctx, `
+		SELECT (target_min_ws * 10)::integer, (target_max_ws * 10)::integer, target_individual, target_level_id::text FROM epoch_plans
+		WHERE student_id = $1::uuid ORDER BY created_at DESC, plan_id DESC LIMIT 1`, student).Scan(&last.lo, &last.hi, &last.individual, &lastLevel)
+	if errors.Is(err, pgx.ErrNoRows) {
+		low := lowestBand(bands)
+		return target{lo: low.From, hi: low.To, level: level}, nil
+	}
+	if err != nil {
+		return target{}, err
+	}
+	for _, b := range bands {
+		if b.From == last.lo && b.To == last.hi {
+			return target{lo: b.From, hi: b.To, level: level}, nil
+		}
+	}
+	if last.individual && lastLevel != nil && *lastLevel == level {
+		return target{lo: last.lo, hi: last.hi, individual: true, level: level}, nil
+	}
+	low := lowestBand(bands)
+	return target{lo: low.From, hi: low.To, level: level}, nil
+}

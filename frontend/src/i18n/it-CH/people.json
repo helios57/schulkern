@@ -390,6 +390,7 @@
   "filter.allSites": "Tutte le sedi",
   "audit.settings.time_windows": "Fasce orarie",
   "audit.settings.workload_bands": "Ore settimanali",
+  "audit.settings.level_workload_bands": "Ore settimanali per livello",
   "audit.settings.levels": "Livelli",
   "audit.settings.grade_labels": "Denominazioni dei gradi",
   "audit.settings.epoch": "Epoche",

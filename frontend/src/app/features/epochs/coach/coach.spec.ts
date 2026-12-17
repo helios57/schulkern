@@ -30,6 +30,9 @@ const coachee = (extra: Partial<Coachee>): Coachee => ({
   returned: false,
   openDecisions: 0,
   override: false,
+  bands: [],
+  minimumTenths: 160,
+  targetIndividual: false,
   ...extra,
 });
 

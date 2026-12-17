@@ -3987,7 +3987,7 @@
             ]
           },
           "workloadBands": {
-            "description": "The three workload bands, in order (shown while the epochs feature is on).",
+            "description": "Deprecated since slice 2D.25 and no longer read or shown: the bands are set per level (epochs.v1 CatalogService SaveLevelWorkloadBands). The field stays for the previous binary and goes with the column in a later change.",
             "items": {
               "$ref": "#/components/schemas/schulkern.core.v1.WorkloadBand"
             },
@@ -5029,7 +5029,7 @@
         "type": "object"
       },
       "schulkern.epochs.v1.Band": {
-        "description": "One of the school's workload bands, in tenths of a WS (22–24 WS is 220 and 240).",
+        "description": "One of the workload bands of a level, in tenths of a WS (22–24 WS is 220 and 240).",
         "properties": {
           "index": {
             "description": "1–3.",
@@ -5198,6 +5198,13 @@
       "schulkern.epochs.v1.Coachee": {
         "description": "A coachee in the list.",
         "properties": {
+          "bands": {
+            "description": "The bands of the coachee's level: her own level of today, the defaults without bands set for it.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.Band"
+            },
+            "type": "array"
+          },
           "belowMinimum": {
             "description": "The plan has an enrolment and the total is below the school's minimum (the lowest band value).",
             "type": "boolean"
@@ -5209,6 +5216,11 @@
           "hasPlan": {
             "description": "The plan holds an enrolment that is not cancelled or rejected. \"Ohne Plan\" otherwise.",
             "type": "boolean"
+          },
+          "minimumTenths": {
+            "description": "The minimum of this plan in tenths of a WS: the from of its individual target, else the lowest band of her level.",
+            "format": "int32",
+            "type": "integer"
           },
           "name": {
             "description": "Full name of the student.",
@@ -5240,6 +5252,10 @@
           "studentId": {
             "description": "UUID of the student.",
             "type": "string"
+          },
+          "targetIndividual": {
+            "description": "The plan's target is an individual one (*Eigene Vorgabe*).",
+            "type": "boolean"
           },
           "targetMaxTenths": {
             "description": "Upper end of the plan's target band, in tenths of a WS.",
@@ -6262,12 +6278,12 @@
         "description": "One coachee's plan of an epoch with her week grid, workload figures and what the coach may do.",
         "properties": {
           "band": {
-            "description": "The band the plan holds (1–3), 0 when its values match none of the school's bands.",
+            "description": "The band of her level the plan holds (1–3), 0 for an individual target or when its values match none of the bands.",
             "format": "int32",
             "type": "integer"
           },
           "bands": {
-            "description": "The school's three workload bands.",
+            "description": "The workload bands of the student's level (the defaults without bands set for it).",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.Band"
             },
@@ -6302,7 +6318,7 @@
             "description": "The student's level and how she has it: the coach and the school admin change it here unless read_only. Unset while the student is not enrolled."
           },
           "minimumTenths": {
-            "description": "The school's minimum workload, in tenths of a WS.",
+            "description": "The minimum workload of this plan, in tenths of a WS: the from of its individual target, else the lowest band of the student's level.",
             "format": "int32",
             "type": "integer"
           },
@@ -7218,6 +7234,47 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.LevelBand": {
+        "description": "One workload band of a level: from-to weekly hours in tenths of a WS (22-24 WS is 220 and 240); a fixed value has both the same.",
+        "properties": {
+          "fromTenths": {
+            "description": "The lowest value of the band, in tenths of a WS.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "toTenths": {
+            "description": "The highest value of the band, in tenths of a WS.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.LevelBands": {
+        "description": "The workload bands of one level.",
+        "properties": {
+          "bands": {
+            "description": "The bands in order, one to three; the defaults 16-18, 22-24 and 28 WS while own is false.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.LevelBand"
+            },
+            "type": "array"
+          },
+          "levelId": {
+            "description": "The level (UUID of core school_levels).",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name of the level.",
+            "type": "string"
+          },
+          "own": {
+            "description": "The school admin has set bands for this level; false while it uses the defaults.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.ListAllModulesRequest": {
         "description": "Asks for every module of the school.",
         "properties": {
@@ -7262,7 +7319,7 @@
         "description": "The caller's coachees for one epoch, with the school's bands and the epochs to choose from.",
         "properties": {
           "bands": {
-            "description": "The school's three workload bands.",
+            "description": "Not filled since slice 2D.25: the bands depend on the level of each coachee (Coachee.bands).",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.Band"
             },
@@ -7294,7 +7351,7 @@
             "type": "array"
           },
           "minimumTenths": {
-            "description": "The school's minimum in tenths of a WS (the lowest band value).",
+            "description": "Not filled since slice 2D.25: the minimum depends on the level of each coachee and on her plan (Coachee.minimum_tenths).",
             "format": "int32",
             "type": "integer"
           }
@@ -7398,6 +7455,24 @@
             "description": "By grade, then site.",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.GridGradeRule"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListLevelWorkloadBandsRequest": {
+        "description": "Asks for the bands of every level.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListLevelWorkloadBandsResponse": {
+        "description": "The bands of every level.",
+        "properties": {
+          "levels": {
+            "description": "The levels in the order of their grades.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.LevelBands"
             },
             "type": "array"
           }
@@ -8514,6 +8589,10 @@
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The day and \"HH:MM\" the plan was submitted; unset unless SUBMITTED or CONFIRMED."
           },
+          "targetIndividual": {
+            "description": "The target is an individual one (*Eigene Vorgabe*): set for this plan by the coach, her deputy or the school admin, and not one of the bands of the student's level.",
+            "type": "boolean"
+          },
           "targetMaxTenths": {
             "description": "The upper end of the target band in tenths of a WS.",
             "format": "int32",
@@ -8923,6 +9002,41 @@
               "$ref": "#/components/schemas/schulkern.epochs.v1.GridGradeRule"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveLevelWorkloadBandsRequest": {
+        "description": "Asks to save the bands of one level.",
+        "properties": {
+          "bands": {
+            "description": "The bands in order, none to three; none returns the level to the defaults.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.LevelBand"
+            },
+            "type": "array"
+          },
+          "idempotencyKey": {
+            "description": "A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4).",
+            "type": "string"
+          },
+          "levelId": {
+            "description": "The level (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveLevelWorkloadBandsResponse": {
+        "description": "The bands of the level as saved.",
+        "properties": {
+          "level": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.LevelBands",
+            "description": "The level with its bands; the defaults after an empty list."
+          },
+          "savedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was saved (the server's clock)."
           }
         },
         "type": "object"
@@ -9511,7 +9625,7 @@
         "description": "Asks to set the target workload band of a plan.",
         "properties": {
           "band": {
-            "description": "Number of the school's band to set, 1 to 3; any other value is INVALID_ARGUMENT \"band\".",
+            "description": "Number of the band of the student's level to set (1 to the number of her level's bands); 0 with target set. Any other value, or both together, is INVALID_ARGUMENT \"band\".",
             "format": "int32",
             "type": "integer"
           },
@@ -9526,6 +9640,10 @@
           "studentId": {
             "description": "UUID of the student whose plan changes.",
             "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.TargetRange",
+            "description": "An individual target (*Eigene Vorgabe*) instead of a band: from–to WS in tenths. From above 0, not above to, at most 99.9 WS; INVALID_ARGUMENT \"target\" otherwise."
           }
         },
         "type": "object"
@@ -9702,6 +9820,22 @@
           "plan": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.Plan",
             "description": "The plan after the submit, in the state SUBMITTED."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.TargetRange": {
+        "description": "An individual target in tenths of a WS (20–21 WS is 200 and 210).",
+        "properties": {
+          "fromTenths": {
+            "description": "The lowest value, which is also the minimum of the plan.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "toTenths": {
+            "description": "The highest value.",
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -16118,6 +16252,68 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.epochs.v1.CatalogService/ListLevelWorkloadBands": {
+      "post": {
+        "description": "The workload bands (*Zielbereiche*) of every level of the school: each level in the order of its grades, with its own bands or, without any, the defaults 16-18, 22-24 and 28 WS. School admin only.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "CatalogService_ListLevelWorkloadBands",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.ListLevelWorkloadBandsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.ListLevelWorkloadBandsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The workload bands (*Zielbereiche*) of every level of the school: each level in the order of its grades, with its own bands or, without any, the defaults 16-18, 22-24 and 28 WS.",
+        "tags": [
+          "CatalogService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.epochs.v1.CatalogService/ListMyOfferings": {
       "post": {
         "description": "The offerings (PROFILES §3, \"Epochs: catalog and offerings\"). A teacher offers any module of the catalog with herself as its teacher and changes and releases her own offerings; the school admin all. Nobody gets a notice when a draft is saved or changed, or an offering is released (PROFILES §3, \"live only\"); the live event is OfferingChanged. The caller's own offerings (she teaches them, every state), the epochs of the school year that holds today and the other teachers of the school. Teachers, secretary and school admin. No limit on the number; it refuses nothing of its own beyond authorization.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
@@ -16561,6 +16757,96 @@
           "rules",
           "idempotency_key",
           "grid"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.CatalogService/SaveLevelWorkloadBands": {
+      "post": {
+        "description": "Saves the bands of one level, the whole list. School admin only. Up to three bands, each from above 0 and not above its to, at most 99.9 WS (INVALID_ARGUMENT \"band\" otherwise); an empty list returns the level to the defaults. INVALID_ARGUMENT \"idempotency_key\" (no UUID, or used by another command) and \"level_id\" (no UUID); NOT_FOUND \"level\" for an unknown level. A change is audited (field level_workload_bands) and reaches open clients live (LevelBandsChanged); nobody is told of it, and the plans keep the target already set on them (PROFILES §3, live only).\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "CatalogService_SaveLevelWorkloadBands",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "levelId": "\u003cid from a List... answer\u003e",
+                "bands": [
+                  {
+                    "fromTenths": "\u003cnumber\u003e",
+                    "toTenths": "\u003cnumber\u003e"
+                  }
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SaveLevelWorkloadBandsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SaveLevelWorkloadBandsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves the bands of one level, the whole list.",
+        "tags": [
+          "CatalogService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "band",
+          "idempotency_key",
+          "level_id",
+          "level"
         ],
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
@@ -17472,7 +17758,7 @@
     },
     "/api/v1/schulkern.epochs.v1.CoachService/SetTargetBand": {
       "post": {
-        "description": "Sets the target band of a plan to one of the school's three bands (1–3). INVALID_ARGUMENT \"band\" for another value. The student, her guardians and her coach are told (old to new, never the caller), only when the band changes; a student without a plan for the epoch gets one with the band. INVALID_ARGUMENT \"idempotency_key\", \"student_id\" or \"epoch_id\" (no UUID, or a key used before by another person or for another call); PERMISSION_DENIED \"coachee\" for a student who is not the caller's coachee (the school admin passes for any enrolled student); NOT_FOUND \"epoch\" for an epoch outside the current school year.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Confirm an epoch plan, send it back, set the target band\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Sets the target of a plan to one of the bands of the student's level (band 1–3) or to an individual target (target: from–to WS, *Eigene Vorgabe*). INVALID_ARGUMENT \"band\" for a band the level does not have, for neither or both of band and target; INVALID_ARGUMENT \"target\" for an individual target whose from is not above 0 or is above its to, or above 99.9 WS. The student, her guardians and her coach are told (old to new, never the caller), only when the target changes; a student without a plan for the epoch gets one with the target. INVALID_ARGUMENT \"idempotency_key\", \"student_id\" or \"epoch_id\" (no UUID, or a key used before by another person or for another call); PERMISSION_DENIED \"coachee\" for a student who is not the caller's coachee (the school admin passes for any enrolled student; her deputy of today, for the coach's coachees); NOT_FOUND \"epoch\" for an epoch outside the current school year.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Confirm an epoch plan, send it back, set the target band\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CoachService_SetTargetBand",
         "parameters": [
           {
@@ -17492,7 +17778,11 @@
               "example": {
                 "studentId": "\u003cid from a List... answer\u003e",
                 "epochId": "\u003cid from a List... answer\u003e",
-                "band": "\u003cnumber\u003e"
+                "band": "\u003cnumber\u003e",
+                "target": {
+                  "fromTenths": "\u003cnumber\u003e",
+                  "toTenths": "\u003cnumber\u003e"
+                }
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.SetTargetBandRequest"
@@ -17528,7 +17818,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Sets the target band of a plan to one of the school's three bands (1–3).",
+        "summary": "Sets the target of a plan to one of the bands of the student's level (band 1–3) or to an individual target (target: from–to WS, *Eigene Vorgabe*).",
         "tags": [
           "CoachService"
         ],
@@ -17545,6 +17835,7 @@
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "band",
+          "target",
           "idempotency_key",
           "student_id",
           "epoch_id",

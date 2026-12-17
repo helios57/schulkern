@@ -48,16 +48,19 @@ service CoachService {
   // person or for another call); PERMISSION_DENIED "coachee" for a student who is not the caller's coachee (the
   // school admin passes for any enrolled student); NOT_FOUND "epoch" for an epoch outside the current school year.
   rpc ReturnPlan(ReturnPlanRequest) returns (ReturnPlanResponse);
-  // Sets the target band of a plan to one of the school's three bands (1–3). INVALID_ARGUMENT "band"
-  // for another value. The student, her guardians and her coach are told (old to new, never the caller), only
-  // when the band changes; a student without a plan for the epoch gets one with the band. INVALID_ARGUMENT
+  // Sets the target of a plan to one of the bands of the student's level (band 1–3) or to an individual target (target:
+  // from–to WS, *Eigene Vorgabe*, slice 2D.25; REQ-CUST-ACAD-048). INVALID_ARGUMENT "band" for a band the level does not have,
+  // for neither or both of band and target; INVALID_ARGUMENT "target" for an individual target whose from is not above 0 or is above
+  // its to, or above 99.9 WS. The student, her guardians and her coach are told (old to new, never the caller), only when the
+  // target changes; a student without a plan for the epoch gets one with the target. INVALID_ARGUMENT
   // "idempotency_key", "student_id" or "epoch_id" (no UUID, or a key used before by another person or for another
   // call); PERMISSION_DENIED "coachee" for a student who is not the caller's coachee (the school admin
-  // passes for any enrolled student); NOT_FOUND "epoch" for an epoch outside the current school year.
+  // passes for any enrolled student; her deputy of today, slice 2D.19, for the coach's coachees); NOT_FOUND "epoch" for an epoch
+  // outside the current school year.
   rpc SetTargetBand(SetTargetBandRequest) returns (SetTargetBandResponse);
 }
 
-// One of the school's workload bands, in tenths of a WS (22–24 WS is 220 and 240).
+// One of the workload bands of a level, in tenths of a WS (22–24 WS is 220 and 240).
 message Band {
   // 1–3.
   int32 index = 1;
@@ -94,6 +97,12 @@ message Coachee {
   int32 open_decisions = 11;
   // The plan was confirmed with the override (a total below the minimum, with a reason).
   bool override = 12;
+  // The bands of the coachee's level (slice 2D.25): her own level of today, the defaults without bands set for it.
+  repeated Band bands = 13;
+  // The minimum of this plan in tenths of a WS: the from of its individual target, else the lowest band of her level.
+  int32 minimum_tenths = 14;
+  // The plan's target is an individual one (*Eigene Vorgabe*).
+  bool target_individual = 15;
 }
 
 // Asks for the caller's coachees with the state of their plan for one epoch.
@@ -106,10 +115,10 @@ message ListCoacheesRequest {
 message ListCoacheesResponse {
   // The epoch the list is for.
   Epoch epoch = 1;
-  // The school's minimum in tenths of a WS (the lowest band value).
-  int32 minimum_tenths = 2;
-  // The school's three workload bands.
-  repeated Band bands = 3;
+  // Not filled since slice 2D.25: the minimum depends on the level of each coachee and on her plan (Coachee.minimum_tenths).
+  int32 minimum_tenths = 2 [deprecated = true];
+  // Not filled since slice 2D.25: the bands depend on the level of each coachee (Coachee.bands).
+  repeated Band bands = 3 [deprecated = true];
   // The caller's coachees, each with the state and workload of the plan.
   repeated Coachee coachees = 4;
   // Every epoch of every school year for the epoch choice (slice 2D.9): the current school year first, then
@@ -164,11 +173,12 @@ message GetCoacheePlanResponse {
   GetWeekGridResponse grid = 4;
   // The epoch plan with its enrolments, self modules and state.
   Plan plan = 5;
-  // The school's minimum workload, in tenths of a WS.
+  // The minimum workload of this plan, in tenths of a WS: the from of its individual target, else the lowest band of the
+  // student's level (slice 2D.25).
   int32 minimum_tenths = 6;
-  // The school's three workload bands.
+  // The workload bands of the student's level (the defaults without bands set for it).
   repeated Band bands = 7;
-  // The band the plan holds (1–3), 0 when its values match none of the school's bands.
+  // The band of her level the plan holds (1–3), 0 for an individual target or when its values match none of the bands.
   int32 band = 8;
   // The plan holds an active enrolment.
   bool has_plan = 9;
@@ -237,8 +247,20 @@ message SetTargetBandRequest {
   string student_id = 2;
   // UUID of the epoch of the plan; it must belong to the current school year; empty takes the epoch being planned.
   string epoch_id = 3;
-  // Number of the school's band to set, 1 to 3; any other value is INVALID_ARGUMENT "band".
+  // Number of the band of the student's level to set (1 to the number of her level's bands); 0 with target set. Any other
+  // value, or both together, is INVALID_ARGUMENT "band".
   int32 band = 4;
+  // An individual target (*Eigene Vorgabe*) instead of a band: from–to WS in tenths (slice 2D.25). From above 0, not above to,
+  // at most 99.9 WS; INVALID_ARGUMENT "target" otherwise.
+  TargetRange target = 5;
+}
+
+// An individual target in tenths of a WS (20–21 WS is 200 and 210).
+message TargetRange {
+  // The lowest value, which is also the minimum of the plan.
+  int32 from_tenths = 1;
+  // The highest value.
+  int32 to_tenths = 2;
 }
 
 // The plan after the band was set.

@@ -16,17 +16,20 @@ import { EnrolmentStatus, PlanState } from '../../../../gen/schulkern/epochs/v1/
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
+import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { StudentLevelPanel } from '../../../core/people/student-level';
 import { GridUnlockPanel } from '../plan/grid-unlock';
 import { GridUnlockSeveralPanel, UnlockStudent } from '../plan/grid-unlock-several';
 import { DAYS, artLabel, colourOf, date } from '../teacher/offering-labels';
 import { kindName } from '../teacher/labels';
+import { value } from '../../../core/people/labels';
 import { SchoolGrids } from '../plan/school-grids';
 import { PlanModel, WEEKDAYS, offeringTitle, tenths } from '../plan/plan';
 import { DecideApi } from '../decide/decide.api';
 import { DecisionCard } from '../decide/decision-card';
 import { DecisionList } from '../decide/decisions';
+import { formatWs, parseWs } from '../../../core/settings/bands';
 import { RequestList } from '../../../core/requests/request-list';
 import { RequestsApi } from '../../../core/requests/requests.api';
 import { CoachApi } from './coach.api';
@@ -65,9 +68,11 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
     Button,
     Chip,
     DecisionCard,
+    Field,
     GridUnlockPanel,
     GridUnlockSeveralPanel,
     Icon,
+    Input,
     NgTemplateOutlet,
     RequestList,
     RouterLink,
@@ -86,6 +91,7 @@ export class CoachPage {
     return kindName(this.i18n, o.moduleKind);
   }
   protected readonly i18n = inject(I18n);
+  protected readonly value = value;
   private readonly api = inject(CoachApi);
   private readonly decide = inject(DecideApi);
   private readonly requests = inject(RequestsApi);
@@ -200,7 +206,9 @@ export class CoachPage {
   protected readonly bandLine = computed(() => {
     const p = this.detail()?.plan;
     return p
-      ? this.i18n.t('epochs.coach.band.read', { band: bandText(p.targetMinTenths, p.targetMaxTenths, this.decimal()) })
+      ? this.i18n.t(p.targetIndividual ? 'epochs.coach.band.read.own' : 'epochs.coach.band.read', {
+          band: bandText(p.targetMinTenths, p.targetMaxTenths, this.decimal()),
+        })
       : '';
   });
   /** The plan is within its band: the hint is no warning. */
@@ -209,11 +217,24 @@ export class CoachPage {
     return !!d && d.hasPlan && standing(d).kind === 'in';
   });
   protected readonly hasPlanView = computed(() => !!this.detail()?.hasPlan);
+  /** *Eigene Vorgabe*: the form is open, the typed range, and whether it was tried or the server refused it. */
+  protected readonly ownOpen = signal(false);
+  protected readonly ownFrom = signal('');
+  protected readonly ownTo = signal('');
+  protected readonly ownTried = signal(false);
+  protected readonly ownRefused = signal(false);
+  protected readonly ownRange = computed(() => {
+    const from = parseWs(this.ownFrom());
+    const to = parseWs(this.ownTo());
+    return from !== undefined && to !== undefined && to >= from ? { from, to } : undefined;
+  });
+  protected readonly ownError = computed(() => (this.ownTried() && !this.ownRange()) || this.ownRefused());
+  protected readonly ownOn = computed(() => this.ownOpen() || !!this.detail()?.plan?.targetIndividual);
   protected readonly bands = computed(() =>
     (this.detail()?.bands ?? []).map((b) => ({
       index: b.index,
       label: bandLabel(b, this.decimal()),
-      on: b.index === this.detail()?.band,
+      on: !this.detail()?.plan?.targetIndividual && b.index === this.detail()?.band,
     })),
   );
   protected readonly ws = computed(() => tenths(this.detail()?.plan?.totalTenths ?? 0, this.decimal()));
@@ -231,7 +252,7 @@ export class CoachPage {
           })
         : s.kind === 'under'
           ? this.i18n.t('epochs.coach.hint.under', { ws, n: tenths(s.missing, this.decimal()) })
-          : this.i18n.t('epochs.coach.hint.in', {
+          : this.i18n.t(d.plan.targetIndividual ? 'epochs.coach.hint.in.own' : 'epochs.coach.hint.in', {
               ws,
               band: bandText(d.plan.targetMinTenths, d.plan.targetMaxTenths, this.decimal()),
             });
@@ -257,6 +278,15 @@ export class CoachPage {
   });
 
   constructor() {
+    // Another coachee or epoch: the form of the individual target closes.
+    effect(() => {
+      this.selected();
+      this.epochId();
+      untracked(() => {
+        this.ownOpen.set(false);
+        this.ownRefused.set(false);
+      });
+    });
     // The plans, or an offering, changed somewhere: the list and the open plan follow.
     effect(() => {
       this.api.changes();
@@ -385,7 +415,7 @@ export class CoachPage {
   }
 
   protected rowWs(c: Coachee): string {
-    return this.i18n.t('epochs.coach.row.ws', {
+    return this.i18n.t(c.targetIndividual ? 'epochs.coach.row.ws.own' : 'epochs.coach.row.ws', {
       ws: tenths(c.totalTenths, this.decimal()),
       band: bandText(c.targetMinTenths, c.targetMaxTenths, this.decimal()),
     });
@@ -549,7 +579,41 @@ export class CoachPage {
     });
   }
 
-  /** A band of the school's three. */
+  /** *Eigene Vorgabe* (slice 2D.25): the form of the individual target, prefilled with the plan's target. */
+  protected openOwn(): void {
+    const p = this.detail()?.plan;
+    const lo = p?.targetIndividual ? p.targetMinTenths : 0;
+    const hi = p?.targetIndividual ? p.targetMaxTenths : 0;
+    this.ownFrom.set(lo ? formatWs(lo, this.i18n.locale()) : '');
+    this.ownTo.set(hi ? formatWs(hi, this.i18n.locale()) : '');
+    this.ownTried.set(false);
+    this.ownOpen.set(true);
+  }
+
+  /** *Vorgabe speichern*: from above 0 and not above to, else the error next to the fields and nothing is sent. */
+  protected async saveOwn(): Promise<void> {
+    const d = this.detail();
+    this.ownTried.set(true);
+    const range = this.ownRange();
+    if (!d || !range || this.busy()) return;
+    await this.act(async () => {
+      try {
+        await this.api.setTarget(crypto.randomUUID(), d.studentId, d.grid?.epoch?.id ?? '', range.from, range.to);
+      } catch (e) {
+        // The server judged the range too: the same error next to the fields.
+        if (e instanceof GrpcError && e.code === GrpcStatus.INVALID_ARGUMENT) {
+          this.ownRefused.set(true);
+          return;
+        }
+        throw e;
+      }
+      this.ownRefused.set(false);
+      this.ownOpen.set(false);
+      this.done.set('epochs.coach.status.band');
+    });
+  }
+
+  /** A band of the level of the student. */
   protected async setBand(index: number): Promise<void> {
     const d = this.detail();
     if (!d || this.busy() || d.band === index) return;
