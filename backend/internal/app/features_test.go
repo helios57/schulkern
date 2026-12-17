@@ -296,6 +296,13 @@ func TestStart_aDisabledFeatureIsUnimplementedAndEnablingItNeedsNoMigration(t *t
 	if err := pool.QueryRow(ctx, `SELECT status FROM background_jobs WHERE kind = 'epochs.enrolment_open'`).Scan(&state); err != nil || state != "QUEUED" {
 		t.Fatalf("a job of the disabled feature is %s (%v), want QUEUED", state, err)
 	}
+	// Criterion 4, no route while off: epochs registers no HTTP route of its own and the switch registers none for a
+	// disabled feature, so its namespace answers 404. Maintenance hooks: ADR-24 names them, but neither core nor epochs has
+	// one yet (no retention or key-rotation registry exists and epochs holds no health-tier data), so there is nothing
+	// to run or to assert; the job above is the only handler of the feature and it stays queued.
+	if code, _ := status(t, off.base+"/api/v1/epochs/ping"); code != 404 {
+		t.Fatalf("an epochs route with the feature off answers %d, want 404", code)
+	}
 	off.stop()
 
 	on := startInstallation(t, pool, []string{"epochs"}, nil)

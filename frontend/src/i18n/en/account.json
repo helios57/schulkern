@@ -213,5 +213,6 @@
   "notify.saved": "Saved: {topic} · {choice}",
   "notify.help": "Immediately: a short email per message. Daily: one summary at 18:00. Portal: no email.",
   "notify.fixed": "Notices about your account (lock, roles, sign-in), emergency circulars and missing-child alerts always come by email.",
-  "notify.failed": "The choice could not be saved. Please try again."
+  "notify.failed": "The choice could not be saved. Please try again.",
+  "notify.demo": "In the demo all visitors share one account, so the choice is not saved here."
 }

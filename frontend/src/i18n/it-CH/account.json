@@ -213,5 +213,6 @@
   "notify.saved": "Salvato: {topic} · {choice}",
   "notify.help": "Subito: una breve e-mail per messaggio. Ogni giorno: un riepilogo alle 18:00. Portale: nessuna e-mail.",
   "notify.fixed": "Gli avvisi sul tuo account (blocco, ruoli, accesso), le circolari d'emergenza e gli avvisi di scomparsa arrivano sempre per e-mail.",
-  "notify.failed": "La scelta non è stata salvata. Riprova."
+  "notify.failed": "La scelta non è stata salvata. Riprova.",
+  "notify.demo": "Nella demo tutti i visitatori condividono lo stesso account, quindi la scelta non viene salvata qui."
 }

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { NotificationChoice, NotificationTopic } from '../../../gen/schulkern/account/v1/account';
+import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { accountDictionary } from './account.i18n';
@@ -53,6 +54,8 @@ export class NotificationChoicePanel implements OnInit {
   protected readonly topics = signal<readonly NotificationTopic[]>([]);
   protected readonly ready = signal(false);
   protected readonly failed = signal(false);
+  /** The server refused because the session is a demo visitor's (they share one account). */
+  protected readonly demo = signal(false);
   protected readonly busy = signal(false);
   /** *Gespeichert: <Thema> · <Wahl>* after a save. */
   protected readonly status = signal('');
@@ -76,6 +79,7 @@ export class NotificationChoicePanel implements OnInit {
     if (this.busy() || topic.choice === choice) return;
     this.busy.set(true);
     this.failed.set(false);
+    this.demo.set(false);
     try {
       const saved = await this.api.choose(topic.topic, choice, this.i18n.locale());
       this.topics.update((all) => all.map((t) => (t.topic === saved.topic ? saved : t)));
@@ -86,9 +90,15 @@ export class NotificationChoicePanel implements OnInit {
     } catch (error) {
       console.warn('the notification choice was not saved', error);
       this.status.set('');
-      this.failed.set(true);
+      if (isDemoRefusal(error)) this.demo.set(true);
+      else this.failed.set(true);
     } finally {
       this.busy.set(false);
     }
   }
+}
+
+/** A demo session's choice is refused with FAILED_PRECONDITION "demo" (the visitors share the persona's account). */
+export function isDemoRefusal(error: unknown): boolean {
+  return error instanceof GrpcError && error.code === GrpcStatus.FAILED_PRECONDITION && error.message.includes('demo');
 }

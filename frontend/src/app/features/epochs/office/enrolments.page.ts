@@ -106,9 +106,14 @@ export class EnrolmentsPage {
   });
   protected readonly loaded = signal(false);
   protected readonly failed = signal(false);
+  /** Set when the page goes: a late answer must not name a route for a page that is gone. */
+  private destroyed = false;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.feedbackRoute.set(null));
+    inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+      this.feedbackRoute.set(null);
+    });
     // An offering changed somewhere (a request, the draw, a place given): the cards follow.
     effect(() => {
       this.modules.changes();
@@ -122,7 +127,7 @@ export class EnrolmentsPage {
       this.readOnly.set(answer.readOnly);
       this.epoch.set(answer.epoch);
       // The feedback of this page names the epoch by its number, not by the ID in the address (UJ-13.S10).
-      this.feedbackRoute.set(answer.epoch ? `/epochs/${answer.epoch.number}/enrolments` : null);
+      if (!this.destroyed) this.feedbackRoute.set(answer.epoch ? `/epochs/${answer.epoch.number}/enrolments` : null);
       this.students.set(answer.studentCount);
       this.offerings.set(answer.offerings);
       this.confirmed.set(answer.plansConfirmed);
