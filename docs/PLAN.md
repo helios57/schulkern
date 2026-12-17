@@ -375,7 +375,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 | **2E.1** Participant lists and exports | Story, acceptance criteria, tests and definition of done: [#75](https://github.com/helios57/schulkern/issues/75) | `UJ-16.S9`, `S10`, `UJ-17.S42`, `E19`, `UJ-13.S3`, `UJ-17.S34` | — | — | — | 2C.2, 2B.8, 1D.1 |
 | **2E.2** Calendar | Story, acceptance criteria, tests and definition of done: [#76](https://github.com/helios57/schulkern/issues/76) | `UJ-15.S18`, `S19`, `E9` (`go`), `UJ-16.S14`, `UJ-11.S11`, `UJ-17.E39` | — | — | — | 2C.4, 2D.1, 1C.3 |
 | **2E.3** Notification choice; feature off | Story, acceptance criteria, tests and definition of done: [#77](https://github.com/helios57/schulkern/issues/77) | `UJ-11.S10`, `E10`, `UJ-13.S10`, `E2` (`go`) | — | — | — | 1A.9, K4, 1C.3, 2B.4, 2B.6, 2C.2 |
-| **2E.4** Catalog import | Story, acceptance criteria, tests and definition of done: [#78](https://github.com/helios57/schulkern/issues/78) | `UJ-17.S48`, `E23`, `E24` | — | — | — | 2A.7, 2A.12, 1A.4, 2D.10 |
+| **2E.4** Catalog import | Story, acceptance criteria, tests and definition of done: [#78](https://github.com/helios57/schulkern/issues/78) | `UJ-17.S48`, `E23`, `E24`, `E67`, `E68`, `E69`, `E70` | — | — | — | 2A.7, 2A.12, 1A.4, 2D.10 |
 | **2E.5** Printouts | Story, acceptance criteria, tests and definition of done: [#79](https://github.com/helios57/schulkern/issues/79) | `UJ-16.S26`, `S29`, `UJ-15.S34`, `UJ-16.E13` (`go`), `UJ-15.E23` | — | — | — | 2E.1, 2C.4, 2D.1, 2A.12 |
 | **2E.6** Day sheet and *nicht da* marks | Story, acceptance criteria, tests and definition of done: [#80](https://github.com/helios57/schulkern/issues/80) | `UJ-17.S64`, `S65`, `E32`, `E33`, `E34` (`go` until the boards exist) | — | — | — | 2E.1, 2A.11, 2A.12, 2B.8, 2C.2, 2D.1, 2D.11 |
 | **2E.7** Denials across the epoch screens | Story, acceptance criteria, tests and definition of done: [#81](https://github.com/helios57/schulkern/issues/81) | `UJ-16.E8` (`go`), `UJ-17.E25` | — | — | — | 2E.1, 2C.5, 2D.3 |
@@ -423,7 +423,7 @@ Owner, 2026-12-08 (`MUST`, [AGENTS §9](../AGENTS.md)). Proto `epochs.v1` (`Surv
 
 ## 7. Step → Slice Table (Source of `e2e/steps.tsv`)
 
-Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`, `E11`; `UJ-11.S16`, `E3`, `E15`, `E24`, `E25`; all of `UJ-12`; `UJ-13.S5`, `S6`, `S7`, `E2`, `E3`, `E5`, `E7`, `E8`, `E10`, `E11`, `E12`; `UJ-14.E7`, `E22`; `UJ-15.E7`, `E9`, `E16`, `E17`, `S43`; `UJ-16.E1`, `E8`, `E13`, `E14`, `E15`, `E26`; `UJ-17.E62`; `UJ-19.S1`–`S13`, `S19`, `S20`, `E1`–`E4`, `E6`–`E8`, `E11`, `E12`, `E19`–`E24`, `E27`–`E30`, `E32`–`E34`, `E36`, `S14`–`S18`, `E13`–`E15`, `E17`, `E18`, `E31`, `E35` (until its boards exist, then the steps with a screen become `playwright`; the five UJ-19 steps named in the header of that journey (four raw-RPC steps and the bounce step) are `playwright` from the start, the other raw-RPC denials stay `go`); `UJ-17.S64`, `S65`, `E32`, `E33`, `E34` (until the boards `DaySheet` and `DaySheetPdf` exist).
+Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`, `E11`; `UJ-11.S16`, `E3`, `E15`, `E24`, `E25`; all of `UJ-12`; `UJ-13.S5`, `S6`, `S7`, `E2`, `E3`, `E5`, `E7`, `E8`, `E10`, `E11`, `E12`; `UJ-14.E7`, `E22`; `UJ-15.E7`, `E9`, `E16`, `E17`, `S43`; `UJ-16.E1`, `E8`, `E13`, `E14`, `E15`, `E26`; `UJ-17.E62`, `E67`, `E68`, `E69`, `E70`; `UJ-19.S1`–`S13`, `S19`, `S20`, `E1`–`E4`, `E6`–`E8`, `E11`, `E12`, `E19`–`E24`, `E27`–`E30`, `E32`–`E34`, `E36`, `S14`–`S18`, `E13`–`E15`, `E17`, `E18`, `E31`, `E35` (until its boards exist, then the steps with a screen become `playwright`; the five UJ-19 steps named in the header of that journey (four raw-RPC steps and the bounce step) are `playwright` from the start, the other raw-RPC denials stay `go`); `UJ-17.S64`, `S65`, `E32`, `E33`, `E34` (until the boards `DaySheet` and `DaySheetPdf` exist).
 
 | Slice | Steps |
 | :--- | :--- |
@@ -531,7 +531,7 @@ Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`,
 | 2E.1 | UJ-16.S9, UJ-16.S10, UJ-17.S42, UJ-17.E19, UJ-13.S3, UJ-17.S34 |
 | 2E.2 | UJ-15.S18, UJ-15.S19, UJ-15.E9, UJ-16.S14, UJ-11.S11, UJ-17.E39 |
 | 2E.3 | UJ-11.S10, UJ-11.E10, UJ-13.S10, UJ-13.E2 |
-| 2E.4 | UJ-17.S48, UJ-17.E23, UJ-17.E24 |
+| 2E.4 | UJ-17.S48, UJ-17.E23, UJ-17.E24, UJ-17.E67, UJ-17.E68, UJ-17.E69, UJ-17.E70 |
 | 2E.5 | UJ-16.S26, UJ-16.S29, UJ-15.S34, UJ-16.E13, UJ-15.E23 |
 | 2E.6 | UJ-17.S64, UJ-17.S65, UJ-17.E32, UJ-17.E33, UJ-17.E34 |
 | 2E.7 | UJ-16.E8, UJ-17.E25 |
