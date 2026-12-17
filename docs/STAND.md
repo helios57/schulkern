@@ -42,6 +42,7 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Sie entscheiden über Vorschläge für eigene Module.
 - Sie schicken einen Plan mit Notiz zurück oder bestätigen ihn.
 - **Ein bestätigter Plan ist verbindlich:** Die Schüler:in kann ihn nicht mehr selbst ändern. Wer etwas ändern möchte, spricht mit dem Coach. Der Coach kann den Plan zurückschicken oder für die Schüler:in ändern.
+- Nach Anmeldeschluss wird das Entfernen eines Moduls zur Anfrage an den Coach, solange der Plan nicht bestätigt ist. Sagt eine Lehrperson ein Angebot mit Eingeschriebenen ab, entscheidet die Schulleitung unter *Anfragen*.
 
 ### Epochen: Listen, Kalender und Ausdrucke
 
@@ -64,12 +65,11 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 
 In dieser Reihenfolge:
 
-1. **Änderungen während der Epoche:** Absage-Anfragen der Lehrperson an die Schulleitung, Abmelde-Anfragen nach Anmeldeschluss (nur solange der Plan nicht bestätigt ist).
-2. **Abschlüsse und Reflexion:** Abschlussblätter mit zweitem Versuch, Bewertung der Lernziele, Selbstreflexion, Wochenrückblick, Zeiterfassung und persönliche Ziele.
-3. **Berichte und Statistiken:** Epochenbericht, Jahresbericht, Statistiken für Coaches und Schulleitung, Gruppenübersicht zum Drucken.
-4. **Umfragen:** Umfragen erstellen, anonym beantworten, Ergebnisse nach Abschluss ansehen. Sie brauchen die Serienbriefe; beide sind nicht dringend und folgen später.
+1. **Abschlüsse und Reflexion:** Abschlussblätter mit zweitem Versuch, Bewertung der Lernziele, Selbstreflexion, Wochenrückblick, Zeiterfassung und persönliche Ziele.
+2. **Berichte und Statistiken:** Epochenbericht, Jahresbericht, Statistiken für Coaches und Schulleitung, Gruppenübersicht zum Drucken.
+3. **Umfragen:** Umfragen erstellen, anonym beantworten, Ergebnisse nach Abschluss ansehen. Sie brauchen die Serienbriefe; beide sind nicht dringend und folgen später.
 
-Mit den Schritten 1 bis 3 ist die erste Testversion mit den Epochen vollständig; danach kommen Schulgeld und Mittagessen.
+Mit den Schritten 1 und 2 ist die erste Testversion mit den Epochen vollständig; danach kommen Schulgeld und Mittagessen.
 
 ### Weitere Funktionen der Grundlagen
 
