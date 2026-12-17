@@ -15,6 +15,8 @@ import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
 const OFFERING_EVENT = 'schulkern.epochs.v1.OfferingChanged';
 /** The live event of a change of the Arten of a grid (scope school; slice 2D.11). */
 const TYPES_EVENT = 'schulkern.epochs.v1.OfferingTypesChanged';
+/** The live event of a change of the bands of a level (scope school; slice 2D.25): the coach's choice follows. */
+const BANDS_EVENT = 'schulkern.epochs.v1.LevelBandsChanged';
 /** The live event of a plan that changed (scopes: the circle, the office and every teacher). */
 const PLAN_EVENT = 'schulkern.epochs.v1.PlanChanged';
 /** The live event of a change to the people, here a coach's deputy appointed, changed or removed (scopes: the office, the
@@ -42,6 +44,7 @@ export class CoachApi {
       events?.of(PLAN_EVENT).subscribe(bump),
       events?.of(PEOPLE_EVENT).subscribe(bump),
       events?.of(TYPES_EVENT).subscribe(bump),
+      events?.of(BANDS_EVENT).subscribe(bump),
       events?.of(SETTINGS_CHANGED).subscribe(bump),
       events?.snapshots.subscribe(bump),
     ];
@@ -109,6 +112,27 @@ export class CoachApi {
         studentId,
         epochId,
         band,
+        target: undefined,
+      }),
+    );
+    return answer.plan;
+  }
+
+  /** An individual target (*Eigene Vorgabe*) in tenths of a WS instead of a band (slice 2D.25). */
+  async setTarget(
+    idempotencyKey: string,
+    studentId: string,
+    epochId: string,
+    fromTenths: number,
+    toTenths: number,
+  ): Promise<Plan | undefined> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.setTargetBand, {
+        idempotencyKey,
+        studentId,
+        epochId,
+        band: 0,
+        target: { fromTenths, toTenths },
       }),
     );
     return answer.plan;

@@ -142,11 +142,13 @@
 - /api/v1/schulkern.epochs.v1.CatalogService/ListEpochOfferings  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The offering catalog of an epoch (board Catalog): the epochs of the school year that holds today with their number of offerings, and every offering of the chosen epoch the caller may see (a draft only for its teachers...
 - /api/v1/schulkern.epochs.v1.CatalogService/ListEpochs  [read only; roles SCHOOL_ADMIN]: The epochs of a school year by number, and the years to choose from: the one that holds today (the default) or the one after it (year_id).
 - /api/v1/schulkern.epochs.v1.CatalogService/ListGridGradeRules  [roles SCHOOL_ADMIN]: The grades that also see the offerings of a time grid, *Auch sichtbar für*: the school admin alone reads and saves them.
+- /api/v1/schulkern.epochs.v1.CatalogService/ListLevelWorkloadBands  [read only; roles SCHOOL_ADMIN]: The workload bands (*Zielbereiche*) of every level of the school: each level in the order of its grades, with its own bands or, without any, the defaults 16-18, 22-24 and 28 WS.
 - /api/v1/schulkern.epochs.v1.CatalogService/ListMyOfferings  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The offerings (PROFILES §3, "Epochs: catalog and offerings").
 - /api/v1/schulkern.epochs.v1.CatalogService/ListOfferingTypes  [read only; every role]: The kinds (*Arten*) of the time grids: every signed-in role reads them, the school admin alone saves and removes them.
 - /api/v1/schulkern.epochs.v1.CatalogService/ReleaseOffering  [roles TEACHER,SCHOOL_ADMIN]: Releases a draft: students and guardians see it from now on.
 - /api/v1/schulkern.epochs.v1.CatalogService/SaveEpoch  [roles SCHOOL_ADMIN]: Creates an epoch (no id; it gets the next number of the school year) or changes one.
 - /api/v1/schulkern.epochs.v1.CatalogService/SaveGridGradeRules  [roles SCHOOL_ADMIN]: Saves the whole list of one grid, once per idempotency key: one audit row when it changed, open clients live, and a notice to the family of each student who sees the grid's offerings because of the change or no longer...
+- /api/v1/schulkern.epochs.v1.CatalogService/SaveLevelWorkloadBands  [roles SCHOOL_ADMIN]: Saves the bands of one level, the whole list.
 - /api/v1/schulkern.epochs.v1.CatalogService/SaveOfferingSeries  [roles TEACHER,SCHOOL_ADMIN]: Links an offering with offerings of the same module in other epochs of its school year as a series (*Reihe*), or changes the series it is in: linked_offering_ids are all its other members, so an offering left out is u...
 - /api/v1/schulkern.epochs.v1.CatalogService/SaveOfferingTypes  [roles SCHOOL_ADMIN]: Saves the given Arten of a grid: one with an id changes its label and colour (its kind stays), one without is added after the others of the grid.
 - /api/v1/schulkern.epochs.v1.CatalogService/SaveWeekProgramme  [roles TEACHER,SCHOOL_ADMIN]: Replaces the week programme in every state, also with enrolments, and tells nobody (live only: the event OfferingChanged).
@@ -160,7 +162,7 @@
 - /api/v1/schulkern.epochs.v1.CoachService/GetCoacheePlan  [read only; roles TEACHER,SCHOOL_ADMIN]: One coachee's plan as a week (the grid, the plan, the hint's figures and the coach's note), for an epoch of any school year; one of another school year than the current one is read_only.
 - /api/v1/schulkern.epochs.v1.CoachService/ListCoachees  [read only; roles TEACHER,SCHOOL_ADMIN]: The coachees of the caller with the state of their plan for an epoch of any school year, and the school's bands.
 - /api/v1/schulkern.epochs.v1.CoachService/ReturnPlan  [roles TEACHER,SCHOOL_ADMIN]: Sends a SUBMITTED or CONFIRMED plan back (DRAFT with the note; the enrolments are untouched).
-- /api/v1/schulkern.epochs.v1.CoachService/SetTargetBand  [roles TEACHER,SCHOOL_ADMIN]: Sets the target band of a plan to one of the school's three bands (1–3).
+- /api/v1/schulkern.epochs.v1.CoachService/SetTargetBand  [roles TEACHER,SCHOOL_ADMIN]: Sets the target of a plan to one of the bands of the student's level (band 1–3) or to an individual target (target: from–to WS, *Eigene Vorgabe*).
 
 ### EnrolmentAdminService
 

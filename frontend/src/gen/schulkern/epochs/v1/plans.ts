@@ -313,6 +313,11 @@ export interface Plan {
   selfModules: SelfModule[];
   /** Who confirmed the plan (the coach of that day or the school admin; slice 2D.9, UJ-16.S30); empty unless CONFIRMED. */
   confirmedByName: string;
+  /**
+   * The target is an individual one (*Eigene Vorgabe*, slice 2D.25; REQ-CUST-ACAD-048): set for this plan by the coach, her
+   * deputy or the school admin, and not one of the bands of the student's level.
+   */
+  targetIndividual: boolean;
 }
 
 /** Asks for the epoch plan of a student. */
@@ -1765,6 +1770,7 @@ function createBasePlan(): Plan {
     rejected: [],
     selfModules: [],
     confirmedByName: "",
+    targetIndividual: false,
   };
 }
 
@@ -1820,6 +1826,9 @@ export const Plan: MessageFns<Plan> = {
     }
     if (message.confirmedByName !== "") {
       writer.uint32(138).string(message.confirmedByName);
+    }
+    if (message.targetIndividual !== false) {
+      writer.uint32(144).bool(message.targetIndividual);
     }
     return writer;
   },
@@ -1973,6 +1982,14 @@ export const Plan: MessageFns<Plan> = {
             message.confirmedByName = reader.string();
             continue;
           }
+          case 18: {
+            if (tag !== 144) {
+              break;
+            }
+
+            message.targetIndividual = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2052,6 +2069,11 @@ export const Plan: MessageFns<Plan> = {
         : isSet(object.confirmed_by_name)
         ? globalThis.String(object.confirmed_by_name)
         : "",
+      targetIndividual: isSet(object.targetIndividual)
+        ? globalThis.Boolean(object.targetIndividual)
+        : isSet(object.target_individual)
+        ? globalThis.Boolean(object.target_individual)
+        : false,
     };
   },
 
@@ -2108,6 +2130,9 @@ export const Plan: MessageFns<Plan> = {
     if (message.confirmedByName !== "") {
       obj.confirmedByName = message.confirmedByName;
     }
+    if (message.targetIndividual !== false) {
+      obj.targetIndividual = message.targetIndividual;
+    }
     return obj;
   },
 
@@ -2135,6 +2160,7 @@ export const Plan: MessageFns<Plan> = {
     message.rejected = object.rejected?.map((e) => Enrolment.fromPartial(e)) || [];
     message.selfModules = object.selfModules?.map((e) => SelfModule.fromPartial(e)) || [];
     message.confirmedByName = object.confirmedByName ?? "";
+    message.targetIndividual = object.targetIndividual ?? false;
     return message;
   },
 };

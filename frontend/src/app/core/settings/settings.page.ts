@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { NgComponentOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, Type, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import type { SchoolClass } from '../../../gen/schulkern/core/v1/people';
@@ -22,7 +23,6 @@ import {
   subjectErrors,
 } from './lists';
 import { SettingsApi } from './settings.api';
-import { BandDraft, bandDrafts, checkBands, formatWs, minimum } from './bands';
 import { SessionStore } from '../rpc/session.store';
 import { DAY_SHORT, gridSummary } from './time-windows';
 import { PALETTE, PALETTE_NAMES } from './palette';
@@ -30,7 +30,7 @@ import { ApiAccessCard } from './api-access-card';
 import { ClassesCard } from './classes-card';
 import { LevelsCard } from './levels-card';
 
-type Section = 'school' | 'calendar' | 'signIn' | 'rooms' | 'subjects' | 'sites' | 'bands';
+type Section = 'school' | 'calendar' | 'signIn' | 'rooms' | 'subjects' | 'sites';
 
 /** The grades the login can start from (HarmoS): 5. to 9. Klasse; 9 is OS 7, the default. */
 export const LOGIN_GRADES: readonly number[] = [7, 8, 9, 10, 11];
@@ -85,7 +85,7 @@ interface ServerError {
  */
 @Component({
   selector: 'sk-settings-page',
-  imports: [RouterLink, ApiAccessCard, Button, Chip, ClassesCard, Field, Icon, Input, LevelsCard],
+  imports: [NgComponentOutlet, RouterLink, ApiAccessCard, Button, Chip, ClassesCard, Field, Icon, Input, LevelsCard],
   templateUrl: './settings.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -197,34 +197,8 @@ export class SettingsPage {
     );
   });
 
-  /** The workload bands (slice 2A.1): only while the epochs feature is on (UJ-17.S23). */
-  protected readonly showBands = computed(() => this.session.features().includes('epochs'));
-  protected readonly bands = signal<readonly BandDraft[]>([]);
-  protected readonly bandCheck = computed(() => checkBands(this.bands()));
-  /** The saved bands as the card lists them, with the minimum and the bar of each. */
-  protected readonly bandRows = computed(() => {
-    const saved = this.settings()?.workloadBands ?? [];
-    const locale = this.i18n.locale();
-    const min = minimum(saved);
-    const top = Math.max(300, Math.ceil(Math.max(0, ...saved.map((b) => b.toTenths)) / 100) * 100);
-    return {
-      min: formatWs(min, locale),
-      scale: formatWs(top, locale),
-      rows: saved.map((b, i) => ({
-        n: i + 1,
-        range:
-          b.fromTenths === b.toTenths
-            ? this.i18n.t('settings.bands.fixed', { value: formatWs(b.fromTenths, locale) })
-            : this.i18n.t('settings.bands.range', {
-                from: formatWs(b.fromTenths, locale),
-                to: formatWs(b.toTenths, locale),
-              }),
-        isMin: b.fromTenths === min,
-        left: (100 * b.fromTenths) / top,
-        width: (100 * Math.max(b.toTenths - b.fromTenths, 5)) / top,
-      })),
-    };
-  });
+  /** *Wochenstunden* per level, a part of the feature epochs: loaded only when it is on (slice 2D.25; UJ-17.S83; ADR-24). */
+  protected readonly bandsPanel = signal<Type<unknown> | null>(null);
 
   protected readonly calendarCheck = computed(() => checkCalendar(this.calendar()));
   protected readonly calendarErrors = computed<CalendarErrors>(() => this.calendarCheck().errors);
@@ -233,6 +207,13 @@ export class SettingsPage {
     this.api.load().catch((error: unknown) => {
       console.warn('the settings did not load', error);
       this.failed.set(true);
+    });
+    effect(() => {
+      if (this.session.features().includes('epochs') && !untracked(this.bandsPanel)) {
+        void import('../../features/epochs/office/level-bands-panel').then((m) =>
+          this.bandsPanel.set(m.LevelBandsPanel),
+        );
+      }
     });
     // The next year is gone (or none was made): the card shows the current year again.
     effect(() => {
@@ -327,8 +308,6 @@ export class SettingsPage {
         google: !!s.signIn?.google,
         grade: s.signIn?.loginGrade || OS_START,
       });
-    } else if (section === 'bands') {
-      this.bands.set(bandDrafts(s.workloadBands, this.i18n.locale()));
     } else if (section === 'rooms') {
       this.rooms.set(s.rooms.map((r) => ({ key: listKey(), id: r.id, name: r.name, inUse: r.inUse, uses: r.uses })));
     } else if (section === 'subjects') {
@@ -491,10 +470,6 @@ export class SettingsPage {
     this.calendar.update((d) => ({ ...d, holidays: d.holidays.filter((h) => h.id !== id) }));
   }
 
-  protected setBand(index: number, patch: Partial<BandDraft>): void {
-    this.bands.update((rows) => rows.map((b, i) => (i === index ? { ...b, ...patch } : b)));
-  }
-
   protected setSignIn(patch: Partial<SignInDraft>): void {
     this.signIn.update((d) => ({ ...d, ...patch }));
   }
@@ -551,15 +526,6 @@ export class SettingsPage {
         idempotencyKey: this.key,
         expectedVersion: this.openedVersion,
         section: { $case: 'subjects', subjects: { subjects } },
-      });
-    }
-    if (section === 'bands') {
-      const bands = this.bandCheck().bands;
-      if (!bands) return Promise.resolve();
-      return this.send(section, {
-        idempotencyKey: this.key,
-        expectedVersion: this.openedVersion,
-        section: { $case: 'workloadBands', workloadBands: { bands } },
       });
     }
     if (section === 'sites') {

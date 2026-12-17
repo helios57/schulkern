@@ -22,7 +22,7 @@ export const protobufFileName = "schulkern/epochs/v1/coach.proto";
  * only with a reason: the override of ADR-23), sends it back with a note and sets the target band.
  */
 
-/** One of the school's workload bands, in tenths of a WS (22–24 WS is 220 and 240). */
+/** One of the workload bands of a level, in tenths of a WS (22–24 WS is 220 and 240). */
 export interface Band {
   /** 1–3. */
   index: number;
@@ -61,6 +61,12 @@ export interface Coachee {
   openDecisions: number;
   /** The plan was confirmed with the override (a total below the minimum, with a reason). */
   override: boolean;
+  /** The bands of the coachee's level (slice 2D.25): her own level of today, the defaults without bands set for it. */
+  bands: Band[];
+  /** The minimum of this plan in tenths of a WS: the from of its individual target, else the lowest band of her level. */
+  minimumTenths: number;
+  /** The plan's target is an individual one (*Eigene Vorgabe*). */
+  targetIndividual: boolean;
 }
 
 /** Asks for the caller's coachees with the state of their plan for one epoch. */
@@ -75,9 +81,17 @@ export interface ListCoacheesResponse {
   epoch:
     | Epoch
     | undefined;
-  /** The school's minimum in tenths of a WS (the lowest band value). */
+  /**
+   * Not filled since slice 2D.25: the minimum depends on the level of each coachee and on her plan (Coachee.minimum_tenths).
+   *
+   * @deprecated
+   */
   minimumTenths: number;
-  /** The school's three workload bands. */
+  /**
+   * Not filled since slice 2D.25: the bands depend on the level of each coachee (Coachee.bands).
+   *
+   * @deprecated
+   */
   bands: Band[];
   /** The caller's coachees, each with the state and workload of the plan. */
   coachees: Coachee[];
@@ -149,11 +163,14 @@ export interface GetCoacheePlanResponse {
   plan:
     | Plan
     | undefined;
-  /** The school's minimum workload, in tenths of a WS. */
+  /**
+   * The minimum workload of this plan, in tenths of a WS: the from of its individual target, else the lowest band of the
+   * student's level (slice 2D.25).
+   */
   minimumTenths: number;
-  /** The school's three workload bands. */
+  /** The workload bands of the student's level (the defaults without bands set for it). */
   bands: Band[];
-  /** The band the plan holds (1–3), 0 when its values match none of the school's bands. */
+  /** The band of her level the plan holds (1–3), 0 for an individual target or when its values match none of the bands. */
   band: number;
   /** The plan holds an active enrolment. */
   hasPlan: boolean;
@@ -238,8 +255,24 @@ export interface SetTargetBandRequest {
   studentId: string;
   /** UUID of the epoch of the plan; it must belong to the current school year; empty takes the epoch being planned. */
   epochId: string;
-  /** Number of the school's band to set, 1 to 3; any other value is INVALID_ARGUMENT "band". */
+  /**
+   * Number of the band of the student's level to set (1 to the number of her level's bands); 0 with target set. Any other
+   * value, or both together, is INVALID_ARGUMENT "band".
+   */
   band: number;
+  /**
+   * An individual target (*Eigene Vorgabe*) instead of a band: from–to WS in tenths (slice 2D.25). From above 0, not above to,
+   * at most 99.9 WS; INVALID_ARGUMENT "target" otherwise.
+   */
+  target: TargetRange | undefined;
+}
+
+/** An individual target in tenths of a WS (20–21 WS is 200 and 210). */
+export interface TargetRange {
+  /** The lowest value, which is also the minimum of the plan. */
+  fromTenths: number;
+  /** The highest value. */
+  toTenths: number;
 }
 
 /** The plan after the band was set. */
@@ -371,6 +404,9 @@ function createBaseCoachee(): Coachee {
     returned: false,
     openDecisions: 0,
     override: false,
+    bands: [],
+    minimumTenths: 0,
+    targetIndividual: false,
   };
 }
 
@@ -411,6 +447,15 @@ export const Coachee: MessageFns<Coachee> = {
     }
     if (message.override !== false) {
       writer.uint32(96).bool(message.override);
+    }
+    for (const v of message.bands) {
+      Band.encode(v!, writer.uint32(106).fork()).join();
+    }
+    if (message.minimumTenths !== 0) {
+      writer.uint32(112).int32(message.minimumTenths);
+    }
+    if (message.targetIndividual !== false) {
+      writer.uint32(120).bool(message.targetIndividual);
     }
     return writer;
   },
@@ -524,6 +569,30 @@ export const Coachee: MessageFns<Coachee> = {
             message.override = reader.bool();
             continue;
           }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.bands.push(Band.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 14: {
+            if (tag !== 112) {
+              break;
+            }
+
+            message.minimumTenths = reader.int32();
+            continue;
+          }
+          case 15: {
+            if (tag !== 120) {
+              break;
+            }
+
+            message.targetIndividual = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -582,6 +651,19 @@ export const Coachee: MessageFns<Coachee> = {
         ? globalThis.Number(object.open_decisions)
         : 0,
       override: isSet(object.override) ? globalThis.Boolean(object.override) : false,
+      bands: globalThis.Array.isArray(object?.bands)
+        ? object.bands.map((e: any) => Band.fromJSON(e))
+        : [],
+      minimumTenths: isSet(object.minimumTenths)
+        ? globalThis.Number(object.minimumTenths)
+        : isSet(object.minimum_tenths)
+        ? globalThis.Number(object.minimum_tenths)
+        : 0,
+      targetIndividual: isSet(object.targetIndividual)
+        ? globalThis.Boolean(object.targetIndividual)
+        : isSet(object.target_individual)
+        ? globalThis.Boolean(object.target_individual)
+        : false,
     };
   },
 
@@ -623,6 +705,15 @@ export const Coachee: MessageFns<Coachee> = {
     if (message.override !== false) {
       obj.override = message.override;
     }
+    if (message.bands?.length) {
+      obj.bands = message.bands.map((e) => Band.toJSON(e));
+    }
+    if (message.minimumTenths !== 0) {
+      obj.minimumTenths = Math.round(message.minimumTenths);
+    }
+    if (message.targetIndividual !== false) {
+      obj.targetIndividual = message.targetIndividual;
+    }
     return obj;
   },
 
@@ -643,6 +734,9 @@ export const Coachee: MessageFns<Coachee> = {
     message.returned = object.returned ?? false;
     message.openDecisions = object.openDecisions ?? 0;
     message.override = object.override ?? false;
+    message.bands = object.bands?.map((e) => Band.fromPartial(e)) || [];
+    message.minimumTenths = object.minimumTenths ?? 0;
+    message.targetIndividual = object.targetIndividual ?? false;
     return message;
   },
 };
@@ -1979,7 +2073,7 @@ export const ReturnPlanResponse: MessageFns<ReturnPlanResponse> = {
 };
 
 function createBaseSetTargetBandRequest(): SetTargetBandRequest {
-  return { idempotencyKey: "", studentId: "", epochId: "", band: 0 };
+  return { idempotencyKey: "", studentId: "", epochId: "", band: 0, target: undefined };
 }
 
 export const SetTargetBandRequest: MessageFns<SetTargetBandRequest> = {
@@ -1995,6 +2089,9 @@ export const SetTargetBandRequest: MessageFns<SetTargetBandRequest> = {
     }
     if (message.band !== 0) {
       writer.uint32(32).int32(message.band);
+    }
+    if (message.target !== undefined) {
+      TargetRange.encode(message.target, writer.uint32(42).fork()).join();
     }
     return writer;
   },
@@ -2044,6 +2141,14 @@ export const SetTargetBandRequest: MessageFns<SetTargetBandRequest> = {
             message.band = reader.int32();
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.target = TargetRange.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2074,6 +2179,7 @@ export const SetTargetBandRequest: MessageFns<SetTargetBandRequest> = {
         ? globalThis.String(object.epoch_id)
         : "",
       band: isSet(object.band) ? globalThis.Number(object.band) : 0,
+      target: isSet(object.target) ? TargetRange.fromJSON(object.target) : undefined,
     };
   },
 
@@ -2091,6 +2197,9 @@ export const SetTargetBandRequest: MessageFns<SetTargetBandRequest> = {
     if (message.band !== 0) {
       obj.band = Math.round(message.band);
     }
+    if (message.target !== undefined) {
+      obj.target = TargetRange.toJSON(message.target);
+    }
     return obj;
   },
 
@@ -2103,6 +2212,102 @@ export const SetTargetBandRequest: MessageFns<SetTargetBandRequest> = {
     message.studentId = object.studentId ?? "";
     message.epochId = object.epochId ?? "";
     message.band = object.band ?? 0;
+    message.target = (object.target !== undefined && object.target !== null)
+      ? TargetRange.fromPartial(object.target)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseTargetRange(): TargetRange {
+  return { fromTenths: 0, toTenths: 0 };
+}
+
+export const TargetRange: MessageFns<TargetRange> = {
+  encode(message: TargetRange, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.fromTenths !== 0) {
+      writer.uint32(8).int32(message.fromTenths);
+    }
+    if (message.toTenths !== 0) {
+      writer.uint32(16).int32(message.toTenths);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): TargetRange {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseTargetRange();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.fromTenths = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.toTenths = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): TargetRange {
+    return {
+      fromTenths: isSet(object.fromTenths)
+        ? globalThis.Number(object.fromTenths)
+        : isSet(object.from_tenths)
+        ? globalThis.Number(object.from_tenths)
+        : 0,
+      toTenths: isSet(object.toTenths)
+        ? globalThis.Number(object.toTenths)
+        : isSet(object.to_tenths)
+        ? globalThis.Number(object.to_tenths)
+        : 0,
+    };
+  },
+
+  toJSON(message: TargetRange): unknown {
+    const obj: any = {};
+    if (message.fromTenths !== 0) {
+      obj.fromTenths = Math.round(message.fromTenths);
+    }
+    if (message.toTenths !== 0) {
+      obj.toTenths = Math.round(message.toTenths);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<TargetRange>): TargetRange {
+    return TargetRange.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<TargetRange>): TargetRange {
+    const message = createBaseTargetRange();
+    message.fromTenths = object.fromTenths ?? 0;
+    message.toTenths = object.toTenths ?? 0;
     return message;
   },
 };
@@ -2252,12 +2457,15 @@ export const CoachServiceDefinition = {
       options: {},
     },
     /**
-     * Sets the target band of a plan to one of the school's three bands (1–3). INVALID_ARGUMENT "band"
-     * for another value. The student, her guardians and her coach are told (old to new, never the caller), only
-     * when the band changes; a student without a plan for the epoch gets one with the band. INVALID_ARGUMENT
+     * Sets the target of a plan to one of the bands of the student's level (band 1–3) or to an individual target (target:
+     * from–to WS, *Eigene Vorgabe*, slice 2D.25; REQ-CUST-ACAD-048). INVALID_ARGUMENT "band" for a band the level does not have,
+     * for neither or both of band and target; INVALID_ARGUMENT "target" for an individual target whose from is not above 0 or is above
+     * its to, or above 99.9 WS. The student, her guardians and her coach are told (old to new, never the caller), only when the
+     * target changes; a student without a plan for the epoch gets one with the target. INVALID_ARGUMENT
      * "idempotency_key", "student_id" or "epoch_id" (no UUID, or a key used before by another person or for another
      * call); PERMISSION_DENIED "coachee" for a student who is not the caller's coachee (the school admin
-     * passes for any enrolled student); NOT_FOUND "epoch" for an epoch outside the current school year.
+     * passes for any enrolled student; her deputy of today, slice 2D.19, for the coach's coachees); NOT_FOUND "epoch" for an epoch
+     * outside the current school year.
      */
     setTargetBand: {
       name: "SetTargetBand",

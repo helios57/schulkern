@@ -156,7 +156,7 @@ test.describe('UJ-16 the coach and the plans of her coachees', () => {
     await w.lukas.goto('/coachees');
     await row(w.lukas, JONAS.name).click();
     await expect(w.lukas.getByTestId('coach.hint.text')).toHaveText(
-      '14,5 Wochenstunden, 1,5 unter dem Minimum der Schule (16 WS).',
+      '14,5 Wochenstunden, 1,5 unter dem Minimum (16 WS).',
     );
     await expect(w.lukas.getByTestId('coach.confirm')).toHaveText('Trotzdem bestätigen');
     await w.lukas.getByTestId('coach.confirm').click();

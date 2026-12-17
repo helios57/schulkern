@@ -484,11 +484,17 @@ a{color:inherit}
           <div style="display: flex; align-items: center; gap: 8px; min-height: 44px">
             <h2 class="sk-h3" id="ss-t-bands" style="flex: 1">Wochenstunden <span class="sk-chip" style="margin-left: 6px">nur mit Modulen</span></h2>
             <sc-if value="{{viewBands}}" hint-placeholder-val="{{ true }}">
-              <button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Wochenstunden bearbeiten" onClick="{{openBands}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button>
+              <button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Wochenstunden der Stufe Mittelstufe bearbeiten" onClick="{{openBands}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button>
             </sc-if>
           </div>
           <sc-if value="{{viewBands}}" hint-placeholder-val="{{ true }}">
-            <ul aria-label="Bänder für Wochenstunden" style="list-style: none; margin: 0; padding: 0">
+            <p class="sk-help" style="margin: 0">Jede Stufe hat bis zu drei Zielbereiche. Der Coach wählt für jedes Kind einen davon oder gibt eine eigene Vorgabe ein; der tiefste Wert ist das Minimum. Bestehende Pläne behalten ihr Ziel.</p>
+            <ul aria-label="Zielbereiche der Stufen" style="list-style: none; margin: 0; padding: 0">
+              <li class="sk-sm" style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 0; border-top: 1px solid var(--sk-border)"><span class="sk-muted" style="width: 96px; flex: none">Unterstufe</span><span class="sk-strong sk-num" style="flex: 1; min-width: 0">16–18 · 22–24 · 28</span><span class="sk-chip sk-chip--primary">Minimum 16 WS</span></li>
+              <li class="sk-sm" style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 0; border-top: 1px solid var(--sk-border)"><span class="sk-muted" style="width: 96px; flex: none">Mittelstufe</span><span class="sk-strong sk-num" style="flex: 1; min-width: 0">16–18 · 20–22</span><span class="sk-chip sk-chip--primary">Minimum 16 WS</span></li>
+              <li class="sk-sm" style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 0; border-top: 1px solid var(--sk-border)"><span class="sk-muted" style="width: 96px; flex: none">Oberstufe</span><span class="sk-strong sk-num" style="flex: 1; min-width: 0">16–18 · 22–24 · 28</span><span class="sk-chip sk-chip--primary">Minimum 16 WS</span></li>
+            </ul>
+            <ul aria-label="Bereiche der Stufe Mittelstufe" style="list-style: none; margin: 0; padding: 0">
               <sc-for list="{{bands}}" as="b" hint-placeholder-count="3">
                 <li class="sk-sm" style="display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 0; border-top: 1px solid var(--sk-border)">
                   <span class="sk-muted" style="width: 56px; flex: none">{{b.name}}</span>
@@ -505,7 +511,7 @@ a{color:inherit}
               </div>
               <div class="sk-xs sk-muted sk-num" style="display: flex; justify-content: space-between"><span>0</span><span>10</span><span>20</span><span>{{scaleMax}} WS</span></div>
             </div>
-            <p class="sk-help" style="margin: 0">Der Coach wählt für jede Schülerin und jeden Schüler ein Band als Ziel. Liegt ein Plan unter dem Minimum, erscheint ein Hinweis; der Coach kann ihn mit Begründung trotzdem bestätigen.</p>
+            <p class="sk-help" style="margin: 0">Ohne eigene Bereiche gelten die Vorgaben 16–18 · 22–24 · 28.</p>
           </sc-if>
           <sc-if value="{{editBands}}" hint-placeholder-val="{{ false }}">
             <div class="sk-form">
@@ -523,10 +529,13 @@ a{color:inherit}
                     </div>
                   </div>
                   <sc-if value="{{b.bad}}" hint-placeholder-val="{{ false }}">
-                    <div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Bitte zwei Zahlen eingeben, «Von» höchstens so gross wie «Bis».</div>
+                    <div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Von muss grösser als 0 und höchstens bis sein.</div>
                   </sc-if>
+                  <button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="{{b.legend}} entfernen">Entfernen</button>
                 </fieldset>
               </sc-for>
+              <h3 class="sk-strong" style="margin: 0">Zielbereiche der Stufe Mittelstufe</h3>
+              <button type="button" class="sk-btn" style="align-self: flex-start">Bereich hinzufügen</button>
               <div class="sk-help" style="margin-top: 0">Für einen festen Wert bei «Von» und «Bis» dieselbe Zahl eingeben. Der tiefste Wert ist das Minimum.</div>
               <div class="sk-actions">
                 <button type="button" class="sk-btn" onClick="{{cancel}}">Abbrechen</button>

@@ -224,7 +224,7 @@ func TestFacts_failures(t *testing.T) {
 	leo := s.id(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
 	// Which table a card or a plan cannot do without.
 	for table, fails := range map[string]struct{ card, plan bool }{
-		"epoch_plans": {true, true}, "enrolments": {true, false}, "student_enrollments": {true, true}, "school_settings": {false, true},
+		"epoch_plans": {true, true}, "enrolments": {true, false}, "student_enrollments": {true, true}, "level_workload_bands": {false, true},
 	} {
 		if _, err := s.pool.Exec(ctx, `ALTER TABLE `+table+` RENAME TO gone_`+table); err != nil {
 			t.Fatal(err)

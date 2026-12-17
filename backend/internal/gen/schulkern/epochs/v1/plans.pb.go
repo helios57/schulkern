@@ -637,8 +637,11 @@ type Plan struct {
 	SelfModules []*SelfModule `protobuf:"bytes,16,rep,name=self_modules,json=selfModules,proto3" json:"self_modules,omitempty"`
 	// Who confirmed the plan (the coach of that day or the school admin; slice 2D.9, UJ-16.S30); empty unless CONFIRMED.
 	ConfirmedByName string `protobuf:"bytes,17,opt,name=confirmed_by_name,json=confirmedByName,proto3" json:"confirmed_by_name,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// The target is an individual one (*Eigene Vorgabe*, slice 2D.25; REQ-CUST-ACAD-048): set for this plan by the coach, her
+	// deputy or the school admin, and not one of the bands of the student's level.
+	TargetIndividual bool `protobuf:"varint,18,opt,name=target_individual,json=targetIndividual,proto3" json:"target_individual,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *Plan) Reset() {
@@ -788,6 +791,13 @@ func (x *Plan) GetConfirmedByName() string {
 		return x.ConfirmedByName
 	}
 	return ""
+}
+
+func (x *Plan) GetTargetIndividual() bool {
+	if x != nil {
+		return x.TargetIndividual
+	}
+	return false
 }
 
 // Asks for the epoch plan of a student.
@@ -3950,7 +3960,7 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\x10decision_comment\x18\v \x01(\tR\x0fdecisionComment\x12&\n" +
 	"\x0fdecided_by_name\x18\f \x01(\tR\rdecidedByName\x12&\n" +
 	"\x0fentered_by_name\x18\r \x01(\tR\renteredByName\x12+\n" +
-	"\x11removal_requested\x18\x0e \x01(\bR\x10removalRequested\"\xd4\x05\n" +
+	"\x11removal_requested\x18\x0e \x01(\bR\x10removalRequested\"\x81\x06\n" +
 	"\x04Plan\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
@@ -3973,7 +3983,8 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\x10returned_by_name\x18\x0e \x01(\tR\x0ereturnedByName\x12:\n" +
 	"\brejected\x18\x0f \x03(\v2\x1e.schulkern.epochs.v1.EnrolmentR\brejected\x12B\n" +
 	"\fself_modules\x18\x10 \x03(\v2\x1f.schulkern.epochs.v1.SelfModuleR\vselfModules\x12*\n" +
-	"\x11confirmed_by_name\x18\x11 \x01(\tR\x0fconfirmedByName\"J\n" +
+	"\x11confirmed_by_name\x18\x11 \x01(\tR\x0fconfirmedByName\x12+\n" +
+	"\x11target_individual\x18\x12 \x01(\bR\x10targetIndividual\"J\n" +
 	"\x0eGetPlanRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x19\n" +

@@ -39,13 +39,13 @@ func TestCoach(t *testing.T) {
 	noraUser := s.id(`SELECT user_id::text FROM students WHERE student_id = $1::uuid`, nora)
 	mirjam := s.user("mirjam@example.ch")
 
-	// The list: ten coachees of Lukas, none with a plan; the bands and the minimum come from the school.
+	// The list: ten coachees of Lukas, none with a plan; the bands and the minimum come from the level of each.
 	list, err := coach.ListCoachees(ctx, &epochsv1.ListCoacheesRequest{})
-	if err != nil || len(list.Coachees) != 10 || len(list.Bands) != 3 || list.MinimumTenths != 160 || list.Epoch == nil {
+	if err != nil || len(list.Coachees) != 10 || list.Epoch == nil {
 		t.Fatalf("list: %v %v", list, err)
 	}
 	for _, c := range list.Coachees {
-		if c.HasPlan || c.BelowMinimum || c.State != epochsv1.PlanState_PLAN_STATE_DRAFT || c.TargetMinTenths != 160 {
+		if c.HasPlan || c.BelowMinimum || c.State != epochsv1.PlanState_PLAN_STATE_DRAFT || c.TargetMinTenths != 160 || len(c.Bands) != 3 || c.MinimumTenths != 160 {
 			t.Fatalf("a coachee without a plan: %v", c)
 		}
 	}
@@ -240,7 +240,7 @@ func TestCoachRenderers(t *testing.T) {
 // A table that cannot be read or written makes the call INTERNAL, and a plan that was not saved yet is
 // not submitted; a database that is gone answers INTERNAL everywhere.
 func TestCoach_failures(t *testing.T) {
-	for _, table := range []string{"time_windows", "module_offerings", "epoch_plans", "enrolments", "students", "epochs", "school_settings", "notifications", "admin_audit_log", "domain_events", "processed_commands"} {
+	for _, table := range []string{"time_windows", "module_offerings", "epoch_plans", "enrolments", "students", "epochs", "level_workload_bands", "notifications", "admin_audit_log", "domain_events", "processed_commands"} {
 		t.Run(table, func(t *testing.T) {
 			s := newSite(t)
 			coach := plans.NewCoachService(s.svc)

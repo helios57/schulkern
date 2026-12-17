@@ -28,7 +28,7 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// One of the school's workload bands, in tenths of a WS (22–24 WS is 220 and 240).
+// One of the workload bands of a level, in tenths of a WS (22–24 WS is 220 and 240).
 type Band struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 1–3.
@@ -119,9 +119,15 @@ type Coachee struct {
 	// Enrolments of the plan in state PENDING, waiting for the decision of the offering's teacher or the coach.
 	OpenDecisions int32 `protobuf:"varint,11,opt,name=open_decisions,json=openDecisions,proto3" json:"open_decisions,omitempty"`
 	// The plan was confirmed with the override (a total below the minimum, with a reason).
-	Override      bool `protobuf:"varint,12,opt,name=override,proto3" json:"override,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Override bool `protobuf:"varint,12,opt,name=override,proto3" json:"override,omitempty"`
+	// The bands of the coachee's level (slice 2D.25): her own level of today, the defaults without bands set for it.
+	Bands []*Band `protobuf:"bytes,13,rep,name=bands,proto3" json:"bands,omitempty"`
+	// The minimum of this plan in tenths of a WS: the from of its individual target, else the lowest band of her level.
+	MinimumTenths int32 `protobuf:"varint,14,opt,name=minimum_tenths,json=minimumTenths,proto3" json:"minimum_tenths,omitempty"`
+	// The plan's target is an individual one (*Eigene Vorgabe*).
+	TargetIndividual bool `protobuf:"varint,15,opt,name=target_individual,json=targetIndividual,proto3" json:"target_individual,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *Coachee) Reset() {
@@ -238,6 +244,27 @@ func (x *Coachee) GetOverride() bool {
 	return false
 }
 
+func (x *Coachee) GetBands() []*Band {
+	if x != nil {
+		return x.Bands
+	}
+	return nil
+}
+
+func (x *Coachee) GetMinimumTenths() int32 {
+	if x != nil {
+		return x.MinimumTenths
+	}
+	return 0
+}
+
+func (x *Coachee) GetTargetIndividual() bool {
+	if x != nil {
+		return x.TargetIndividual
+	}
+	return false
+}
+
 // Asks for the caller's coachees with the state of their plan for one epoch.
 type ListCoacheesRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -289,9 +316,13 @@ type ListCoacheesResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The epoch the list is for.
 	Epoch *Epoch `protobuf:"bytes,1,opt,name=epoch,proto3" json:"epoch,omitempty"`
-	// The school's minimum in tenths of a WS (the lowest band value).
+	// Not filled since slice 2D.25: the minimum depends on the level of each coachee and on her plan (Coachee.minimum_tenths).
+	//
+	// Deprecated: Marked as deprecated in schulkern/epochs/v1/coach.proto.
 	MinimumTenths int32 `protobuf:"varint,2,opt,name=minimum_tenths,json=minimumTenths,proto3" json:"minimum_tenths,omitempty"`
-	// The school's three workload bands.
+	// Not filled since slice 2D.25: the bands depend on the level of each coachee (Coachee.bands).
+	//
+	// Deprecated: Marked as deprecated in schulkern/epochs/v1/coach.proto.
 	Bands []*Band `protobuf:"bytes,3,rep,name=bands,proto3" json:"bands,omitempty"`
 	// The caller's coachees, each with the state and workload of the plan.
 	Coachees []*Coachee `protobuf:"bytes,4,rep,name=coachees,proto3" json:"coachees,omitempty"`
@@ -342,6 +373,7 @@ func (x *ListCoacheesResponse) GetEpoch() *Epoch {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in schulkern/epochs/v1/coach.proto.
 func (x *ListCoacheesResponse) GetMinimumTenths() int32 {
 	if x != nil {
 		return x.MinimumTenths
@@ -349,6 +381,7 @@ func (x *ListCoacheesResponse) GetMinimumTenths() int32 {
 	return 0
 }
 
+// Deprecated: Marked as deprecated in schulkern/epochs/v1/coach.proto.
 func (x *ListCoacheesResponse) GetBands() []*Band {
 	if x != nil {
 		return x.Bands
@@ -591,11 +624,12 @@ type GetCoacheePlanResponse struct {
 	Grid *GetWeekGridResponse `protobuf:"bytes,4,opt,name=grid,proto3" json:"grid,omitempty"`
 	// The epoch plan with its enrolments, self modules and state.
 	Plan *Plan `protobuf:"bytes,5,opt,name=plan,proto3" json:"plan,omitempty"`
-	// The school's minimum workload, in tenths of a WS.
+	// The minimum workload of this plan, in tenths of a WS: the from of its individual target, else the lowest band of the
+	// student's level (slice 2D.25).
 	MinimumTenths int32 `protobuf:"varint,6,opt,name=minimum_tenths,json=minimumTenths,proto3" json:"minimum_tenths,omitempty"`
-	// The school's three workload bands.
+	// The workload bands of the student's level (the defaults without bands set for it).
 	Bands []*Band `protobuf:"bytes,7,rep,name=bands,proto3" json:"bands,omitempty"`
-	// The band the plan holds (1–3), 0 when its values match none of the school's bands.
+	// The band of her level the plan holds (1–3), 0 for an individual target or when its values match none of the bands.
 	Band int32 `protobuf:"varint,8,opt,name=band,proto3" json:"band,omitempty"`
 	// The plan holds an active enrolment.
 	HasPlan bool `protobuf:"varint,9,opt,name=has_plan,json=hasPlan,proto3" json:"has_plan,omitempty"`
@@ -1004,8 +1038,12 @@ type SetTargetBandRequest struct {
 	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// UUID of the epoch of the plan; it must belong to the current school year; empty takes the epoch being planned.
 	EpochId string `protobuf:"bytes,3,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
-	// Number of the school's band to set, 1 to 3; any other value is INVALID_ARGUMENT "band".
-	Band          int32 `protobuf:"varint,4,opt,name=band,proto3" json:"band,omitempty"`
+	// Number of the band of the student's level to set (1 to the number of her level's bands); 0 with target set. Any other
+	// value, or both together, is INVALID_ARGUMENT "band".
+	Band int32 `protobuf:"varint,4,opt,name=band,proto3" json:"band,omitempty"`
+	// An individual target (*Eigene Vorgabe*) instead of a band: from–to WS in tenths (slice 2D.25). From above 0, not above to,
+	// at most 99.9 WS; INVALID_ARGUMENT "target" otherwise.
+	Target        *TargetRange `protobuf:"bytes,5,opt,name=target,proto3" json:"target,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1068,6 +1106,68 @@ func (x *SetTargetBandRequest) GetBand() int32 {
 	return 0
 }
 
+func (x *SetTargetBandRequest) GetTarget() *TargetRange {
+	if x != nil {
+		return x.Target
+	}
+	return nil
+}
+
+// An individual target in tenths of a WS (20–21 WS is 200 and 210).
+type TargetRange struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The lowest value, which is also the minimum of the plan.
+	FromTenths int32 `protobuf:"varint,1,opt,name=from_tenths,json=fromTenths,proto3" json:"from_tenths,omitempty"`
+	// The highest value.
+	ToTenths      int32 `protobuf:"varint,2,opt,name=to_tenths,json=toTenths,proto3" json:"to_tenths,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TargetRange) Reset() {
+	*x = TargetRange{}
+	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TargetRange) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TargetRange) ProtoMessage() {}
+
+func (x *TargetRange) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TargetRange.ProtoReflect.Descriptor instead.
+func (*TargetRange) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_coach_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *TargetRange) GetFromTenths() int32 {
+	if x != nil {
+		return x.FromTenths
+	}
+	return 0
+}
+
+func (x *TargetRange) GetToTenths() int32 {
+	if x != nil {
+		return x.ToTenths
+	}
+	return 0
+}
+
 // The plan after the band was set.
 type SetTargetBandResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1079,7 +1179,7 @@ type SetTargetBandResponse struct {
 
 func (x *SetTargetBandResponse) Reset() {
 	*x = SetTargetBandResponse{}
-	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[13]
+	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1091,7 +1191,7 @@ func (x *SetTargetBandResponse) String() string {
 func (*SetTargetBandResponse) ProtoMessage() {}
 
 func (x *SetTargetBandResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[13]
+	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1104,7 +1204,7 @@ func (x *SetTargetBandResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetTargetBandResponse.ProtoReflect.Descriptor instead.
 func (*SetTargetBandResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_coach_proto_rawDescGZIP(), []int{13}
+	return file_schulkern_epochs_v1_coach_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *SetTargetBandResponse) GetPlan() *Plan {
@@ -1124,7 +1224,7 @@ const file_schulkern_epochs_v1_coach_proto_rawDesc = "" +
 	"\n" +
 	"min_tenths\x18\x02 \x01(\x05R\tminTenths\x12\x1d\n" +
 	"\n" +
-	"max_tenths\x18\x03 \x01(\x05R\tmaxTenths\"\xab\x03\n" +
+	"max_tenths\x18\x03 \x01(\x05R\tmaxTenths\"\xb0\x04\n" +
 	"\aCoachee\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +
@@ -1140,13 +1240,16 @@ const file_schulkern_epochs_v1_coach_proto_rawDesc = "" +
 	"\breturned\x18\n" +
 	" \x01(\bR\breturned\x12%\n" +
 	"\x0eopen_decisions\x18\v \x01(\x05R\ropenDecisions\x12\x1a\n" +
-	"\boverride\x18\f \x01(\bR\boverride\"0\n" +
+	"\boverride\x18\f \x01(\bR\boverride\x12/\n" +
+	"\x05bands\x18\r \x03(\v2\x19.schulkern.epochs.v1.BandR\x05bands\x12%\n" +
+	"\x0eminimum_tenths\x18\x0e \x01(\x05R\rminimumTenths\x12+\n" +
+	"\x11target_individual\x18\x0f \x01(\bR\x10targetIndividual\"0\n" +
 	"\x13ListCoacheesRequest\x12\x19\n" +
-	"\bepoch_id\x18\x01 \x01(\tR\aepochId\"\xd8\x02\n" +
+	"\bepoch_id\x18\x01 \x01(\tR\aepochId\"\xe0\x02\n" +
 	"\x14ListCoacheesResponse\x120\n" +
-	"\x05epoch\x18\x01 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x12%\n" +
-	"\x0eminimum_tenths\x18\x02 \x01(\x05R\rminimumTenths\x12/\n" +
-	"\x05bands\x18\x03 \x03(\v2\x19.schulkern.epochs.v1.BandR\x05bands\x128\n" +
+	"\x05epoch\x18\x01 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x12)\n" +
+	"\x0eminimum_tenths\x18\x02 \x01(\x05B\x02\x18\x01R\rminimumTenths\x123\n" +
+	"\x05bands\x18\x03 \x03(\v2\x19.schulkern.epochs.v1.BandB\x02\x18\x01R\x05bands\x128\n" +
 	"\bcoachees\x18\x04 \x03(\v2\x1c.schulkern.epochs.v1.CoacheeR\bcoachees\x128\n" +
 	"\x06epochs\x18\x05 \x03(\v2 .schulkern.epochs.v1.EpochChoiceR\x06epochs\x12B\n" +
 	"\n" +
@@ -1202,13 +1305,18 @@ const file_schulkern_epochs_v1_coach_proto_rawDesc = "" +
 	"\bepoch_id\x18\x03 \x01(\tR\aepochId\x12\x12\n" +
 	"\x04note\x18\x04 \x01(\tR\x04note\"C\n" +
 	"\x12ReturnPlanResponse\x12-\n" +
-	"\x04plan\x18\x01 \x01(\v2\x19.schulkern.epochs.v1.PlanR\x04plan\"\x8d\x01\n" +
+	"\x04plan\x18\x01 \x01(\v2\x19.schulkern.epochs.v1.PlanR\x04plan\"\xc7\x01\n" +
 	"\x14SetTargetBandRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x02 \x01(\tR\tstudentId\x12\x19\n" +
 	"\bepoch_id\x18\x03 \x01(\tR\aepochId\x12\x12\n" +
-	"\x04band\x18\x04 \x01(\x05R\x04band\"F\n" +
+	"\x04band\x18\x04 \x01(\x05R\x04band\x128\n" +
+	"\x06target\x18\x05 \x01(\v2 .schulkern.epochs.v1.TargetRangeR\x06target\"K\n" +
+	"\vTargetRange\x12\x1f\n" +
+	"\vfrom_tenths\x18\x01 \x01(\x05R\n" +
+	"fromTenths\x12\x1b\n" +
+	"\tto_tenths\x18\x02 \x01(\x05R\btoTenths\"F\n" +
 	"\x15SetTargetBandResponse\x12-\n" +
 	"\x04plan\x18\x01 \x01(\v2\x19.schulkern.epochs.v1.PlanR\x04plan2\x87\x04\n" +
 	"\fCoachService\x12c\n" +
@@ -1231,7 +1339,7 @@ func file_schulkern_epochs_v1_coach_proto_rawDescGZIP() []byte {
 	return file_schulkern_epochs_v1_coach_proto_rawDescData
 }
 
-var file_schulkern_epochs_v1_coach_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_schulkern_epochs_v1_coach_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_schulkern_epochs_v1_coach_proto_goTypes = []any{
 	(*Band)(nil),                   // 0: schulkern.epochs.v1.Band
 	(*Coachee)(nil),                // 1: schulkern.epochs.v1.Coachee
@@ -1246,50 +1354,53 @@ var file_schulkern_epochs_v1_coach_proto_goTypes = []any{
 	(*ReturnPlanRequest)(nil),      // 10: schulkern.epochs.v1.ReturnPlanRequest
 	(*ReturnPlanResponse)(nil),     // 11: schulkern.epochs.v1.ReturnPlanResponse
 	(*SetTargetBandRequest)(nil),   // 12: schulkern.epochs.v1.SetTargetBandRequest
-	(*SetTargetBandResponse)(nil),  // 13: schulkern.epochs.v1.SetTargetBandResponse
-	(PlanState)(0),                 // 14: schulkern.epochs.v1.PlanState
-	(*Epoch)(nil),                  // 15: schulkern.epochs.v1.Epoch
-	(*v1.LocalDate)(nil),           // 16: schulkern.common.v1.LocalDate
-	(*GetWeekGridResponse)(nil),    // 17: schulkern.epochs.v1.GetWeekGridResponse
-	(*Plan)(nil),                   // 18: schulkern.epochs.v1.Plan
-	(*v1.StudentLevel)(nil),        // 19: schulkern.common.v1.StudentLevel
-	(*GridUnlocks)(nil),            // 20: schulkern.epochs.v1.GridUnlocks
+	(*TargetRange)(nil),            // 13: schulkern.epochs.v1.TargetRange
+	(*SetTargetBandResponse)(nil),  // 14: schulkern.epochs.v1.SetTargetBandResponse
+	(PlanState)(0),                 // 15: schulkern.epochs.v1.PlanState
+	(*Epoch)(nil),                  // 16: schulkern.epochs.v1.Epoch
+	(*v1.LocalDate)(nil),           // 17: schulkern.common.v1.LocalDate
+	(*GetWeekGridResponse)(nil),    // 18: schulkern.epochs.v1.GetWeekGridResponse
+	(*Plan)(nil),                   // 19: schulkern.epochs.v1.Plan
+	(*v1.StudentLevel)(nil),        // 20: schulkern.common.v1.StudentLevel
+	(*GridUnlocks)(nil),            // 21: schulkern.epochs.v1.GridUnlocks
 }
 var file_schulkern_epochs_v1_coach_proto_depIdxs = []int32{
-	14, // 0: schulkern.epochs.v1.Coachee.state:type_name -> schulkern.epochs.v1.PlanState
-	15, // 1: schulkern.epochs.v1.ListCoacheesResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
-	0,  // 2: schulkern.epochs.v1.ListCoacheesResponse.bands:type_name -> schulkern.epochs.v1.Band
-	1,  // 3: schulkern.epochs.v1.ListCoacheesResponse.coachees:type_name -> schulkern.epochs.v1.Coachee
-	5,  // 4: schulkern.epochs.v1.ListCoacheesResponse.epochs:type_name -> schulkern.epochs.v1.EpochChoice
-	4,  // 5: schulkern.epochs.v1.ListCoacheesResponse.deputy_for:type_name -> schulkern.epochs.v1.DeputyCoachees
-	16, // 6: schulkern.epochs.v1.DeputyCoachees.last_day:type_name -> schulkern.common.v1.LocalDate
-	1,  // 7: schulkern.epochs.v1.DeputyCoachees.coachees:type_name -> schulkern.epochs.v1.Coachee
-	15, // 8: schulkern.epochs.v1.EpochChoice.epoch:type_name -> schulkern.epochs.v1.Epoch
-	16, // 9: schulkern.epochs.v1.EpochChoice.year_first_day:type_name -> schulkern.common.v1.LocalDate
-	16, // 10: schulkern.epochs.v1.EpochChoice.year_last_day:type_name -> schulkern.common.v1.LocalDate
-	17, // 11: schulkern.epochs.v1.GetCoacheePlanResponse.grid:type_name -> schulkern.epochs.v1.GetWeekGridResponse
-	18, // 12: schulkern.epochs.v1.GetCoacheePlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	0,  // 13: schulkern.epochs.v1.GetCoacheePlanResponse.bands:type_name -> schulkern.epochs.v1.Band
-	19, // 14: schulkern.epochs.v1.GetCoacheePlanResponse.level:type_name -> schulkern.common.v1.StudentLevel
-	20, // 15: schulkern.epochs.v1.GetCoacheePlanResponse.grid_unlocks:type_name -> schulkern.epochs.v1.GridUnlocks
-	18, // 16: schulkern.epochs.v1.ConfirmPlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	18, // 17: schulkern.epochs.v1.ReturnPlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	18, // 18: schulkern.epochs.v1.SetTargetBandResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	2,  // 19: schulkern.epochs.v1.CoachService.ListCoachees:input_type -> schulkern.epochs.v1.ListCoacheesRequest
-	6,  // 20: schulkern.epochs.v1.CoachService.GetCoacheePlan:input_type -> schulkern.epochs.v1.GetCoacheePlanRequest
-	8,  // 21: schulkern.epochs.v1.CoachService.ConfirmPlan:input_type -> schulkern.epochs.v1.ConfirmPlanRequest
-	10, // 22: schulkern.epochs.v1.CoachService.ReturnPlan:input_type -> schulkern.epochs.v1.ReturnPlanRequest
-	12, // 23: schulkern.epochs.v1.CoachService.SetTargetBand:input_type -> schulkern.epochs.v1.SetTargetBandRequest
-	3,  // 24: schulkern.epochs.v1.CoachService.ListCoachees:output_type -> schulkern.epochs.v1.ListCoacheesResponse
-	7,  // 25: schulkern.epochs.v1.CoachService.GetCoacheePlan:output_type -> schulkern.epochs.v1.GetCoacheePlanResponse
-	9,  // 26: schulkern.epochs.v1.CoachService.ConfirmPlan:output_type -> schulkern.epochs.v1.ConfirmPlanResponse
-	11, // 27: schulkern.epochs.v1.CoachService.ReturnPlan:output_type -> schulkern.epochs.v1.ReturnPlanResponse
-	13, // 28: schulkern.epochs.v1.CoachService.SetTargetBand:output_type -> schulkern.epochs.v1.SetTargetBandResponse
-	24, // [24:29] is the sub-list for method output_type
-	19, // [19:24] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	15, // 0: schulkern.epochs.v1.Coachee.state:type_name -> schulkern.epochs.v1.PlanState
+	0,  // 1: schulkern.epochs.v1.Coachee.bands:type_name -> schulkern.epochs.v1.Band
+	16, // 2: schulkern.epochs.v1.ListCoacheesResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
+	0,  // 3: schulkern.epochs.v1.ListCoacheesResponse.bands:type_name -> schulkern.epochs.v1.Band
+	1,  // 4: schulkern.epochs.v1.ListCoacheesResponse.coachees:type_name -> schulkern.epochs.v1.Coachee
+	5,  // 5: schulkern.epochs.v1.ListCoacheesResponse.epochs:type_name -> schulkern.epochs.v1.EpochChoice
+	4,  // 6: schulkern.epochs.v1.ListCoacheesResponse.deputy_for:type_name -> schulkern.epochs.v1.DeputyCoachees
+	17, // 7: schulkern.epochs.v1.DeputyCoachees.last_day:type_name -> schulkern.common.v1.LocalDate
+	1,  // 8: schulkern.epochs.v1.DeputyCoachees.coachees:type_name -> schulkern.epochs.v1.Coachee
+	16, // 9: schulkern.epochs.v1.EpochChoice.epoch:type_name -> schulkern.epochs.v1.Epoch
+	17, // 10: schulkern.epochs.v1.EpochChoice.year_first_day:type_name -> schulkern.common.v1.LocalDate
+	17, // 11: schulkern.epochs.v1.EpochChoice.year_last_day:type_name -> schulkern.common.v1.LocalDate
+	18, // 12: schulkern.epochs.v1.GetCoacheePlanResponse.grid:type_name -> schulkern.epochs.v1.GetWeekGridResponse
+	19, // 13: schulkern.epochs.v1.GetCoacheePlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	0,  // 14: schulkern.epochs.v1.GetCoacheePlanResponse.bands:type_name -> schulkern.epochs.v1.Band
+	20, // 15: schulkern.epochs.v1.GetCoacheePlanResponse.level:type_name -> schulkern.common.v1.StudentLevel
+	21, // 16: schulkern.epochs.v1.GetCoacheePlanResponse.grid_unlocks:type_name -> schulkern.epochs.v1.GridUnlocks
+	19, // 17: schulkern.epochs.v1.ConfirmPlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	19, // 18: schulkern.epochs.v1.ReturnPlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	13, // 19: schulkern.epochs.v1.SetTargetBandRequest.target:type_name -> schulkern.epochs.v1.TargetRange
+	19, // 20: schulkern.epochs.v1.SetTargetBandResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	2,  // 21: schulkern.epochs.v1.CoachService.ListCoachees:input_type -> schulkern.epochs.v1.ListCoacheesRequest
+	6,  // 22: schulkern.epochs.v1.CoachService.GetCoacheePlan:input_type -> schulkern.epochs.v1.GetCoacheePlanRequest
+	8,  // 23: schulkern.epochs.v1.CoachService.ConfirmPlan:input_type -> schulkern.epochs.v1.ConfirmPlanRequest
+	10, // 24: schulkern.epochs.v1.CoachService.ReturnPlan:input_type -> schulkern.epochs.v1.ReturnPlanRequest
+	12, // 25: schulkern.epochs.v1.CoachService.SetTargetBand:input_type -> schulkern.epochs.v1.SetTargetBandRequest
+	3,  // 26: schulkern.epochs.v1.CoachService.ListCoachees:output_type -> schulkern.epochs.v1.ListCoacheesResponse
+	7,  // 27: schulkern.epochs.v1.CoachService.GetCoacheePlan:output_type -> schulkern.epochs.v1.GetCoacheePlanResponse
+	9,  // 28: schulkern.epochs.v1.CoachService.ConfirmPlan:output_type -> schulkern.epochs.v1.ConfirmPlanResponse
+	11, // 29: schulkern.epochs.v1.CoachService.ReturnPlan:output_type -> schulkern.epochs.v1.ReturnPlanResponse
+	14, // 30: schulkern.epochs.v1.CoachService.SetTargetBand:output_type -> schulkern.epochs.v1.SetTargetBandResponse
+	26, // [26:31] is the sub-list for method output_type
+	21, // [21:26] is the sub-list for method input_type
+	21, // [21:21] is the sub-list for extension type_name
+	21, // [21:21] is the sub-list for extension extendee
+	0,  // [0:21] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_coach_proto_init() }
@@ -1305,7 +1416,7 @@ func file_schulkern_epochs_v1_coach_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_epochs_v1_coach_proto_rawDesc), len(file_schulkern_epochs_v1_coach_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

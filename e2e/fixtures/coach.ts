@@ -171,6 +171,7 @@ export async function coachWorld(
     await firstValueFrom(
       rpc.transport.request(coach, coach.methods.setTargetBand, {
         idempotencyKey: crypto.randomUUID(),
+        target: undefined,
         studentId: studentIds.nora,
         epochId: '',
         band: 2,

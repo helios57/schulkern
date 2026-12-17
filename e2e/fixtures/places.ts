@@ -16,27 +16,23 @@ const plans = PlanServiceDefinition;
 const catalog = CatalogServiceDefinition;
 const modules = ModuleServiceDefinition;
 
-/** Sets the school's workload bands, the first of which a new plan copies: 22–24 WS (UJ-15.S13). */
+/** Sets the workload bands of every level, the first of which a new plan copies: 22–24 WS (UJ-15.S13). */
 export async function bandOf22(admin: RawRpc): Promise<void> {
-  const settings = SettingsServiceDefinition;
-  const now = (await firstValueFrom(admin.transport.request(settings, settings.methods.getSchoolSettings, {})))
-    .settings!;
-  await firstValueFrom(
-    admin.transport.request(settings, settings.methods.saveSchoolSettings, {
-      idempotencyKey: crypto.randomUUID(),
-      expectedVersion: now.version,
-      section: {
-        $case: 'workloadBands',
-        workloadBands: {
-          bands: [
-            { fromTenths: 220, toTenths: 240 },
-            { fromTenths: 260, toTenths: 280 },
-            { fromTenths: 300, toTenths: 320 },
-          ],
-        },
-      },
-    }),
-  );
+  const levels = (await firstValueFrom(admin.transport.request(catalog, catalog.methods.listLevelWorkloadBands, {})))
+    .levels;
+  for (const level of levels) {
+    await firstValueFrom(
+      admin.transport.request(catalog, catalog.methods.saveLevelWorkloadBands, {
+        idempotencyKey: crypto.randomUUID(),
+        levelId: level.levelId,
+        bands: [
+          { fromTenths: 220, toTenths: 240 },
+          { fromTenths: 260, toTenths: 280 },
+          { fromTenths: 300, toTenths: 320 },
+        ],
+      }),
+    );
+  }
 }
 
 /** The person of the page asks for a place, naming the alternative ('' for none). */

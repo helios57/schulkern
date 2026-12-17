@@ -19,6 +19,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
@@ -39,6 +40,8 @@ const (
 	KindPlanReturned  = "epochs.plan_returned"
 	// KindPlanBand: before and after are the band as "min-max" in tenths of a WS ("220-240").
 	KindPlanBand = "epochs.plan_band"
+	// KindPlanBandOwn: the same for a change to an individual target (*Eigene Vorgabe*, slice 2D.25).
+	KindPlanBandOwn = "epochs.plan_band_individual"
 )
 
 // WarnWorkloadLow is the soft rule of a plan below the school's minimum.
@@ -52,24 +55,6 @@ type CoachService struct {
 
 // NewCoachService returns the service; it shares the planner's database, clock and command store.
 func NewCoachService(s *Service) *CoachService { return &CoachService{s: s} }
-
-// bandsOf reads the school's three bands and the minimum (the lowest value), in tenths of a WS.
-func bandsOf(ctx context.Context, db interface {
-	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}) ([]*epochsv1.Band, int32, error) {
-	var v []int32
-	if err := db.QueryRow(ctx, `SELECT array(SELECT (b * 10)::integer FROM unnest(workload_bands) b) FROM school_settings LIMIT 1`).Scan(&v); err != nil {
-		return nil, 0, err
-	}
-	if len(v) != 6 {
-		return nil, 0, errors.New("plans: the workload bands are not three")
-	}
-	bands := make([]*epochsv1.Band, 3)
-	for i := range bands {
-		bands[i] = &epochsv1.Band{Index: int32(i + 1), MinTenths: v[2*i], MaxTenths: v[2*i+1]}
-	}
-	return bands, bands[0].MinTenths, nil
-}
 
 // coachee checks that the caller may act for the student: her coachee, or the caller is the school
 // admin. It returns the student's name and class.
@@ -115,13 +100,10 @@ func (c *CoachService) ListCoachees(ctx context.Context, req *epochsv1.ListCoach
 		return nil, c.s.done("finding the epoch", err)
 	}
 	out := &epochsv1.ListCoacheesResponse{Epoch: catalog.EpochProto(e, now)}
-	if out.Bands, out.MinimumTenths, err = bandsOf(ctx, c.s.pool); err != nil {
-		return nil, c.s.done("reading the bands", err)
-	}
 	if out.Epochs, err = epochChoices(ctx, c.s.pool, now); err != nil {
 		return nil, c.s.done("listing the epochs", err)
 	}
-	if out.Coachees, err = c.coacheesOf(ctx, p.UserID, e.ID, now, out.MinimumTenths); err != nil {
+	if out.Coachees, err = c.coacheesOf(ctx, p.UserID, e.ID, now); err != nil {
 		return nil, c.s.done("listing the coachees", err)
 	}
 	// The coaches she stands in for today, each with the coach's coachees (slice 2D.19).
@@ -146,7 +128,7 @@ func (c *CoachService) ListCoachees(ctx context.Context, req *epochsv1.ListCoach
 	}
 	for _, x := range list {
 		d := &epochsv1.DeputyCoachees{CoachUserId: x.coach, CoachName: x.name, LastDay: catalog.DateProto(x.last)}
-		if d.Coachees, err = c.coacheesOf(ctx, x.coach, e.ID, now, out.MinimumTenths); err != nil {
+		if d.Coachees, err = c.coacheesOf(ctx, x.coach, e.ID, now); err != nil {
 			return nil, c.s.done("listing the coachees", err)
 		}
 		out.DeputyFor = append(out.DeputyFor, d)
@@ -155,7 +137,11 @@ func (c *CoachService) ListCoachees(ctx context.Context, req *epochsv1.ListCoach
 }
 
 // coacheesOf lists the coach's coachees of today with the state of their plan for the epoch.
-func (c *CoachService) coacheesOf(ctx context.Context, coach, epoch string, now time.Time, minimum int32) ([]*epochsv1.Coachee, error) {
+func (c *CoachService) coacheesOf(ctx context.Context, coach, epoch string, now time.Time) ([]*epochsv1.Coachee, error) {
+	own, err := catalog.AllLevelBands(ctx, c.s.pool)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := c.s.pool.Query(ctx, `
 		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, c.name, coalesce(pl.state, 'DRAFT'),
 		       coalesce((SELECT count(*) FROM enrolments en WHERE en.plan_id = pl.plan_id AND en.status NOT IN ('CANCELLED', 'REJECTED')), 0)::integer,
@@ -165,8 +151,10 @@ func (c *CoachService) coacheesOf(ctx context.Context, coach, epoch string, now 
 		                   WHERE sm.student_id = st.student_id AND sm.epoch_id = $2::uuid AND sm.state = 'APPROVED'), 0)::integer,
 		       pl.target_min_ws * 10, pl.target_max_ws * 10, coalesce(pl.returned_at IS NOT NULL AND pl.state = 'DRAFT', false),
 		       coalesce((SELECT count(*) FROM enrolments en WHERE en.plan_id = pl.plan_id AND en.status = 'PENDING'), 0)::integer,
-		       coalesce(pl.override_reason IS NOT NULL, false)
+		       coalesce(pl.override_reason IS NOT NULL, false), coalesce(pl.target_individual, false),
+		       coalesce(sl.level_id, (SELECT lv.level_id FROM school_levels lv WHERE se.grade BETWEEN lv.grade_from AND lv.grade_to))::text
 		FROM student_enrollments se JOIN students st ON st.student_id = se.student_id JOIN classes c ON c.class_id = se.class_id
+		LEFT JOIN student_levels sl ON sl.student_id = st.student_id AND sl.academic_year_id = c.academic_year_id
 		LEFT JOIN epoch_plans pl ON pl.student_id = st.student_id AND pl.epoch_id = $2::uuid
 		WHERE se.active_period @> $3::date AND coalesce(se.coach_user_id, c.class_teacher_user_id) = $1::uuid
 		ORDER BY st.last_name, st.first_name, st.student_id`, coach, epoch, catalog.Day(now).Format(time.DateOnly))
@@ -180,21 +168,37 @@ func (c *CoachService) coacheesOf(ctx context.Context, coach, epoch string, now 
 		var state string
 		var active int
 		var lo, hi *int32
+		var level *string
 		if err := rows.Scan(&x.StudentId, &x.Name, &x.ClassName, &state, &active, &x.TotalTenths, &lo, &hi, &x.Returned,
-			&x.OpenDecisions, &x.Override); err != nil {
+			&x.OpenDecisions, &x.Override, &x.TargetIndividual, &level); err != nil {
 			return nil, err
 		}
 		x.State, x.HasPlan = planStates[state], active > 0
+		var bands []settings.Band
+		if level != nil {
+			bands = own[*level]
+		}
+		if len(bands) == 0 {
+			bands = catalog.DefaultBands()
+		}
+		x.Bands = bandProtos(bands)
 		if lo != nil {
 			x.TargetMinTenths, x.TargetMaxTenths = *lo, *hi
+			// A target that equals a band of her level is that band, whatever the flag says.
+			x.TargetIndividual = x.TargetIndividual && bandIndexOf(x.Bands, *lo, *hi) == 0
 		} else {
-			a, b, err := newBand(ctx, c.s.pool, x.StudentId)
+			// The one query per coachee without a plan reads the target a new plan would get.
+			t, err := newTarget(ctx, c.s.pool, now, x.StudentId)
 			if err != nil {
 				return nil, err
 			}
-			x.TargetMinTenths, x.TargetMaxTenths = int32(a), int32(b)
+			x.TargetMinTenths, x.TargetMaxTenths, x.TargetIndividual = int32(t.lo), int32(t.hi), t.individual
 		}
-		x.BelowMinimum = x.HasPlan && x.TotalTenths < minimum
+		x.MinimumTenths = int32(lowestBand(bands).From)
+		if x.TargetIndividual {
+			x.MinimumTenths = x.TargetMinTenths
+		}
+		x.BelowMinimum = x.HasPlan && x.TotalTenths < x.MinimumTenths
 		out = append(out, &x)
 	}
 	return out, rows.Err()
@@ -271,10 +275,15 @@ func planView(ctx context.Context, db catalog.DB, now time.Time, student string,
 	if out.Plan, err = planOf(ctx, db, now, student, e.ID); err != nil {
 		return nil, err
 	}
-	if out.Bands, out.MinimumTenths, err = bandsOf(ctx, db); err != nil {
+	var lowest int32
+	if out.Bands, lowest, err = bandsOf(ctx, db, now, student); err != nil {
 		return nil, err
 	}
-	out.Band = bandIndex(out.Bands, out.Plan)
+	out.MinimumTenths = minimumOf(out.Plan, lowest)
+	out.Band = 0
+	if !out.Plan.TargetIndividual {
+		out.Band = bandIndex(out.Bands, out.Plan)
+	}
 	out.HasPlan = len(out.Plan.Enrolments) > 0
 	return out, nil
 }
@@ -317,10 +326,15 @@ func epochChoices(ctx context.Context, db catalog.DB, now time.Time) ([]*epochsv
 	return out, nil
 }
 
-// bandIndex is the number (1–3) of the school's band the plan holds, 0 for none.
+// bandIndex is the number (1–3) of the band of her level the plan holds, 0 for none.
 func bandIndex(bands []*epochsv1.Band, plan *epochsv1.Plan) int32 {
+	return bandIndexOf(bands, plan.TargetMinTenths, plan.TargetMaxTenths)
+}
+
+// bandIndexOf is the number of the band with these values, 0 for none.
+func bandIndexOf(bands []*epochsv1.Band, lo, hi int32) int32 {
 	for _, b := range bands {
-		if b.MinTenths == plan.TargetMinTenths && b.MaxTenths == plan.TargetMaxTenths {
+		if b.MinTenths == lo && b.MaxTenths == hi {
 			return b.Index
 		}
 	}
@@ -371,10 +385,11 @@ func (c *CoachService) ConfirmPlan(ctx context.Context, req *epochsv1.ConfirmPla
 		if err != nil {
 			return err
 		}
-		_, minimum, err := bandsOf(ctx, tx)
+		_, lowest, err := bandsOf(ctx, tx, now, req.GetStudentId())
 		if err != nil {
 			return err
 		}
+		minimum := minimumOf(plan, lowest)
 		low := plan.TotalTenths < minimum
 		if low && reason == "" {
 			return status.Error(codes.FailedPrecondition, "workload_low")
@@ -458,14 +473,21 @@ func (c *CoachService) ReturnPlan(ctx context.Context, req *epochsv1.ReturnPlanR
 	return out, nil
 }
 
-// SetTargetBand sets the target band of a plan to one of the school's bands.
+// maxTarget is the highest value of a target: 99.9 WS, what numeric(3,1) holds.
+const maxTarget = 999
+
+// SetTargetBand sets the target of a plan to one of the bands of the student's level or to an individual target.
 func (c *CoachService) SetTargetBand(ctx context.Context, req *epochsv1.SetTargetBandRequest) (*epochsv1.SetTargetBandResponse, error) {
 	p, err := principal(ctx)
 	if err != nil {
 		return nil, err
 	}
-	if req.GetBand() < 1 || req.GetBand() > 3 {
+	own := req.GetTarget()
+	if (req.GetBand() != 0) == (own != nil) {
 		return nil, status.Error(codes.InvalidArgument, "band")
+	}
+	if own != nil && (own.GetFromTenths() <= 0 || own.GetToTenths() < own.GetFromTenths() || own.GetToTenths() > maxTarget) {
+		return nil, status.Error(codes.InvalidArgument, "target")
 	}
 	out := &epochsv1.SetTargetBandResponse{}
 	err = c.s.command(ctx, p, req.GetIdempotencyKey(), "SetTargetBand", out, func(tx pgx.Tx, now time.Time) error {
@@ -476,9 +498,23 @@ func (c *CoachService) SetTargetBand(ctx context.Context, req *epochsv1.SetTarge
 		if err != nil {
 			return err
 		}
-		bands, _, err := bandsOf(ctx, tx)
+		level, err := levelOf(ctx, tx, now, req.GetStudentId())
 		if err != nil {
 			return err
+		}
+		bands, _, err := bandsOfLevel(ctx, tx, level)
+		if err != nil {
+			return err
+		}
+		lo, hi, individual := int32(0), int32(0), false
+		if own != nil {
+			lo, hi = own.GetFromTenths(), own.GetToTenths()
+			individual = bandIndexOf(bands, lo, hi) == 0
+		} else {
+			if req.GetBand() < 1 || int(req.GetBand()) > len(bands) {
+				return status.Error(codes.InvalidArgument, "band")
+			}
+			lo, hi = bands[req.GetBand()-1].MinTenths, bands[req.GetBand()-1].MaxTenths
 		}
 		planID, err := planFor(ctx, tx, now, req.GetStudentId(), e.ID)
 		if err != nil {
@@ -488,15 +524,19 @@ func (c *CoachService) SetTargetBand(ctx context.Context, req *epochsv1.SetTarge
 		if err != nil {
 			return err
 		}
-		to := bands[req.GetBand()-1]
-		if before.TargetMinTenths != to.MinTenths || before.TargetMaxTenths != to.MaxTenths {
+		if before.TargetMinTenths != lo || before.TargetMaxTenths != hi || before.TargetIndividual != individual {
 			if _, err := tx.Exec(ctx, `
-				UPDATE epoch_plans SET target_min_ws = $2::numeric / 10, target_max_ws = $3::numeric / 10, updated_at = $4, row_version = row_version + 1
-				WHERE plan_id = $1::uuid`, planID, to.MinTenths, to.MaxTenths, now); err != nil {
+				UPDATE epoch_plans SET target_min_ws = $2::numeric / 10, target_max_ws = $3::numeric / 10, target_individual = $4,
+				       target_level_id = NULLIF($5, '')::uuid, updated_at = $6, row_version = row_version + 1
+				WHERE plan_id = $1::uuid`, planID, lo, hi, individual, level, now); err != nil {
 				return err
 			}
-			if err := c.tell(ctx, tx, p, now, req.GetStudentId(), notify.Notice{Kind: KindPlanBand, Params: notify.Params{
-				Before: fmt.Sprintf("%d-%d", before.TargetMinTenths, before.TargetMaxTenths), After: fmt.Sprintf("%d-%d", to.MinTenths, to.MaxTenths)}}); err != nil {
+			kind := KindPlanBand
+			if individual {
+				kind = KindPlanBandOwn
+			}
+			if err := c.tell(ctx, tx, p, now, req.GetStudentId(), notify.Notice{Kind: kind, Params: notify.Params{
+				Before: fmt.Sprintf("%d-%d", before.TargetMinTenths, before.TargetMaxTenths), After: fmt.Sprintf("%d-%d", lo, hi)}}); err != nil {
 				return err
 			}
 		}
@@ -586,5 +626,6 @@ func CoachRenderers() map[string]notify.Renderer {
 		KindPlanConfirmed: text(i18n.NoticePlanConfirmed),
 		KindPlanReturned:  text(i18n.NoticePlanReturned),
 		KindPlanBand:      text(i18n.NoticePlanBand),
+		KindPlanBandOwn:   text(i18n.NoticePlanBandOwn),
 	}
 }

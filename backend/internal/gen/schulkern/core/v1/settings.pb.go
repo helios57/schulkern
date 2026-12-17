@@ -1165,7 +1165,8 @@ type SchoolSettings struct {
 	Subjects []*Subject `protobuf:"bytes,7,rep,name=subjects,proto3" json:"subjects,omitempty"`
 	// By weekday and position.
 	TimeWindows []*TimeWindow `protobuf:"bytes,8,rep,name=time_windows,json=timeWindows,proto3" json:"time_windows,omitempty"`
-	// The three workload bands, in order (slice 2A.1; shown while the epochs feature is on).
+	// Deprecated since slice 2D.25 and no longer read or shown: the bands are set per level (epochs.v1 CatalogService
+	// SaveLevelWorkloadBands). The field stays for the previous binary and goes with the column in a later change.
 	WorkloadBands []*WorkloadBand `protobuf:"bytes,9,rep,name=workload_bands,json=workloadBands,proto3" json:"workload_bands,omitempty"`
 	// The levels in the order of their grades (slice 1D.16).
 	Levels []*Level `protobuf:"bytes,10,rep,name=levels,proto3" json:"levels,omitempty"`

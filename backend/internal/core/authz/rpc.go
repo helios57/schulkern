@@ -98,9 +98,11 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.ChoreService/RemoveChore":      ActionChoresWrite,
 	// The epochs of the year (slice 2A.1, feature epochs): the row "School settings, rooms, subjects,
 	// time windows, epochs of the year", the school admin alone (PROTO-CONTRACTS §5).
-	"/schulkern.epochs.v1.CatalogService/ListEpochs":          ActionSettings,
-	"/schulkern.epochs.v1.CatalogService/SaveEpoch":           ActionSettings,
-	"/schulkern.epochs.v1.CatalogService/SetYearPlanningDate": ActionSettings,
+	"/schulkern.epochs.v1.CatalogService/ListEpochs":             ActionSettings,
+	"/schulkern.epochs.v1.CatalogService/SaveEpoch":              ActionSettings,
+	"/schulkern.epochs.v1.CatalogService/SetYearPlanningDate":    ActionSettings,
+	"/schulkern.epochs.v1.CatalogService/ListLevelWorkloadBands": ActionSettings,
+	"/schulkern.epochs.v1.CatalogService/SaveLevelWorkloadBands": ActionSettings,
 	// The module catalog (slice 2A.2, feature epochs): teachers, the secretary and the school admin read
 	// it; a teacher creates and edits her own modules, the school admin every one (the service decides
 	// on the owner).

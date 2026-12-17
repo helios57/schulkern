@@ -2,14 +2,15 @@ import { expect, test } from '../../fixtures';
 import { useSession } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
 
-// UJ-17: the workload bands in the school settings (slice 2A.1, board SettingsSchool). They are shown
-// only with the epochs feature; the project alone-epochs runs this test with SCHULKERN_FEATURES=epochs.
-// The bands are the default of a new school (seed.lists.workloadBands, in tenths of a WS).
+// UJ-17.E26: the workload bands of a level in the school settings (slices 2A.1 and 2D.25, board SettingsSchool). They are
+// shown only with the epochs feature; the project alone-epochs runs this test with SCHULKERN_FEATURES=epochs. Every level
+// starts with the defaults (seed.lists.workloadBands, in tenths of a WS).
 
 /** A value in tenths as the page shows it: "16", "15,5". */
 const ws = (tenths: number) => (tenths % 10 ? `${Math.trunc(tenths / 10)},${tenths % 10}` : String(tenths / 10));
 const bands = seed.lists.workloadBands;
-const shown = bands.map(({ from, to }) => (from === to ? `${ws(from)} WS` : `${ws(from)}–${ws(to)} WS`));
+const shown = bands.map(({ from, to }) => (from === to ? ws(from) : `${ws(from)}–${ws(to)}`)).join(' · ');
+const LEVEL = 'Orientierungsschule';
 
 test.describe('UJ-17 the workload bands', () => {
   test('a band whose Von is above its Bis is not saved; the other bands keep their input @UJ-17.E26', async ({
@@ -20,10 +21,13 @@ test.describe('UJ-17 the workload bands', () => {
     await page.getByTestId('shell.nav.settings').click();
     await expect(page).toHaveURL('/settings');
     const card = page.getByTestId('settings.bands');
-    await expect(card.getByTestId('settings.bands.range')).toHaveText(shown);
-    await expect(card.getByTestId('settings.bands.min')).toHaveText(`Minimum ${ws(bands[0]!.from)} WS`);
+    const level = card
+      .getByTestId('settings.bands.level')
+      .filter({ has: page.getByTestId('settings.bands.name').getByText(LEVEL, { exact: true }) });
+    await expect(level.getByTestId('settings.bands.range')).toHaveText(shown);
+    await expect(level.getByTestId('settings.bands.min')).toHaveText(`Minimum ${ws(bands[0]!.from)} WS`);
 
-    await card.getByTestId('settings.bands.edit').click();
+    await level.getByTestId('settings.bands.edit').click();
     const band = card.getByTestId('settings.bands.band');
     await expect(band).toHaveCount(3);
     // Band 1 gets a new lowest value, band 2 is entered the wrong way round.
@@ -33,7 +37,7 @@ test.describe('UJ-17 the workload bands', () => {
     await card.getByTestId('settings.bands.save').click();
 
     await expect(band.nth(1).getByTestId('settings.bands.error')).toHaveText(
-      'Bitte zwei Zahlen eingeben, «Von» höchstens so gross wie «Bis».',
+      'Von muss grösser als 0 und höchstens bis sein.',
     );
     await expect(card.getByTestId('settings.bands.error')).toHaveCount(1);
     await expect(band.nth(1).getByTestId('settings.bands.from')).toHaveAttribute('aria-invalid', 'true');
@@ -46,8 +50,8 @@ test.describe('UJ-17 the workload bands', () => {
 
     // Not saved: after Abbrechen the card shows the bands as before, also after a reload.
     await card.getByTestId('settings.bands.cancel').click();
-    await expect(card.getByTestId('settings.bands.range')).toHaveText(shown);
+    await expect(level.getByTestId('settings.bands.range')).toHaveText(shown);
     await page.reload();
-    await expect(card.getByTestId('settings.bands.range')).toHaveText(shown);
+    await expect(level.getByTestId('settings.bands.range')).toHaveText(shown);
   });
 });

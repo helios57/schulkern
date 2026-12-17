@@ -342,6 +342,9 @@ message Plan {
   repeated SelfModule self_modules = 16;
   // Who confirmed the plan (the coach of that day or the school admin; slice 2D.9, UJ-16.S30); empty unless CONFIRMED.
   string confirmed_by_name = 17;
+  // The target is an individual one (*Eigene Vorgabe*, slice 2D.25; REQ-CUST-ACAD-048): set for this plan by the coach, her
+  // deputy or the school admin, and not one of the bands of the student's level.
+  bool target_individual = 18;
 }
 
 // Asks for the epoch plan of a student.

@@ -390,6 +390,7 @@
   "filter.allSites": "All sites",
   "audit.settings.time_windows": "Time windows",
   "audit.settings.workload_bands": "Weekly hours",
+  "audit.settings.level_workload_bands": "Weekly hours per level",
   "audit.settings.levels": "Levels",
   "audit.settings.grade_labels": "Grade labels",
   "audit.settings.epoch": "Epochs",

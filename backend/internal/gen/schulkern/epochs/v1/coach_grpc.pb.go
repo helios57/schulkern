@@ -71,12 +71,15 @@ type CoachServiceClient interface {
 	// person or for another call); PERMISSION_DENIED "coachee" for a student who is not the caller's coachee (the
 	// school admin passes for any enrolled student); NOT_FOUND "epoch" for an epoch outside the current school year.
 	ReturnPlan(ctx context.Context, in *ReturnPlanRequest, opts ...grpc.CallOption) (*ReturnPlanResponse, error)
-	// Sets the target band of a plan to one of the school's three bands (1–3). INVALID_ARGUMENT "band"
-	// for another value. The student, her guardians and her coach are told (old to new, never the caller), only
-	// when the band changes; a student without a plan for the epoch gets one with the band. INVALID_ARGUMENT
+	// Sets the target of a plan to one of the bands of the student's level (band 1–3) or to an individual target (target:
+	// from–to WS, *Eigene Vorgabe*, slice 2D.25; REQ-CUST-ACAD-048). INVALID_ARGUMENT "band" for a band the level does not have,
+	// for neither or both of band and target; INVALID_ARGUMENT "target" for an individual target whose from is not above 0 or is above
+	// its to, or above 99.9 WS. The student, her guardians and her coach are told (old to new, never the caller), only when the
+	// target changes; a student without a plan for the epoch gets one with the target. INVALID_ARGUMENT
 	// "idempotency_key", "student_id" or "epoch_id" (no UUID, or a key used before by another person or for another
 	// call); PERMISSION_DENIED "coachee" for a student who is not the caller's coachee (the school admin
-	// passes for any enrolled student); NOT_FOUND "epoch" for an epoch outside the current school year.
+	// passes for any enrolled student; her deputy of today, slice 2D.19, for the coach's coachees); NOT_FOUND "epoch" for an epoch
+	// outside the current school year.
 	SetTargetBand(ctx context.Context, in *SetTargetBandRequest, opts ...grpc.CallOption) (*SetTargetBandResponse, error)
 }
 
@@ -177,12 +180,15 @@ type CoachServiceServer interface {
 	// person or for another call); PERMISSION_DENIED "coachee" for a student who is not the caller's coachee (the
 	// school admin passes for any enrolled student); NOT_FOUND "epoch" for an epoch outside the current school year.
 	ReturnPlan(context.Context, *ReturnPlanRequest) (*ReturnPlanResponse, error)
-	// Sets the target band of a plan to one of the school's three bands (1–3). INVALID_ARGUMENT "band"
-	// for another value. The student, her guardians and her coach are told (old to new, never the caller), only
-	// when the band changes; a student without a plan for the epoch gets one with the band. INVALID_ARGUMENT
+	// Sets the target of a plan to one of the bands of the student's level (band 1–3) or to an individual target (target:
+	// from–to WS, *Eigene Vorgabe*, slice 2D.25; REQ-CUST-ACAD-048). INVALID_ARGUMENT "band" for a band the level does not have,
+	// for neither or both of band and target; INVALID_ARGUMENT "target" for an individual target whose from is not above 0 or is above
+	// its to, or above 99.9 WS. The student, her guardians and her coach are told (old to new, never the caller), only when the
+	// target changes; a student without a plan for the epoch gets one with the target. INVALID_ARGUMENT
 	// "idempotency_key", "student_id" or "epoch_id" (no UUID, or a key used before by another person or for another
 	// call); PERMISSION_DENIED "coachee" for a student who is not the caller's coachee (the school admin
-	// passes for any enrolled student); NOT_FOUND "epoch" for an epoch outside the current school year.
+	// passes for any enrolled student; her deputy of today, slice 2D.19, for the coach's coachees); NOT_FOUND "epoch" for an epoch
+	// outside the current school year.
 	SetTargetBand(context.Context, *SetTargetBandRequest) (*SetTargetBandResponse, error)
 	mustEmbedUnimplementedCoachServiceServer()
 }
