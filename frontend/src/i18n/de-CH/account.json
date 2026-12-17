@@ -213,5 +213,6 @@
   "notify.saved": "Gespeichert: {topic} · {choice}",
   "notify.help": "Sofort: eine kurze E-Mail pro Mitteilung. Täglich: eine Zusammenfassung um 18:00. Portal: keine E-Mail.",
   "notify.fixed": "Hinweise zu deinem Konto (Sperre, Rollen, Anmeldung), Notfall-Rundmails und Vermisstmeldungen kommen immer per E-Mail.",
-  "notify.failed": "Die Wahl konnte nicht gespeichert werden. Versuche es noch einmal."
+  "notify.failed": "Die Wahl konnte nicht gespeichert werden. Versuche es noch einmal.",
+  "notify.demo": "In der Demo teilen alle Besucher dasselbe Konto, darum wird die Wahl hier nicht gespeichert."
 }

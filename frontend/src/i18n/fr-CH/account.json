@@ -213,5 +213,6 @@
   "notify.saved": "Enregistré : {topic} · {choice}",
   "notify.help": "Tout de suite : un court e-mail par message. Chaque jour : un résumé à 18:00. Portail : pas d'e-mail.",
   "notify.fixed": "Les avis sur ton compte (blocage, rôles, connexion), les circulaires d'urgence et les alertes de disparition arrivent toujours par e-mail.",
-  "notify.failed": "Le choix n'a pas pu être enregistré. Réessaie."
+  "notify.failed": "Le choix n'a pas pu être enregistré. Réessaie.",
+  "notify.demo": "Dans la démo, tous les visiteurs partagent le même compte, le choix n'est donc pas enregistré ici."
 }
