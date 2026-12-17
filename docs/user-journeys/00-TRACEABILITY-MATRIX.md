@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)` or is one of the raw-RPC denials named here (`UJ-17.E31`, `UJ-19.E5`, `E9` and `E10`), otherwise a Go integration test on the real binary or a CI check (all of UJ-12, every other raw-RPC denial, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The journeys of later features (UJ-03…UJ-10, UJ-18, UJ-19) get their boards and `(screens: …)` before their phase starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**247 requirements (211 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 781 steps · 15 personas**
+**247 requirements (211 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 785 steps · 15 personas**
 
 ## Journeys
 
@@ -53,7 +53,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-019` | MUST | Epoch & year reports (PDF) | `UP-03`, `UP-01`, `UP-04` | `UJ-02.S8`, `UJ-02.S11`, `UJ-02.S12`, `UJ-16.S15`, `UJ-16.S16`, `UJ-16.S17`, `UJ-16.S18`, `UJ-16.S19`, `UJ-16.S20`, `UJ-02.E10`, `UJ-02.E12`, `UJ-02.E13`, `UJ-02.E15`, `UJ-16.E9`, `UJ-15.E11`, `UJ-16.S22` |
 | `REQ-CUST-ACAD-020` | MUST | Self-reflection (*Selbstreflexion*) | `UP-03`, `UP-04` | `UJ-15.S27`, `UJ-15.E12`, `UJ-15.E15`, `UJ-15.E16`, `UJ-16.E17` |
 | `REQ-CUST-ACAD-021` | MUST | Trial participation (*Schnuppern*) | `UP-03`, `UP-04` | `UJ-15.S28`, `UJ-15.S29`, `UJ-15.E13` |
-| `REQ-CUST-ACAD-022` | MUST | Catalog import | `UP-09` | `UJ-17.S48`, `UJ-17.E23`, `UJ-17.E24` |
+| `REQ-CUST-ACAD-022` | MUST | Catalog import | `UP-09` | `UJ-17.S48`, `UJ-17.E23`, `UJ-17.E24`, `UJ-17.E67`, `UJ-17.E68`, `UJ-17.E69`, `UJ-17.E70` |
 | `REQ-CUST-ACAD-023` | MUST | Epoch printouts: control sheet, week plan, coach overview and catalogue | `UP-04`, `UP-03`, `UP-01`, `UP-09`, `UP-12` | `UJ-16.S26`, `UJ-15.S31`, `UJ-16.S29`, `UJ-15.S34`, `UJ-16.E13`, `UJ-15.E23` |
 | `REQ-CUST-ACAD-024` | MUST | Weekly and epoch reflection | `UP-03`, `UP-04`, `UP-01` | `UJ-15.S32`, `UJ-15.E17`, `UJ-15.E24` |
 | `REQ-CUST-ACAD-025` | MUST | Time log for self modules (*Zeiterfassung*) | `UP-03`, `UP-04` | `UJ-15.S33`, `UJ-15.E18`, `UJ-15.E25` |

@@ -26,8 +26,9 @@ type teacher struct {
 }
 
 type knownModule struct {
-	id, kind string
-	archived bool
+	id, kind    string
+	archived    bool
+	ownerLocked bool // the stored owner of a module of an earlier import has a locked account
 }
 
 // world is what the files are compared with: the school's settings and the catalog as it is now.
@@ -141,14 +142,16 @@ func loadWorld(ctx context.Context, db reader, year catalog.Year, hasYear bool) 
 	if rows.Err() != nil {
 		return nil, rows.Err()
 	}
-	rows, err = db.Query(ctx, `SELECT external_id, module_id::text, kind, archived_at IS NOT NULL FROM modules WHERE external_source = $1`, Source)
+	rows, err = db.Query(ctx, `
+		SELECT m.external_id, m.module_id::text, m.kind, m.archived_at IS NOT NULL, coalesce(u.status = 'LOCKED', false)
+		FROM modules m LEFT JOIN users u ON u.user_id = m.owner_user_id WHERE m.external_source = $1`, Source)
 	if err != nil {
 		return nil, err
 	}
 	for rows.Next() {
 		var ext string
 		var m knownModule
-		if err := rows.Scan(&ext, &m.id, &m.kind, &m.archived); err != nil {
+		if err := rows.Scan(&ext, &m.id, &m.kind, &m.archived, &m.ownerLocked); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -494,6 +497,11 @@ func (p *plan) offeringRow(w *world, r adapters.Row, ext string, created map[str
 				row.named = append(row.named, t.id)
 			}
 		}
+	}
+
+	// No teacher named: the module's owner teaches the draft, so her locked account is a row problem as well.
+	if row.lead == "" && module.ownerLocked {
+		bad("module_external_id", codeOwnerLocked, row.module)
 	}
 
 	if v := r.Get("workload_ws"); v != "" {
