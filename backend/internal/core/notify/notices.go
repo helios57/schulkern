@@ -255,12 +255,14 @@ func (b *Batch) Close(ctx context.Context, db jobs.DB) error {
 		}
 	}
 	b.mailed = nil
-	// The summary of 18:00 for whoever chose it: one job per person and day, however many notices she got.
+	// The summary of 18:00 for whoever chose it: one job per person and day, however many notices she got. The job of the day
+	// after is queued too: a notice that commits after the summary job ran or claimed its rows is then caught by it.
 	at := NextDigest(b.now)
 	for _, id := range b.daily {
-		if err := jobs.Enqueue(ctx, db, b.now, jobs.New{Feature: jobs.FeatureCore, Kind: JobDigestEmail, Payload: encodeDigest(id, at),
-			RunAt: at, IdempotencyKey: digestKey(id, at)}); err != nil {
-			return err
+		for _, when := range []time.Time{at, NextDigest(at)} {
+			if err := enqueueDigest(ctx, db, b.now, id, when); err != nil {
+				return err
+			}
 		}
 	}
 	b.daily = nil
@@ -338,6 +340,7 @@ func NewSender(pool *pgxpool.Pool, mailer Mailer, baseURL string, log *slog.Logg
 func (s *Sender) Register(r *jobs.Runner) {
 	r.Register(JobNoticeEmail, s.send)
 	r.Register(JobDigestEmail, s.digest)
+	r.Register(JobDigestSend, s.digestSend)
 }
 
 // send is the handler of JobNoticeEmail: the neutral email in the person's language, to an active

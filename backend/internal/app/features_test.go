@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"io"
@@ -18,6 +19,7 @@ import (
 	"google.golang.org/grpc/codes"
 
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
+	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
@@ -296,12 +298,13 @@ func TestStart_aDisabledFeatureIsUnimplementedAndEnablingItNeedsNoMigration(t *t
 	if err := pool.QueryRow(ctx, `SELECT status FROM background_jobs WHERE kind = 'epochs.enrolment_open'`).Scan(&state); err != nil || state != "QUEUED" {
 		t.Fatalf("a job of the disabled feature is %s (%v), want QUEUED", state, err)
 	}
-	// Criterion 4, no route while off: epochs registers no HTTP route of its own and the switch registers none for a
-	// disabled feature, so its namespace answers 404. Maintenance hooks: ADR-24 names them, but neither core nor epochs has
-	// one yet (no retention or key-rotation registry exists and epochs holds no health-tier data), so there is nothing
-	// to run or to assert; the job above is the only handler of the feature and it stays queued.
-	if code, _ := status(t, off.base+"/api/v1/epochs/ping"); code != 404 {
-		t.Fatalf("an epochs route with the feature off answers %d, want 404", code)
+	// Criterion 4, no route while off: the real route of the API, PlanService/GetPlan with a personal key, is refused as
+	// not implemented while epochs is off, and works once it is on. Maintenance hooks: ADR-24 names them, but neither core
+	// nor epochs has one yet (no retention or key-rotation registry exists and epochs holds no health-tier data), so there
+	// is nothing to run or to assert; the job above is the only handler of the feature and it stays queued.
+	secret := personalKey(t, pool, "mirjam@example.ch")
+	if code, body := callAPI(t, off.base, secret, getPlan); code != http.StatusNotImplemented {
+		t.Fatalf("GetPlan through the API with epochs off answers %d %s, want 501", code, body)
 	}
 	off.stop()
 
@@ -314,7 +317,46 @@ func TestStart_aDisabledFeatureIsUnimplementedAndEnablingItNeedsNoMigration(t *t
 	if code, _ := rpc.Unary(getPlan, &epochsv1.GetPlanRequest{}, &epochsv1.GetPlanResponse{}); code == int(codes.Unimplemented) {
 		t.Fatal("GetPlan with epochs on is still UNIMPLEMENTED")
 	}
+	if code, body := callAPI(t, on.base, secret, getPlan); code == http.StatusNotImplemented || code == http.StatusNotFound || code >= 500 {
+		t.Fatalf("GetPlan through the API with epochs on answers %d %s, want the feature to answer", code, body)
+	}
 	if migrations() != before || people() != students {
 		t.Fatalf("enabling the feature changed the database: %d migrations (was %d), %d students (was %d)", migrations(), before, people(), students)
 	}
+}
+
+// personalKey gives the person a valid personal API key (the school's API access set to all) and returns its text.
+func personalKey(t *testing.T, pool *pgxpool.Pool, email string) string {
+	t.Helper()
+	secret := auth.APIKeyPrefix + strings.Repeat("A", auth.APIKeyLength-len(auth.APIKeyPrefix))
+	sum := sha256.Sum256([]byte(secret))
+	ctx := context.Background()
+	if _, err := pool.Exec(ctx, `UPDATE school_settings SET api_access = 'all'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO api_keys (user_id, name, key_hash, mode, roles, created_at, expires_at)
+		SELECT user_id, 'Test', $2, 'WRITE', roles, $3, $4 FROM users WHERE email = $1`,
+		email, sum[:], testfx.FixtureStart(), testfx.FixtureStart().AddDate(0, 0, 30)); err != nil {
+		t.Fatal(err)
+	}
+	return secret
+}
+
+// callAPI posts an empty request to a method of the REST API with the key.
+func callAPI(t *testing.T, base, secret, fullMethod string) (int, string) {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodPost, base+"/api/v1"+fullMethod, strings.NewReader("{}"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Authorization", "Bearer "+secret)
+	req.Header.Set("Content-Type", "application/json")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	body, _ := io.ReadAll(res.Body)
+	return res.StatusCode, string(body)
 }
