@@ -152,7 +152,7 @@ Every change, decision, cancellation or override that affects other people write
 | Change | Who is informed |
 | :--- | :--- |
 | **Core** | |
-| A student's coach changed (also by an offboarding) | Family, the old and the new coach |
+| A student's coach changed (also by an offboarding, and on the first day of her next enrollment when it names another coach, [ADR-27](../DECISIONS.md) *Coach*) | Family, the old and the new coach |
 | A deputy for a coach appointed, its dates or its deputy changed, or removed (`REQ-CUST-GOV-030`; the end of its period tells nobody) | The deputy (the old and the new one when the deputy changes), the coach and the family of each of the coach's coachees, with who is responsible from and to which day |
 | The class teacher of a class set or changed in the settings (`REQ-CUST-GOV-029`; no coach data changes; a student without an own coach assignment has the class teacher as coach by default, [DATA-MODEL §2](../architecture/DATA-MODEL.md), so for her the row above applies) | The old and the new class teacher |
 | A guardian linked to a child, the guardian's flags changed, the link removed | That guardian only (also an info-only guardian: it is about the own access) |
