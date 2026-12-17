@@ -350,3 +350,68 @@ func TestRenderers(t *testing.T) {
 		t.Errorf("no student: %+v", got)
 	}
 }
+
+// PROFILES §3, *Changes and who is informed*: the student's own account, each guardian with custody or academic view, and the coach
+// get one notice per completion saved; a guardian who is info-only gets none, and neither does the person who recorded it.
+func TestCompletionNotices(t *testing.T) {
+	s := newSite(t)
+	ben, tim := s.student("Ben", "Kaufmann"), s.student("Tim", "Aebi")
+	off := s.offering("Holzwerkstatt III", 4, 1, 2, ben, tim)
+	s.at(2026, 12, 15)
+	lukas := s.user("Lukas", "Meier")
+	guardians := func(student string) []string {
+		found, err := s.pool.Query(context.Background(), `SELECT g.user_id::text FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
+			WHERE sg.student_id = $1::uuid ORDER BY g.user_id`, student)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer found.Close()
+		var out []string
+		for found.Next() {
+			var id string
+			if err := found.Scan(&id); err != nil {
+				t.Fatal(err)
+			}
+			out = append(out, id)
+		}
+		return out
+	}
+	// The second guardian of each child is info-only.
+	benG, timG := guardians(ben), guardians(tim)
+	if len(benG) != 2 || len(timG) != 2 {
+		t.Fatalf("guardians: %v %v", benG, timG)
+	}
+	for _, g := range []string{benG[1], timG[1]} {
+		if _, err := s.pool.Exec(context.Background(), `UPDATE student_guardians SET custody = false, academic_view = false, info_only = true WHERE guardian_id = (SELECT guardian_id FROM guardians WHERE user_id = $1::uuid)`, g); err != nil {
+			t.Fatal(err)
+		}
+	}
+	coach := func(student string) string {
+		return s.id(`SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se LEFT JOIN classes c ON c.class_id = se.class_id WHERE se.student_id = $1::uuid`, student)
+	}
+	if _, err := s.record(lukas, off, "", entry(ben, done, "", nil, nil), entry(tim, not, "", nil, nil)); err != nil {
+		t.Fatal(err)
+	}
+	told := func(user, student string) string {
+		return s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid AND subject_id = $3::uuid`, completions.KindRecorded, user, student)
+	}
+	timUser := s.id(`SELECT user_id::text FROM students WHERE student_id = $1::uuid`, tim)
+	for _, c := range []struct {
+		who, user, student, want string
+	}{
+		{"Tim, her own account", timUser, tim, "1"},
+		{"Tim's guardian with custody", timG[0], tim, "1"},
+		{"Tim's info-only guardian", timG[1], tim, "0"},
+		{"Ben's guardian with custody", benG[0], ben, "1"},
+		{"Ben's info-only guardian", benG[1], ben, "0"},
+		{"Ben's coach", coach(ben), ben, "1"},
+		{"Lukas, Tim's coach and the recorder", s.userID("Lukas", "Meier"), tim, "0"},
+	} {
+		if got := told(c.user, c.student); got != c.want {
+			t.Errorf("%s: %s notices, want %s", c.who, got, c.want)
+		}
+	}
+	if n := s.notices(completions.KindRecorded); n != "4" {
+		t.Errorf("notices: %s, want 4 (Tim, a guardian of each child, Ben's coach)", n)
+	}
+}
