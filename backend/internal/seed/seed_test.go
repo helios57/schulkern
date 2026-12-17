@@ -158,16 +158,17 @@ func TestParseTesters(t *testing.T) {
 	}
 }
 
-// The demo profiles are the seed's personas, one per role.
+// The demo profiles are the seed's personas, one per role, and the second teacher of the demo (REQ-CUST-ACAD-049: another town).
 func TestDemoPeople_onePerRole(t *testing.T) {
 	var roles authz.Role
 	for _, p := range seed.DemoPeople() {
-		if got, ok := seed.ByPersona(p.Persona); !ok || got != p || roles&p.Roles != 0 {
+		extra := p.Persona == seed.DanielRyser.Persona
+		if got, ok := seed.ByPersona(p.Persona); !ok || got != p || (!extra && roles&p.Roles != 0) {
 			t.Fatalf("%s", p.Persona)
 		}
 		roles |= p.Roles
 	}
-	if !roles.Valid() || len(roles.Each()) != len(seed.DemoPeople()) || len(seed.DemoPeople()) != len(seed.People()) {
+	if !roles.Valid() || len(roles.Each()) != len(seed.People()) || len(seed.DemoPeople()) != len(seed.People())+len(seed.DemoExtra) {
 		t.Fatalf("the demo profiles cover %v", roles.Names())
 	}
 }

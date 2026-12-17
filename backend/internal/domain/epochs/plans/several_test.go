@@ -231,8 +231,8 @@ func TestEnrolStudents(t *testing.T) {
 	if err != nil || left.Enrolled != 0 || left.Results[0].Skipped != plans.SkipNotEnrolled {
 		t.Fatalf("a student who left: %v %v", left, err)
 	}
-	s.id(`INSERT INTO sites (name) VALUES ('Hauptgebäude') RETURNING site_id::text`)
-	site := s.id(`INSERT INTO sites (name) VALUES ('Pavillon') RETURNING site_id::text`)
+	s.id(`INSERT INTO sites (name) VALUES ('Lernwil') RETURNING site_id::text`)
+	site := s.id(`INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id::text`)
 	other := s.id(`INSERT INTO time_grids (name, site_id) VALUES ('Aussen', $1::uuid) RETURNING time_grid_id::text`, site)
 	s.exec(`INSERT INTO time_windows (grid_id, weekday, position, starts_at, ends_at, kind) VALUES ($1::uuid, 2, 4, '13:30', '15:45', 'MODULE')`, other)
 	s.exec(`UPDATE module_offerings SET grid_id = $2::uuid WHERE offering_id = $1::uuid`, busy, other)

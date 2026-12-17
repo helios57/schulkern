@@ -15,8 +15,8 @@ describe('the level and site choice (slice 2E.8)', () => {
     { id: 'l2', name: 'Oberstufe', gradeFrom: 9, gradeTo: 12 },
   ];
   const sites = [
-    { id: 's1', name: 'Hauptgebäude', inUse: true },
-    { id: 's2', name: 'Pavillon', inUse: true },
+    { id: 's1', name: 'Lernwil', inUse: true },
+    { id: 's2', name: 'Spielhausen', inUse: true },
   ];
 
   async function render(

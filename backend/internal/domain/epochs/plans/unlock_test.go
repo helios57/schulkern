@@ -35,17 +35,17 @@ func (s *site) unlockWorld() unlockWorld {
 	var w unlockWorld
 	w.user = s.students(1)[0]
 	w.student = s.studentOf(w.user)
-	w.first = s.id(`INSERT INTO sites (name) VALUES ('Hauptgebäude') RETURNING site_id::text`)
-	w.site = s.id(`INSERT INTO sites (name) VALUES ('Pavillon') RETURNING site_id::text`)
+	w.first = s.id(`INSERT INTO sites (name) VALUES ('Lernwil') RETURNING site_id::text`)
+	w.site = s.id(`INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id::text`)
 	s.mustExec(`UPDATE classes SET site_id = $2::uuid WHERE class_id = (SELECT class_id FROM student_enrollments WHERE student_id = $1::uuid LIMIT 1)`, w.student, w.site)
 	own := s.id(`SELECT l.level_id::text FROM student_enrollments se JOIN school_levels l ON se.grade BETWEEN l.grade_from AND l.grade_to WHERE se.student_id = $1::uuid LIMIT 1`, w.student)
 	level := func(n int) string {
 		return s.id(`SELECT level_id::text FROM school_levels WHERE level_id <> $1::uuid ORDER BY grade_from OFFSET $2 LIMIT 1`, own, n)
 	}
-	w.own = s.id(`INSERT INTO time_grids (name, site_id) VALUES ('Mittelstufe Pavillon', $1::uuid) RETURNING time_grid_id::text`, w.site)
-	w.upper = s.id(`INSERT INTO time_grids (name, site_id, level_id) VALUES ('Oberstufe Pavillon', $1::uuid, $2::uuid) RETURNING time_grid_id::text`, w.site, level(0))
+	w.own = s.id(`INSERT INTO time_grids (name, site_id) VALUES ('Mittelstufe Spielhausen', $1::uuid) RETURNING time_grid_id::text`, w.site)
+	w.upper = s.id(`INSERT INTO time_grids (name, site_id, level_id) VALUES ('Oberstufe Spielhausen', $1::uuid, $2::uuid) RETURNING time_grid_id::text`, w.site, level(0))
 	w.allSites = s.id(`INSERT INTO time_grids (name, level_id) VALUES ('Alle Standorte', $1::uuid) RETURNING time_grid_id::text`, level(1))
-	w.other = s.id(`INSERT INTO time_grids (name, site_id) VALUES ('Mittelstufe Hauptgebäude', $1::uuid) RETURNING time_grid_id::text`, w.first)
+	w.other = s.id(`INSERT INTO time_grids (name, site_id) VALUES ('Mittelstufe Lernwil', $1::uuid) RETURNING time_grid_id::text`, w.first)
 	w.def = s.id(`SELECT default_time_grid_id()::text`)
 	s.mustExec(`INSERT INTO time_windows (grid_id, weekday, position, starts_at, ends_at, kind) VALUES ($1::uuid, 4, 1, '13:15', '14:45', 'MODULE')`, w.upper)
 	w.coach = s.id(`SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se JOIN classes c USING (class_id) WHERE se.student_id = $1::uuid`, w.student)
@@ -145,13 +145,13 @@ func TestUnlock_showsTheOfferingsOfAnotherGrid(t *testing.T) {
 	// or another site's.
 	plan, err := s.svc.GetPlan(admin, &epochsv1.GetPlanRequest{StudentId: w.student, EpochId: w.epoch})
 	if err != nil || !plan.GridUnlocks.CanUnlock || len(plan.GridUnlocks.Unlocked) != 0 ||
-		!slices.Equal(names(plan.GridUnlocks.Unlockable), []string{"Alle Standorte", "Oberstufe Pavillon"}) {
+		!slices.Equal(names(plan.GridUnlocks.Unlockable), []string{"Alle Standorte", "Oberstufe Spielhausen"}) {
 		t.Fatalf("the choice of the office: %v %v", plan.GetGridUnlocks(), err)
 	}
 
 	// The coach unlocks: the answer lists it and offers the rest; she is not told, her family is, once.
 	got, err := s.unlock(coach, w, w.upper, true)
-	if err != nil || !slices.Equal(names(got.GridUnlocks.Unlocked), []string{"Oberstufe Pavillon"}) ||
+	if err != nil || !slices.Equal(names(got.GridUnlocks.Unlocked), []string{"Oberstufe Spielhausen"}) ||
 		!slices.Equal(names(got.GridUnlocks.Unlockable), []string{"Alle Standorte"}) || got.GridUnlocks.YearName == "" {
 		t.Fatalf("unlock: %v %v", got, err)
 	}
@@ -191,7 +191,7 @@ func TestUnlock_showsTheOfferingsOfAnotherGrid(t *testing.T) {
 	if s.seesOffering(other, w.offering) {
 		t.Error("another student still does not see it")
 	}
-	if plan, err := s.svc.GetPlan(admin, &epochsv1.GetPlanRequest{StudentId: w.student, EpochId: w.epoch}); err != nil || !slices.Equal(names(plan.GridUnlocks.Unlocked), []string{"Oberstufe Pavillon"}) {
+	if plan, err := s.svc.GetPlan(admin, &epochsv1.GetPlanRequest{StudentId: w.student, EpochId: w.epoch}); err != nil || !slices.Equal(names(plan.GridUnlocks.Unlocked), []string{"Oberstufe Spielhausen"}) {
 		t.Errorf("her plan lists it: %v %v", plan.GetGridUnlocks(), err)
 	}
 	if own, err := s.svc.GetPlan(student, &epochsv1.GetPlanRequest{EpochId: w.epoch}); err != nil || own.GridUnlocks != nil {
@@ -201,7 +201,7 @@ func TestUnlock_showsTheOfferingsOfAnotherGrid(t *testing.T) {
 	// The secretary takes it back: her enrolment stays, the offering is still on her plan, and the coach is told as well.
 	facts = nil
 	gone, err := s.unlock(secretary, w, w.upper, false)
-	if err != nil || len(gone.GridUnlocks.Unlocked) != 0 || !slices.Equal(names(gone.GridUnlocks.Unlockable), []string{"Alle Standorte", "Oberstufe Pavillon"}) {
+	if err != nil || len(gone.GridUnlocks.Unlocked) != 0 || !slices.Equal(names(gone.GridUnlocks.Unlockable), []string{"Alle Standorte", "Oberstufe Spielhausen"}) {
 		t.Fatalf("removal: %v %v", gone, err)
 	}
 	if !s.seesOffering(w.user, w.offering) {
@@ -236,7 +236,7 @@ func TestUnlock_holdsForYearSiteAndGrid(t *testing.T) {
 		t.Fatal("unlocked")
 	}
 
-	// Her class moves to the first site: the grid of the Pavillon no longer covers her, without a notice.
+	// Her class moves to the first site: the grid of the Spielhausen no longer covers her, without a notice.
 	notices := s.count(`SELECT count(*)::integer FROM notifications`)
 	s.mustExec(`UPDATE classes SET site_id = $2::uuid WHERE class_id = (SELECT class_id FROM student_enrollments WHERE student_id = $1::uuid LIMIT 1)`, w.student, w.first)
 	if s.seesOffering(w.user, w.offering) {
@@ -261,7 +261,7 @@ func TestUnlock_holdsForYearSiteAndGrid(t *testing.T) {
 		t.Fatalf("her grid is the unlocked one: %s", got)
 	}
 	plan, err = s.svc.GetPlan(s.as(w.admin), &epochsv1.GetPlanRequest{StudentId: w.student, EpochId: w.epoch})
-	if err != nil || len(plan.GridUnlocks.Unlocked) != 0 || slices.Contains(names(plan.GridUnlocks.Unlockable), "Oberstufe Pavillon") {
+	if err != nil || len(plan.GridUnlocks.Unlocked) != 0 || slices.Contains(names(plan.GridUnlocks.Unlockable), "Oberstufe Spielhausen") {
 		t.Errorf("her own grid is neither listed nor offered: %v %v", plan.GetGridUnlocks(), err)
 	}
 	s.mustExec(`DELETE FROM student_levels`)
@@ -345,21 +345,21 @@ func TestUnlock_noticeTexts(t *testing.T) {
 	leo := func(own, guardian bool) *notify.Student {
 		return &notify.Student{FirstName: "Leo", LastName: "Weber", Sight: authz.StudentSight{Own: own, Guardian: guardian}}
 	}
-	unlocked := notify.Params{Before: "unlocked", After: "Oberstufe Pavillon", Subject: "2026/27"}
-	removed := notify.Params{Before: "unlock_removed", After: "Oberstufe Pavillon", Subject: "2026/27"}
+	unlocked := notify.Params{Before: "unlocked", After: "Oberstufe Spielhausen", Subject: "2026/27"}
+	removed := notify.Params{Before: "unlock_removed", After: "Oberstufe Spielhausen", Subject: "2026/27"}
 	for _, c := range []struct {
 		l      i18n.Locale
 		own    bool
 		params notify.Params
 		want   string
 	}{
-		{i18n.DeCH, false, unlocked, "Für Leo sind jetzt auch die Angebote von «Oberstufe Pavillon» sichtbar, bis Ende Schuljahr 2026/27."},
-		{i18n.DeCH, true, unlocked, "Für dich sind jetzt auch die Angebote von «Oberstufe Pavillon» sichtbar, bis Ende Schuljahr 2026/27."},
-		{i18n.DeCH, false, removed, "Für Leo sind die Angebote von «Oberstufe Pavillon» nicht mehr sichtbar. Die Einschreibungen bleiben."},
-		{i18n.DeCH, true, removed, "Für dich sind die Angebote von «Oberstufe Pavillon» nicht mehr sichtbar. Deine Einschreibungen bleiben."},
-		{i18n.FrCH, false, unlocked, "Pour Leo, les offres de «Oberstufe Pavillon» sont maintenant aussi visibles, jusqu'à la fin de l'année scolaire 2026/27."},
-		{i18n.ItCH, false, removed, "Per Leo le offerte di «Oberstufe Pavillon» non sono più visibili. Le iscrizioni restano."},
-		{i18n.En, false, unlocked, "The offerings of «Oberstufe Pavillon» are now also visible for Leo, until the end of school year 2026/27."},
+		{i18n.DeCH, false, unlocked, "Für Leo sind jetzt auch die Angebote von «Oberstufe Spielhausen» sichtbar, bis Ende Schuljahr 2026/27."},
+		{i18n.DeCH, true, unlocked, "Für dich sind jetzt auch die Angebote von «Oberstufe Spielhausen» sichtbar, bis Ende Schuljahr 2026/27."},
+		{i18n.DeCH, false, removed, "Für Leo sind die Angebote von «Oberstufe Spielhausen» nicht mehr sichtbar. Die Einschreibungen bleiben."},
+		{i18n.DeCH, true, removed, "Für dich sind die Angebote von «Oberstufe Spielhausen» nicht mehr sichtbar. Deine Einschreibungen bleiben."},
+		{i18n.FrCH, false, unlocked, "Pour Leo, les offres de «Oberstufe Spielhausen» sont maintenant aussi visibles, jusqu'à la fin de l'année scolaire 2026/27."},
+		{i18n.ItCH, false, removed, "Per Leo le offerte di «Oberstufe Spielhausen» non sono più visibili. Le iscrizioni restano."},
+		{i18n.En, false, unlocked, "The offerings of «Oberstufe Spielhausen» are now also visible for Leo, until the end of school year 2026/27."},
 	} {
 		got := render.Render(c.l, notify.View{Params: c.params, Student: leo(c.own, !c.own)})
 		if got.What != c.want || got.Topic == "" || got.Link != "/plan" {
@@ -383,7 +383,7 @@ func TestUnlock_viewsAndRefusals(t *testing.T) {
 	}
 	later := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 5`)
 	view, err := coachSvc.GetCoacheePlan(s.as(w.coach), &epochsv1.GetCoacheePlanRequest{StudentId: w.student, EpochId: later})
-	if err != nil || !view.GridUnlocks.CanUnlock || !slices.Equal(names(view.GridUnlocks.Unlocked), []string{"Oberstufe Pavillon"}) {
+	if err != nil || !view.GridUnlocks.CanUnlock || !slices.Equal(names(view.GridUnlocks.Unlocked), []string{"Oberstufe Spielhausen"}) {
 		t.Fatalf("the coach's view: %v %v", view.GetGridUnlocks(), err)
 	}
 	stranger := s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND user_id <> $2::uuid ORDER BY user_id LIMIT 1`, int32(authz.RoleTeacher), w.coach)

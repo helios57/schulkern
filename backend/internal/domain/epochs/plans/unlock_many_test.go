@@ -61,7 +61,7 @@ func TestUnlockSeveral(t *testing.T) {
 		facts = append(facts, ids...)
 		mu.Unlock()
 	})
-	// Two coachees of the grid of the class (*Mittelstufe Pavillon*).
+	// Two coachees of the grid of the class (*Mittelstufe Spielhausen*).
 	own := slices.DeleteFunc(s.coacheesOf(w.coach), func(id string) bool {
 		return s.id(`SELECT student_grid_id($1::uuid, $2::date)::text`, id, s.clock.Now()) != w.own
 	})
@@ -118,10 +118,10 @@ func TestUnlockSeveral(t *testing.T) {
 
 	// The choice: the grids at least one student may get, never the default grid; a preview writes nothing.
 	pick, err := s.unlockMany(coach, w, "", true, own...)
-	if err != nil || !slices.Equal(names(pick.Choices), []string{"Alle Standorte", "Oberstufe Pavillon"}) || pick.YearName == "" || len(pick.Results) != 0 {
+	if err != nil || !slices.Equal(names(pick.Choices), []string{"Alle Standorte", "Oberstufe Spielhausen"}) || pick.YearName == "" || len(pick.Results) != 0 {
 		t.Fatalf("the choice: %v %v", pick, err)
 	}
-	// Her own grid is not offered for her own site's students; Mittelstufe Pavillon is the grid of the class.
+	// Her own grid is not offered for her own site's students; Mittelstufe Spielhausen is the grid of the class.
 	same, err := s.unlockMany(coach, w, w.own, true, own...)
 	if err != nil || same.Unlocked != 0 || skipped(same)[own[0]] != plans.SkipOwnGrid || skipped(same)[own[1]] != plans.SkipOwnGrid {
 		t.Fatalf("their own grid: %v %v", same, err)
@@ -205,7 +205,7 @@ func TestUnlockSeveral(t *testing.T) {
 		t.Errorf("a run of skipped students only succeeds: %v", err)
 	}
 	// The removal stays per student (SetGridUnlock); a unlocked student is listed in her plan.
-	if plan, err := s.svc.GetPlan(admin, &epochsv1.GetPlanRequest{StudentId: own[0], EpochId: w.epoch}); err != nil || !slices.Equal(names(plan.GridUnlocks.Unlocked), []string{"Oberstufe Pavillon"}) {
+	if plan, err := s.svc.GetPlan(admin, &epochsv1.GetPlanRequest{StudentId: own[0], EpochId: w.epoch}); err != nil || !slices.Equal(names(plan.GridUnlocks.Unlocked), []string{"Oberstufe Spielhausen"}) {
 		t.Errorf("her plan lists it: %v %v", plan.GetGridUnlocks(), err)
 	}
 	// Replayed with the same key: the stored answer comes back and nothing is done twice.

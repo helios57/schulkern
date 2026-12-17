@@ -135,7 +135,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
     ).toHaveAttribute('data-n', String(BLUE));
     await shot('UJ-17.S70', 'TimeWindows');
 
-    // Mittelstufe Pavillon: Lernzeit/Blockzeit becomes Blockzeit (Grün); the other four stay as they are.
+    // Mittelstufe Spielhausen: Lernzeit/Blockzeit becomes Blockzeit (Grün); the other four stay as they are.
     await page.getByTestId('tw.grid.select').selectOption({ label: pavillon });
     await expectLabels(page, BUILT_IN);
     await row(page, STUDY).getByTestId('kinds.row.label').fill('Blockzeit');
@@ -143,7 +143,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
     await page.getByTestId('kinds.save').click();
     await expect(page.getByTestId('kinds.note')).toHaveText('Die Arten sind gespeichert.');
     await expectLabels(page, ['Blockzeit', ...BUILT_IN.slice(0, 4)]);
-    // Mittelstufe Hauptgebäude is unchanged.
+    // Mittelstufe Lernwil is unchanged.
     await page.getByTestId('tw.grid.select').selectOption({ label: hauptgebaeude });
     await expectLabels(page, BUILT_IN);
 
@@ -322,7 +322,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
     );
     expect(left.types.map((t) => t.label).sort()).toEqual(['Blockzeit', 'Input', 'Werkstatt']);
 
-    // An Art added to a kind without a stored Art keeps the built-in label of that kind: Hauptgebäude has none yet.
+    // An Art added to a kind without a stored Art keeps the built-in label of that kind: Lernwil has none yet.
     await page.goto('/settings/time-windows');
     await page.getByTestId('tw.grid.select').selectOption({ label: hauptgebaeude });
     await page.getByTestId('kinds.add.kind').selectOption({ label: 'Treffpunkt' });
@@ -345,7 +345,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
       ['Werkstatt', GREEN],
     ]);
 
-    // Only the built-in row of Treffpunkt is recoloured on Mittelstufe Pavillon: Meine Module shows the built-in label in
+    // Only the built-in row of Treffpunkt is recoloured on Mittelstufe Spielhausen: Meine Module shows the built-in label in
     // that colour, never a colour without a name.
     const lukas = await newPage();
     await useSession(lukas, 'lukas');

@@ -20,7 +20,7 @@ import { createModule, moduleId, moveWindow, offer } from '../../fixtures/warnin
 // UJ-17.S76, E54: a child moves to the next level during the year (slice 2D.15, feature epochs, boards PersonDetail,
 // PersonEdit, CoachPlans and Planner; REQ-CUST-GOV-028, REQ-CUST-ACAD-038, ADR-24). The levels are those of UJ-17.S71,
 // the grids those of UJ-17.S69; the school admin writes them, the Epoch 3 offerings and Timo Brun (3 · 1. Klasse, class
-// Basisstufe at Pavillon, coach Lukas Meier, mother Claire Brun) through the domain services. The day is 2026-12-08,
+// Basisstufe at Spielhausen, coach Lukas Meier, mother Claire Brun) through the domain services. The day is 2026-12-08,
 // when the Epoch 3 window is open.
 
 const people = MasterDataServiceDefinition;
@@ -141,7 +141,7 @@ async function levelIdOf(rpc: RawRpc, name: string): Promise<string> {
 }
 
 test.describe('UJ-17 a child moves to the next level during the year', () => {
-  test('the school admin sets Timo to the Mittelstufe; his planner draws Mittelstufe Pavillon; the family and the coach are told @UJ-17.S76 @phone', async ({
+  test('the school admin sets Timo to the Mittelstufe; his planner draws Mittelstufe Spielhausen; the family and the coach are told @UJ-17.S76 @phone', async ({
     page,
     newPage,
     server,
@@ -184,7 +184,7 @@ test.describe('UJ-17 a child moves to the next level during the year', () => {
     await expect(page.getByTestId('people.person.grade')).toHaveText('1. Klasse');
     await shot('UJ-17.S76', 'PersonDetail');
 
-    // Claire's planner follows live: Mittelstufe Pavillon with its times, its offering Werken on Thursday.
+    // Claire's planner follows live: Mittelstufe Spielhausen with its times, its offering Werken on Thursday.
     await expect(claire.getByTestId('planner.grid')).toHaveText(`Zeitraster: ${pavillon.name}`);
     await expect(claire.getByTestId('plan.grid')).not.toContainText('Coaching');
     const thursday = claire.getByTestId('plan.day').nth(3);

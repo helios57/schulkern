@@ -201,13 +201,13 @@ func TestListPeople_bySite(t *testing.T) {
 	if err != nil || len(classes.GetSites()) != 0 || classes.GetClasses()[0].GetSiteId() != "" {
 		t.Fatalf("no sites: %v %v", classes, err)
 	}
-	main := s.id(`INSERT INTO sites (name) VALUES ('Hauptgebäude') RETURNING site_id::text`)
-	pavilion := s.id(`INSERT INTO sites (name) VALUES ('Pavillon') RETURNING site_id::text`)
+	main := s.id(`INSERT INTO sites (name) VALUES ('Lernwil') RETURNING site_id::text`)
+	pavilion := s.id(`INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id::text`)
 	if _, err := s.pool.Exec(context.Background(), `UPDATE classes SET site_id = $1::uuid WHERE name = 'Basisstufe'`, pavilion); err != nil {
 		t.Fatal(err)
 	}
 	classes, err = s.svc.ListClasses(ctx, &corev1.ListClassesRequest{})
-	if err != nil || len(classes.GetSites()) != 2 || classes.GetSites()[0].GetName() != "Hauptgebäude" {
+	if err != nil || len(classes.GetSites()) != 2 || classes.GetSites()[0].GetName() != "Lernwil" {
 		t.Fatalf("sites %v %v", classes.GetSites(), err)
 	}
 	for _, c := range classes.GetClasses() {
@@ -224,11 +224,11 @@ func TestListPeople_bySite(t *testing.T) {
 	}
 	at, rest := list(pavilion), list(main)
 	if at.GetMatched() == 0 || at.GetMatched()+rest.GetMatched() != at.GetStudents() {
-		t.Fatalf("Pavillon %d, Hauptgebäude %d of %d", at.GetMatched(), rest.GetMatched(), at.GetStudents())
+		t.Fatalf("Spielhausen %d, Lernwil %d of %d", at.GetMatched(), rest.GetMatched(), at.GetStudents())
 	}
 	for _, r := range at.GetRows() {
 		if r.GetClassName() != "Basisstufe" {
-			t.Fatalf("Pavillon lists %s of %s", r.GetLastName(), r.GetClassName())
+			t.Fatalf("Spielhausen lists %s of %s", r.GetLastName(), r.GetClassName())
 		}
 	}
 	// The sites cannot be read: the classes fail too.

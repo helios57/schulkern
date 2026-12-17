@@ -74,15 +74,15 @@ func TestGridRules_showAGridToAGrade(t *testing.T) {
 
 	// Saved: the grid of her site shows to her, the choice of the coach no longer offers it, and nothing is unlocked.
 	got, err := s.saveRules(admin, w.upper, rule)
-	if err != nil || len(got.Rules) != 1 || got.Rules[0].SiteId != w.site || got.Rules[0].SiteName != "Pavillon" || got.Rules[0].StudentCount < 1 {
+	if err != nil || len(got.Rules) != 1 || got.Rules[0].SiteId != w.site || got.Rules[0].SiteName != "Spielhausen" || got.Rules[0].StudentCount < 1 {
 		t.Fatalf("save: %v %v", got, err)
 	}
 	if !s.seesOffering(w.user, w.offering) {
 		t.Fatal("the rule shows the offering")
 	}
 	plan, err := s.svc.GetPlan(coach, &epochsv1.GetPlanRequest{StudentId: w.student, EpochId: w.epoch})
-	if err != nil || !slices.Equal(names(plan.GridUnlocks.ByRule), []string{"Oberstufe Pavillon"}) || len(plan.GridUnlocks.Unlocked) != 0 ||
-		slices.Contains(names(plan.GridUnlocks.Unlockable), "Oberstufe Pavillon") {
+	if err != nil || !slices.Equal(names(plan.GridUnlocks.ByRule), []string{"Oberstufe Spielhausen"}) || len(plan.GridUnlocks.Unlocked) != 0 ||
+		slices.Contains(names(plan.GridUnlocks.Unlockable), "Oberstufe Spielhausen") {
 		t.Fatalf("the plan of the coach: %v %v", plan.GetGridUnlocks(), err)
 	}
 	if _, err := s.unlock(coach, w, w.upper, true); code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "grid_not_unlockable") {
@@ -101,7 +101,7 @@ func TestGridRules_showAGridToAGrade(t *testing.T) {
 	if s.auditRows("SETTINGS_CHANGED") < 1 {
 		t.Error("an audit row")
 	}
-	// Exactly the families of the students the rule reaches: her grade at the Pavillon, not on the grid as their own; no coach.
+	// Exactly the families of the students the rule reaches: her grade at the Spielhausen, not on the grid as their own; no coach.
 	rows, err := s.pool.Query(context.Background(), `
 		SELECT DISTINCT u FROM (
 		    SELECT st.user_id::text AS u FROM students st
@@ -177,11 +177,11 @@ func TestGridRules_ownGridAndSiteMove(t *testing.T) {
 	}
 	// A rule for every site shows the grid wherever her class is.
 	if s.count(`SELECT CASE WHEN student_grid_by_rule($1::uuid, $2::uuid, '2026-12-01') THEN 1 ELSE 0 END`, w.student, w.allSites) != 1 {
-		t.Error("the rule of every site shows the grid at the Hauptgebäude too")
+		t.Error("the rule of every site shows the grid at the Lernwil too")
 	}
 	s.mustExec(`UPDATE classes SET site_id = $2::uuid WHERE class_id = (SELECT class_id FROM student_enrollments WHERE student_id = $1::uuid LIMIT 1)`, w.student, w.site)
 	if s.count(`SELECT CASE WHEN student_grid_by_rule($1::uuid, $2::uuid, '2026-12-01') THEN 1 ELSE 0 END`, w.student, w.allSites) != 1 {
-		t.Error("and at the Pavillon")
+		t.Error("and at the Spielhausen")
 	}
 	list, err := plans.NewRuleService(s.svc).ListGridGradeRules(admin, &epochsv1.ListGridGradeRulesRequest{GridId: w.allSites})
 	if err != nil || len(list.Rules) != 1 || list.Rules[0].SiteId != "" {
@@ -231,25 +231,25 @@ func TestGridRules_noticeTexts(t *testing.T) {
 		return &notify.Student{FirstName: "Mael", LastName: "Wyss", Sight: authz.StudentSight{Own: own, Guardian: !own}}
 	}
 	shown := func(subject string) notify.Params {
-		return notify.Params{Before: "rule_shown", After: "Oberstufe Pavillon", Subject: subject}
+		return notify.Params{Before: "rule_shown", After: "Oberstufe Spielhausen", Subject: subject}
 	}
-	hidden := notify.Params{Before: "rule_hidden", After: "Oberstufe Pavillon", Subject: "6"}
+	hidden := notify.Params{Before: "rule_hidden", After: "Oberstufe Spielhausen", Subject: "6"}
 	for _, c := range []struct {
 		l      i18n.Locale
 		own    bool
 		params notify.Params
 		want   string
 	}{
-		{i18n.DeCH, false, shown("6"), "Für Mael sind jetzt auch die Angebote von «Oberstufe Pavillon» sichtbar (Regel der Schule für die 4. Klasse)."},
-		{i18n.DeCH, true, shown("6"), "Für dich sind jetzt auch die Angebote von «Oberstufe Pavillon» sichtbar (Regel der Schule für die 4. Klasse)."},
-		{i18n.DeCH, false, shown("6:Eigene Stufe"), "Für Mael sind jetzt auch die Angebote von «Oberstufe Pavillon» sichtbar (Regel der Schule für die Klassenstufe «Eigene Stufe»)."},
-		{i18n.DeCH, false, hidden, "Für Mael sind die Angebote von «Oberstufe Pavillon» nicht mehr sichtbar. Die Einschreibungen bleiben."},
-		{i18n.DeCH, true, hidden, "Für dich sind die Angebote von «Oberstufe Pavillon» nicht mehr sichtbar. Deine Einschreibungen bleiben."},
-		{i18n.DeCH, false, shown("0"), "Für Mael sind jetzt auch die Angebote von «Oberstufe Pavillon» sichtbar (Regel der Schule für die Spielgruppe)."},
-		{i18n.DeCH, false, shown("2"), "Für Mael sind jetzt auch die Angebote von «Oberstufe Pavillon» sichtbar (Regel der Schule für den Kindergarten)."},
-		{i18n.DeCH, false, shown("9"), "Für Mael sind jetzt auch die Angebote von «Oberstufe Pavillon» sichtbar (Regel der Schule für die OS 7)."},
-		{i18n.DeCH, false, shown("12"), "Für Mael sind jetzt auch die Angebote von «Oberstufe Pavillon» sichtbar (Regel der Schule für das 10. Schuljahr)."},
-		{i18n.En, false, shown("6"), "The offerings of «Oberstufe Pavillon» are now also visible for Mael (the school's rule for grade 4)."},
+		{i18n.DeCH, false, shown("6"), "Für Mael sind jetzt auch die Angebote von «Oberstufe Spielhausen» sichtbar (Regel der Schule für die 4. Klasse)."},
+		{i18n.DeCH, true, shown("6"), "Für dich sind jetzt auch die Angebote von «Oberstufe Spielhausen» sichtbar (Regel der Schule für die 4. Klasse)."},
+		{i18n.DeCH, false, shown("6:Eigene Stufe"), "Für Mael sind jetzt auch die Angebote von «Oberstufe Spielhausen» sichtbar (Regel der Schule für die Klassenstufe «Eigene Stufe»)."},
+		{i18n.DeCH, false, hidden, "Für Mael sind die Angebote von «Oberstufe Spielhausen» nicht mehr sichtbar. Die Einschreibungen bleiben."},
+		{i18n.DeCH, true, hidden, "Für dich sind die Angebote von «Oberstufe Spielhausen» nicht mehr sichtbar. Deine Einschreibungen bleiben."},
+		{i18n.DeCH, false, shown("0"), "Für Mael sind jetzt auch die Angebote von «Oberstufe Spielhausen» sichtbar (Regel der Schule für die Spielgruppe)."},
+		{i18n.DeCH, false, shown("2"), "Für Mael sind jetzt auch die Angebote von «Oberstufe Spielhausen» sichtbar (Regel der Schule für den Kindergarten)."},
+		{i18n.DeCH, false, shown("9"), "Für Mael sind jetzt auch die Angebote von «Oberstufe Spielhausen» sichtbar (Regel der Schule für die OS 7)."},
+		{i18n.DeCH, false, shown("12"), "Für Mael sind jetzt auch die Angebote von «Oberstufe Spielhausen» sichtbar (Regel der Schule für das 10. Schuljahr)."},
+		{i18n.En, false, shown("6"), "The offerings of «Oberstufe Spielhausen» are now also visible for Mael (the school's rule for grade 4)."},
 	} {
 		got := render.Render(c.l, notify.View{Params: c.params, Student: leo(c.own)})
 		if got.What != c.want || got.Topic == "" || got.Link != "/plan" {

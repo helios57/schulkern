@@ -89,7 +89,7 @@ func TestListAllModules_narrowedToALevelAndSite(t *testing.T) {
 		t.Fatalf("all and all: %d %v", len(got.Modules), got.Scope)
 	}
 	// A site that no grid names with all levels reaches every grid of the school: nothing is narrowed (the whole school).
-	site := s.id(`INSERT INTO sites (name) VALUES ('Pavillon') RETURNING site_id::text`)
+	site := s.id(`INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id::text`)
 	if _, err := s.pool.Exec(ctx, `UPDATE catalog_scopes SET site_id = $1::uuid WHERE user_id = $2::uuid`, site, lukasID); err != nil {
 		t.Fatal(err)
 	}

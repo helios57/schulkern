@@ -151,7 +151,7 @@ test.describe('UJ-17 the lists of the settings', () => {
     await nobodyMailed(server, mail);
   });
 
-  test('sites: two sites, a class and a room on Pavillon, the people list filters by site @UJ-17.S62', async ({
+  test('sites: two sites, a class and a room on Spielhausen, the people list filters by site @UJ-17.S62', async ({
     page,
     newPage,
     server,
@@ -179,7 +179,7 @@ test.describe('UJ-17 the lists of the settings', () => {
     );
     await card.getByTestId('settings.sites.edit').click();
     await expect(card.getByTestId('settings.sites.classes')).toHaveCount(0);
-    for (const [i, name] of ['Hauptgebäude', 'Pavillon'].entries()) {
+    for (const [i, name] of ['Lernwil', 'Spielhausen'].entries()) {
       await card.getByTestId('settings.sites.add').click();
       await expect(card.getByTestId('settings.site')).toHaveCount(i + 1);
       await card.getByTestId('settings.site').last().getByTestId('settings.site.name').fill(name);
@@ -187,41 +187,41 @@ test.describe('UJ-17 the lists of the settings', () => {
     await shot('UJ-17.S62', 'SettingsSchool');
     await card.getByTestId('settings.sites.save').click();
     await expect(card.getByTestId('settings.sites.saved')).toHaveText('Gespeichert um 08:00');
-    await expect(card.getByTestId('settings.sites.item')).toHaveText(['Hauptgebäude', 'Pavillon']);
-    // Every existing class and room starts at Hauptgebäude.
+    await expect(card.getByTestId('settings.sites.item')).toHaveText(['Lernwil', 'Spielhausen']);
+    // Every existing class and room starts at Lernwil.
     const classNames = seed.roster.classes.map((c) => c.name).sort(byName.compare);
     await expect(card.getByTestId('settings.sites.class.name')).toHaveText(classNames);
-    await expect(card.getByTestId('settings.sites.class.value')).toHaveText(classNames.map(() => 'Hauptgebäude'));
+    await expect(card.getByTestId('settings.sites.class.value')).toHaveText(classNames.map(() => 'Lernwil'));
     await expect(card.getByTestId('settings.sites.room.name')).toHaveText(lists.rooms);
-    await expect(card.getByTestId('settings.sites.room.value')).toHaveText(lists.rooms.map(() => 'Hauptgebäude'));
+    await expect(card.getByTestId('settings.sites.room.value')).toHaveText(lists.rooms.map(() => 'Lernwil'));
 
-    // Basisstufe and the Werkraum go to Pavillon.
+    // Basisstufe and the Werkraum go to Spielhausen.
     await card.getByTestId('settings.sites.edit').click();
     await card
       .getByTestId('settings.sites.class')
       .filter({ hasText: 'Basisstufe' })
       .getByTestId('settings.sites.class.site')
-      .selectOption({ label: 'Pavillon' });
+      .selectOption({ label: 'Spielhausen' });
     await card
       .getByTestId('settings.sites.room')
       .filter({ hasText: 'Werkraum' })
       .getByTestId('settings.sites.room.site')
-      .selectOption({ label: 'Pavillon' });
+      .selectOption({ label: 'Spielhausen' });
     await shot('UJ-17.S62', 'SettingsSchool');
     await card.getByTestId('settings.sites.save').click();
     await expect(card.getByTestId('settings.sites.saved')).toHaveText('Gespeichert um 08:00');
     await expect(card.getByTestId('settings.sites.class.value')).toHaveText(
-      classNames.map((c) => (c === 'Basisstufe' ? 'Pavillon' : 'Hauptgebäude')),
+      classNames.map((c) => (c === 'Basisstufe' ? 'Spielhausen' : 'Lernwil')),
     );
     await expect(card.getByTestId('settings.sites.room.value')).toHaveText(
-      lists.rooms.map((r) => (r === 'Werkraum' ? 'Pavillon' : 'Hauptgebäude')),
+      lists.rooms.map((r) => (r === 'Werkraum' ? 'Spielhausen' : 'Lernwil')),
     );
 
-    // The secretary filters the people list by Pavillon: only the students of Basisstufe.
+    // The secretary filters the people list by Spielhausen: only the students of Basisstufe.
     await andrea.reload();
     const site = andrea.getByTestId('people.list.site');
-    await expect(site.locator('option')).toHaveText(['Alle Standorte', 'Hauptgebäude', 'Pavillon']);
-    await site.selectOption({ label: 'Pavillon' });
+    await expect(site.locator('option')).toHaveText(['Alle Standorte', 'Lernwil', 'Spielhausen']);
+    await site.selectOption({ label: 'Spielhausen' });
     const list = andrea.getByTestId('people.list.row');
     await expect(andrea.getByTestId('people.list.count')).toHaveText(`${basis.length} Treffer`);
     await expect(list.getByTestId('people.list.name').locator('.sk-pp-name-main')).toHaveText(basis.map((s) => s.name));
@@ -230,10 +230,10 @@ test.describe('UJ-17 the lists of the settings', () => {
 
     // One audit row per change; nobody is notified.
     await newestAudit(page, [
-      'Raum Werkraum: Standort Hauptgebäude → Pavillon',
-      'Klasse Basisstufe: Standort Hauptgebäude → Pavillon',
-      'Standort hinzugefügt: Pavillon',
-      'Standort hinzugefügt: Hauptgebäude',
+      'Raum Werkraum: Standort Lernwil → Spielhausen',
+      'Klasse Basisstufe: Standort Lernwil → Spielhausen',
+      'Standort hinzugefügt: Spielhausen',
+      'Standort hinzugefügt: Lernwil',
     ]);
     await nobodyMailed(server, mail);
   });

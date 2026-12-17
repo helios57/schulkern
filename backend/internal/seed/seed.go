@@ -69,12 +69,20 @@ var (
 	Andrea  = Person{Persona: "UP-12", Email: "andrea.brunner@example.ch", FirstName: "Andrea", LastName: "Brunner", Roles: authz.RoleSecretary, Status: auth.StatusActive, Locale: i18n.DeCH}
 )
 
+// DanielRyser is the second teacher profile of the public demo (REQ-CUST-ACAD-049): the class teacher of *5./6. Klasse*, which sits in the
+// first town (Lernwil), while Lukas Meier's class is in the second (Spielhausen), so the default of the level and site choice differs
+// between the two. He is no persona of the e2e fixture seed (People, Fill) and has no account there: only the demo reset writes him.
+var DanielRyser = Person{Persona: "UP-16", Email: "daniel.ryser@example.ch", FirstName: "Daniel", LastName: "Ryser", Roles: authz.RoleTeacher, Status: auth.StatusActive, Locale: i18n.DeCH}
+
+// DemoExtra are the profiles only the public demo has.
+var DemoExtra = []Person{DanielRyser}
+
 // roleMailboxes are the personas' role addresses on the public demo (owner, 2026-12-08): one per
 // persona, named after its role, on SCHULKERN_DEMO_MAIL_DOMAIN.
 var roleMailboxes = map[string]string{
 	Mirjam.Persona: "eltern", Nora.Persona: "schueler", Lukas.Persona: "lehrperson", Elena.Persona: "kueche",
 	Beat.Persona: "bus", Claudia.Persona: "betreuung", Thomas.Persona: "finanzen", Karin.Persona: "schulleitung",
-	Marc.Persona: "datenschutz", Andrea.Persona: "sekretariat",
+	Marc.Persona: "datenschutz", Andrea.Persona: "sekretariat", DanielRyser.Persona: "lehrperson2",
 }
 
 // DemoEmail is the persona's address on a demo with the mail domain: its role address there; the
@@ -103,12 +111,12 @@ func People() []Person {
 // DemoPeople lists the profiles of the demo start page, one per role, in the order the page shows
 // them (REQ-TECH-QA-012): the school, then the families, then the other staff.
 func DemoPeople() []Person {
-	return []Person{Karin, Lukas, Mirjam, Nora, Andrea, Elena, Beat, Claudia, Thomas, Marc}
+	return []Person{Karin, Lukas, DanielRyser, Mirjam, Nora, Andrea, Elena, Beat, Claudia, Thomas, Marc}
 }
 
 // ByPersona returns the seeded person with a persona ID ("UP-09").
 func ByPersona(id string) (Person, bool) {
-	for _, p := range People() {
+	for _, p := range append(People(), DemoExtra...) {
 		if p.Persona == id {
 			return p, true
 		}

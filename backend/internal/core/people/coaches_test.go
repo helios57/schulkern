@@ -105,13 +105,13 @@ func TestGetCoaching(t *testing.T) {
 		t.Fatal("Leo Keller's coach is not his class teacher")
 	}
 
-	// Two sites: Basisstufe at Pavillon.
+	// Two sites: Basisstufe at Spielhausen.
 	bg := context.Background()
 	var main, pavillon string
-	if err := s.pool.QueryRow(bg, `INSERT INTO sites (name) VALUES ('Hauptgebäude') RETURNING site_id::text`).Scan(&main); err != nil {
+	if err := s.pool.QueryRow(bg, `INSERT INTO sites (name) VALUES ('Lernwil') RETURNING site_id::text`).Scan(&main); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.pool.QueryRow(bg, `INSERT INTO sites (name) VALUES ('Pavillon') RETURNING site_id::text`).Scan(&pavillon); err != nil {
+	if err := s.pool.QueryRow(bg, `INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id::text`).Scan(&pavillon); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.pool.Exec(bg, `UPDATE classes SET site_id = $1::uuid WHERE name = 'Basisstufe'`, pavillon); err != nil {
@@ -124,7 +124,7 @@ func TestGetCoaching(t *testing.T) {
 	basis := s.count(`SELECT count(*) FROM student_enrollments e JOIN classes c USING (class_id) WHERE c.name = 'Basisstufe'`)
 	if len(at.GetClasses()) != 1 || at.GetClasses()[0].GetName() != "Basisstufe" || int(at.GetStudents()) != basis ||
 		len(at.GetSites()) != 2 || len(at.GetCoaches()) != 6 {
-		t.Fatalf("at Pavillon: %v", at)
+		t.Fatalf("at Spielhausen: %v", at)
 	}
 	rest, err := s.svc.GetCoaching(ctx, &corev1.GetCoachingRequest{SiteId: main})
 	if err != nil || len(rest.GetClasses()) != 4 || int(rest.GetStudents()) != 55-basis {

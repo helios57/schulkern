@@ -105,7 +105,7 @@ async function teacherAudit(page: Page): Promise<string[]> {
     .filter((t) => t.startsWith('Klassenlehrperson von'));
 }
 
-/** The two sites of UJ-17.S62, with Basisstufe at Pavillon, through the school admin's own raw client. */
+/** The two sites of UJ-17.S62, with Basisstufe at Spielhausen, through the school admin's own raw client. */
 async function twoSites(page: Page, server: Server): Promise<void> {
   await raw(page, server, async (rpc) => {
     const opened = await firstValueFrom(rpc.transport.request(settings, settings.methods.getSchoolSettings, {}));
@@ -116,14 +116,14 @@ async function twoSites(page: Page, server: Server): Promise<void> {
         section: {
           $case: 'sites',
           sites: {
-            sites: ['Hauptgebäude', 'Pavillon'].map((name) => ({ id: '', name, inUse: false })),
+            sites: ['Lernwil', 'Spielhausen'].map((name) => ({ id: '', name, inUse: false })),
             classes: [],
             rooms: [],
           },
         },
       }),
     );
-    const pavillon = saved.settings!.sites.find((x) => x.name === 'Pavillon')!;
+    const pavillon = saved.settings!.sites.find((x) => x.name === 'Spielhausen')!;
     const basis = (await firstValueFrom(rpc.transport.request(people, people.methods.listClasses, {}))).classes.find(
       (c) => c.name === 'Basisstufe',
     )!;
@@ -238,24 +238,24 @@ test.describe('UJ-17 the school keeps its classes in the settings', () => {
         const c = roster.classes.find((x) => x.name === name)!;
         const mine = roster.students.filter((s) => s.class === name);
         const levels = [...new Set([...new Set(mine.map((s) => s.grade))].sort((a, b) => a - b).map(level))].join(', ');
-        const site = name === 'Basisstufe' ? 'Pavillon' : 'Hauptgebäude';
+        const site = name === 'Basisstufe' ? 'Spielhausen' : 'Lernwil';
         return `${site} · ${c.classTeacher} · ${mine.length} · ${levels}`;
       }),
     );
     await expect(classItem(page, 'OS 7/8').getByTestId('settings.classes.item.meta')).toHaveText(
-      `Hauptgebäude · Petra Lang · ${roster.students.filter((s) => s.class === 'OS 7/8').length} · Orientierungsschule`,
+      `Lernwil · Petra Lang · ${roster.students.filter((s) => s.class === 'OS 7/8').length} · Orientierungsschule`,
     );
     await shot('UJ-17.S72', 'SettingsSchool');
     // The secretary has no Klassen bearbeiten.
     await expect(andrea.getByTestId('people.classes.edit')).toHaveCount(0);
 
-    // Klasse hinzufügen: Basisstufe B at Pavillon with Ruth Ammann as class teacher.
-    await fillClass(page, { name: 'Basisstufe B', site: 'Pavillon', teacher: RUTH.name });
+    // Klasse hinzufügen: Basisstufe B at Spielhausen with Ruth Ammann as class teacher.
+    await fillClass(page, { name: 'Basisstufe B', site: 'Spielhausen', teacher: RUTH.name });
     await shot('UJ-17.S72', 'SettingsSchool');
     await form(page).getByTestId('settings.class.save').click();
     await expect(form(page)).toHaveCount(0);
     await expect(classItem(page, 'Basisstufe B').getByTestId('settings.classes.item.meta')).toHaveText(
-      'Pavillon · Ruth Ammann · 0',
+      'Spielhausen · Ruth Ammann · 0',
     );
     await expect(page.getByTestId('settings.classes.item')).toHaveCount(6);
 
@@ -282,9 +282,9 @@ test.describe('UJ-17 the school keeps its classes in the settings', () => {
     await expect(andrea.getByTestId('people.person.name')).toHaveText(`${MILA.first} ${MILA.last}`);
     await expect(andrea.getByTestId('people.person.coach')).toHaveText(`${RUTH.name} (Klassenlehrperson)`);
 
-    // The filter Standort Pavillon lists her.
+    // The filter Standort Spielhausen lists her.
     await andrea.getByTestId('shell.nav.people').click();
-    await andrea.getByTestId('people.list.site').selectOption({ label: 'Pavillon' });
+    await andrea.getByTestId('people.list.site').selectOption({ label: 'Spielhausen' });
     await andrea.getByTestId('people.list.search').fill(MILA.last);
     await expect(andrea.getByTestId('people.list.name')).toHaveCount(1);
     await expect(andrea.getByTestId('people.list.name')).toContainText(`${MILA.first} ${MILA.last}`);

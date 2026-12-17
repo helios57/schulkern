@@ -214,7 +214,7 @@ function typed(value: string): { label: string; kind: string; colour: number } |
   }
 }
 
-/** The rules of a time grid as the audit trail stores them: {"grid":"Oberstufe Pavillon","rules":["6 · Pavillon"]} (slice 2D.17). */
+/** The rules of a time grid as the audit trail stores them: {"grid":"Oberstufe Spielhausen","rules":["6 · Spielhausen"]} (slice 2D.17). */
 function ruled(value: string): { grid: string; rules: string[] } {
   try {
     const parsed = JSON.parse(value) as { grid?: unknown; rules?: unknown };

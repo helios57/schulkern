@@ -533,7 +533,7 @@ func TestAPIError_mapping(t *testing.T) {
 		}
 	}
 	for msg, want := range map[string]string{"STEP_UP_REQUIRED": "step_up_required", "grid_in_use:3": "grid_in_use:3", "permission denied": "", "": "",
-		"grid_overlap:Pavillon Süd": "", "level_in_use:a:2:3": "", "x:": "",
+		"grid_overlap:Spielhausen Süd": "", "level_in_use:a:2:3": "", "x:": "",
 		"reason:first_name": "", "time_windows:1,2": "", "no_coach:Anna": "", "room_in_use:A1": "", "plan_confirmed": "plan_confirmed"} {
 		if got := reasonOf(msg); got != want {
 			t.Errorf("reasonOf(%q) = %q, want %q", msg, got, want)
@@ -563,9 +563,9 @@ func TestAPIError_mapping(t *testing.T) {
 	}
 	// A reason with a name stays in the message only.
 	rec = httptest.NewRecorder()
-	writeAPIError(rec, status.Error(codes.InvalidArgument, "grid_overlap:Pavillon"))
+	writeAPIError(rec, status.Error(codes.InvalidArgument, "grid_overlap:Spielhausen"))
 	e = apiError{}
-	if err := json.Unmarshal(rec.Body.Bytes(), &e); err != nil || e.Reason != "" || e.Message != "grid_overlap:Pavillon" {
+	if err := json.Unmarshal(rec.Body.Bytes(), &e); err != nil || e.Reason != "" || e.Message != "grid_overlap:Spielhausen" {
 		t.Fatalf("a reason with a name: %+v", e)
 	}
 }

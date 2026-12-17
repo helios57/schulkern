@@ -45,7 +45,7 @@ func TestGrids_writeRefuseAndResolve(t *testing.T) {
 		if _, err := settings.SaveLevels(ctx, tx, []settings.Level{{Name: "Mittelstufe", From: 5, To: 8}}); err != nil {
 			return err
 		}
-		if _, err := settings.SaveSites(ctx, tx, []settings.Site{{Name: "Pavillon"}, {Name: "Hauptgebäude"}}, nil, nil); err != nil {
+		if _, err := settings.SaveSites(ctx, tx, []settings.Site{{Name: "Spielhausen"}, {Name: "Lernwil"}}, nil, nil); err != nil {
 			return err
 		}
 		return nil
@@ -54,7 +54,7 @@ func TestGrids_writeRefuseAndResolve(t *testing.T) {
 	}
 	a := read(t, pool)
 	for _, s := range a.Sites {
-		if s.Name == "Pavillon" {
+		if s.Name == "Spielhausen" {
 			site = s.ID
 		}
 	}
@@ -66,35 +66,35 @@ func TestGrids_writeRefuseAndResolve(t *testing.T) {
 	var id string
 	var changes []settings.Change
 	if err := run(func(tx pgx.Tx) (err error) {
-		id, changes, err = settings.SaveGrid(ctx, tx, settings.Grid{Name: "  Mittelstufe  Pavillon ", SiteID: site, LevelID: level})
+		id, changes, err = settings.SaveGrid(ctx, tx, settings.Grid{Name: "  Mittelstufe  Spielhausen ", SiteID: site, LevelID: level})
 		return
 	}); err != nil || id == "" || len(changes) != 1 || changes[0].Field != "time_grid" || changes[0].Before != "" {
 		t.Fatalf("a new grid: %q %v %v", id, changes, err)
 	}
 	a = read(t, pool)
-	if len(a.Grids) != 2 || a.Grids[1].Name != "Mittelstufe Pavillon" || a.Grids[1].SiteID != site || a.Grids[1].LevelID != level {
+	if len(a.Grids) != 2 || a.Grids[1].Name != "Mittelstufe Spielhausen" || a.Grids[1].SiteID != site || a.Grids[1].LevelID != level {
 		t.Fatalf("read back: %+v", a.Grids)
 	}
 	// An unchanged save reports nothing; a rename is one change.
 	if err := run(func(tx pgx.Tx) (err error) {
-		_, changes, err = settings.SaveGrid(ctx, tx, settings.Grid{ID: id, Name: "Mittelstufe Pavillon", SiteID: site, LevelID: level})
+		_, changes, err = settings.SaveGrid(ctx, tx, settings.Grid{ID: id, Name: "Mittelstufe Spielhausen", SiteID: site, LevelID: level})
 		return
 	}); err != nil || changes != nil {
 		t.Errorf("unchanged: %v %v", changes, err)
 	}
 	if err := run(func(tx pgx.Tx) (err error) {
-		_, changes, err = settings.SaveGrid(ctx, tx, settings.Grid{ID: id, Name: "Mittel Pavillon", SiteID: site, LevelID: level})
+		_, changes, err = settings.SaveGrid(ctx, tx, settings.Grid{ID: id, Name: "Mittel Spielhausen", SiteID: site, LevelID: level})
 		return
 	}); err != nil || len(changes) != 1 {
 		t.Errorf("renamed: %v %v", changes, err)
 	}
 	// Refusals: the same site and level, the same name, no scope, no name, unknown site, unknown grid.
 	for want, g := range map[string]settings.Grid{
-		"grid_overlap:Mittel Pavillon":   {Name: "Pavillon Blockzeit", SiteID: site, LevelID: level},
-		"grid_duplicate:mittel pavillon": {Name: "mittel pavillon", SiteID: site},
-		"grid_scope":                     {Name: "Nirgends"},
-		"grid_name":                      {Name: "  ", SiteID: site},
-		"grid_unknown":                   {Name: "X", SiteID: "00000000-0000-0000-0000-000000000000"},
+		"grid_overlap:Mittel Spielhausen":   {Name: "Spielhausen Blockzeit", SiteID: site, LevelID: level},
+		"grid_duplicate:mittel spielhausen": {Name: "mittel spielhausen", SiteID: site},
+		"grid_scope":                        {Name: "Nirgends"},
+		"grid_name":                         {Name: "  ", SiteID: site},
+		"grid_unknown":                      {Name: "X", SiteID: "00000000-0000-0000-0000-000000000000"},
 	} {
 		if err := run(func(tx pgx.Tx) error { _, _, err := settings.SaveGrid(ctx, tx, g); return err }); !invalidAs(err, want) {
 			t.Errorf("%s: %v", want, err)
@@ -145,7 +145,7 @@ func TestGrids_writeRefuseAndResolve(t *testing.T) {
 	if err := run(func(tx pgx.Tx) error {
 		_, err := settings.SaveSites(ctx, tx, []settings.Site{{ID: a.Sites[0].ID, Name: a.Sites[0].Name}}, nil, nil)
 		return err
-	}); err != nil && !invalidAs(err, "site_in_use:Pavillon") && !invalidAs(err, "site_in_use:Hauptgebäude") {
+	}); err != nil && !invalidAs(err, "site_in_use:Spielhausen") && !invalidAs(err, "site_in_use:Lernwil") {
 		t.Errorf("site in use: %v", err)
 	}
 	if err := run(func(tx pgx.Tx) error { _, err := settings.SaveLevels(ctx, tx, nil); return err }); !invalidAs(err, "level_in_use:Mittelstufe:1:0") {

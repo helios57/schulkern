@@ -304,7 +304,7 @@ func TestSaveClass_siteChangeFactsTheFamilies(t *testing.T) {
 	simon := s.id(`SELECT coalesce(class_teacher_user_id::text, '') FROM classes WHERE class_id = $1::uuid`, os89)
 	mirjam := s.guardianUser()
 	s.id(`INSERT INTO sites (name) VALUES ('Hauptgebaeude') RETURNING site_id::text`) // the first site, where classes sit unless set
-	pavilion := s.id(`INSERT INTO sites (name) VALUES ('Pavillon') RETURNING site_id::text`)
+	pavilion := s.id(`INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id::text`)
 	var facts []string
 	s.svc.OnFactsChanged(func(ids []string) { facts = append(facts, ids...) })
 	// The same site again (the first site of the school): no family.
@@ -353,7 +353,7 @@ func TestSaveClass_siteAndTeacherTogether(t *testing.T) {
 		petra = s.user("Lukas", "Meier")
 	}
 	s.id(`INSERT INTO sites (name) VALUES ('Hauptgebaeude') RETURNING site_id::text`)
-	pavilion := s.id(`INSERT INTO sites (name) VALUES ('Pavillon') RETURNING site_id::text`)
+	pavilion := s.id(`INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id::text`)
 	var facts []string
 	s.svc.OnFactsChanged(func(ids []string) { facts = append(facts, ids...) })
 	s.mustSaveClass(ctx, 1, &corev1.SaveClassRequest{ClassId: os89, Name: name, ClassTeacherId: petra, SiteId: pavilion})

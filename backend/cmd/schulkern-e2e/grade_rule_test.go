@@ -24,7 +24,7 @@ var sandra = seed.Person{Persona: "UP-02", Email: "sandra@example.ch", FirstName
 	Roles: authz.RoleGuardian, Status: auth.StatusActive, Locale: i18n.DeCH}
 
 // UJ-17.E62 (slice 2D.17, REQ-CUST-ACAD-043): the school's rule *Auch sichtbar für* follows the grade of the school year of the
-// epoch. The rule shows *Oberstufe Pavillon* to grade 6 at the Pavillon. The school year 2027/28 with its Epoch 1 is created
+// epoch. The rule shows *Oberstufe Spielhausen* to grade 6 at the Spielhausen. The school year 2027/28 with its Epoch 1 is created
 // through the settings and the epoch dialog, and *Schach* is released on the grid in it. On 2027-08-16, before the roster's
 // change of grades, neither Leo (UP-01) nor Mael (UP-02) is enrolled in 2027/28 and neither sees *Schach*; once every student of
 // *3./4. Klasse* is one grade up (Leo 6, Mael 7), the search of Leo's mother lists *Schach* and the search for Mael does not.
@@ -36,7 +36,7 @@ func TestGridRule_followsTheGradeOfTheSchoolYear(t *testing.T) {
 	h.setClock(zurich(2026, 12, 8, 9))
 	karin, mirjam, wyss := h.rpcAs(seed.Karin), h.rpcAs(seed.Mirjam), h.rpcAs(sandra)
 
-	// The Pavillon with the class *3./4. Klasse*, the grid *Oberstufe Pavillon* (a level of its own) with its window and the
+	// The Spielhausen with the class *3./4. Klasse*, the grid *Oberstufe Spielhausen* (a level of its own) with its window and the
 	// offering *Schach*, all through the services as the school admin does it.
 	leo := h.text(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
 	mael := h.text(`SELECT student_id::text FROM students WHERE first_name = 'Mael' AND last_name = 'Wyss'`)
@@ -51,10 +51,10 @@ func TestGridRule_followsTheGradeOfTheSchoolYear(t *testing.T) {
 			ExpectedVersion: settings().GetVersion(), Section: section}, &saved)
 		return saved.GetSettings()
 	}
-	named := save(&corev1.SaveSchoolSettingsRequest_Sites{Sites: &corev1.SiteList{Sites: []*corev1.Site{{Name: "Hauptgebäude"}, {Name: "Pavillon"}}}})
+	named := save(&corev1.SaveSchoolSettingsRequest_Sites{Sites: &corev1.SiteList{Sites: []*corev1.Site{{Name: "Lernwil"}, {Name: "Spielhausen"}}}})
 	var site string
 	for _, x := range named.GetSites() {
-		if x.GetName() == "Pavillon" {
+		if x.GetName() == "Spielhausen" {
 			site = x.GetId()
 		}
 	}
@@ -72,7 +72,7 @@ func TestGridRule_followsTheGradeOfTheSchoolYear(t *testing.T) {
 		    OR se.student_id IN ($1::uuid, $2::uuid) AND se.grade BETWEEN l.grade_from AND l.grade_to) ORDER BY grade_from DESC LIMIT 1`, leo, mael)
 	var grid corev1.SaveTimeGridResponse
 	unary(t, karin, settingsService+"SaveTimeGrid", &corev1.SaveTimeGridRequest{IdempotencyKey: uuid.New().String(), ExpectedVersion: settings().GetVersion(),
-		Name: "Oberstufe Pavillon", SiteId: site, LevelId: level}, &grid)
+		Name: "Oberstufe Spielhausen", SiteId: site, LevelId: level}, &grid)
 	upper := grid.GetGridId()
 	unary(t, karin, settingsService+"SaveTimeWindows", &corev1.SaveTimeWindowsRequest{IdempotencyKey: uuid.New().String(), ExpectedVersion: settings().GetVersion(),
 		GridId: upper, TimeWindows: []*corev1.TimeWindow{{Weekday: 4, Position: 1, StartsAt: "13:15", EndsAt: "14:45", Kind: corev1.TimeWindowKind_TIME_WINDOW_KIND_MODULE}}},

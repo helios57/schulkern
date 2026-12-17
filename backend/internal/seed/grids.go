@@ -6,7 +6,7 @@ package seed
 // journeys' setup writes them through the RPCs and reads the names and times from the export.
 
 // GridSites are the sites of UJ-17.S62: the first one is where a class without a site belongs.
-var GridSites = []string{"Hauptgebäude", "Pavillon"}
+var GridSites = []string{"Lernwil", "Spielhausen"}
 
 // PavilionClasses are the classes at the second site; the others stay at the first.
 var PavilionClasses = []string{"Basisstufe", "3./4. Klasse"}
@@ -38,16 +38,16 @@ type GridDef struct {
 
 // Grids are the two grids of UJ-17.S69, in the order they are created.
 var Grids = []GridDef{
-	{"Mittelstufe Pavillon", "Pavillon", "Mittelstufe", []GridWindow{{"08:15", "09:45"}, {"10:15", "11:45"}, {"13:30", "15:00"}}},
-	{"Mittelstufe Hauptgebäude", "Hauptgebäude", "Mittelstufe", []GridWindow{{"08:30", "10:00"}, {"10:30", "12:00"}, {"13:45", "15:15"}}},
+	{"Mittelstufe Spielhausen", "Spielhausen", "Mittelstufe", []GridWindow{{"08:15", "09:45"}, {"10:15", "11:45"}, {"13:30", "15:00"}}},
+	{"Mittelstufe Lernwil", "Lernwil", "Mittelstufe", []GridWindow{{"08:30", "10:00"}, {"10:30", "12:00"}, {"13:45", "15:15"}}},
 }
 
 // OberstufeGrid is the grid UJ-16.S30 adds for the students of the *Oberstufe* at the first site (UJ-16.S33 has the
 // same windows at the second site): a student on it draws it, and her offerings of the Standardraster stand by their real times.
-var OberstufeGrid = GridDef{"Oberstufe Hauptgebäude", "Hauptgebäude", "Oberstufe", []GridWindow{{"08:00", "09:30"}, {"10:00", "11:30"}, {"13:15", "14:45"}}}
+var OberstufeGrid = GridDef{"Oberstufe Lernwil", "Lernwil", "Oberstufe", []GridWindow{{"08:00", "09:30"}, {"10:00", "11:30"}, {"13:15", "14:45"}}}
 
 // DefaultGridName is the name of the grid the migration creates.
 const DefaultGridName = "Standardraster"
 
 // ClashGrid is the grid UJ-17.E44 tries to add for the site and level of the first grid.
-const ClashGrid = "Pavillon Blockzeit"
+const ClashGrid = "Spielhausen Blockzeit"

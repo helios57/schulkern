@@ -55,7 +55,7 @@ type RuleService struct{ s *Service }
 // NewRuleService returns the service on the plan service.
 func NewRuleService(s *Service) *RuleService { return &RuleService{s: s} }
 
-// gridRulesAudit is a grid's rules as an audit row shows them: the grid and its rules as "6" or "6 · Pavillon".
+// gridRulesAudit is a grid's rules as an audit row shows them: the grid and its rules as "6" or "6 · Spielhausen".
 type gridRulesAudit struct {
 	Grid  string   `json:"grid"`
 	Rules []string `json:"rules"`
@@ -413,7 +413,7 @@ func (s *Service) toldRules(ctx context.Context, tx pgx.Tx, p session.Principal,
 }
 
 // GridRuleRenderers is the text of the notice in the notification list: «Für Mael sind jetzt auch die Angebote von «Oberstufe
-// Pavillon» sichtbar (Regel der Schule für die 4. Klasse).» or, when the rule ended, the text of a removed unlock.
+// Spielhausen» sichtbar (Regel der Schule für die 4. Klasse).» or, when the rule ended, the text of a removed unlock.
 func GridRuleRenderers() map[string]notify.Renderer {
 	return map[string]notify.Renderer{
 		KindGridRule: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {

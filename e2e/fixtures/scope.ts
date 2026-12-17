@@ -7,9 +7,9 @@ import { createModule, moduleId, offer } from './warnings';
 
 /**
  * The preconditions of the catalog by level and site (slice 2E.8; UJ-16.S43, S44, E35, E36; REQ-CUST-ACAD-049), written through the
- * domain services as the school admin: the world of UJ-16.S33 (the grids of UJ-17.S69, *Oberstufe Pavillon* with *Fotografie* and
+ * domain services as the school admin: the world of UJ-16.S33 (the grids of UJ-17.S69, *Oberstufe Spielhausen* with *Fotografie* and
  * *Schach*, *Schulgarten* on the Standardraster, the window of Epoch 3 open on 2026-12-08) and, on top of it, *Velo-Werkstatt* (Ruth
- * Ammann) on *Mittelstufe Pavillon* and *Backen* (Miriam Hofer) on *Mittelstufe Hauptgebäude*, both Tuesday's first window. The school
+ * Ammann) on *Mittelstufe Spielhausen* and *Backen* (Miriam Hofer) on *Mittelstufe Lernwil*, both Tuesday's first window. The school
  * then has 21 modules (the 16 of the seed and these five) and five offerings in Epoch 3.
  */
 export const SCOPE_DAY = UNLOCK_DAY;

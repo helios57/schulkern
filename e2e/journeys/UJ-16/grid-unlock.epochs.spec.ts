@@ -26,8 +26,8 @@ import { studentIds } from '../../fixtures/week';
 
 // UJ-16.S33, E24, E25: the coach unlocks the offerings of another level for one student (slice 2D.13, feature epochs,
 // boards CoachPlans, Planner and Browse; REQ-CUST-ACAD-042, ADR-23, ADR-27). Leo Keller (3. Klasse, 3./4. Klasse at
-// Pavillon, no login, coach Lukas Meier) is Mirjam's; Mael Wyss (4. Klasse, the same class) is Reto's and Sandra's.
-// The school admin writes the grids of UJ-17.S69, *Oberstufe Pavillon* with Fotografie and Schach and the Standardraster's
+// Spielhausen, no login, coach Lukas Meier) is Mirjam's; Mael Wyss (4. Klasse, the same class) is Reto's and Sandra's.
+// The school admin writes the grids of UJ-17.S69, *Oberstufe Spielhausen* with Fotografie and Schach and the Standardraster's
 // Schulgarten through the domain services; the day is 2026-12-08, when the Epoch 3 window is open.
 
 const YEAR = seed.roster.schoolYear;
@@ -79,7 +79,7 @@ async function leosPlanner(mirjam: Page): Promise<void> {
 }
 
 test.describe('UJ-16 the coach unlocks another level for one student', () => {
-  test('Oberstufe Pavillon for Leo: the choice, the line with Aufheben, live in his mother’s planner and search, the notice, one audit row, Mael unchanged @UJ-16.S33 @phone', async ({
+  test('Oberstufe Spielhausen for Leo: the choice, the line with Aufheben, live in his mother’s planner and search, the notice, one audit row, Mael unchanged @UJ-16.S33 @phone', async ({
     page,
     newPage,
     server,
@@ -89,12 +89,12 @@ test.describe('UJ-16 the coach unlocks another level for one student', () => {
     const w = await setUp({ page, server, mail, newPage });
     const { mirjam, lukas } = w;
     await leosPlanner(mirjam);
-    // Before: Leo's grid Mittelstufe Pavillon, Thursday's third window holds nothing but Frei lassen.
-    await expect(mirjam.getByTestId('planner.grid')).toHaveText('Zeitraster: Mittelstufe Pavillon');
+    // Before: Leo's grid Mittelstufe Spielhausen, Thursday's third window holds nothing but Frei lassen.
+    await expect(mirjam.getByTestId('planner.grid')).toHaveText('Zeitraster: Mittelstufe Spielhausen');
     await expect(titlesIn(cell(mirjam, 4, 3))).toHaveCount(0);
     const lukasBefore = await noticeList(lukas);
 
-    // UP-04 opens Coachees, Epoche 3, Leo: the choice lists only Oberstufe Pavillon.
+    // UP-04 opens Coachees, Epoche 3, Leo: the choice lists only Oberstufe Spielhausen.
     await openLeo(lukas);
     await lukas.getByTestId('unlock.open').click();
     await expect(lukas.getByTestId('unlock.option')).toHaveCount(1);
@@ -121,7 +121,7 @@ test.describe('UJ-16 the coach unlocks another level for one student', () => {
     await expect(mirjam.getByTestId('browse.card.title').filter({ hasText: 'Schulgarten' })).toHaveCount(0);
     await shot('UJ-16.S33', 'Browse', mirjam);
 
-    // UP-01 is told (by Lukas Meier), UP-04 is not; one audit row; Mael sees only Mittelstufe Pavillon.
+    // UP-01 is told (by Lukas Meier), UP-04 is not; one audit row; Mael sees only Mittelstufe Spielhausen.
     expect(await noticeTexts(mirjam)).toContain(TOLD);
     await expect(mirjam.getByTestId('notifications.entry.by').first()).toContainText('Lukas Meier');
     await server.quiesce();
@@ -130,7 +130,7 @@ test.describe('UJ-16 the coach unlocks another level for one student', () => {
     const sandra = await newPage();
     await signInByLink(sandra, server, mail, 'sandra@example.ch');
     await leosPlanner(sandra);
-    await expect(sandra.getByTestId('planner.grid')).toHaveText('Zeitraster: Mittelstufe Pavillon');
+    await expect(sandra.getByTestId('planner.grid')).toHaveText('Zeitraster: Mittelstufe Spielhausen');
     await expect(titlesIn(cell(sandra, 4, 3))).toHaveCount(0);
   });
 

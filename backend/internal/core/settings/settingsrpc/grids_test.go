@@ -25,7 +25,7 @@ func TestTimeGrids_createRefuseAndRemove(t *testing.T) {
 	s.svc.OnGridsChanged(func(context.Context) { revised++ })
 	quiet := s.quiet()
 
-	if _, err := s.save(ctx, sites([]*corev1.Site{{Name: "Pavillon"}, {Name: "Hauptgebäude"}}, nil, nil)); err != nil {
+	if _, err := s.save(ctx, sites([]*corev1.Site{{Name: "Spielhausen"}, {Name: "Lernwil"}}, nil, nil)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.save(ctx, levelsReq([]*corev1.Level{lv("Mittelstufe", 5, 8)})); err != nil {
@@ -35,12 +35,12 @@ func TestTimeGrids_createRefuseAndRemove(t *testing.T) {
 		t.Fatalf("sites and levels revise the streams: %d", revised)
 	}
 	got := s.get()
-	site, level := got.GetSites()[1].GetId(), got.GetLevels()[0].GetId() // Pavillon sorts after Hauptgebäude
-	if got.GetSites()[1].GetName() != "Pavillon" || len(got.GetTimeGrids()) != 1 || !got.GetTimeGrids()[0].GetIsDefault() {
+	site, level := got.GetSites()[1].GetId(), got.GetLevels()[0].GetId() // Spielhausen sorts after Lernwil
+	if got.GetSites()[1].GetName() != "Spielhausen" || len(got.GetTimeGrids()) != 1 || !got.GetTimeGrids()[0].GetIsDefault() {
 		t.Fatalf("sites %v, grids %v", got.GetSites(), got.GetTimeGrids())
 	}
 
-	out, err := s.svc.SaveTimeGrid(ctx, &corev1.SaveTimeGridRequest{IdempotencyKey: keys(), ExpectedVersion: s.version(), Name: "Mittelstufe Pavillon", SiteId: site, LevelId: level})
+	out, err := s.svc.SaveTimeGrid(ctx, &corev1.SaveTimeGridRequest{IdempotencyKey: keys(), ExpectedVersion: s.version(), Name: "Mittelstufe Spielhausen", SiteId: site, LevelId: level})
 	if err != nil || out.GetGridId() == "" || len(out.GetSettings().GetTimeGrids()) != 2 {
 		t.Fatalf("a new grid: %v %v", out, err)
 	}
@@ -64,14 +64,14 @@ func TestTimeGrids_createRefuseAndRemove(t *testing.T) {
 		t.Fatalf("own windows %d of %d", own, len(saved.GetSettings().GetTimeWindows()))
 	}
 	rows := s.listAudit()
-	if last := rows[len(rows)-1]; last[0] != "time_windows:Mittelstufe Pavillon" {
+	if last := rows[len(rows)-1]; last[0] != "time_windows:Mittelstufe Spielhausen" {
 		t.Fatalf("the audit row of another grid names it: %v", last)
 	}
 
 	// E44: the same site and level again, the default grid, a missing scope.
 	for want, req := range map[string]*corev1.SaveTimeGridRequest{
-		"grid_overlap:Mittelstufe Pavillon": {Name: "Pavillon Blockzeit", SiteId: site, LevelId: level},
-		"grid_scope":                        {Name: "Nirgends"},
+		"grid_overlap:Mittelstufe Spielhausen": {Name: "Spielhausen Blockzeit", SiteId: site, LevelId: level},
+		"grid_scope":                           {Name: "Nirgends"},
 	} {
 		req.IdempotencyKey, req.ExpectedVersion = keys(), s.version()
 		if _, err := s.svc.SaveTimeGrid(ctx, req); status.Code(err) != codes.InvalidArgument || status.Convert(err).Message() != want {

@@ -118,11 +118,11 @@ test.describe('UJ-17 the time grids per site and level', () => {
     await expect(preview).toHaveCount(seed.lists.timeWindows.length);
     await expect(preview.filter({ hasText: 'Coaching' })).toHaveCount(2);
     await select.selectOption({ label: pavillon.name });
-    await expect(page.getByTestId('tw.grid.scope')).toHaveText('Pavillon · Mittelstufe');
+    await expect(page.getByTestId('tw.grid.scope')).toHaveText('Spielhausen · Mittelstufe');
     await expect(classes).toHaveText('Erreichte Klassen: 3./4. Klasse');
     await expect(preview).toHaveCount(15);
     await select.selectOption({ label: haupt.name });
-    await expect(page.getByTestId('tw.grid.scope')).toHaveText('Hauptgebäude · Mittelstufe');
+    await expect(page.getByTestId('tw.grid.scope')).toHaveText('Lernwil · Mittelstufe');
     await expect(classes).toHaveText('Erreichte Klassen: 5./6. Klasse');
     await expect(page.getByTestId('tw.row').nth(0).getByTestId('tw.row.start')).toHaveValue(haupt.windows[0]!.start);
     await shot('UJ-17.S69', 'TimeWindows');
@@ -157,7 +157,7 @@ test.describe('UJ-17 the time grids per site and level', () => {
   }) => {
     await onTheDay(server);
     await useSession(page, 'karin');
-    // Werken is released in Epoch 3 on Mittelstufe Pavillon, and its draft is the offering of Epoch 4.
+    // Werken is released in Epoch 3 on Mittelstufe Spielhausen, and its draft is the offering of Epoch 4.
     await withRpc(page, server, async (rpc) => {
       const ids = await setUpGrids(rpc);
       const werken = await createModule(rpc, 'Werken', 'Werken', ModuleKind.MODULE_KIND_GUIDED, 10);
@@ -264,7 +264,7 @@ test.describe('UJ-17 the time grids per site and level', () => {
     );
     await shot('UJ-17.E50', 'SettingsSchool');
 
-    // Zeitfenster: Mittelstufe Hauptgebäude reaches no class, the Standardraster also lists 5./6. Klasse.
+    // Zeitfenster: Mittelstufe Lernwil reaches no class, the Standardraster also lists 5./6. Klasse.
     await page.getByTestId('settings.timeWindows').click();
     const select = page.getByTestId('tw.grid.select');
     await select.selectOption({ label: haupt.name });

@@ -25,13 +25,13 @@ import { guardianAccepts, studentIds } from '../../fixtures/week';
 
 // UJ-16.S34, E28: the coach unlocks another level for several coachees in one step (slice 2D.18, feature epochs, board
 // CoachPlans; REQ-CUST-ACAD-044, ADR-23, ADR-27). Lukas Meier coaches Leo Keller (Mirjam's) and Mael Wyss (Reto's and
-// Sandra's), both of 3./4. Klasse at Pavillon, and Elin Bucher (OS 7/8 at Hauptgebäude). The school admin writes the grids
+// Sandra's), both of 3./4. Klasse at Spielhausen, and Elin Bucher (OS 7/8 at Lernwil). The school admin writes the grids
 // and the offerings of UJ-16.S33 through the domain services; the day is 2026-12-08, when the Epoch 3 window is open.
 
 const YEAR = seed.roster.schoolYear;
 const upper = OBERSTUFE_PAVILLON.name;
 const mittelHaupt = seed.grids.grids[1]!.name;
-const mittelPavillon = seed.grids.grids[0]!.name;
+const mittelSpielhausen = seed.grids.grids[0]!.name;
 const petra = seed.roster.staff.find((s) => s.name === 'Petra Lang')!;
 const UNLOCKED = `Freigeschaltet: ${upper} · Schuljahr ${YEAR}`;
 const told = (child: string) =>
@@ -107,7 +107,7 @@ test.describe('UJ-16 the coach unlocks another level for several coachees', () =
     await expect(titlesIn(cell(mirjam, 4, 3))).toHaveCount(0);
     const lukasBefore = await noticeList(lukas);
 
-    // UP-04 ticks the three and opens the choice: Mittelstufe Hauptgebäude (Elin) and Oberstufe Pavillon (Leo, Mael).
+    // UP-04 ticks the three and opens the choice: Mittelstufe Lernwil (Elin) and Oberstufe Spielhausen (Leo, Mael).
     await selectStudents(lukas, ['Leo Keller', 'Mael Wyss', 'Elin Bucher']);
     await expect(lukas.getByTestId('coach.select.unlock')).toHaveText('Andere Stufe freischalten (3)');
     await lukas.getByTestId('coach.select.unlock').click();
@@ -199,7 +199,7 @@ test.describe('UJ-16 the coach unlocks another level for several coachees', () =
       new RegExp(`^${GrpcStatus.PERMISSION_DENIED}:`),
     );
     expect((await call(lukas, [leo], standard)).refusal).toBe(`${GrpcStatus.FAILED_PRECONDITION}:grid_not_unlockable`);
-    const own2 = await call(lukas, [leo, mael], w.grids[mittelPavillon]!);
+    const own2 = await call(lukas, [leo, mael], w.grids[mittelSpielhausen]!);
     expect(own2.refusal).toBeUndefined();
     expect(own2.unlocked).toBe(0);
     expect(own2.skipped).toEqual({ [leo]: 'own_grid', [mael]: 'own_grid' });
