@@ -105,7 +105,7 @@
 
 ### `UJ-17.S23` — Workload Bands
 1. **Action:** With `epochs` on, `UP-09` edits *Wochenstunden* of the level *Orientierungsschule* (default levels): band 1 *15–18*, band 2 *22–24*, band 3 *28–28* (screens: `SettingsSchool`, `CoachPlans`).
-2. **Expected:** The lowest value is the minimum (*"Minimum 15 WS"*); a fixed value shows as *28 WS*. Coaches choose among these three bands for the students of that level; a plan of such a student with `15.5 WS` no longer shows the minimum warning. Plans keep the band already set on them. Without `epochs` the section is not shown.
+2. **Expected:** The level reads *15–18 · 22–24 · 28*; the lowest value is the minimum (*"Minimum 15 WS"*); a fixed value shows as *28 WS*. Coaches choose among these three bands for the students of that level; a plan of such a student with `15.5 WS` no longer shows the minimum warning. Plans keep the band already set on them. Without `epochs` the section is not shown.
 
 ### `UJ-17.S24` — Time Windows: Add, Change, Copy a Day, Fixed Block
 1. **Action:** On a school without offerings yet, whose grid already has the fixed block *Coaching* on Wednesday and Friday `11:00–11:45` (seed), `UP-09` opens *Zeitfenster*, adds a sixth window on Monday (`16:00–17:00`), changes Monday's fifth to `14:45–15:50`, ticks *Dienstag* and *Donnerstag* under *Montag auf andere Tage kopieren*, adds the fixed block *Morgenkreis* on Wednesday and Friday `08:00–08:30` and saves (screens: `SettingsSchool`, `TimeWindows`).

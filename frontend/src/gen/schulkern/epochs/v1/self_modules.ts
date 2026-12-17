@@ -177,7 +177,7 @@ export interface GetSelfModuleResponse {
   targetMinTenths: number;
   /** Upper end of the workload band of the plan, in tenths of a WS. */
   targetMaxTenths: number;
-  /** The school's minimum workload for a plan, in tenths of a WS. */
+  /** The minimum of the plan, in tenths of a WS: the lowest band of her level or the from of her individual target. */
   minimumTenths: number;
   /**
    * The caller may change the student's plan: the student, a guardian of a child without a login, the

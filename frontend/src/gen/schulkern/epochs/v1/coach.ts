@@ -18,7 +18,7 @@ export const protobufFileName = "schulkern/epochs/v1/coach.proto";
  * The messages of CoachService (PROTO-CONTRACTS §3, epochs.v1): the coach's view of her coachees' epoch
  * plans (slice 2C.1; REQ-CUST-ACAD-008, REQ-CUST-GOV-021; UJ-16.S2, S3, S4, E4, UJ-17.S23, UJ-15.S12;
  * DATA-MODEL §4, "Plan states", "Workload"). The coach lists her coachees with the state of the plan and
- * the workload against the band, reads one plan as a week, confirms it (a plan below the school's minimum
+ * the workload against the bands of each coachee's level, reads one plan as a week, confirms it (a plan below its minimum
  * only with a reason: the override of ADR-23), sends it back with a note and sets the target band.
  */
 
@@ -53,7 +53,7 @@ export interface Coachee {
   targetMinTenths: number;
   /** Upper end of the plan's target band, in tenths of a WS. */
   targetMaxTenths: number;
-  /** The plan has an enrolment and the total is below the school's minimum (the lowest band value). */
+  /** The plan has an enrolment and the total is below the minimum of the plan (lowest band of her level or the from of her individual target). */
   belowMinimum: boolean;
   /** A draft the coach sent back and the student has not submitted again. */
   returned: boolean;
@@ -75,7 +75,7 @@ export interface ListCoacheesRequest {
   epochId: string;
 }
 
-/** The caller's coachees for one epoch, with the school's bands and the epochs to choose from. */
+/** The caller's coachees for one epoch, with the bands of each coachee's level and the epochs to choose from. */
 export interface ListCoacheesResponse {
   /** The epoch the list is for. */
   epoch:
@@ -210,7 +210,7 @@ export interface ConfirmPlanRequest {
   /** UUID of the epoch of the plan; it must belong to the current school year; empty takes the epoch being planned. */
   epochId: string;
   /**
-   * The reason for confirming a plan below the school's minimum, at most 500 characters after trimming spaces;
+   * The reason for confirming a plan below the minimum of the plan, at most 500 characters after trimming spaces;
    * required then (FAILED_PRECONDITION "workload_low" without it), ignored for a plan at or above the minimum.
    */
   overrideReason: string;
@@ -270,7 +270,7 @@ export interface SetTargetBandRequest {
 
 /** An individual target in tenths of a WS (20–21 WS is 200 and 210). */
 export interface TargetRange {
-  /** The lowest value, which is also the minimum of the plan. */
+  /** The lowest value, which is also the minimum of the plan (the lowest band of her level or the from of her individual target). */
   fromTenths: number;
   /** The highest value. */
   toTenths: number;
@@ -2424,7 +2424,7 @@ export const CoachServiceDefinition = {
       options: {},
     },
     /**
-     * Confirms a SUBMITTED plan (CONFIRMED). A total below the school's minimum is the soft rule
+     * Confirms a SUBMITTED plan (CONFIRMED). A total below the minimum of the plan (lowest band of her level or the from of her individual target) is the soft rule
      * WORKLOAD_LOW: without override_reason FAILED_PRECONDITION "workload_low"; with one the plan is
      * confirmed with the *Ausnahme* chip and one audit row. The student, her guardians and her coach are told (never
      * the caller). FAILED_PRECONDITION "not_submitted" for a plan in another state or no plan at all.

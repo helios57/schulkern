@@ -423,7 +423,7 @@ type GetSelfModuleResponse struct {
 	TargetMinTenths int32 `protobuf:"varint,8,opt,name=target_min_tenths,json=targetMinTenths,proto3" json:"target_min_tenths,omitempty"`
 	// Upper end of the workload band of the plan, in tenths of a WS.
 	TargetMaxTenths int32 `protobuf:"varint,9,opt,name=target_max_tenths,json=targetMaxTenths,proto3" json:"target_max_tenths,omitempty"`
-	// The school's minimum workload for a plan, in tenths of a WS.
+	// The minimum of the plan, in tenths of a WS: the lowest band of her level or the from of her individual target.
 	MinimumTenths int32 `protobuf:"varint,10,opt,name=minimum_tenths,json=minimumTenths,proto3" json:"minimum_tenths,omitempty"`
 	// The caller may change the student's plan: the student, a guardian of a child without a login, the
 	// school admin; it does not look at the state, so use it with state REVISION_REQUESTED for resubmitting.

@@ -3987,7 +3987,7 @@
             ]
           },
           "workloadBands": {
-            "description": "Deprecated since slice 2D.25 and no longer read or shown: the bands are set per level (epochs.v1 CatalogService SaveLevelWorkloadBands, ListLevelWorkloadBands). The field stays for the previous binary and goes with the column in a later change.",
+            "description": "Deprecated since slice 2D.25: the bands are set per level (epochs.v1 CatalogService SaveLevelWorkloadBands, ListLevelWorkloadBands). Still returned from the column school_settings.workload_bands for the previous binary, but no longer written, shown or used for a plan; it goes with the column in a later change.",
             "items": {
               "$ref": "#/components/schemas/schulkern.core.v1.WorkloadBand"
             },
@@ -5206,7 +5206,7 @@
             "type": "array"
           },
           "belowMinimum": {
-            "description": "The plan has an enrolment and the total is below the school's minimum (the lowest band value).",
+            "description": "The plan has an enrolment and the total is below the minimum of the plan (lowest band of her level or the from of her individual target).",
             "type": "boolean"
           },
           "className": {
@@ -5291,7 +5291,7 @@
             "type": "string"
           },
           "overrideReason": {
-            "description": "The reason for confirming a plan below the school's minimum, at most 500 characters after trimming spaces; required then (FAILED_PRECONDITION \"workload_low\" without it), ignored for a plan at or above the minimum.",
+            "description": "The reason for confirming a plan below the minimum of the plan, at most 500 characters after trimming spaces; required then (FAILED_PRECONDITION \"workload_low\" without it), ignored for a plan at or above the minimum.",
             "type": "string"
           },
           "studentId": {
@@ -6799,7 +6799,7 @@
             "type": "string"
           },
           "minimumTenths": {
-            "description": "The school's minimum workload for a plan, in tenths of a WS.",
+            "description": "The minimum of the plan, in tenths of a WS: the lowest band of her level or the from of her individual target.",
             "format": "int32",
             "type": "integer"
           },
@@ -7316,7 +7316,7 @@
         "type": "object"
       },
       "schulkern.epochs.v1.ListCoacheesResponse": {
-        "description": "The caller's coachees for one epoch, with the school's bands and the epochs to choose from.",
+        "description": "The caller's coachees for one epoch, with the bands of each coachee's level and the epochs to choose from.",
         "properties": {
           "bands": {
             "description": "Deprecated and no longer filled since slice 2D.25; replaced by Coachee.bands: the bands depend on the level of each coachee.",
@@ -9828,7 +9828,7 @@
         "description": "An individual target in tenths of a WS (20–21 WS is 200 and 210).",
         "properties": {
           "fromTenths": {
-            "description": "The lowest value, which is also the minimum of the plan.",
+            "description": "The lowest value, which is also the minimum of the plan (the lowest band of her level or the from of her individual target).",
             "format": "int32",
             "type": "integer"
           },
@@ -17424,7 +17424,7 @@
     },
     "/api/v1/schulkern.epochs.v1.CoachService/ConfirmPlan": {
       "post": {
-        "description": "Confirms a SUBMITTED plan (CONFIRMED). A total below the school's minimum is the soft rule WORKLOAD_LOW: without override_reason FAILED_PRECONDITION \"workload_low\"; with one the plan is confirmed with the *Ausnahme* chip and one audit row. The student, her guardians and her coach are told (never the caller). FAILED_PRECONDITION \"not_submitted\" for a plan in another state or no plan at all. INVALID_ARGUMENT \"override_reason\" or \"note\" (more than 500 characters), \"idempotency_key\", \"student_id\" or \"epoch_id\" (no UUID, or a key used before by another person or for another call); PERMISSION_DENIED \"coachee\" for a student who is not the caller's coachee (the school admin passes for any enrolled student); NOT_FOUND \"epoch\" for an epoch outside the current school year.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Confirm an epoch plan, send it back, set the target band\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Confirms a SUBMITTED plan (CONFIRMED). A total below the minimum of the plan (lowest band of her level or the from of her individual target) is the soft rule WORKLOAD_LOW: without override_reason FAILED_PRECONDITION \"workload_low\"; with one the plan is confirmed with the *Ausnahme* chip and one audit row. The student, her guardians and her coach are told (never the caller). FAILED_PRECONDITION \"not_submitted\" for a plan in another state or no plan at all. INVALID_ARGUMENT \"override_reason\" or \"note\" (more than 500 characters), \"idempotency_key\", \"student_id\" or \"epoch_id\" (no UUID, or a key used before by another person or for another call); PERMISSION_DENIED \"coachee\" for a student who is not the caller's coachee (the school admin passes for any enrolled student); NOT_FOUND \"epoch\" for an epoch outside the current school year.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Confirm an epoch plan, send it back, set the target band\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CoachService_ConfirmPlan",
         "parameters": [
           {

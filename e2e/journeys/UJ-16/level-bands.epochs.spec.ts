@@ -314,7 +314,7 @@ test.describe('UJ-16 the target of a plan follows the level of the student', () 
     await row(lukasLater, 'Mael Wyss').click();
     await expect(choice(lukasLater)).toHaveText(['16–18', '22–24', '28', 'Eigene Vorgabe']);
     await expect(choice(lukasLater).nth(0)).toHaveAttribute('aria-pressed', 'true');
-    await shot('UJ-16.E33', 'CoachPlans', lukas);
+    await shot('UJ-16.E33', 'CoachPlans', lukasLater);
     await withRpc(lukasLater, server, async (rpc) => {
       expect(await planOf(rpc, w.mael, '')).toMatchObject({ target: '160-180', individual: false, minimum: 160 });
       // The Epoch 3 plan keeps the individual target of Mittelstufe, and its minimum.
