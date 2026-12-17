@@ -155,7 +155,7 @@ test.describe('UJ-11 the choice how a topic is mailed', () => {
     const summary = all[0]!;
     expect(summary.subject).toBe(`Zusammenfassung von ${seed.school.name}`);
     expect(summary.text).toContain('Mitteilungen für dich (2):');
-    expect(summary.text.split(/\r?\n/).filter((line) => line === '- Änderung')).toHaveLength(2);
+    expect(summary.text.split(/\r?\n/).filter((line) => line === '- Einschreibung')).toHaveLength(2);
     for (const secret of [NORA.firstName, NORA.name, 'Werken', 'Töpfern', 'Gerne']) {
       expect(summary.text).not.toContain(secret);
     }

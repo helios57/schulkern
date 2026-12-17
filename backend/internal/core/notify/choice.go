@@ -197,13 +197,103 @@ func decodeDigest(b []byte) (userID string, until time.Time, err error) {
 	return userID, until, nil
 }
 
-// digest is the handler of JobDigestEmail: one email to an active account with a line per notice collected for her up to the
-// job's end, neutral like the immediate email (the topic of each notice, never a name or a module). The notices are marked
-// carried in the transaction that sends the email, so a failed delivery sends again and a delivered one never twice.
+// digest is the handler of JobDigestEmail: it takes every notice that waits for the person (not only those written before the
+// job's instant, so a notice whose transaction committed after the run is not lost), marks them carried and queues the email
+// as a background job (JobDigestSend) in the same transaction, so no mail server call holds row locks and a delivery fault is
+// tried again by the job runner without touching the notices. A locked account keeps its waiting notices, and the next 18:00
+// job is queued for them, so they go out once the account is active again.
 func (s *Sender) digest(ctx context.Context, job jobs.Job) error {
 	userID, until, err := decodeDigest(job.Payload)
 	if err != nil {
 		s.log.Error("notify: a digest job cannot be read", "class", "payload")
+		return nil
+	}
+	var state string
+	err = s.pool.QueryRow(ctx, `SELECT status FROM users WHERE user_id = $1::uuid`, userID).Scan(&state)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return jobs.Classify("database", err)
+	}
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `
+			SELECT kind FROM notifications WHERE user_id = $1::uuid AND mail_state = 'DAILY'
+			ORDER BY created_at, notification_id FOR UPDATE`, userID)
+		if err != nil {
+			return err
+		}
+		kinds, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil || len(kinds) == 0 {
+			return err
+		}
+		if state != "ACTIVE" {
+			return enqueueDigest(ctx, tx, until, userID, NextDigest(until))
+		}
+		if _, err := tx.Exec(ctx, `UPDATE notifications SET mail_state = 'SENT' WHERE user_id = $1::uuid AND mail_state = 'DAILY'`, userID); err != nil {
+			return err
+		}
+		payload := protowire.AppendString(protowire.AppendTag(nil, digestUser, protowire.BytesType), userID)
+		for _, kind := range kinds {
+			payload = protowire.AppendString(protowire.AppendTag(payload, digestKind, protowire.BytesType), kind)
+		}
+		return jobs.Enqueue(ctx, tx, until, jobs.New{Feature: jobs.FeatureCore, Kind: JobDigestSend, Payload: payload})
+	})
+	if err != nil {
+		return jobs.Classify("database", err)
+	}
+	return nil
+}
+
+// enqueueDigest queues the summary job of a person for the instant at (once per day, by its key).
+func enqueueDigest(ctx context.Context, db jobs.DB, now time.Time, userID string, at time.Time) error {
+	return jobs.Enqueue(ctx, db, now, jobs.New{Feature: jobs.FeatureCore, Kind: JobDigestEmail, Payload: encodeDigest(userID, at),
+		RunAt: at, IdempotencyKey: digestKey(userID, at)})
+}
+
+// JobDigestSend is the job that sends the summary email of notices already marked carried.
+const JobDigestSend = "notify.digest_send"
+
+// The payload of JobDigestSend: message DigestSendJob { string user_id = 1; repeated string kind = 2; }.
+const digestKind protowire.Number = 2
+
+func decodeDigestSend(b []byte) (userID string, kinds []string, err error) {
+	for len(b) > 0 {
+		number, kind, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			return "", nil, protowire.ParseError(n)
+		}
+		b = b[n:]
+		if kind == protowire.BytesType && (number == digestUser || number == digestKind) {
+			v, n := protowire.ConsumeString(b)
+			if n < 0 {
+				return "", nil, protowire.ParseError(n)
+			}
+			if number == digestUser {
+				userID = v
+			} else {
+				kinds = append(kinds, v)
+			}
+			b = b[n:]
+			continue
+		}
+		if n = protowire.ConsumeFieldValue(number, kind, b); n < 0 {
+			return "", nil, protowire.ParseError(n)
+		}
+		b = b[n:]
+	}
+	if !isUUID(userID) || len(kinds) == 0 {
+		return "", nil, errors.New("notify: the summary job names no account or no notice")
+	}
+	return userID, kinds, nil
+}
+
+// digestSend is the handler of JobDigestSend: one email with a line per notice, neutral like the immediate email (the topic of
+// each notice, never a name or a module).
+func (s *Sender) digestSend(ctx context.Context, job jobs.Job) error {
+	userID, kinds, err := decodeDigestSend(job.Payload)
+	if err != nil {
+		s.log.Error("notify: a summary send job cannot be read", "class", "payload")
 		return nil
 	}
 	var email, firstName, locale, state string
@@ -220,38 +310,16 @@ func (s *Sender) digest(ctx context.Context, job jobs.Job) error {
 		return jobs.Classify("database", err)
 	}
 	l := i18n.Parse(locale)
-	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `
-			SELECT kind FROM notifications WHERE user_id = $1::uuid AND mail_state = 'DAILY' AND created_at <= $2
-			ORDER BY created_at, notification_id FOR UPDATE`, userID, until)
-		if err != nil {
-			return err
+	lines := make([]string, 0, len(kinds))
+	for _, kind := range kinds {
+		key, ok := topics[kind]
+		if !ok {
+			key = i18n.NoticeTopicOther
 		}
-		kinds, err := pgx.CollectRows(rows, pgx.RowTo[string])
-		if err != nil || len(kinds) == 0 {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `UPDATE notifications SET mail_state = 'SENT' WHERE user_id = $1::uuid AND mail_state = 'DAILY' AND created_at <= $2`, userID, until); err != nil {
-			return err
-		}
-		lines := make([]string, 0, len(kinds))
-		for _, kind := range kinds {
-			key, ok := topics[kind]
-			if !ok {
-				key = i18n.NoticeTopicOther
-			}
-			lines = append(lines, "- "+i18n.T(l, key, nil))
-		}
-		params := map[string]string{"first_name": firstName, "school": school.Name, "count": fmt.Sprint(len(kinds)),
-			"lines": strings.Join(lines, "\n"), "link": s.baseURL + NotificationsPath}
-		return s.mailer.Send(ctx, Message{To: []string{email}, Subject: i18n.T(l, i18n.MailDigestSubject, params),
-			Text: i18n.T(l, i18n.MailDigestBody, params)})
-	})
-	if err != nil {
-		if jobs.Class(err) != "" {
-			return err
-		}
-		return jobs.Classify("database", err)
+		lines = append(lines, "- "+i18n.T(l, key, nil))
 	}
-	return nil
+	params := map[string]string{"first_name": firstName, "school": school.Name, "count": fmt.Sprint(len(kinds)),
+		"lines": strings.Join(lines, "\n"), "link": s.baseURL + NotificationsPath}
+	return s.mailer.Send(ctx, Message{To: []string{email}, Subject: i18n.T(l, i18n.MailDigestSubject, params),
+		Text: i18n.T(l, i18n.MailDigestBody, params)})
 }

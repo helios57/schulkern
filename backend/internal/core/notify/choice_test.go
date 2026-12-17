@@ -195,6 +195,7 @@ func TestChoice_portalOnlyCoreTopicAndSwitchBack(t *testing.T) {
 	// A quiet notice is never collected or mailed, whatever the choice.
 	w.choose(t, w.mirjam, "epochs", notify.ChoiceDaily)
 	bg := context.Background()
+	queued := count(t, w.pool, `SELECT count(*) FROM background_jobs WHERE kind = $1 AND status = 'QUEUED'`, notify.JobDigestEmail)
 	if err := pgx.BeginFunc(bg, w.pool, func(tx pgx.Tx) error {
 		b := notify.NewBatch(w.actor, w.clk.Now())
 		if _, err := b.Add(bg, tx, notify.Notice{Kind: epochsKind, SubjectKind: notify.SubjectAccount, SubjectID: w.nora, Quiet: true}, w.mirjam); err != nil {
@@ -204,7 +205,7 @@ func TestChoice_portalOnlyCoreTopicAndSwitchBack(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if n := count(t, w.pool, `SELECT count(*) FROM background_jobs WHERE kind = $1 AND status = 'QUEUED'`, notify.JobDigestEmail); n != 0 {
+	if n := count(t, w.pool, `SELECT count(*) FROM background_jobs WHERE kind = $1 AND status = 'QUEUED'`, notify.JobDigestEmail); n != queued {
 		t.Fatalf("a quiet notice queued %d summaries", n)
 	}
 }
@@ -238,7 +239,7 @@ func TestChoice_summaryJobEdges(t *testing.T) {
 		t.Fatal("the locked account's collected notice was marked carried")
 	}
 
-	// The mail server refuses: the job is tried again and nothing is marked carried.
+	// The mail server refuses: the notices are marked carried and the email is a job of its own, which the runner tries again.
 	if _, err := w.pool.Exec(bg, `UPDATE users SET status = 'ACTIVE' WHERE user_id = $1::uuid`, w.mirjam); err != nil {
 		t.Fatal(err)
 	}
@@ -251,11 +252,11 @@ func TestChoice_summaryJobEdges(t *testing.T) {
 	if _, err := broken.RunDue(bg); err != nil {
 		t.Fatal(err)
 	}
-	if n := count(t, w.pool, `SELECT count(*) FROM notifications WHERE user_id = $1::uuid AND mail_state = 'DAILY'`, w.mirjam); n != 1 {
-		t.Fatal("a refused delivery marked the notice carried")
+	if n := count(t, w.pool, `SELECT count(*) FROM notifications WHERE user_id = $1::uuid AND mail_state = 'DAILY'`, w.mirjam); n != 0 {
+		t.Fatal("the summary job left the notice waiting")
 	}
-	if n := count(t, w.pool, `SELECT count(*) FROM background_jobs WHERE idempotency_key = $1 AND status = 'QUEUED' AND attempts = 1`, jobKey(50)); n != 1 {
-		t.Fatal("the refused summary is not queued for another attempt")
+	if n := count(t, w.pool, `SELECT count(*) FROM background_jobs WHERE kind = $1 AND status = 'QUEUED' AND attempts = 1`, notify.JobDigestSend); n != 1 {
+		t.Fatal("the refused email is not queued for another attempt")
 	}
 
 	// The database is gone: tried again too.
@@ -273,11 +274,132 @@ func TestChoice_summaryJobEdges(t *testing.T) {
 	if n := count(t, w.pool, `SELECT count(*) FROM background_jobs WHERE idempotency_key = $1 AND status = 'QUEUED' AND attempts = 1`, jobKey(51)); n != 1 {
 		t.Fatal("the summary without a database is not queued for another attempt")
 	}
-	// And with everything working again the collected notice goes out once.
+	// And with everything working again the collected notice goes out once, and never again.
 	w.clk.Advance(time.Hour)
+	w.run(t)
+	w.at(1, 19, 0)
 	w.run(t)
 	if got := w.box.To(t, "mirjam@example.ch"); len(got) != 1 {
 		t.Fatalf("%d summaries after the faults, want one", len(got))
+	}
+}
+
+// A notice whose transaction commits after the day's summary job ran is not lost: the job of the day after takes it.
+func TestChoice_noticeCommittedAfterTheRunGoesOutNextDay(t *testing.T) {
+	w := newWorld(t)
+	bg := context.Background()
+	w.choose(t, w.mirjam, "epochs", notify.ChoiceDaily)
+	w.at(0, 10, 0)
+	w.tell(t, epochsKind, w.mirjam)
+
+	// A second change is written at 17:59 and its transaction stays open past 18:00.
+	w.at(0, 17, 59)
+	tx, err := w.pool.Begin(bg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := notify.NewBatch(w.actor, w.clk.Now())
+	if _, err := b.Add(bg, tx, notify.Notice{Kind: epochsKind, SubjectKind: notify.SubjectAccount, SubjectID: w.nora}, w.mirjam); err != nil {
+		t.Fatal(err)
+	}
+	if err := b.Close(bg, tx); err != nil {
+		t.Fatal(err)
+	}
+	w.at(0, 18, 0)
+	w.run(t)
+	if got := w.box.To(t, "mirjam@example.ch"); len(got) != 1 || !strings.Contains(got[0].Text, "(1)") {
+		t.Fatalf("the summary at 18:00: %v", got)
+	}
+	if err := tx.Commit(bg); err != nil {
+		t.Fatal(err)
+	}
+	w.run(t)
+	if n := count(t, w.pool, `SELECT count(*) FROM notifications WHERE user_id = $1::uuid AND mail_state = 'DAILY'`, w.mirjam); n != 1 {
+		t.Fatalf("%d notices wait after the commit, want 1", n)
+	}
+	w.at(1, 18, 0)
+	w.run(t)
+	got := w.box.To(t, "mirjam@example.ch")
+	if len(got) != 2 || !strings.Contains(got[1].Text, "(1)") {
+		t.Fatalf("the late notice did not go out the next day: %v", got)
+	}
+	if n := count(t, w.pool, `SELECT count(*) FROM notifications WHERE user_id = $1::uuid AND mail_state = 'DAILY'`, w.mirjam); n != 0 {
+		t.Fatalf("%d notices still wait", n)
+	}
+}
+
+// The notices that wait for a locked account are not forgotten: the summary job queues the next 18:00 for them, and they go out
+// once the account is active again.
+func TestChoice_waitingNoticesOfAnUnlockedAccountGoOut(t *testing.T) {
+	w := newWorld(t)
+	bg := context.Background()
+	w.choose(t, w.mirjam, "epochs", notify.ChoiceDaily)
+	w.at(0, 9, 0)
+	w.tell(t, epochsKind, w.mirjam)
+	// Only the job of the day itself is left, so the next one can come only from that job.
+	if _, err := w.pool.Exec(bg, `DELETE FROM background_jobs WHERE kind = $1 AND status = 'QUEUED' AND run_at > $2`, notify.JobDigestEmail, w.clk.Now().Add(24*time.Hour-time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.pool.Exec(bg, `UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`, w.mirjam); err != nil {
+		t.Fatal(err)
+	}
+	w.at(0, 18, 0)
+	w.run(t)
+	if n := count(t, w.pool, `SELECT count(*) FROM background_jobs WHERE kind = $1 AND status = 'QUEUED'`, notify.JobDigestEmail); n != 1 {
+		t.Fatalf("%d summary jobs wait for the locked account, want the next day's", n)
+	}
+	if _, err := w.pool.Exec(bg, `UPDATE users SET status = 'ACTIVE' WHERE user_id = $1::uuid`, w.mirjam); err != nil {
+		t.Fatal(err)
+	}
+	w.at(1, 18, 0)
+	w.run(t)
+	if got := w.box.To(t, "mirjam@example.ch"); len(got) != 1 || !strings.Contains(got[0].Text, "(1)") {
+		t.Fatalf("the waiting notice of the unlocked account: %v", got)
+	}
+}
+
+// lockProbe reads, from its own connection at the moment of sending, whether the notices of the person are still locked or
+// still waiting.
+type lockProbe struct {
+	pool   *pgxpool.Pool
+	user   string
+	locked bool
+	sent   int
+}
+
+func (p *lockProbe) Send(ctx context.Context, _ notify.Message) error {
+	p.sent++
+	tx, err := p.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM notifications WHERE user_id = $1::uuid FOR UPDATE NOWAIT`, p.user); err != nil {
+		p.locked = true
+	}
+	return nil
+}
+
+// The email leaves in a job of its own: while it is sent no row is locked, the notices are already carried, and a delivery
+// that fails cannot undo the marking (nothing is sent twice, nothing is lost).
+func TestChoice_summaryEmailIsSentOutsideTheTransaction(t *testing.T) {
+	w := newWorld(t)
+	w.choose(t, w.mirjam, "epochs", notify.ChoiceDaily)
+	w.at(0, 9, 0)
+	w.tell(t, epochsKind, w.mirjam)
+	w.tell(t, epochsKind, w.mirjam)
+	probe := &lockProbe{pool: w.pool, user: w.mirjam}
+	runner := jobs.NewRunner(w.pool, w.clk, quiet())
+	notify.NewSender(w.pool, probe, "https://schule.example.ch", quiet()).Register(runner)
+	w.at(0, 18, 0)
+	if _, err := runner.RunDue(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if probe.sent != 1 || probe.locked {
+		t.Fatalf("sent %d, rows locked while sending: %v", probe.sent, probe.locked)
+	}
+	if n := count(t, w.pool, `SELECT count(*) FROM notifications WHERE user_id = $1::uuid AND mail_state = 'SENT'`, w.mirjam); n != 2 {
+		t.Fatalf("%d notices carried", n)
 	}
 }
 
