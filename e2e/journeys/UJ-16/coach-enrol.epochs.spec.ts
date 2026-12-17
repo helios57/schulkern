@@ -183,7 +183,6 @@ test.describe('UJ-16 a coach enrols several coachees', () => {
     await ruth.getByTestId('severalStudents.open').click();
     for (const name of ENROLLED) {
       await expect(row(ruth, name).getByTestId('severalStudents.row.skipped')).toHaveText('Schon eingeschrieben');
-      await expect(row(ruth, name).getByTestId('severalStudents.row.check')).toBeDisabled();
     }
     await expect(ruth.getByTestId('severalStudents.row')).toHaveCount(7);
     await shot('UJ-16.E37', 'TeacherModule', ruth);

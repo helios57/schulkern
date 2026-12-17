@@ -3,7 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { MasterDataServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/people';
 import { expect, test } from '../../fixtures';
 import type { Server } from '../../fixtures/harness';
-import { signIn, useSession } from '../../fixtures/login';
+import { useSession } from '../../fixtures/login';
 import { openPerson } from '../../fixtures/roster';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
@@ -111,14 +111,13 @@ test.describe('UJ-17 a school without class teachers', () => {
   test('Lukas Meier is set as class teacher of 3./4. Klasse: the column and the class teacher come back, for his class only @UJ-17.E72', async ({
     page,
     server,
-    mail,
     newPage,
     shot,
   }) => {
     await useSession(page, 'karin');
     await withoutClassTeachers(page, server);
     const lukas = await newPage();
-    await signIn(lukas, server, mail, 'lukas.meier@example.ch');
+    await useSession(lukas, 'lukas');
 
     await page.getByTestId('shell.nav.settings').click();
     await expect(page).toHaveURL('/settings');
