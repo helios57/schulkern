@@ -17,6 +17,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
+	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/importer"
@@ -37,15 +38,27 @@ type site struct {
 	svc   *importer.Service
 	admin context.Context
 	adID  string
+	clk   *clocktest.FakeClock
+	sess  string
 }
 
 func newSite(t *testing.T) *site {
 	t.Helper()
 	pool := testfx.NewPool(t)
 	clk := clocktest.NewFakeClock(time.Date(2026, 10, 6, 10, 0, 0, 0, clock.Zurich))
-	s := &site{t: t, pool: pool, svc: importer.NewService(pool, clk, slog.New(slog.NewTextHandler(io.Discard, nil)))}
+	s := &site{t: t, pool: pool, clk: clk, svc: importer.NewService(pool, clk, slog.New(slog.NewTextHandler(io.Discard, nil)))}
 	s.adID = s.str(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND roles & $2 = 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin), int32(0))
-	s.admin = session.WithPrincipal(context.Background(), session.Principal{UserID: s.adID, SessionID: "s", Roles: authz.RoleSchoolAdmin})
+	// Committing is a sensitive action: a real session whose second factor was entered now, as after a sign-in.
+	if _, err := pool.Exec(context.Background(), `INSERT INTO auth_totp (user_id, secret, created_at, confirmed_at) VALUES ($1::uuid, '\x00', $2, $2)`, s.adID, clk.Now()); err != nil {
+		t.Fatal(err)
+	}
+	s.sess = s.str(`
+		INSERT INTO auth_sessions (user_id, session_hash, session_expires_at, refresh_hash, refresh_expires_at, generation,
+		                           method, created_at, last_seen_at, second_factor_at)
+		VALUES ($1::uuid, sha256(gen_random_uuid()::text::bytea), $2::timestamptz + interval '15 minutes',
+		        sha256(gen_random_uuid()::text::bytea), $2::timestamptz + interval '7 days', 1, 'MAGIC_LINK', $2, $2, $2)
+		RETURNING session_id::text`, s.adID, clk.Now())
+	s.admin = session.WithPrincipal(context.Background(), session.Principal{UserID: s.adID, SessionID: s.sess, Roles: authz.RoleSchoolAdmin})
 	return s
 }
 
@@ -383,8 +396,8 @@ func TestImport_gridsAndEarlierModules(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(done.Teachers) != 0 {
-		t.Errorf("nobody was named: %v", done.Teachers)
+	if got := teachers(done); !slices.Equal(got, []string{"Lukas Meier:2"}) {
+		t.Errorf("no teacher is named, so the owner of the module is told: %v", got)
 	}
 	// Without a named teacher the module's owner teaches the draft; the second grid is kept.
 	lukas := s.str(`SELECT user_id::text FROM users WHERE external_id = 'P-104'`)
@@ -470,6 +483,7 @@ func TestImport_rowProblems(t *testing.T) {
 		"M-1;T;;GUIDED;1;D;" + long(2001) + ";;;": "completion_criteria:value_too_long",
 		"M-1;T;;GUIDED;1;D;;;" + long(2001) + ";": "additional_info:value_too_long",
 		"M-1;T;;GUIDED;1;D;;" + long(201) + ";;":  "learning_goals:value_too_long",
+		"M-1;T;;GUIDED;1;D;;;;P-106":              "owner_external_id:owner_locked",
 		"M-1;T;;GUIDED;0.3;D;;;;":                 "weekly_hours:hours_invalid",
 		"M-1;T;;GUIDED;;D;;;;":                    "weekly_hours:hours_invalid",
 		"M-1;T;;STUDY_TIME;1;D;;;;":               "weekly_hours:hours_invalid",
@@ -551,5 +565,77 @@ func TestImport_noYearAndDatabaseDown(t *testing.T) {
 	}
 	if _, err := s.svc.GetCatalogImportRun(s.admin, &epochsv1.GetCatalogImportRunRequest{RunId: run.Id}); status.Code(err) != codes.Internal {
 		t.Errorf("get by id: %v", err)
+	}
+}
+
+// Committing asks for a second factor not older than ten minutes (REQ-TECH-SEC-010, like ApplyRoster): an old one is
+// refused with STEP_UP_REQUIRED and nothing is written; after the code the retry with the same run commits.
+func TestImport_applyNeedsTheStepUp(t *testing.T) {
+	s := newSite(t)
+	m, o := files()
+	run := s.dry(m, o)
+	s.clk.Advance(25 * time.Minute)
+	if _, err := s.apply(run.Id, m, o); status.Code(err) != codes.FailedPrecondition || status.Convert(err).Message() != auth.StepUpRequired {
+		t.Fatalf("a second factor 25 minutes old: %v", err)
+	}
+	if s.count(`SELECT count(*) FROM modules WHERE external_source = 'catalog-csv'`) != 0 || s.str(`SELECT status FROM sync_runs WHERE run_id = $1::uuid`, run.Id) == "APPLIED" {
+		t.Fatal("the run was committed without the step-up")
+	}
+	if _, err := s.pool.Exec(context.Background(), `UPDATE auth_sessions SET second_factor_at = $2 WHERE session_id = $1::uuid`, s.sess, s.clk.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.apply(run.Id, m, o); err != nil {
+		t.Fatalf("the same run after the step-up: %v", err)
+	}
+}
+
+// A teacher named only as the owner of a module is told too (REQ-CUST-ACAD-022): she holds the drafts of her module,
+// also those the file gives to another teacher; the importing admin is not told.
+func TestImport_ownerIsTold(t *testing.T) {
+	s := newSite(t)
+	m := modulesHeader + "M-1;Eins;;GUIDED;1;D;;;;P-105\nM-2;Zwei;;GUIDED;1;D;;;;\n"
+	o := offeringsHeader + "O-1;M-1;3;;;;;;;;;;;;;;\nO-2;M-1;3;;;;;;;;;;P-101;;;;\nO-3;M-2;3;;;;;;;;;;;;;;\n"
+	done, err := s.apply(s.dry(m, o).Id, m, o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := teachers(done); !slices.Equal(got, []string{"Miriam Hofer:1", "Petra Lang:2"}) {
+		t.Errorf("teachers = %v", got)
+	}
+	owner := s.str(`SELECT user_id::text FROM users WHERE external_id = 'P-105'`)
+	if s.count(`SELECT count(*) FROM notifications WHERE kind = 'epochs.offerings_imported' AND user_id = $1::uuid`, owner) != 1 ||
+		s.count(`SELECT count(*) FROM notifications WHERE kind = 'epochs.offerings_imported' AND user_id = $1::uuid`, s.adID) != 0 {
+		t.Error("one notice for the owner, none for the admin")
+	}
+	if s.count(`SELECT count(*) FROM module_offerings o JOIN module_offering_teachers t USING (offering_id) WHERE o.external_id = 'O-1' AND t.lead AND t.user_id = $1::uuid`, owner) != 1 {
+		t.Error("the owner leads the offering without a teacher")
+	}
+}
+
+// The roster account owns an external ID: a non-roster account of the same ID never replaces it.
+func TestImport_rosterAccountWins(t *testing.T) {
+	s := newSite(t)
+	lukas := s.str(`SELECT user_id::text FROM users WHERE external_id = 'P-104'`)
+	if _, err := s.pool.Exec(context.Background(), `INSERT INTO users (email, first_name, last_name, roles, status, preferred_locale, created_at, updated_at, external_source, external_id)
+		VALUES ('zweit@example.ch', 'Zweit', 'Konto', $1, 'ACTIVE', 'de-CH', $2, $2, 'other', 'P-104')`, int32(authz.RoleTeacher), s.clk.Now()); err != nil {
+		t.Fatal(err)
+	}
+	m, o := files()
+	if _, err := s.apply(s.dry(m, o).Id, m, o); err != nil {
+		t.Fatal(err)
+	}
+	if s.str(`SELECT owner_user_id::text FROM modules WHERE external_id = 'M-1'`) != lukas {
+		t.Error("the module went to the other account")
+	}
+}
+
+// One import is one epoch: a row of another epoch than the first accepted one is a row problem.
+func TestImport_oneEpoch(t *testing.T) {
+	s := newSite(t)
+	m := modulesHeader + "M-1;Eins;;GUIDED;1;D;;;;\n"
+	o := offeringsHeader + "O-1;M-1;3;;;;;;;;;;;;;;\nO-2;M-1;2;;;;;;;;;;;;;;\nO-3;M-1;3;;;;;;;;;;;;;;\n"
+	run := s.dry(m, o)
+	if got := problems(run); !slices.Equal(got, []string{"offerings.csv:3:epoch:epoch_mixed"}) || run.Offerings.Created != 2 || run.Offerings.Errors != 1 || run.Issues[0].Detail != "Epoche 2" {
+		t.Errorf("run = %v %v", problems(run), run.Offerings)
 	}
 }

@@ -224,10 +224,20 @@ export function offeringsCsv(modules: ModuleRow[]): { text: string; rows: Offeri
   return { text: lines.join('\n') + '\n', rows };
 }
 
-/** How many valid offerings name each teacher (the number in her notice). */
-export function draftsPerTeacher(offerings: OfferingRow[]): Map<string, number> {
+/**
+ * How many valid offerings name each teacher or belong to a module she owns (the number in her notice): the owner of
+ * a module is told of every draft of it, also one the file gives to another teacher (REQ-CUST-ACAD-022).
+ */
+export function draftsPerTeacher(offerings: OfferingRow[], modules: ModuleRow[]): Map<string, number> {
   const out = new Map<string, number>();
-  for (const o of offerings) if (o.valid && o.teacher) out.set(o.teacher.name, (out.get(o.teacher.name) ?? 0) + 1);
+  const ownerOf = new Map(
+    modules.filter((m) => m.owner).map((m) => [m.externalId, teachers.find((t) => t.externalId === m.owner)!]),
+  );
+  for (const o of offerings) {
+    if (!o.valid) continue;
+    const told = new Set([o.teacher?.name, ownerOf.get(o.module)?.name].filter((n): n is string => !!n));
+    for (const name of told) out.set(name, (out.get(name) ?? 0) + 1);
+  }
   return out;
 }
 
@@ -240,6 +250,6 @@ export function files() {
     offerings: o,
     modulesBuffer: Buffer.from(m.text, 'utf8'),
     offeringsBuffer: Buffer.from(o.text, 'utf8'),
-    drafts: draftsPerTeacher(o.rows),
+    drafts: draftsPerTeacher(o.rows, m.rows),
   };
 }

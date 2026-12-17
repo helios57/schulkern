@@ -5458,7 +5458,7 @@
         "description": "A problem of a row, or a row that was skipped.",
         "properties": {
           "code": {
-            "description": "Machine-readable kind: \"exists\" for a row that is already there and skipped, otherwise one of the problem codes the page names (encoding, missing_column, columns, too_many_rows, id_missing, id_duplicate, value_missing, value_too_long, kind_invalid, hours_invalid, subject_unknown, owner_unknown, owner_not_teacher, module_unknown, module_archived, epoch_unknown, weekday_invalid, window_unknown, time_both, time_invalid, grid_unknown, room_unknown, teacher_unknown, teacher_locked, number_invalid).",
+            "description": "Machine-readable kind: \"exists\" for a row that is already there and skipped, otherwise one of the problem codes the page names (encoding, missing_column, columns, too_many_rows, id_missing, id_duplicate, value_missing, value_too_long, kind_invalid, hours_invalid, subject_unknown, owner_unknown, owner_not_teacher, module_unknown, module_archived, epoch_unknown, weekday_invalid, window_unknown, time_both, time_invalid, grid_unknown, room_unknown, teacher_unknown, teacher_locked, owner_locked, epoch_mixed, number_invalid).",
             "type": "string"
           },
           "column": {
@@ -16260,7 +16260,7 @@
     },
     "/api/v1/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport": {
       "post": {
-        "description": "Commits a dry run in one transaction: the same files are checked again against the catalog as it is now, the rows without a problem are created (modules with generated codes, offerings as drafts), the teachers named in the files get one notice each and the report is stored. A committed run answers with its stored report and changes nothing. NOT_FOUND \"no such run\" for an unknown ID or one that is no UUID; FAILED_PRECONDITION \"not_committable\" for a run whose files had a problem of the whole file; FAILED_PRECONDITION \"files_changed\" when the files are not those of the dry run; PERMISSION_DENIED \"permission denied\".\n\nRights: roles SCHOOL_ADMIN (row \"Catalog import\" of PROFILES §3); browser only: a key never calls it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Commits a dry run in one transaction: the same files are checked again against the catalog as it is now, the rows without a problem are created (modules with generated codes, offerings as drafts), the teachers named in the files and the owners of the modules get one notice each and the report is stored. A committed run answers with its stored report and changes nothing. A sensitive action: with a second factor older than 10 minutes, or through an API key, it answers FAILED_PRECONDITION \"STEP_UP_REQUIRED\" and changes nothing; the page asks for the code and sends the same request again. NOT_FOUND \"no such run\" for an unknown ID or one that is no UUID; FAILED_PRECONDITION \"not_committable\" for a run whose files had a problem of the whole file; FAILED_PRECONDITION \"files_changed\" when the files are not those of the dry run; PERMISSION_DENIED \"permission denied\".\n\nRights: roles SCHOOL_ADMIN (row \"Catalog import\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CatalogImportService_ApplyCatalogImport",
         "requestBody": {
           "content": {
@@ -16304,15 +16304,15 @@
             "bearerKey": []
           }
         ],
-        "summary": "Commits a dry run in one transaction: the same files are checked again against the catalog as it is now, the rows without a problem are created (modules with generated codes, offerings as drafts), the teachers named in the files get one notice each and the report is stored.",
+        "summary": "Commits a dry run in one transaction: the same files are checked again against the catalog as it is now, the rows without a problem are created (modules with generated codes, offerings as drafts), the teachers named in the files and the owners of the modules get one notice each and the report is stored.",
         "tags": [
           "CatalogImportService"
         ],
         "x-schulkern-action": "epochs.catalog.import",
         "x-schulkern-browser-only": true,
         "x-schulkern-codes": [
-          "NOT_FOUND",
           "FAILED_PRECONDITION",
+          "NOT_FOUND",
           "PERMISSION_DENIED"
         ],
         "x-schulkern-command": false,
@@ -16320,13 +16320,14 @@
         "x-schulkern-profiles-row": "Catalog import",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
+          "step_up_required",
           "not_committable",
           "files_changed"
         ],
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
-        "x-schulkern-step-up": false,
+        "x-schulkern-step-up": true,
         "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }

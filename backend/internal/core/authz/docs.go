@@ -51,11 +51,12 @@ var rowOf = map[string]string{
 // factor, so a call with a key answers FAILED_PRECONDITION "step_up_required" and the action is done in the browser.
 // CreateStaff asks for it only when the new account gets roles.
 var stepUp = map[string]bool{
-	"/schulkern.core.v1.MasterDataService/CreateStaff":    true,
-	"/schulkern.core.v1.MasterDataService/SetRoles":       true,
-	"/schulkern.core.v1.AdapterService/ApplyRoster":       true,
-	"/schulkern.account.v1.AccountService/EndAllSessions": true,
-	"/schulkern.account.v1.AccountService/CreateApiKey":   true,
+	"/schulkern.core.v1.MasterDataService/CreateStaff":             true,
+	"/schulkern.core.v1.MasterDataService/SetRoles":                true,
+	"/schulkern.core.v1.AdapterService/ApplyRoster":                true,
+	"/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport": true,
+	"/schulkern.account.v1.AccountService/EndAllSessions":          true,
+	"/schulkern.account.v1.AccountService/CreateApiKey":            true,
 }
 
 // StepUpCondition says when a marked RPC asks for the second factor: "roles" for CreateStaff, which asks only when the
