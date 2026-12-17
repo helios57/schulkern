@@ -71,23 +71,42 @@ func TestLoop_wakeRunsTheStepAtOnce(t *testing.T) {
 		if got := steps.Load(); got != 2 {
 			t.Fatalf("%d steps after a wake, want 2 without any time passing", got)
 		}
-		// Two wakes while the loop waits are one reason to look, not two.
-		loop.Wake()
-		loop.Wake()
-		synctest.Wait()
-		if got := steps.Load(); got != 3 {
-			t.Fatalf("%d steps after two wakes at once, want 3", got)
-		}
 		// The interval starts again after a wake.
 		time.Sleep(59 * time.Minute)
 		synctest.Wait()
-		if got := steps.Load(); got != 3 {
-			t.Fatalf("%d steps 59 min after the wake, want 3", got)
+		if got := steps.Load(); got != 2 {
+			t.Fatalf("%d steps 59 min after the wake, want 2", got)
 		}
 		time.Sleep(time.Minute)
 		synctest.Wait()
-		if got := steps.Load(); got != 4 {
-			t.Fatalf("%d steps an hour after the wake, want 4", got)
+		if got := steps.Load(); got != 3 {
+			t.Fatalf("%d steps an hour after the wake, want 3", got)
+		}
+	})
+}
+
+func TestLoop_wakesWhileAStepRunsAreOneReasonToLookNotTwo(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var loop Loop
+		var steps atomic.Int32
+		hold := make(chan struct{})
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		go loop.Run(ctx, time.Hour, func(context.Context) {
+			// The second step is held, so both wakes arrive while the loop cannot react to either.
+			if steps.Add(1) == 2 {
+				<-hold
+			}
+		})
+		synctest.Wait()
+		loop.Wake()
+		synctest.Wait() // the second step is running and held
+		loop.Wake()
+		loop.Wake()
+		close(hold)
+		synctest.Wait()
+		if got := steps.Load(); got != 3 {
+			t.Fatalf("%d steps after two wakes during one step, want 3", got)
 		}
 	})
 }
