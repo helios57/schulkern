@@ -141,8 +141,9 @@ func only(values []string) string {
 }
 
 // ScopeGrids are the IDs of the time grids that the students of the scope's levels at its sites use (the rule of
-// student_grid_id: the most specific match), or nil when the scope narrows nothing. A level or site of all stands for every
-// level or site of the school (and a grade no level holds).
+// student_grid_id: the most specific match), or nil when the scope narrows nothing: all levels and all sites, or a choice that
+// reaches every grid of the school (a school with one grid). A level or site of all stands for every level or site of the school
+// (and a grade no level holds).
 func ScopeGrids(ctx context.Context, db Reader, sc Scope) ([]string, error) {
 	if !sc.Narrows() {
 		return nil, nil
@@ -174,6 +175,9 @@ func ScopeGrids(ctx context.Context, db Reader, sc Scope) ([]string, error) {
 				out = append(out, id)
 			}
 		}
+	}
+	if len(out) >= len(grids) {
+		return nil, nil
 	}
 	return out, nil
 }

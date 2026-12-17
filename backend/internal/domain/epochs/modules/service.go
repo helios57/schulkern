@@ -278,11 +278,11 @@ func (s *Service) ListAllModules(ctx context.Context, req *epochsv1.ListAllModul
 		return nil, s.done("reading the catalog scope", err)
 	}
 	where, args := `WHERE (m.archived_at IS NOT NULL) = $1`, []any{req.GetArchived()}
-	if has && scope.Narrows() {
-		grids, err := catalog.ScopeGrids(ctx, s.pool, scope)
-		if err != nil {
-			return nil, s.done("reading the grids of the catalog scope", err)
-		}
+	grids, err := catalog.ScopeGrids(ctx, s.pool, scope)
+	if err != nil {
+		return nil, s.done("reading the grids of the catalog scope", err)
+	}
+	if has && grids != nil {
 		where += ` AND (m.owner_user_id = $2::uuid OR EXISTS (SELECT 1 FROM module_offerings o
 			WHERE o.module_id = m.module_id AND o.status <> 'CANCELLED' AND o.grid_id = ANY($3::uuid[])))`
 		args = append(args, p.UserID, grids)

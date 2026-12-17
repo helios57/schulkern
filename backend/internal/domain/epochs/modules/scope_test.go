@@ -88,14 +88,14 @@ func TestListAllModules_narrowedToALevelAndSite(t *testing.T) {
 	if len(got.Modules) != 16 || !got.Scope.Chosen || got.Scope.LevelId != "" {
 		t.Fatalf("all and all: %d %v", len(got.Modules), got.Scope)
 	}
-	// A site that no grid names reaches the default grid: Töpfern, and the grids of every level that the site's students use.
+	// A site that no grid names with all levels reaches every grid of the school: nothing is narrowed (the whole school).
 	site := s.id(`INSERT INTO sites (name) VALUES ('Pavillon') RETURNING site_id::text`)
 	if _, err := s.pool.Exec(ctx, `UPDATE catalog_scopes SET site_id = $1::uuid WHERE user_id = $2::uuid`, site, lukasID); err != nil {
 		t.Fatal(err)
 	}
 	got = list(lukas, false)
-	if want := with("Theater", "Töpfern", "Zeichnen"); !slices.Equal(titles(got.Modules), want) {
-		t.Fatalf("a site, all levels: %v, want %v", titles(got.Modules), want)
+	if len(got.Modules) != 16 || got.Scope.SiteId != site {
+		t.Fatalf("a site, all levels reaches every grid: %d %v", len(got.Modules), got.Scope)
 	}
 	// Meine Module and the archived list: the first is not narrowed, the second is narrowed like the list.
 	choose(secondary)

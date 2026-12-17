@@ -135,6 +135,7 @@ func TestScopeGrids(t *testing.T) {
 	def := s.uuid(`SELECT time_grid_id::text FROM time_grids WHERE is_default`)
 	g1 := s.grid("Primar Hauptgebäude", first, primary)
 	g2 := s.grid("Ober alle", "", secondary)
+	g3 := s.grid("Ober Pavillon", second, secondary)
 	grids := func(sc catalog.Scope) []string {
 		s.t.Helper()
 		got, err := catalog.ScopeGrids(context.Background(), s.pool, sc)
@@ -149,13 +150,14 @@ func TestScopeGrids(t *testing.T) {
 		scope catalog.Scope
 		want  []string
 	}{
-		"all and all":          {catalog.Scope{}, nil},
-		"level and site":       {catalog.Scope{LevelID: primary, SiteID: first}, want(g1)},
-		"another site":         {catalog.Scope{LevelID: primary, SiteID: second}, want(def)},
-		"level without a grid": {catalog.Scope{LevelID: secondary, SiteID: first}, want(g2)},
-		"a level, all sites":   {catalog.Scope{LevelID: primary}, want(g1, def)},
-		"a site, all levels":   {catalog.Scope{SiteID: first}, want(g1, g2, def)},
-		"a site of no grid":    {catalog.Scope{SiteID: second}, want(g2, def)},
+		"all and all":                    {catalog.Scope{}, nil},
+		"level and site":                 {catalog.Scope{LevelID: primary, SiteID: first}, want(g1)},
+		"level at a site without a grid": {catalog.Scope{LevelID: primary, SiteID: second}, want(def)},
+		"level without a grid":           {catalog.Scope{LevelID: secondary, SiteID: first}, want(g2)},
+		"a level, all sites":             {catalog.Scope{LevelID: primary}, want(g1, def)},
+		"a site, all levels":             {catalog.Scope{SiteID: first}, want(g1, g2, def)},
+		"another site":                   {catalog.Scope{SiteID: second}, want(def, g3)},
+		"level at its own site":          {catalog.Scope{LevelID: secondary, SiteID: second}, want(g3)},
 	} {
 		if got := grids(tc.scope); !slices.Equal(got, tc.want) {
 			t.Errorf("%s: %v, want %v", name, got, tc.want)
@@ -163,14 +165,23 @@ func TestScopeGrids(t *testing.T) {
 	}
 }
 
-// A school without sites and levels still has a scope that narrows to the default grid.
-func TestScopeGrids_withoutSitesOrLevels(t *testing.T) {
+// A choice that reaches every grid of the school narrows nothing: a school with the default grid alone, or a scope whose grids
+// are all of them.
+func TestScopeGrids_reachingEveryGridNarrowsNothing(t *testing.T) {
 	s := newSite(t)
-	s.exec(`DELETE FROM school_levels WHERE level_id NOT IN (SELECT level_id FROM time_grids WHERE level_id IS NOT NULL)
-		AND level_id NOT IN (SELECT level_id FROM student_levels)`)
-	got, err := catalog.ScopeGrids(context.Background(), s.pool, catalog.Scope{SiteID: s.uuid(`INSERT INTO sites (name) VALUES ('Allein') RETURNING site_id::text`)})
+	primary := s.level("Primarschule")
+	site := s.uuid(`INSERT INTO sites (name) VALUES ('Allein') RETURNING site_id::text`)
+	if got, err := catalog.ScopeGrids(context.Background(), s.pool, catalog.Scope{LevelID: primary, SiteID: site}); err != nil || got != nil {
+		t.Fatalf("the default grid alone: %v %v", got, err)
+	}
+	s.grid("Primar", "", primary)
+	got, err := catalog.ScopeGrids(context.Background(), s.pool, catalog.Scope{LevelID: primary, SiteID: site})
 	if err != nil || len(got) != 1 {
-		t.Fatalf("one default grid: %v %v", got, err)
+		t.Fatalf("one of two grids narrows: %v %v", got, err)
+	}
+	// A school with two grids and a choice for a level of the other one reaches both when the level is all.
+	if got, err := catalog.ScopeGrids(context.Background(), s.pool, catalog.Scope{SiteID: site}); err != nil || got != nil {
+		t.Fatalf("all levels at the one site reach both grids: %v %v", got, err)
 	}
 }
 
