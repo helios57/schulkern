@@ -42,7 +42,7 @@ async function setUp(fx: Fixtures, minutes: number): Promise<{ ids: Record<strin
 }
 
 test.describe('UJ-15 the drive between two sites', () => {
-  test('Zeichnen 30 minutes after Schulgarten at the other site is a clash, Lauftreff at the same site is not; the pick waits for a decision @UJ-15.S45', async ({
+  test('Zeichnen 30 minutes after Schulgarten at the other site is a clash, Lauftreff at the same site is not; the pick waits for a decision @UJ-15.S45 @phone', async ({
     page,
     server,
     mail,
