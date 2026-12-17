@@ -236,6 +236,23 @@ export interface ListAllModulesResponse {
    * reaches the participants of a colleague's offering (slice 2D.20), and enrols students if she may.
    */
   offerings: OfferingLink[];
+  /** The level and site the list is narrowed to (slice 2E.8; REQ-CUST-ACAD-049); unset for the secretary, who has no filter. */
+  scope: CatalogScope | undefined;
+}
+
+/**
+ * The level and the site a teacher or the school admin narrows the module list and the offerings of an epoch to (slice
+ * 2E.8; REQ-CUST-ACAD-049). Either is empty for all. It stands for the time grids that students of that level at that site
+ * use; an offering matches when its grid is one of them, a module when it has an offering that is not cancelled on one or
+ * when the caller wrote it.
+ */
+export interface CatalogScope {
+  /** The ID of the school level (UUID); empty for all levels. */
+  levelId: string;
+  /** The ID of the site (UUID); empty for all sites. */
+  siteId: string;
+  /** True when the person saved the choice (also all levels and all sites); false when it follows from her class. */
+  chosen: boolean;
 }
 
 /** A released offering with the epoch it runs in. */
@@ -1196,7 +1213,7 @@ export const ListAllModulesRequest: MessageFns<ListAllModulesRequest> = {
 };
 
 function createBaseListAllModulesResponse(): ListAllModulesResponse {
-  return { modules: [], offerings: [] };
+  return { modules: [], offerings: [], scope: undefined };
 }
 
 export const ListAllModulesResponse: MessageFns<ListAllModulesResponse> = {
@@ -1206,6 +1223,9 @@ export const ListAllModulesResponse: MessageFns<ListAllModulesResponse> = {
     }
     for (const v of message.offerings) {
       OfferingLink.encode(v!, writer.uint32(18).fork()).join();
+    }
+    if (message.scope !== undefined) {
+      CatalogScope.encode(message.scope, writer.uint32(26).fork()).join();
     }
     return writer;
   },
@@ -1239,6 +1259,14 @@ export const ListAllModulesResponse: MessageFns<ListAllModulesResponse> = {
             message.offerings.push(OfferingLink.decode(reader, reader.uint32()));
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.scope = CatalogScope.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1257,6 +1285,7 @@ export const ListAllModulesResponse: MessageFns<ListAllModulesResponse> = {
       offerings: globalThis.Array.isArray(object?.offerings)
         ? object.offerings.map((e: any) => OfferingLink.fromJSON(e))
         : [],
+      scope: isSet(object.scope) ? CatalogScope.fromJSON(object.scope) : undefined,
     };
   },
 
@@ -1268,6 +1297,9 @@ export const ListAllModulesResponse: MessageFns<ListAllModulesResponse> = {
     if (message.offerings?.length) {
       obj.offerings = message.offerings.map((e) => OfferingLink.toJSON(e));
     }
+    if (message.scope !== undefined) {
+      obj.scope = CatalogScope.toJSON(message.scope);
+    }
     return obj;
   },
 
@@ -1278,6 +1310,118 @@ export const ListAllModulesResponse: MessageFns<ListAllModulesResponse> = {
     const message = createBaseListAllModulesResponse();
     message.modules = object.modules?.map((e) => Module.fromPartial(e)) || [];
     message.offerings = object.offerings?.map((e) => OfferingLink.fromPartial(e)) || [];
+    message.scope = (object.scope !== undefined && object.scope !== null)
+      ? CatalogScope.fromPartial(object.scope)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseCatalogScope(): CatalogScope {
+  return { levelId: "", siteId: "", chosen: false };
+}
+
+export const CatalogScope: MessageFns<CatalogScope> = {
+  encode(message: CatalogScope, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.levelId !== "") {
+      writer.uint32(10).string(message.levelId);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(18).string(message.siteId);
+    }
+    if (message.chosen !== false) {
+      writer.uint32(24).bool(message.chosen);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CatalogScope {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCatalogScope();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.levelId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.chosen = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CatalogScope {
+    return {
+      levelId: isSet(object.levelId)
+        ? globalThis.String(object.levelId)
+        : isSet(object.level_id)
+        ? globalThis.String(object.level_id)
+        : "",
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+      chosen: isSet(object.chosen) ? globalThis.Boolean(object.chosen) : false,
+    };
+  },
+
+  toJSON(message: CatalogScope): unknown {
+    const obj: any = {};
+    if (message.levelId !== "") {
+      obj.levelId = message.levelId;
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    if (message.chosen !== false) {
+      obj.chosen = message.chosen;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<CatalogScope>): CatalogScope {
+    return CatalogScope.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<CatalogScope>): CatalogScope {
+    const message = createBaseCatalogScope();
+    message.levelId = object.levelId ?? "";
+    message.siteId = object.siteId ?? "";
+    message.chosen = object.chosen ?? false;
     return message;
   },
 };

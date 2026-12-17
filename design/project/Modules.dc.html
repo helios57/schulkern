@@ -40,6 +40,7 @@ a{color:inherit}
         <h1 class="sk-h1">{{title}}</h1>
       </div>
       <div class="sk-actions">
+        <a href="Catalog.dc.html" class="sk-btn">Angebote der Epoche</a>
         <a href="ModuleEdit.dc.html" class="sk-btn sk-btn--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Modul erstellen</a>
       </div>
     </div>
@@ -130,6 +131,19 @@ a{color:inherit}
     </sc-if>
 
     <sc-if value="{{allOn}}" hint-placeholder-val="{{ false }}">
+    <!-- Stufe und Standort (Lehrpersonen und Schulleitung; ab zwei Stufen bzw. Standorten; Vorgabe aus der Klasse, gespeichert pro Person; Sekretariat: nicht gezeigt). -->
+    <section aria-label="Stufe und Standort" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+      <div class="sk-field" style="flex: 1 1 150px; max-width: 260px">
+        <label class="sk-label" for="mod-level">Stufe</label>
+        <select class="sk-input" id="mod-level"><option>Alle Stufen</option><option selected>Mittelstufe</option><option>Oberstufe</option></select>
+      </div>
+      <div class="sk-field" style="flex: 1 1 150px; max-width: 260px">
+        <label class="sk-label" for="mod-site">Standort</label>
+        <select class="sk-input" id="mod-site"><option>Alle Standorte</option><option>Hauptgebäude</option><option selected>Pavillon</option></select>
+      </div>
+      <span class="sk-xs sk-muted" style="flex: 1 1 100%">Vorgabe aus Ihrer Klasse. Ihre Wahl wird für Sie gespeichert.</span>
+    </section>
+
       <section aria-label="Suche und Filter" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
         <div class="sk-field" style="flex: 2 1 220px">
           <label class="sk-label" for="mod-q">Suchen</label>

@@ -271,11 +271,30 @@ func (s *Service) ListAllModules(ctx context.Context, req *epochsv1.ListAllModul
 	if err != nil {
 		return nil, err
 	}
-	mods, err := list(ctx, s.pool, p, `WHERE (m.archived_at IS NOT NULL) = $1`, req.GetArchived())
+	// A teacher and the school admin see the modules with an offering on the grids of their level and site, and their own
+	// (slice 2E.8, REQ-CUST-ACAD-049).
+	scope, has, err := catalog.ScopeOf(ctx, s.pool, p, catalog.Day(s.clock.Now()))
+	if err != nil {
+		return nil, s.done("reading the catalog scope", err)
+	}
+	where, args := `WHERE (m.archived_at IS NOT NULL) = $1`, []any{req.GetArchived()}
+	if has && scope.Narrows() {
+		grids, err := catalog.ScopeGrids(ctx, s.pool, scope)
+		if err != nil {
+			return nil, s.done("reading the grids of the catalog scope", err)
+		}
+		where += ` AND (m.owner_user_id = $2::uuid OR EXISTS (SELECT 1 FROM module_offerings o
+			WHERE o.module_id = m.module_id AND o.status <> 'CANCELLED' AND o.grid_id = ANY($3::uuid[])))`
+		args = append(args, p.UserID, grids)
+	}
+	mods, err := list(ctx, s.pool, p, where, args...)
 	if err != nil {
 		return nil, s.done("listing the modules", err)
 	}
 	out := &epochsv1.ListAllModulesResponse{Modules: mods}
+	if has {
+		out.Scope = scope.Proto()
+	}
 	rows, err := s.pool.Query(ctx, `
 		SELECT o.offering_id::text, o.module_id::text, e.number::integer, coalesce(o.group_label, '')
 		FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id JOIN academic_years y ON y.academic_year_id = e.academic_year_id

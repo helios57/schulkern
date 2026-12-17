@@ -32,6 +32,7 @@
 }
 
 @if (loaded()) {
+  <sk-catalog-scope [scope]="scope()" (saved)="scopeSaved($event)" />
   <div class="sk-cat-epochs">
     <span class="sk-label sk-cat-epochs-label" id="cat-epoch-label">{{ i18n.t('epochs.col.epoch') }}</span>
     <div class="sk-seg sk-cat-seg" role="group" aria-labelledby="cat-epoch-label">
@@ -170,9 +171,12 @@
                 <tr data-e2e="catalog.row">
                   <td>
                     <span class="sk-cat-title">
-                      <a class="sk-cat-link" [routerLink]="['/modules/offerings', o.id]" data-e2e="catalog.row.title">{{
-                        title(o)
-                      }}</a>
+                      <a
+                        class="sk-cat-link"
+                        [routerLink]="[teacher() ? '/modules/offering' : '/modules/offerings', o.id]"
+                        data-e2e="catalog.row.title"
+                        >{{ title(o) }}</a
+                      >
                       <span class="sk-xs sk-muted" data-e2e="catalog.row.meta"
                         >{{ subjectText(o) }} · {{ kindText(o) }}</span
                       >
@@ -248,6 +252,12 @@
           {{ i18n.t('epochs.catalog.more', { n: more() }) }}
         </button>
       }
+    } @else if (narrowed()) {
+      <div class="sk-empty sk-card" data-e2e="catalog.empty.scope">
+        <sk-icon name="calendar" />
+        <span class="sk-strong">{{ i18n.t('epochs.scope.empty') }}</span>
+        <span>{{ i18n.t('epochs.scope.empty.text') }}</span>
+      </div>
     } @else {
       <div class="sk-empty sk-card" data-e2e="catalog.empty">
         <sk-icon name="calendar" />

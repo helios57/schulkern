@@ -321,5 +321,6 @@
   "series.addHint.other": "{n} eingeschriebene Personen werden auch in Epoche {epochs} eingeschrieben.",
   "series.keepHint.one": "1 eingeschriebene Person bleibt in allen Epochen eingeschrieben und kann einzelne Epochen wieder selbst entfernen.",
   "series.keepHint.other": "{n} eingeschriebene Personen bleiben in allen Epochen eingeschrieben und können einzelne Epochen wieder selbst entfernen.",
-  "series.maxHelp": "Die Höchstzahl gilt für alle Angebote der Reihe."
+  "series.maxHelp": "Die Höchstzahl gilt für alle Angebote der Reihe.",
+  "catalog": "Angebote der Epoche"
 }

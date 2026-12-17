@@ -749,5 +749,14 @@
   "ds.error.weekend": "La date tombe un week-end.",
   "ds.error.window_day": "La plage horaire appartient à un autre jour de la semaine.",
   "ds.error.student": "Vous ne pouvez pas marquer cette personne.",
-  "ds.error.failed": "Cela n’a pas fonctionné. Veuillez réessayer."
+  "ds.error.failed": "Cela n’a pas fonctionné. Veuillez réessayer.",
+  "scope.group": "Niveau et site",
+  "scope.level": "Niveau",
+  "scope.site": "Site",
+  "scope.allLevels": "Tous les niveaux",
+  "scope.allSites": "Tous les sites",
+  "scope.byClass": "Valeur de votre classe. Votre choix est enregistré pour vous.",
+  "scope.failed": "Cela n'a pas fonctionné. Veuillez réessayer.",
+  "scope.empty": "Aucune offre pour ce niveau et ce site.",
+  "scope.empty.text": "Choisissez un autre niveau ou un autre site, ou tous."
 }

@@ -749,5 +749,14 @@
   "ds.error.weekend": "The date falls on a weekend.",
   "ds.error.window_day": "The time window belongs to another weekday.",
   "ds.error.student": "You may not mark this person.",
-  "ds.error.failed": "That did not work. Please try again."
+  "ds.error.failed": "That did not work. Please try again.",
+  "scope.group": "Level and site",
+  "scope.level": "Level",
+  "scope.site": "Site",
+  "scope.allLevels": "All levels",
+  "scope.allSites": "All sites",
+  "scope.byClass": "Preset from your class. Your choice is saved for you.",
+  "scope.failed": "That did not work. Please try again.",
+  "scope.empty": "No offerings for this level and site.",
+  "scope.empty.text": "Pick another level or site, or all."
 }

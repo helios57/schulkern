@@ -749,5 +749,14 @@
   "ds.error.weekend": "Das Datum liegt an einem Wochenende.",
   "ds.error.window_day": "Das Zeitfenster gehört zu einem anderen Wochentag.",
   "ds.error.student": "Diese Person dürfen Sie nicht markieren.",
-  "ds.error.failed": "Das hat nicht geklappt. Bitte noch einmal versuchen."
+  "ds.error.failed": "Das hat nicht geklappt. Bitte noch einmal versuchen.",
+  "scope.group": "Stufe und Standort",
+  "scope.level": "Stufe",
+  "scope.site": "Standort",
+  "scope.allLevels": "Alle Stufen",
+  "scope.allSites": "Alle Standorte",
+  "scope.byClass": "Vorgabe aus Ihrer Klasse. Ihre Wahl wird für Sie gespeichert.",
+  "scope.failed": "Das hat nicht geklappt. Bitte noch einmal versuchen.",
+  "scope.empty": "Keine Angebote für diese Stufe und diesen Standort.",
+  "scope.empty.text": "Wählen Sie eine andere Stufe oder einen anderen Standort, oder alle."
 }

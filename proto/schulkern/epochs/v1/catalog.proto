@@ -8,6 +8,7 @@ package schulkern.epochs.v1;
 
 import "google/protobuf/timestamp.proto";
 import "schulkern/common/v1/types.proto";
+import "schulkern/epochs/v1/modules.proto";
 import "schulkern/epochs/v1/offerings.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
@@ -183,6 +184,13 @@ service CatalogService {
   // INVALID_ARGUMENT "epoch_id" for an ID that is not a UUID; an unknown one lists no offerings. No limit
   // on the number.
   rpc ListEpochOfferings(ListEpochOfferingsRequest) returns (ListEpochOfferingsResponse);
+  // Saves the level and the site the caller narrows *Alle Module der Schule* and the offerings of an epoch to (slice 2E.8;
+  // REQ-CUST-ACAD-049; ADR-27): the whole choice, also all levels and all sites, kept per person on the server and
+  // applied by ListAllModules and ListEpochOfferings from then on. Teachers and the school admin; the secretary, students
+  // and guardians are PERMISSION_DENIED. A view setting: no audit row, nobody is told. INVALID_ARGUMENT
+  // "idempotency_key" (no UUID, or used by another command), "level_id" and "site_id" (not empty and no UUID); NOT_FOUND
+  // "level" and "site" for an unknown one.
+  rpc SetCatalogScope(SetCatalogScopeRequest) returns (SetCatalogScopeResponse);
   // Copies every offering of one epoch that is not cancelled and whose module is not archived into
   // another as DRAFTs, as CopyOffering copies one (slice 2A.7, UJ-17.S30): no topic, no enrolments.
   // Each teacher of the copies gets one notice for the run. The school admin alone (PROTO-CONTRACTS §5).
@@ -357,6 +365,22 @@ message ListEpochOfferingsRequest {
   string epoch_id = 1;
 }
 
+// Saves the level and site of the catalog view.
+message SetCatalogScopeRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice.
+  string idempotency_key = 1;
+  // The ID of the school level (UUID); empty for all levels.
+  string level_id = 2;
+  // The ID of the site (UUID); empty for all sites.
+  string site_id = 3;
+}
+
+// The choice as saved.
+message SetCatalogScopeResponse {
+  // The level and site now in force; chosen is true.
+  CatalogScope scope = 1;
+}
+
 // The epochs of the school year and the offerings of the chosen one.
 message ListEpochOfferingsResponse {
   // The epochs of the school year that holds today, by number.
@@ -365,6 +389,8 @@ message ListEpochOfferingsResponse {
   string epoch_id = 2;
   // Its offerings, by weekday, first window and module title; without a fixed time last.
   repeated Offering offerings = 3;
+  // The level and site the list is narrowed to (slice 2E.8; REQ-CUST-ACAD-049); unset for the secretary, who has no filter.
+  CatalogScope scope = 4;
 }
 
 // Copies every offering of one epoch that is not cancelled into another, as drafts.

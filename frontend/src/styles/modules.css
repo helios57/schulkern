@@ -250,3 +250,20 @@
   border-radius: calc(var(--sk-r) + 4px);
   background: var(--sk-sunken);
 }
+
+/* The choice of level and site above the module list and the offerings of an epoch (slice 2E.8). */
+.sk-scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.sk-scope-pick {
+  flex: 1 1 150px;
+  max-width: 260px;
+}
+
+.sk-scope-note {
+  flex: 1 1 100%;
+}

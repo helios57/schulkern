@@ -168,6 +168,7 @@
 - /api/v1/schulkern.epochs.v1.CatalogService/SaveOfferingTypes  [roles SCHOOL_ADMIN]: Saves the given Arten of a grid: one with an id changes its label and colour (its kind stays), one without is added after the others of the grid.
 - /api/v1/schulkern.epochs.v1.CatalogService/SaveWeekProgramme  [roles TEACHER,SCHOOL_ADMIN]: Replaces the week programme in every state, also with enrolments, and tells nobody (live only: the event OfferingChanged).
 - /api/v1/schulkern.epochs.v1.CatalogService/SearchStudents  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The person picker of OfferingEdit: the students enrolled today whose first and last name together contain the text (case does not matter, the text is trimmed), by name, at most 20; an empty text lists none.
+- /api/v1/schulkern.epochs.v1.CatalogService/SetCatalogScope  [roles TEACHER,SCHOOL_ADMIN]: Saves the level and the site the caller narrows *Alle Module der Schule* and the offerings of an epoch to: the whole choice, also all levels and all sites, kept per person on the server and applied by ListAllModules a...
 - /api/v1/schulkern.epochs.v1.CatalogService/SetYearPlanningDate  [roles SCHOOL_ADMIN]: Sets, moves or clears the date *Einschreibung für das ganze Schuljahr ab* of a school year.
 - /api/v1/schulkern.epochs.v1.CatalogService/UpdateOffering  [roles TEACHER,SCHOOL_ADMIN]: Changes time, room, places and the other fields in every state; every field is replaced.
 

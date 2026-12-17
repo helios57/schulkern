@@ -69,7 +69,7 @@ export const epochsRoutes: Routes = [
       },
       {
         path: 'catalog',
-        canMatch: [officeOnly],
+        canMatch: [officeOrTeacher],
         loadComponent: () => import('./office/catalog.page').then((m) => m.CatalogPage),
       },
       {

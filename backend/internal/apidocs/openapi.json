@@ -5577,6 +5577,24 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.CatalogScope": {
+        "description": "The level and the site a teacher or the school admin narrows the module list and the offerings of an epoch to. Either is empty for all. It stands for the time grids that students of that level at that site use; an offering matches when its grid is one of them, a module when it has an offering that is not cancelled on one or when the caller wrote it.",
+        "properties": {
+          "chosen": {
+            "description": "True when the person saved the choice (also all levels and all sites); false when it follows from her class.",
+            "type": "boolean"
+          },
+          "levelId": {
+            "description": "The ID of the school level (UUID); empty for all levels.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The ID of the site (UUID); empty for all sites.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.Clash": {
         "description": "A choice of the plan that holds a window of an offering.",
         "properties": {
@@ -8069,6 +8087,10 @@
               "$ref": "#/components/schemas/schulkern.epochs.v1.OfferingLink"
             },
             "type": "array"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.CatalogScope",
+            "description": "The level and site the list is narrowed to; unset for the secretary, who has no filter."
           }
         },
         "type": "object"
@@ -8156,6 +8178,10 @@
               "$ref": "#/components/schemas/schulkern.epochs.v1.Offering"
             },
             "type": "array"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.CatalogScope",
+            "description": "The level and site the list is narrowed to; unset for the secretary, who has no filter."
           }
         },
         "type": "object"
@@ -10376,6 +10402,34 @@
           "plan": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.Plan",
             "description": "The plan after the change."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SetCatalogScopeRequest": {
+        "description": "Saves the level and site of the catalog view.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice.",
+            "type": "string"
+          },
+          "levelId": {
+            "description": "The ID of the school level (UUID); empty for all levels.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The ID of the site (UUID); empty for all sites.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SetCatalogScopeResponse": {
+        "description": "The choice as saved.",
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.CatalogScope",
+            "description": "The level and site now in force; chosen is true."
           }
         },
         "type": "object"
@@ -18748,6 +18802,94 @@
         "x-schulkern-roles": [
           "TEACHER",
           "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.CatalogService/SetCatalogScope": {
+      "post": {
+        "description": "Saves the level and the site the caller narrows *Alle Module der Schule* and the offerings of an epoch to: the whole choice, also all levels and all sites, kept per person on the server and applied by ListAllModules and ListEpochOfferings from then on. Teachers and the school admin; the secretary, students and guardians are PERMISSION_DENIED. A view setting: no audit row, nobody is told. INVALID_ARGUMENT \"idempotency_key\" (no UUID, or used by another command), \"level_id\" and \"site_id\" (not empty and no UUID); NOT_FOUND \"level\" and \"site\" for an unknown one.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Narrow *Alle Module der Schule* and the offerings of an epoch to one level at one site\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "CatalogService_SetCatalogScope",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "levelId": "\u003cid from a List... answer\u003e",
+                "siteId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SetCatalogScopeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SetCatalogScopeResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves the level and the site the caller narrows *Alle Module der Schule* and the offerings of an epoch to: the whole choice, also all levels and all sites, kept per person on the server and applied by ListAllModules and ListEpochOfferings from then on.",
+        "tags": [
+          "CatalogService"
+        ],
+        "x-schulkern-action": "epochs.catalog.scope",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Narrow *Alle Module der Schule* and the offerings of an epoch to one level at one site",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "level_id",
+          "site_id",
+          "level",
+          "site"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,

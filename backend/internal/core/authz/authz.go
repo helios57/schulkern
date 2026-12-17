@@ -316,6 +316,12 @@ const ActionOverrideRequests Action = "override.requests"
 // admin. Students, guardians and the rest are denied.
 const ActionDaySheet Action = "epochs.daysheet.read"
 
+// ActionCatalogScope is saving the level and site that *Alle Module der Schule* and the offerings of an epoch are narrowed to
+// (CatalogService SetCatalogScope, slice 2E.8): the PROFILES §3 row "Narrow *Alle Module der Schule* and the offerings of an
+// epoch to one level at one site", ✓ every teacher and the school admin, each for her own choice. The secretary has no
+// filter; students, guardians and the rest are denied.
+const ActionCatalogScope Action = "epochs.catalog.scope"
+
 // ActionNotThere is marking a student *nicht da* and removing the mark (DaySheetService SetNotThere and ClearNotThere, slice 2E.6):
 // the PROFILES §3 row "Marking *nicht da*", ✓ secretary and school admin for every student, ◐ a teacher for the participants of her
 // own offerings and her own coachees (MarksNotThere decides with the facts the service reads). Students, guardians and the rest
@@ -364,6 +370,8 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionPlanBuild:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
+	case ActionCatalogScope:
+		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionCoachPlans, ActionDecideEnrolment, ActionStudentPlansRead, ActionStudentLevel, ActionOverrideRequests:
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionGridUnlock:

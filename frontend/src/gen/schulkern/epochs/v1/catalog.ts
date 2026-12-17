@@ -8,6 +8,7 @@
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../google/protobuf/timestamp";
 import { LocalDate } from "../../common/v1/types";
+import { CatalogScope } from "./modules";
 import {
   BusyOffering,
   DroppedWeek,
@@ -217,6 +218,22 @@ export interface ListEpochOfferingsRequest {
   epochId: string;
 }
 
+/** Saves the level and site of the catalog view. */
+export interface SetCatalogScopeRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice. */
+  idempotencyKey: string;
+  /** The ID of the school level (UUID); empty for all levels. */
+  levelId: string;
+  /** The ID of the site (UUID); empty for all sites. */
+  siteId: string;
+}
+
+/** The choice as saved. */
+export interface SetCatalogScopeResponse {
+  /** The level and site now in force; chosen is true. */
+  scope: CatalogScope | undefined;
+}
+
 /** The epochs of the school year and the offerings of the chosen one. */
 export interface ListEpochOfferingsResponse {
   /** The epochs of the school year that holds today, by number. */
@@ -225,6 +242,8 @@ export interface ListEpochOfferingsResponse {
   epochId: string;
   /** Its offerings, by weekday, first window and module title; without a fixed time last. */
   offerings: Offering[];
+  /** The level and site the list is narrowed to (slice 2E.8; REQ-CUST-ACAD-049); unset for the secretary, who has no filter. */
+  scope: CatalogScope | undefined;
 }
 
 /** Copies every offering of one epoch that is not cancelled into another, as drafts. */
@@ -2140,8 +2159,190 @@ export const ListEpochOfferingsRequest: MessageFns<ListEpochOfferingsRequest> = 
   },
 };
 
+function createBaseSetCatalogScopeRequest(): SetCatalogScopeRequest {
+  return { idempotencyKey: "", levelId: "", siteId: "" };
+}
+
+export const SetCatalogScopeRequest: MessageFns<SetCatalogScopeRequest> = {
+  encode(message: SetCatalogScopeRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.levelId !== "") {
+      writer.uint32(18).string(message.levelId);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(26).string(message.siteId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetCatalogScopeRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetCatalogScopeRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.levelId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetCatalogScopeRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      levelId: isSet(object.levelId)
+        ? globalThis.String(object.levelId)
+        : isSet(object.level_id)
+        ? globalThis.String(object.level_id)
+        : "",
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+    };
+  },
+
+  toJSON(message: SetCatalogScopeRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.levelId !== "") {
+      obj.levelId = message.levelId;
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetCatalogScopeRequest>): SetCatalogScopeRequest {
+    return SetCatalogScopeRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetCatalogScopeRequest>): SetCatalogScopeRequest {
+    const message = createBaseSetCatalogScopeRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.levelId = object.levelId ?? "";
+    message.siteId = object.siteId ?? "";
+    return message;
+  },
+};
+
+function createBaseSetCatalogScopeResponse(): SetCatalogScopeResponse {
+  return { scope: undefined };
+}
+
+export const SetCatalogScopeResponse: MessageFns<SetCatalogScopeResponse> = {
+  encode(message: SetCatalogScopeResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.scope !== undefined) {
+      CatalogScope.encode(message.scope, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetCatalogScopeResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetCatalogScopeResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.scope = CatalogScope.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetCatalogScopeResponse {
+    return { scope: isSet(object.scope) ? CatalogScope.fromJSON(object.scope) : undefined };
+  },
+
+  toJSON(message: SetCatalogScopeResponse): unknown {
+    const obj: any = {};
+    if (message.scope !== undefined) {
+      obj.scope = CatalogScope.toJSON(message.scope);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetCatalogScopeResponse>): SetCatalogScopeResponse {
+    return SetCatalogScopeResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetCatalogScopeResponse>): SetCatalogScopeResponse {
+    const message = createBaseSetCatalogScopeResponse();
+    message.scope = (object.scope !== undefined && object.scope !== null)
+      ? CatalogScope.fromPartial(object.scope)
+      : undefined;
+    return message;
+  },
+};
+
 function createBaseListEpochOfferingsResponse(): ListEpochOfferingsResponse {
-  return { epochs: [], epochId: "", offerings: [] };
+  return { epochs: [], epochId: "", offerings: [], scope: undefined };
 }
 
 export const ListEpochOfferingsResponse: MessageFns<ListEpochOfferingsResponse> = {
@@ -2154,6 +2355,9 @@ export const ListEpochOfferingsResponse: MessageFns<ListEpochOfferingsResponse> 
     }
     for (const v of message.offerings) {
       Offering.encode(v!, writer.uint32(26).fork()).join();
+    }
+    if (message.scope !== undefined) {
+      CatalogScope.encode(message.scope, writer.uint32(34).fork()).join();
     }
     return writer;
   },
@@ -2195,6 +2399,14 @@ export const ListEpochOfferingsResponse: MessageFns<ListEpochOfferingsResponse> 
             message.offerings.push(Offering.decode(reader, reader.uint32()));
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.scope = CatalogScope.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2218,6 +2430,7 @@ export const ListEpochOfferingsResponse: MessageFns<ListEpochOfferingsResponse> 
       offerings: globalThis.Array.isArray(object?.offerings)
         ? object.offerings.map((e: any) => Offering.fromJSON(e))
         : [],
+      scope: isSet(object.scope) ? CatalogScope.fromJSON(object.scope) : undefined,
     };
   },
 
@@ -2232,6 +2445,9 @@ export const ListEpochOfferingsResponse: MessageFns<ListEpochOfferingsResponse> 
     if (message.offerings?.length) {
       obj.offerings = message.offerings.map((e) => Offering.toJSON(e));
     }
+    if (message.scope !== undefined) {
+      obj.scope = CatalogScope.toJSON(message.scope);
+    }
     return obj;
   },
 
@@ -2243,6 +2459,9 @@ export const ListEpochOfferingsResponse: MessageFns<ListEpochOfferingsResponse> 
     message.epochs = object.epochs?.map((e) => Epoch.fromPartial(e)) || [];
     message.epochId = object.epochId ?? "";
     message.offerings = object.offerings?.map((e) => Offering.fromPartial(e)) || [];
+    message.scope = (object.scope !== undefined && object.scope !== null)
+      ? CatalogScope.fromPartial(object.scope)
+      : undefined;
     return message;
   },
 };
@@ -7542,6 +7761,22 @@ export const CatalogServiceDefinition = {
       requestType: ListEpochOfferingsRequest as typeof ListEpochOfferingsRequest,
       requestStream: false,
       responseType: ListEpochOfferingsResponse as typeof ListEpochOfferingsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Saves the level and the site the caller narrows *Alle Module der Schule* and the offerings of an epoch to (slice 2E.8;
+     * REQ-CUST-ACAD-049; ADR-27): the whole choice, also all levels and all sites, kept per person on the server and
+     * applied by ListAllModules and ListEpochOfferings from then on. Teachers and the school admin; the secretary, students
+     * and guardians are PERMISSION_DENIED. A view setting: no audit row, nobody is told. INVALID_ARGUMENT
+     * "idempotency_key" (no UUID, or used by another command), "level_id" and "site_id" (not empty and no UUID); NOT_FOUND
+     * "level" and "site" for an unknown one.
+     */
+    setCatalogScope: {
+      name: "SetCatalogScope",
+      requestType: SetCatalogScopeRequest as typeof SetCatalogScopeRequest,
+      requestStream: false,
+      responseType: SetCatalogScopeResponse as typeof SetCatalogScopeResponse,
       responseStream: false,
       options: {},
     },

@@ -1372,6 +1372,18 @@ func (s *Service) ListEpochOfferings(ctx context.Context, req *epochsv1.ListEpoc
 		}
 	}
 	out.EpochId = id
+	// A teacher and the school admin see the offerings of the grids of their level and site (slice 2E.8, REQ-CUST-ACAD-049).
+	scope, has, err := catalog.ScopeOf(ctx, s.pool, p, catalog.Day(now))
+	if err != nil {
+		return nil, s.done("reading the catalog scope", err)
+	}
+	var grids []string
+	if has {
+		out.Scope = scope.Proto()
+		if grids, err = catalog.ScopeGrids(ctx, s.pool, scope); err != nil {
+			return nil, s.done("reading the grids of the catalog scope", err)
+		}
+	}
 	if id == "" {
 		return out, nil
 	}
@@ -1381,6 +1393,9 @@ func (s *Service) ListEpochOfferings(ctx context.Context, req *epochsv1.ListEpoc
 		return nil, s.done("listing the offerings of an epoch", err)
 	}
 	for _, r := range rows {
+		if scope.Narrows() && !slices.Contains(grids, r.offering.GetFields().GetGridId()) {
+			continue
+		}
 		if r.visible(p) {
 			out.Offerings = append(out.Offerings, r.offering)
 		}
