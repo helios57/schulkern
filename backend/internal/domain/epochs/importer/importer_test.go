@@ -25,7 +25,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
-// The catalog import against a clone of the fixtures (slice 2E.4; UJ-17.S48, E23, E24): synthetic rows only.
+// The catalog import against a clone of the fixtures (slice 2E.4; UJ-17.S48, E23, E24, E67-E70): synthetic rows only.
 
 const (
 	modulesHeader   = "external_id;title;subject;kind;weekly_hours;description;completion_criteria;learning_goals;additional_info;owner_external_id\n"
@@ -570,6 +570,7 @@ func TestImport_noYearAndDatabaseDown(t *testing.T) {
 
 // Committing asks for a second factor not older than ten minutes (REQ-TECH-SEC-010, like ApplyRoster): an old one is
 // refused with STEP_UP_REQUIRED and nothing is written; after the code the retry with the same run commits.
+// @UJ-17.E67
 func TestImport_applyNeedsTheStepUp(t *testing.T) {
 	s := newSite(t)
 	m, o := files()
@@ -613,6 +614,7 @@ func TestImport_ownerIsTold(t *testing.T) {
 }
 
 // The roster account owns an external ID: a non-roster account of the same ID never replaces it.
+// @UJ-17.E70
 func TestImport_rosterAccountWins(t *testing.T) {
 	s := newSite(t)
 	lukas := s.str(`SELECT user_id::text FROM users WHERE external_id = 'P-104'`)
@@ -630,6 +632,7 @@ func TestImport_rosterAccountWins(t *testing.T) {
 }
 
 // One import is one epoch: a row of another epoch than the first accepted one is a row problem.
+// @UJ-17.E68
 func TestImport_oneEpoch(t *testing.T) {
 	s := newSite(t)
 	m := modulesHeader + "M-1;Eins;;GUIDED;1;D;;;;\n"
@@ -637,5 +640,27 @@ func TestImport_oneEpoch(t *testing.T) {
 	run := s.dry(m, o)
 	if got := problems(run); !slices.Equal(got, []string{"offerings.csv:3:epoch:epoch_mixed"}) || run.Offerings.Created != 2 || run.Offerings.Errors != 1 || run.Issues[0].Detail != "Epoche 2" {
 		t.Errorf("run = %v %v", problems(run), run.Offerings)
+	}
+}
+
+// A locked owner is a row problem in the module file, and so is the stored owner of an earlier module that teaches an
+// offering with no teacher named; a named, active teacher leads it instead.
+// @UJ-17.E69
+func TestImport_ownerLocked(t *testing.T) {
+	s := newSite(t)
+	m := modulesHeader + "M-1;Eins;;GUIDED;1;D;;;;P-105\n"
+	if _, err := s.apply(s.dry(m, "").Id, m, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(context.Background(), `UPDATE users SET status = 'LOCKED' WHERE external_id IN ('P-105', 'P-106')`); err != nil {
+		t.Fatal(err)
+	}
+	if got := problems(s.dry(modulesHeader+"M-2;Zwei;;GUIDED;1;D;;;;P-106\n", "")); !slices.Equal(got, []string{"modules.csv:2:owner_external_id:owner_locked"}) {
+		t.Errorf("module row: %v", got)
+	}
+	o := offeringsHeader + "O-1;M-1;3;;;;;;;;;;;;;;\nO-2;M-1;3;;;;;;;;;;P-101;;;;\n"
+	run := s.dry("", o)
+	if got := problems(run); !slices.Equal(got, []string{"offerings.csv:2:module_external_id:owner_locked"}) || run.Offerings.Created != 1 || run.Offerings.Errors != 1 {
+		t.Errorf("offerings: %v %v", problems(run), run.Offerings)
 	}
 }
