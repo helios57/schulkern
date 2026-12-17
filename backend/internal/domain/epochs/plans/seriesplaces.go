@@ -410,10 +410,11 @@ func (s *Service) JoinSeries(ctx context.Context, tx pgx.Tx, now time.Time, p se
 		SELECT DISTINCT pl.student_id::text FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 		JOIN module_offerings o ON o.offering_id = en.offering_id
 		WHERE o.series_id = $1::uuid AND o.offering_id <> $2::uuid AND en.status IN `+activeStates+`
+		AND student_sees_offering(pl.student_id, $2::uuid, $3::date)
 		AND coalesce((SELECT en2.status FROM enrolments en2 JOIN epoch_plans pl2 ON pl2.plan_id = en2.plan_id
 			JOIN module_offerings o2 ON o2.offering_id = en2.offering_id JOIN epochs e2 ON e2.epoch_id = o2.epoch_id
 			WHERE o2.series_id = o.series_id AND o2.offering_id <> $2::uuid AND pl2.student_id = pl.student_id
-			ORDER BY e2.number DESC LIMIT 1), '') NOT IN ('CANCELLED', 'REJECTED') ORDER BY 1`, seriesID, offeringID)
+			ORDER BY e2.number DESC LIMIT 1), '') NOT IN ('CANCELLED', 'REJECTED') ORDER BY 1`, seriesID, offeringID, catalog.Day(now).Format(time.DateOnly))
 	if err != nil || len(students) == 0 {
 		return err
 	}

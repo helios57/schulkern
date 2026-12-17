@@ -71,10 +71,10 @@ func seriesChoices(ctx context.Context, db querier, p session.Principal, o *epoc
 
 // member is an offering of a series change: what decides whether it can be linked.
 type member struct {
-	id, module, year, epoch, status, series string
-	number, max                             int32
-	personal                                bool
-	editable                                bool
+	id, module, year, epoch, status, series, grid string
+	number, max                                   int32
+	personal                                      bool
+	editable                                      bool
 }
 
 // readMembers reads offerings under a lock, in ID order (the same order everywhere, so two changes never wait for each other).
@@ -82,6 +82,7 @@ func readMembers(ctx context.Context, tx pgx.Tx, p session.Principal, ids []stri
 	rows, err := tx.Query(ctx, `
 		SELECT o.offering_id::text, o.module_id::text, e.academic_year_id::text, o.epoch_id::text, e.number::integer, o.status,
 		       coalesce(o.series_id::text, ''), o.personal_for_student_id IS NOT NULL, coalesce(o.max_participants, 0)::integer,
+		       o.grid_id::text,
 		       $2 OR EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.user_id = $3::uuid)
 		FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id
 		WHERE o.offering_id = ANY($1::uuid[]) ORDER BY o.offering_id FOR UPDATE OF o`, ids, p.Roles.Has(authz.RoleSchoolAdmin), p.UserID)
@@ -89,7 +90,7 @@ func readMembers(ctx context.Context, tx pgx.Tx, p session.Principal, ids []stri
 		return nil, err
 	}
 	got, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (m member, err error) {
-		err = r.Scan(&m.id, &m.module, &m.year, &m.epoch, &m.number, &m.status, &m.series, &m.personal, &m.max, &m.editable)
+		err = r.Scan(&m.id, &m.module, &m.year, &m.epoch, &m.number, &m.status, &m.series, &m.personal, &m.max, &m.grid, &m.editable)
 		return m, err
 	})
 	out := make(map[string]member, len(got))
@@ -158,7 +159,14 @@ func (s *Service) changeSeries(ctx context.Context, tx pgx.Tx, now time.Time, p 
 	}
 	// A whole-year series with enrolments rewrites the enrolments of many plans: their plan rows come before the offerings
 	// (DATA-MODEL §4, "Locks"). Only a caller who may change the offering gets that far.
-	if s.Places != nil && (p.Roles.Has(authz.RoleSchoolAdmin) || p.Roles.Has(authz.RoleTeacher)) {
+	// The right to change the anchor is read with a plain SELECT first: a foreign teacher locks nothing and is refused below.
+	var mayChange bool
+	if err := tx.QueryRow(ctx, `
+		SELECT $2 OR EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = $1::uuid AND t.user_id = $3::uuid)`,
+		anchorID, p.Roles.Has(authz.RoleSchoolAdmin), p.UserID).Scan(&mayChange); err != nil {
+		return nil, err
+	}
+	if s.Places != nil && mayChange && (p.Roles.Has(authz.RoleSchoolAdmin) || p.Roles.Has(authz.RoleTeacher)) {
 		if err := s.Places.LockPlans(ctx, tx, anchorID, false); err != nil {
 			return nil, err
 		}
@@ -227,7 +235,7 @@ func (s *Service) seriesWrite(ctx context.Context, tx pgx.Tx, now time.Time, p s
 			return nil, status.Error(codes.PermissionDenied, "not_teacher")
 		}
 		switch {
-		case m.module != a.module, m.year != a.year, m.status == Cancelled, m.personal, seen[m.epoch]:
+		case m.module != a.module, m.year != a.year, m.grid != a.grid, m.status == Cancelled, m.personal, seen[m.epoch]:
 			return nil, seriesInvalid()
 		case m.series != "" && (own == nil || m.series != own.Id):
 			return nil, seriesInvalid()
