@@ -270,6 +270,14 @@ func (s *Service) target(ctx context.Context, tx pgx.Tx, p session.Principal, st
 	if err != nil {
 		return day, "", err
 	}
+	// The relationship comes before anything that tells whether the student exists or is enrolled: a teacher without one learns nothing.
+	teaches, coaches, err := facts(ctx, tx, e.ID, day, p.UserID, studentID)
+	if err != nil {
+		return day, "", err
+	}
+	if !authz.MarksNotThere(authz.Subject{UserID: p.UserID, Roles: p.Roles}, authz.NotThereFacts{Teaches: teaches[studentID], Coaches: coaches[studentID]}) {
+		return day, "", status.Error(codes.PermissionDenied, "student")
+	}
 	var enrolled bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM student_enrollments WHERE student_id = $1::uuid AND active_period @> $2::date)`,
 		studentID, dateText(day)).Scan(&enrolled); err != nil {
@@ -278,16 +286,11 @@ func (s *Service) target(ctx context.Context, tx pgx.Tx, p session.Principal, st
 	if !enrolled {
 		return day, "", status.Error(codes.NotFound, "student")
 	}
-	teaches, coaches, err := facts(ctx, tx, e.ID, day, p.UserID, studentID)
-	if err != nil {
-		return day, "", err
-	}
-	if !authz.MarksNotThere(authz.Subject{UserID: p.UserID, Roles: p.Roles}, authz.NotThereFacts{Teaches: teaches[studentID], Coaches: coaches[studentID]}) {
-		return day, "", status.Error(codes.PermissionDenied, "student")
-	}
 	var weekday int
-	var fixed bool
-	err = tx.QueryRow(ctx, `SELECT weekday, kind = 'FIXED' FROM time_windows WHERE time_window_id = $1::uuid`, windowID).Scan(&weekday, &fixed)
+	var fixed, ownGrid bool
+	err = tx.QueryRow(ctx, `
+		SELECT weekday, kind = 'FIXED', grid_id = student_grid_id($2::uuid, $3::date) FROM time_windows WHERE time_window_id = $1::uuid`,
+		windowID, studentID, dateText(day)).Scan(&weekday, &fixed, &ownGrid)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return day, "", status.Error(codes.NotFound, "window")
 	}
@@ -299,6 +302,10 @@ func (s *Service) target(ctx context.Context, tx pgx.Tx, p session.Principal, st
 	}
 	if fixed {
 		return day, "", status.Error(codes.FailedPrecondition, "fixed_block")
+	}
+	// The window is one of the student's own time grid.
+	if !ownGrid {
+		return day, "", status.Error(codes.FailedPrecondition, "window_grid")
 	}
 	return day, e.ID, nil
 }
@@ -325,13 +332,17 @@ func (s *Service) SetNotThere(ctx context.Context, req *epochsv1.SetNotThereRequ
 		if err != nil {
 			return err
 		}
-		tag, err := tx.Exec(ctx, `
+		// DO UPDATE takes the row's lock whether it is new or there already, so a removal at the same moment waits for this
+		// transaction and the mark read back below exists.
+		var inserted bool
+		err = tx.QueryRow(ctx, `
 			INSERT INTO not_there_marks (student_id, day, window_id, marked_by, marked_at) VALUES ($1::uuid, $2::date, $3::uuid, $4::uuid, $5)
-			ON CONFLICT DO NOTHING`, req.GetStudentId(), dateText(day), req.GetWindowId(), p.UserID, now)
+			ON CONFLICT (student_id, day, window_id) DO UPDATE SET student_id = not_there_marks.student_id
+			RETURNING xmax = 0`, req.GetStudentId(), dateText(day), req.GetWindowId(), p.UserID, now).Scan(&inserted)
 		if err != nil {
 			return err
 		}
-		if tag.RowsAffected() > 0 {
+		if inserted {
 			if err := changed(ctx, tx, now, day, epoch); err != nil {
 				return err
 			}
@@ -339,6 +350,9 @@ func (s *Service) SetNotThere(ctx context.Context, req *epochsv1.SetNotThereRequ
 		list, err := marksList(ctx, tx, day, req.GetStudentId(), req.GetWindowId())
 		if err != nil {
 			return err
+		}
+		if len(list) == 0 {
+			return status.Error(codes.Aborted, "mark_gone")
 		}
 		out.Mark = list[0]
 		return nil
