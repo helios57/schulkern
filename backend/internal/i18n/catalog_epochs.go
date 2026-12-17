@@ -20,6 +20,9 @@ const (
 	NoticeOfferingsCreated Key = "notice.offerings_created"
 	NoticeOfferingCopied   Key = "notice.offering_copied"
 	NoticeOfferingsCopied  Key = "notice.offerings_copied"
+	// A catalog import made drafts for a teacher (slice 2E.4): {n} offerings to check and release.
+	NoticeOfferingImported  Key = "notice.offering_imported"
+	NoticeOfferingsImported Key = "notice.offerings_imported"
 	// A time window that offerings use got another start or end (slice 2C.4; UJ-17.S27): {changes} lists
 	// each window with its old and new times.
 	NoticeTopicPlanChanged Key = "notice.topic.plan_changed"
@@ -164,6 +167,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeOfferingsCreated:             "{n} Angebote für dich erstellt.",
 		NoticeOfferingCopied:               "1 Angebot aus Epoche {epoch} für dich kopiert.",
 		NoticeOfferingsCopied:              "{n} Angebote aus Epoche {epoch} für dich kopiert.",
+		NoticeOfferingImported:             "1 Angebot für dich importiert. Bitte prüfen und freigeben.",
+		NoticeOfferingsImported:            "{n} Angebote für dich importiert. Bitte prüfen und freigeben.",
 		NoticeTopicPlanChanged:             "Plan geändert",
 		NoticeWindowChanged:                "Zeiten geändert: {changes}",
 		NoticeOfferingChanged:              "«{module}» wurde geändert: {changes}{note}",
@@ -253,6 +258,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeOfferingsCreated:             "{n} offres créées pour toi.",
 		NoticeOfferingCopied:               "1 offre copiée pour toi depuis l'époque {epoch}.",
 		NoticeOfferingsCopied:              "{n} offres copiées pour toi depuis l'époque {epoch}.",
+		NoticeOfferingImported:             "1 offre importée pour toi. Merci de la vérifier et de la publier.",
+		NoticeOfferingsImported:            "{n} offres importées pour toi. Merci de les vérifier et de les publier.",
 		NoticeTopicPlanChanged:             "Plan modifié",
 		NoticeWindowChanged:                "Horaires modifiés : {changes}",
 		NoticeOfferingChanged:              "« {module} » a été modifiée : {changes}{note}",
@@ -342,6 +349,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeOfferingsCreated:             "{n} offerte create per te.",
 		NoticeOfferingCopied:               "1 offerta copiata per te dall'epoca {epoch}.",
 		NoticeOfferingsCopied:              "{n} offerte copiate per te dall'epoca {epoch}.",
+		NoticeOfferingImported:             "1 offerta importata per te. Controllala e pubblicala, per favore.",
+		NoticeOfferingsImported:            "{n} offerte importate per te. Controllale e pubblicale, per favore.",
 		NoticeTopicPlanChanged:             "Piano modificato",
 		NoticeWindowChanged:                "Orari modificati: {changes}",
 		NoticeOfferingChanged:              "«{module}» è stata modificata: {changes}{note}",
@@ -431,6 +440,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeOfferingsCreated:             "{n} offerings created for you.",
 		NoticeOfferingCopied:               "1 offering copied for you from epoch {epoch}.",
 		NoticeOfferingsCopied:              "{n} offerings copied for you from epoch {epoch}.",
+		NoticeOfferingImported:             "1 offering imported for you. Please check and release it.",
+		NoticeOfferingsImported:            "{n} offerings imported for you. Please check and release them.",
 		NoticeTopicPlanChanged:             "Plan changed",
 		NoticeWindowChanged:                "Times changed: {changes}",
 		NoticeOfferingChanged:              "“{module}” was changed: {changes}{note}",

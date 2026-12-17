@@ -1,0 +1,380 @@
+<header class="sk-pagehead">
+  <div>
+    <a skButton variant="ghost" class="sk-btn--flush" routerLink="/modules/catalog" data-e2e="import.back"
+      ><sk-icon name="back" />{{ i18n.t('epochs.import.back') }}</a
+    >
+    <h1 class="sk-h1" data-e2e="import.title">{{ i18n.t('epochs.import.title') }}</h1>
+    <div class="sk-sm sk-muted">{{ i18n.t('epochs.import.lead') }}</div>
+  </div>
+</header>
+
+<ol class="sk-steps" [attr.aria-label]="i18n.t('epochs.import.steps')">
+  @for (s of steps(); track s.n) {
+    <li [attr.aria-current]="s.current ? 'step' : null" [attr.data-done]="s.done ? 'true' : null">
+      <button
+        type="button"
+        class="sk-ri-step"
+        [disabled]="!s.open"
+        [attr.aria-label]="
+          i18n.t(s.done ? 'epochs.import.stepAria.done' : 'epochs.import.stepAria', { n: s.n, name: i18n.t(s.key) })
+        "
+        (click)="go(s.n)"
+        [attr.data-e2e]="`import.step.${s.n}`"
+      >
+        {{ i18n.t('epochs.import.stepLabel', { n: s.n, name: i18n.t(s.key) }) }}
+      </button>
+    </li>
+  }
+</ol>
+
+@if (problem(); as p) {
+  <p class="sk-error" role="alert" data-e2e="import.failed">
+    {{ i18n.t(p === 'tooLarge' ? 'epochs.import.tooLarge' : 'epochs.import.failed') }}
+  </p>
+}
+
+@if (step() === 1) {
+  <section class="sk-vstack" aria-labelledby="mi-s1" data-e2e="import.files">
+    <div class="sk-vstack sk-vstack--tight">
+      <h2 class="sk-h2 sk-m0" id="mi-s1">{{ i18n.t('epochs.import.files.title') }}</h2>
+      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('epochs.import.files.rules') }}</p>
+    </div>
+
+    @if (latest(); as l) {
+      <div class="sk-row sk-ri-latest" data-e2e="import.latest">
+        <sk-icon name="clock" />
+        <span class="sk-grow sk-min0 sk-sm">{{
+          i18n.t('epochs.import.latest', { when: when(l.appliedAt), name: l.appliedByName })
+        }}</span>
+        <button skButton variant="ghost" (click)="showLatest()" data-e2e="import.latest.open">
+          {{ i18n.t('epochs.import.latest.open') }}
+        </button>
+      </div>
+    }
+
+    <div class="sk-cols">
+      @for (f of files; track f.file) {
+        <section
+          class="sk-card sk-vstack sk-ri-file"
+          [attr.aria-labelledby]="`mi-${f.file}`"
+          [attr.data-e2e]="`import.file.${f.file}`"
+        >
+          <div class="sk-cluster">
+            <h3 class="sk-h3 sk-m0 sk-grow" [id]="`mi-${f.file}`">{{ f.file }}</h3>
+            @if (file(f.file)) {
+              <span skChip tone="ok" data-e2e="import.file.read"
+                ><sk-icon name="check" />{{ i18n.t('epochs.import.file.read') }}</span
+              >
+            } @else {
+              <span skChip data-e2e="import.file.missing"
+                ><sk-icon name="minus" />{{ i18n.t('epochs.import.file.missing') }}</span
+              >
+            }
+          </div>
+          <div class="sk-xs sk-muted">
+            {{
+              i18n.t(f.file === 'modules.csv' ? 'epochs.import.file.modulesHint' : 'epochs.import.file.offeringsHint')
+            }}
+          </div>
+          <input
+            #input
+            type="file"
+            class="sk-vh"
+            tabindex="-1"
+            aria-hidden="true"
+            accept=".csv,text/csv"
+            (change)="pick(f.file, input)"
+            [attr.data-e2e]="`import.input.${f.file}`"
+          />
+          @if (file(f.file); as chosen) {
+            <div class="sk-row sk-ri-chosen" data-e2e="import.chosen">
+              <sk-icon name="file" />
+              <span class="sk-grow sk-min0">
+                <span class="sk-strong sk-block">{{ chosen.name }}</span>
+                <span class="sk-xs sk-muted sk-num sk-block" data-e2e="import.chosen.line">{{ fileLine(chosen) }}</span>
+              </span>
+              <button
+                skButton
+                variant="ghost"
+                class="sk-btn--icon"
+                [attr.aria-label]="i18n.t('epochs.import.remove', { file: f.file })"
+                (click)="remove(f.file)"
+                data-e2e="import.remove"
+              >
+                <sk-icon name="close" />
+              </button>
+            </div>
+          } @else {
+            <div class="sk-drop" (dragover)="over($event)" (drop)="drop(f.file, $event)">
+              <sk-icon name="file" />
+              <div>{{ i18n.t('epochs.import.dropHere', { file: f.file }) }}</div>
+              <button skButton (click)="input.click()" data-e2e="import.choose">
+                {{ i18n.t('epochs.import.choose') }}
+              </button>
+            </div>
+          }
+          <div>
+            <div class="sk-over" [id]="`mi-cols-${f.file}`">{{ i18n.t('epochs.import.columns') }}</div>
+            <ul class="sk-ri-columns" [attr.aria-labelledby]="`mi-cols-${f.file}`" data-e2e="import.columns">
+              @for (c of f.columns; track c) {
+                <li class="sk-chip" data-e2e="import.column">{{ columnLabel(f, c) }}</li>
+              }
+            </ul>
+          </div>
+          <div>
+            <a
+              skButton
+              variant="ghost"
+              class="sk-btn--flush"
+              [href]="template(f)"
+              [attr.download]="f.file"
+              data-e2e="import.template"
+              ><sk-icon name="download" />{{ i18n.t('epochs.import.template', { file: f.file }) }}</a
+            >
+          </div>
+        </section>
+      }
+    </div>
+
+    <div class="sk-cluster sk-ri-run">
+      <div
+        class="sk-sm sk-grow sk-min0"
+        [class.sk-muted]="!needFile()"
+        [class.sk-error]="needFile()"
+        role="status"
+        data-e2e="import.hint"
+      >
+        {{ i18n.t(ready() ? 'epochs.import.hint.ready' : 'epochs.import.hint.none') }}
+      </div>
+      <div class="sk-actions">
+        <button
+          skButton
+          variant="primary"
+          [attr.aria-disabled]="ready() ? null : 'true'"
+          [class.sk-ri-blocked]="!ready()"
+          [disabled]="busy()"
+          (click)="dryRun()"
+          data-e2e="import.run"
+        >
+          {{ i18n.t('epochs.import.run') }}
+        </button>
+      </div>
+    </div>
+  </section>
+}
+
+@if (step() === 2) {
+  @if (run(); as r) {
+    <section class="sk-vstack" aria-labelledby="mi-s2" data-e2e="import.check">
+      <div class="sk-vstack sk-vstack--tight">
+        <h2 class="sk-h2 sk-m0" id="mi-s2">{{ i18n.t('epochs.import.check.title') }}</h2>
+        <p class="sk-sm sk-muted sk-num sk-m0" data-e2e="import.check.lead">
+          {{
+            i18n.t('epochs.import.check.lead', {
+              when: when(r.createdAt),
+              modules: r.modules?.rows ?? 0,
+              offerings: r.offerings?.rows ?? 0,
+            })
+          }}
+          {{ i18n.t('epochs.import.check.nothingChanged') }}
+        </p>
+      </div>
+
+      @if (!r.committable) {
+        <p class="sk-error" role="alert" data-e2e="import.notCommittable">
+          <sk-icon name="alert" />{{ i18n.t('epochs.import.notCommittable') }}
+        </p>
+      }
+
+      <div class="sk-cols">
+        @for (g of groups(r); track g.id) {
+          <section class="sk-card sk-vstack" [attr.aria-label]="i18n.t(g.key)" [attr.data-e2e]="`import.group.${g.id}`">
+            <div class="sk-cluster">
+              <h3 class="sk-h3 sk-m0 sk-grow">{{ i18n.t(g.key) }}</h3>
+              <span class="sk-xs sk-muted sk-num">{{ g.file }}</span>
+            </div>
+            <p class="sk-num sk-strong sk-m0" data-e2e="import.group.line">{{ line(g.c) }}</p>
+            <ul class="sk-ri-counts" [attr.aria-label]="i18n.t('epochs.import.counts')">
+              <li class="sk-card sk-ri-count" data-e2e="import.count.new">
+                <div class="sk-sm sk-muted sk-cluster">
+                  <sk-icon name="plus" />{{ i18n.t('epochs.import.count.new') }}
+                </div>
+                <div class="sk-num sk-ri-count-n">{{ g.c.created }}</div>
+              </li>
+              <li class="sk-card sk-ri-count" data-e2e="import.count.existing">
+                <div class="sk-sm sk-muted sk-cluster">
+                  <sk-icon name="check" />{{ i18n.t('epochs.import.count.existing') }}
+                </div>
+                <div class="sk-num sk-ri-count-n">{{ g.c.existing }}</div>
+              </li>
+              <li class="sk-card sk-ri-count sk-ri-count--danger" data-e2e="import.count.errors">
+                <div class="sk-sm sk-cluster"><sk-icon name="error" />{{ i18n.t('epochs.import.count.errors') }}</div>
+                <div class="sk-num sk-ri-count-n">{{ g.c.errors }}</div>
+              </li>
+            </ul>
+          </section>
+        }
+      </div>
+      <p class="sk-sm sk-num sk-m0" data-e2e="import.total">{{ total(r) }}</p>
+
+      @if (r.issues.length > 0) {
+        <section class="sk-vstack" aria-labelledby="mi-err" data-e2e="import.issues">
+          <h3 class="sk-h3 sk-m0" id="mi-err">{{ issuesTitle(r) }}</h3>
+          <table class="sk-table sk-table--cards">
+            <thead>
+              <tr>
+                <th scope="col">{{ i18n.t('epochs.import.col.problem') }}</th>
+                <th scope="col">{{ i18n.t('epochs.import.col.file') }}</th>
+                <th scope="col">{{ i18n.t('epochs.import.col.line') }}</th>
+                <th scope="col">{{ i18n.t('epochs.import.col.column') }}</th>
+                <th scope="col">{{ i18n.t('epochs.import.col.todo') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (issue of r.issues; track $index) {
+                <tr data-e2e="import.issue" [attr.data-code]="issue.code">
+                  <td>
+                    <span class="sk-cluster">
+                      @if (isSkip(issue)) {
+                        <span skChip tone="warn"><sk-icon name="alert" />{{ i18n.t('epochs.import.skipped') }}</span>
+                      } @else {
+                        <span skChip tone="danger"><sk-icon name="error" />{{ i18n.t('epochs.import.error') }}</span>
+                      }
+                      <span data-e2e="import.issue.problem">{{ problemText(issue) }}</span>
+                    </span>
+                  </td>
+                  <td [attr.data-label]="i18n.t('epochs.import.col.file')" data-e2e="import.issue.file">
+                    {{ issue.file }}
+                  </td>
+                  <td class="sk-num" [attr.data-label]="i18n.t('epochs.import.col.line')" data-e2e="import.issue.line">
+                    {{ issue.line || '' }}
+                  </td>
+                  <td [attr.data-label]="i18n.t('epochs.import.col.column')" data-e2e="import.issue.column">
+                    {{ issue.column }}
+                  </td>
+                  <td [attr.data-label]="i18n.t('epochs.import.col.todo')" data-e2e="import.issue.todo">
+                    {{ todoText(issue) }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+
+      @if (r.ignoredColumns.length > 0) {
+        <p class="sk-sm sk-muted sk-m0" data-e2e="import.ignored">
+          {{ i18n.t('epochs.import.ignored', { columns: r.ignoredColumns.join(', ') }) }}
+        </p>
+      }
+
+      <div class="sk-actions sk-ri-end">
+        <button skButton (click)="go(1)" data-e2e="import.toFiles">{{ i18n.t('epochs.import.toFiles') }}</button>
+        @if (r.committable) {
+          <button skButton variant="primary" [disabled]="busy()" (click)="commit()" data-e2e="import.commit">
+            {{ i18n.t('epochs.import.commit') }}
+          </button>
+        }
+      </div>
+    </section>
+  }
+}
+
+@if (step() === 3) {
+  @if (run(); as r) {
+    <section class="sk-vstack sk-ri-commit" aria-labelledby="mi-s3" data-e2e="import.done">
+      <h2 class="sk-h2 sk-m0" id="mi-s3">{{ i18n.t('epochs.import.done.title') }}</h2>
+      <div class="sk-vstack sk-vstack--tight" role="status">
+        <div>
+          <span skChip tone="ok" data-e2e="import.done.chip"
+            ><sk-icon name="check" />{{
+              i18n.t('epochs.import.done.chip', {
+                modules: r.modules?.created ?? 0,
+                offerings: r.offerings?.created ?? 0,
+              })
+            }}</span
+          >
+        </div>
+        <p class="sk-sm sk-muted sk-num sk-m0" data-e2e="import.done.by">
+          {{ i18n.t('epochs.import.done.by', { when: when(r.appliedAt), name: r.appliedByName }) }}
+        </p>
+      </div>
+      <section class="sk-card sk-vstack" aria-labelledby="mi-rep" data-e2e="import.report">
+        <h3 class="sk-h3 sk-m0" id="mi-rep">{{ i18n.t('epochs.import.report') }}</h3>
+        <dl class="sk-kv">
+          @if (r.modules; as c) {
+            <dt>{{ i18n.t('epochs.import.group.modules') }}</dt>
+            <dd data-e2e="import.report.modules">
+              {{ i18n.t('epochs.import.report.modules', { new: c.created, existing: c.existing, errors: c.errors }) }}
+            </dd>
+          }
+          @if (r.offerings; as c) {
+            <dt>{{ i18n.t('epochs.import.group.offerings') }}</dt>
+            <dd data-e2e="import.report.offerings">
+              {{
+                i18n.t('epochs.import.report.offerings', {
+                  new: c.created,
+                  existing: c.existing,
+                  errors: c.errors,
+                  epoch: r.epochNumber,
+                })
+              }}
+            </dd>
+          }
+          <dt>{{ i18n.t('epochs.import.report.visible') }}</dt>
+          <dd data-e2e="import.report.visible">{{ i18n.t('epochs.import.report.visible.none') }}</dd>
+          <dt>{{ i18n.t('epochs.import.report.errors') }}</dt>
+          <dd data-e2e="import.report.errors">{{ i18n.t('epochs.import.report.errors.n', { n: errors(r) }) }}</dd>
+        </dl>
+      </section>
+      @if (skipped(r) > 0) {
+        <div class="sk-banner" data-e2e="import.skipped">
+          <sk-icon name="alert" />
+          <div>
+            <div class="sk-strong">{{ i18n.t('epochs.import.skipped.title', { n: skipped(r) }) }}</div>
+            <div class="sk-sm">{{ i18n.t('epochs.import.skipped.text') }}</div>
+          </div>
+        </div>
+      }
+      <section class="sk-vstack" aria-labelledby="mi-tell" data-e2e="import.tell">
+        <h3 class="sk-h3 sk-m0" id="mi-tell">
+          {{
+            r.teachers.length === 0
+              ? i18n.t('epochs.import.tell.none')
+              : i18n.t('epochs.import.tell.title', { n: r.teachers.length })
+          }}
+        </h3>
+        <ul class="sk-ri-kept">
+          @for (t of r.teachers; track t.name) {
+            <li class="sk-row" data-e2e="import.teacher">
+              <span class="sk-grow sk-min0 sk-strong" data-e2e="import.teacher.name">{{ t.name }}</span>
+              <span class="sk-sm sk-muted sk-num" data-e2e="import.teacher.drafts">{{ drafts(t.drafts) }}</span>
+            </li>
+          }
+        </ul>
+        @if (r.teachers.length > 0) {
+          <p class="sk-xs sk-muted sk-m0">{{ i18n.t('epochs.import.tell.note', { name: r.appliedByName }) }}</p>
+        }
+      </section>
+      <div class="sk-actions">
+        @if (r.epochNumber > 0) {
+          <a
+            skButton
+            variant="primary"
+            routerLink="/modules/catalog"
+            [queryParams]="{ epoch: r.epochId }"
+            data-e2e="import.toCatalog"
+            >{{ i18n.t('epochs.import.toCatalog', { epoch: r.epochNumber }) }}</a
+          >
+        } @else {
+          <a skButton variant="primary" routerLink="/modules/catalog" data-e2e="import.toCatalog">{{
+            i18n.t('epochs.import.toCatalogPlain')
+          }}</a>
+        }
+        <button skButton variant="ghost" (click)="restart()" data-e2e="import.restart">
+          {{ i18n.t('epochs.import.restart') }}
+        </button>
+      </div>
+    </section>
+  }
+}

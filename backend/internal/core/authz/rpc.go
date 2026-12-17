@@ -149,6 +149,10 @@ var rpcRules = map[string]Action{
 	// year", the school admin alone (PROTO-CONTRACTS §5).
 	"/schulkern.epochs.v1.CatalogService/ListEpochOfferings": ActionModulesRead,
 	"/schulkern.epochs.v1.CatalogService/CopyEpochOfferings": ActionSettings,
+
+	"/schulkern.epochs.v1.CatalogImportService/DryRunCatalogImport": ActionCatalogImport,
+	"/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport":  ActionCatalogImport,
+	"/schulkern.epochs.v1.CatalogImportService/GetCatalogImportRun": ActionCatalogImport,
 	// The person picker of a personal offering (slice 2B.4): the people who write offerings.
 	"/schulkern.epochs.v1.CatalogService/SearchStudents": ActionModulesRead,
 	// The kinds (*Arten*) of the time grids (slice 2D.11): every signed-in role reads them (data every screen needs),

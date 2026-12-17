@@ -651,18 +651,8 @@ func (s *Service) CreateOffering(ctx context.Context, req *epochsv1.CreateOfferi
 		if f.second == teacher {
 			return status.Error(codes.InvalidArgument, "second_teacher")
 		}
-		var id string
-		if err := tx.QueryRow(ctx, `
-			WITH o AS (
-			    INSERT INTO module_offerings (module_id, epoch_id, weekday, first_window, last_window, room_id, workload_ws,
-			                                  max_participants, min_participants, created_at, updated_at, group_label, topic, pass_percent, starts_at, ends_at,
-			                                  personal_for_student_id, grid_id, type_id)
-			    VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::uuid, $7::numeric, $8, $11, $9, $9, $12, $13, $14, $15::time, $16::time, $17::uuid, $18::uuid, $19::uuid)
-			    RETURNING offering_id)
-			INSERT INTO module_offering_teachers (offering_id, user_id) SELECT offering_id, $10::uuid FROM o
-			RETURNING offering_id::text`,
-			req.GetModuleId(), f.epoch, orNull(f.weekday), orNull(f.first), orNull(f.last), orNull(f.room), f.workload,
-			orNull(f.max), now, teacher, orNull(f.min), orNull(f.group), orNull(f.topic), orNull(f.pass), orNull(f.ownStart), orNull(f.ownEnd), orNull(f.personal), f.grid, orNull(f.typ)).Scan(&id); err != nil {
+		id, err := insertDraft(ctx, tx, now, req.GetModuleId(), teacher, f)
+		if err != nil {
 			return err
 		}
 		if err := s.setSecond(ctx, tx, p, now, id, "", f.second, false); err != nil {
@@ -684,6 +674,24 @@ func (s *Service) CreateOffering(ctx context.Context, req *epochsv1.CreateOfferi
 		return nil, s.done("creating an offering", err)
 	}
 	return out, nil
+}
+
+// insertDraft writes a draft of the module with the checked fields and the lead teacher; the second teacher, the notices and
+// the event are the caller's.
+func insertDraft(ctx context.Context, tx pgx.Tx, now time.Time, moduleID, teacher string, f fields) (string, error) {
+	var id string
+	err := tx.QueryRow(ctx, `
+		WITH o AS (
+		    INSERT INTO module_offerings (module_id, epoch_id, weekday, first_window, last_window, room_id, workload_ws,
+		                                  max_participants, min_participants, created_at, updated_at, group_label, topic, pass_percent, starts_at, ends_at,
+		                                  personal_for_student_id, grid_id, type_id)
+		    VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::uuid, $7::numeric, $8, $11, $9, $9, $12, $13, $14, $15::time, $16::time, $17::uuid, $18::uuid, $19::uuid)
+		    RETURNING offering_id)
+		INSERT INTO module_offering_teachers (offering_id, user_id) SELECT offering_id, $10::uuid FROM o
+		RETURNING offering_id::text`,
+		moduleID, f.epoch, orNull(f.weekday), orNull(f.first), orNull(f.last), orNull(f.room), f.workload,
+		orNull(f.max), now, teacher, orNull(f.min), orNull(f.group), orNull(f.topic), orNull(f.pass), orNull(f.ownStart), orNull(f.ownEnd), orNull(f.personal), f.grid, orNull(f.typ)).Scan(&id)
+	return id, err
 }
 
 // notArchived refuses a new or copied offering of an archived module (slice 2A.9, UJ-14.E14):
@@ -1490,9 +1498,10 @@ func Renderers() map[string]notify.Renderer {
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicOfferings, nil),
 				What: i18n.T(l, i18n.NoticePersonalOffering, map[string]string{"module": v.Params.After}), Link: "/plan"}
 		}},
-		KindOfferingChanged:  changeRenderer(),
-		KindOfferingsCreated: count(i18n.NoticeOfferingCreated, i18n.NoticeOfferingsCreated),
-		KindOfferingsCopied:  count(i18n.NoticeOfferingCopied, i18n.NoticeOfferingsCopied),
+		KindOfferingChanged:   changeRenderer(),
+		KindOfferingsCreated:  count(i18n.NoticeOfferingCreated, i18n.NoticeOfferingsCreated),
+		KindOfferingsCopied:   count(i18n.NoticeOfferingCopied, i18n.NoticeOfferingsCopied),
+		KindOfferingsImported: count(i18n.NoticeOfferingImported, i18n.NoticeOfferingsImported),
 	}
 }
 

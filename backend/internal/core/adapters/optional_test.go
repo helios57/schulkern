@@ -2,6 +2,7 @@ package adapters_test
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log/slog"
 	"strings"
@@ -262,5 +263,37 @@ func TestRoster_dryRunOfThePreviousBinary(t *testing.T) {
 	}
 	if n := s.num(`SELECT count(*) FROM sync_runs WHERE status = 'APPLIED'`); n != 0 {
 		t.Fatal("a run was committed")
+	}
+}
+
+// ReadTable is the reader the features' import kinds share: the same rules as the roster files, the rows exported, and a
+// file with more than MaxRows rows is refused as a whole.
+func TestReadTableForFeatures(t *testing.T) {
+	columns := []string{"external_id", "title", "note"}
+	optional := map[string]bool{"note": true}
+	tbl := adapters.ReadTable("x.csv", []byte("external_id;title;extra\nA-1;Eins;z\nA-2;Zwei\n"), columns, optional)
+	if tbl.Fatal || tbl.Count != 2 || len(tbl.Rows) != 1 || tbl.Rows[0].Line != 2 || tbl.Rows[0].Get("title") != "Eins" {
+		t.Fatalf("table = %+v", tbl)
+	}
+	if len(tbl.Problems) != 1 || tbl.Problems[0].Code != "columns" || tbl.Problems[0].Line != 3 || tbl.Problems[0].ExternalID != "A-2" {
+		t.Fatalf("problems = %+v", tbl.Problems)
+	}
+	if len(tbl.Ignored) != 1 || tbl.Ignored[0] != "x.csv:extra" {
+		t.Fatalf("ignored = %v", tbl.Ignored)
+	}
+	if bad := adapters.ReadTable("x.csv", []byte("external_id;note\nA-1;n\n"), columns, optional); !bad.Fatal || bad.Problems[0].Column != "title" || bad.Problems[0].Code != "missing_column" {
+		t.Fatalf("missing column = %+v", bad)
+	}
+	nul := adapters.ReadTable("x.csv", []byte("external_id;title\nA-1;a\x00b\n"), columns, optional)
+	if !nul.Fatal || nul.Problems[0].Code != "encoding" {
+		t.Fatalf("a NUL byte = %+v", nul)
+	}
+	var many strings.Builder
+	many.WriteString("external_id;title\n")
+	for i := 0; i <= adapters.MaxRows; i++ {
+		fmt.Fprintf(&many, "A-%d;T\n", i)
+	}
+	if big := adapters.ReadTable("x.csv", []byte(many.String()), columns, optional); !big.Fatal || len(big.Rows) != 0 || big.Problems[0].Code != "too_many_rows" {
+		t.Fatalf("too many rows = %+v", big.Problems)
 	}
 }

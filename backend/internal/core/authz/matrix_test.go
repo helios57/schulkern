@@ -253,11 +253,14 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.EnrolmentAdminService/EnrolStudents":         moduleWriters,
 	"/schulkern.epochs.v1.EnrolmentAdminService/EnrolOverMaximum":      moduleWriters,
 	// The requests to the owners of soft rules (slice 2D.4): ◐ own coachees and offerings for a teacher (the service decides), ✓ school admin.
-	"/schulkern.core.v1.OverrideService/ListOverrideRequests":     moduleWriters,
-	"/schulkern.core.v1.OverrideService/DecideOverrideRequest":    moduleWriters,
-	"/schulkern.epochs.v1.EnrolmentAdminService/MoveEnrolment":    schoolAdmin,
-	"/schulkern.epochs.v1.EnrolmentAdminService/SendPlanReminder": schoolAdmin,
-	"/schulkern.epochs.v1.CatalogService/CopyEpochOfferings":      schoolAdmin,
+	"/schulkern.core.v1.OverrideService/ListOverrideRequests":       moduleWriters,
+	"/schulkern.core.v1.OverrideService/DecideOverrideRequest":      moduleWriters,
+	"/schulkern.epochs.v1.EnrolmentAdminService/MoveEnrolment":      schoolAdmin,
+	"/schulkern.epochs.v1.EnrolmentAdminService/SendPlanReminder":   schoolAdmin,
+	"/schulkern.epochs.v1.CatalogService/CopyEpochOfferings":        schoolAdmin,
+	"/schulkern.epochs.v1.CatalogImportService/DryRunCatalogImport": schoolAdmin,
+	"/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport":  schoolAdmin,
+	"/schulkern.epochs.v1.CatalogImportService/GetCatalogImportRun": schoolAdmin,
 	// The exports (slice 2E.1): every teacher (UP-04), the secretary (UP-12) and the school admin (UP-09) download a participant
 	// list; the enrolments CSV and the history are the office's (UP-09, UP-12).
 	"/schulkern.epochs.v1.ExportService/GetExports":         office,

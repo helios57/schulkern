@@ -5234,6 +5234,36 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.ApplyCatalogImportRequest": {
+        "description": "Asks to commit a dry run.",
+        "properties": {
+          "modulesCsv": {
+            "contentEncoding": "base64",
+            "description": "The files of the dry run again (the server keeps only their fingerprint).",
+            "type": "string"
+          },
+          "offeringsCsv": {
+            "contentEncoding": "base64",
+            "description": "The files of the dry run again.",
+            "type": "string"
+          },
+          "runId": {
+            "description": "UUID of the dry run; committing it twice changes nothing twice.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ApplyCatalogImportResponse": {
+        "description": "The committed run.",
+        "properties": {
+          "run": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.CatalogImportRun",
+            "description": "The run, with status APPLIED and its report."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.ArchiveModuleRequest": {
         "description": "Archives a module.",
         "properties": {
@@ -5394,6 +5424,155 @@
             "description": "The place on the waitlist, 1 for the first; 0 unless WAITLISTED.",
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.CatalogImportCounts": {
+        "description": "What a file holds. Every data row is new, already there or has an error; a row that is already there and has an error counts as already there.",
+        "properties": {
+          "created": {
+            "description": "Rows that create a module or an offering.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "errors": {
+            "description": "Rows with a problem; they are not imported.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "existing": {
+            "description": "Rows whose external_id exists already: skipped, never updated.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "rows": {
+            "description": "Number of data rows of the file, without the header line.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.CatalogImportIssue": {
+        "description": "A problem of a row, or a row that was skipped.",
+        "properties": {
+          "code": {
+            "description": "Machine-readable kind: \"exists\" for a row that is already there and skipped, otherwise one of the problem codes the page names (encoding, missing_column, columns, too_many_rows, id_missing, id_duplicate, value_missing, value_too_long, kind_invalid, hours_invalid, subject_unknown, owner_unknown, owner_not_teacher, module_unknown, module_archived, epoch_unknown, weekday_invalid, window_unknown, time_both, time_invalid, grid_unknown, room_unknown, teacher_unknown, teacher_locked, number_invalid).",
+            "type": "string"
+          },
+          "column": {
+            "description": "Name of the column the problem concerns; empty for the whole row or file.",
+            "type": "string"
+          },
+          "detail": {
+            "description": "The value the problem is about (the subject, the room, the teacher's ID), at most 200 characters.",
+            "type": "string"
+          },
+          "externalId": {
+            "description": "The row's external_id, \"\" when it has none.",
+            "type": "string"
+          },
+          "file": {
+            "description": "modules.csv or offerings.csv.",
+            "type": "string"
+          },
+          "line": {
+            "description": "The line in the file (the header is line 1); 0 for a problem of the whole file.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.CatalogImportRun": {
+        "description": "A catalog import run and its report.",
+        "properties": {
+          "appliedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When the run was committed; unset for a dry run."
+          },
+          "appliedByName": {
+            "description": "Name of the school admin who committed it; \"\" for a dry run or when the account no longer exists.",
+            "type": "string"
+          },
+          "committable": {
+            "description": "False when a file has a problem of the whole file (encoding, a missing column, too many rows) or no file was read: the run cannot be committed.",
+            "type": "boolean"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When the dry run was made."
+          },
+          "createdByName": {
+            "description": "Name of the school admin who made it; \"\" when the account no longer exists.",
+            "type": "string"
+          },
+          "epochId": {
+            "description": "UUID of the epoch of the first imported offering; \"\" when none was imported.",
+            "type": "string"
+          },
+          "epochNumber": {
+            "description": "Number of that epoch in its school year; 0 when none.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "description": "UUID of the run.",
+            "type": "string"
+          },
+          "ignoredColumns": {
+            "description": "Unknown columns that were skipped, as \"file:column\".",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "issues": {
+            "description": "Every problem and every skipped row in file order, modules.csv first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.CatalogImportIssue"
+            },
+            "type": "array"
+          },
+          "modules": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.CatalogImportCounts",
+            "description": "The counts of modules.csv; unset when the file was not given."
+          },
+          "offerings": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.CatalogImportCounts",
+            "description": "The counts of offerings.csv; unset when the file was not given."
+          },
+          "status": {
+            "description": "Whether it is a dry run or was committed.",
+            "enum": [
+              "CATALOG_IMPORT_STATUS_UNSPECIFIED",
+              "CATALOG_IMPORT_STATUS_DRY_RUN",
+              "CATALOG_IMPORT_STATUS_APPLIED"
+            ],
+            "type": "string"
+          },
+          "teachers": {
+            "description": "The teachers named in the files and how many drafts each finds in *Meine Module*; set once committed, sorted by name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.CatalogImportTeacher"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.CatalogImportTeacher": {
+        "description": "A teacher named in the files.",
+        "properties": {
+          "drafts": {
+            "description": "The number of drafts that name her as a teacher.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "description": "The teacher's name.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -5907,6 +6086,32 @@
           "topic": {
             "description": "The week's topic, empty when it had none.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.DryRunCatalogImportRequest": {
+        "description": "Asks for a dry run of the catalog import.",
+        "properties": {
+          "modulesCsv": {
+            "contentEncoding": "base64",
+            "description": "Content of modules.csv; optional, at most 120 KiB. Columns: external_id, title, subject, kind, weekly_hours, description (required) and completion_criteria, learning_goals, additional_info, owner_external_id (optional).",
+            "type": "string"
+          },
+          "offeringsCsv": {
+            "contentEncoding": "base64",
+            "description": "Content of offerings.csv; optional, at most 120 KiB. Columns: external_id, module_external_id, epoch (required) and group, topic, weekday, first_window, last_window, own_start, own_end, time_grid, room, teacher_external_ids, workload_ws, pass_mark, min, max (optional).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.DryRunCatalogImportResponse": {
+        "description": "The stored dry run.",
+        "properties": {
+          "run": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.CatalogImportRun",
+            "description": "The dry run, with status DRY_RUN; nothing was changed."
           }
         },
         "type": "object"
@@ -6486,6 +6691,26 @@
               "$ref": "#/components/schemas/schulkern.epochs.v1.StudentOption"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetCatalogImportRunRequest": {
+        "description": "Asks for a stored run.",
+        "properties": {
+          "runId": {
+            "description": "Empty for the newest committed catalog run.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetCatalogImportRunResponse": {
+        "description": "A stored run.",
+        "properties": {
+          "run": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.CatalogImportRun",
+            "description": "Unset when no catalog run was committed yet."
           }
         },
         "type": "object"
@@ -16033,6 +16258,217 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport": {
+      "post": {
+        "description": "Commits a dry run in one transaction: the same files are checked again against the catalog as it is now, the rows without a problem are created (modules with generated codes, offerings as drafts), the teachers named in the files get one notice each and the report is stored. A committed run answers with its stored report and changes nothing. NOT_FOUND \"no such run\" for an unknown ID or one that is no UUID; FAILED_PRECONDITION \"not_committable\" for a run whose files had a problem of the whole file; FAILED_PRECONDITION \"files_changed\" when the files are not those of the dry run; PERMISSION_DENIED \"permission denied\".\n\nRights: roles SCHOOL_ADMIN (row \"Catalog import\" of PROFILES §3); browser only: a key never calls it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "CatalogImportService_ApplyCatalogImport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "runId": "\u003cid from a List... answer\u003e",
+                "modulesCsv": "\u003cbase64\u003e",
+                "offeringsCsv": "\u003cbase64\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.ApplyCatalogImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.ApplyCatalogImportResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Commits a dry run in one transaction: the same files are checked again against the catalog as it is now, the rows without a problem are created (modules with generated codes, offerings as drafts), the teachers named in the files get one notice each and the report is stored.",
+        "tags": [
+          "CatalogImportService"
+        ],
+        "x-schulkern-action": "epochs.catalog.import",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "FAILED_PRECONDITION",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Catalog import",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "not_committable",
+          "files_changed"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.CatalogImportService/DryRunCatalogImport": {
+      "post": {
+        "description": "Reads the files and compares them with the catalog and the school's settings; the run is stored with a fingerprint of the files and its report, and nothing else changes. At least one file is needed; the caller's earlier dry runs are replaced. A missing required column, a file that is not UTF-8 or one with more than 2000 rows is no error: the report names it and the run cannot be committed. INVALID_ARGUMENT \"files\" without any file; INVALID_ARGUMENT \"too_large\" for a file over 120 KiB; PERMISSION_DENIED \"permission denied\".\n\nRights: roles SCHOOL_ADMIN (row \"Catalog import\" of PROFILES §3); browser only: a key never calls it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "CatalogImportService_DryRunCatalogImport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "modulesCsv": "\u003cbase64\u003e",
+                "offeringsCsv": "\u003cbase64\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.DryRunCatalogImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.DryRunCatalogImportResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads the files and compares them with the catalog and the school's settings; the run is stored with a fingerprint of the files and its report, and nothing else changes.",
+        "tags": [
+          "CatalogImportService"
+        ],
+        "x-schulkern-action": "epochs.catalog.import",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Catalog import",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "files",
+          "too_large"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.CatalogImportService/GetCatalogImportRun": {
+      "post": {
+        "description": "A stored run with its report; without an ID the newest committed catalog run (run unset when there is none). NOT_FOUND \"no such run\" for an unknown ID or one that is no UUID; PERMISSION_DENIED \"permission denied\".\n\nRights: roles SCHOOL_ADMIN (row \"Catalog import\" of PROFILES §3); browser only: a key never calls it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "CatalogImportService_GetCatalogImportRun",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "runId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetCatalogImportRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetCatalogImportRunResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "A stored run with its report; without an ID the newest committed catalog run (run unset when there is none).",
+        "tags": [
+          "CatalogImportService"
+        ],
+        "x-schulkern-action": "epochs.catalog.import",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Catalog import",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.epochs.v1.CatalogService/CancelOffering": {
       "post": {
         "description": "Cancels a released offering (*Angebot absagen*). The teachers of it and the school admin. INVALID_ARGUMENT \"offering_id\", \"idempotency_key\", \"override_reason\" (over 500 characters, or empty when a teacher asks to cancel an offering with enrolments), \"message\" (over 200). NOT_FOUND \"offering\" as for GetOffering; PERMISSION_DENIED \"not_teacher\" for a teacher who does not teach it. FAILED_PRECONDITION \"cancelled\" for a cancelled one and \"draft\" for a draft (a draft is changed, never cancelled: no family saw it). An offering that holds enrolments (pending, requested, confirmed or waitlisted) is cancelled only by the school admin (a teacher's cancel of such an offering is a request to the school admin with her override_reason, required; nothing is cancelled until the school admin approves it in the list of requests): its enrolments end as cancelled, so the window is free again in those plans, and the families of the students, their coaches and its teachers are told once each (portal and neutral email, with the optional message). When it holds enrolments and its epoch has started, the soft rule EPOCH_STARTED holds the cancel back without override_reason; with one it is cancelled and the audit row is an override. One audit row. `preview` writes nothing and answers the warnings; `only_if_empty` answers the enrolment count and writes nothing when it holds any.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
@@ -22294,6 +22730,10 @@
     {
       "description": "The RPCs of schulkern.account.v1.CalendarService.",
       "name": "CalendarService"
+    },
+    {
+      "description": "The RPCs of schulkern.epochs.v1.CatalogImportService.",
+      "name": "CatalogImportService"
     },
     {
       "description": "The RPCs of schulkern.epochs.v1.CatalogService.",

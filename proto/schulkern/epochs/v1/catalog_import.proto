@@ -1,0 +1,163 @@
+// The messages of CatalogImportService (PROTO-CONTRACTS §3, epochs.v1): the one-time import of the existing modules and
+// offerings from two CSV files, a kind of the core's import runner (slice 2E.4; REQ-CUST-ACAD-022, REQ-TECH-SYS-011;
+// UJ-17.S48, E23, E24; boards Catalog, ModuleImport).
+syntax = "proto3";
+
+package schulkern.epochs.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
+
+// The catalog import. Authorization row (PROFILES §3): "Catalog import" ✓ school admin alone; secretary, teacher, coach,
+// student and guardian get PERMISSION_DENIED "permission denied" and nothing of an uploaded file is read. A file is read
+// as UTF-8 (a BOM is tolerated) with ";" or "," as the separator and a fixed English header. Modules and offerings are
+// matched only on `external_id`: a row whose ID exists is skipped and never updated. Every RPC is browser only.
+service CatalogImportService {
+  // Reads the files and compares them with the catalog and the school's settings; the run is stored with a
+  // fingerprint of the files and its report, and nothing else changes. At least one file is needed; the caller's
+  // earlier dry runs are replaced. A missing required column, a file that is not UTF-8 or one with more than 2000
+  // rows is no error: the report names it and the run cannot be committed. INVALID_ARGUMENT "files" without any
+  // file; INVALID_ARGUMENT "too_large" for a file over 120 KiB; PERMISSION_DENIED "permission denied".
+  rpc DryRunCatalogImport(DryRunCatalogImportRequest) returns (DryRunCatalogImportResponse);
+  // Commits a dry run in one transaction: the same files are checked again against the catalog as it is now, the
+  // rows without a problem are created (modules with generated codes, offerings as drafts), the teachers named in the
+  // files get one notice each and the report is stored. A committed run answers with its stored report and changes
+  // nothing. NOT_FOUND "no such run" for an unknown ID or one that is no UUID; FAILED_PRECONDITION "not_committable"
+  // for a run whose files had a problem of the whole file; FAILED_PRECONDITION "files_changed" when the files are
+  // not those of the dry run; PERMISSION_DENIED "permission denied".
+  rpc ApplyCatalogImport(ApplyCatalogImportRequest) returns (ApplyCatalogImportResponse);
+  // A stored run with its report; without an ID the newest committed catalog run (run unset when there is none).
+  // NOT_FOUND "no such run" for an unknown ID or one that is no UUID; PERMISSION_DENIED "permission denied".
+  rpc GetCatalogImportRun(GetCatalogImportRunRequest) returns (GetCatalogImportRunResponse);
+}
+
+// Asks for a dry run of the catalog import.
+message DryRunCatalogImportRequest {
+  // Content of modules.csv; optional, at most 120 KiB. Columns: external_id, title, subject, kind, weekly_hours,
+  // description (required) and completion_criteria, learning_goals, additional_info, owner_external_id (optional).
+  bytes modules_csv = 1;
+  // Content of offerings.csv; optional, at most 120 KiB. Columns: external_id, module_external_id, epoch (required) and
+  // group, topic, weekday, first_window, last_window, own_start, own_end, time_grid, room, teacher_external_ids,
+  // workload_ws, pass_mark, min, max (optional).
+  bytes offerings_csv = 2;
+}
+
+// The stored dry run.
+message DryRunCatalogImportResponse {
+  // The dry run, with status DRY_RUN; nothing was changed.
+  CatalogImportRun run = 1;
+}
+
+// Asks to commit a dry run.
+message ApplyCatalogImportRequest {
+  // UUID of the dry run; committing it twice changes nothing twice.
+  string run_id = 1;
+  // The files of the dry run again (the server keeps only their fingerprint).
+  bytes modules_csv = 2;
+  // The files of the dry run again.
+  bytes offerings_csv = 3;
+}
+
+// The committed run.
+message ApplyCatalogImportResponse {
+  // The run, with status APPLIED and its report.
+  CatalogImportRun run = 1;
+}
+
+// Asks for a stored run.
+message GetCatalogImportRunRequest {
+  // Empty for the newest committed catalog run.
+  string run_id = 1;
+}
+
+// A stored run.
+message GetCatalogImportRunResponse {
+  // Unset when no catalog run was committed yet.
+  CatalogImportRun run = 1;
+}
+
+// Where a catalog run stands.
+enum CatalogImportStatus {
+  // Not set; never returned by the server.
+  CATALOG_IMPORT_STATUS_UNSPECIFIED = 0;
+  // A dry run: nothing has been changed.
+  CATALOG_IMPORT_STATUS_DRY_RUN = 1;
+  // Committed.
+  CATALOG_IMPORT_STATUS_APPLIED = 2;
+}
+
+// A catalog import run and its report.
+message CatalogImportRun {
+  // UUID of the run.
+  string id = 1;
+  // Whether it is a dry run or was committed.
+  CatalogImportStatus status = 2;
+  // When the dry run was made.
+  google.protobuf.Timestamp created_at = 3;
+  // Name of the school admin who made it; "" when the account no longer exists.
+  string created_by_name = 4;
+  // When the run was committed; unset for a dry run.
+  google.protobuf.Timestamp applied_at = 5;
+  // Name of the school admin who committed it; "" for a dry run or when the account no longer exists.
+  string applied_by_name = 6;
+  // False when a file has a problem of the whole file (encoding, a missing column, too many rows) or no file was
+  // read: the run cannot be committed.
+  bool committable = 7;
+  // The counts of modules.csv; unset when the file was not given.
+  CatalogImportCounts modules = 8;
+  // The counts of offerings.csv; unset when the file was not given.
+  CatalogImportCounts offerings = 9;
+  // Every problem and every skipped row in file order, modules.csv first.
+  repeated CatalogImportIssue issues = 10;
+  // The teachers named in the files and how many drafts each finds in *Meine Module*; set once committed, sorted by
+  // name.
+  repeated CatalogImportTeacher teachers = 11;
+  // UUID of the epoch of the first imported offering; "" when none was imported.
+  string epoch_id = 12;
+  // Number of that epoch in its school year; 0 when none.
+  int32 epoch_number = 13;
+  // Unknown columns that were skipped, as "file:column".
+  repeated string ignored_columns = 14;
+}
+
+// What a file holds. Every data row is new, already there or has an error; a row that is already there and has an
+// error counts as already there.
+message CatalogImportCounts {
+  // Number of data rows of the file, without the header line.
+  int32 rows = 1;
+  // Rows that create a module or an offering.
+  int32 created = 2;
+  // Rows whose external_id exists already: skipped, never updated.
+  int32 existing = 3;
+  // Rows with a problem; they are not imported.
+  int32 errors = 4;
+}
+
+// A problem of a row, or a row that was skipped.
+message CatalogImportIssue {
+  // modules.csv or offerings.csv.
+  string file = 1;
+  // The line in the file (the header is line 1); 0 for a problem of the whole file.
+  int32 line = 2;
+  // Name of the column the problem concerns; empty for the whole row or file.
+  string column = 3;
+  // Machine-readable kind: "exists" for a row that is already there and skipped, otherwise one of the problem codes
+  // the page names (encoding, missing_column, columns, too_many_rows, id_missing, id_duplicate, value_missing,
+  // value_too_long, kind_invalid, hours_invalid, subject_unknown, owner_unknown, owner_not_teacher, module_unknown,
+  // module_archived, epoch_unknown, weekday_invalid, window_unknown, time_both, time_invalid, grid_unknown, room_unknown,
+  // teacher_unknown, teacher_locked, number_invalid).
+  string code = 4;
+  // The row's external_id, "" when it has none.
+  string external_id = 5;
+  // The value the problem is about (the subject, the room, the teacher's ID), at most 200 characters.
+  string detail = 6;
+}
+
+// A teacher named in the files.
+message CatalogImportTeacher {
+  // The teacher's name.
+  string name = 1;
+  // The number of drafts that name her as a teacher.
+  int32 drafts = 2;
+}

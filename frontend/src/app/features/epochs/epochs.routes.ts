@@ -11,6 +11,7 @@ import { EpochsApi } from './epochs.api';
 import { ExportsApi } from './exports/exports.api';
 import { epochsDictionary } from './epochs.i18n';
 import { EnrolmentsApi } from './office/enrolments.api';
+import { CatalogImportApi } from './office/catalog-import.api';
 import { KindsApi } from './office/kinds.api';
 import { planDictionary } from './plan/plan.i18n';
 import { ModulesApi } from './teacher/modules.api';
@@ -34,12 +35,13 @@ const officeToCatalog: CanActivateFn = (route) =>
  * slice 2A.1 (board Epochs), and the office of slice 2A.7: the offerings of an epoch at
  * /modules/catalog (board Catalog), one offering at /modules/offerings/:id (board OfferingDetail) and
  * the school admin's offering for a teacher at /modules/offer (board OfferingEdit, office state), and
- * the enrolments of an epoch at /modules/enrolments (board Enrolments; slice 2B.6).
+ * the enrolments of an epoch at /modules/enrolments (board Enrolments; slice 2B.6), and the school admin's one-time
+ * import of modules and offerings at /modules/import (board ModuleImport; slice 2E.4).
  */
 export const epochsRoutes: Routes = [
   {
     path: '',
-    providers: [EpochsApi, ModulesApi, EnrolmentsApi, TeacherApi, DecideApi, KindsApi, ExportsApi],
+    providers: [EpochsApi, ModulesApi, EnrolmentsApi, TeacherApi, DecideApi, KindsApi, ExportsApi, CatalogImportApi],
     resolve: {
       texts: () => inject(I18n).register('epochs', epochsDictionary),
       modules: () => inject(I18n).register('modules', modulesDictionary),
@@ -77,6 +79,11 @@ export const epochsRoutes: Routes = [
         path: 'epochs',
         canMatch: [adminOnly],
         loadComponent: () => import('./office/epochs.page').then((m) => m.EpochsPage),
+      },
+      {
+        path: 'import',
+        canMatch: [adminOnly],
+        loadComponent: () => import('./office/module-import.page').then((m) => m.ModuleImportPage),
       },
       {
         path: 'offer',

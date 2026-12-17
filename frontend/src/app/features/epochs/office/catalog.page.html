@@ -7,6 +7,11 @@
     <a skButton routerLink="/modules" [queryParams]="{ view: 'all' }" data-e2e="catalog.modules">{{
       i18n.t('epochs.catalog.modules')
     }}</a>
+    @if (admin()) {
+      <a skButton routerLink="/modules/import" data-e2e="catalog.import"
+        ><sk-icon name="file" />{{ i18n.t('epochs.catalog.import') }}</a
+      >
+    }
     @if (admin() && epoch(); as e) {
       <a
         skButton

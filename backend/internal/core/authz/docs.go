@@ -12,6 +12,7 @@ var actionRows = map[Action]string{
 	ActionStaffAndLinks:    "Roles, staff lifecycle, guardian links and flags, account locks",
 	ActionRosterSync:       "Roster import/sync, exports, pupil lists",
 	ActionAuditRead:        "Administrative audit trail",
+	ActionCatalogImport:    "Catalog import",
 	ActionSettingsRead:     "School settings, rooms, subjects",
 	ActionSettings:         "School settings, rooms, subjects",
 	ActionChoresRead:       "Chore lists (Ämtli): keep chores, assign, check",
