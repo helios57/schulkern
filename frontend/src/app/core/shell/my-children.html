@@ -20,8 +20,10 @@
             }
           </div>
           <dl class="sk-kv">
-            <dt>{{ i18n.t('shell.start.classTeacher') }}</dt>
-            <dd>{{ c.classTeacherName || i18n.t('shell.start.nobody') }}</dd>
+            @if (c.classTeacherName) {
+              <dt>{{ i18n.t('shell.start.classTeacher') }}</dt>
+              <dd data-e2e="shell.child.classTeacher">{{ c.classTeacherName }}</dd>
+            }
             <dt>{{ i18n.t('shell.start.coach') }}</dt>
             <dd>{{ c.coachName || i18n.t('shell.start.nobody') }}</dd>
           </dl>

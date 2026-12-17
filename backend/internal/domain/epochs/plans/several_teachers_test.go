@@ -34,6 +34,13 @@ func (s *site) studentNamed(name string) string {
 	return s.id(`SELECT student_id::text FROM students WHERE first_name || ' ' || last_name = $1`, name)
 }
 
+// idleTeacher makes a teacher who is no class teacher, coaches nobody and teaches nothing.
+func (s *site) idleTeacher() string {
+	s.t.Helper()
+	return s.id(`INSERT INTO users (email, first_name, last_name, roles, status, preferred_locale, created_at, updated_at)
+		VALUES ('idle.teacher@example.ch', 'Ida', 'Lehrer', $1, 'ACTIVE', 'de-CH', $2, $2) RETURNING user_id::text`, int32(authz.RoleTeacher), s.clock.Now())
+}
+
 func (s *site) classWorld() classWorld {
 	s.t.Helper()
 	w := classWorld{
@@ -116,8 +123,9 @@ func TestEnrolStudents_classTeacher(t *testing.T) {
 		t.Fatal("a refused run changed something")
 	}
 
-	// Ruth Ammann is no class teacher and teaches no *Holzwerkstatt I*: she has no right there.
-	if _, err := run(s.as(w.ruth), w.wood, w.class[:1], "r", false); code(err) != codes.PermissionDenied {
+	// Ruth Ammann is no class teacher and teaches no *Holzwerkstatt I*: she has no right to a student who is not her coachee (Leo is
+	// Lukas Meier's, slice 2E.10).
+	if _, err := run(s.as(w.ruth), w.wood, []string{w.leo}, "r", false); code(err) != codes.PermissionDenied {
 		t.Errorf("a teacher who is neither: %v", err)
 	}
 	if s.count(`SELECT count(*)::integer FROM enrolments`) != before || s.count(`SELECT count(*)::integer FROM notifications`) != notices {
@@ -295,19 +303,23 @@ func TestGetTeacherOffering_pool(t *testing.T) {
 	if r := read(admin); !r.CanEnrol || len(r.Pool) != all {
 		t.Errorf("the school admin: %v %d", r.CanEnrol, len(r.Pool))
 	}
-	// Lukas Meier (class teacher of a class, not a teacher of the offering): his nine.
-	if r := read(w.lukas); !r.CanEnrol || len(r.Pool) != 9 || !r.ReadOnly {
+	// Lukas Meier (class teacher of a class, not a teacher of the offering): his nine and his coachees of other classes (slice 2E.10).
+	own := func(user string) int {
+		return s.count(`SELECT count(DISTINCT se.student_id)::integer FROM student_enrollments se JOIN classes c USING (class_id)
+			WHERE se.active_period @> $2::date AND (c.class_teacher_user_id = $1::uuid OR se.coach_user_id = $1::uuid)`, user, s.clock.Now())
+	}
+	if r := read(w.lukas); !r.CanEnrol || len(r.Pool) != own(w.lukas) || len(r.Pool) < 9 || !r.ReadOnly {
 		t.Errorf("the class teacher: %v %d", r.CanEnrol, len(r.Pool))
 	}
 	for _, c := range read(w.lukas).Pool {
-		if !slices.Contains(w.class, c.StudentId) {
+		if !slices.Contains(w.class, c.StudentId) && c.ClassName == "3./4. Klasse" {
 			t.Errorf("%s is not in his class", c.Name)
 		}
 	}
-	if r := read(w.petra); !r.CanEnrol || len(r.Pool) != 14 {
+	if r := read(w.petra); !r.CanEnrol || len(r.Pool) != own(w.petra) || len(r.Pool) < 14 {
 		t.Errorf("another class teacher: %d", len(r.Pool))
 	}
-	if r, err := teacher.GetTeacherOffering(s.as(w.ruth), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.wood, WithPool: true}); err != nil || r.CanEnrol || len(r.Pool) != 0 || !r.ReadOnly {
+	if r, err := teacher.GetTeacherOffering(s.as(s.idleTeacher()), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.wood, WithPool: true}); err != nil || r.CanEnrol || len(r.Pool) != 0 || !r.ReadOnly {
 		t.Errorf("a teacher who is neither: %v %v", r, err)
 	}
 	// The state each holds here shows in the pool.

@@ -696,8 +696,11 @@ type Candidate struct {
 	Status EnrolmentStatus `protobuf:"varint,4,opt,name=status,proto3,enum=schulkern.epochs.v1.EnrolmentStatus" json:"status,omitempty"`
 	// The place on the waitlist, 1 for the first; 0 unless WAITLISTED.
 	WaitlistPosition int32 `protobuf:"varint,5,opt,name=waitlist_position,json=waitlistPosition,proto3" json:"waitlist_position,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Only in pool: she belongs to a class the caller may enrol as a whole (*Ganze Klasse hinzufügen*): every class for the school
+	// admin and a teacher of the offering, her own classes for a class teacher; false for a coachee of a coach in another class.
+	WholeClass    bool `protobuf:"varint,6,opt,name=whole_class,json=wholeClass,proto3" json:"whole_class,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Candidate) Reset() {
@@ -763,6 +766,13 @@ func (x *Candidate) GetWaitlistPosition() int32 {
 		return x.WaitlistPosition
 	}
 	return 0
+}
+
+func (x *Candidate) GetWholeClass() bool {
+	if x != nil {
+		return x.WholeClass
+	}
+	return false
 }
 
 // One offering with its participants, waitlist, draw result and, for the school admin, pickers.
@@ -1902,7 +1912,7 @@ const file_schulkern_epochs_v1_enrolments_proto_rawDesc = "" +
 	" \x01(\bR\tafterDraw\x12\x14\n" +
 	"\x05trial\x18\v \x01(\bR\x05trial\x12\x19\n" +
 	"\bmoved_to\x18\f \x01(\tR\amovedTo\x12\x14\n" +
-	"\x05drawn\x18\r \x01(\bR\x05drawn\"\xc8\x01\n" +
+	"\x05drawn\x18\r \x01(\bR\x05drawn\"\xe9\x01\n" +
 	"\tCandidate\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +
@@ -1910,7 +1920,9 @@ const file_schulkern_epochs_v1_enrolments_proto_rawDesc = "" +
 	"\n" +
 	"class_name\x18\x03 \x01(\tR\tclassName\x12<\n" +
 	"\x06status\x18\x04 \x01(\x0e2$.schulkern.epochs.v1.EnrolmentStatusR\x06status\x12+\n" +
-	"\x11waitlist_position\x18\x05 \x01(\x05R\x10waitlistPosition\"\xfe\x04\n" +
+	"\x11waitlist_position\x18\x05 \x01(\x05R\x10waitlistPosition\x12\x1f\n" +
+	"\vwhole_class\x18\x06 \x01(\bR\n" +
+	"wholeClass\"\xfe\x04\n" +
 	"\x1dGetOfferingEnrolmentsResponse\x129\n" +
 	"\boffering\x18\x01 \x01(\v2\x1d.schulkern.epochs.v1.OfferingR\boffering\x12D\n" +
 	"\fparticipants\x18\x02 \x03(\v2 .schulkern.epochs.v1.ParticipantR\fparticipants\x12<\n" +

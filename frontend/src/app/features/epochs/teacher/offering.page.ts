@@ -23,7 +23,7 @@ import { TeacherApi } from './teacher.api';
  * places, the participants (the list grows live) and the enrolments waiting for a decision. The lists as CSV
  * and PDF, the completions and the learning goals join with their slices. Live. *Schülerinnen und Schüler hinzufügen* and
  * *Ganze Klasse hinzufügen* (slice 2D.20; UJ-16.S36, S37, E30) for the offering's teachers and the school admin with every
- * student, for a class teacher with the students of her own class.
+ * student, for a class teacher with the students of her own class and for a coach with her coachees (slice 2E.10; UJ-16.S45, E37), *Ganze Klasse hinzufügen* not for a coach.
  */
 @Component({
   selector: 'sk-teacher-offering-page',

@@ -61,8 +61,12 @@ export class SeveralPanel {
 
   /** The prefix of the test IDs: the two panels sit on one page. */
   protected readonly id = computed(() => (this.mode() === 'class' ? 'severalClass' : 'severalStudents'));
-  protected readonly classes = computed(() => classesOf(this.pool()));
-  protected readonly rows = computed(() => listed(this.pool(), this.query(), this.klass(), this.mode() === 'class'));
+  /** The students the panel offers: the whole-class panel only those of a class the caller may enrol as a whole (a coach's coachees of another class are not). */
+  private readonly offered = computed(() =>
+    this.mode() === 'class' ? this.pool().filter((c) => c.wholeClass) : this.pool(),
+  );
+  protected readonly classes = computed(() => classesOf(this.offered()));
+  protected readonly rows = computed(() => listed(this.offered(), this.query(), this.klass(), this.mode() === 'class'));
   /** The students the run would save, and whether any of them gets a warning. */
   protected readonly savable = computed(() =>
     this.picked().filter((id) => {
@@ -129,7 +133,7 @@ export class SeveralPanel {
     await this.pick(
       name === ''
         ? []
-        : this.pool()
+        : this.offered()
             .filter((c) => c.className === name && !holdsPlace(c))
             .map((c) => c.studentId),
     );

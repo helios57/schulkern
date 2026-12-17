@@ -72,11 +72,11 @@ type EnrolmentAdminServiceClient interface {
 	// INVALID_ARGUMENT "offering_id" (offering_id or student_id is not a UUID); NOT_FOUND "offering" and
 	// "student" as for AddToWaitlist. A waitlisted student leaves the waitlist.
 	EnrolOverMaximum(ctx context.Context, in *EnrolOverMaximumRequest, opts ...grpc.CallOption) (*EnrolOverMaximumResponse, error)
-	// The school admin, a teacher of the offering and a class teacher enrol several students in one offering in one transaction,
+	// The school admin, a teacher of the offering, a class teacher and a coach enrol several students in one offering in one transaction,
 	// after the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes
 	// nothing. The school admin and a teacher of the offering own every warning and place a student at once (CONFIRMED with the
 	// exception and the reason; over the maximum with the reason). A class teacher enrols only students of her own class (slice
-	// 2D.20; in any offering) and owns only the warnings of her own coachees, but never a place over the maximum (CAPACITY):
+	// 2D.20; in any offering) and a coach only her coachees of the day, also as a deputy (slice 2E.10), and each owns only the warnings of her own coachees, but never a place over the maximum (CAPACITY):
 	// their entries are CONFIRMED with the exception, every other entry with a warning, and her coachee over the maximum, is
 	// saved PENDING with the reason as her optional note and waits for the offering's teachers or the coach. In an offering
 	// with a maximum whose places are not settled (the draw has not run, also after the window closed while requests wait for
@@ -86,8 +86,8 @@ type EnrolmentAdminServiceClient interface {
 	// "override_reason" (over 500 characters, or empty when the run gives a student she owns a warning and is no preview) and
 	// "idempotency_key"; NOT_FOUND "offering" for an offering that is not released. PERMISSION_DENIED: the interceptor refuses
 	// everyone who is neither a teacher nor the school admin (the secretary, students, guardians); the service refuses with
-	// "class" the whole run of a teacher who does not teach the offering when a student is outside her own class or not
-	// enrolled today. The answer carries the roster of the offering (`offering`) only for the office. A student who is left out
+	// "class" the whole run of a teacher who does not teach the offering when a student is neither in her own class nor her
+	// coachee of the day, or not enrolled today. The answer carries the roster of the offering (`offering`) only for the office. A student who is left out
 	// is no error: see StudentEnrolResult.skipped.
 	EnrolStudents(ctx context.Context, in *EnrolStudentsRequest, opts ...grpc.CallOption) (*EnrolStudentsResponse, error)
 	// The admin's reminder (slice 2C.5; UJ-02.S5): every student enrolled today whose plan for the epoch is
@@ -232,11 +232,11 @@ type EnrolmentAdminServiceServer interface {
 	// INVALID_ARGUMENT "offering_id" (offering_id or student_id is not a UUID); NOT_FOUND "offering" and
 	// "student" as for AddToWaitlist. A waitlisted student leaves the waitlist.
 	EnrolOverMaximum(context.Context, *EnrolOverMaximumRequest) (*EnrolOverMaximumResponse, error)
-	// The school admin, a teacher of the offering and a class teacher enrol several students in one offering in one transaction,
+	// The school admin, a teacher of the offering, a class teacher and a coach enrol several students in one offering in one transaction,
 	// after the window and over the maximum, with one reason for the run; preview answers the warnings per student and writes
 	// nothing. The school admin and a teacher of the offering own every warning and place a student at once (CONFIRMED with the
 	// exception and the reason; over the maximum with the reason). A class teacher enrols only students of her own class (slice
-	// 2D.20; in any offering) and owns only the warnings of her own coachees, but never a place over the maximum (CAPACITY):
+	// 2D.20; in any offering) and a coach only her coachees of the day, also as a deputy (slice 2E.10), and each owns only the warnings of her own coachees, but never a place over the maximum (CAPACITY):
 	// their entries are CONFIRMED with the exception, every other entry with a warning, and her coachee over the maximum, is
 	// saved PENDING with the reason as her optional note and waits for the offering's teachers or the coach. In an offering
 	// with a maximum whose places are not settled (the draw has not run, also after the window closed while requests wait for
@@ -246,8 +246,8 @@ type EnrolmentAdminServiceServer interface {
 	// "override_reason" (over 500 characters, or empty when the run gives a student she owns a warning and is no preview) and
 	// "idempotency_key"; NOT_FOUND "offering" for an offering that is not released. PERMISSION_DENIED: the interceptor refuses
 	// everyone who is neither a teacher nor the school admin (the secretary, students, guardians); the service refuses with
-	// "class" the whole run of a teacher who does not teach the offering when a student is outside her own class or not
-	// enrolled today. The answer carries the roster of the offering (`offering`) only for the office. A student who is left out
+	// "class" the whole run of a teacher who does not teach the offering when a student is neither in her own class nor her
+	// coachee of the day, or not enrolled today. The answer carries the roster of the offering (`offering`) only for the office. A student who is left out
 	// is no error: see StudentEnrolResult.skipped.
 	EnrolStudents(context.Context, *EnrolStudentsRequest) (*EnrolStudentsResponse, error)
 	// The admin's reminder (slice 2C.5; UJ-02.S5): every student enrolled today whose plan for the epoch is

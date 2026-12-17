@@ -87,6 +87,8 @@ export class ClassesPage {
 
   protected readonly data = signal<GetCoachingResponse | null>(null);
   protected readonly failed = signal(false);
+  /** A school without class teachers never sees the term: the column and the sentences about it appear with the first one (REQ-CUST-GOV-029). */
+  protected readonly hasClassTeacher = computed(() => this.data()?.classes.some((c) => !!c.classTeacherName) ?? false);
   protected readonly siteId = signal('');
   /** The chosen coach ('' until the list has loaded: then the one of the address, else the first). */
   protected readonly coachId = signal('');

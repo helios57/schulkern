@@ -51,7 +51,9 @@
           <th scope="col">{{ i18n.t('people.classes.col.class') }}</th>
           <th scope="col">{{ i18n.t('people.classes.col.grades') }}</th>
           <th scope="col">{{ i18n.t('people.classes.col.levels') }}</th>
-          <th scope="col">{{ i18n.t('people.classes.col.teacher') }}</th>
+          @if (hasClassTeacher()) {
+            <th scope="col">{{ i18n.t('people.classes.col.teacher') }}</th>
+          }
           <th scope="col">{{ i18n.t('people.classes.col.students') }}</th>
           @if (unlockOn()) {
             <th scope="col">{{ i18n.t('people.classes.col.actions') }}</th>
@@ -68,9 +70,11 @@
             <td [attr.data-label]="i18n.t('people.classes.col.levels')" data-e2e="people.classes.class.levels">
               {{ levels(c) }}
             </td>
-            <td [attr.data-label]="i18n.t('people.classes.col.teacher')" data-e2e="people.classes.class.teacher">
-              {{ c.classTeacherName || i18n.t('people.none') }}
-            </td>
+            @if (hasClassTeacher()) {
+              <td [attr.data-label]="i18n.t('people.classes.col.teacher')" data-e2e="people.classes.class.teacher">
+                {{ c.classTeacherName || i18n.t('people.none') }}
+              </td>
+            }
             <td
               [attr.data-label]="i18n.t('people.classes.col.students')"
               class="sk-num"
@@ -102,13 +106,17 @@
         <ng-container [ngComponentOutlet]="panel" [ngComponentOutletInputs]="unlockInputs()" />
       }
     }
-    <p class="sk-xs sk-muted sk-m0">{{ i18n.t('people.classes.fromImport') }}</p>
+    <p class="sk-xs sk-muted sk-m0">
+      {{ i18n.t(hasClassTeacher() ? 'people.classes.fromImport' : 'people.classes.fromImportCoach') }}
+    </p>
   </section>
 
   <section class="sk-cl-section sk-cl-section--wide" aria-labelledby="cl-coach">
     <div class="sk-vstack sk-vstack--tight">
       <h2 class="sk-h2 sk-m0" id="cl-coach">{{ i18n.t('people.classes.assign') }}</h2>
-      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('people.classes.assignLead') }}</p>
+      <p class="sk-sm sk-muted sk-m0" data-e2e="people.classes.lead">
+        {{ i18n.t(hasClassTeacher() ? 'people.classes.assignLead' : 'people.classes.assignLeadCoach') }}
+      </p>
     </div>
 
     <div class="sk-cols">

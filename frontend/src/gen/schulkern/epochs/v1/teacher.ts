@@ -189,16 +189,21 @@ export interface GetTeacherOfferingResponse {
    */
   readOnly: boolean;
   /**
-   * True when the caller may enrol several students here (EnrolStudents, slice 2D.20): a teacher of the offering, the
-   * school admin, and a class teacher (for her own class).
+   * True when the caller may enrol several students here (EnrolStudents, slices 2D.20 and 2E.10): a teacher of the offering,
+   * the school admin, a class teacher (for her own class) and a coach (for her coachees of the day, also as a deputy).
    */
   canEnrol: boolean;
   /**
    * With with_pool and can_enrol: the students she may offer, each with the state she holds in this offering (CONFIRMED among them): everyone
-   * enrolled in the school today for a teacher of the offering and the school admin, the students of her own classes for a class
-   * teacher; a personal offering lists only its student. Empty otherwise.
+   * enrolled in the school today for a teacher of the offering and the school admin, the students of her own classes and her
+   * coachees for a class teacher or a coach; a personal offering lists only its student. Empty otherwise.
    */
   pool: Candidate[];
+  /**
+   * True when the caller may also enrol a whole class (the further action *Ganze Klasse hinzufügen*): a teacher of the
+   * offering, the school admin and a class teacher; never a coach who is no class teacher (slice 2E.10).
+   */
+  canEnrolClass: boolean;
 }
 
 function createBaseFindStudentsRequest(): FindStudentsRequest {
@@ -1305,6 +1310,7 @@ function createBaseGetTeacherOfferingResponse(): GetTeacherOfferingResponse {
     readOnly: false,
     canEnrol: false,
     pool: [],
+    canEnrolClass: false,
   };
 }
 
@@ -1330,6 +1336,9 @@ export const GetTeacherOfferingResponse: MessageFns<GetTeacherOfferingResponse> 
     }
     for (const v of message.pool) {
       Candidate.encode(v!, writer.uint32(58).fork()).join();
+    }
+    if (message.canEnrolClass !== false) {
+      writer.uint32(64).bool(message.canEnrolClass);
     }
     return writer;
   },
@@ -1403,6 +1412,14 @@ export const GetTeacherOfferingResponse: MessageFns<GetTeacherOfferingResponse> 
             message.pool.push(Candidate.decode(reader, reader.uint32()));
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.canEnrolClass = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1438,6 +1455,11 @@ export const GetTeacherOfferingResponse: MessageFns<GetTeacherOfferingResponse> 
       pool: globalThis.Array.isArray(object?.pool)
         ? object.pool.map((e: any) => Candidate.fromJSON(e))
         : [],
+      canEnrolClass: isSet(object.canEnrolClass)
+        ? globalThis.Boolean(object.canEnrolClass)
+        : isSet(object.can_enrol_class)
+        ? globalThis.Boolean(object.can_enrol_class)
+        : false,
     };
   },
 
@@ -1464,6 +1486,9 @@ export const GetTeacherOfferingResponse: MessageFns<GetTeacherOfferingResponse> 
     if (message.pool?.length) {
       obj.pool = message.pool.map((e) => Candidate.toJSON(e));
     }
+    if (message.canEnrolClass !== false) {
+      obj.canEnrolClass = message.canEnrolClass;
+    }
     return obj;
   },
 
@@ -1481,6 +1506,7 @@ export const GetTeacherOfferingResponse: MessageFns<GetTeacherOfferingResponse> 
     message.readOnly = object.readOnly ?? false;
     message.canEnrol = object.canEnrol ?? false;
     message.pool = object.pool?.map((e) => Candidate.fromPartial(e)) || [];
+    message.canEnrolClass = object.canEnrolClass ?? false;
     return message;
   },
 };

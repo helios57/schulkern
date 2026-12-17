@@ -34,7 +34,7 @@
           {{
             p.classTeacherName
               ? i18n.t('people.person.classWithTeacher', { class: p.className, teacher: p.classTeacherName })
-              : i18n.t('people.person.classNoTeacher', { class: p.className })
+              : p.className
           }}
         </dd>
         <dt>{{ i18n.t('people.field.coach') }}</dt>

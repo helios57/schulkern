@@ -137,13 +137,16 @@
                 </select>
               </sk-field>
             </div>
-            <sk-field [label]="i18n.t('people.field.coach')" [help]="i18n.t('people.new.coachHelp')">
+            <sk-field
+              [label]="i18n.t('people.field.coach')"
+              [help]="i18n.t(classTeacher() ? 'people.new.coachHelp' : 'people.new.coachHelpNone')"
+            >
               <select skInput (change)="coach.set(value($event))" data-e2e="people.new.coach">
                 <option value="" [selected]="coach() === ''">
                   {{
                     classTeacher()
                       ? i18n.t('people.new.coachDefaultNamed', { name: classTeacher() })
-                      : i18n.t('people.new.coachDefault')
+                      : i18n.t('people.new.coachNone')
                   }}
                 </option>
                 @for (t of teachers(); track t.id) {

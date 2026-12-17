@@ -694,13 +694,16 @@ type GetTeacherOfferingResponse struct {
 	// Who may decide a waiting item is its can_decide (its teachers, the student's coach, the school admin); the
 	// server refuses every other decision as well.
 	ReadOnly bool `protobuf:"varint,5,opt,name=read_only,json=readOnly,proto3" json:"read_only,omitempty"`
-	// True when the caller may enrol several students here (EnrolStudents, slice 2D.20): a teacher of the offering, the
-	// school admin, and a class teacher (for her own class).
+	// True when the caller may enrol several students here (EnrolStudents, slices 2D.20 and 2E.10): a teacher of the offering,
+	// the school admin, a class teacher (for her own class) and a coach (for her coachees of the day, also as a deputy).
 	CanEnrol bool `protobuf:"varint,6,opt,name=can_enrol,json=canEnrol,proto3" json:"can_enrol,omitempty"`
 	// With with_pool and can_enrol: the students she may offer, each with the state she holds in this offering (CONFIRMED among them): everyone
-	// enrolled in the school today for a teacher of the offering and the school admin, the students of her own classes for a class
-	// teacher; a personal offering lists only its student. Empty otherwise.
-	Pool          []*Candidate `protobuf:"bytes,7,rep,name=pool,proto3" json:"pool,omitempty"`
+	// enrolled in the school today for a teacher of the offering and the school admin, the students of her own classes and her
+	// coachees for a class teacher or a coach; a personal offering lists only its student. Empty otherwise.
+	Pool []*Candidate `protobuf:"bytes,7,rep,name=pool,proto3" json:"pool,omitempty"`
+	// True when the caller may also enrol a whole class (the further action *Ganze Klasse hinzufügen*): a teacher of the
+	// offering, the school admin and a class teacher; never a coach who is no class teacher (slice 2E.10).
+	CanEnrolClass bool `protobuf:"varint,8,opt,name=can_enrol_class,json=canEnrolClass,proto3" json:"can_enrol_class,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -784,6 +787,13 @@ func (x *GetTeacherOfferingResponse) GetPool() []*Candidate {
 	return nil
 }
 
+func (x *GetTeacherOfferingResponse) GetCanEnrolClass() bool {
+	if x != nil {
+		return x.CanEnrolClass
+	}
+	return false
+}
+
 var File_schulkern_epochs_v1_teacher_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_teacher_proto_rawDesc = "" +
@@ -835,7 +845,7 @@ const file_schulkern_epochs_v1_teacher_proto_rawDesc = "" +
 	"\x06status\x18\x05 \x01(\x0e2$.schulkern.epochs.v1.EnrolmentStatusR\x06status\x12\x14\n" +
 	"\x05trial\x18\x06 \x01(\bR\x05trial\x12&\n" +
 	"\x0fentered_by_name\x18\a \x01(\tR\renteredByName\x12\x1c\n" +
-	"\texception\x18\b \x01(\bR\texception\"\x86\x03\n" +
+	"\texception\x18\b \x01(\bR\texception\"\xae\x03\n" +
 	"\x1aGetTeacherOfferingResponse\x120\n" +
 	"\x05epoch\x18\x01 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x129\n" +
 	"\boffering\x18\x02 \x01(\v2\x1d.schulkern.epochs.v1.OfferingR\boffering\x12L\n" +
@@ -843,7 +853,8 @@ const file_schulkern_epochs_v1_teacher_proto_rawDesc = "" +
 	"\apending\x18\x04 \x03(\v2%.schulkern.epochs.v1.PendingEnrolmentR\apending\x12\x1b\n" +
 	"\tread_only\x18\x05 \x01(\bR\breadOnly\x12\x1b\n" +
 	"\tcan_enrol\x18\x06 \x01(\bR\bcanEnrol\x122\n" +
-	"\x04pool\x18\a \x03(\v2\x1e.schulkern.epochs.v1.CandidateR\x04pool2\xce\x03\n" +
+	"\x04pool\x18\a \x03(\v2\x1e.schulkern.epochs.v1.CandidateR\x04pool\x12&\n" +
+	"\x0fcan_enrol_class\x18\b \x01(\bR\rcanEnrolClass2\xce\x03\n" +
 	"\x0eTeacherService\x12i\n" +
 	"\x0eGetTeacherWeek\x12*.schulkern.epochs.v1.GetTeacherWeekRequest\x1a+.schulkern.epochs.v1.GetTeacherWeekResponse\x12u\n" +
 	"\x12GetTeacherOffering\x12..schulkern.epochs.v1.GetTeacherOfferingRequest\x1a/.schulkern.epochs.v1.GetTeacherOfferingResponse\x12c\n" +
