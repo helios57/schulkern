@@ -152,6 +152,6 @@ test.describe('UJ-17 a school without class teachers', () => {
     await lukas.goto('/notifications');
     await expect(
       lukas.getByTestId('notifications.entry.what').filter({ hasText: 'Klassenlehrperson von «3./4. Klasse»' }),
-    ).toHaveCount(1);
+    ).toHaveText([/: Lukas Meier$/, /Lukas Meier → Ruth Ammann$/]);
   });
 });
