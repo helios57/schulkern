@@ -195,8 +195,8 @@
 
 ### `UJ-15.S45` — A Gap Shorter Than the Drive Between Two Sites Is a Clash
 
-1. **Action:** On `2027-01-11` (`clock.Clock`; the Epoch 3 window is open), with the sites *Lernwil* and *Spielhausen* and 40 minutes between them (`UJ-17.S87`), `UP-03` (class at *Lernwil*) holds *Holzwerkstatt III* in Epoch 3 (Mon `09:00`–`10:00`, room *Werkraum* at *Lernwil*). The offerings *Zeichnen* (Mon `10:30`–`11:30`, room *Atelier* at *Spielhausen*) and *Töpfern* (Mon `10:30`–`11:30`, room *Werkraum*) are released. She opens the search list, then *Zeichnen*, and taps *Einschreiben* (screens: `Browse`, `OfferingInfo`).
-2. **Expected:** The card of *Zeichnen* and its page show *"Zeitfenster schon belegt: Holzwerkstatt III (Mo 09:00–10:00)"* although the times do not overlap, and *Töpfern* (same site) shows no hint. The enrolment is saved as `PENDING` with the warning `CLASH` (the page shows *Wartet auf Entscheid*, like any warning, `UJ-15.E1`); nothing is refused.
+1. **Action:** On `2026-12-01` (`clock.Clock`; the Epoch 3 window is open), with the sites *Lernwil* and *Spielhausen* and 40 minutes between them (`UJ-17.S87`; the room *Werkraum* is at *Spielhausen*, every other room at *Lernwil*), `UP-03` (class at *Lernwil*) holds *Schulgarten* in Epoch 3 (Mon `09:00`-`10:00`, room *Zimmer 2*). The offerings *Zeichnen* (Mon `10:30`-`11:30`, room *Werkraum*) and *Lauftreff* (Mon `10:30`-`11:30`, room *Zimmer 2*) are released. She opens the search list, then *Zeichnen*, and taps *Trotzdem einschreiben* and confirms the sheet (screens: `Browse`, `OfferingInfo`).
+2. **Expected:** The card of *Zeichnen* shows *"Zeitfenster schon belegt: Schulgarten"* (no time) and its page *"Zeitfenster schon belegt: Schulgarten (Mo 09:00–10:00)"* although the times do not overlap (the gap of 30 minutes is shorter than the drive); *Lauftreff* (same site) shows no hint and its button reads *Einschreiben*. The enrolment of *Zeichnen* is saved as `PENDING` with the warning `CLASH` (the page shows *Wartet auf Entscheid*, like any warning, `UJ-15.E1`); nothing is refused.
 
 ## Edge Cases
 

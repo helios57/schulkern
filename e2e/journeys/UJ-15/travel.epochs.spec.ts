@@ -7,6 +7,7 @@ import { rawRpc } from '../../fixtures/rpc';
 import { TRAVEL_DAY, setTravel, travelWorld } from '../../fixtures/travel';
 import { myPlan } from '../../fixtures/warnings';
 import { withRpc } from '../../fixtures/catalog';
+import { EnrolmentStatus } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
 
 // UJ-15.S45, E31: a gap between two offerings at different sites that is shorter than the travel time (slice 2E.9,
 // feature epochs, boards Browse and OfferingInfo; REQ-CUST-ACAD-050). Nora (class at Lernwil) holds Schulgarten (Mon
@@ -76,7 +77,7 @@ test.describe('UJ-15 the drive between two sites', () => {
     await expect(page.getByTestId('info.state')).toHaveText('Wartet auf Entscheid');
     const saved = await withRpc(page, server, (rpc) => myPlan(rpc));
     const pending = saved.enrolments.find((e) => e.offeringId === ids['Zeichnen'])!;
-    expect(pending.status).toBe(1);
+    expect(pending.status).toBe(EnrolmentStatus.ENROLMENT_STATUS_PENDING);
     expect(pending.warnings).toEqual(['CLASH']);
   });
 

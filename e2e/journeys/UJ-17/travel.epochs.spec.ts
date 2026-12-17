@@ -47,7 +47,7 @@ test.describe('UJ-17 the travel time between sites', () => {
     await expect(page.getByTestId('people.dashboard.audit.what').first()).toHaveText(`Fahrzeit ${PAIR}: 0 → 40 Min.`);
   });
 
-  test('601 is saved as 600, 0 removes the pair; the secretary, a teacher and bad input are refused @UJ-17.E71', async ({
+  test('601 is saved as 600, -5 is saved as 0 and removes the pair; the secretary, a teacher and bad input are refused @UJ-17.E71', async ({
     page,
     server,
     newPage,
@@ -72,9 +72,16 @@ test.describe('UJ-17 the travel time between sites', () => {
       await expect(card.getByTestId('settings.sites.travel.value')).toHaveText(['600 Min.']);
       await shot('UJ-17.E71', 'SettingsSchool');
       await card.getByTestId('settings.sites.edit').click();
-      await card.getByTestId('settings.sites.travel.minutes').fill('0');
+      await card.getByTestId('settings.sites.travel.minutes').fill('40');
+      await card.getByTestId('settings.sites.save').click();
+      await expect(card.getByTestId('settings.sites.travel.value')).toHaveText(['40 Min.']);
+      // -5 is saved as 0: the pair is removed, with one audit row 40 -> 0.
+      await card.getByTestId('settings.sites.edit').click();
+      await card.getByTestId('settings.sites.travel.minutes').fill('-5');
       await card.getByTestId('settings.sites.save').click();
       await expect(card.getByTestId('settings.sites.travel.value')).toHaveText(['0 Min.']);
+      await page.getByTestId('shell.nav.overview').click();
+      await expect(page.getByTestId('people.dashboard.audit.what').first()).toHaveText(`Fahrzeit ${PAIR}: 40 → 0 Min.`);
 
       // Raw calls: the same site twice, a pair twice, an unknown site, 601 minutes: INVALID_ARGUMENT, nothing changes.
       const read = async () =>
