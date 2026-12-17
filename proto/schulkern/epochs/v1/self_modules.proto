@@ -151,7 +151,7 @@ message GetSelfModuleResponse {
   int32 target_min_tenths = 8;
   // Upper end of the workload band of the plan, in tenths of a WS.
   int32 target_max_tenths = 9;
-  // The school's minimum workload for a plan, in tenths of a WS.
+  // The minimum of the plan, in tenths of a WS: the lowest band of her level or the from of her individual target.
   int32 minimum_tenths = 10;
   // The caller may change the student's plan: the student, a guardian of a child without a login, the
   // school admin; it does not look at the state, so use it with state REVISION_REQUESTED for resubmitting.

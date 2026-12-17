@@ -350,8 +350,9 @@ export interface SchoolSettings {
   /** By weekday and position. */
   timeWindows: TimeWindow[];
   /**
-   * Deprecated since slice 2D.25 and no longer read or shown: the bands are set per level (epochs.v1 CatalogService
-   * SaveLevelWorkloadBands, ListLevelWorkloadBands). The field stays for the previous binary and goes with the column in a later change.
+   * Deprecated since slice 2D.25: the bands are set per level (epochs.v1 CatalogService SaveLevelWorkloadBands,
+   * ListLevelWorkloadBands). Still returned from the column school_settings.workload_bands for the previous binary, but no longer
+   * written, shown or used for a plan; it goes with the column in a later change.
    *
    * @deprecated
    */

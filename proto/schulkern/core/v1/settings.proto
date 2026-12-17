@@ -301,8 +301,9 @@ message SchoolSettings {
   repeated Subject subjects = 7;
   // By weekday and position.
   repeated TimeWindow time_windows = 8;
-  // Deprecated since slice 2D.25 and no longer read or shown: the bands are set per level (epochs.v1 CatalogService
-  // SaveLevelWorkloadBands, ListLevelWorkloadBands). The field stays for the previous binary and goes with the column in a later change.
+  // Deprecated since slice 2D.25: the bands are set per level (epochs.v1 CatalogService SaveLevelWorkloadBands,
+  // ListLevelWorkloadBands). Still returned from the column school_settings.workload_bands for the previous binary, but no longer
+  // written, shown or used for a plan; it goes with the column in a later change.
   repeated WorkloadBand workload_bands = 9 [deprecated = true];
   // The levels in the order of their grades (slice 1D.16).
   repeated Level levels = 10;

@@ -1165,8 +1165,9 @@ type SchoolSettings struct {
 	Subjects []*Subject `protobuf:"bytes,7,rep,name=subjects,proto3" json:"subjects,omitempty"`
 	// By weekday and position.
 	TimeWindows []*TimeWindow `protobuf:"bytes,8,rep,name=time_windows,json=timeWindows,proto3" json:"time_windows,omitempty"`
-	// Deprecated since slice 2D.25 and no longer read or shown: the bands are set per level (epochs.v1 CatalogService
-	// SaveLevelWorkloadBands, ListLevelWorkloadBands). The field stays for the previous binary and goes with the column in a later change.
+	// Deprecated since slice 2D.25: the bands are set per level (epochs.v1 CatalogService SaveLevelWorkloadBands,
+	// ListLevelWorkloadBands). Still returned from the column school_settings.workload_bands for the previous binary, but no longer
+	// written, shown or used for a plan; it goes with the column in a later change.
 	//
 	// Deprecated: Marked as deprecated in schulkern/core/v1/settings.proto.
 	WorkloadBands []*WorkloadBand `protobuf:"bytes,9,rep,name=workload_bands,json=workloadBands,proto3" json:"workload_bands,omitempty"`

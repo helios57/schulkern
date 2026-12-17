@@ -7673,7 +7673,7 @@
    "path": "/api/v1/schulkern.epochs.v1.CoachService/ConfirmPlan",
    "feature": "epochs",
    "summary": "Confirms a SUBMITTED plan (CONFIRMED).",
-   "description": "Confirms a SUBMITTED plan (CONFIRMED). A total below the school's minimum is the soft rule WORKLOAD_LOW: without override_reason FAILED_PRECONDITION \"workload_low\"; with one the plan is confirmed with the *Ausnahme* chip and one audit row. The student, her guardians and her coach are told (never the caller). FAILED_PRECONDITION \"not_submitted\" for a plan in another state or no plan at all. INVALID_ARGUMENT \"override_reason\" or \"note\" (more than 500 characters), \"idempotency_key\", \"student_id\" or \"epoch_id\" (no UUID, or a key used before by another person or for another call); PERMISSION_DENIED \"coachee\" for a student who is not the caller's coachee (the school admin passes for any enrolled student); NOT_FOUND \"epoch\" for an epoch outside the current school year.",
+   "description": "Confirms a SUBMITTED plan (CONFIRMED). A total below the minimum of the plan (lowest band of her level or the from of her individual target) is the soft rule WORKLOAD_LOW: without override_reason FAILED_PRECONDITION \"workload_low\"; with one the plan is confirmed with the *Ausnahme* chip and one audit row. The student, her guardians and her coach are told (never the caller). FAILED_PRECONDITION \"not_submitted\" for a plan in another state or no plan at all. INVALID_ARGUMENT \"override_reason\" or \"note\" (more than 500 characters), \"idempotency_key\", \"student_id\" or \"epoch_id\" (no UUID, or a key used before by another person or for another call); PERMISSION_DENIED \"coachee\" for a student who is not the caller's coachee (the school admin passes for any enrolled student); NOT_FOUND \"epoch\" for an epoch outside the current school year.",
    "command": true,
    "template": true,
    "notes": [],
@@ -7737,7 +7737,7 @@
       "name": "override_reason",
       "json": "overrideReason",
       "type": "string",
-      "description": "The reason for confirming a plan below the school's minimum, at most 500 characters after trimming spaces; required then (FAILED_PRECONDITION \"workload_low\" without it), ignored for a plan at or above the minimum."
+      "description": "The reason for confirming a plan below the minimum of the plan, at most 500 characters after trimming spaces; required then (FAILED_PRECONDITION \"workload_low\" without it), ignored for a plan at or above the minimum."
      },
      {
       "name": "note",
@@ -7969,7 +7969,7 @@
    "response": {
     "name": "ListCoacheesResponse",
     "fullName": "schulkern.epochs.v1.ListCoacheesResponse",
-    "description": "The caller's coachees for one epoch, with the school's bands and the epochs to choose from.",
+    "description": "The caller's coachees for one epoch, with the bands of each coachee's level and the epochs to choose from.",
     "fields": [
      {
       "name": "epoch",
@@ -11940,7 +11940,7 @@
       "name": "minimum_tenths",
       "json": "minimumTenths",
       "type": "int32",
-      "description": "The school's minimum workload for a plan, in tenths of a WS."
+      "description": "The minimum of the plan, in tenths of a WS: the lowest band of her level or the from of her individual target."
      },
      {
       "name": "can_act",
