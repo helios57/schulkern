@@ -201,5 +201,17 @@
   "calendar.created": "Link created.",
   "calendar.renewed": "New link created. The old link no longer works.",
   "calendar.private": "The link is private: anyone who knows it sees the calendar. After renewing, only the new link works.",
-  "calendar.failed": "The calendar could not be loaded. Try again later."
+  "calendar.failed": "The calendar could not be loaded. Try again later.",
+  "notify.title": "Notifications",
+  "notify.text": "In the portal you see every message at once. Here you choose when you also get an email.",
+  "notify.choice.IMMEDIATE": "Immediately",
+  "notify.choice.DAILY": "Daily",
+  "notify.choice.PORTAL": "Portal",
+  "notify.chosen.IMMEDIATE": "Immediately",
+  "notify.chosen.DAILY": "Daily",
+  "notify.chosen.PORTAL": "Portal only",
+  "notify.saved": "Saved: {topic} · {choice}",
+  "notify.help": "Immediately: a short email per message. Daily: one summary at 18:00. Portal: no email.",
+  "notify.fixed": "Notices about your account (lock, roles, sign-in), emergency circulars and missing-child alerts always come by email.",
+  "notify.failed": "The choice could not be saved. Please try again."
 }

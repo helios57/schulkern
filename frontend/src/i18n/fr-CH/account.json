@@ -201,5 +201,17 @@
   "calendar.created": "Lien créé.",
   "calendar.renewed": "Nouveau lien créé. L’ancien lien n’est plus valable.",
   "calendar.private": "Le lien est privé : quiconque le connaît voit le calendrier. Après le renouvellement, seul le nouveau lien est valable.",
-  "calendar.failed": "Le calendrier n’a pas pu être chargé. Réessaie plus tard."
+  "calendar.failed": "Le calendrier n’a pas pu être chargé. Réessaie plus tard.",
+  "notify.title": "Notifications",
+  "notify.text": "Dans le portail, tu vois chaque message tout de suite. Ici, tu choisis quand tu reçois aussi un e-mail.",
+  "notify.choice.IMMEDIATE": "Tout de suite",
+  "notify.choice.DAILY": "Chaque jour",
+  "notify.choice.PORTAL": "Portail",
+  "notify.chosen.IMMEDIATE": "Tout de suite",
+  "notify.chosen.DAILY": "Chaque jour",
+  "notify.chosen.PORTAL": "Seulement dans le portail",
+  "notify.saved": "Enregistré : {topic} · {choice}",
+  "notify.help": "Tout de suite : un court e-mail par message. Chaque jour : un résumé à 18:00. Portail : pas d'e-mail.",
+  "notify.fixed": "Les avis sur ton compte (blocage, rôles, connexion), les circulaires d'urgence et les alertes de disparition arrivent toujours par e-mail.",
+  "notify.failed": "Le choix n'a pas pu être enregistré. Réessaie."
 }

@@ -23,16 +23,18 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AccountService_SetAppearance_FullMethodName         = "/schulkern.account.v1.AccountService/SetAppearance"
-	AccountService_ListNotifications_FullMethodName     = "/schulkern.account.v1.AccountService/ListNotifications"
-	AccountService_MarkNotificationsRead_FullMethodName = "/schulkern.account.v1.AccountService/MarkNotificationsRead"
-	AccountService_GetSignInMethods_FullMethodName      = "/schulkern.account.v1.AccountService/GetSignInMethods"
-	AccountService_ListSessions_FullMethodName          = "/schulkern.account.v1.AccountService/ListSessions"
-	AccountService_EndSession_FullMethodName            = "/schulkern.account.v1.AccountService/EndSession"
-	AccountService_EndAllSessions_FullMethodName        = "/schulkern.account.v1.AccountService/EndAllSessions"
-	AccountService_CreateApiKey_FullMethodName          = "/schulkern.account.v1.AccountService/CreateApiKey"
-	AccountService_ListApiKeys_FullMethodName           = "/schulkern.account.v1.AccountService/ListApiKeys"
-	AccountService_RevokeApiKey_FullMethodName          = "/schulkern.account.v1.AccountService/RevokeApiKey"
+	AccountService_SetAppearance_FullMethodName              = "/schulkern.account.v1.AccountService/SetAppearance"
+	AccountService_ListNotifications_FullMethodName          = "/schulkern.account.v1.AccountService/ListNotifications"
+	AccountService_MarkNotificationsRead_FullMethodName      = "/schulkern.account.v1.AccountService/MarkNotificationsRead"
+	AccountService_GetNotificationPreferences_FullMethodName = "/schulkern.account.v1.AccountService/GetNotificationPreferences"
+	AccountService_SetNotificationPreference_FullMethodName  = "/schulkern.account.v1.AccountService/SetNotificationPreference"
+	AccountService_GetSignInMethods_FullMethodName           = "/schulkern.account.v1.AccountService/GetSignInMethods"
+	AccountService_ListSessions_FullMethodName               = "/schulkern.account.v1.AccountService/ListSessions"
+	AccountService_EndSession_FullMethodName                 = "/schulkern.account.v1.AccountService/EndSession"
+	AccountService_EndAllSessions_FullMethodName             = "/schulkern.account.v1.AccountService/EndAllSessions"
+	AccountService_CreateApiKey_FullMethodName               = "/schulkern.account.v1.AccountService/CreateApiKey"
+	AccountService_ListApiKeys_FullMethodName                = "/schulkern.account.v1.AccountService/ListApiKeys"
+	AccountService_RevokeApiKey_FullMethodName               = "/schulkern.account.v1.AccountService/RevokeApiKey"
 )
 
 // AccountServiceClient is the client API for AccountService service.
@@ -61,6 +63,17 @@ type AccountServiceClient interface {
 	// PERMISSION_DENIED "not your entry", NOT_FOUND "no such entry", INVALID_ARGUMENT "ids" (without all:
 	// empty, more than 200, or not a UUID), "locale".
 	MarkNotificationsRead(ctx context.Context, in *MarkNotificationsReadRequest, opts ...grpc.CallOption) (*MarkNotificationsReadResponse, error)
+	// The topics the caller can choose a way of being told by email for, with her choice (slice 2E.3; REQ-CUST-COMM-011; UJ-11.S10,
+	// E10): one entry for each topic of an enabled feature ("epochs": Module und Einschreibung), in the language asked for. A topic she
+	// never chose reads IMMEDIATE. Core's own notices (her account, her guardian links, her coach) are no topic: they cannot be muted.
+	// The list is the caller's own. INVALID_ARGUMENT "locale" (not de-CH, fr-CH, it-CH or en).
+	GetNotificationPreferences(ctx context.Context, in *GetNotificationPreferencesRequest, opts ...grpc.CallOption) (*GetNotificationPreferencesResponse, error)
+	// Saves the caller's own choice for one topic (slice 2E.3; UJ-11.S10, E10): IMMEDIATE (the neutral email at once), DAILY (one
+	// summary at 18:00 with everything collected, neutral too) or PORTAL (no email). The entry in the portal always comes at once and
+	// live. Notices already collected for the summary are still sent at 18:00 after a change. INVALID_ARGUMENT "topic" (not a topic
+	// of an enabled feature), "choice" (unspecified), "locale"; FAILED_PRECONDITION "demo" in a demo session, whose persona the
+	// visitors share.
+	SetNotificationPreference(ctx context.Context, in *SetNotificationPreferenceRequest, opts ...grpc.CallOption) (*SetNotificationPreferenceResponse, error)
 	// The caller's sign-in methods as the account page lists them (board Account, "Anmeldung"; slice
 	// 1C.1). Raises no error of its own; a call with an API key is refused before it (PERMISSION_DENIED
 	// "browser_only", as for every RPC of the account page). The password itself is set over plain HTTP
@@ -138,6 +151,26 @@ func (c *accountServiceClient) MarkNotificationsRead(ctx context.Context, in *Ma
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(MarkNotificationsReadResponse)
 	err := c.cc.Invoke(ctx, AccountService_MarkNotificationsRead_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) GetNotificationPreferences(ctx context.Context, in *GetNotificationPreferencesRequest, opts ...grpc.CallOption) (*GetNotificationPreferencesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetNotificationPreferencesResponse)
+	err := c.cc.Invoke(ctx, AccountService_GetNotificationPreferences_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) SetNotificationPreference(ctx context.Context, in *SetNotificationPreferenceRequest, opts ...grpc.CallOption) (*SetNotificationPreferenceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetNotificationPreferenceResponse)
+	err := c.cc.Invoke(ctx, AccountService_SetNotificationPreference_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -240,6 +273,17 @@ type AccountServiceServer interface {
 	// PERMISSION_DENIED "not your entry", NOT_FOUND "no such entry", INVALID_ARGUMENT "ids" (without all:
 	// empty, more than 200, or not a UUID), "locale".
 	MarkNotificationsRead(context.Context, *MarkNotificationsReadRequest) (*MarkNotificationsReadResponse, error)
+	// The topics the caller can choose a way of being told by email for, with her choice (slice 2E.3; REQ-CUST-COMM-011; UJ-11.S10,
+	// E10): one entry for each topic of an enabled feature ("epochs": Module und Einschreibung), in the language asked for. A topic she
+	// never chose reads IMMEDIATE. Core's own notices (her account, her guardian links, her coach) are no topic: they cannot be muted.
+	// The list is the caller's own. INVALID_ARGUMENT "locale" (not de-CH, fr-CH, it-CH or en).
+	GetNotificationPreferences(context.Context, *GetNotificationPreferencesRequest) (*GetNotificationPreferencesResponse, error)
+	// Saves the caller's own choice for one topic (slice 2E.3; UJ-11.S10, E10): IMMEDIATE (the neutral email at once), DAILY (one
+	// summary at 18:00 with everything collected, neutral too) or PORTAL (no email). The entry in the portal always comes at once and
+	// live. Notices already collected for the summary are still sent at 18:00 after a change. INVALID_ARGUMENT "topic" (not a topic
+	// of an enabled feature), "choice" (unspecified), "locale"; FAILED_PRECONDITION "demo" in a demo session, whose persona the
+	// visitors share.
+	SetNotificationPreference(context.Context, *SetNotificationPreferenceRequest) (*SetNotificationPreferenceResponse, error)
 	// The caller's sign-in methods as the account page lists them (board Account, "Anmeldung"; slice
 	// 1C.1). Raises no error of its own; a call with an API key is refused before it (PERMISSION_DENIED
 	// "browser_only", as for every RPC of the account page). The password itself is set over plain HTTP
@@ -301,6 +345,12 @@ func (UnimplementedAccountServiceServer) ListNotifications(context.Context, *Lis
 }
 func (UnimplementedAccountServiceServer) MarkNotificationsRead(context.Context, *MarkNotificationsReadRequest) (*MarkNotificationsReadResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method MarkNotificationsRead not implemented")
+}
+func (UnimplementedAccountServiceServer) GetNotificationPreferences(context.Context, *GetNotificationPreferencesRequest) (*GetNotificationPreferencesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetNotificationPreferences not implemented")
+}
+func (UnimplementedAccountServiceServer) SetNotificationPreference(context.Context, *SetNotificationPreferenceRequest) (*SetNotificationPreferenceResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetNotificationPreference not implemented")
 }
 func (UnimplementedAccountServiceServer) GetSignInMethods(context.Context, *GetSignInMethodsRequest) (*GetSignInMethodsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetSignInMethods not implemented")
@@ -394,6 +444,42 @@ func _AccountService_MarkNotificationsRead_Handler(srv interface{}, ctx context.
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(AccountServiceServer).MarkNotificationsRead(ctx, req.(*MarkNotificationsReadRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_GetNotificationPreferences_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetNotificationPreferencesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).GetNotificationPreferences(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_GetNotificationPreferences_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).GetNotificationPreferences(ctx, req.(*GetNotificationPreferencesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_SetNotificationPreference_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetNotificationPreferenceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).SetNotificationPreference(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_SetNotificationPreference_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).SetNotificationPreference(ctx, req.(*SetNotificationPreferenceRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -542,6 +628,14 @@ var AccountService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "MarkNotificationsRead",
 			Handler:    _AccountService_MarkNotificationsRead_Handler,
+		},
+		{
+			MethodName: "GetNotificationPreferences",
+			Handler:    _AccountService_GetNotificationPreferences_Handler,
+		},
+		{
+			MethodName: "SetNotificationPreference",
+			Handler:    _AccountService_SetNotificationPreference_Handler,
 		},
 		{
 			MethodName: "GetSignInMethods",

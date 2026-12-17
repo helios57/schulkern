@@ -18,6 +18,7 @@ import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { AuthService } from '../auth/auth.service';
+import { FeedbackRoute } from '../feedback/feedback-route';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
@@ -154,12 +155,13 @@ export class Shell {
   /** The route the open feedback sheet was opened on; null while it is closed. */
   protected readonly sheet = signal<string | null>(null);
 
+  private readonly feedbackRoute = inject(FeedbackRoute);
   private readonly sheetHost = viewChild('sheetHost', { read: ViewContainerRef });
   private sheetRef: ComponentRef<unknown> | null = null;
 
   /** Opens the sheet: its code, store and texts load only now (a lazy chunk). */
   protected async openFeedback(): Promise<void> {
-    const route = this.router.url;
+    const route = this.feedbackRoute.current() ?? this.router.url;
     this.sheet.set(route);
     const { FeedbackSheet } = await import('../feedback/feedback.sheet');
     const host = this.sheetHost();

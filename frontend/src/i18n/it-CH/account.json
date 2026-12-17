@@ -201,5 +201,17 @@
   "calendar.created": "Link creato.",
   "calendar.renewed": "Nuovo link creato. Il vecchio link non è più valido.",
   "calendar.private": "Il link è privato: chi lo conosce vede il calendario. Dopo il rinnovo vale solo il nuovo link.",
-  "calendar.failed": "Non è stato possibile caricare il calendario. Riprova più tardi."
+  "calendar.failed": "Non è stato possibile caricare il calendario. Riprova più tardi.",
+  "notify.title": "Notifiche",
+  "notify.text": "Nel portale vedi ogni messaggio subito. Qui scegli quando ricevi anche un'e-mail.",
+  "notify.choice.IMMEDIATE": "Subito",
+  "notify.choice.DAILY": "Ogni giorno",
+  "notify.choice.PORTAL": "Portale",
+  "notify.chosen.IMMEDIATE": "Subito",
+  "notify.chosen.DAILY": "Ogni giorno",
+  "notify.chosen.PORTAL": "Solo nel portale",
+  "notify.saved": "Salvato: {topic} · {choice}",
+  "notify.help": "Subito: una breve e-mail per messaggio. Ogni giorno: un riepilogo alle 18:00. Portale: nessuna e-mail.",
+  "notify.fixed": "Gli avvisi sul tuo account (blocco, ruoli, accesso), le circolari d'emergenza e gli avvisi di scomparsa arrivano sempre per e-mail.",
+  "notify.failed": "La scelta non è stata salvata. Riprova."
 }

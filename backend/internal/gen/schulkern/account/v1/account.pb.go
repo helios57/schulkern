@@ -27,6 +27,63 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// How the email of a topic comes (slice 2E.3).
+type NotificationChoice int32
+
+const (
+	// Not a choice; refused.
+	NotificationChoice_NOTIFICATION_CHOICE_UNSPECIFIED NotificationChoice = 0
+	// The neutral email of a notice at once (the default).
+	NotificationChoice_NOTIFICATION_CHOICE_IMMEDIATE NotificationChoice = 1
+	// One email a day at 18:00 (Europe/Zurich) with everything collected since the last one.
+	NotificationChoice_NOTIFICATION_CHOICE_DAILY NotificationChoice = 2
+	// No email: the entry in the portal is all.
+	NotificationChoice_NOTIFICATION_CHOICE_PORTAL NotificationChoice = 3
+)
+
+// Enum value maps for NotificationChoice.
+var (
+	NotificationChoice_name = map[int32]string{
+		0: "NOTIFICATION_CHOICE_UNSPECIFIED",
+		1: "NOTIFICATION_CHOICE_IMMEDIATE",
+		2: "NOTIFICATION_CHOICE_DAILY",
+		3: "NOTIFICATION_CHOICE_PORTAL",
+	}
+	NotificationChoice_value = map[string]int32{
+		"NOTIFICATION_CHOICE_UNSPECIFIED": 0,
+		"NOTIFICATION_CHOICE_IMMEDIATE":   1,
+		"NOTIFICATION_CHOICE_DAILY":       2,
+		"NOTIFICATION_CHOICE_PORTAL":      3,
+	}
+)
+
+func (x NotificationChoice) Enum() *NotificationChoice {
+	p := new(NotificationChoice)
+	*p = x
+	return p
+}
+
+func (x NotificationChoice) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (NotificationChoice) Descriptor() protoreflect.EnumDescriptor {
+	return file_schulkern_account_v1_account_proto_enumTypes[0].Descriptor()
+}
+
+func (NotificationChoice) Type() protoreflect.EnumType {
+	return &file_schulkern_account_v1_account_proto_enumTypes[0]
+}
+
+func (x NotificationChoice) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use NotificationChoice.Descriptor instead.
+func (NotificationChoice) EnumDescriptor() ([]byte, []int) {
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{0}
+}
+
 // Asks to create a personal API key for the caller.
 type CreateApiKeyRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1383,6 +1440,272 @@ func (*NotificationsChanged) Descriptor() ([]byte, []int) {
 	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{23}
 }
 
+// One topic and the caller's choice for it.
+type NotificationTopic struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The topic's code, "epochs" for Module und Einschreibung; the name of a feature.
+	Topic string `protobuf:"bytes,1,opt,name=topic,proto3" json:"topic,omitempty"`
+	// The topic's name in the requested language.
+	Label string `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	// The caller's choice; never UNSPECIFIED.
+	Choice        NotificationChoice `protobuf:"varint,3,opt,name=choice,proto3,enum=schulkern.account.v1.NotificationChoice" json:"choice,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotificationTopic) Reset() {
+	*x = NotificationTopic{}
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotificationTopic) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotificationTopic) ProtoMessage() {}
+
+func (x *NotificationTopic) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotificationTopic.ProtoReflect.Descriptor instead.
+func (*NotificationTopic) Descriptor() ([]byte, []int) {
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *NotificationTopic) GetTopic() string {
+	if x != nil {
+		return x.Topic
+	}
+	return ""
+}
+
+func (x *NotificationTopic) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *NotificationTopic) GetChoice() NotificationChoice {
+	if x != nil {
+		return x.Choice
+	}
+	return NotificationChoice_NOTIFICATION_CHOICE_UNSPECIFIED
+}
+
+// Asks for the caller's topics.
+type GetNotificationPreferencesRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The language of the names: de-CH, fr-CH, it-CH or en; empty for the account's.
+	Locale        string `protobuf:"bytes,1,opt,name=locale,proto3" json:"locale,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetNotificationPreferencesRequest) Reset() {
+	*x = GetNotificationPreferencesRequest{}
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetNotificationPreferencesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetNotificationPreferencesRequest) ProtoMessage() {}
+
+func (x *GetNotificationPreferencesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetNotificationPreferencesRequest.ProtoReflect.Descriptor instead.
+func (*GetNotificationPreferencesRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *GetNotificationPreferencesRequest) GetLocale() string {
+	if x != nil {
+		return x.Locale
+	}
+	return ""
+}
+
+// The topics of the enabled features.
+type GetNotificationPreferencesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// In the order the features added them; empty while no feature with notices is on.
+	Topics        []*NotificationTopic `protobuf:"bytes,1,rep,name=topics,proto3" json:"topics,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetNotificationPreferencesResponse) Reset() {
+	*x = GetNotificationPreferencesResponse{}
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetNotificationPreferencesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetNotificationPreferencesResponse) ProtoMessage() {}
+
+func (x *GetNotificationPreferencesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetNotificationPreferencesResponse.ProtoReflect.Descriptor instead.
+func (*GetNotificationPreferencesResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *GetNotificationPreferencesResponse) GetTopics() []*NotificationTopic {
+	if x != nil {
+		return x.Topics
+	}
+	return nil
+}
+
+// Asks to save the caller's choice for one topic.
+type SetNotificationPreferenceRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The topic's code as GetNotificationPreferences lists it.
+	Topic string `protobuf:"bytes,1,opt,name=topic,proto3" json:"topic,omitempty"`
+	// The choice; not UNSPECIFIED.
+	Choice NotificationChoice `protobuf:"varint,2,opt,name=choice,proto3,enum=schulkern.account.v1.NotificationChoice" json:"choice,omitempty"`
+	// The language of the returned name, as in GetNotificationPreferencesRequest.
+	Locale        string `protobuf:"bytes,3,opt,name=locale,proto3" json:"locale,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetNotificationPreferenceRequest) Reset() {
+	*x = SetNotificationPreferenceRequest{}
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetNotificationPreferenceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetNotificationPreferenceRequest) ProtoMessage() {}
+
+func (x *SetNotificationPreferenceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetNotificationPreferenceRequest.ProtoReflect.Descriptor instead.
+func (*SetNotificationPreferenceRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *SetNotificationPreferenceRequest) GetTopic() string {
+	if x != nil {
+		return x.Topic
+	}
+	return ""
+}
+
+func (x *SetNotificationPreferenceRequest) GetChoice() NotificationChoice {
+	if x != nil {
+		return x.Choice
+	}
+	return NotificationChoice_NOTIFICATION_CHOICE_UNSPECIFIED
+}
+
+func (x *SetNotificationPreferenceRequest) GetLocale() string {
+	if x != nil {
+		return x.Locale
+	}
+	return ""
+}
+
+// The saved choice.
+type SetNotificationPreferenceResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The topic with its new choice.
+	Saved         *NotificationTopic `protobuf:"bytes,1,opt,name=saved,proto3" json:"saved,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetNotificationPreferenceResponse) Reset() {
+	*x = SetNotificationPreferenceResponse{}
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetNotificationPreferenceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetNotificationPreferenceResponse) ProtoMessage() {}
+
+func (x *SetNotificationPreferenceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_account_v1_account_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetNotificationPreferenceResponse.ProtoReflect.Descriptor instead.
+func (*SetNotificationPreferenceResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_account_v1_account_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *SetNotificationPreferenceResponse) GetSaved() *NotificationTopic {
+	if x != nil {
+		return x.Saved
+	}
+	return nil
+}
+
 var File_schulkern_account_v1_account_proto protoreflect.FileDescriptor
 
 const file_schulkern_account_v1_account_proto_rawDesc = "" +
@@ -1469,11 +1792,33 @@ const file_schulkern_account_v1_account_proto_rawDesc = "" +
 	"\x1dMarkNotificationsReadResponse\x12:\n" +
 	"\x06marked\x18\x01 \x03(\v2\".schulkern.account.v1.NotificationR\x06marked\x12\x16\n" +
 	"\x06unread\x18\x02 \x01(\x05R\x06unread\"\x16\n" +
-	"\x14NotificationsChanged2\xcd\b\n" +
+	"\x14NotificationsChanged\"\x81\x01\n" +
+	"\x11NotificationTopic\x12\x14\n" +
+	"\x05topic\x18\x01 \x01(\tR\x05topic\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x12@\n" +
+	"\x06choice\x18\x03 \x01(\x0e2(.schulkern.account.v1.NotificationChoiceR\x06choice\";\n" +
+	"!GetNotificationPreferencesRequest\x12\x16\n" +
+	"\x06locale\x18\x01 \x01(\tR\x06locale\"e\n" +
+	"\"GetNotificationPreferencesResponse\x12?\n" +
+	"\x06topics\x18\x01 \x03(\v2'.schulkern.account.v1.NotificationTopicR\x06topics\"\x92\x01\n" +
+	" SetNotificationPreferenceRequest\x12\x14\n" +
+	"\x05topic\x18\x01 \x01(\tR\x05topic\x12@\n" +
+	"\x06choice\x18\x02 \x01(\x0e2(.schulkern.account.v1.NotificationChoiceR\x06choice\x12\x16\n" +
+	"\x06locale\x18\x03 \x01(\tR\x06locale\"b\n" +
+	"!SetNotificationPreferenceResponse\x12=\n" +
+	"\x05saved\x18\x01 \x01(\v2'.schulkern.account.v1.NotificationTopicR\x05saved*\x9b\x01\n" +
+	"\x12NotificationChoice\x12#\n" +
+	"\x1fNOTIFICATION_CHOICE_UNSPECIFIED\x10\x00\x12!\n" +
+	"\x1dNOTIFICATION_CHOICE_IMMEDIATE\x10\x01\x12\x1d\n" +
+	"\x19NOTIFICATION_CHOICE_DAILY\x10\x02\x12\x1e\n" +
+	"\x1aNOTIFICATION_CHOICE_PORTAL\x10\x032\xee\n" +
+	"\n" +
 	"\x0eAccountService\x12h\n" +
 	"\rSetAppearance\x12*.schulkern.account.v1.SetAppearanceRequest\x1a+.schulkern.account.v1.SetAppearanceResponse\x12t\n" +
 	"\x11ListNotifications\x12..schulkern.account.v1.ListNotificationsRequest\x1a/.schulkern.account.v1.ListNotificationsResponse\x12\x80\x01\n" +
-	"\x15MarkNotificationsRead\x122.schulkern.account.v1.MarkNotificationsReadRequest\x1a3.schulkern.account.v1.MarkNotificationsReadResponse\x12q\n" +
+	"\x15MarkNotificationsRead\x122.schulkern.account.v1.MarkNotificationsReadRequest\x1a3.schulkern.account.v1.MarkNotificationsReadResponse\x12\x8f\x01\n" +
+	"\x1aGetNotificationPreferences\x127.schulkern.account.v1.GetNotificationPreferencesRequest\x1a8.schulkern.account.v1.GetNotificationPreferencesResponse\x12\x8c\x01\n" +
+	"\x19SetNotificationPreference\x126.schulkern.account.v1.SetNotificationPreferenceRequest\x1a7.schulkern.account.v1.SetNotificationPreferenceResponse\x12q\n" +
 	"\x10GetSignInMethods\x12-.schulkern.account.v1.GetSignInMethodsRequest\x1a..schulkern.account.v1.GetSignInMethodsResponse\x12e\n" +
 	"\fListSessions\x12).schulkern.account.v1.ListSessionsRequest\x1a*.schulkern.account.v1.ListSessionsResponse\x12_\n" +
 	"\n" +
@@ -1495,78 +1840,93 @@ func file_schulkern_account_v1_account_proto_rawDescGZIP() []byte {
 	return file_schulkern_account_v1_account_proto_rawDescData
 }
 
-var file_schulkern_account_v1_account_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
+var file_schulkern_account_v1_account_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_schulkern_account_v1_account_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
 var file_schulkern_account_v1_account_proto_goTypes = []any{
-	(*CreateApiKeyRequest)(nil),           // 0: schulkern.account.v1.CreateApiKeyRequest
-	(*CreateApiKeyResponse)(nil),          // 1: schulkern.account.v1.CreateApiKeyResponse
-	(*ListApiKeysRequest)(nil),            // 2: schulkern.account.v1.ListApiKeysRequest
-	(*ListApiKeysResponse)(nil),           // 3: schulkern.account.v1.ListApiKeysResponse
-	(*RevokeApiKeyRequest)(nil),           // 4: schulkern.account.v1.RevokeApiKeyRequest
-	(*RevokeApiKeyResponse)(nil),          // 5: schulkern.account.v1.RevokeApiKeyResponse
-	(*GetSignInMethodsRequest)(nil),       // 6: schulkern.account.v1.GetSignInMethodsRequest
-	(*GetSignInMethodsResponse)(nil),      // 7: schulkern.account.v1.GetSignInMethodsResponse
-	(*ListSessionsRequest)(nil),           // 8: schulkern.account.v1.ListSessionsRequest
-	(*ListSessionsResponse)(nil),          // 9: schulkern.account.v1.ListSessionsResponse
-	(*AccountSession)(nil),                // 10: schulkern.account.v1.AccountSession
-	(*EndSessionRequest)(nil),             // 11: schulkern.account.v1.EndSessionRequest
-	(*EndSessionResponse)(nil),            // 12: schulkern.account.v1.EndSessionResponse
-	(*EndAllSessionsRequest)(nil),         // 13: schulkern.account.v1.EndAllSessionsRequest
-	(*EndAllSessionsResponse)(nil),        // 14: schulkern.account.v1.EndAllSessionsResponse
-	(*SetAppearanceRequest)(nil),          // 15: schulkern.account.v1.SetAppearanceRequest
-	(*SetAppearanceResponse)(nil),         // 16: schulkern.account.v1.SetAppearanceResponse
-	(*AppearanceChanged)(nil),             // 17: schulkern.account.v1.AppearanceChanged
-	(*ListNotificationsRequest)(nil),      // 18: schulkern.account.v1.ListNotificationsRequest
-	(*ListNotificationsResponse)(nil),     // 19: schulkern.account.v1.ListNotificationsResponse
-	(*Notification)(nil),                  // 20: schulkern.account.v1.Notification
-	(*MarkNotificationsReadRequest)(nil),  // 21: schulkern.account.v1.MarkNotificationsReadRequest
-	(*MarkNotificationsReadResponse)(nil), // 22: schulkern.account.v1.MarkNotificationsReadResponse
-	(*NotificationsChanged)(nil),          // 23: schulkern.account.v1.NotificationsChanged
-	(v1.ApiKeyMode)(0),                    // 24: schulkern.core.v1.ApiKeyMode
-	(v1.Role)(0),                          // 25: schulkern.core.v1.Role
-	(*v1.ApiKey)(nil),                     // 26: schulkern.core.v1.ApiKey
-	(*timestamppb.Timestamp)(nil),         // 27: google.protobuf.Timestamp
-	(*v1.Appearance)(nil),                 // 28: schulkern.core.v1.Appearance
+	(NotificationChoice)(0),                    // 0: schulkern.account.v1.NotificationChoice
+	(*CreateApiKeyRequest)(nil),                // 1: schulkern.account.v1.CreateApiKeyRequest
+	(*CreateApiKeyResponse)(nil),               // 2: schulkern.account.v1.CreateApiKeyResponse
+	(*ListApiKeysRequest)(nil),                 // 3: schulkern.account.v1.ListApiKeysRequest
+	(*ListApiKeysResponse)(nil),                // 4: schulkern.account.v1.ListApiKeysResponse
+	(*RevokeApiKeyRequest)(nil),                // 5: schulkern.account.v1.RevokeApiKeyRequest
+	(*RevokeApiKeyResponse)(nil),               // 6: schulkern.account.v1.RevokeApiKeyResponse
+	(*GetSignInMethodsRequest)(nil),            // 7: schulkern.account.v1.GetSignInMethodsRequest
+	(*GetSignInMethodsResponse)(nil),           // 8: schulkern.account.v1.GetSignInMethodsResponse
+	(*ListSessionsRequest)(nil),                // 9: schulkern.account.v1.ListSessionsRequest
+	(*ListSessionsResponse)(nil),               // 10: schulkern.account.v1.ListSessionsResponse
+	(*AccountSession)(nil),                     // 11: schulkern.account.v1.AccountSession
+	(*EndSessionRequest)(nil),                  // 12: schulkern.account.v1.EndSessionRequest
+	(*EndSessionResponse)(nil),                 // 13: schulkern.account.v1.EndSessionResponse
+	(*EndAllSessionsRequest)(nil),              // 14: schulkern.account.v1.EndAllSessionsRequest
+	(*EndAllSessionsResponse)(nil),             // 15: schulkern.account.v1.EndAllSessionsResponse
+	(*SetAppearanceRequest)(nil),               // 16: schulkern.account.v1.SetAppearanceRequest
+	(*SetAppearanceResponse)(nil),              // 17: schulkern.account.v1.SetAppearanceResponse
+	(*AppearanceChanged)(nil),                  // 18: schulkern.account.v1.AppearanceChanged
+	(*ListNotificationsRequest)(nil),           // 19: schulkern.account.v1.ListNotificationsRequest
+	(*ListNotificationsResponse)(nil),          // 20: schulkern.account.v1.ListNotificationsResponse
+	(*Notification)(nil),                       // 21: schulkern.account.v1.Notification
+	(*MarkNotificationsReadRequest)(nil),       // 22: schulkern.account.v1.MarkNotificationsReadRequest
+	(*MarkNotificationsReadResponse)(nil),      // 23: schulkern.account.v1.MarkNotificationsReadResponse
+	(*NotificationsChanged)(nil),               // 24: schulkern.account.v1.NotificationsChanged
+	(*NotificationTopic)(nil),                  // 25: schulkern.account.v1.NotificationTopic
+	(*GetNotificationPreferencesRequest)(nil),  // 26: schulkern.account.v1.GetNotificationPreferencesRequest
+	(*GetNotificationPreferencesResponse)(nil), // 27: schulkern.account.v1.GetNotificationPreferencesResponse
+	(*SetNotificationPreferenceRequest)(nil),   // 28: schulkern.account.v1.SetNotificationPreferenceRequest
+	(*SetNotificationPreferenceResponse)(nil),  // 29: schulkern.account.v1.SetNotificationPreferenceResponse
+	(v1.ApiKeyMode)(0),                         // 30: schulkern.core.v1.ApiKeyMode
+	(v1.Role)(0),                               // 31: schulkern.core.v1.Role
+	(*v1.ApiKey)(nil),                          // 32: schulkern.core.v1.ApiKey
+	(*timestamppb.Timestamp)(nil),              // 33: google.protobuf.Timestamp
+	(*v1.Appearance)(nil),                      // 34: schulkern.core.v1.Appearance
 }
 var file_schulkern_account_v1_account_proto_depIdxs = []int32{
-	24, // 0: schulkern.account.v1.CreateApiKeyRequest.mode:type_name -> schulkern.core.v1.ApiKeyMode
-	25, // 1: schulkern.account.v1.CreateApiKeyRequest.roles:type_name -> schulkern.core.v1.Role
-	26, // 2: schulkern.account.v1.CreateApiKeyResponse.key:type_name -> schulkern.core.v1.ApiKey
-	26, // 3: schulkern.account.v1.ListApiKeysResponse.keys:type_name -> schulkern.core.v1.ApiKey
-	25, // 4: schulkern.account.v1.ListApiKeysResponse.roles:type_name -> schulkern.core.v1.Role
-	27, // 5: schulkern.account.v1.GetSignInMethodsResponse.password_set_at:type_name -> google.protobuf.Timestamp
-	10, // 6: schulkern.account.v1.ListSessionsResponse.sessions:type_name -> schulkern.account.v1.AccountSession
-	27, // 7: schulkern.account.v1.AccountSession.last_seen_at:type_name -> google.protobuf.Timestamp
-	28, // 8: schulkern.account.v1.SetAppearanceRequest.appearance:type_name -> schulkern.core.v1.Appearance
-	17, // 9: schulkern.account.v1.SetAppearanceResponse.saved:type_name -> schulkern.account.v1.AppearanceChanged
-	28, // 10: schulkern.account.v1.AppearanceChanged.appearance:type_name -> schulkern.core.v1.Appearance
-	20, // 11: schulkern.account.v1.ListNotificationsResponse.notifications:type_name -> schulkern.account.v1.Notification
-	27, // 12: schulkern.account.v1.Notification.created_at:type_name -> google.protobuf.Timestamp
-	20, // 13: schulkern.account.v1.MarkNotificationsReadResponse.marked:type_name -> schulkern.account.v1.Notification
-	15, // 14: schulkern.account.v1.AccountService.SetAppearance:input_type -> schulkern.account.v1.SetAppearanceRequest
-	18, // 15: schulkern.account.v1.AccountService.ListNotifications:input_type -> schulkern.account.v1.ListNotificationsRequest
-	21, // 16: schulkern.account.v1.AccountService.MarkNotificationsRead:input_type -> schulkern.account.v1.MarkNotificationsReadRequest
-	6,  // 17: schulkern.account.v1.AccountService.GetSignInMethods:input_type -> schulkern.account.v1.GetSignInMethodsRequest
-	8,  // 18: schulkern.account.v1.AccountService.ListSessions:input_type -> schulkern.account.v1.ListSessionsRequest
-	11, // 19: schulkern.account.v1.AccountService.EndSession:input_type -> schulkern.account.v1.EndSessionRequest
-	13, // 20: schulkern.account.v1.AccountService.EndAllSessions:input_type -> schulkern.account.v1.EndAllSessionsRequest
-	0,  // 21: schulkern.account.v1.AccountService.CreateApiKey:input_type -> schulkern.account.v1.CreateApiKeyRequest
-	2,  // 22: schulkern.account.v1.AccountService.ListApiKeys:input_type -> schulkern.account.v1.ListApiKeysRequest
-	4,  // 23: schulkern.account.v1.AccountService.RevokeApiKey:input_type -> schulkern.account.v1.RevokeApiKeyRequest
-	16, // 24: schulkern.account.v1.AccountService.SetAppearance:output_type -> schulkern.account.v1.SetAppearanceResponse
-	19, // 25: schulkern.account.v1.AccountService.ListNotifications:output_type -> schulkern.account.v1.ListNotificationsResponse
-	22, // 26: schulkern.account.v1.AccountService.MarkNotificationsRead:output_type -> schulkern.account.v1.MarkNotificationsReadResponse
-	7,  // 27: schulkern.account.v1.AccountService.GetSignInMethods:output_type -> schulkern.account.v1.GetSignInMethodsResponse
-	9,  // 28: schulkern.account.v1.AccountService.ListSessions:output_type -> schulkern.account.v1.ListSessionsResponse
-	12, // 29: schulkern.account.v1.AccountService.EndSession:output_type -> schulkern.account.v1.EndSessionResponse
-	14, // 30: schulkern.account.v1.AccountService.EndAllSessions:output_type -> schulkern.account.v1.EndAllSessionsResponse
-	1,  // 31: schulkern.account.v1.AccountService.CreateApiKey:output_type -> schulkern.account.v1.CreateApiKeyResponse
-	3,  // 32: schulkern.account.v1.AccountService.ListApiKeys:output_type -> schulkern.account.v1.ListApiKeysResponse
-	5,  // 33: schulkern.account.v1.AccountService.RevokeApiKey:output_type -> schulkern.account.v1.RevokeApiKeyResponse
-	24, // [24:34] is the sub-list for method output_type
-	14, // [14:24] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	30, // 0: schulkern.account.v1.CreateApiKeyRequest.mode:type_name -> schulkern.core.v1.ApiKeyMode
+	31, // 1: schulkern.account.v1.CreateApiKeyRequest.roles:type_name -> schulkern.core.v1.Role
+	32, // 2: schulkern.account.v1.CreateApiKeyResponse.key:type_name -> schulkern.core.v1.ApiKey
+	32, // 3: schulkern.account.v1.ListApiKeysResponse.keys:type_name -> schulkern.core.v1.ApiKey
+	31, // 4: schulkern.account.v1.ListApiKeysResponse.roles:type_name -> schulkern.core.v1.Role
+	33, // 5: schulkern.account.v1.GetSignInMethodsResponse.password_set_at:type_name -> google.protobuf.Timestamp
+	11, // 6: schulkern.account.v1.ListSessionsResponse.sessions:type_name -> schulkern.account.v1.AccountSession
+	33, // 7: schulkern.account.v1.AccountSession.last_seen_at:type_name -> google.protobuf.Timestamp
+	34, // 8: schulkern.account.v1.SetAppearanceRequest.appearance:type_name -> schulkern.core.v1.Appearance
+	18, // 9: schulkern.account.v1.SetAppearanceResponse.saved:type_name -> schulkern.account.v1.AppearanceChanged
+	34, // 10: schulkern.account.v1.AppearanceChanged.appearance:type_name -> schulkern.core.v1.Appearance
+	21, // 11: schulkern.account.v1.ListNotificationsResponse.notifications:type_name -> schulkern.account.v1.Notification
+	33, // 12: schulkern.account.v1.Notification.created_at:type_name -> google.protobuf.Timestamp
+	21, // 13: schulkern.account.v1.MarkNotificationsReadResponse.marked:type_name -> schulkern.account.v1.Notification
+	0,  // 14: schulkern.account.v1.NotificationTopic.choice:type_name -> schulkern.account.v1.NotificationChoice
+	25, // 15: schulkern.account.v1.GetNotificationPreferencesResponse.topics:type_name -> schulkern.account.v1.NotificationTopic
+	0,  // 16: schulkern.account.v1.SetNotificationPreferenceRequest.choice:type_name -> schulkern.account.v1.NotificationChoice
+	25, // 17: schulkern.account.v1.SetNotificationPreferenceResponse.saved:type_name -> schulkern.account.v1.NotificationTopic
+	16, // 18: schulkern.account.v1.AccountService.SetAppearance:input_type -> schulkern.account.v1.SetAppearanceRequest
+	19, // 19: schulkern.account.v1.AccountService.ListNotifications:input_type -> schulkern.account.v1.ListNotificationsRequest
+	22, // 20: schulkern.account.v1.AccountService.MarkNotificationsRead:input_type -> schulkern.account.v1.MarkNotificationsReadRequest
+	26, // 21: schulkern.account.v1.AccountService.GetNotificationPreferences:input_type -> schulkern.account.v1.GetNotificationPreferencesRequest
+	28, // 22: schulkern.account.v1.AccountService.SetNotificationPreference:input_type -> schulkern.account.v1.SetNotificationPreferenceRequest
+	7,  // 23: schulkern.account.v1.AccountService.GetSignInMethods:input_type -> schulkern.account.v1.GetSignInMethodsRequest
+	9,  // 24: schulkern.account.v1.AccountService.ListSessions:input_type -> schulkern.account.v1.ListSessionsRequest
+	12, // 25: schulkern.account.v1.AccountService.EndSession:input_type -> schulkern.account.v1.EndSessionRequest
+	14, // 26: schulkern.account.v1.AccountService.EndAllSessions:input_type -> schulkern.account.v1.EndAllSessionsRequest
+	1,  // 27: schulkern.account.v1.AccountService.CreateApiKey:input_type -> schulkern.account.v1.CreateApiKeyRequest
+	3,  // 28: schulkern.account.v1.AccountService.ListApiKeys:input_type -> schulkern.account.v1.ListApiKeysRequest
+	5,  // 29: schulkern.account.v1.AccountService.RevokeApiKey:input_type -> schulkern.account.v1.RevokeApiKeyRequest
+	17, // 30: schulkern.account.v1.AccountService.SetAppearance:output_type -> schulkern.account.v1.SetAppearanceResponse
+	20, // 31: schulkern.account.v1.AccountService.ListNotifications:output_type -> schulkern.account.v1.ListNotificationsResponse
+	23, // 32: schulkern.account.v1.AccountService.MarkNotificationsRead:output_type -> schulkern.account.v1.MarkNotificationsReadResponse
+	27, // 33: schulkern.account.v1.AccountService.GetNotificationPreferences:output_type -> schulkern.account.v1.GetNotificationPreferencesResponse
+	29, // 34: schulkern.account.v1.AccountService.SetNotificationPreference:output_type -> schulkern.account.v1.SetNotificationPreferenceResponse
+	8,  // 35: schulkern.account.v1.AccountService.GetSignInMethods:output_type -> schulkern.account.v1.GetSignInMethodsResponse
+	10, // 36: schulkern.account.v1.AccountService.ListSessions:output_type -> schulkern.account.v1.ListSessionsResponse
+	13, // 37: schulkern.account.v1.AccountService.EndSession:output_type -> schulkern.account.v1.EndSessionResponse
+	15, // 38: schulkern.account.v1.AccountService.EndAllSessions:output_type -> schulkern.account.v1.EndAllSessionsResponse
+	2,  // 39: schulkern.account.v1.AccountService.CreateApiKey:output_type -> schulkern.account.v1.CreateApiKeyResponse
+	4,  // 40: schulkern.account.v1.AccountService.ListApiKeys:output_type -> schulkern.account.v1.ListApiKeysResponse
+	6,  // 41: schulkern.account.v1.AccountService.RevokeApiKey:output_type -> schulkern.account.v1.RevokeApiKeyResponse
+	30, // [30:42] is the sub-list for method output_type
+	18, // [18:30] is the sub-list for method input_type
+	18, // [18:18] is the sub-list for extension type_name
+	18, // [18:18] is the sub-list for extension extendee
+	0,  // [0:18] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_account_v1_account_proto_init() }
@@ -1579,13 +1939,14 @@ func file_schulkern_account_v1_account_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_account_v1_account_proto_rawDesc), len(file_schulkern_account_v1_account_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   24,
+			NumEnums:      1,
+			NumMessages:   29,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_schulkern_account_v1_account_proto_goTypes,
 		DependencyIndexes: file_schulkern_account_v1_account_proto_depIdxs,
+		EnumInfos:         file_schulkern_account_v1_account_proto_enumTypes,
 		MessageInfos:      file_schulkern_account_v1_account_proto_msgTypes,
 	}.Build()
 	File_schulkern_account_v1_account_proto = out.File

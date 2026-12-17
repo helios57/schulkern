@@ -40,6 +40,7 @@
 - /api/v1/schulkern.account.v1.AccountService/CreateApiKey  [browser only]: Creates a personal API key while the school's API access allows the caller's roles, else PERMISSION_DENIED "api_disabled".
 - /api/v1/schulkern.account.v1.AccountService/EndAllSessions  [browser only]: Signs every session of the caller out, the current one included: every socket closes with 1008 and the refresh cookies stop working.
 - /api/v1/schulkern.account.v1.AccountService/EndSession  [browser only]: Signs one of the caller's sessions out: its socket closes with 1008, and when it is not the current one she gets the email "Ein Gerät wurde abgemeldet".
+- /api/v1/schulkern.account.v1.AccountService/GetNotificationPreferences  [read only; every role]: The topics the caller can choose a way of being told by email for, with her choice: one entry for each topic of an enabled feature ("epochs": Module und Einschreibung), in the language asked for.
 - /api/v1/schulkern.account.v1.AccountService/GetSignInMethods  [browser only]: The caller's sign-in methods as the account page lists them (board Account, "Anmeldung").
 - /api/v1/schulkern.account.v1.AccountService/ListApiKeys  [browser only]: The caller's keys, newest first, the revoked and expired ones of the last 30 days included (marked), never a key's value; and whether the school's setting allows her keys now.
 - /api/v1/schulkern.account.v1.AccountService/ListNotifications  [read only; every role]: The caller's notification list: her own entries, newest first, read ones included, each with its text rendered on the server in the requested language through the renderer of its kind.
@@ -47,6 +48,7 @@
 - /api/v1/schulkern.account.v1.AccountService/MarkNotificationsRead  [every role]: Marks the caller's own entries read: the given ones, or every listed one with all.
 - /api/v1/schulkern.account.v1.AccountService/RevokeApiKey  [browser only]: Revokes one of the caller's keys at once; a call with it then answers 401.
 - /api/v1/schulkern.account.v1.AccountService/SetAppearance  [browser only]: Stores the caller's appearance and language (users.appearance, users.preferred_locale) and tells the caller's other open devices live (AppearanceChanged, scope user:<id>).
+- /api/v1/schulkern.account.v1.AccountService/SetNotificationPreference  [every role]: Saves the caller's own choice for one topic: IMMEDIATE (the neutral email at once), DAILY (one summary at 18:00 with everything collected, neutral too) or PORTAL (no email).
 
 ### CalendarService
 

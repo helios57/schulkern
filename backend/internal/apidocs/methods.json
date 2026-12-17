@@ -271,6 +271,76 @@
   {
    "service": "AccountService",
    "package": "schulkern.account.v1",
+   "name": "GetNotificationPreferences",
+   "path": "/api/v1/schulkern.account.v1.AccountService/GetNotificationPreferences",
+   "summary": "The topics the caller can choose a way of being told by email for, with her choice: one entry for each topic of an enabled feature (\"epochs\": Module und Einschreibung), in the language asked for.",
+   "description": "The topics the caller can choose a way of being told by email for, with her choice: one entry for each topic of an enabled feature (\"epochs\": Module und Einschreibung), in the language asked for. A topic she never chose reads IMMEDIATE. Core's own notices (her account, her guardian links, her coach) are no topic: they cannot be muted. The list is the caller's own. INVALID_ARGUMENT \"locale\" (not de-CH, fr-CH, it-CH or en).",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "auth.session.own",
+    "row": "Own account and notifications",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "TEACHER",
+     "SECRETARY",
+     "KITCHEN_STAFF",
+     "CARE_STAFF",
+     "BUS_DRIVER",
+     "FINANCE_ADMIN",
+     "SCHOOL_ADMIN",
+     "DPO_AUDITOR"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "epochs",
+    "locale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetNotificationPreferencesRequest",
+    "fullName": "schulkern.account.v1.GetNotificationPreferencesRequest",
+    "description": "Asks for the caller's topics.",
+    "fields": [
+     {
+      "name": "locale",
+      "json": "locale",
+      "type": "string",
+      "description": "The language of the names: de-CH, fr-CH, it-CH or en; empty for the account's."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetNotificationPreferencesResponse",
+    "fullName": "schulkern.account.v1.GetNotificationPreferencesResponse",
+    "description": "The topics of the enabled features.",
+    "fields": [
+     {
+      "name": "topics",
+      "json": "topics",
+      "type": "NotificationTopic[]",
+      "description": "In the order the features added them; empty while no feature with notices is on."
+     }
+    ]
+   },
+   "example": {
+    "locale": "de-CH"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"locale\":\"de-CH\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.account.v1.AccountService/GetNotificationPreferences"
+  },
+  {
+   "service": "AccountService",
+   "package": "schulkern.account.v1",
    "name": "GetSignInMethods",
    "path": "/api/v1/schulkern.account.v1.AccountService/GetSignInMethods",
    "summary": "The caller's sign-in methods as the account page lists them (board Account, \"Anmeldung\").",
@@ -835,6 +905,99 @@
     "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e"
    },
    "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"appearance\":{\"scheme\":\"\u003cone of: SCHEME_DEVICE, SCHEME_LIGHT, SCHEME_DARK\u003e\",\"contrast\":\"\u003cone of: CONTRAST_NORMAL, CONTRAST_HIGH\u003e\",\"textSize\":\"\u003cnumber\u003e\"},\"locale\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.account.v1.AccountService/SetAppearance"
+  },
+  {
+   "service": "AccountService",
+   "package": "schulkern.account.v1",
+   "name": "SetNotificationPreference",
+   "path": "/api/v1/schulkern.account.v1.AccountService/SetNotificationPreference",
+   "summary": "Saves the caller's own choice for one topic: IMMEDIATE (the neutral email at once), DAILY (one summary at 18:00 with everything collected, neutral too) or PORTAL (no email).",
+   "description": "Saves the caller's own choice for one topic: IMMEDIATE (the neutral email at once), DAILY (one summary at 18:00 with everything collected, neutral too) or PORTAL (no email). The entry in the portal always comes at once and live. Notices already collected for the summary are still sent at 18:00 after a change. INVALID_ARGUMENT \"topic\" (not a topic of an enabled feature), \"choice\" (unspecified), \"locale\"; FAILED_PRECONDITION \"demo\" in a demo session, whose persona the visitors share.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "auth.session.own",
+    "row": "Own account and notifications",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "TEACHER",
+     "SECRETARY",
+     "KITCHEN_STAFF",
+     "CARE_STAFF",
+     "BUS_DRIVER",
+     "FINANCE_ADMIN",
+     "SCHOOL_ADMIN",
+     "DPO_AUDITOR"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "topic",
+    "choice",
+    "locale",
+    "demo"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SetNotificationPreferenceRequest",
+    "fullName": "schulkern.account.v1.SetNotificationPreferenceRequest",
+    "description": "Asks to save the caller's choice for one topic.",
+    "fields": [
+     {
+      "name": "topic",
+      "json": "topic",
+      "type": "string",
+      "description": "The topic's code as GetNotificationPreferences lists it."
+     },
+     {
+      "name": "choice",
+      "json": "choice",
+      "type": "NotificationChoice",
+      "description": "The choice; not UNSPECIFIED.",
+      "values": [
+       "NOTIFICATION_CHOICE_UNSPECIFIED",
+       "NOTIFICATION_CHOICE_IMMEDIATE",
+       "NOTIFICATION_CHOICE_DAILY",
+       "NOTIFICATION_CHOICE_PORTAL"
+      ]
+     },
+     {
+      "name": "locale",
+      "json": "locale",
+      "type": "string",
+      "description": "The language of the returned name, as in GetNotificationPreferencesRequest."
+     }
+    ]
+   },
+   "response": {
+    "name": "SetNotificationPreferenceResponse",
+    "fullName": "schulkern.account.v1.SetNotificationPreferenceResponse",
+    "description": "The saved choice.",
+    "fields": [
+     {
+      "name": "saved",
+      "json": "saved",
+      "type": "NotificationTopic",
+      "description": "The topic with its new choice."
+     }
+    ]
+   },
+   "example": {
+    "topic": "\u003ctopic\u003e",
+    "choice": "\u003cone of: NOTIFICATION_CHOICE_IMMEDIATE, NOTIFICATION_CHOICE_DAILY, NOTIFICATION_CHOICE_PORTAL\u003e",
+    "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"topic\":\"\u003ctopic\u003e\",\"choice\":\"\u003cone of: NOTIFICATION_CHOICE_IMMEDIATE, NOTIFICATION_CHOICE_DAILY, NOTIFICATION_CHOICE_PORTAL\u003e\",\"locale\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.account.v1.AccountService/SetNotificationPreference"
   },
   {
    "service": "CalendarService",

@@ -20,6 +20,56 @@ export const protobufFileName = "schulkern/account/v1/account.proto";
  * slice 1A.9 the notification list (REQ-CUST-COMM-005).
  */
 
+/** How the email of a topic comes (slice 2E.3). */
+export enum NotificationChoice {
+  /** NOTIFICATION_CHOICE_UNSPECIFIED - Not a choice; refused. */
+  NOTIFICATION_CHOICE_UNSPECIFIED = 0,
+  /** NOTIFICATION_CHOICE_IMMEDIATE - The neutral email of a notice at once (the default). */
+  NOTIFICATION_CHOICE_IMMEDIATE = 1,
+  /** NOTIFICATION_CHOICE_DAILY - One email a day at 18:00 (Europe/Zurich) with everything collected since the last one. */
+  NOTIFICATION_CHOICE_DAILY = 2,
+  /** NOTIFICATION_CHOICE_PORTAL - No email: the entry in the portal is all. */
+  NOTIFICATION_CHOICE_PORTAL = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function notificationChoiceFromJSON(object: any): NotificationChoice {
+  switch (object) {
+    case 0:
+    case "NOTIFICATION_CHOICE_UNSPECIFIED":
+      return NotificationChoice.NOTIFICATION_CHOICE_UNSPECIFIED;
+    case 1:
+    case "NOTIFICATION_CHOICE_IMMEDIATE":
+      return NotificationChoice.NOTIFICATION_CHOICE_IMMEDIATE;
+    case 2:
+    case "NOTIFICATION_CHOICE_DAILY":
+      return NotificationChoice.NOTIFICATION_CHOICE_DAILY;
+    case 3:
+    case "NOTIFICATION_CHOICE_PORTAL":
+      return NotificationChoice.NOTIFICATION_CHOICE_PORTAL;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return NotificationChoice.UNRECOGNIZED;
+  }
+}
+
+export function notificationChoiceToJSON(object: NotificationChoice): string {
+  switch (object) {
+    case NotificationChoice.NOTIFICATION_CHOICE_UNSPECIFIED:
+      return "NOTIFICATION_CHOICE_UNSPECIFIED";
+    case NotificationChoice.NOTIFICATION_CHOICE_IMMEDIATE:
+      return "NOTIFICATION_CHOICE_IMMEDIATE";
+    case NotificationChoice.NOTIFICATION_CHOICE_DAILY:
+      return "NOTIFICATION_CHOICE_DAILY";
+    case NotificationChoice.NOTIFICATION_CHOICE_PORTAL:
+      return "NOTIFICATION_CHOICE_PORTAL";
+    case NotificationChoice.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 /** Asks to create a personal API key for the caller. */
 export interface CreateApiKeyRequest {
   /** A UUID per form: the retry after the step-up sends the same one. */
@@ -253,6 +303,44 @@ export interface MarkNotificationsReadResponse {
  * scope user:<id>): a new entry or a read state. It carries nothing; the list loads again.
  */
 export interface NotificationsChanged {
+}
+
+/** One topic and the caller's choice for it. */
+export interface NotificationTopic {
+  /** The topic's code, "epochs" for Module und Einschreibung; the name of a feature. */
+  topic: string;
+  /** The topic's name in the requested language. */
+  label: string;
+  /** The caller's choice; never UNSPECIFIED. */
+  choice: NotificationChoice;
+}
+
+/** Asks for the caller's topics. */
+export interface GetNotificationPreferencesRequest {
+  /** The language of the names: de-CH, fr-CH, it-CH or en; empty for the account's. */
+  locale: string;
+}
+
+/** The topics of the enabled features. */
+export interface GetNotificationPreferencesResponse {
+  /** In the order the features added them; empty while no feature with notices is on. */
+  topics: NotificationTopic[];
+}
+
+/** Asks to save the caller's choice for one topic. */
+export interface SetNotificationPreferenceRequest {
+  /** The topic's code as GetNotificationPreferences lists it. */
+  topic: string;
+  /** The choice; not UNSPECIFIED. */
+  choice: NotificationChoice;
+  /** The language of the returned name, as in GetNotificationPreferencesRequest. */
+  locale: string;
+}
+
+/** The saved choice. */
+export interface SetNotificationPreferenceResponse {
+  /** The topic with its new choice. */
+  saved: NotificationTopic | undefined;
 }
 
 function createBaseCreateApiKeyRequest(): CreateApiKeyRequest {
@@ -2425,6 +2513,415 @@ export const NotificationsChanged: MessageFns<NotificationsChanged> = {
   },
 };
 
+function createBaseNotificationTopic(): NotificationTopic {
+  return { topic: "", label: "", choice: 0 };
+}
+
+export const NotificationTopic: MessageFns<NotificationTopic> = {
+  encode(message: NotificationTopic, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.topic !== "") {
+      writer.uint32(10).string(message.topic);
+    }
+    if (message.label !== "") {
+      writer.uint32(18).string(message.label);
+    }
+    if (message.choice !== 0) {
+      writer.uint32(24).int32(message.choice);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): NotificationTopic {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseNotificationTopic();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.topic = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.label = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.choice = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): NotificationTopic {
+    return {
+      topic: isSet(object.topic) ? globalThis.String(object.topic) : "",
+      label: isSet(object.label) ? globalThis.String(object.label) : "",
+      choice: isSet(object.choice) ? notificationChoiceFromJSON(object.choice) : 0,
+    };
+  },
+
+  toJSON(message: NotificationTopic): unknown {
+    const obj: any = {};
+    if (message.topic !== "") {
+      obj.topic = message.topic;
+    }
+    if (message.label !== "") {
+      obj.label = message.label;
+    }
+    if (message.choice !== 0) {
+      obj.choice = notificationChoiceToJSON(message.choice);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<NotificationTopic>): NotificationTopic {
+    return NotificationTopic.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<NotificationTopic>): NotificationTopic {
+    const message = createBaseNotificationTopic();
+    message.topic = object.topic ?? "";
+    message.label = object.label ?? "";
+    message.choice = object.choice ?? 0;
+    return message;
+  },
+};
+
+function createBaseGetNotificationPreferencesRequest(): GetNotificationPreferencesRequest {
+  return { locale: "" };
+}
+
+export const GetNotificationPreferencesRequest: MessageFns<GetNotificationPreferencesRequest> = {
+  encode(message: GetNotificationPreferencesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.locale !== "") {
+      writer.uint32(10).string(message.locale);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetNotificationPreferencesRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetNotificationPreferencesRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.locale = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetNotificationPreferencesRequest {
+    return { locale: isSet(object.locale) ? globalThis.String(object.locale) : "" };
+  },
+
+  toJSON(message: GetNotificationPreferencesRequest): unknown {
+    const obj: any = {};
+    if (message.locale !== "") {
+      obj.locale = message.locale;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetNotificationPreferencesRequest>): GetNotificationPreferencesRequest {
+    return GetNotificationPreferencesRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetNotificationPreferencesRequest>): GetNotificationPreferencesRequest {
+    const message = createBaseGetNotificationPreferencesRequest();
+    message.locale = object.locale ?? "";
+    return message;
+  },
+};
+
+function createBaseGetNotificationPreferencesResponse(): GetNotificationPreferencesResponse {
+  return { topics: [] };
+}
+
+export const GetNotificationPreferencesResponse: MessageFns<GetNotificationPreferencesResponse> = {
+  encode(message: GetNotificationPreferencesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.topics) {
+      NotificationTopic.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetNotificationPreferencesResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetNotificationPreferencesResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.topics.push(NotificationTopic.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetNotificationPreferencesResponse {
+    return {
+      topics: globalThis.Array.isArray(object?.topics)
+        ? object.topics.map((e: any) => NotificationTopic.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: GetNotificationPreferencesResponse): unknown {
+    const obj: any = {};
+    if (message.topics?.length) {
+      obj.topics = message.topics.map((e) => NotificationTopic.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetNotificationPreferencesResponse>): GetNotificationPreferencesResponse {
+    return GetNotificationPreferencesResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetNotificationPreferencesResponse>): GetNotificationPreferencesResponse {
+    const message = createBaseGetNotificationPreferencesResponse();
+    message.topics = object.topics?.map((e) => NotificationTopic.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseSetNotificationPreferenceRequest(): SetNotificationPreferenceRequest {
+  return { topic: "", choice: 0, locale: "" };
+}
+
+export const SetNotificationPreferenceRequest: MessageFns<SetNotificationPreferenceRequest> = {
+  encode(message: SetNotificationPreferenceRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.topic !== "") {
+      writer.uint32(10).string(message.topic);
+    }
+    if (message.choice !== 0) {
+      writer.uint32(16).int32(message.choice);
+    }
+    if (message.locale !== "") {
+      writer.uint32(26).string(message.locale);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetNotificationPreferenceRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetNotificationPreferenceRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.topic = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.choice = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.locale = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetNotificationPreferenceRequest {
+    return {
+      topic: isSet(object.topic) ? globalThis.String(object.topic) : "",
+      choice: isSet(object.choice) ? notificationChoiceFromJSON(object.choice) : 0,
+      locale: isSet(object.locale) ? globalThis.String(object.locale) : "",
+    };
+  },
+
+  toJSON(message: SetNotificationPreferenceRequest): unknown {
+    const obj: any = {};
+    if (message.topic !== "") {
+      obj.topic = message.topic;
+    }
+    if (message.choice !== 0) {
+      obj.choice = notificationChoiceToJSON(message.choice);
+    }
+    if (message.locale !== "") {
+      obj.locale = message.locale;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetNotificationPreferenceRequest>): SetNotificationPreferenceRequest {
+    return SetNotificationPreferenceRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetNotificationPreferenceRequest>): SetNotificationPreferenceRequest {
+    const message = createBaseSetNotificationPreferenceRequest();
+    message.topic = object.topic ?? "";
+    message.choice = object.choice ?? 0;
+    message.locale = object.locale ?? "";
+    return message;
+  },
+};
+
+function createBaseSetNotificationPreferenceResponse(): SetNotificationPreferenceResponse {
+  return { saved: undefined };
+}
+
+export const SetNotificationPreferenceResponse: MessageFns<SetNotificationPreferenceResponse> = {
+  encode(message: SetNotificationPreferenceResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.saved !== undefined) {
+      NotificationTopic.encode(message.saved, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetNotificationPreferenceResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetNotificationPreferenceResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.saved = NotificationTopic.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetNotificationPreferenceResponse {
+    return { saved: isSet(object.saved) ? NotificationTopic.fromJSON(object.saved) : undefined };
+  },
+
+  toJSON(message: SetNotificationPreferenceResponse): unknown {
+    const obj: any = {};
+    if (message.saved !== undefined) {
+      obj.saved = NotificationTopic.toJSON(message.saved);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetNotificationPreferenceResponse>): SetNotificationPreferenceResponse {
+    return SetNotificationPreferenceResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetNotificationPreferenceResponse>): SetNotificationPreferenceResponse {
+    const message = createBaseSetNotificationPreferenceResponse();
+    message.saved = (object.saved !== undefined && object.saved !== null)
+      ? NotificationTopic.fromPartial(object.saved)
+      : undefined;
+    return message;
+  },
+};
+
 /**
  * Authorization row: "Own account and notifications" (PROFILES §3): every signed-in person, for the
  * own account only. The account is always the caller's; no request names another person.
@@ -2477,6 +2974,35 @@ export const AccountServiceDefinition = {
       requestType: MarkNotificationsReadRequest as typeof MarkNotificationsReadRequest,
       requestStream: false,
       responseType: MarkNotificationsReadResponse as typeof MarkNotificationsReadResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The topics the caller can choose a way of being told by email for, with her choice (slice 2E.3; REQ-CUST-COMM-011; UJ-11.S10,
+     * E10): one entry for each topic of an enabled feature ("epochs": Module und Einschreibung), in the language asked for. A topic she
+     * never chose reads IMMEDIATE. Core's own notices (her account, her guardian links, her coach) are no topic: they cannot be muted.
+     * The list is the caller's own. INVALID_ARGUMENT "locale" (not de-CH, fr-CH, it-CH or en).
+     */
+    getNotificationPreferences: {
+      name: "GetNotificationPreferences",
+      requestType: GetNotificationPreferencesRequest as typeof GetNotificationPreferencesRequest,
+      requestStream: false,
+      responseType: GetNotificationPreferencesResponse as typeof GetNotificationPreferencesResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Saves the caller's own choice for one topic (slice 2E.3; UJ-11.S10, E10): IMMEDIATE (the neutral email at once), DAILY (one
+     * summary at 18:00 with everything collected, neutral too) or PORTAL (no email). The entry in the portal always comes at once and
+     * live. Notices already collected for the summary are still sent at 18:00 after a change. INVALID_ARGUMENT "topic" (not a topic
+     * of an enabled feature), "choice" (unspecified), "locale"; FAILED_PRECONDITION "demo" in a demo session, whose persona the
+     * visitors share.
+     */
+    setNotificationPreference: {
+      name: "SetNotificationPreference",
+      requestType: SetNotificationPreferenceRequest as typeof SetNotificationPreferenceRequest,
+      requestStream: false,
+      responseType: SetNotificationPreferenceResponse as typeof SetNotificationPreferenceResponse,
       responseStream: false,
       options: {},
     },

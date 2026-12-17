@@ -289,6 +289,29 @@
         },
         "type": "object"
       },
+      "schulkern.account.v1.GetNotificationPreferencesRequest": {
+        "description": "Asks for the caller's topics.",
+        "properties": {
+          "locale": {
+            "description": "The language of the names: de-CH, fr-CH, it-CH or en; empty for the account's.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.account.v1.GetNotificationPreferencesResponse": {
+        "description": "The topics of the enabled features.",
+        "properties": {
+          "topics": {
+            "description": "In the order the features added them; empty while no feature with notices is on.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.account.v1.NotificationTopic"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.account.v1.GetSignInMethodsRequest": {
         "description": "Asks for the caller's sign-in methods; carries no fields.",
         "properties": {},
@@ -520,6 +543,30 @@
         },
         "type": "object"
       },
+      "schulkern.account.v1.NotificationTopic": {
+        "description": "One topic and the caller's choice for it.",
+        "properties": {
+          "choice": {
+            "description": "The caller's choice; never UNSPECIFIED.",
+            "enum": [
+              "NOTIFICATION_CHOICE_UNSPECIFIED",
+              "NOTIFICATION_CHOICE_IMMEDIATE",
+              "NOTIFICATION_CHOICE_DAILY",
+              "NOTIFICATION_CHOICE_PORTAL"
+            ],
+            "type": "string"
+          },
+          "label": {
+            "description": "The topic's name in the requested language.",
+            "type": "string"
+          },
+          "topic": {
+            "description": "The topic's code, \"epochs\" for Module und Einschreibung; the name of a feature.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.account.v1.RenewCalendarFeedRequest": {
         "description": "Asks to replace the secret of one subscription.",
         "properties": {
@@ -589,6 +636,40 @@
           "saved": {
             "$ref": "#/components/schemas/schulkern.account.v1.AppearanceChanged",
             "description": "The appearance and language as stored, with the version after the change."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.account.v1.SetNotificationPreferenceRequest": {
+        "description": "Asks to save the caller's choice for one topic.",
+        "properties": {
+          "choice": {
+            "description": "The choice; not UNSPECIFIED.",
+            "enum": [
+              "NOTIFICATION_CHOICE_UNSPECIFIED",
+              "NOTIFICATION_CHOICE_IMMEDIATE",
+              "NOTIFICATION_CHOICE_DAILY",
+              "NOTIFICATION_CHOICE_PORTAL"
+            ],
+            "type": "string"
+          },
+          "locale": {
+            "description": "The language of the returned name, as in GetNotificationPreferencesRequest.",
+            "type": "string"
+          },
+          "topic": {
+            "description": "The topic's code as GetNotificationPreferences lists it.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.account.v1.SetNotificationPreferenceResponse": {
+        "description": "The saved choice.",
+        "properties": {
+          "saved": {
+            "$ref": "#/components/schemas/schulkern.account.v1.NotificationTopic",
+            "description": "The topic with its new choice."
           }
         },
         "type": "object"
@@ -10522,6 +10603,83 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.account.v1.AccountService/GetNotificationPreferences": {
+      "post": {
+        "description": "The topics the caller can choose a way of being told by email for, with her choice: one entry for each topic of an enabled feature (\"epochs\": Module und Einschreibung), in the language asked for. A topic she never chose reads IMMEDIATE. Core's own notices (her account, her guardian links, her coach) are no topic: they cannot be muted. The list is the caller's own. INVALID_ARGUMENT \"locale\" (not de-CH, fr-CH, it-CH or en).\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Own account and notifications\" of PROFILES §3); a read-only key may call it.",
+        "operationId": "AccountService_GetNotificationPreferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "locale": "de-CH"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.account.v1.GetNotificationPreferencesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.account.v1.GetNotificationPreferencesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The topics the caller can choose a way of being told by email for, with her choice: one entry for each topic of an enabled feature (\"epochs\": Module und Einschreibung), in the language asked for.",
+        "tags": [
+          "AccountService"
+        ],
+        "x-schulkern-action": "auth.session.own",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Own account and notifications",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "epochs",
+          "locale"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN",
+          "DPO_AUDITOR"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.account.v1.AccountService/GetSignInMethods": {
       "post": {
         "description": "The caller's sign-in methods as the account page lists them (board Account, \"Anmeldung\"). Raises no error of its own; a call with an API key is refused before it (PERMISSION_DENIED \"browser_only\", as for every RPC of the account page). The password itself is set over plain HTTP (POST /auth/password), because the invitation's method step sets it for a staff session that has no socket yet.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Own account and notifications\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it.",
@@ -11058,6 +11216,88 @@
         "x-schulkern-profiles-row": "Own account and notifications",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN",
+          "DPO_AUDITOR"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.account.v1.AccountService/SetNotificationPreference": {
+      "post": {
+        "description": "Saves the caller's own choice for one topic: IMMEDIATE (the neutral email at once), DAILY (one summary at 18:00 with everything collected, neutral too) or PORTAL (no email). The entry in the portal always comes at once and live. Notices already collected for the summary are still sent at 18:00 after a change. INVALID_ARGUMENT \"topic\" (not a topic of an enabled feature), \"choice\" (unspecified), \"locale\"; FAILED_PRECONDITION \"demo\" in a demo session, whose persona the visitors share.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Own account and notifications\" of PROFILES §3).",
+        "operationId": "AccountService_SetNotificationPreference",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "topic": "\u003ctopic\u003e",
+                "choice": "\u003cone of: NOTIFICATION_CHOICE_IMMEDIATE, NOTIFICATION_CHOICE_DAILY, NOTIFICATION_CHOICE_PORTAL\u003e",
+                "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.account.v1.SetNotificationPreferenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.account.v1.SetNotificationPreferenceResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves the caller's own choice for one topic: IMMEDIATE (the neutral email at once), DAILY (one summary at 18:00 with everything collected, neutral too) or PORTAL (no email).",
+        "tags": [
+          "AccountService"
+        ],
+        "x-schulkern-action": "auth.session.own",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Own account and notifications",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "topic",
+          "choice",
+          "locale",
+          "demo"
+        ],
         "x-schulkern-roles": [
           "GUARDIAN",
           "STUDENT_OS",
