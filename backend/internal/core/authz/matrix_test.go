@@ -126,6 +126,12 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.account.v1.AccountService/CreateApiKey": everyone,
 	"/schulkern.account.v1.AccountService/ListApiKeys":  everyone,
 	"/schulkern.account.v1.AccountService/RevokeApiKey": everyone,
+	// The own calendar file and links (slice 2E.2): every signed-in person; which kinds she has is decided in the service from her
+	// relations (calendar_test.go, the deny rows per persona).
+	"/schulkern.account.v1.CalendarService/ListCalendarFeeds":  everyone,
+	"/schulkern.account.v1.CalendarService/ExportCalendar":     everyone,
+	"/schulkern.account.v1.CalendarService/CreateCalendarFeed": everyone,
+	"/schulkern.account.v1.CalendarService/RenewCalendarFeed":  everyone,
 	// API access of the school and every key of the school (slice 1D.20): ✓ school admin, – everyone else.
 	"/schulkern.core.v1.GovernanceService/ListSchoolApiKeys":  schoolAdmin,
 	"/schulkern.core.v1.GovernanceService/RevokeSchoolApiKey": schoolAdmin,

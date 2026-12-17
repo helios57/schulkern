@@ -32,6 +32,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/feedback"
+	"github.com/helios57/schulkern/backend/internal/core/ical"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/override"
@@ -328,8 +329,13 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 		routes = api.Register
 	}
 
+	// The calendar files and subscriptions (slice 2E.2): core's, filled by the sources of the enabled features.
+	calendar := &ical.Sources{}
+	calendars := ical.NewService(a.pool, a.clock, a.log, calendar)
+	accountv1.RegisterCalendarServiceServer(rpc, calendars)
+
 	// The enabled features (slice K7): services, jobs, routes, fact handlers, notices, import kinds.
-	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides}, rpc, a.jobs); err != nil {
+	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides, Calendar: calendar}, rpc, a.jobs); err != nil {
 		return nil, fmt.Errorf("app: %w", err)
 	}
 	coreRoutes := routes
@@ -347,7 +353,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	a.http = &http.Server{
 		Handler: httpapi.NewHandler(httpapi.Options{
 			Ready: a.Ready, Web: web.FS(), BaseURL: cfg.BaseURL,
-			Auth: sessions, Clock: a.clock, Log: a.log, RPC: a.rpc, API: a.api, Routes: routes,
+			Auth: sessions, Clock: a.clock, Log: a.log, RPC: a.rpc, API: a.api, ICal: calendars, Routes: routes,
 			School: httpapi.SchoolSource{
 				School:    func(ctx context.Context) (settings.School, error) { return settings.ReadSchool(ctx, a.pool) },
 				ThemeCSS:  func(ctx context.Context) (string, error) { return settings.ThemeCSS(ctx, a.pool) },

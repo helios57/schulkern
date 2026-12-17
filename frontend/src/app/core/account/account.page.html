@@ -233,6 +233,10 @@
     </div>
   </section>
 
+  <sk-calendar-export [kind]="calendarKinds.student" />
+  <sk-calendar-export [kind]="calendarKinds.family" />
+  <sk-calendar-export [kind]="calendarKinds.teacher" />
+
   <a skCard class="sk-account-card sk-ac-link" routerLink="/account/api" data-e2e="account.api">
     <sk-icon name="lock" />
     <span class="sk-ac-device-text">

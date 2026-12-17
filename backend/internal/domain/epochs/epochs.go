@@ -9,6 +9,7 @@ import (
 	"google.golang.org/grpc"
 
 	"github.com/helios57/schulkern/backend/internal/core/feature"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/calendar"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/exports"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/kinds"
@@ -119,6 +120,10 @@ func Feature() feature.Feature {
 				for kind, renderer := range offerings.RequestRenderers() {
 					r.Notices.Register(kind, renderer)
 				}
+			}
+			// The confirmed modules of a student and the offerings of a teacher in the calendar files and subscriptions (slice 2E.2).
+			if r.Calendar != nil {
+				r.Calendar.Add(calendar.Source{})
 			}
 			// The rooms, subjects and time windows its offerings and modules use are kept (slice 2A.8).
 			if r.Usages != nil {

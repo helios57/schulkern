@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { CalendarKind } from '../../../../gen/schulkern/account/v1/calendar';
 import { StudentOption } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { GetTeacherWeekResponse } from '../../../../gen/schulkern/epochs/v1/teacher';
+import { CalendarExport } from '../../../core/account/calendar-export';
 import { longDate } from '../../../core/format/local-date';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
@@ -29,7 +31,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
  */
 @Component({
   selector: 'sk-teacher-week-page',
-  imports: [Chip, DecisionCard, Icon, RouterLink],
+  imports: [CalendarExport, Chip, DecisionCard, Icon, RouterLink],
   templateUrl: './week.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,6 +52,8 @@ export class TeacherWeekPage {
 
   protected readonly value = value;
   protected readonly days = WEEKDAYS;
+  /** The section *Kalender exportieren* holds the teacher's own calendar (slice 2E.2). */
+  protected readonly calendarKind = CalendarKind.CALENDAR_KIND_TEACHER;
   protected readonly week = signal<GetTeacherWeekResponse | undefined>(undefined);
   protected readonly failed = signal(false);
   protected readonly decisions = new DecisionList();

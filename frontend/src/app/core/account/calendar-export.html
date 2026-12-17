@@ -1,0 +1,54 @@
+@if (ready() && (feed() || failed())) {
+  <section
+    class="sk-card sk-vstack sk-cal"
+    [attr.aria-labelledby]="`cal-${name()}`"
+    data-e2e="cal"
+    [attr.data-kind]="name()"
+  >
+    <div class="sk-vstack sk-cal-head">
+      <h2 class="sk-h3" [id]="`cal-${name()}`">{{ i18n.t('account.calendar.title') }}</h2>
+      <p class="sk-sm sk-muted sk-m0" data-e2e="cal.text">{{ text() }}</p>
+    </div>
+    <div class="sk-actions">
+      <button skButton type="button" [disabled]="busy()" (click)="download()" data-e2e="cal.download">
+        <sk-icon name="download" />{{ i18n.t('account.calendar.download') }}
+      </button>
+      @if (!feed()?.active && !link()) {
+        <button skButton type="button" [disabled]="busy()" (click)="subscribe()" data-e2e="cal.subscribe">
+          <sk-icon name="calendar" />{{ i18n.t('account.calendar.subscribe') }}
+        </button>
+      }
+    </div>
+    <div class="sk-help sk-m0">{{ i18n.t('account.calendar.download.help') }}</div>
+    @if (feed()?.active || link()) {
+      <div class="sk-vstack sk-cal-feed">
+        <h3 class="sk-label sk-m0" [id]="`cal-feed-${name()}`">{{ i18n.t('account.calendar.feed') }}</h3>
+        @if (link()) {
+          <p class="sk-sm sk-num sk-cal-link" [attr.aria-labelledby]="`cal-feed-${name()}`" data-e2e="cal.link">
+            {{ link() }}
+          </p>
+          <div class="sk-help sk-m0">{{ i18n.t('account.calendar.feed.once') }}</div>
+        } @else {
+          <p class="sk-sm sk-m0" data-e2e="cal.active">{{ i18n.t('account.calendar.active', { since: since() }) }}</p>
+        }
+        <div class="sk-actions">
+          @if (link()) {
+            <button skButton type="button" (click)="copy()" data-e2e="cal.copy">
+              <sk-icon name="copy" />{{ i18n.t('account.calendar.copy') }}
+            </button>
+          }
+          <button skButton type="button" variant="ghost" [disabled]="busy()" (click)="renew()" data-e2e="cal.renew">
+            <sk-icon name="refresh" />{{ i18n.t('account.calendar.renew') }}
+          </button>
+        </div>
+        <p class="sk-xs sk-muted sk-m0">{{ i18n.t('account.calendar.private') }}</p>
+      </div>
+    }
+    <div class="sk-xs sk-muted" role="status" data-e2e="cal.status">{{ status() }}</div>
+    @if (failed()) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="cal.failed">
+        <sk-icon name="alert" />{{ i18n.t('account.calendar.failed') }}
+      </p>
+    }
+  </section>
+}

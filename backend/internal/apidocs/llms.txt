@@ -48,6 +48,13 @@
 - /api/v1/schulkern.account.v1.AccountService/RevokeApiKey  [browser only]: Revokes one of the caller's keys at once; a call with it then answers 401.
 - /api/v1/schulkern.account.v1.AccountService/SetAppearance  [browser only]: Stores the caller's appearance and language (users.appearance, users.preferred_locale) and tells the caller's other open devices live (AppearanceChanged, scope user:<id>).
 
+### CalendarService
+
+- /api/v1/schulkern.account.v1.CalendarService/CreateCalendarFeed  [browser only]: Creates the subscription of the kind and returns its link once.
+- /api/v1/schulkern.account.v1.CalendarService/ExportCalendar  [browser only]: A one-time `.ics` file with the caller's calendar of today (RFC 5545, CRLF lines, VTIMEZONE Europe/Zurich, one event per date).
+- /api/v1/schulkern.account.v1.CalendarService/ListCalendarFeeds  [browser only]: The calendars the caller has: one entry per kind she may use (a student's own, the family's of a guardian, a teacher's), with whether a subscription link exists since when, never the link itself.
+- /api/v1/schulkern.account.v1.CalendarService/RenewCalendarFeed  [browser only]: Replaces the secret of the subscription at once: the old link answers 404 from this call on and the new link is returned once.
+
 ### AdapterService
 
 - /api/v1/schulkern.core.v1.AdapterService/ApplyRoster  [step-up; roles SECRETARY,SCHOOL_ADMIN]: Commits a dry run in one transaction: compared again with the people as they are now, valid rows applied, invalid rows not, missing records flagged and never deleted, local corrections kept.

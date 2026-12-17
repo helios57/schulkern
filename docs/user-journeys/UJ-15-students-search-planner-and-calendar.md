@@ -91,7 +91,7 @@
 
 ### `UJ-15.S18` — Calendar File (`.ics`) of a Week Plan
 1. **Action:** `UP-03` clicks *.ics herunterladen* under *Kalender exportieren* (screens: `MyWeek`).
-2. **Expected:** A valid RFC 5545 file (`CRLF`, `Europe/Zurich`) with her confirmed modules for the weeks of Epoch 2: *Holzwerkstatt II* on 8 Tuesdays from 27.10. to 15.12.2026, `13:30–15:45`, with the room. Entries carry only title, time and room. The self module (no fixed time) and the pending *Handarbeit* are not in the file. The file is a snapshot and does not update; the next download shows a changed room or time of an offering (`UJ-17.S47`).
+2. **Expected:** A valid RFC 5545 file (`CRLF`, `Europe/Zurich`) with her confirmed modules for the weeks of the epochs that are not over (her enrolments lie in Epoch 2): *Holzwerkstatt II* on 8 Tuesdays from 27.10. to 15.12.2026, `13:30–15:45`, with the room. Entries carry only title, time and room. The self module (no fixed time) and the pending *Handarbeit* are not in the file. The file is a snapshot and does not update; the next download shows a changed room or time of an offering (`UJ-17.S47`).
 
 ### `UJ-15.S19` — Calendar Subscription and Link Renewal
 1. **Action:** `UP-03` clicks *Kalender abonnieren*, fetches the private link, clicks *Link erneuern* and fetches both links (screens: `MyWeek`).

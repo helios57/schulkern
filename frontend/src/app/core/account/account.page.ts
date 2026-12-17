@@ -7,6 +7,7 @@ import {
   AccountSession,
   GetSignInMethodsResponse,
 } from '../../../gen/schulkern/account/v1/account';
+import { CalendarKind } from '../../../gen/schulkern/account/v1/calendar';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
 import { Card } from '../../ui/card';
@@ -21,6 +22,7 @@ import { when } from '../notifications/notifications.store';
 import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
 import { AccountApi } from './account.api';
+import { CalendarExport } from './calendar-export';
 
 /** Each language's name in its own language (the language switch's names). */
 const LANGUAGE_NAMES: Readonly<Record<Locale, I18nKey>> = {
@@ -64,12 +66,18 @@ type Problem = 'too_short' | 'too_long' | 'current_required' | 'sign_in_again' |
  */
 @Component({
   selector: 'sk-account-page',
-  imports: [Button, Card, Chip, Field, Icon, Input, RouterLink],
+  imports: [Button, CalendarExport, Card, Chip, Field, Icon, Input, RouterLink],
   providers: [AccountApi],
   templateUrl: './account.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AccountPage {
+  /** The calendars of *Kalender exportieren*; each section shows only for a person who has that calendar (slice 2E.2). */
+  protected readonly calendarKinds = {
+    student: CalendarKind.CALENDAR_KIND_STUDENT,
+    family: CalendarKind.CALENDAR_KIND_FAMILY,
+    teacher: CalendarKind.CALENDAR_KIND_TEACHER,
+  };
   protected readonly i18n = inject(I18n);
   protected readonly session = inject(SessionStore);
   protected readonly school = inject(School);
