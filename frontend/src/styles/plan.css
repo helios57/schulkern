@@ -159,6 +159,12 @@
   gap: 10px;
 }
 
+/* Every filter chip stays in sight on a phone: the row wraps instead of scrolling sideways. */
+.sk-br-filters .sk-chiprow {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
 .sk-br-q {
   max-width: 560px;
 }
@@ -474,6 +480,13 @@
    under the meter card from 900 px. */
 .sk-pl-actions .sk-btn {
   flex: 1 1 auto;
+}
+
+/* The bar stays in the flow on every width: it takes its own height and never floats over the entries below. */
+.sk-pl-actions.sk-pin-bottom {
+  position: static;
+  margin: 0;
+  box-shadow: none;
 }
 
 /* *Meine Woche* (slice 2C.4, board MyWeek). */

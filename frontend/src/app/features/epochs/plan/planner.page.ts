@@ -11,7 +11,7 @@ import { SessionStore } from '../../../core/rpc/session.store';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { kindName } from '../teacher/labels';
-import { DAYS, artLabel, colourOf, date } from '../teacher/offering-labels';
+import { DAYS, artLabel, colourOf, date, slotText } from '../teacher/offering-labels';
 import { EnrolSheet } from './enrol-sheet';
 import { GridUnlockPanel } from './grid-unlock';
 import { warningLines, withoutReplaced } from './warnings';
@@ -49,6 +49,8 @@ interface Option {
   title: string;
   /** The way to the offering page (not for *Lernzeit*). */
   info: boolean;
+  /** The weekday and the real time: "Mi 08:15–09:45". */
+  when: string;
   meta: string;
   limit: string;
   topic: string;
@@ -404,6 +406,7 @@ export class PlannerPage {
       offering: o,
       title: offeringTitle(o),
       info: !study,
+      when: slotText(this.i18n, o),
       meta: [...lead, kind].join(' · '),
       limit:
         (f?.maxParticipants ?? 0) > 0

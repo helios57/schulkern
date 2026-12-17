@@ -78,7 +78,7 @@ function parsePlan() {
 
   const rows = [];
   for (const line of section.split('\n')) {
-    const row = line.match(/^\| ([0-9A-Z]+(?:\.\d+)?|K\d+) \| (.*) \|$/);
+    const row = line.match(/^\| ([0-9A-Z]+(?:\.\d+[a-z]?)?|K\d+) \| (.*) \|$/);
     if (!row || row[1] === 'Slice') continue;
     const slice = row[1];
     const phase = slice.startsWith('K') ? '0' : slice[0];
@@ -179,13 +179,13 @@ function checkBoards(rows, finished) {
   const plan = read('docs/PLAN.md');
   const needs = new Map();
   for (const line of plan.split('\n')) {
-    const m = line.match(/^\| \*\*((?:K\d+)|(?:\d[A-H]\.\d+))\*\*/);
+    const m = line.match(/^\| \*\*((?:K\d+)|(?:\d[A-H]\.\d+[a-z]?))\*\*/);
     if (!m) continue;
     const cells = line.split(' | ');
     const last = cells[cells.length - 1].replace(/ \|$/, '');
     needs.set(
       m[1],
-      [...last.matchAll(/\b(K\d+|\d[A-H]\.\d+)\b/g)].map((x) => x[1]),
+      [...last.matchAll(/\b(K\d+|\d[A-H]\.\d+[a-z]?)\b/g)].map((x) => x[1]),
     );
   }
   for (const [slice, list] of needs)
