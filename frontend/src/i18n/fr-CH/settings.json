@@ -197,7 +197,7 @@
   "sites.travel.name": "{a} – {b}",
   "sites.travel.pair": "{a} – {b} : minutes",
   "sites.travel.value": "{n} min",
-  "sites.travel.help": "Si deux offres du même jour sont sur des sites différents et que l’intervalle est plus court que le temps de trajet, l’avertissement d’un créneau occupé apparaît. 0 signifie aucun temps de trajet.",
+  "sites.travel.help": "Si deux offres du même jour sont sur des sites différents et que l’intervalle est plus court que le temps de trajet, l’avertissement d’un créneau occupé apparaît. 0 signifie aucun temps de trajet. Vaut aussi pour les enseignants: la publication avertit d’un intervalle plus court que le temps de trajet.",
   "audit.title": "Journal",
   "audit.hint": "Qui a modifié quoi et quand",
   "subjects.colour": "Couleur pour {name}",

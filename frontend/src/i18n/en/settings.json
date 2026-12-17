@@ -197,7 +197,7 @@
   "sites.travel.name": "{a} – {b}",
   "sites.travel.pair": "{a} – {b}: minutes",
   "sites.travel.value": "{n} min",
-  "sites.travel.help": "If two offerings on the same day are at different sites and the gap between them is shorter than the travel time, the hint of a taken time window appears. 0 means no travel time.",
+  "sites.travel.help": "If two offerings on the same day are at different sites and the gap between them is shorter than the travel time, the hint of a taken time window appears. 0 means no travel time. Also for teachers: releasing warns about a gap shorter than the travel time.",
   "audit.title": "Audit trail",
   "audit.hint": "Who changed what and when",
   "subjects.colour": "Colour for {name}",
