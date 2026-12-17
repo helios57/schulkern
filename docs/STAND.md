@@ -53,19 +53,23 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Der Modulkatalog lässt sich aus einer Datei einlesen.
 - Module und Angebote lassen sich auf eine Stufe an einem Standort eingrenzen; vorgewählt ist die Stufe der eigenen Klasse.
 - Die Schulleitung gibt für jedes Paar von Standorten die Reisezeit in Minuten an. Ist die Pause zwischen zwei Angeboten an verschiedenen Standorten kürzer, gibt es eine Warnung, nie eine Sperre.
-- Eine Lehrperson, die weder Coach noch Lehrperson eines Angebots ist, sieht den Plan nur dort, wo sie es darf; das Sekretariat sieht den Katalog nur lesend.
+- Die Schulleitung legt in den Einstellungen die Stufen der Schule selbst fest (zum Beispiel Unterstufe, Mittelstufe, Oberstufe mit ihren Klassenstufen, bei Bedarf mit eigenen Bezeichnungen, auf Wunsch mit einem Klick *1H* bis *11H*) und erstellt, benennt und archiviert Klassen selbst, auch ohne Import; eine umbenannte Klasse behält ihren Namen nach dem nächsten Import.
+- Eigene Zeitraster pro Standort und Stufe: Jede Schüler:in sieht im Wochenplaner das Raster ihres Standorts und ihrer Stufe und nur dessen Angebote. Pro Raster gibt es eigene Arten von Angeboten mit selbst gewählten Namen und Farben. Eine Schule ohne Standorte und Stufen merkt davon nichts.
+- Coach und Schulleitung ändern die Stufe eines Kindes für das laufende Schuljahr von Hand; Coach, Büro und Schulleitung schalten für einzelne Kinder die Angebote einer anderen Stufe am selben Standort bis Ende Schuljahr frei.
+- Mehrere Schüler:innen oder eine ganze Klasse lassen sich auf einmal einschreiben.
+- Jede Lehrperson liest die Pläne aller Schüler:innen, die Teilnehmerlisten (CSV und PDF) und die Einschreibungsübersicht, aber nur lesend: Ändern kann sie nur bei ihren eigenen Coachees und Angeboten, und für ein Kind einschreiben kann sie nicht. Das Sekretariat liest nur den Katalog und die Einschreibungsübersicht; Verschieben, Absagen, Anlegen und Erinnerungen sind ihm verwehrt. Die Teilnehmerlisten und das Einschreiben im Namen eines Kindes bleiben ihm.
+- Coaches sehen die Wochenpläne ihrer Coachees in allen Epochen aller Schuljahre; die Pläne früherer Schuljahre nur zum Ansehen. Alle Lehrpersonen sehen die schulischen Angaben aller Kinder, weil alle für alle Kinder verantwortlich sind; Gesundheitsangaben, Lohn, Rechnungen und Sorgerecht bleiben geschützt.
 
 ## Was als Nächstes kommt
 
-In dieser Reihenfolge (die Punkte 3 und 4 sind die nächsten Meilensteine 2F und 2G):
+In dieser Reihenfolge:
 
-1. **Rückmeldungen der Schulleitung (zuerst):** Coaches sehen die Wochenpläne ihrer Coachees in allen Epochen aller Schuljahre, vergangen, laufend und kommend; die Pläne früherer Schuljahre nur zum Ansehen. Jede Lehrperson kann den Plan jeder Schüler:in so ansehen, wie ihn der Coach sieht, aber ohne etwas zu ändern. Überhaupt sehen alle Lehrpersonen die schulischen Angaben aller Kinder (Pläne, Abschlüsse, Reflexionen, Berichte, Teilnehmerlisten, Ämtli), weil alle für alle Kinder verantwortlich sind; Gesundheitsangaben, Lohn, Rechnungen und Sorgerecht bleiben geschützt. Danach legt die Schulleitung in den Einstellungen die Stufen der Schule selbst fest, zum Beispiel Unterstufe, Mittelstufe und Oberstufe mit ihren Klassenstufen, und bei Bedarf auch eigene Bezeichnungen der Klassenstufen, und erstellt, benennt und archiviert die Klassen selbst, auch ohne Import; eine umbenannte Klasse behält ihren Namen auch nach dem nächsten Import. Dann eigene Zeitraster pro Standort und Stufe, zum Beispiel andere Anfangszeiten für die Mittelstufe an einem Standort; jede Schüler:in sieht im Wochenplaner das Raster ihres Standorts und ihrer Stufe und nur dessen Angebote. Coach und Schulleitung können die Stufe eines Kindes für das laufende Schuljahr von Hand ändern, wenn es während des Jahres in die nächste Stufe wechselt; Coach, Büro und Schulleitung können für einzelne Kinder die Angebote einer anderen Stufe am selben Standort freischalten, bis Ende Schuljahr. Die Klassenstufen lassen sich mit einem Klick *1H* bis *11H* nennen. Zuletzt eigene Arten von Angeboten pro Raster, mit selbst gewählten Namen und Farben. Eine Schule ohne Standorte und Stufen merkt davon nichts.
-2. **Änderungen während der Epoche:** Absage-Anfragen der Lehrperson an die Schulleitung, Abmelde-Anfragen nach Anmeldeschluss (nur solange der Plan nicht bestätigt ist), mehrere Schüler:innen oder eine ganze Klasse auf einmal einschreiben.
-3. **Abschlüsse und Reflexion:** Abschlussblätter mit zweitem Versuch, Bewertung der Lernziele, Selbstreflexion, Wochenrückblick, Zeiterfassung und persönliche Ziele.
-4. **Berichte und Statistiken:** Epochenbericht, Jahresbericht, Statistiken für Coaches und Schulleitung, Gruppenübersicht zum Drucken.
-5. **Umfragen:** Umfragen erstellen, anonym beantworten, Ergebnisse nach Abschluss ansehen. Sie brauchen die Serienbriefe; beide sind nicht dringend und folgen später.
+1. **Änderungen während der Epoche:** Absage-Anfragen der Lehrperson an die Schulleitung, Abmelde-Anfragen nach Anmeldeschluss (nur solange der Plan nicht bestätigt ist).
+2. **Abschlüsse und Reflexion:** Abschlussblätter mit zweitem Versuch, Bewertung der Lernziele, Selbstreflexion, Wochenrückblick, Zeiterfassung und persönliche Ziele.
+3. **Berichte und Statistiken:** Epochenbericht, Jahresbericht, Statistiken für Coaches und Schulleitung, Gruppenübersicht zum Drucken.
+4. **Umfragen:** Umfragen erstellen, anonym beantworten, Ergebnisse nach Abschluss ansehen. Sie brauchen die Serienbriefe; beide sind nicht dringend und folgen später.
 
-Mit den Schritten 1 bis 4 ist die erste Testversion mit den Epochen vollständig; danach kommen Schulgeld und Mittagessen.
+Mit den Schritten 1 bis 3 ist die erste Testversion mit den Epochen vollständig; danach kommen Schulgeld und Mittagessen.
 
 ### Weitere Funktionen der Grundlagen
 
