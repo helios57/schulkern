@@ -72,6 +72,8 @@ func seriesWorld(t *testing.T, h *harness) (offerings []string, students []strin
 			unary(t, karin, catalogService+"SaveEpoch", &epochsv1.SaveEpochRequest{IdempotencyKey: uuid.New().String(), Id: e.Id, Dates: e.Dates}, &epochsv1.SaveEpochResponse{})
 		}
 	}
+	// A clone starts at the fixture instant, when these draws are already overdue: the jobs wait 1000 years until the clone has set its clock.
+	h.exec(`UPDATE background_jobs SET run_at = run_at + interval '1000 years' WHERE kind = 'epochs.draw'`)
 	people := osStudents(t, 3)
 	for _, p := range people {
 		students = append(students, h.text(`SELECT s.student_id::text FROM students s JOIN users u ON u.user_id = s.user_id WHERE u.email = $1`, p.Email))
@@ -97,6 +99,7 @@ func seriesDrawn(t *testing.T, template string) (result string, h *harness) {
 	h = startFrom(t, template)
 	// The world saved the epochs, which queued the draws: the one of Epoch 2 is due at its close.
 	h.setClock(zurich(2026, 10, 9, 17))
+	h.exec(`UPDATE background_jobs SET run_at = run_at - interval '1000 years' WHERE kind = 'epochs.draw' AND run_at > '2999-01-01T00:00:00Z'`)
 	h.quiesce()
 	if n := h.count(`SELECT count(*) FROM draw_runs`); n != 0 {
 		t.Fatalf("drawn before the close: %d", n)
