@@ -133,3 +133,7 @@ Slice 1D.23, `REQ-TECH-RPC-017`. The order of the guide is *read, dry run, write
 - **Link:** `<SCHULKERN_BASE_URL>/people/import?run=<id>` (the path alone when no base URL is set).
 - **Resource:** `schulkern://guide/import`, the section *Importing People* of [`docs/api/README.md`](../api/README.md): the order, the file format, the worked example.
 - **Trail:** the stored run names the person who made it (`created_by_name`) and the key (`created_via_api_key`), and the person who applied it. A dry run leaves the marked row of its call (above); the roster sync writes no audit row of its own (PROFILES §3: it informs nobody personally). The log has one line per call (method, key, code; never a file, a name or a reason).
+
+## 9. Views Saved in the UI
+
+A choice a person saved on a screen never narrows an API or MCP call silently. The one such choice, the level and site of the module list and the offerings of an epoch (`REQ-CUST-ACAD-049`, table `catalog_scopes`), applies only when the request sets `apply_scope`, which the screens send; `ListAllModules` and `ListEpochOfferings` answer the whole school without it.

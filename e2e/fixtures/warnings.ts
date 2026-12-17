@@ -44,7 +44,9 @@ export async function moveWindow(rpc: RawRpc, number: number, first: string, las
 /** The ID of a module by its title. */
 export async function moduleId(rpc: RawRpc, title: string): Promise<string> {
   const all = (
-    await firstValueFrom(rpc.transport.request(modules, modules.methods.listAllModules, { archived: false }))
+    await firstValueFrom(
+      rpc.transport.request(modules, modules.methods.listAllModules, { archived: false, applyScope: false }),
+    )
   ).modules;
   return all.find((m) => m.title === title)!.id;
 }

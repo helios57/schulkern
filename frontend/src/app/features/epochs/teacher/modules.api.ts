@@ -77,7 +77,9 @@ export class ModulesApi {
 
   /** Every module of the school with the released offerings of the school year (*Alle Module der Schule*). */
   school(archived = false): Promise<ListAllModulesResponse> {
-    return firstValueFrom(this.transport.request(this.service, this.service.methods.listAllModules, { archived }));
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.listAllModules, { archived, applyScope: true }),
+    );
   }
 
   async get(moduleId: string): Promise<Module | undefined> {

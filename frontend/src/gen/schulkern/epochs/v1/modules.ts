@@ -225,6 +225,11 @@ export interface ListMyModulesResponse {
 export interface ListAllModulesRequest {
   /** false: the modules in use; true: the archived ones (slice 2A.9). */
   archived: boolean;
+  /**
+   * true: narrow the list to the caller's level and site (slice 2E.8; REQ-CUST-ACAD-049). The screens send true; an API or MCP
+   * call that leaves it false always gets the whole school, whatever choice the person saved in the UI. Ignored for the secretary.
+   */
+  applyScope: boolean;
 }
 
 /** Every module of the school, by title. */
@@ -1146,13 +1151,16 @@ export const ListMyModulesResponse: MessageFns<ListMyModulesResponse> = {
 };
 
 function createBaseListAllModulesRequest(): ListAllModulesRequest {
-  return { archived: false };
+  return { archived: false, applyScope: false };
 }
 
 export const ListAllModulesRequest: MessageFns<ListAllModulesRequest> = {
   encode(message: ListAllModulesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.archived !== false) {
       writer.uint32(8).bool(message.archived);
+    }
+    if (message.applyScope !== false) {
+      writer.uint32(16).bool(message.applyScope);
     }
     return writer;
   },
@@ -1178,6 +1186,14 @@ export const ListAllModulesRequest: MessageFns<ListAllModulesRequest> = {
             message.archived = reader.bool();
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.applyScope = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1191,13 +1207,23 @@ export const ListAllModulesRequest: MessageFns<ListAllModulesRequest> = {
   },
 
   fromJSON(object: any): ListAllModulesRequest {
-    return { archived: isSet(object.archived) ? globalThis.Boolean(object.archived) : false };
+    return {
+      archived: isSet(object.archived) ? globalThis.Boolean(object.archived) : false,
+      applyScope: isSet(object.applyScope)
+        ? globalThis.Boolean(object.applyScope)
+        : isSet(object.apply_scope)
+        ? globalThis.Boolean(object.apply_scope)
+        : false,
+    };
   },
 
   toJSON(message: ListAllModulesRequest): unknown {
     const obj: any = {};
     if (message.archived !== false) {
       obj.archived = message.archived;
+    }
+    if (message.applyScope !== false) {
+      obj.applyScope = message.applyScope;
     }
     return obj;
   },
@@ -1208,6 +1234,7 @@ export const ListAllModulesRequest: MessageFns<ListAllModulesRequest> = {
   fromPartial(object: DeepPartial<ListAllModulesRequest>): ListAllModulesRequest {
     const message = createBaseListAllModulesRequest();
     message.archived = object.archived ?? false;
+    message.applyScope = object.applyScope ?? false;
     return message;
   },
 };

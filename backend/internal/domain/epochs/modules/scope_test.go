@@ -56,7 +56,7 @@ func TestListAllModules_narrowedToALevelAndSite(t *testing.T) {
 	}
 	list := func(c context.Context, archived bool) *epochsv1.ListAllModulesResponse {
 		t.Helper()
-		out, err := s.svc.ListAllModules(c, &epochsv1.ListAllModulesRequest{Archived: archived})
+		out, err := s.svc.ListAllModules(c, &epochsv1.ListAllModulesRequest{Archived: archived, ApplyScope: true})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -113,12 +113,44 @@ func TestListAllModules_narrowedToALevelAndSite(t *testing.T) {
 	if got = list(andrea, false); len(got.Modules) != 16 || got.Scope != nil {
 		t.Fatalf("the secretary: %d %v", len(got.Modules), got.Scope)
 	}
+	// Without apply_scope (an API or MCP call) the whole school comes back, whatever the saved choice; a module she teaches stays.
+	if all, err := s.svc.ListAllModules(lukas, &epochsv1.ListAllModulesRequest{}); err != nil || len(all.Modules) != 16 || all.Scope == nil {
+		t.Fatalf("without apply_scope: %v %v", all, err)
+	}
+	ruthID := s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Zeichnen'`)
+	ruth := s.as(ruthID)
+	if _, err := s.pool.Exec(ctx, `INSERT INTO catalog_scopes (user_id, level_id, updated_at) VALUES ($1::uuid, $2::uuid, now())`, ruthID, secondary); err != nil {
+		t.Fatal(err)
+	}
+	got = list(ruth, false)
+	if !slices.Contains(titles(got.Modules), "Zeichnen") || !slices.Contains(titles(got.Modules), "Theater") {
+		t.Fatalf("Ruth owns Töpfern and Zeichnen: %v", titles(got.Modules))
+	}
+	// A module she only teaches (Naturlehre: Wasser of Simon Hunziker, offered on the primary grid) stays beside the own ones.
+	if slices.Contains(titles(got.Modules), "Naturlehre: Wasser") {
+		t.Fatal("not yet teaching it")
+	}
+	offering := s.id(`INSERT INTO module_offerings (module_id, epoch_id, status, released_at, created_at, updated_at, grid_id)
+		SELECT module_id, $1::uuid, 'RELEASED', now(), now(), now(), $2::uuid FROM modules WHERE title = 'Naturlehre: Wasser' RETURNING offering_id::text`, epoch, gPrimary)
+	if _, err := s.pool.Exec(ctx, `INSERT INTO module_offering_teachers (offering_id, user_id) VALUES ($1::uuid, $2::uuid)`, offering, ruthID); err != nil {
+		t.Fatal(err)
+	}
+	if got = list(ruth, false); !slices.Contains(titles(got.Modules), "Naturlehre: Wasser") {
+		t.Fatalf("a module she teaches stays: %v", titles(got.Modules))
+	}
+	// An offering of another school year does not count: Englisch A2 moves to an epoch of a year that does not hold today.
+	if _, err := s.pool.Exec(ctx, `UPDATE academic_years SET period = daterange('2025-08-18', '2026-07-04')`); err != nil {
+		t.Fatal(err)
+	}
+	if got = list(ruth, false); slices.Contains(titles(got.Modules), "Theater") {
+		t.Fatalf("offerings of no school year of today do not count: %v", titles(got.Modules))
+	}
 	// A scope or a grid that cannot be read is an INTERNAL answer, not a list of the wrong modules.
 	for _, table := range []string{"catalog_scopes", "time_grids"} {
 		if _, err := s.pool.Exec(ctx, `ALTER TABLE `+table+` RENAME TO `+table+`_x`); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := s.svc.ListAllModules(lukas, &epochsv1.ListAllModulesRequest{}); code(err) != codes.Internal {
+		if _, err := s.svc.ListAllModules(lukas, &epochsv1.ListAllModulesRequest{ApplyScope: true}); code(err) != codes.Internal {
 			t.Fatalf("without %s: %v", table, err)
 		}
 		if _, err := s.pool.Exec(ctx, `ALTER TABLE `+table+`_x RENAME TO `+table); err != nil {
@@ -127,7 +159,7 @@ func TestListAllModules_narrowedToALevelAndSite(t *testing.T) {
 	}
 	// A broken database is an INTERNAL answer, not a list of the wrong modules.
 	s.pool.Close()
-	if _, err := s.svc.ListAllModules(lukas, &epochsv1.ListAllModulesRequest{}); code(err) != codes.Internal {
+	if _, err := s.svc.ListAllModules(lukas, &epochsv1.ListAllModulesRequest{ApplyScope: true}); code(err) != codes.Internal {
 		t.Fatalf("a closed pool: %v", err)
 	}
 }

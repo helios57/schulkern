@@ -43,7 +43,7 @@ func TestListEpochOfferings_narrowedToALevelAndSite(t *testing.T) {
 	andrea := s.as(s.only(authz.RoleSecretary, authz.RoleSchoolAdmin))
 	list := func(c context.Context) *epochsv1.ListEpochOfferingsResponse {
 		t.Helper()
-		out, err := s.svc.ListEpochOfferings(c, &epochsv1.ListEpochOfferingsRequest{EpochId: epoch})
+		out, err := s.svc.ListEpochOfferings(c, &epochsv1.ListEpochOfferingsRequest{EpochId: epoch, ApplyScope: true})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -75,12 +75,17 @@ func TestListEpochOfferings_narrowedToALevelAndSite(t *testing.T) {
 	if got := list(andrea); len(got.Offerings) != 3 || got.Scope != nil {
 		t.Fatalf("the secretary: %d %v", len(got.Offerings), got.Scope)
 	}
+	// Without apply_scope (an API or MCP call) every offering comes back, whatever the saved choice.
+	choose(secondary)
+	if got, err := s.svc.ListEpochOfferings(lukas, &epochsv1.ListEpochOfferingsRequest{EpochId: epoch}); err != nil || len(got.Offerings) != 3 || !got.Scope.GetChosen() {
+		t.Fatalf("without apply_scope: %v %v", got, err)
+	}
 	// An epoch that is not asked for still carries the scope, so the page can draw its choice before an epoch exists.
-	if got, err := s.svc.ListEpochOfferings(lukas, &epochsv1.ListEpochOfferingsRequest{EpochId: "00000000-0000-4000-8000-000000000999"}); err != nil || got.Scope == nil || len(got.Offerings) != 0 {
+	if got, err := s.svc.ListEpochOfferings(lukas, &epochsv1.ListEpochOfferingsRequest{EpochId: "00000000-0000-4000-8000-000000000999", ApplyScope: true}); err != nil || got.Scope == nil || len(got.Offerings) != 0 {
 		t.Fatalf("an unknown epoch: %v %v", got, err)
 	}
 	s.pool.Close()
-	if _, err := s.svc.ListEpochOfferings(lukas, &epochsv1.ListEpochOfferingsRequest{EpochId: epoch}); code(err) != codes.Internal {
+	if _, err := s.svc.ListEpochOfferings(lukas, &epochsv1.ListEpochOfferingsRequest{EpochId: epoch, ApplyScope: true}); code(err) != codes.Internal {
 		t.Fatalf("a closed pool: %v", err)
 	}
 }

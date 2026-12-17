@@ -77,7 +77,9 @@ export async function describeOffering(
   offering: { topic: string; room: string },
 ): Promise<void> {
   const all = (
-    await firstValueFrom(admin.transport.request(modules, modules.methods.listAllModules, { archived: false }))
+    await firstValueFrom(
+      admin.transport.request(modules, modules.methods.listAllModules, { archived: false, applyScope: false }),
+    )
   ).modules;
   const module = all.find((m) => m.title === moduleTitle)!;
   await firstValueFrom(

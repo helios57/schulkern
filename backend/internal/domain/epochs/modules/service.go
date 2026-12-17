@@ -278,14 +278,23 @@ func (s *Service) ListAllModules(ctx context.Context, req *epochsv1.ListAllModul
 		return nil, s.done("reading the catalog scope", err)
 	}
 	where, args := `WHERE (m.archived_at IS NOT NULL) = $1`, []any{req.GetArchived()}
-	grids, err := catalog.ScopeGrids(ctx, s.pool, scope)
-	if err != nil {
-		return nil, s.done("reading the grids of the catalog scope", err)
+	var grids []string
+	if req.GetApplyScope() {
+		if grids, err = catalog.ScopeGrids(ctx, s.pool, scope); err != nil {
+			return nil, s.done("reading the grids of the catalog scope", err)
+		}
 	}
 	if has && grids != nil {
-		where += ` AND (m.owner_user_id = $2::uuid OR EXISTS (SELECT 1 FROM module_offerings o
-			WHERE o.module_id = m.module_id AND o.status <> 'CANCELLED' AND o.grid_id = ANY($3::uuid[])))`
-		args = append(args, p.UserID, grids)
+		// Her own modules stay: the ones she wrote and the ones she teaches (as in Meine Module); the others count by an offering
+		// of the school year that holds today that is not cancelled.
+		where += ` AND (m.owner_user_id = $2::uuid
+			OR EXISTS (SELECT 1 FROM module_offerings o JOIN module_offering_teachers t ON t.offering_id = o.offering_id
+			           WHERE o.module_id = m.module_id AND o.status <> 'CANCELLED' AND t.user_id = $2::uuid)
+			OR EXISTS (SELECT 1 FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id
+			           JOIN academic_years y ON y.academic_year_id = e.academic_year_id
+			           WHERE o.module_id = m.module_id AND o.status <> 'CANCELLED' AND o.grid_id = ANY($3::uuid[])
+			             AND y.period @> $4::date))`
+		args = append(args, p.UserID, grids, catalog.Day(s.clock.Now()).Format(time.DateOnly))
 	}
 	mods, err := list(ctx, s.pool, p, where, args...)
 	if err != nil {

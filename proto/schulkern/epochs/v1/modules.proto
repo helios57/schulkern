@@ -175,6 +175,9 @@ message ListMyModulesResponse {
 message ListAllModulesRequest {
   // false: the modules in use; true: the archived ones (slice 2A.9).
   bool archived = 1;
+  // true: narrow the list to the caller's level and site (slice 2E.8; REQ-CUST-ACAD-049). The screens send true; an API or MCP
+  // call that leaves it false always gets the whole school, whatever choice the person saved in the UI. Ignored for the secretary.
+  bool apply_scope = 2;
 }
 
 // Every module of the school, by title.

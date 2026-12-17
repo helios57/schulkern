@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { GrpcStatus } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
+import { SettingsServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/settings';
 import { CatalogServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/catalog';
 import { ModuleServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
 import { expect, test } from '../../fixtures';
@@ -101,7 +102,11 @@ const scopeOf = (page: Page, server: Server) =>
     page,
     server,
     async (rpc) =>
-      (await firstValueFrom(rpc.transport.request(modules, modules.methods.listAllModules, { archived: false }))).scope,
+      (
+        await firstValueFrom(
+          rpc.transport.request(modules, modules.methods.listAllModules, { archived: false, applyScope: false }),
+        )
+      ).scope,
   );
 
 test.describe('UJ-16 modules and offerings of one level at one site', () => {
@@ -213,7 +218,7 @@ test.describe('UJ-16 modules and offerings of one level at one site', () => {
     mail,
     shot,
   }) => {
-    await setUp({ page, server, newPage });
+    const { lukas } = await setUp({ page, server, newPage });
     const andrea = await newPage();
     await useSession(andrea, 'andrea');
 
@@ -233,10 +238,26 @@ test.describe('UJ-16 modules and offerings of one level at one site', () => {
     await studentAccepts(page, luca, server, mail, LUCA);
     const mirjam = await newPage();
     await signInByLink(mirjam, server, mail, seed.people.mirjam.email);
+    // The values the step names: Oberstufe at Pavillon, by their ids.
+    const school = await withRpc(
+      page,
+      server,
+      async (rpc) =>
+        (
+          await firstValueFrom(
+            rpc.transport.request(SettingsServiceDefinition, SettingsServiceDefinition.methods.getSchoolSettings, {}),
+          )
+        ).settings!,
+    );
+    const oberstufe = school.levels.find((l) => l.name === 'Oberstufe')!.id;
+    const pavillon = school.sites.find((x) => x.name === 'Pavillon')!.id;
     for (const who of [andrea, luca, mirjam]) {
-      expect(await setScope(who, server, '', '')).toMatch(new RegExp(`^${GrpcStatus.PERMISSION_DENIED}:`));
+      expect(await setScope(who, server, oberstufe, pavillon)).toMatch(new RegExp(`^${GrpcStatus.PERMISSION_DENIED}:`));
     }
+    // Nothing is saved: the secretary still has no scope, and the choices of a teacher and the school admin are as before.
     expect(await scopeOf(andrea, server)).toBeUndefined();
+    expect(await scopeOf(lukas, server)).toMatchObject({ chosen: false, siteId: pavillon });
+    expect(await scopeOf(page, server)).toMatchObject({ chosen: false, levelId: '', siteId: '' });
     await andrea.goto('/modules?view=all');
     await expect(andrea.getByTestId('modules.count')).toHaveText(modulesOf(21));
 
@@ -275,8 +296,8 @@ test.describe('UJ-16 modules and offerings of one level at one site', () => {
     await expect(ruthPage.getByTestId('catalog.count')).toHaveText(count(1));
     await shot('UJ-16.E36', 'Catalog', ruthPage);
     await openAllModules(ruthPage);
-    await expect(moduleRows(ruthPage)).toHaveText(withOwn(['Töpfern', 'Zeichnen'], 'Backen'));
-    await expect(ruthPage.getByTestId('modules.count')).toHaveText(modulesOf(3));
+    await expect(moduleRows(ruthPage)).toHaveText(withOwn(['Töpfern', 'Zeichnen'], 'Backen', 'Velo-Werkstatt'));
+    await expect(ruthPage.getByTestId('modules.count')).toHaveText(modulesOf(4));
     await shot('UJ-16.E36', 'Modules', ruthPage);
 
     // The raw calls name what is wrong; the saved choice stays.
@@ -288,7 +309,7 @@ test.describe('UJ-16 modules and offerings of one level at one site', () => {
     await openAllModules(ruthPage);
     await expect(picked(ruthPage, 'level')).toHaveText('Mittelstufe');
     await expect(picked(ruthPage, 'site')).toHaveText('Hauptgebäude');
-    await expect(ruthPage.getByTestId('modules.count')).toHaveText(modulesOf(3));
+    await expect(ruthPage.getByTestId('modules.count')).toHaveText(modulesOf(4));
 
     // Lukas Meier's list still follows his class.
     await openAllModules(lukas);

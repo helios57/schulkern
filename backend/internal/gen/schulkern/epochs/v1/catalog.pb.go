@@ -886,7 +886,10 @@ type ListEpochOfferingsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Empty: the epoch being planned: the one whose enrolment window is open, else the first planned one
 	// whose window has closed, else the next planned one, else the running one, else the last.
-	EpochId       string `protobuf:"bytes,1,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	EpochId string `protobuf:"bytes,1,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	// true: narrow the offerings to the caller's level and site (slice 2E.8; REQ-CUST-ACAD-049). The screens send true; an API or
+	// MCP call that leaves it false always gets every offering, whatever choice the person saved in the UI. Ignored for the secretary.
+	ApplyScope    bool `protobuf:"varint,2,opt,name=apply_scope,json=applyScope,proto3" json:"apply_scope,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -926,6 +929,13 @@ func (x *ListEpochOfferingsRequest) GetEpochId() string {
 		return x.EpochId
 	}
 	return ""
+}
+
+func (x *ListEpochOfferingsRequest) GetApplyScope() bool {
+	if x != nil {
+		return x.ApplyScope
+	}
+	return false
 }
 
 // Saves the level and site of the catalog view.
@@ -4078,9 +4088,11 @@ const file_schulkern_epochs_v1_catalog_proto_rawDesc = "" +
 	"\n" +
 	"class_name\x18\x03 \x01(\tR\tclassName\"X\n" +
 	"\x16SearchStudentsResponse\x12>\n" +
-	"\bstudents\x18\x01 \x03(\v2\".schulkern.epochs.v1.StudentOptionR\bstudents\"6\n" +
+	"\bstudents\x18\x01 \x03(\v2\".schulkern.epochs.v1.StudentOptionR\bstudents\"W\n" +
 	"\x19ListEpochOfferingsRequest\x12\x19\n" +
-	"\bepoch_id\x18\x01 \x01(\tR\aepochId\"u\n" +
+	"\bepoch_id\x18\x01 \x01(\tR\aepochId\x12\x1f\n" +
+	"\vapply_scope\x18\x02 \x01(\bR\n" +
+	"applyScope\"u\n" +
 	"\x16SetCatalogScopeRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x19\n" +
 	"\blevel_id\x18\x02 \x01(\tR\alevelId\x12\x17\n" +

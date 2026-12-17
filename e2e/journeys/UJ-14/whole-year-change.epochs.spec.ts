@@ -422,7 +422,10 @@ test.describe('UJ-14 a whole-year series with enrolments changes', () => {
     const read = () =>
       withRpc(teacher, server, async (rpc) => {
         const got = await firstValueFrom(
-          rpc.transport.request(catalog, catalog.methods.listEpochOfferings, { epochId: plain.epochs[4]! }),
+          rpc.transport.request(catalog, catalog.methods.listEpochOfferings, {
+            epochId: plain.epochs[4]!,
+            applyScope: false,
+          }),
         );
         return got.offerings.find((o) => o.id === plain.theater[4])!;
       });

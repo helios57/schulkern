@@ -45,6 +45,7 @@ export async function writeOfferings(rpc: RawRpc, epochNumber: number, planned: 
     await firstValueFrom(
       rpc.transport.request(ModuleServiceDefinition, ModuleServiceDefinition.methods.listAllModules, {
         archived: false,
+        applyScope: false,
       }),
     )
   ).modules;

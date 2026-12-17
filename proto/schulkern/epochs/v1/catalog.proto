@@ -363,6 +363,9 @@ message ListEpochOfferingsRequest {
   // Empty: the epoch being planned: the one whose enrolment window is open, else the first planned one
   // whose window has closed, else the next planned one, else the running one, else the last.
   string epoch_id = 1;
+  // true: narrow the offerings to the caller's level and site (slice 2E.8; REQ-CUST-ACAD-049). The screens send true; an API or
+  // MCP call that leaves it false always gets every offering, whatever choice the person saved in the UI. Ignored for the secretary.
+  bool apply_scope = 2;
 }
 
 // Saves the level and site of the catalog view.
