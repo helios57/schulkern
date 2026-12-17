@@ -99,7 +99,7 @@
 
 ### `UJ-15.S20` — Module Completions per Epoch and School Year
 1. **Action:** `UP-03` opens *Meine Abschlüsse* and switches between *Epoche 1* and *Epoche 2*; `UP-01` opens the same for Leo (screens: `Completions`).
-2. **Expected:** Three tiles (*Epoche 1*, *Epoche 2*, *Schuljahr bisher*) with WS completed of WS enrolled and modules completed; the school-year tile is the sum of the epochs. The list shows each module with teacher, WS, status, *Tests · Aufträge* and the teacher's comment; empty values read *–*.
+2. **Expected:** Three tiles (*Epoche 1*, *Epoche 2*, *Schuljahr bisher*) with WS completed of WS enrolled and modules completed; the school-year tile is the sum of the epochs. The list shows each module with teacher, WS, status, *Tests · Aufträge* and the teacher's comment; empty values read *–*. A completion that a teacher saves in *Abschluss* (`UJ-16.S11`) appears there live, without a reload, for the student and her guardians with academic view: *Nicht abgeschlossen* with *Tests · Aufträge* `45 % · 60 %` and the comment *"Drei Aufträge fehlen."* (`UJ-16.S12`) is listed as such, and its `1.5 WS` count as enrolled, not as completed (the Epoch 2 tile reads *"19 von 20,5 WS abgeschlossen"* once all others are recorded).
 
 ### `UJ-15.S21` — A Self Module in a Time Window
 1. **Action:** `UP-03` proposes the self module *Kurzfilm* (`2` WS) and picks *Donnerstag, 11:00–12:00* from her free windows; `UP-04` approves (screens: `SelfModule`, `Planner`, `MyWeek`).
