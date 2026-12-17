@@ -112,13 +112,17 @@ func (t *TeacherService) GetTeacherWeek(ctx context.Context, req *epochsv1.GetTe
 	if len(out.Grids) < 2 {
 		out.Grids = nil
 	}
+	coachees, err := coacheeIDs(ctx, s.pool, now, p.UserID)
+	if err != nil {
+		return nil, s.done("listing the coachees", err)
+	}
 	rows, err := s.pool.Query(ctx, `
 		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(pl.state, ''),
 		       `+deputyForSQL("coalesce(se.coach_user_id, c.class_teacher_user_id)", "$1::uuid", "$3::date")+`
 		FROM student_enrollments se JOIN students st ON st.student_id = se.student_id JOIN classes c ON c.class_id = se.class_id
 		LEFT JOIN epoch_plans pl ON pl.student_id = st.student_id AND pl.epoch_id = $2::uuid
-		WHERE se.active_period @> $3::date AND `+actsAsCoachSQL("coalesce(se.coach_user_id, c.class_teacher_user_id)", "$1::uuid", "$3::date")+`
-		ORDER BY st.last_name, st.first_name, st.student_id`, p.UserID, e.ID, catalog.Day(now).Format(time.DateOnly))
+		WHERE se.active_period @> $3::date AND se.student_id = ANY($4::uuid[])
+		ORDER BY st.last_name, st.first_name, st.student_id`, p.UserID, e.ID, catalog.Day(now).Format(time.DateOnly), coachees)
 	if err != nil {
 		return nil, s.done("listing the coachees", err)
 	}

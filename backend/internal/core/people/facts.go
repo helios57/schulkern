@@ -11,8 +11,8 @@ import (
 )
 
 // Relations reads a person's relationship facts today (AUTH-AND-SECURITY §3): the students she is a
-// guardian of (with the rights per child), the students she coaches (an own assignment, or the class
-// teacher's when there is none) and the students of the classes she teaches as class teacher. The
+// guardian of (with the rights per child), the students she acts as coach for (coachFacts) and the students of the
+// classes she teaches as class teacher. The
 // rules of internal/core/authz decide with them; the RPCs of later slices load them per call.
 func Relations(ctx context.Context, db Querier, today time.Time, userID string) (authz.Relations, error) {
 	r := authz.Relations{
@@ -35,15 +35,52 @@ func Relations(ctx context.Context, db Querier, today time.Time, userID string) 
 	}); err != nil {
 		return authz.Relations{}, fmt.Errorf("people: reading relations: %w", err)
 	}
-	rows, err = db.Query(ctx, `
-		SELECT e.student_id::text, coalesce(coalesce(e.coach_user_id, c.class_teacher_user_id) = $1::uuid, false),
+	if err := coachFacts(ctx, db, today, userID, nil, &r); err != nil {
+		return authz.Relations{}, err
+	}
+	return r, nil
+}
+
+// CoachRelations reads only the coach facts of Relations (Coachees and ClassMembers) for the students given, every student
+// when none is given. A coach check asks authz.Relations.CoachOf with them.
+func CoachRelations(ctx context.Context, db Querier, today time.Time, userID string, students ...string) (authz.Relations, error) {
+	r := authz.Relations{Coachees: map[string]bool{}, ClassMembers: map[string]bool{}}
+	if !isUUID(userID) {
+		return r, nil
+	}
+	for _, id := range students {
+		if !isUUID(id) {
+			return r, nil
+		}
+	}
+	if err := coachFacts(ctx, db, today, userID, students, &r); err != nil {
+		return authz.Relations{}, err
+	}
+	return r, nil
+}
+
+// coachFacts adds to r the students enrolled today that the user acts as coach for and those of the classes she teaches
+// as class teacher. She acts as coach for a student whose coach she is (the student's own assignment, else the class
+// teacher) or whose coach she stands in for as the deputy of today: the SQL rule acts_as_coach (slice 2D.19), asked with
+// the day of the injected clock, so a deputy's period starts and ends without a job. students limits the rows (nil: all).
+func coachFacts(ctx context.Context, db Querier, today time.Time, userID string, students []string, r *authz.Relations) error {
+	if students == nil {
+		students = []string{}
+	}
+	rows, err := db.Query(ctx, `
+		SELECT e.student_id::text,
+		       coalesce(acts_as_coach(coalesce(e.coach_user_id, c.class_teacher_user_id), $1::uuid, $2::date), false),
 		       coalesce(c.class_teacher_user_id = $1::uuid, false)
 		FROM student_enrollments e JOIN classes c USING (class_id)
-		WHERE e.active_period @> $2::date
-		  AND (e.coach_user_id = $1::uuid OR c.class_teacher_user_id = $1::uuid)`, userID, today.Format(time.DateOnly))
+		WHERE e.active_period @> $2::date AND (cardinality($3::uuid[]) = 0 OR e.student_id = ANY($3::uuid[]))
+		  AND (e.coach_user_id = $1::uuid OR c.class_teacher_user_id = $1::uuid
+		       OR coalesce(e.coach_user_id, c.class_teacher_user_id) IN (
+		          SELECT d.coach_user_id FROM coach_deputies d WHERE d.deputy_user_id = $1::uuid AND d.period @> $2::date))`,
+		userID, today.Format(time.DateOnly), students)
 	if err != nil {
-		return authz.Relations{}, fmt.Errorf("people: reading relations: %w", err)
+		return fmt.Errorf("people: reading relations: %w", err)
 	}
+	var student string
 	var coach, member bool
 	if _, err := pgx.ForEachRow(rows, []any{&student, &coach, &member}, func() error {
 		if coach {
@@ -54,7 +91,7 @@ func Relations(ctx context.Context, db Querier, today time.Time, userID string) 
 		}
 		return nil
 	}); err != nil {
-		return authz.Relations{}, fmt.Errorf("people: reading relations: %w", err)
+		return fmt.Errorf("people: reading relations: %w", err)
 	}
-	return r, nil
+	return nil
 }

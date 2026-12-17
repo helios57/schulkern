@@ -110,7 +110,7 @@ func pendingEpochs(ctx context.Context, db catalog.DB, now time.Time, id string)
 // every), $3 the student ("" for every), $4 the enrolment ("" for every), $5 whether pending ones only,
 // $6 the rows are not narrowed to the caller's (the school admin, or a read of every enrolment of an offering, slice
 // 2D.12), $7 the caller's user, $8 today, $9 the school admin's role bit, $10 the caller is the school admin (she
-// decides every enrolment: the can_decide of the item).
+// decides every enrolment: the can_decide of the item), $11 the students the caller acts as coach for today (coacheeIDs).
 var pendingSQL = `
 	SELECT en.enrolment_id::text, st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''),
 	       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = coalesce(se.coach_user_id, c.class_teacher_user_id)), ''),
@@ -124,7 +124,7 @@ var pendingSQL = `
 	       en.decided_at, coalesce((SELECT CASE WHEN u.roles & $9::integer <> 0 THEN 'admin'
 	            WHEN ` + actsAsCoachSQL("coalesce(se.coach_user_id, c.class_teacher_user_id)", "u.user_id", "(en.decided_at AT TIME ZONE 'Europe/Zurich')::date") + ` THEN 'coach' ELSE 'teacher' END
 	            FROM users u WHERE u.user_id = en.decided_by), ''),
-	       ($10::boolean OR ` + actsAsCoachSQL("coalesce(se.coach_user_id, c.class_teacher_user_id)", "$7::uuid", "$8::date") + `
+	       ($10::boolean OR st.student_id = ANY($11::uuid[])
 	        OR EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.user_id = $7::uuid)),
 	       ` + deputyForSQL("coalesce(se.coach_user_id, c.class_teacher_user_id)", "$7::uuid", "$8::date") + `
 	FROM enrolments en
@@ -139,7 +139,7 @@ var pendingSQL = `
 	WHERE o.epoch_id = ANY($1::uuid[]) AND o.status = 'RELEASED'
 	  AND ($2 = '' OR o.offering_id = $2::uuid) AND ($3 = '' OR st.student_id = $3::uuid) AND ($4 = '' OR en.enrolment_id = $4::uuid)
 	  AND ($5 AND en.status = 'PENDING' OR NOT $5)
-	  AND ($6 OR ` + actsAsCoachSQL("coalesce(se.coach_user_id, c.class_teacher_user_id)", "$7::uuid", "$8::date") + `
+	  AND ($6 OR st.student_id = ANY($11::uuid[])
 	       OR EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.user_id = $7::uuid))
 	ORDER BY en.created_at, en.enrolment_id`
 
@@ -152,8 +152,12 @@ func pendingItems(ctx context.Context, db catalog.DB, p session.Principal, now t
 	for i, e := range epochs {
 		ids[i], epochOfID[e.ID] = e.ID, e
 	}
+	coachees, err := coacheeIDs(ctx, db, now, p.UserID)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := db.Query(ctx, pendingSQL, ids, offering, student, enrolment, pendingOnly, readAll || p.Roles.Has(authz.RoleSchoolAdmin), p.UserID,
-		today.Format(time.DateOnly), int32(authz.RoleSchoolAdmin), p.Roles.Has(authz.RoleSchoolAdmin))
+		today.Format(time.DateOnly), int32(authz.RoleSchoolAdmin), p.Roles.Has(authz.RoleSchoolAdmin), coachees)
 	if err != nil {
 		return nil, err
 	}

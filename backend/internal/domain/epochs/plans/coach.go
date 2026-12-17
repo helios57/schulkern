@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -58,9 +59,7 @@ func NewCoachService(s *Service) *CoachService { return &CoachService{s: s} }
 
 // coachee checks that the caller may act for the student: her coachee, or the caller is the school
 // admin. It returns the student's name and class.
-func (c *CoachService) coachee(ctx context.Context, db interface {
-	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}, p session.Principal, now time.Time, student string) (name, class string, err error) {
+func (c *CoachService) coachee(ctx context.Context, db people.Querier, p session.Principal, now time.Time, student string) (name, class string, err error) {
 	if !isUUID(student) {
 		return "", "", status.Error(codes.InvalidArgument, "student_id")
 	}
@@ -103,9 +102,18 @@ func (c *CoachService) ListCoachees(ctx context.Context, req *epochsv1.ListCoach
 	if out.Epochs, err = epochChoices(ctx, c.s.pool, now); err != nil {
 		return nil, c.s.done("listing the epochs", err)
 	}
+	// Each list holds only the students authz lets her act for as their coach today (authz.Relations.CoachOf).
+	ids, err := coacheeIDs(ctx, c.s.pool, now, p.UserID)
+	if err != nil {
+		return nil, c.s.done("listing the coachees", err)
+	}
+	allowed := func(list []*epochsv1.Coachee) []*epochsv1.Coachee {
+		return slices.DeleteFunc(list, func(x *epochsv1.Coachee) bool { _, ok := slices.BinarySearch(ids, x.StudentId); return !ok })
+	}
 	if out.Coachees, err = c.coacheesOf(ctx, p.UserID, e.ID, now); err != nil {
 		return nil, c.s.done("listing the coachees", err)
 	}
+	out.Coachees = allowed(out.Coachees)
 	// The coaches she stands in for today, each with the coach's coachees (slice 2D.19).
 	rows, err := c.s.pool.Query(ctx, `
 		SELECT d.coach_user_id::text, u.first_name || ' ' || u.last_name, upper(d.period) - 1
@@ -131,6 +139,7 @@ func (c *CoachService) ListCoachees(ctx context.Context, req *epochsv1.ListCoach
 		if d.Coachees, err = c.coacheesOf(ctx, x.coach, e.ID, now); err != nil {
 			return nil, c.s.done("listing the coachees", err)
 		}
+		d.Coachees = allowed(d.Coachees)
 		out.DeputyFor = append(out.DeputyFor, d)
 	}
 	return out, nil

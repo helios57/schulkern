@@ -612,13 +612,17 @@ func pendingSelfModules(ctx context.Context, db catalog.DB, p session.Principal,
 	for i, e := range epochs {
 		ids[i] = e.ID
 	}
+	coachees, err := coacheeIDs(ctx, db, now, p.UserID)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := db.Query(ctx, selfColumns+`
 		JOIN students st ON st.student_id = sm.student_id
 		LEFT JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $2::date
 		LEFT JOIN classes c ON c.class_id = se.class_id
 		WHERE sm.state = 'PROPOSED' AND sm.epoch_id = ANY($1::uuid[])
-		  AND ($3 OR `+actsAsCoachSQL("coalesce(se.coach_user_id, c.class_teacher_user_id)", "$4::uuid", "$2::date")+`)
-		ORDER BY sm.submitted_at, sm.self_module_id`, ids, catalog.Day(now).Format(time.DateOnly), p.Roles.Has(authz.RoleSchoolAdmin), p.UserID)
+		  AND ($3 OR st.student_id = ANY($4::uuid[]))
+		ORDER BY sm.submitted_at, sm.self_module_id`, ids, catalog.Day(now).Format(time.DateOnly), p.Roles.Has(authz.RoleSchoolAdmin), coachees)
 	if err != nil {
 		return nil, err
 	}
