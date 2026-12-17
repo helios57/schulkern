@@ -141,6 +141,15 @@ func (r Relations) ActsFor(studentID string) bool {
 	return ok && !g.InfoOnly && (g.Custody || g.AcademicView)
 }
 
+// SeesCalendarOf reports whether the person's family calendar covers the student's modules (PROFILES §3, "View child schedule &
+// calendar" ◐): a link with the academic view, or with custody that is not information only. Viewing is not acting, so a guardian
+// with both `info_only` and `academic_view` sees (the flag the school set to show her the academic data); `info_only` with custody
+// alone does not, and `ActsFor` stays the narrower rule for commands.
+func (r Relations) SeesCalendarOf(studentID string) bool {
+	g, ok := r.Guardian[studentID]
+	return ok && (g.AcademicView || (g.Custody && !g.InfoOnly))
+}
+
 // CoachOf reports whether the person coaches the student.
 func (r Relations) CoachOf(studentID string) bool { return r.Coachees[studentID] }
 

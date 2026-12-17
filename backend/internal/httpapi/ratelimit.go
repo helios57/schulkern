@@ -97,6 +97,16 @@ func (l *Limiter) Take(key string, limit int, window time.Duration, now time.Tim
 	return d
 }
 
+// Undo takes back the newest hit of key, for a hit that turned out not to count (the calendar route gives a miss token back when
+// the secret was a real one).
+func (l *Limiter) Undo(key string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if k, ok := l.hits[key]; ok && len(k.hits) > 0 {
+		k.hits = k.hits[:len(k.hits)-1]
+	}
+}
+
 // evictOldestLocked drops the key that was added first and is still remembered.
 func (l *Limiter) evictOldestLocked() {
 	for len(l.order) > 0 {

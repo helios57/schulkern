@@ -65,9 +65,9 @@ func TestICal_route(t *testing.T) {
 	}
 }
 
-// REQ-TECH-SEC-012: the budget is taken before the database is asked and counts every lookup, so once it is used up a correct secret
-// is refused too and Fetch is not called; the window frees it again.
-func TestICal_budgetBeforeLookup(t *testing.T) {
+// REQ-TECH-SEC-012: unknown secrets share one budget taken before the database is asked; a flood of them never refuses a real secret
+// (known or not yet known), which has a budget of its own; the window frees the misses again.
+func TestICal_missBudgetNeverRefusesAValidSecret(t *testing.T) {
 	var calls int
 	clk := clocktest.NewFakeClock(testfx.FixtureStart())
 	h := NewHandler(Options{Web: build, Clock: clk, Log: slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil)), ICal: icalStub{calls: &calls}})
@@ -76,29 +76,41 @@ func TestICal_budgetBeforeLookup(t *testing.T) {
 		h.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
 		return w.Code
 	}
-	for i := 0; i < icalLimit; i++ {
-		path := "/ical/v1/good.ics"
-		if i%2 == 1 {
-			path = "/ical/v1/miss.ics"
-		}
-		if c := get(path); c != 200 && c != 404 {
-			t.Fatalf("lookup %d: %d", i, c)
+	if c := get("/ical/v1/good.ics"); c != 200 { // found: the miss token is given back
+		t.Fatalf("first fetch: %d", c)
+	}
+	for i := 0; i < icalMissLimit; i++ {
+		if c := get("/ical/v1/miss.ics"); c != 404 {
+			t.Fatalf("miss %d: %d", i, c)
 		}
 	}
-	if calls != icalLimit {
+	if calls != icalMissLimit+1 {
 		t.Fatalf("lookups before the budget ended: %d", calls)
 	}
-	for _, p := range []string{"/ical/v1/good.ics", "/ical/v1/miss.ics"} {
-		if c := get(p); c != http.StatusTooManyRequests {
-			t.Errorf("%s after the budget: %d", p, c)
+	if c := get("/ical/v1/miss.ics"); c != http.StatusTooManyRequests {
+		t.Errorf("a miss after the budget: %d", c)
+	}
+	if calls != icalMissLimit+1 {
+		t.Errorf("the database was asked %d times, want %d", calls, icalMissLimit+1)
+	}
+	if c := get("/ical/v1/good.ics"); c != 200 {
+		t.Errorf("a valid secret after the flood: %d", c)
+	}
+	// its own budget: 60 a minute (one used above and one at the start)
+	for i := 0; i < icalValidLimit-2; i++ {
+		if c := get("/ical/v1/good.ics"); c != 200 {
+			t.Fatalf("valid %d: %d", i, c)
 		}
 	}
-	if calls != icalLimit {
-		t.Errorf("the database was asked %d times, want %d", calls, icalLimit)
+	if c := get("/ical/v1/good.ics"); c != http.StatusTooManyRequests {
+		t.Errorf("a valid secret over its own budget: %d", c)
 	}
 	clk.Advance(2 * time.Minute)
+	if c := get("/ical/v1/miss.ics"); c != 404 {
+		t.Errorf("a miss after the window: %d", c)
+	}
 	if c := get("/ical/v1/good.ics"); c != 200 {
-		t.Errorf("after the window: %d", c)
+		t.Errorf("a valid secret after the window: %d", c)
 	}
 }
 
