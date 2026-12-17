@@ -217,20 +217,47 @@ func (s *Sender) digest(ctx context.Context, job jobs.Job) error {
 		return jobs.Classify("database", err)
 	}
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		type waiting struct{ id, kind, choice string }
 		rows, err := tx.Query(ctx, `
-			SELECT kind FROM notifications WHERE user_id = $1::uuid AND mail_state = 'DAILY'
-			ORDER BY created_at, notification_id FOR UPDATE`, userID)
+			SELECT n.notification_id::text, n.kind, coalesce(p.choice, 'IMMEDIATE')
+			FROM notifications n LEFT JOIN notification_preferences p ON p.user_id = n.user_id AND p.category = n.category
+			WHERE n.user_id = $1::uuid AND n.mail_state = 'DAILY'
+			ORDER BY n.created_at, n.notification_id FOR UPDATE OF n`, userID)
 		if err != nil {
 			return err
 		}
-		kinds, err := pgx.CollectRows(rows, pgx.RowTo[string])
-		if err != nil || len(kinds) == 0 {
+		got, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (w waiting, err error) {
+			err = r.Scan(&w.id, &w.kind, &w.choice)
+			return
+		})
+		if err != nil || len(got) == 0 {
 			return err
 		}
 		if state != "ACTIVE" {
 			return enqueueDigest(ctx, tx, until, userID, NextDigest(until))
 		}
-		if _, err := tx.Exec(ctx, `UPDATE notifications SET mail_state = 'SENT' WHERE user_id = $1::uuid AND mail_state = 'DAILY'`, userID); err != nil {
+		// The person's choice of today counts, not the one at the time of writing: a notice collected for the summary whose
+		// topic she since set to "only in the portal" stays in the portal and is not mailed; one she since set to "at once"
+		// goes out in this summary (it was promised for 18:00).
+		var kinds, due []string
+		var portal []string
+		for _, w := range got {
+			if w.choice == string(ChoicePortal) {
+				portal = append(portal, w.id)
+				continue
+			}
+			due = append(due, w.id)
+			kinds = append(kinds, w.kind)
+		}
+		if len(portal) > 0 {
+			if _, err := tx.Exec(ctx, `UPDATE notifications SET mail_state = 'PORTAL' WHERE notification_id = ANY($1::uuid[])`, portal); err != nil {
+				return err
+			}
+		}
+		if len(due) == 0 {
+			return nil
+		}
+		if _, err := tx.Exec(ctx, `UPDATE notifications SET mail_state = 'SENT' WHERE notification_id = ANY($1::uuid[])`, due); err != nil {
 			return err
 		}
 		payload := protowire.AppendString(protowire.AppendTag(nil, digestUser, protowire.BytesType), userID)

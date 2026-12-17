@@ -210,6 +210,28 @@ func TestChoice_portalOnlyCoreTopicAndSwitchBack(t *testing.T) {
 	}
 }
 
+// A notice collected for the summary whose topic the person then set to "only in the portal" is not mailed at 18:00 and stays in
+// the list.
+func TestChoice_switchToPortalBeforeTheSummary(t *testing.T) {
+	w := newWorld(t)
+	w.choose(t, w.mirjam, "epochs", notify.ChoiceDaily)
+	w.at(0, 10, 0)
+	w.tell(t, epochsKind, w.mirjam)
+	w.at(0, 17, 0)
+	w.choose(t, w.mirjam, "epochs", notify.ChoicePortal)
+	w.at(0, 18, 0)
+	w.run(t)
+	if got := w.box.To(t, "mirjam@example.ch"); len(got) != 0 {
+		t.Fatalf("an email at 18:00 after the switch to the portal: %v", got)
+	}
+	if n := count(t, w.pool, `SELECT count(*) FROM notifications WHERE user_id = $1::uuid AND mail_state = 'PORTAL'`, w.mirjam); n != 1 {
+		t.Fatalf("%d notices kept in the portal, want 1", n)
+	}
+	if n := count(t, w.pool, `SELECT count(*) FROM notifications WHERE user_id = $1::uuid`, w.mirjam); n != 1 {
+		t.Fatalf("the list holds %d entries, want 1", n)
+	}
+}
+
 // The summary job: an unreadable payload ends it; a locked account gets nothing and keeps its collected notices; a failing
 // database tries again; the summary's own delivery error is tried again and marks nothing carried.
 func TestChoice_summaryJobEdges(t *testing.T) {
