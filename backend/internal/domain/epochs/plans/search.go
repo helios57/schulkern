@@ -2,9 +2,10 @@ package plans
 
 import (
 	"context"
-	"github.com/jackc/pgx/v5"
 	"sort"
 	"strings"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/kinds"
