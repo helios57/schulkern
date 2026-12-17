@@ -8140,7 +8140,7 @@
    "warnings": false,
    "rights": {
     "action": "epochs.catalog.scope",
-    "row": "Narrow *Alle Module der Schule* and the offerings of an epoch to one level at one site",
+    "row": "Narrow Alle Module der Schule and the offerings of an epoch to one level at one site",
     "roles": [
      "TEACHER",
      "SCHOOL_ADMIN"
