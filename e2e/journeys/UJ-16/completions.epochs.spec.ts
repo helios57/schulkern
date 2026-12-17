@@ -19,7 +19,7 @@ async function openCompletions(page: Page, offering: string): Promise<void> {
 }
 
 test.describe('UJ-16 completions', () => {
-  test('after the closing week Lukas records the two open completions with a reason: badge, audit row, notices, live to the office @UJ-16.E6 @phone', async ({
+  test('after the closing week Lukas records the two open completions with a reason: badge, audit row, notices, live to another teacher @UJ-16.E6 @phone', async ({
     server,
     mail,
     page,
@@ -68,16 +68,27 @@ test.describe('UJ-16 completions', () => {
     // After the closing week (2027-01-06): the warning, the reason, the two open ones.
     await server.clock.set('2027-01-06T09:00:00+01:00');
     await server.quiesce();
-    // The sessions of three weeks ago are over: Lukas and Petra sign in again.
+    // The sessions of three weeks ago are over: Lukas, Petra and Miriam sign in again.
     w.lukas = await newPage();
     await useSession(w.lukas, 'lukas');
     await openCompletions(w.lukas, w.offering);
+    const petra2 = await newPage();
+    await signIn(petra2, server, mail, PETRA.email);
+    await openCompletions(petra2, w.offering);
+    await expect(petra2.getByTestId('cmp.progress')).toHaveText('9 von 11 eingetragen');
+    const miriam2 = await newPage();
+    await signIn(miriam2, server, mail, MIRIAM.email);
+    const late = { miriam: await noticeCount(miriam2, server), lukas: await noticeCount(w.lukas, server) };
     await expect(w.lukas.getByTestId('cmp.banner')).toContainText('Die Abschlusswoche ist vorbei (14.12.–18.12.2026).');
     const open = w.lukas
       .getByTestId('cmp.row')
       .filter({ has: w.lukas.getByTestId('cmp.state').filter({ hasText: 'Offen' }) });
     await expect(open).toHaveCount(2);
-    for (const i of [1, 0]) await open.nth(i).getByTestId('cmp.yes').click();
+    const lateNames: string[] = [];
+    for (const i of [1, 0]) {
+      lateNames.push((await open.nth(i).getByTestId('cmp.name').textContent())!.trim());
+      await open.nth(i).getByTestId('cmp.yes').click();
+    }
     await shot('UJ-16.E6', 'TeacherModule', w.lukas);
     await w.lukas.getByTestId('cmp.save').click();
     await expect(w.lukas.getByText('Ohne Begründung bleibt der Abschluss ungespeichert.')).toBeVisible();
@@ -87,11 +98,16 @@ test.describe('UJ-16 completions', () => {
     await expect(w.lukas.getByTestId('cmp.progress')).toHaveText('11 von 11 eingetragen');
     await expect(w.lukas.getByTestId('cmp.late')).toHaveCount(2);
     await expect(w.lukas.getByTestId('cmp.state').filter({ hasText: 'Offen' })).toHaveCount(0);
-    const petra2 = await newPage();
-    await signIn(petra2, server, mail, PETRA.email);
-    await openCompletions(petra2, w.offering);
+    // Petra's tab, open since before the save, follows without a reload.
     await expect(petra2.getByTestId('cmp.progress')).toHaveText('11 von 11 eingetragen');
     await expect(petra2.getByTestId('cmp.late')).toHaveCount(2);
+    // Each late completion tells the coach of the student; Lukas, who recorded them, is not told.
+    await server.quiesce();
+    const lateHers = lateNames.filter(
+      (n) => seed.roster.students.find((st) => st.name === n)?.coach === 'Miriam Hofer',
+    ).length;
+    expect(await noticeCount(miriam2, server)).toBe(late.miriam + lateHers);
+    expect(await noticeCount(w.lukas, server)).toBe(late.lukas);
 
     // The audit trail holds the exception with its reason.
     const audit = await newestAudit(w.office);

@@ -10,7 +10,7 @@ CREATE TABLE module_completions (
     status              text        NOT NULL CHECK (status IN ('COMPLETED', 'NOT_COMPLETED')),
     comment             text        NOT NULL DEFAULT '' CHECK (char_length(comment) <= 500),
     tests_percent       smallint    CHECK (tests_percent BETWEEN 0 AND 100),
-    tasks_percent smallint          CHECK (tasks_percent BETWEEN 0 AND 100),
+    tasks_percent       smallint    CHECK (tasks_percent BETWEEN 0 AND 100),
     late_reason         text        CHECK (late_reason IS NULL OR (late_reason <> '' AND char_length(late_reason) <= 500)),
     recorded_by         uuid        REFERENCES users (user_id) ON DELETE SET NULL,
     recorded_at         timestamptz NOT NULL,
