@@ -207,7 +207,7 @@ function checkBoards(rows, finished) {
   // The section starts with its own heading line; the next heading ends it.
   for (const line of section.split('\n').slice(2)) {
     if (line.startsWith('#')) break;
-    const m = line.match(/^\| (K\d+|\d[A-H]\.\d+) \| (.*) \|$/);
+    const m = line.match(/^\| (K\d+|\d[A-H]\.\d+[a-z]?) \| (.*) \|$/);
     if (!m) continue;
     for (const b of m[2].matchAll(/`([A-Za-z]+)`/g)) {
       if (builder.has(b[1])) fail(`PLAN §1a: the board ${b[1]} has two building slices`);

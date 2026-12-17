@@ -482,6 +482,12 @@
   flex: 1 1 auto;
 }
 
+/* The stand card with the enrolment deadline scrolls with the page on every width and never covers a row
+   below it. */
+.sk-pl-stand.sk-pin-top {
+  position: static;
+}
+
 /* The bar stays in the flow on every width: it takes its own height and never floats over the entries below. */
 .sk-pl-actions.sk-pin-bottom {
   position: static;

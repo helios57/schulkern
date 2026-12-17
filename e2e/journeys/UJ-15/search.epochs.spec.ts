@@ -52,6 +52,24 @@ async function choose(page: Page, filter: 'subject' | 'day' | 'kind', option: st
   await page.getByTestId('browse.panel').getByRole('button', { name: option, exact: true }).click();
 }
 
+/** Scrolls the page to the middle and to the end: the stand card (and the bar) intersects no visible row. */
+async function clearOfRows(page: Page, stand: string, rows: string, bar?: string): Promise<void> {
+  const main = page.locator('.sk-main');
+  for (const at of [0.5, 1]) {
+    await main.evaluate((el, f) => el.scrollTo(0, el.scrollHeight * f), at);
+    const covers = [page.getByTestId(stand), ...(bar ? [page.getByTestId(bar)] : [])];
+    for (const cover of covers) {
+      const c = (await cover.boundingBox())!;
+      for (const row of await page.getByTestId(rows).all()) {
+        const r = await row.boundingBox();
+        if (!r) continue;
+        const apart = c.y + c.height <= r.y + 1 || r.y + r.height <= c.y + 1;
+        expect(apart, `${stand} ${JSON.stringify(c)} over a ${rows} ${JSON.stringify(r)} at ${at}`).toBe(true);
+      }
+    }
+  }
+}
+
 test.describe('UJ-15 search list', () => {
   test('text search over module, subject and teacher; one action per card; subject colours; all matches on one page @UJ-15.S5 @phone', async ({
     page,
@@ -120,7 +138,7 @@ test.describe('UJ-15 search list', () => {
     expect(new URL(page.url()).searchParams.get('q')).toBe('handarbeit');
   });
 
-  test('weekday and time on every offering of the planner and the list, the weekday filter, a pinned bar that covers nothing @UJ-15.S44 @phone', async ({
+  test('weekday and time on every offering of the planner and the list, the weekday filter, a stand card and a plan bar that cover nothing @UJ-15.S44 @phone', async ({
     page,
     server,
     mail,
@@ -148,34 +166,47 @@ test.describe('UJ-15 search list', () => {
     }
 
     // Tag: Mi leaves the Wednesday offerings only.
+    await expect(page.getByTestId('browse.count')).toHaveText(`${all} Module`);
+    const holz = card(page, 'Holzwerkstatt II');
+    await expect(holz.getByTestId('browse.card.when')).toHaveText('Di 13:30–15:45');
     await choose(page, 'day', 'Mi');
     const world = keysOn(WEDNESDAY);
     await expect(page.getByTestId('browse.card')).toHaveCount(world.length);
+    await expect(page.getByTestId('browse.count')).toHaveText(`${world.length} von ${all} Modulen`);
     expect(world.length).toBeLessThan(all);
     for (const when of await page.getByTestId('browse.card.when').allTextContents()) {
       expect(when).toMatch(/^Mi \d\d:\d\d–\d\d:\d\d$/);
     }
     await shot('UJ-15.S44', 'Browse');
 
-    // The planner: weekday and window on every choice of Wednesday.
+    // The search list: the stand card with the deadline and every control stay clear of the cards.
+    await clearOfRows(page, 'browse.stand', 'browse.card');
+
+    // The planner: the day tabs name the weekdays, Tuesday shows the real time of Holzwerkstatt II.
     await page.getByTestId('browse.nav.week').click();
     await expect(page).toHaveURL(/\/plan(\?|$)/);
-    const tab = page.getByTestId('plan.day').nth(WEDNESDAY - 1);
-    if (await tab.isVisible()) await tab.click();
+    const tabs = page.getByTestId('plan.day');
+    if (await tabs.first().isVisible()) {
+      await expect(tabs).toHaveText([/^\s*Mo /, /^\s*Di /, /^\s*Mi /, /^\s*Do /, /^\s*Fr /]);
+      await tabs.nth(1).click();
+    }
+    const holzRow = page
+      .locator('[data-e2e="plan.cell"][data-day="2"] [data-e2e="plan.option"]')
+      .filter({ hasText: 'Holzwerkstatt II' });
+    await expect(holzRow.getByTestId('plan.option.when')).toHaveText('Di 13:30–15:45');
+    const wednesdayTab = tabs.nth(WEDNESDAY - 1);
+    if (await wednesdayTab.isVisible()) await wednesdayTab.click();
     const wednesday = page.locator(`[data-e2e="plan.cell"][data-day="${WEDNESDAY}"]`);
     const optionWhens = wednesday.getByTestId('plan.option.when');
-    await expect(optionWhens.first()).toBeVisible();
-    expect(await optionWhens.count()).toBeGreaterThanOrEqual(world.length);
+    await expect(optionWhens).toHaveCount(world.length);
     for (const when of await optionWhens.allTextContents()) {
       expect(when).toMatch(/^Mi \d\d:\d\d–\d\d:\d\d$/);
     }
-
     await shot('UJ-15.S44', 'Planner');
 
-    // The bar stays in the flow: it scrolls with the page instead of floating, and at the end of the page it
-    // covers neither the last entry nor any control.
+    // The stand card and the plan bar scroll with the page: they cover no row and no control.
+    await clearOfRows(page, 'plan.stand', 'plan.option', 'plan.actions');
     const bar = page.getByTestId('plan.actions');
-    const last = page.getByTestId('plan.nofixed');
     const box = async (l: typeof bar) => (await l.boundingBox())!;
     const main = page.locator('.sk-main');
     await main.evaluate((el) => el.scrollTo(0, 0));
@@ -183,7 +214,7 @@ test.describe('UJ-15 search list', () => {
     await main.evaluate((el) => el.scrollTo(0, el.scrollHeight));
     const end = await box(bar);
     expect(top.y - end.y).toBeGreaterThan(0);
-    const l = await box(last);
+    const l = await box(page.getByTestId('plan.nofixed'));
     expect(end.y + end.height).toBeLessThanOrEqual(l.y + 1);
   });
 
