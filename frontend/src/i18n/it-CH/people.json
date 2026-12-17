@@ -405,6 +405,7 @@
   "audit.site.removed": "Sede rimossa: {name}",
   "audit.classSite": "Classe {name}: sede {before} → {after}",
   "audit.roomSite": "Aula {name}: sede {before} → {after}",
+  "audit.siteTravel": "Viaggio {name}: {before} → {after} min",
   "audit.invited": "{name} invitata/o",
   "select.all": "Seleziona tutte le persone mostrate",
   "select.row": "Seleziona {name}",

@@ -4180,6 +4180,13 @@
             "$ref": "#/components/schemas/schulkern.core.v1.SignInSettings",
             "description": "The sign-in methods and the login grade."
           },
+          "siteTravel": {
+            "description": "The travel times between sites that are above 0; a pair that is missing is 0.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.SiteTravel"
+            },
+            "type": "array"
+          },
           "sites": {
             "description": "By name.",
             "items": {
@@ -4503,6 +4510,13 @@
               "$ref": "#/components/schemas/schulkern.core.v1.Site"
             },
             "type": "array"
+          },
+          "travel": {
+            "description": "The travel times between the saved sites, saved whole: a pair missing from the list or set to 0 is removed. INVALID_ARGUMENT \"site_travel\" (the same site twice, or minutes outside 0-600), \"site_travel_duplicate\" (a pair twice) and \"site_unknown\" (a site that is not saved: a new site gets its travel times in a second save).",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.SiteTravel"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -4516,6 +4530,25 @@
           },
           "name": {
             "description": "The name of the site.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SiteTravel": {
+        "description": "The travel time between two sites in minutes. A gap on one day between two offerings at the two sites that is shorter than this is the warning CLASH of an enrolment and TEACHER_BUSY of a teacher's offerings; never a block.",
+        "properties": {
+          "minutes": {
+            "description": "The minutes, 0 (no entry) to 600. A pair is listed once, in either order.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "siteA": {
+            "description": "The ID of one saved site.",
+            "type": "string"
+          },
+          "siteB": {
+            "description": "The ID of the other saved site, not the same as site_a.",
             "type": "string"
           }
         },

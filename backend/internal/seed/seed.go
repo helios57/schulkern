@@ -288,6 +288,7 @@ func Export() []byte {
 		Grids             []gridDef   `json:"grids"`
 		Oberstufe         gridDef     `json:"oberstufe"`
 		ClashGrid         string      `json:"clashGrid"`
+		TravelMinutes     int         `json:"travelMinutes"`
 	}
 	names := func(list []string) []named {
 		out := make([]named, 0, len(list))
@@ -296,7 +297,7 @@ func Export() []byte {
 		}
 		return out
 	}
-	gx := gridsExport{DefaultName: DefaultGridName, Sites: names(GridSites), SecondSiteClasses: names(SecondSiteClasses), SecondSiteRooms: names(SecondSiteRooms), ClashGrid: ClashGrid,
+	gx := gridsExport{DefaultName: DefaultGridName, Sites: names(GridSites), SecondSiteClasses: names(SecondSiteClasses), SecondSiteRooms: names(SecondSiteRooms), ClashGrid: ClashGrid, TravelMinutes: TravelMinutes,
 		NarrowMittelstufe: gridLevel{NarrowMittelstufe.Name, NarrowMittelstufe.From, NarrowMittelstufe.To}}
 	for _, l := range GridLevels {
 		gx.Levels = append(gx.Levels, gridLevel{l.Name, l.From, l.To})

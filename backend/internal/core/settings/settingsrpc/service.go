@@ -618,8 +618,26 @@ func (s *Service) section(req *corev1.SaveSchoolSettingsRequest, out *corev1.Sav
 		if !ok1 || !ok2 {
 			return nil, status.Error(codes.InvalidArgument, "site_unknown")
 		}
+		travel := make([]settings.Travel, 0, len(sec.Sites.GetTravel()))
+		for _, t := range sec.Sites.GetTravel() {
+			if _, err := uuid.Parse(t.GetSiteA()); err != nil {
+				return nil, status.Error(codes.InvalidArgument, "site_unknown")
+			}
+			if _, err := uuid.Parse(t.GetSiteB()); err != nil {
+				return nil, status.Error(codes.InvalidArgument, "site_unknown")
+			}
+			travel = append(travel, settings.Travel{A: t.GetSiteA(), B: t.GetSiteB(), Minutes: int(t.GetMinutes())})
+		}
+		if _, err := settings.CleanTravel(travel); err != nil {
+			return nil, invalidArgument(err)
+		}
 		return func(ctx context.Context, tx pgx.Tx, _, _ time.Time) ([]settings.Change, error) {
-			return settings.SaveSites(ctx, tx, sites, classes, rooms)
+			changes, err := settings.SaveSites(ctx, tx, sites, classes, rooms)
+			if err != nil {
+				return nil, err
+			}
+			more, err := settings.SaveTravel(ctx, tx, travel)
+			return append(changes, more...), err
 		}, nil
 	case *corev1.SaveSchoolSettingsRequest_Levels:
 		levels := make([]settings.Level, 0, len(sec.Levels.GetLevels()))
@@ -773,6 +791,9 @@ func Proto(a settings.All) *corev1.SchoolSettings {
 	}
 	for _, x := range a.Sites {
 		out.Sites = append(out.Sites, &corev1.Site{Id: x.ID, Name: x.Name, InUse: x.InUse})
+	}
+	for _, x := range a.Travel {
+		out.SiteTravel = append(out.SiteTravel, &corev1.SiteTravel{SiteA: x.A, SiteB: x.B, Minutes: int32(x.Minutes)})
 	}
 	for _, x := range a.Rooms {
 		out.Rooms = append(out.Rooms, &corev1.Room{Id: x.ID, Name: x.Name, SiteId: x.SiteID, InUse: x.InUse, Uses: int32(x.Uses)})

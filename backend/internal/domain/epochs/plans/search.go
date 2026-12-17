@@ -2,6 +2,7 @@ package plans
 
 import (
 	"context"
+	"github.com/jackc/pgx/v5"
 	"sort"
 	"strings"
 
@@ -54,6 +55,10 @@ func (s *Service) SearchOfferings(ctx context.Context, req *epochsv1.SearchOffer
 	for _, o := range all {
 		byID[o.Id] = o
 	}
+	tm, err := loadTravel(ctx, s.pool, e.ID)
+	if err != nil {
+		return nil, s.done("reading the travel times", err)
+	}
 	// The windows of the plan, by the module that holds them.
 	var held []heldChoice
 	for _, en := range out.Plan.Enrolments {
@@ -78,7 +83,7 @@ func (s *Service) SearchOfferings(ctx context.Context, req *epochsv1.SearchOffer
 		f := o.Fields
 		var clash []*epochsv1.Clash
 		for _, h := range held {
-			if h.id != o.Id && overlap(h.offering, o) {
+			if h.id != o.Id && tm.overlap(h.offering, o) {
 				clash = append(clash, clashOf(h.enrolment, h.offering))
 			}
 		}
@@ -134,6 +139,67 @@ func overlap(a, b *epochsv1.Offering) bool {
 	fa, fb := a.Fields, b.Fields
 	return fa.Weekday != 0 && fa.Weekday == fb.Weekday && a.StartsAt != "" && b.StartsAt != "" &&
 		a.StartsAt < b.EndsAt && b.StartsAt < a.EndsAt
+}
+
+// travelMap holds the sites of an epoch's offerings and the travel minutes between the sites (slice 2E.9); it is empty while no pair of
+// sites has a time, and then overlap decides alone.
+type travelMap struct {
+	site    map[string]string
+	minutes map[[2]string]int
+}
+
+// loadTravel reads the travel times and, when there are any, the site of each offering of the epoch.
+func loadTravel(ctx context.Context, db interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}, epochID string) (travelMap, error) {
+	t := travelMap{}
+	rows, err := db.Query(ctx, `SELECT site_a::text, site_b::text, minutes FROM site_travel`)
+	if err != nil {
+		return t, err
+	}
+	for rows.Next() {
+		var a, b string
+		var n int
+		if err := rows.Scan(&a, &b, &n); err != nil {
+			return t, err
+		}
+		if t.minutes == nil {
+			t.minutes = map[[2]string]int{}
+		}
+		t.minutes[[2]string{a, b}] = n
+	}
+	if err := rows.Err(); err != nil || t.minutes == nil {
+		return t, err
+	}
+	rows, err = db.Query(ctx, `SELECT offering_id::text, coalesce(offering_site_id(grid_id, room_id)::text, '') FROM module_offerings WHERE epoch_id = $1::uuid`, epochID)
+	if err != nil {
+		return t, err
+	}
+	t.site = map[string]string{}
+	for rows.Next() {
+		var id, site string
+		if err := rows.Scan(&id, &site); err != nil {
+			return t, err
+		}
+		t.site[id] = site
+	}
+	return t, rows.Err()
+}
+
+// overlap is overlap, and also true for two offerings at different sites whose gap on that day is shorter than the travel time
+// between the sites.
+func (t travelMap) overlap(a, b *epochsv1.Offering) bool {
+	if overlap(a, b) {
+		return true
+	}
+	fa, fb := a.Fields, b.Fields
+	sa, sb := t.site[a.Id], t.site[b.Id]
+	if t.minutes == nil || sa == "" || sb == "" || sa == sb || fa.Weekday == 0 || fa.Weekday != fb.Weekday || a.StartsAt == "" || b.StartsAt == "" {
+		return false
+	}
+	need := t.minutes[[2]string{min(sa, sb), max(sa, sb)}]
+	gap := max(minutesOf(b.StartsAt)-minutesOf(a.EndsAt), minutesOf(a.StartsAt)-minutesOf(b.EndsAt))
+	return need > 0 && gap < need
 }
 
 // clashOf names the choice of an enrolment that overlaps, with its real times.

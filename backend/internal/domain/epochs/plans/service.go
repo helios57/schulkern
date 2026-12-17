@@ -12,6 +12,7 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -612,19 +613,80 @@ type choice struct {
 	id, offeringID, status string
 	weekday, first, last   int
 	starts, ends           string
+	// site is the site the offering takes place at; away holds the travel minutes from it to each other site that has some
+	// (slice 2E.9; both stay empty for a self module and while the school has no travel times).
+	site string
+	away map[string]int
 }
 
 // takes tells whether two choices overlap in real time: the same weekday and each starts before the
-// other ends (touching ends are no clash); an offering without a fixed time never clashes.
+// other ends (touching ends are no clash); an offering without a fixed time never clashes. Two offerings at different sites
+// whose gap on that day is shorter than the travel time between the sites clash too (slice 2E.9).
 func (c choice) takes(o choice) bool {
-	return c.weekday != 0 && c.weekday == o.weekday && c.starts != "" && o.starts != "" && c.starts < o.ends && o.starts < c.ends
+	if c.weekday == 0 || c.weekday != o.weekday || c.starts == "" || o.starts == "" {
+		return false
+	}
+	if c.starts < o.ends && o.starts < c.ends {
+		return true
+	}
+	if c.site == "" || o.site == "" || c.site == o.site {
+		return false
+	}
+	need := c.away[o.site]
+	// They do not overlap, so one ends before the other starts: the gap is the larger of the two differences.
+	gap := max(minutesOf(o.starts)-minutesOf(c.ends), minutesOf(c.starts)-minutesOf(o.ends))
+	return need > 0 && gap < need
+}
+
+// minutesOf is "HH:MM" as minutes of the day.
+func minutesOf(hhmm string) int {
+	h, _ := strconv.Atoi(hhmm[:2])
+	m, _ := strconv.Atoi(hhmm[3:])
+	return h*60 + m
+}
+
+// withTravel gives each choice its site and the travel minutes from it (slice 2E.9). Nothing is read while no pair of sites has a time.
+func withTravel(ctx context.Context, tx pgx.Tx, cs ...*choice) error {
+	rows, err := tx.Query(ctx, `SELECT site_a::text, site_b::text, minutes FROM site_travel`)
+	if err != nil {
+		return err
+	}
+	type pair struct {
+		a, b string
+		n    int
+	}
+	pairs, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (p pair, err error) {
+		err = r.Scan(&p.a, &p.b, &p.n)
+		return p, err
+	})
+	if err != nil || len(pairs) == 0 {
+		return err
+	}
+	for _, c := range cs {
+		for _, p := range pairs {
+			switch c.site {
+			case p.a:
+				c.add(p.b, p.n)
+			case p.b:
+				c.add(p.a, p.n)
+			}
+		}
+	}
+	return nil
+}
+
+func (c *choice) add(site string, minutes int) {
+	if c.away == nil {
+		c.away = map[string]int{}
+	}
+	c.away[site] = minutes
 }
 
 // choiceSQL reads the offering of an enrolment with its real times (a window's, or its own).
 const choiceSQL = `
 	SELECT en.enrolment_id::text, en.offering_id::text, en.status, coalesce(o.weekday, 0), coalesce(o.first_window, 0),
 	       coalesce(o.last_window, 0), coalesce(to_char(coalesce(o.starts_at, fw.starts_at), 'HH24:MI'), ''),
-	       coalesce(to_char(coalesce(o.ends_at, lw.ends_at), 'HH24:MI'), '')
+	       coalesce(to_char(coalesce(o.ends_at, lw.ends_at), 'HH24:MI'), ''), coalesce(offering_site_id(o.grid_id, o.room_id)::text, '')
 	FROM enrolments en JOIN module_offerings o ON o.offering_id = en.offering_id
 	LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.grid_id = o.grid_id AND fw.position = o.first_window
 	LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.grid_id = o.grid_id AND lw.position = o.last_window`
@@ -644,22 +706,34 @@ func readChoices(ctx context.Context, tx pgx.Tx, planID string, lock bool) ([]ch
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (c choice, err error) {
-		err = r.Scan(&c.id, &c.offeringID, &c.status, &c.weekday, &c.first, &c.last, &c.starts, &c.ends)
+	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (c choice, err error) {
+		err = r.Scan(&c.id, &c.offeringID, &c.status, &c.weekday, &c.first, &c.last, &c.starts, &c.ends, &c.site)
 		return c, err
 	})
+	if err != nil {
+		return nil, err
+	}
+	ptrs := make([]*choice, len(out))
+	for i := range out {
+		ptrs[i] = &out[i]
+	}
+	return out, withTravel(ctx, tx, ptrs...)
 }
 
 // choiceOf reads the real times of an offering (a window's, or its own).
 func choiceOf(ctx context.Context, tx pgx.Tx, offeringID string) (me choice, err error) {
 	err = tx.QueryRow(ctx, `
 		SELECT coalesce(o.weekday, 0), coalesce(o.first_window, 0), coalesce(o.last_window, 0),
-		       coalesce(to_char(coalesce(o.starts_at, fw.starts_at), 'HH24:MI'), ''), coalesce(to_char(coalesce(o.ends_at, lw.ends_at), 'HH24:MI'), '')
+		       coalesce(to_char(coalesce(o.starts_at, fw.starts_at), 'HH24:MI'), ''), coalesce(to_char(coalesce(o.ends_at, lw.ends_at), 'HH24:MI'), ''),
+		       coalesce(offering_site_id(o.grid_id, o.room_id)::text, '')
 		FROM module_offerings o
 		LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.grid_id = o.grid_id AND fw.position = o.first_window
 		LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.grid_id = o.grid_id AND lw.position = o.last_window
-		WHERE o.offering_id = $1::uuid`, offeringID).Scan(&me.weekday, &me.first, &me.last, &me.starts, &me.ends)
-	return me, err
+		WHERE o.offering_id = $1::uuid`, offeringID).Scan(&me.weekday, &me.first, &me.last, &me.starts, &me.ends, &me.site)
+	if err != nil {
+		return me, err
+	}
+	return me, withTravel(ctx, tx, &me)
 }
 
 // openWindow checks that the enrolment window of the epoch has opened, or that the year planning has opened the epoch
