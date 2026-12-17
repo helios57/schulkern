@@ -168,6 +168,10 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		}
 		// The towns' time grids (demo_towns.go) go with their windows, after everything that names a grid (the offerings, and the self
 		// modules with the students and school years that hold them); the default grid stays. Only then the sites can go.
+		// A visitor's saved level and site (the personas keep their accounts, so the rows would outlive the reset).
+		if _, err := tx.Exec(ctx, `DELETE FROM catalog_scopes`); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `DELETE FROM self_modules`); err != nil {
 			return err
 		}
