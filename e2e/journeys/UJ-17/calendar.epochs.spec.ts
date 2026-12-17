@@ -66,6 +66,11 @@ test.describe('UJ-17 the calendar follows the office', () => {
     expect(after).toHaveLength(8);
     expect(new Set(after.map((e) => e.summary))).toEqual(new Set(['Holzwerkstatt I · G2']));
     expect(new Set(after.map((e) => e.location))).toEqual(new Set(['Holzwerkstatt']));
+    // The week shows the new name of the room too.
+    await nora.reload();
+    await nora.locator('[data-e2e="week.epoch.2"]').click();
+    await expect(nora.locator('[data-e2e="week.cell.meta"]', { hasText: 'Holzwerkstatt' }).first()).toBeVisible();
+    await shot('UJ-17.E39', 'MyWeek', nora);
     // The same events on the same dates, only the place changed.
     expect(after.map((e) => [e.uid, e.start, e.end])).toEqual(before.map((e) => [e.uid, e.start, e.end]));
   });

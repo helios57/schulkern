@@ -95,13 +95,6 @@ func kindOf(name string) accountv1.CalendarKind {
 	return accountv1.CalendarKind_CALENDAR_KIND_UNSPECIFIED
 }
 
-// seesModules is the rule of the family calendar (PROFILES §3, "View child schedule & calendar"): a link with the right to see
-// the academic data, or with custody that is not information only. A guardian with the information-only flag and no academic view
-// gets no module calendar.
-func seesModules(g authz.GuardianRights) bool {
-	return g.AcademicView || (g.Custody && !g.InfoOnly)
-}
-
 // scope is what a person has of one kind: whether she has it, the student of a student calendar and the children of a family one.
 type scope struct {
 	ok       bool
@@ -125,8 +118,8 @@ func (s *Service) scopeOf(ctx context.Context, today time.Time, userID string, r
 			return scope{}, err
 		}
 		var ids []string
-		for id, g := range rel.Guardian {
-			if seesModules(g) {
+		for id := range rel.Guardian {
+			if rel.SeesCalendarOf(id) {
 				ids = append(ids, id)
 			}
 		}

@@ -38,7 +38,8 @@ func (l *lockedBuffer) String() string {
 
 const calendarService = "/schulkern.account.v1.CalendarService/"
 
-// @UJ-15.E9
+// @UJ-15.E9. The test swaps the process-wide slog default to read the server's log (run() logs through it), so it must never run in
+// parallel with another test (no t.Parallel in this package).
 func TestCalendar_aFeedHoldsOnlyConfirmedEntriesAndTheLogHidesTheSecret(t *testing.T) {
 	logs := &lockedBuffer{}
 	previous := slog.Default()

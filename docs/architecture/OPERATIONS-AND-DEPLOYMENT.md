@@ -49,7 +49,6 @@ The daily export makes tampering detectable twice: by the chain and by compariso
 | `SCHULKERN_FEATURES` | Yes | Enabled features, e.g. `epochs` or `epochs,schedules,absences,meals` ([ADR-24](../DECISIONS.md)). |
 | `SCHULKERN_BASE_URL` | Yes | Canonical HTTPS origin; sets `AllowedOrigins` and the WebAuthn `RPID`. |
 | `SCHULKERN_LISTEN_ADDR` | No | Plain HTTP; default `127.0.0.1:8080`, the container sets `:8080`. TLS always terminates in front. |
-| `SCHULKERN_TRUSTED_PROXIES` | Opt | Networks whose `X-Forwarded-For` is trusted for the per-IP rate limits (the ingress); default loopback. |
 | `SCHULKERN_METRICS_ADDR` | Opt | Loopback address for `/metrics` (Prometheus text); never exposed through the ingress. |
 | `SCHULKERN_DB_URL` | Yes | e.g. `postgres://schulkern_app@postgres:5432/schulkern` (own VM: `postgres:///schulkern?host=/run/postgresql`); the user is always `schulkern_app`. |
 | `SCHULKERN_BOOTSTRAP_DB_URL` | Bootstrap Job only | The superuser's DSN for `schulkern bootstrap` (§4.4); same database as `SCHULKERN_DB_URL`, never given to the app. |

@@ -105,6 +105,14 @@ func TestRelations(t *testing.T) {
 			t.Errorf("%s: guardian %t, acts %t, want %v", student, r.GuardianOf(student), r.ActsFor(student), want)
 		}
 	}
+	// The family calendar: academic view sees, also with info_only (viewing is not acting); custody sees unless info_only; nothing else.
+	r.Guardian["pia"] = GuardianRights{Custody: true, InfoOnly: true}
+	r.Guardian["tom"] = GuardianRights{Custody: true}
+	for student, want := range map[string]bool{"leo": true, "elin": false, "mia": true, "pia": false, "tom": true, "nora": false} {
+		if r.SeesCalendarOf(student) != want {
+			t.Errorf("%s: sees calendar %t, want %t", student, r.SeesCalendarOf(student), want)
+		}
+	}
 	if !r.CoachOf("nora") || r.CoachOf("anna") || !r.ClassTeacherOf("anna") || r.ClassTeacherOf("nora") {
 		t.Fatal("coach and class teacher are separate facts")
 	}

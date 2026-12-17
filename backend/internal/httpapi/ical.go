@@ -2,8 +2,11 @@ package httpapi
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"log/slog"
@@ -18,15 +21,50 @@ type ICalSource interface {
 	Fetch(ctx context.Context, file string) (body []byte, found bool, err error)
 }
 
-// The budget of calendar lookups for the whole installation: 600 a minute, taken before the database is asked, so it caps the load
-// whatever the secret is. One global key, no client address: behind the TLS proxy every request has the same one, and the rules say
-// never per IP (AUTH-AND-SECURITY §1). A secret has 256 bits, so guessing it is hopeless and the budget only bounds database load
-// (REQ-TECH-SEC-012). Calendar clients renew about once an hour, so even a few thousand subscriptions stay far below it.
+// The budgets of calendar lookups (REQ-TECH-SEC-012, AUTH-AND-SECURITY §1). Only a miss, a secret nobody holds, counts against
+// the one budget of the whole installation, 600 a minute: no client address is used, because behind the TLS proxy every request
+// has the same one. A secret has 256 bits, so guessing is hopeless and the budget only bounds the database load of a flood. A
+// secret that was found has a budget of its own, 60 a minute, keyed by its hash, so a flood of made-up secrets never refuses a
+// real one. A lookup of a secret not known as real takes a miss token before the database is asked and gives it back when the
+// secret turns out to be real; a secret known as real (found since the start, until a lookup finds it gone) needs no miss token.
 const (
-	icalLimit  = 600
-	icalWindow = time.Minute
-	icalKey    = "ical"
+	icalMissLimit  = 600
+	icalValidLimit = 60
+	icalWindow     = time.Minute
+	icalMissKey    = "ical-miss"
 )
+
+// icalKnown is the set of secrets (their hashes) a lookup found. Only a found secret enters, so made-up secrets cannot grow it;
+// it holds at most the subscriptions of the school.
+type icalKnown struct {
+	mu sync.Mutex
+	m  map[string]struct{}
+}
+
+func (k *icalKnown) has(h string) bool {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	_, ok := k.m[h]
+	return ok
+}
+
+func (k *icalKnown) set(h string, in bool) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if !in {
+		delete(k.m, h)
+		return
+	}
+	if k.m == nil {
+		k.m = map[string]struct{}{}
+	}
+	k.m[h] = struct{}{}
+}
+
+type icalBudgets struct {
+	misses, valid Limiter
+	known         icalKnown
+}
 
 // icalRedacted is the path the log shows for every fetch: the secret never reaches a log (REQ-TECH-SEC-004).
 const icalRedacted = "/ical/v1/[REDACTED].ics"
@@ -34,7 +72,7 @@ const icalRedacted = "/ical/v1/[REDACTED].ics"
 // icalRoutes registers GET /ical/v1/{file}: no session, the secret in the URL decides. The answer is `private, no-store`; an unknown
 // secret is 404 and so is everything else under /ical/. Hits are logged as the redacted path with the code, nothing of the secret.
 func icalRoutes(mux *http.ServeMux, src ICalSource, clk clock.Clock, log *slog.Logger) {
-	var budget Limiter
+	var budget icalBudgets
 	mux.HandleFunc("GET /ical/", func(w http.ResponseWriter, _ *http.Request) {
 		writeText(w, http.StatusNotFound, "not found")
 	})
@@ -49,15 +87,23 @@ func icalRoutes(mux *http.ServeMux, src ICalSource, clk clock.Clock, log *slog.L
 	})
 }
 
-func serveICal(w http.ResponseWriter, r *http.Request, src ICalSource, clk clock.Clock, misses *Limiter) int {
+func serveICal(w http.ResponseWriter, r *http.Request, src ICalSource, clk clock.Clock, b *icalBudgets) int {
 	// A calendar client asks about once an hour: the connection is not kept for it.
 	w.Header().Set("Connection", "close")
-	if !misses.Take(icalKey, icalLimit, icalWindow, clk.Now()).Allowed {
-		w.Header().Set("Retry-After", "60")
-		writeText(w, http.StatusTooManyRequests, "too many requests")
-		return http.StatusTooManyRequests
+	now := clk.Now()
+	sum := sha256.Sum256([]byte(r.PathValue("file")))
+	hash := hex.EncodeToString(sum[:])
+	known := b.known.has(hash)
+	if !known && !b.misses.Take(icalMissKey, icalMissLimit, icalWindow, now).Allowed {
+		return tooManyICal(w)
 	}
 	body, found, err := src.Fetch(r.Context(), r.PathValue("file"))
+	if found && !known {
+		b.misses.Undo(icalMissKey)
+	}
+	if err == nil {
+		b.known.set(hash, found)
+	}
 	switch {
 	case err != nil:
 		writeText(w, http.StatusServiceUnavailable, "not ready")
@@ -65,6 +111,8 @@ func serveICal(w http.ResponseWriter, r *http.Request, src ICalSource, clk clock
 	case !found:
 		writeText(w, http.StatusNotFound, "not found")
 		return http.StatusNotFound
+	case !b.valid.Take(hash, icalValidLimit, icalWindow, now).Allowed:
+		return tooManyICal(w)
 	}
 	h := w.Header()
 	h.Set("Content-Type", "text/calendar; charset=utf-8")
@@ -77,4 +125,10 @@ func serveICal(w http.ResponseWriter, r *http.Request, src ICalSource, clk clock
 		_, _ = w.Write(body)
 	}
 	return http.StatusOK
+}
+
+func tooManyICal(w http.ResponseWriter) int {
+	w.Header().Set("Retry-After", "60")
+	writeText(w, http.StatusTooManyRequests, "too many requests")
+	return http.StatusTooManyRequests
 }
