@@ -75,12 +75,16 @@ func (s *Service) GetOfferingInfo(ctx context.Context, req *epochsv1.GetOffering
 	if out.Plan, err = planOf(ctx, s.pool, s.clock.Now(), student, epochID); err != nil {
 		return nil, s.done("reading the plan", err)
 	}
+	tm, err := loadTravel(ctx, s.pool, epochID)
+	if err != nil {
+		return nil, s.done("reading the travel times", err)
+	}
 	for _, en := range out.Plan.Enrolments {
 		if en.OfferingId == req.GetOfferingId() {
 			out.Enrolment = en
 			continue
 		}
-		if o := byID[en.OfferingId]; o != nil && overlap(o, out.Offering) {
+		if o := byID[en.OfferingId]; o != nil && tm.overlap(o, out.Offering) {
 			out.ClashWith = append(out.ClashWith, clashOf(en.Id, o))
 		}
 	}

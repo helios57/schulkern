@@ -405,6 +405,7 @@
   "audit.site.removed": "Site removed: {name}",
   "audit.classSite": "Class {name}: site {before} → {after}",
   "audit.roomSite": "Room {name}: site {before} → {after}",
+  "audit.siteTravel": "Travel time {name}: {before} → {after} min",
   "audit.invited": "{name} invited",
   "select.all": "Select everyone shown",
   "select.row": "Select {name}",

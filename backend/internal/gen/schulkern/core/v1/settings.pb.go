@@ -1182,7 +1182,9 @@ type SchoolSettings struct {
 	// True while the school admin may create the next school year: a year holds today and none follows it.
 	CanCreateNextYear bool `protobuf:"varint,14,opt,name=can_create_next_year,json=canCreateNextYear,proto3" json:"can_create_next_year,omitempty"`
 	// Who may use personal API keys (slice 1D.20; REQ-CUST-GOV-031).
-	ApiAccess     ApiAccess `protobuf:"varint,15,opt,name=api_access,json=apiAccess,proto3,enum=schulkern.core.v1.ApiAccess" json:"api_access,omitempty"`
+	ApiAccess ApiAccess `protobuf:"varint,15,opt,name=api_access,json=apiAccess,proto3,enum=schulkern.core.v1.ApiAccess" json:"api_access,omitempty"`
+	// The travel times between sites that are above 0 (slice 2E.9); a pair that is missing is 0.
+	SiteTravel    []*SiteTravel `protobuf:"bytes,16,rep,name=site_travel,json=siteTravel,proto3" json:"site_travel,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1321,6 +1323,13 @@ func (x *SchoolSettings) GetApiAccess() ApiAccess {
 		return x.ApiAccess
 	}
 	return ApiAccess_API_ACCESS_UNSPECIFIED
+}
+
+func (x *SchoolSettings) GetSiteTravel() []*SiteTravel {
+	if x != nil {
+		return x.SiteTravel
+	}
+	return nil
 }
 
 // A band of weekly hours (WS) a coach sets as a student's target (DATA-MODEL §4, workload). The values
@@ -1574,6 +1583,71 @@ func (x *SiteAssignment) GetSiteId() string {
 	return ""
 }
 
+// The travel time between two sites in minutes (slice 2E.9; REQ-CUST-ACAD-050). A gap on one day between two offerings at the two
+// sites that is shorter than this is the warning CLASH of an enrolment and TEACHER_BUSY of a teacher's offerings; never a block.
+type SiteTravel struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of one saved site.
+	SiteA string `protobuf:"bytes,1,opt,name=site_a,json=siteA,proto3" json:"site_a,omitempty"`
+	// The ID of the other saved site, not the same as site_a.
+	SiteB string `protobuf:"bytes,2,opt,name=site_b,json=siteB,proto3" json:"site_b,omitempty"`
+	// The minutes, 0 (no entry) to 600. A pair is listed once, in either order.
+	Minutes       int32 `protobuf:"varint,3,opt,name=minutes,proto3" json:"minutes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SiteTravel) Reset() {
+	*x = SiteTravel{}
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SiteTravel) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SiteTravel) ProtoMessage() {}
+
+func (x *SiteTravel) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SiteTravel.ProtoReflect.Descriptor instead.
+func (*SiteTravel) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *SiteTravel) GetSiteA() string {
+	if x != nil {
+		return x.SiteA
+	}
+	return ""
+}
+
+func (x *SiteTravel) GetSiteB() string {
+	if x != nil {
+		return x.SiteB
+	}
+	return ""
+}
+
+func (x *SiteTravel) GetMinutes() int32 {
+	if x != nil {
+		return x.Minutes
+	}
+	return 0
+}
+
 // The sites, and the classes and rooms that move to another (saved) site.
 type SiteList struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1583,14 +1657,18 @@ type SiteList struct {
 	// The classes of the current school year that move to another saved site.
 	Classes []*SiteAssignment `protobuf:"bytes,2,rep,name=classes,proto3" json:"classes,omitempty"`
 	// The rooms that move to another saved site.
-	Rooms         []*SiteAssignment `protobuf:"bytes,3,rep,name=rooms,proto3" json:"rooms,omitempty"`
+	Rooms []*SiteAssignment `protobuf:"bytes,3,rep,name=rooms,proto3" json:"rooms,omitempty"`
+	// The travel times between the saved sites, saved whole: a pair missing from the list or set to 0 is removed (slice 2E.9).
+	// INVALID_ARGUMENT "site_travel" (the same site twice, or minutes outside 0-600), "site_travel_duplicate" (a pair twice) and
+	// "site_unknown" (a site that is not saved: a new site gets its travel times in a second save).
+	Travel        []*SiteTravel `protobuf:"bytes,4,rep,name=travel,proto3" json:"travel,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SiteList) Reset() {
 	*x = SiteList{}
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[19]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1602,7 +1680,7 @@ func (x *SiteList) String() string {
 func (*SiteList) ProtoMessage() {}
 
 func (x *SiteList) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[19]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1615,7 +1693,7 @@ func (x *SiteList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SiteList.ProtoReflect.Descriptor instead.
 func (*SiteList) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{19}
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SiteList) GetSites() []*Site {
@@ -1639,6 +1717,13 @@ func (x *SiteList) GetRooms() []*SiteAssignment {
 	return nil
 }
 
+func (x *SiteList) GetTravel() []*SiteTravel {
+	if x != nil {
+		return x.Travel
+	}
+	return nil
+}
+
 // Asks for the school's settings as they are now; it has no fields.
 type GetSchoolSettingsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1648,7 +1733,7 @@ type GetSchoolSettingsRequest struct {
 
 func (x *GetSchoolSettingsRequest) Reset() {
 	*x = GetSchoolSettingsRequest{}
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[20]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1660,7 +1745,7 @@ func (x *GetSchoolSettingsRequest) String() string {
 func (*GetSchoolSettingsRequest) ProtoMessage() {}
 
 func (x *GetSchoolSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[20]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1673,7 +1758,7 @@ func (x *GetSchoolSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSchoolSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetSchoolSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{20}
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{21}
 }
 
 // The settings of the school.
@@ -1687,7 +1772,7 @@ type GetSchoolSettingsResponse struct {
 
 func (x *GetSchoolSettingsResponse) Reset() {
 	*x = GetSchoolSettingsResponse{}
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[21]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1699,7 +1784,7 @@ func (x *GetSchoolSettingsResponse) String() string {
 func (*GetSchoolSettingsResponse) ProtoMessage() {}
 
 func (x *GetSchoolSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[21]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1712,7 +1797,7 @@ func (x *GetSchoolSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSchoolSettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetSchoolSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{21}
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *GetSchoolSettingsResponse) GetSettings() *SchoolSettings {
@@ -1750,7 +1835,7 @@ type SaveSchoolSettingsRequest struct {
 
 func (x *SaveSchoolSettingsRequest) Reset() {
 	*x = SaveSchoolSettingsRequest{}
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[22]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1762,7 +1847,7 @@ func (x *SaveSchoolSettingsRequest) String() string {
 func (*SaveSchoolSettingsRequest) ProtoMessage() {}
 
 func (x *SaveSchoolSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[22]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1775,7 +1860,7 @@ func (x *SaveSchoolSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveSchoolSettingsRequest.ProtoReflect.Descriptor instead.
 func (*SaveSchoolSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{22}
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *SaveSchoolSettingsRequest) GetIdempotencyKey() string {
@@ -1974,7 +2059,7 @@ type SaveSchoolSettingsResponse struct {
 
 func (x *SaveSchoolSettingsResponse) Reset() {
 	*x = SaveSchoolSettingsResponse{}
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[23]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1986,7 +2071,7 @@ func (x *SaveSchoolSettingsResponse) String() string {
 func (*SaveSchoolSettingsResponse) ProtoMessage() {}
 
 func (x *SaveSchoolSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[23]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1999,7 +2084,7 @@ func (x *SaveSchoolSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveSchoolSettingsResponse.ProtoReflect.Descriptor instead.
 func (*SaveSchoolSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{23}
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *SaveSchoolSettingsResponse) GetSettings() *SchoolSettings {
@@ -2040,7 +2125,7 @@ type SetSubjectColourRequest struct {
 
 func (x *SetSubjectColourRequest) Reset() {
 	*x = SetSubjectColourRequest{}
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[24]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2052,7 +2137,7 @@ func (x *SetSubjectColourRequest) String() string {
 func (*SetSubjectColourRequest) ProtoMessage() {}
 
 func (x *SetSubjectColourRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[24]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2065,7 +2150,7 @@ func (x *SetSubjectColourRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSubjectColourRequest.ProtoReflect.Descriptor instead.
 func (*SetSubjectColourRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{24}
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *SetSubjectColourRequest) GetIdempotencyKey() string {
@@ -2109,7 +2194,7 @@ type SetSubjectColourResponse struct {
 
 func (x *SetSubjectColourResponse) Reset() {
 	*x = SetSubjectColourResponse{}
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[25]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2121,7 +2206,7 @@ func (x *SetSubjectColourResponse) String() string {
 func (*SetSubjectColourResponse) ProtoMessage() {}
 
 func (x *SetSubjectColourResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[25]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2134,7 +2219,7 @@ func (x *SetSubjectColourResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSubjectColourResponse.ProtoReflect.Descriptor instead.
 func (*SetSubjectColourResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{25}
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *SetSubjectColourResponse) GetSettings() *SchoolSettings {
@@ -2173,7 +2258,7 @@ type SaveTimeWindowsRequest struct {
 
 func (x *SaveTimeWindowsRequest) Reset() {
 	*x = SaveTimeWindowsRequest{}
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[26]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2185,7 +2270,7 @@ func (x *SaveTimeWindowsRequest) String() string {
 func (*SaveTimeWindowsRequest) ProtoMessage() {}
 
 func (x *SaveTimeWindowsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[26]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2198,7 +2283,7 @@ func (x *SaveTimeWindowsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveTimeWindowsRequest.ProtoReflect.Descriptor instead.
 func (*SaveTimeWindowsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{26}
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *SaveTimeWindowsRequest) GetIdempotencyKey() string {
@@ -2257,7 +2342,7 @@ type SaveTimeGridRequest struct {
 
 func (x *SaveTimeGridRequest) Reset() {
 	*x = SaveTimeGridRequest{}
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[27]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2269,7 +2354,7 @@ func (x *SaveTimeGridRequest) String() string {
 func (*SaveTimeGridRequest) ProtoMessage() {}
 
 func (x *SaveTimeGridRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[27]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2282,7 +2367,7 @@ func (x *SaveTimeGridRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveTimeGridRequest.ProtoReflect.Descriptor instead.
 func (*SaveTimeGridRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{27}
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *SaveTimeGridRequest) GetIdempotencyKey() string {
@@ -2342,7 +2427,7 @@ type SaveTimeGridResponse struct {
 
 func (x *SaveTimeGridResponse) Reset() {
 	*x = SaveTimeGridResponse{}
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[28]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2354,7 +2439,7 @@ func (x *SaveTimeGridResponse) String() string {
 func (*SaveTimeGridResponse) ProtoMessage() {}
 
 func (x *SaveTimeGridResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[28]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2367,7 +2452,7 @@ func (x *SaveTimeGridResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveTimeGridResponse.ProtoReflect.Descriptor instead.
 func (*SaveTimeGridResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{28}
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *SaveTimeGridResponse) GetSettings() *SchoolSettings {
@@ -2406,7 +2491,7 @@ type DeleteTimeGridRequest struct {
 
 func (x *DeleteTimeGridRequest) Reset() {
 	*x = DeleteTimeGridRequest{}
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[29]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2418,7 +2503,7 @@ func (x *DeleteTimeGridRequest) String() string {
 func (*DeleteTimeGridRequest) ProtoMessage() {}
 
 func (x *DeleteTimeGridRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[29]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2431,7 +2516,7 @@ func (x *DeleteTimeGridRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteTimeGridRequest.ProtoReflect.Descriptor instead.
 func (*DeleteTimeGridRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{29}
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *DeleteTimeGridRequest) GetIdempotencyKey() string {
@@ -2468,7 +2553,7 @@ type DeleteTimeGridResponse struct {
 
 func (x *DeleteTimeGridResponse) Reset() {
 	*x = DeleteTimeGridResponse{}
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[30]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2480,7 +2565,7 @@ func (x *DeleteTimeGridResponse) String() string {
 func (*DeleteTimeGridResponse) ProtoMessage() {}
 
 func (x *DeleteTimeGridResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[30]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2493,7 +2578,7 @@ func (x *DeleteTimeGridResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteTimeGridResponse.ProtoReflect.Descriptor instead.
 func (*DeleteTimeGridResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{30}
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *DeleteTimeGridResponse) GetSettings() *SchoolSettings {
@@ -2535,7 +2620,7 @@ type TimeWindowImpact struct {
 
 func (x *TimeWindowImpact) Reset() {
 	*x = TimeWindowImpact{}
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[31]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2547,7 +2632,7 @@ func (x *TimeWindowImpact) String() string {
 func (*TimeWindowImpact) ProtoMessage() {}
 
 func (x *TimeWindowImpact) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[31]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2560,7 +2645,7 @@ func (x *TimeWindowImpact) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TimeWindowImpact.ProtoReflect.Descriptor instead.
 func (*TimeWindowImpact) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{31}
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *TimeWindowImpact) GetWeekday() int32 {
@@ -2637,7 +2722,7 @@ type SaveTimeWindowsResponse struct {
 
 func (x *SaveTimeWindowsResponse) Reset() {
 	*x = SaveTimeWindowsResponse{}
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[32]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2649,7 +2734,7 @@ func (x *SaveTimeWindowsResponse) String() string {
 func (*SaveTimeWindowsResponse) ProtoMessage() {}
 
 func (x *SaveTimeWindowsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[32]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2662,7 +2747,7 @@ func (x *SaveTimeWindowsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveTimeWindowsResponse.ProtoReflect.Descriptor instead.
 func (*SaveTimeWindowsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{32}
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *SaveTimeWindowsResponse) GetSettings() *SchoolSettings {
@@ -2707,7 +2792,7 @@ type SchoolSettingsChanged struct {
 
 func (x *SchoolSettingsChanged) Reset() {
 	*x = SchoolSettingsChanged{}
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[33]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2719,7 +2804,7 @@ func (x *SchoolSettingsChanged) String() string {
 func (*SchoolSettingsChanged) ProtoMessage() {}
 
 func (x *SchoolSettingsChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_settings_proto_msgTypes[33]
+	mi := &file_schulkern_core_v1_settings_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2732,7 +2817,7 @@ func (x *SchoolSettingsChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SchoolSettingsChanged.ProtoReflect.Descriptor instead.
 func (*SchoolSettingsChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{33}
+	return file_schulkern_core_v1_settings_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *SchoolSettingsChanged) GetSettings() *SchoolSettings {
@@ -2827,7 +2912,7 @@ const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	"\n" +
 	"GradeCount\x12\x14\n" +
 	"\x05grade\x18\x01 \x01(\x05R\x05grade\x12\x1a\n" +
-	"\bstudents\x18\x02 \x01(\x05R\bstudents\"\xea\x06\n" +
+	"\bstudents\x18\x02 \x01(\x05R\bstudents\"\xaa\a\n" +
 	"\x0eSchoolSettings\x129\n" +
 	"\x06school\x18\x01 \x01(\v2!.schulkern.core.v1.SchoolIdentityR\x06school\x12=\n" +
 	"\bcalendar\x18\x02 \x01(\v2!.schulkern.core.v1.SchoolCalendarR\bcalendar\x12:\n" +
@@ -2846,7 +2931,9 @@ const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	"\rnext_calendar\x18\r \x01(\v2!.schulkern.core.v1.SchoolCalendarR\fnextCalendar\x12/\n" +
 	"\x14can_create_next_year\x18\x0e \x01(\bR\x11canCreateNextYear\x12;\n" +
 	"\n" +
-	"api_access\x18\x0f \x01(\x0e2\x1c.schulkern.core.v1.ApiAccessR\tapiAccess\"L\n" +
+	"api_access\x18\x0f \x01(\x0e2\x1c.schulkern.core.v1.ApiAccessR\tapiAccess\x12>\n" +
+	"\vsite_travel\x18\x10 \x03(\v2\x1d.schulkern.core.v1.SiteTravelR\n" +
+	"siteTravel\"L\n" +
 	"\fWorkloadBand\x12\x1f\n" +
 	"\vfrom_tenths\x18\x01 \x01(\x05R\n" +
 	"fromTenths\x12\x1b\n" +
@@ -2859,11 +2946,17 @@ const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	"\bsubjects\x18\x01 \x03(\v2\x1a.schulkern.core.v1.SubjectR\bsubjects\"9\n" +
 	"\x0eSiteAssignment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
-	"\asite_id\x18\x02 \x01(\tR\x06siteId\"\xaf\x01\n" +
+	"\asite_id\x18\x02 \x01(\tR\x06siteId\"T\n" +
+	"\n" +
+	"SiteTravel\x12\x15\n" +
+	"\x06site_a\x18\x01 \x01(\tR\x05siteA\x12\x15\n" +
+	"\x06site_b\x18\x02 \x01(\tR\x05siteB\x12\x18\n" +
+	"\aminutes\x18\x03 \x01(\x05R\aminutes\"\xe6\x01\n" +
 	"\bSiteList\x12-\n" +
 	"\x05sites\x18\x01 \x03(\v2\x17.schulkern.core.v1.SiteR\x05sites\x12;\n" +
 	"\aclasses\x18\x02 \x03(\v2!.schulkern.core.v1.SiteAssignmentR\aclasses\x127\n" +
-	"\x05rooms\x18\x03 \x03(\v2!.schulkern.core.v1.SiteAssignmentR\x05rooms\"\x1a\n" +
+	"\x05rooms\x18\x03 \x03(\v2!.schulkern.core.v1.SiteAssignmentR\x05rooms\x125\n" +
+	"\x06travel\x18\x04 \x03(\v2\x1d.schulkern.core.v1.SiteTravelR\x06travel\"\x1a\n" +
 	"\x18GetSchoolSettingsRequest\"Z\n" +
 	"\x19GetSchoolSettingsResponse\x12=\n" +
 	"\bsettings\x18\x01 \x01(\v2!.schulkern.core.v1.SchoolSettingsR\bsettings\"\xa3\x05\n" +
@@ -2967,7 +3060,7 @@ func file_schulkern_core_v1_settings_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_core_v1_settings_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_schulkern_core_v1_settings_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
+var file_schulkern_core_v1_settings_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
 var file_schulkern_core_v1_settings_proto_goTypes = []any{
 	(ApiAccess)(0),                     // 0: schulkern.core.v1.ApiAccess
 	(TimeWindowKind)(0),                // 1: schulkern.core.v1.TimeWindowKind
@@ -2990,29 +3083,30 @@ var file_schulkern_core_v1_settings_proto_goTypes = []any{
 	(*RoomList)(nil),                   // 18: schulkern.core.v1.RoomList
 	(*SubjectList)(nil),                // 19: schulkern.core.v1.SubjectList
 	(*SiteAssignment)(nil),             // 20: schulkern.core.v1.SiteAssignment
-	(*SiteList)(nil),                   // 21: schulkern.core.v1.SiteList
-	(*GetSchoolSettingsRequest)(nil),   // 22: schulkern.core.v1.GetSchoolSettingsRequest
-	(*GetSchoolSettingsResponse)(nil),  // 23: schulkern.core.v1.GetSchoolSettingsResponse
-	(*SaveSchoolSettingsRequest)(nil),  // 24: schulkern.core.v1.SaveSchoolSettingsRequest
-	(*SaveSchoolSettingsResponse)(nil), // 25: schulkern.core.v1.SaveSchoolSettingsResponse
-	(*SetSubjectColourRequest)(nil),    // 26: schulkern.core.v1.SetSubjectColourRequest
-	(*SetSubjectColourResponse)(nil),   // 27: schulkern.core.v1.SetSubjectColourResponse
-	(*SaveTimeWindowsRequest)(nil),     // 28: schulkern.core.v1.SaveTimeWindowsRequest
-	(*SaveTimeGridRequest)(nil),        // 29: schulkern.core.v1.SaveTimeGridRequest
-	(*SaveTimeGridResponse)(nil),       // 30: schulkern.core.v1.SaveTimeGridResponse
-	(*DeleteTimeGridRequest)(nil),      // 31: schulkern.core.v1.DeleteTimeGridRequest
-	(*DeleteTimeGridResponse)(nil),     // 32: schulkern.core.v1.DeleteTimeGridResponse
-	(*TimeWindowImpact)(nil),           // 33: schulkern.core.v1.TimeWindowImpact
-	(*SaveTimeWindowsResponse)(nil),    // 34: schulkern.core.v1.SaveTimeWindowsResponse
-	(*SchoolSettingsChanged)(nil),      // 35: schulkern.core.v1.SchoolSettingsChanged
-	(*v1.LocalDate)(nil),               // 36: schulkern.common.v1.LocalDate
-	(*timestamppb.Timestamp)(nil),      // 37: google.protobuf.Timestamp
+	(*SiteTravel)(nil),                 // 21: schulkern.core.v1.SiteTravel
+	(*SiteList)(nil),                   // 22: schulkern.core.v1.SiteList
+	(*GetSchoolSettingsRequest)(nil),   // 23: schulkern.core.v1.GetSchoolSettingsRequest
+	(*GetSchoolSettingsResponse)(nil),  // 24: schulkern.core.v1.GetSchoolSettingsResponse
+	(*SaveSchoolSettingsRequest)(nil),  // 25: schulkern.core.v1.SaveSchoolSettingsRequest
+	(*SaveSchoolSettingsResponse)(nil), // 26: schulkern.core.v1.SaveSchoolSettingsResponse
+	(*SetSubjectColourRequest)(nil),    // 27: schulkern.core.v1.SetSubjectColourRequest
+	(*SetSubjectColourResponse)(nil),   // 28: schulkern.core.v1.SetSubjectColourResponse
+	(*SaveTimeWindowsRequest)(nil),     // 29: schulkern.core.v1.SaveTimeWindowsRequest
+	(*SaveTimeGridRequest)(nil),        // 30: schulkern.core.v1.SaveTimeGridRequest
+	(*SaveTimeGridResponse)(nil),       // 31: schulkern.core.v1.SaveTimeGridResponse
+	(*DeleteTimeGridRequest)(nil),      // 32: schulkern.core.v1.DeleteTimeGridRequest
+	(*DeleteTimeGridResponse)(nil),     // 33: schulkern.core.v1.DeleteTimeGridResponse
+	(*TimeWindowImpact)(nil),           // 34: schulkern.core.v1.TimeWindowImpact
+	(*SaveTimeWindowsResponse)(nil),    // 35: schulkern.core.v1.SaveTimeWindowsResponse
+	(*SchoolSettingsChanged)(nil),      // 36: schulkern.core.v1.SchoolSettingsChanged
+	(*v1.LocalDate)(nil),               // 37: schulkern.common.v1.LocalDate
+	(*timestamppb.Timestamp)(nil),      // 38: google.protobuf.Timestamp
 }
 var file_schulkern_core_v1_settings_proto_depIdxs = []int32{
-	36, // 0: schulkern.core.v1.Holiday.first_day:type_name -> schulkern.common.v1.LocalDate
-	36, // 1: schulkern.core.v1.Holiday.last_day:type_name -> schulkern.common.v1.LocalDate
-	36, // 2: schulkern.core.v1.SchoolCalendar.first_day:type_name -> schulkern.common.v1.LocalDate
-	36, // 3: schulkern.core.v1.SchoolCalendar.last_day:type_name -> schulkern.common.v1.LocalDate
+	37, // 0: schulkern.core.v1.Holiday.first_day:type_name -> schulkern.common.v1.LocalDate
+	37, // 1: schulkern.core.v1.Holiday.last_day:type_name -> schulkern.common.v1.LocalDate
+	37, // 2: schulkern.core.v1.SchoolCalendar.first_day:type_name -> schulkern.common.v1.LocalDate
+	37, // 3: schulkern.core.v1.SchoolCalendar.last_day:type_name -> schulkern.common.v1.LocalDate
 	3,  // 4: schulkern.core.v1.SchoolCalendar.holidays:type_name -> schulkern.core.v1.Holiday
 	1,  // 5: schulkern.core.v1.TimeWindow.kind:type_name -> schulkern.core.v1.TimeWindowKind
 	11, // 6: schulkern.core.v1.LevelList.levels:type_name -> schulkern.core.v1.Level
@@ -3030,53 +3124,55 @@ var file_schulkern_core_v1_settings_proto_depIdxs = []int32{
 	10, // 18: schulkern.core.v1.SchoolSettings.time_grids:type_name -> schulkern.core.v1.TimeGrid
 	4,  // 19: schulkern.core.v1.SchoolSettings.next_calendar:type_name -> schulkern.core.v1.SchoolCalendar
 	0,  // 20: schulkern.core.v1.SchoolSettings.api_access:type_name -> schulkern.core.v1.ApiAccess
-	16, // 21: schulkern.core.v1.WorkloadBandList.bands:type_name -> schulkern.core.v1.WorkloadBand
-	7,  // 22: schulkern.core.v1.RoomList.rooms:type_name -> schulkern.core.v1.Room
-	8,  // 23: schulkern.core.v1.SubjectList.subjects:type_name -> schulkern.core.v1.Subject
-	6,  // 24: schulkern.core.v1.SiteList.sites:type_name -> schulkern.core.v1.Site
-	20, // 25: schulkern.core.v1.SiteList.classes:type_name -> schulkern.core.v1.SiteAssignment
-	20, // 26: schulkern.core.v1.SiteList.rooms:type_name -> schulkern.core.v1.SiteAssignment
-	15, // 27: schulkern.core.v1.GetSchoolSettingsResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
-	2,  // 28: schulkern.core.v1.SaveSchoolSettingsRequest.school:type_name -> schulkern.core.v1.SchoolIdentity
-	4,  // 29: schulkern.core.v1.SaveSchoolSettingsRequest.calendar:type_name -> schulkern.core.v1.SchoolCalendar
-	5,  // 30: schulkern.core.v1.SaveSchoolSettingsRequest.sign_in:type_name -> schulkern.core.v1.SignInSettings
-	18, // 31: schulkern.core.v1.SaveSchoolSettingsRequest.rooms:type_name -> schulkern.core.v1.RoomList
-	19, // 32: schulkern.core.v1.SaveSchoolSettingsRequest.subjects:type_name -> schulkern.core.v1.SubjectList
-	21, // 33: schulkern.core.v1.SaveSchoolSettingsRequest.sites:type_name -> schulkern.core.v1.SiteList
-	17, // 34: schulkern.core.v1.SaveSchoolSettingsRequest.workload_bands:type_name -> schulkern.core.v1.WorkloadBandList
-	13, // 35: schulkern.core.v1.SaveSchoolSettingsRequest.levels:type_name -> schulkern.core.v1.LevelList
-	0,  // 36: schulkern.core.v1.SaveSchoolSettingsRequest.api_access:type_name -> schulkern.core.v1.ApiAccess
-	15, // 37: schulkern.core.v1.SaveSchoolSettingsResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
-	37, // 38: schulkern.core.v1.SaveSchoolSettingsResponse.saved_at:type_name -> google.protobuf.Timestamp
-	14, // 39: schulkern.core.v1.SaveSchoolSettingsResponse.without_level:type_name -> schulkern.core.v1.GradeCount
-	15, // 40: schulkern.core.v1.SetSubjectColourResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
-	37, // 41: schulkern.core.v1.SetSubjectColourResponse.saved_at:type_name -> google.protobuf.Timestamp
-	9,  // 42: schulkern.core.v1.SaveTimeWindowsRequest.time_windows:type_name -> schulkern.core.v1.TimeWindow
-	15, // 43: schulkern.core.v1.SaveTimeGridResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
-	37, // 44: schulkern.core.v1.SaveTimeGridResponse.saved_at:type_name -> google.protobuf.Timestamp
-	15, // 45: schulkern.core.v1.DeleteTimeGridResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
-	37, // 46: schulkern.core.v1.DeleteTimeGridResponse.saved_at:type_name -> google.protobuf.Timestamp
-	15, // 47: schulkern.core.v1.SaveTimeWindowsResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
-	37, // 48: schulkern.core.v1.SaveTimeWindowsResponse.saved_at:type_name -> google.protobuf.Timestamp
-	33, // 49: schulkern.core.v1.SaveTimeWindowsResponse.in_use:type_name -> schulkern.core.v1.TimeWindowImpact
-	15, // 50: schulkern.core.v1.SchoolSettingsChanged.settings:type_name -> schulkern.core.v1.SchoolSettings
-	22, // 51: schulkern.core.v1.SettingsService.GetSchoolSettings:input_type -> schulkern.core.v1.GetSchoolSettingsRequest
-	24, // 52: schulkern.core.v1.SettingsService.SaveSchoolSettings:input_type -> schulkern.core.v1.SaveSchoolSettingsRequest
-	28, // 53: schulkern.core.v1.SettingsService.SaveTimeWindows:input_type -> schulkern.core.v1.SaveTimeWindowsRequest
-	29, // 54: schulkern.core.v1.SettingsService.SaveTimeGrid:input_type -> schulkern.core.v1.SaveTimeGridRequest
-	31, // 55: schulkern.core.v1.SettingsService.DeleteTimeGrid:input_type -> schulkern.core.v1.DeleteTimeGridRequest
-	26, // 56: schulkern.core.v1.SettingsService.SetSubjectColour:input_type -> schulkern.core.v1.SetSubjectColourRequest
-	23, // 57: schulkern.core.v1.SettingsService.GetSchoolSettings:output_type -> schulkern.core.v1.GetSchoolSettingsResponse
-	25, // 58: schulkern.core.v1.SettingsService.SaveSchoolSettings:output_type -> schulkern.core.v1.SaveSchoolSettingsResponse
-	34, // 59: schulkern.core.v1.SettingsService.SaveTimeWindows:output_type -> schulkern.core.v1.SaveTimeWindowsResponse
-	30, // 60: schulkern.core.v1.SettingsService.SaveTimeGrid:output_type -> schulkern.core.v1.SaveTimeGridResponse
-	32, // 61: schulkern.core.v1.SettingsService.DeleteTimeGrid:output_type -> schulkern.core.v1.DeleteTimeGridResponse
-	27, // 62: schulkern.core.v1.SettingsService.SetSubjectColour:output_type -> schulkern.core.v1.SetSubjectColourResponse
-	57, // [57:63] is the sub-list for method output_type
-	51, // [51:57] is the sub-list for method input_type
-	51, // [51:51] is the sub-list for extension type_name
-	51, // [51:51] is the sub-list for extension extendee
-	0,  // [0:51] is the sub-list for field type_name
+	21, // 21: schulkern.core.v1.SchoolSettings.site_travel:type_name -> schulkern.core.v1.SiteTravel
+	16, // 22: schulkern.core.v1.WorkloadBandList.bands:type_name -> schulkern.core.v1.WorkloadBand
+	7,  // 23: schulkern.core.v1.RoomList.rooms:type_name -> schulkern.core.v1.Room
+	8,  // 24: schulkern.core.v1.SubjectList.subjects:type_name -> schulkern.core.v1.Subject
+	6,  // 25: schulkern.core.v1.SiteList.sites:type_name -> schulkern.core.v1.Site
+	20, // 26: schulkern.core.v1.SiteList.classes:type_name -> schulkern.core.v1.SiteAssignment
+	20, // 27: schulkern.core.v1.SiteList.rooms:type_name -> schulkern.core.v1.SiteAssignment
+	21, // 28: schulkern.core.v1.SiteList.travel:type_name -> schulkern.core.v1.SiteTravel
+	15, // 29: schulkern.core.v1.GetSchoolSettingsResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
+	2,  // 30: schulkern.core.v1.SaveSchoolSettingsRequest.school:type_name -> schulkern.core.v1.SchoolIdentity
+	4,  // 31: schulkern.core.v1.SaveSchoolSettingsRequest.calendar:type_name -> schulkern.core.v1.SchoolCalendar
+	5,  // 32: schulkern.core.v1.SaveSchoolSettingsRequest.sign_in:type_name -> schulkern.core.v1.SignInSettings
+	18, // 33: schulkern.core.v1.SaveSchoolSettingsRequest.rooms:type_name -> schulkern.core.v1.RoomList
+	19, // 34: schulkern.core.v1.SaveSchoolSettingsRequest.subjects:type_name -> schulkern.core.v1.SubjectList
+	22, // 35: schulkern.core.v1.SaveSchoolSettingsRequest.sites:type_name -> schulkern.core.v1.SiteList
+	17, // 36: schulkern.core.v1.SaveSchoolSettingsRequest.workload_bands:type_name -> schulkern.core.v1.WorkloadBandList
+	13, // 37: schulkern.core.v1.SaveSchoolSettingsRequest.levels:type_name -> schulkern.core.v1.LevelList
+	0,  // 38: schulkern.core.v1.SaveSchoolSettingsRequest.api_access:type_name -> schulkern.core.v1.ApiAccess
+	15, // 39: schulkern.core.v1.SaveSchoolSettingsResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
+	38, // 40: schulkern.core.v1.SaveSchoolSettingsResponse.saved_at:type_name -> google.protobuf.Timestamp
+	14, // 41: schulkern.core.v1.SaveSchoolSettingsResponse.without_level:type_name -> schulkern.core.v1.GradeCount
+	15, // 42: schulkern.core.v1.SetSubjectColourResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
+	38, // 43: schulkern.core.v1.SetSubjectColourResponse.saved_at:type_name -> google.protobuf.Timestamp
+	9,  // 44: schulkern.core.v1.SaveTimeWindowsRequest.time_windows:type_name -> schulkern.core.v1.TimeWindow
+	15, // 45: schulkern.core.v1.SaveTimeGridResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
+	38, // 46: schulkern.core.v1.SaveTimeGridResponse.saved_at:type_name -> google.protobuf.Timestamp
+	15, // 47: schulkern.core.v1.DeleteTimeGridResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
+	38, // 48: schulkern.core.v1.DeleteTimeGridResponse.saved_at:type_name -> google.protobuf.Timestamp
+	15, // 49: schulkern.core.v1.SaveTimeWindowsResponse.settings:type_name -> schulkern.core.v1.SchoolSettings
+	38, // 50: schulkern.core.v1.SaveTimeWindowsResponse.saved_at:type_name -> google.protobuf.Timestamp
+	34, // 51: schulkern.core.v1.SaveTimeWindowsResponse.in_use:type_name -> schulkern.core.v1.TimeWindowImpact
+	15, // 52: schulkern.core.v1.SchoolSettingsChanged.settings:type_name -> schulkern.core.v1.SchoolSettings
+	23, // 53: schulkern.core.v1.SettingsService.GetSchoolSettings:input_type -> schulkern.core.v1.GetSchoolSettingsRequest
+	25, // 54: schulkern.core.v1.SettingsService.SaveSchoolSettings:input_type -> schulkern.core.v1.SaveSchoolSettingsRequest
+	29, // 55: schulkern.core.v1.SettingsService.SaveTimeWindows:input_type -> schulkern.core.v1.SaveTimeWindowsRequest
+	30, // 56: schulkern.core.v1.SettingsService.SaveTimeGrid:input_type -> schulkern.core.v1.SaveTimeGridRequest
+	32, // 57: schulkern.core.v1.SettingsService.DeleteTimeGrid:input_type -> schulkern.core.v1.DeleteTimeGridRequest
+	27, // 58: schulkern.core.v1.SettingsService.SetSubjectColour:input_type -> schulkern.core.v1.SetSubjectColourRequest
+	24, // 59: schulkern.core.v1.SettingsService.GetSchoolSettings:output_type -> schulkern.core.v1.GetSchoolSettingsResponse
+	26, // 60: schulkern.core.v1.SettingsService.SaveSchoolSettings:output_type -> schulkern.core.v1.SaveSchoolSettingsResponse
+	35, // 61: schulkern.core.v1.SettingsService.SaveTimeWindows:output_type -> schulkern.core.v1.SaveTimeWindowsResponse
+	31, // 62: schulkern.core.v1.SettingsService.SaveTimeGrid:output_type -> schulkern.core.v1.SaveTimeGridResponse
+	33, // 63: schulkern.core.v1.SettingsService.DeleteTimeGrid:output_type -> schulkern.core.v1.DeleteTimeGridResponse
+	28, // 64: schulkern.core.v1.SettingsService.SetSubjectColour:output_type -> schulkern.core.v1.SetSubjectColourResponse
+	59, // [59:65] is the sub-list for method output_type
+	53, // [53:59] is the sub-list for method input_type
+	53, // [53:53] is the sub-list for extension type_name
+	53, // [53:53] is the sub-list for extension extendee
+	0,  // [0:53] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_core_v1_settings_proto_init() }
@@ -3084,7 +3180,7 @@ func file_schulkern_core_v1_settings_proto_init() {
 	if File_schulkern_core_v1_settings_proto != nil {
 		return
 	}
-	file_schulkern_core_v1_settings_proto_msgTypes[22].OneofWrappers = []any{
+	file_schulkern_core_v1_settings_proto_msgTypes[23].OneofWrappers = []any{
 		(*SaveSchoolSettingsRequest_School)(nil),
 		(*SaveSchoolSettingsRequest_Calendar)(nil),
 		(*SaveSchoolSettingsRequest_SignIn)(nil),
@@ -3101,7 +3197,7 @@ func file_schulkern_core_v1_settings_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_core_v1_settings_proto_rawDesc), len(file_schulkern_core_v1_settings_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   34,
+			NumMessages:   35,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

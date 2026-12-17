@@ -55,6 +55,7 @@ const LIST_ENTRIES: Readonly<Record<string, { added: I18nKey; renamed: I18nKey; 
 const MOVED: Readonly<Record<string, I18nKey>> = {
   class_site: 'people.audit.classSite',
   room_site: 'people.audit.roomSite',
+  site_travel: 'people.audit.siteTravel',
 };
 
 /** The school's API access as the trail stores it (slice 1D.20). */

@@ -1130,7 +1130,8 @@ func roomBusyAt(ctx context.Context, tx pgx.Tx, o *epochsv1.Offering) ([]*epochs
 
 // overlapping lists the released offerings of o's epoch and weekday whose pieces (each window of x, or
 // x's own time) overlap o's interval; with sameTeacher only those a teacher of o teaches, with a room
-// only those in it.
+// only those in it. For a teacher's other offerings the interval of o is widened by the travel time between the site of o and the site
+// of the other offering (slice 2E.9, REQ-CUST-ACAD-050), so a gap shorter than the drive is TEACHER_BUSY too.
 func overlapping(ctx context.Context, tx pgx.Tx, o *epochsv1.Offering, sameTeacher bool, room string) ([]*epochsv1.BusyOffering, error) {
 	f := o.Fields
 	if f.NoFixedTime || o.StartsAt == "" {
@@ -1143,13 +1144,14 @@ func overlapping(ctx context.Context, tx pgx.Tx, o *epochsv1.Offering, sameTeach
 		JOIN LATERAL (
 		    SELECT coalesce(x.starts_at, w.starts_at) AS s, coalesce(x.ends_at, w.ends_at) AS e
 		    FROM (SELECT 1) one LEFT JOIN time_windows w ON x.starts_at IS NULL AND w.weekday = x.weekday AND w.grid_id = x.grid_id
-		         AND w.position BETWEEN x.first_window AND x.last_window) p ON p.s < $5::time AND p.e > $4::time
+		         AND w.position BETWEEN x.first_window AND x.last_window) p ON p.s < $5::time + make_interval(mins => site_travel_minutes(offering_site_id(x.grid_id, x.room_id), offering_site_id($8::uuid, $9::uuid)))
+		   AND p.e > $4::time - make_interval(mins => site_travel_minutes(offering_site_id(x.grid_id, x.room_id), offering_site_id($8::uuid, $9::uuid)))
 		WHERE x.offering_id <> $1::uuid AND x.epoch_id = $2::uuid AND x.status = 'RELEASED' AND x.weekday = $3
 		  AND ($6::uuid IS NULL OR x.room_id = $6::uuid)
 		  AND (NOT $7::boolean OR EXISTS (SELECT 1 FROM module_offering_teachers a JOIN module_offering_teachers b ON a.user_id = b.user_id
 		                                  WHERE a.offering_id = x.offering_id AND b.offering_id = $1::uuid))
 		GROUP BY x.offering_id, m.title, x.group_label, x.weekday
-		ORDER BY min(p.s), lower(m.title)`, o.Id, f.EpochId, f.Weekday, o.StartsAt, o.EndsAt, orNull(room), sameTeacher)
+		ORDER BY min(p.s), lower(m.title)`, o.Id, f.EpochId, f.Weekday, o.StartsAt, o.EndsAt, orNull(room), sameTeacher, f.GridId, orNull(f.RoomId))
 	if err != nil {
 		return nil, err
 	}

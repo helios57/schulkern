@@ -8,6 +8,10 @@ package seed
 // GridSites are the sites of UJ-17.S62: the first one is where a class without a site belongs.
 var GridSites = []string{"Lernwil", "Spielhausen"}
 
+// TravelMinutes is the travel time between the two sites (REQ-CUST-ACAD-050; UJ-17.S87, UJ-17.E71, UJ-15.S45, UJ-15.E31, UJ-14.E30): the demo school
+// has it from the start, the journeys set it themselves.
+const TravelMinutes = 40
+
 // SecondSiteClasses are the classes at the second site; the others stay at the first.
 var SecondSiteClasses = []string{"Basisstufe", "3./4. Klasse"}
 

@@ -174,6 +174,18 @@ export class SettingsPage {
   /** The site chosen for each class and room (by ID) in the sites form. */
   protected readonly classSites = signal<Readonly<Record<string, string>>>({});
   protected readonly roomSites = signal<Readonly<Record<string, string>>>({});
+  /** The travel minutes typed for each pair of saved sites (key "smaller ID|larger ID"; slice 2E.9, REQ-CUST-ACAD-050). */
+  protected readonly travel = signal<Readonly<Record<string, string>>>({});
+  /** The pairs of saved sites, in the order of the sites. */
+  protected readonly travelPairs = computed(() => {
+    const sites = this.settings()?.sites ?? [];
+    return sites.flatMap((a, i) => sites.slice(i + 1).map((b) => ({ a, b, key: travelKey(a.id, b.id) })));
+  });
+  /** The saved travel time of a pair, 0 for none. */
+  protected readonly travelSaved = computed(() => {
+    const m = new Map((this.settings()?.siteTravel ?? []).map((t) => [travelKey(t.siteA, t.siteB), t.minutes]));
+    return (key: string) => m.get(key) ?? 0;
+  });
   /** The classes of the current school year with their sites. */
   protected readonly classes = signal<readonly SchoolClass[]>([]);
   /** Sites are shown from two on (REQ-CUST-GOV-024). */
@@ -326,6 +338,7 @@ export class SettingsPage {
       this.sites.set(s.sites.map((x) => ({ key: listKey(), id: x.id, name: x.name, inUse: x.inUse })));
       this.classSites.set(Object.fromEntries(this.classes().map((c) => [c.id, c.siteId])));
       this.roomSites.set(Object.fromEntries(s.rooms.map((r) => [r.id, r.siteId])));
+      this.travel.set(Object.fromEntries(s.siteTravel.map((t) => [travelKey(t.siteA, t.siteB), String(t.minutes)])));
     }
     this.blocked.set(null);
     this.editing.set(section);
@@ -432,6 +445,10 @@ export class SettingsPage {
 
   protected placeClass(id: string, site: string): void {
     this.classSites.update((m) => ({ ...m, [id]: site }));
+  }
+
+  protected setTravel(key: string, minutes: string): void {
+    this.travel.update((m) => ({ ...m, [key]: minutes }));
   }
 
   protected placeRoom(id: string, site: string): void {
@@ -548,6 +565,9 @@ export class SettingsPage {
             sites: this.sites().map((x) => ({ id: x.id, name: x.name.trim(), inUse: false })),
             classes: moved(this.classSites(), (id) => classSite.get(id) ?? ''),
             rooms: moved(this.roomSites(), (id) => roomSite.get(id) ?? ''),
+            travel: this.travelPairs()
+              .filter((p) => kept.has(p.a.id) && kept.has(p.b.id))
+              .map((p) => ({ siteA: p.a.id, siteB: p.b.id, minutes: travelMinutes(this.travel()[p.key]) })),
           },
         },
       });
@@ -647,4 +667,15 @@ export function serverErrorOf(error: unknown): ServerError {
     };
   }
   return { key: 'settings.error.save' };
+}
+
+/** The key of a pair of sites: the smaller ID first, as the server orders it. */
+function travelKey(a: string, b: string): string {
+  return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
+/** The minutes typed for a pair: a whole number from 0 to 600, anything else is 0 (no travel time). */
+function travelMinutes(text: string | undefined): number {
+  const n = Math.round(Number(text));
+  return Number.isFinite(n) ? Math.min(Math.max(n, 0), 600) : 0;
 }

@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-17: slice 2E.9, travel time between sites
+
+The school admin sets the travel time in minutes for each pair of sites in *Standorte* (`REQ-CUST-ACAD-050`, [#135](https://github.com/helios57/schulkern/issues/135), `UJ-17.S87`, `E71`, `UJ-15.S45`, `E31`, `UJ-14.E30`; table `site_travel`, migration 0144, set with `SaveSchoolSettings`). A same-day gap between two offerings at different sites that is shorter than it is the warning `CLASH` of an enrolment and `TEACHER_BUSY` of a teacher's offerings; never a block. The demo school has 40 minutes between its two towns.
+
 ## 2026-12-17: slice 2E.8, modules and offerings of one level at one site
 
 A teacher and the school admin narrow *Alle Module der Schule* and the offerings of an epoch to one level at one site (`REQ-CUST-ACAD-049`, [#128](https://github.com/helios57/schulkern/issues/128), `UJ-16.S43`, `S44`, `E35`, `E36`). The default follows from the class she is class teacher of; the choice is kept per person on the server (`catalog_scopes`, migration 0143) and set with `SetCatalogScope`. The catalog of an epoch is now open to teachers, read-only. The secretary has no filter.

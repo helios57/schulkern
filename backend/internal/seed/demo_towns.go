@@ -76,6 +76,21 @@ func (y *year) towns(ctx context.Context) (string, error) {
 	return id, nil
 }
 
+// travel sets the travel time between the two towns (REQ-CUST-ACAD-050).
+func (y *year) travel(ctx context.Context) error {
+	sites, err := y.siteRows()
+	if err != nil {
+		return err
+	}
+	if len(sites) < 2 {
+		return nil
+	}
+	if _, err := settings.SaveTravel(ctx, y.tx, []settings.Travel{{A: sites[0].ID, B: sites[1].ID, Minutes: TravelMinutes}}); err != nil {
+		return fmt.Errorf("travel time: %w", err)
+	}
+	return nil
+}
+
 // siteRows are the sites as saved, with their IDs (SaveSites keeps a site that it is given by ID).
 func (y *year) siteRows() ([]settings.Site, error) {
 	rows, err := y.tx.Query(y.ctx, `SELECT site_id::text, name FROM sites ORDER BY array_position($1::text[], name)`, GridSites)

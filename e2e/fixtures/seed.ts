@@ -184,6 +184,8 @@ export interface Seed {
     /** The grid of UJ-16.S30 for the Oberstufe at the first site. */
     oberstufe: { name: string; site: string; level: string; windows: { start: string; end: string }[] };
     clashGrid: string;
+    /** The travel time between the two sites in minutes (REQ-CUST-ACAD-050). */
+    travelMinutes: number;
   };
 }
 

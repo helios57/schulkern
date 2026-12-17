@@ -161,6 +161,8 @@ type All struct {
 	Rooms    []Room
 	Subjects []Subject
 	Windows  []TimeWindow
+	// Travel is the travel time between sites in minutes, a pair without an entry is 0 (slice 2E.9).
+	Travel []Travel
 	// Grids are the time grids, the default grid first (slice 2D.10).
 	Grids []Grid
 	// Bands are the workload bands (slice 2A.1), in order.

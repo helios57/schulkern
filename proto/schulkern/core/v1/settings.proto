@@ -317,6 +317,8 @@ message SchoolSettings {
   bool can_create_next_year = 14;
   // Who may use personal API keys (slice 1D.20; REQ-CUST-GOV-031).
   ApiAccess api_access = 15;
+  // The travel times between sites that are above 0 (slice 2E.9); a pair that is missing is 0.
+  repeated SiteTravel site_travel = 16;
 }
 
 // A band of weekly hours (WS) a coach sets as a student's target (DATA-MODEL §4, workload). The values
@@ -356,6 +358,17 @@ message SiteAssignment {
   string site_id = 2;
 }
 
+// The travel time between two sites in minutes (slice 2E.9; REQ-CUST-ACAD-050). A gap on one day between two offerings at the two
+// sites that is shorter than this is the warning CLASH of an enrolment and TEACHER_BUSY of a teacher's offerings; never a block.
+message SiteTravel {
+  // The ID of one saved site.
+  string site_a = 1;
+  // The ID of the other saved site, not the same as site_a.
+  string site_b = 2;
+  // The minutes, 0 (no entry) to 600. A pair is listed once, in either order.
+  int32 minutes = 3;
+}
+
 // The sites, and the classes and rooms that move to another (saved) site.
 message SiteList {
   // Every site of the school; a saved site missing from the list is removed; a site in use cannot be removed (INVALID_ARGUMENT
@@ -365,6 +378,10 @@ message SiteList {
   repeated SiteAssignment classes = 2;
   // The rooms that move to another saved site.
   repeated SiteAssignment rooms = 3;
+  // The travel times between the saved sites, saved whole: a pair missing from the list or set to 0 is removed (slice 2E.9).
+  // INVALID_ARGUMENT "site_travel" (the same site twice, or minutes outside 0-600), "site_travel_duplicate" (a pair twice) and
+  // "site_unknown" (a site that is not saved: a new site gets its travel times in a second save).
+  repeated SiteTravel travel = 4;
 }
 
 // Asks for the school's settings as they are now; it has no fields.

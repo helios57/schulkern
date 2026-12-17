@@ -119,6 +119,7 @@ async function twoSites(page: Page, server: Server): Promise<void> {
             sites: ['Lernwil', 'Spielhausen'].map((name) => ({ id: '', name, inUse: false })),
             classes: [],
             rooms: [],
+            travel: [],
           },
         },
       }),
@@ -133,7 +134,12 @@ async function twoSites(page: Page, server: Server): Promise<void> {
         expectedVersion: saved.settings!.version,
         section: {
           $case: 'sites',
-          sites: { sites: saved.settings!.sites, classes: [{ id: basis.id, siteId: spielhausen.id }], rooms: [] },
+          sites: {
+            sites: saved.settings!.sites,
+            classes: [{ id: basis.id, siteId: spielhausen.id }],
+            rooms: [],
+            travel: [],
+          },
         },
       }),
     );

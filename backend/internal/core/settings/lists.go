@@ -27,6 +27,15 @@ type Site struct {
 	InUse    bool
 }
 
+// Travel is the travel time between two sites in minutes (slice 2E.9; REQ-CUST-ACAD-050): one entry per pair, in either order.
+type Travel struct {
+	A, B    string
+	Minutes int
+}
+
+// MaxTravelMinutes is the longest travel time of a pair of sites.
+const MaxTravelMinutes = 600
+
 // Room is a room; SiteID is its site ("" while the school has no site). Uses is the number of
 // offerings in it (Usages.Fill); InUse is Uses > 0.
 type Room struct {
@@ -144,6 +153,10 @@ func readLists(ctx context.Context, db Querier, a *All) (err error) {
 	}
 	if a.Subjects, err = collect[Subject](ctx, db, "subjects", `
 		SELECT subject_id::text, name, prefix, false, 0, coalesce(colour, 0) FROM subjects ORDER BY name COLLATE "und-x-icu", subject_id`); err != nil {
+		return err
+	}
+	if a.Travel, err = collect[Travel](ctx, db, "site travel", `
+		SELECT site_a::text, site_b::text, minutes FROM site_travel ORDER BY site_a, site_b`); err != nil {
 		return err
 	}
 	a.Windows, err = readWindows(ctx, db, "")
@@ -734,4 +747,83 @@ func SetSubjectColour(ctx context.Context, tx Querier, subjectID string, colour 
 		return string(b)
 	}
 	return []Change{{Field: "subject_colour", Before: shown(was), After: shown(colour)}}, nil
+}
+
+// CleanTravel checks the travel times as the form does: two different sites, 0 (no entry) to MaxTravelMinutes minutes, and each pair
+// once in either order (INVALID_ARGUMENT "site_travel" for the first two, "site_travel_duplicate" for the third). It returns the
+// pairs with a time above 0, the smaller ID first.
+func CleanTravel(list []Travel) ([]Travel, error) {
+	if len(list) > maxListItems {
+		return nil, invalid("site_travel")
+	}
+	seen := map[[2]string]bool{}
+	out := make([]Travel, 0, len(list))
+	for _, t := range list {
+		if t.A == t.B || t.Minutes < 0 || t.Minutes > MaxTravelMinutes {
+			return nil, invalid("site_travel")
+		}
+		if t.A > t.B {
+			t.A, t.B = t.B, t.A
+		}
+		key := [2]string{t.A, t.B}
+		if seen[key] {
+			return nil, invalid("site_travel_duplicate")
+		}
+		seen[key] = true
+		if t.Minutes > 0 {
+			out = append(out, t)
+		}
+	}
+	return out, nil
+}
+
+// SaveTravel replaces the travel times whole (CleanTravel first): a saved pair missing from the list or set to 0 is removed. Every site
+// must be saved (INVALID_ARGUMENT "site_unknown"). One audit change per added, changed or removed pair, named by its two sites.
+func SaveTravel(ctx context.Context, tx Querier, list []Travel) ([]Change, error) {
+	list, err := CleanTravel(list)
+	if err != nil {
+		return nil, err
+	}
+	names, err := named(ctx, tx, "sites", `SELECT site_id::text, name FROM sites`)
+	if err != nil {
+		return nil, err
+	}
+	saved, err := collect[Travel](ctx, tx, "site travel", `SELECT site_a::text, site_b::text, minutes FROM site_travel`)
+	if err != nil {
+		return nil, err
+	}
+	was := map[[2]string]int{}
+	for _, t := range saved {
+		was[[2]string{t.A, t.B}] = t.Minutes
+	}
+	pair := func(a, b string) string { return names[a] + " – " + names[b] }
+	var changes []Change
+	now := map[[2]string]bool{}
+	for _, t := range list {
+		if names[t.A] == "" || names[t.B] == "" {
+			return nil, invalid("site_unknown")
+		}
+		key := [2]string{t.A, t.B}
+		now[key] = true
+		if was[key] == t.Minutes {
+			continue
+		}
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO site_travel (site_a, site_b, minutes) VALUES ($1::uuid, $2::uuid, $3)
+			ON CONFLICT (site_a, site_b) DO UPDATE SET minutes = excluded.minutes`, t.A, t.B, t.Minutes); err != nil {
+			return nil, fmt.Errorf("settings: writing a travel time: %w", err)
+		}
+		changes = append(changes, Change{Field: "site_travel", Before: siteJSON(pair(t.A, t.B), strconv.Itoa(was[key])), After: siteJSON(pair(t.A, t.B), strconv.Itoa(t.Minutes))})
+	}
+	for _, t := range saved {
+		key := [2]string{t.A, t.B}
+		if now[key] {
+			continue
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM site_travel WHERE site_a = $1::uuid AND site_b = $2::uuid`, t.A, t.B); err != nil {
+			return nil, fmt.Errorf("settings: removing a travel time: %w", err)
+		}
+		changes = append(changes, Change{Field: "site_travel", Before: siteJSON(pair(t.A, t.B), strconv.Itoa(t.Minutes)), After: siteJSON(pair(t.A, t.B), "0")})
+	}
+	return changes, nil
 }

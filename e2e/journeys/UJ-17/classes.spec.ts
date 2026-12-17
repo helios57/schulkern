@@ -128,6 +128,7 @@ test.describe('UJ-17 classes and coaches', () => {
               sites: ['Lernwil', 'Spielhausen'].map((name) => ({ id: '', name, inUse: false })),
               classes: [],
               rooms: [],
+              travel: [],
             },
           },
         }),
@@ -142,7 +143,12 @@ test.describe('UJ-17 classes and coaches', () => {
           expectedVersion: saved.settings!.version,
           section: {
             $case: 'sites',
-            sites: { sites: saved.settings!.sites, classes: [{ id: basis.id, siteId: spielhausen.id }], rooms: [] },
+            sites: {
+              sites: saved.settings!.sites,
+              classes: [{ id: basis.id, siteId: spielhausen.id }],
+              rooms: [],
+              travel: [],
+            },
           },
         }),
       );
