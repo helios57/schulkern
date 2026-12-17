@@ -909,6 +909,9 @@ finished_slices 'K1–K3'
 sed -e 's/^| 2B\.1 | `Planner` |$/| 2B.1 | |/' -e 's/^| 2B\.2 | `Browse` |$/| 2B.2 | `Browse`, `Planner` |/' "$T/docs/PLAN.md" > "$TMP/plan.md" && cp "$TMP/plan.md" "$T/docs/PLAN.md"
 must_fail "a step naming a board that a later slice builds" 'UJ-15\.S1 \(slice 2B\.1\) names the board Planner, built in 2B\.2, which 2B\.1 does not need' steps_node "$T/ci/steps.mjs" check --root="$T"
 finished_slices 'K1–K3'
+sed 's/^\(| \*\*2E\.5a\*\* .*\)| 2B\.1, 2B\.2 |$/| 2B.2 |/' "$T/docs/PLAN.md" > "$TMP/plan.md" && cp "$TMP/plan.md" "$T/docs/PLAN.md"
+must_fail "a step of a slice with a lettered ID naming a board the slice does not need" 'UJ-15\.S44 \(slice 2E\.5a\) names the board Planner, built in 2B\.1, which 2E\.5a does not need' steps_node "$T/ci/steps.mjs" check --root="$T"
+finished_slices 'K1–K3'
 sed 's/^| 2B\.1 | `Planner` |$/| 2B.1 | |/' "$T/docs/PLAN.md" > "$TMP/plan.md" && cp "$TMP/plan.md" "$T/docs/PLAN.md"
 must_fail "a step naming a board that no slice builds" 'names the board Planner, which no slice builds' steps_node "$T/ci/steps.mjs" check --root="$T"
 restore "$SPEC" "$GOTEST" docs/PLAN.md
