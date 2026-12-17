@@ -92,7 +92,7 @@ More primitives: spacing and radius tokens (`--sk-space-1…8`, `--sk-r-card`, `
 | Option row | `Planner`, `ModuleEdit`, `OfferingInfo`, `Classes`, `Requests` | radio, pressed |
 | Compact list / data table | lists | list on phones, table on desktop; cards variant |
 | Key/value list, steps, file drop, empty state, collapse | several | — |
-| Filter chips | `Browse` | dropdown, toggle; one scrolling row on phones |
+| Filter chips | `Browse` | dropdown, toggle; the row wraps on phones, so every chip stays in sight |
 | Offering card, module card (one block per offering, epoch control), coachee row, notice row, completion row + sheet, rule row | `Browse`; `Modules`; `CoachPlans`; `Notifications`; `TeacherModule`; `ModuleEdit`, `OfferingInfo` | — |
 | Calendar export | `MyWeek`, `TeacherWeek`, `Account` | file, subscription, renew |
 | Child switcher, language switch, section tabs | guardian views; `Login`, `Appearance`; people section, student *Start* | — |
