@@ -6,7 +6,8 @@ import {
   GetCoacheePlanResponse,
   ListCoacheesResponse,
 } from '../../../../gen/schulkern/epochs/v1/coach';
-import { Plan } from '../../../../gen/schulkern/epochs/v1/plans';
+import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
+import { Plan, PlanServiceDefinition } from '../../../../gen/schulkern/epochs/v1/plans';
 import { TeacherServiceDefinition } from '../../../../gen/schulkern/epochs/v1/teacher';
 import { EventStream } from '../../../core/rpc/events';
 import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
@@ -34,6 +35,7 @@ export class CoachApi {
   private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
   private readonly service = CoachServiceDefinition;
   private readonly teacher = TeacherServiceDefinition;
+  private readonly plans = PlanServiceDefinition;
   readonly changes = signal(0);
 
   constructor() {
@@ -53,6 +55,22 @@ export class CoachApi {
 
   list(epochId = ''): Promise<ListCoacheesResponse> {
     return firstValueFrom(this.transport.request(this.service, this.service.methods.listCoachees, { epochId }));
+  }
+
+  /** The week overview of the caller's coachees for an epoch as an A4 PDF (slice 2E.5). */
+  async weekOverviewPdf(epochId: string, coachUserId = ''): Promise<ExportFile> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.getWeekOverviewPdf, { coachUserId, epochId }),
+    );
+    return answer.file!;
+  }
+
+  /** The week plan of one coachee as an A4 PDF (slice 2E.5). */
+  async weekPlanPdf(studentId: string, epochId: string): Promise<ExportFile> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.plans, this.plans.methods.getWeekPlanPdf, { studentId, epochId }),
+    );
+    return answer.file!;
   }
 
   plan(studentId: string, epochId = ''): Promise<GetCoacheePlanResponse> {

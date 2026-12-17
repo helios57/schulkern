@@ -9,6 +9,7 @@ import (
 	"uuid"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -184,4 +185,20 @@ func TestWeekProgramme(t *testing.T) {
 
 func one0(t *epochsv1.WeekTexts) *epochsv1.SavedWeek {
 	return &epochsv1.SavedWeek{WeekStart: "2026-10-26", Texts: t}
+}
+
+// SchoolWeeks is the Mondays of an epoch's school weeks (slice 2E.5: the columns of the control sheet).
+func TestSchoolWeeks(t *testing.T) {
+	s := newSite(t)
+	weeks, err := offerings.SchoolWeeks(context.Background(), s.pool, s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`))
+	if err != nil || len(weeks) != 8 || weeks[0].Format("2006-01-02") != "2026-10-26" || weeks[7].Format("2006-01-02") != "2026-12-14" {
+		t.Fatalf("Epoch 2: %v %v", weeks, err)
+	}
+	if weeks, err = offerings.SchoolWeeks(context.Background(), s.pool, uuid.New().String()); err != nil || len(weeks) != 0 {
+		t.Fatalf("unknown epoch: %v %v", weeks, err)
+	}
+	s.pool.Close()
+	if _, err = offerings.SchoolWeeks(context.Background(), s.pool, uuid.New().String()); err == nil {
+		t.Fatal("a closed database answers an error")
+	}
 }

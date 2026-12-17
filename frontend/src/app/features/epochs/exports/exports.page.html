@@ -128,6 +128,9 @@
         >
           <sk-icon name="download" />{{ i18n.t('epochs.exp.list.pdf') }}
         </button>
+        <button skButton [disabled]="busy()" (click)="downloadControlSheet()" data-e2e="exports.list.control">
+          <sk-icon name="download" />{{ i18n.t('epochs.exp.list.control') }}
+        </button>
       </div>
       <p class="sk-xs sk-muted sk-m0">{{ i18n.t('epochs.exp.list.hint') }}</p>
     }

@@ -266,6 +266,11 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.ExportService/GetExports":         office,
 	"/schulkern.epochs.v1.ExportService/ExportParticipants": moduleReaders,
 	"/schulkern.epochs.v1.ExportService/ExportEnrolments":   office,
+	// The printouts (slice 2E.5).
+	"/schulkern.epochs.v1.ExportService/ExportControlSheet": moduleReaders,
+	"/schulkern.epochs.v1.PlanService/GetWeekPlanPdf":       planBuilders,
+	"/schulkern.epochs.v1.PlanService/GetCataloguePdf":      planBuilders,
+	"/schulkern.epochs.v1.CoachService/GetWeekOverviewPdf":  planReaders,
 }
 
 // offeringReaders is the row of reading one offering: UP-01 (guardian) and UP-03 (student) read

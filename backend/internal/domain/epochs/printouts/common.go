@@ -1,0 +1,159 @@
+// Package printouts draws the epoch printouts as A4 portrait PDFs on internal/pdf (slice 2E.5; REQ-CUST-ACAD-023,
+// REQ-TECH-SYS-009; UJ-16.S26, S29, UJ-15.S34, E23): the control sheet of an offering, the week plan of a student, the week
+// overview of a coach and the module catalogue of an epoch. The package only draws what it is given: the services decide who
+// may print what and fetch the data, so a printout never shows more than the screen it comes from.
+package printouts
+
+import (
+	"context"
+	"math"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
+	"github.com/helios57/schulkern/backend/internal/i18n"
+	"github.com/helios57/schulkern/backend/internal/pdf"
+)
+
+// Context is what every printout needs: the language of the reader, the school and its theme, and the print time.
+type Context struct {
+	Locale   i18n.Locale
+	School   settings.School
+	ThemeCSS string
+	Now      time.Time
+}
+
+func (c Context) t(key i18n.Key, params map[string]string) string {
+	return i18n.T(c.Locale, key, params)
+}
+
+// letterhead is the school's mark in its theme colour, the facts and the footer.
+func (c Context) letterhead(facts []pdf.Fact) pdf.Letterhead {
+	z := c.Now.In(clock.Zurich)
+	return pdf.Letterhead{
+		Accent: Accent(c.ThemeCSS), Mark: Initials(c.School), Facts: facts,
+		Footer: c.t(i18n.ExportPrinted, map[string]string{"date": z.Format("02.01.2006"), "time": z.Format("15:04")}),
+		PageOf: c.t(i18n.ExportPage, map[string]string{"n": "{n}", "m": "{m}"}),
+	}
+}
+
+// compose puts the pages into one document and writes the footer of the letterhead on each.
+func compose(pages []*pdf.Page, lh pdf.Letterhead) []byte {
+	for i, p := range pages {
+		p.Footer(lh, i+1, len(pages))
+	}
+	return pdf.Compose(pages)
+}
+
+// Day is a date as "02.01.2006".
+func Day(d time.Time) string { return d.Format("02.01.2006") }
+
+// Weekday is the short name of a weekday 1 (Monday) to 5 (Friday).
+func (c Context) weekday(n int) string {
+	return c.t(i18n.Key("exports.day."+strconv.Itoa(n)), nil)
+}
+
+// tenths writes tenths of a WS as "19", "19,5" ("19.5" in English).
+func (c Context) tenths(v int32) string {
+	s := strconv.FormatFloat(float64(v)/10, 'f', -1, 64)
+	if c.Locale == i18n.En {
+		return s
+	}
+	return strings.Replace(s, ".", ",", 1)
+}
+
+// target is the target band as "22–24", or one value when both ends are the same.
+func (c Context) target(lo, hi int32) string {
+	if lo == hi {
+		return c.tenths(lo)
+	}
+	return c.tenths(lo) + "–" + c.tenths(hi)
+}
+
+// Initials are the first letters of the first two words of the school's short name: the mark until the school has a logo.
+func Initials(s settings.School) string {
+	var out []rune
+	for _, w := range strings.Fields(s.ShortName) {
+		if r := []rune(w); len(out) < 2 {
+			out = append(out, r[0])
+		}
+	}
+	return strings.ToUpper(string(out))
+}
+
+var (
+	hueRe    = regexp.MustCompile(`--sk-h:\s*([0-9.]+)`)
+	chromaRe = regexp.MustCompile(`--sk-c:\s*([0-9.]+)`)
+)
+
+// Accent is the theme's primary colour (OKLCH lightness .5, the theme's chroma and hue) as sRGB.
+func Accent(css string) pdf.RGB {
+	h, c := 220.0, 0.11
+	if m := hueRe.FindStringSubmatch(css); m != nil {
+		h, _ = strconv.ParseFloat(m[1], 64)
+	}
+	if m := chromaRe.FindStringSubmatch(css); m != nil {
+		c, _ = strconv.ParseFloat(m[1], 64)
+	}
+	return oklch(0.5, c, h)
+}
+
+// subjectHues are the hues of the 12 colours of the palette (--sk-subject-1 … -12 of design/project/sk.css: lightness .92,
+// chroma .07; the twelfth is oklch(.84 .06 70)).
+var subjectHues = [...]float64{25, 55, 95, 125, 155, 190, 225, 255, 295, 325, 350, 70}
+
+// Tint is the light colour of a subject or an Art (1–12); ok is false for no colour, which stays neutral.
+func Tint(colour int32) (c pdf.RGB, ok bool) {
+	if colour < 1 || int(colour) > len(subjectHues) {
+		return pdf.RGB{}, false
+	}
+	if colour == 12 {
+		return oklch(0.84, 0.06, subjectHues[11]), true
+	}
+	return oklch(0.92, 0.07, subjectHues[colour-1]), true
+}
+
+// oklch converts an OKLCH colour (hue in degrees) to sRGB, each channel clamped to 0–1.
+func oklch(lightness, chroma, hue float64) pdf.RGB {
+	a, b := chroma*math.Cos(hue*math.Pi/180), chroma*math.Sin(hue*math.Pi/180)
+	l := math.Pow(lightness+0.3963377774*a+0.2158037573*b, 3)
+	m := math.Pow(lightness-0.1055613458*a-0.0638541728*b, 3)
+	s := math.Pow(lightness-0.0894841775*a-1.2914855480*b, 3)
+	gamma := func(x float64) float64 {
+		x = max(0, min(1, x))
+		if x <= 0.0031308 {
+			return 12.92 * x
+		}
+		return 1.055*math.Pow(x, 1/2.4) - 0.055
+	}
+	return pdf.RGB{
+		R: gamma(4.0767416621*l - 3.3077115913*m + 0.2309699292*s),
+		G: gamma(-1.2684380046*l + 2.6097574011*m - 0.3413193965*s),
+		B: gamma(-0.0041960863*l - 0.7034186147*m + 1.7076147010*s),
+	}
+}
+
+// Loader is what LoadContext needs from a pool.
+type Loader interface {
+	settings.DB
+}
+
+// LoadContext reads the language of the reader (users.preferred_locale), the school and its theme.
+func LoadContext(ctx context.Context, db Loader, userID string, now time.Time) (Context, error) {
+	var tag string
+	if err := db.QueryRow(ctx, `SELECT preferred_locale FROM users WHERE user_id = $1::uuid`, userID).Scan(&tag); err != nil {
+		return Context{}, err
+	}
+	school, err := settings.ReadSchool(ctx, db)
+	if err != nil {
+		return Context{}, err
+	}
+	css, err := settings.ThemeCSS(ctx, db)
+	if err != nil {
+		return Context{}, err
+	}
+	return Context{Locale: i18n.Parse(tag), School: school, ThemeCSS: css, Now: now}, nil
+}

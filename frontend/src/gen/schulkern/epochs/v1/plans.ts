@@ -8,6 +8,7 @@
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { LocalDate, StudentLevel } from "../../common/v1/types";
 import { Epoch } from "./catalog";
+import { ExportFile } from "./exports";
 import { ModuleKind, moduleKindFromJSON, moduleKindToJSON, ModuleRule } from "./modules";
 import { Offering, OfferingType, ProgrammeWeek } from "./offerings";
 import { SelfModule } from "./self_modules";
@@ -219,6 +220,34 @@ export interface GetWeekGridResponse {
   gridId: string;
   /** The name of the drawn time grid. */
   gridName: string;
+}
+
+/** Asks for the week plan of a student as a PDF. */
+export interface GetWeekPlanPdfRequest {
+  /** The student; empty for the caller's own. */
+  studentId: string;
+  /** The epoch; empty for the epoch being planned. */
+  epochId: string;
+}
+
+/** The week plan as a file. */
+export interface GetWeekPlanPdfResponse {
+  /** The generated PDF. */
+  file: ExportFile | undefined;
+}
+
+/** Asks for the catalogue of an epoch as a PDF. */
+export interface GetCataloguePdfRequest {
+  /** The student whose view the catalogue is; empty for the caller's own. */
+  studentId: string;
+  /** The epoch; empty for the epoch being planned. */
+  epochId: string;
+}
+
+/** The catalogue as a file. */
+export interface GetCataloguePdfResponse {
+  /** The generated PDF. */
+  file: ExportFile | undefined;
 }
 
 /** An active enrolment of the plan (a cancelled one is not listed). */
@@ -1419,6 +1448,330 @@ export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
     message.now = object.now ?? "";
     message.gridId = object.gridId ?? "";
     message.gridName = object.gridName ?? "";
+    return message;
+  },
+};
+
+function createBaseGetWeekPlanPdfRequest(): GetWeekPlanPdfRequest {
+  return { studentId: "", epochId: "" };
+}
+
+export const GetWeekPlanPdfRequest: MessageFns<GetWeekPlanPdfRequest> = {
+  encode(message: GetWeekPlanPdfRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.epochId !== "") {
+      writer.uint32(18).string(message.epochId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetWeekPlanPdfRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetWeekPlanPdfRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.epochId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetWeekPlanPdfRequest {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      epochId: isSet(object.epochId)
+        ? globalThis.String(object.epochId)
+        : isSet(object.epoch_id)
+        ? globalThis.String(object.epoch_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetWeekPlanPdfRequest): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.epochId !== "") {
+      obj.epochId = message.epochId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetWeekPlanPdfRequest>): GetWeekPlanPdfRequest {
+    return GetWeekPlanPdfRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetWeekPlanPdfRequest>): GetWeekPlanPdfRequest {
+    const message = createBaseGetWeekPlanPdfRequest();
+    message.studentId = object.studentId ?? "";
+    message.epochId = object.epochId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetWeekPlanPdfResponse(): GetWeekPlanPdfResponse {
+  return { file: undefined };
+}
+
+export const GetWeekPlanPdfResponse: MessageFns<GetWeekPlanPdfResponse> = {
+  encode(message: GetWeekPlanPdfResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.file !== undefined) {
+      ExportFile.encode(message.file, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetWeekPlanPdfResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetWeekPlanPdfResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.file = ExportFile.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetWeekPlanPdfResponse {
+    return { file: isSet(object.file) ? ExportFile.fromJSON(object.file) : undefined };
+  },
+
+  toJSON(message: GetWeekPlanPdfResponse): unknown {
+    const obj: any = {};
+    if (message.file !== undefined) {
+      obj.file = ExportFile.toJSON(message.file);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetWeekPlanPdfResponse>): GetWeekPlanPdfResponse {
+    return GetWeekPlanPdfResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetWeekPlanPdfResponse>): GetWeekPlanPdfResponse {
+    const message = createBaseGetWeekPlanPdfResponse();
+    message.file = (object.file !== undefined && object.file !== null)
+      ? ExportFile.fromPartial(object.file)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseGetCataloguePdfRequest(): GetCataloguePdfRequest {
+  return { studentId: "", epochId: "" };
+}
+
+export const GetCataloguePdfRequest: MessageFns<GetCataloguePdfRequest> = {
+  encode(message: GetCataloguePdfRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.epochId !== "") {
+      writer.uint32(18).string(message.epochId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetCataloguePdfRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetCataloguePdfRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.epochId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetCataloguePdfRequest {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      epochId: isSet(object.epochId)
+        ? globalThis.String(object.epochId)
+        : isSet(object.epoch_id)
+        ? globalThis.String(object.epoch_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetCataloguePdfRequest): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.epochId !== "") {
+      obj.epochId = message.epochId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetCataloguePdfRequest>): GetCataloguePdfRequest {
+    return GetCataloguePdfRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetCataloguePdfRequest>): GetCataloguePdfRequest {
+    const message = createBaseGetCataloguePdfRequest();
+    message.studentId = object.studentId ?? "";
+    message.epochId = object.epochId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetCataloguePdfResponse(): GetCataloguePdfResponse {
+  return { file: undefined };
+}
+
+export const GetCataloguePdfResponse: MessageFns<GetCataloguePdfResponse> = {
+  encode(message: GetCataloguePdfResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.file !== undefined) {
+      ExportFile.encode(message.file, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetCataloguePdfResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetCataloguePdfResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.file = ExportFile.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetCataloguePdfResponse {
+    return { file: isSet(object.file) ? ExportFile.fromJSON(object.file) : undefined };
+  },
+
+  toJSON(message: GetCataloguePdfResponse): unknown {
+    const obj: any = {};
+    if (message.file !== undefined) {
+      obj.file = ExportFile.toJSON(message.file);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetCataloguePdfResponse>): GetCataloguePdfResponse {
+    return GetCataloguePdfResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetCataloguePdfResponse>): GetCataloguePdfResponse {
+    const message = createBaseGetCataloguePdfResponse();
+    message.file = (object.file !== undefined && object.file !== null)
+      ? ExportFile.fromPartial(object.file)
+      : undefined;
     return message;
   },
 };
@@ -7866,6 +8219,38 @@ export const PlanServiceDefinition = {
       requestType: GetOfferingInfoRequest as typeof GetOfferingInfoRequest,
       requestStream: false,
       responseType: GetOfferingInfoResponse as typeof GetOfferingInfoResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The week plan (*Wochenplan*) of a student for an epoch as an A4 portrait PDF in the caller's language (slice 2E.5;
+     * REQ-CUST-ACAD-023; UJ-16.E13): the week grid by time window with every active enrolment (a pending one marked, a waiting one too),
+     * the fixed blocks, the modules without a fixed time and the approved self modules, and the WS total against the target. It shows
+     * what the student's week shows and no goal. Nothing is stored or sent. Read by whoever reads her plan: the student, her guardians
+     * (also information only), her coach, the secretary, the school admin and every teacher for a student enrolled today (ADR-27); any
+     * other student, guardian or staff member gets PERMISSION_DENIED "student". INVALID_ARGUMENT "student_id" or "epoch_id" (no UUID);
+     * NOT_FOUND "epoch" as for GetWeekGrid; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
+     */
+    getWeekPlanPdf: {
+      name: "GetWeekPlanPdf",
+      requestType: GetWeekPlanPdfRequest as typeof GetWeekPlanPdfRequest,
+      requestStream: false,
+      responseType: GetWeekPlanPdfResponse as typeof GetWeekPlanPdfResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The module catalogue of an epoch as an A4 portrait PDF in the caller's language (slice 2E.5; REQ-CUST-ACAD-023; UJ-15.S34, E23):
+     * the released offerings the student sees (her grid, the grids unlocked for her, her own personal offerings; never a draft, a
+     * cancelled one or another student's personal one), by subject and title, each with Art, WS, weekday and window or own time or no
+     * fixed time, room, teachers, description, learning goals and the places that are free (the maximum less the confirmed and the asked-for places). Nothing is stored or sent. Read by whoever
+     * reads her plan, as GetWeekPlanPdf. INVALID_ARGUMENT "student_id" or "epoch_id" (no UUID); PERMISSION_DENIED "student"; NOT_FOUND "epoch"; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
+     */
+    getCataloguePdf: {
+      name: "GetCataloguePdf",
+      requestType: GetCataloguePdfRequest as typeof GetCataloguePdfRequest,
+      requestStream: false,
+      responseType: GetCataloguePdfResponse as typeof GetCataloguePdfResponse,
       responseStream: false,
       options: {},
     },

@@ -209,3 +209,9 @@ const WIN_ANSI: Record<string, string> = {
 function winAnsi(s: string): string {
   return s.replace(/[\x80-\x9f]/g, (c) => WIN_ANSI[c] ?? c);
 }
+
+/** The lines each page of a PDF of the in-house writer sets (each page is one content stream), decoded from WinAnsi. */
+export function pdfPageLines(file: Buffer): string[][] {
+  const text = file.toString('latin1');
+  return [...text.matchAll(/stream\n([\s\S]*?)endstream/g)].map((page) => pdfLines(Buffer.from(page[1]!, 'latin1')));
+}

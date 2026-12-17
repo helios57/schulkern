@@ -20,6 +20,7 @@ import {
   SubmitPlanResponse,
   WithdrawResponse,
 } from '../../../../gen/schulkern/epochs/v1/plans';
+import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
 import { EventStream } from '../../../core/rpc/events';
 import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
 import { Restore, alternativeRefused, restoreFor } from './plan';
@@ -121,6 +122,24 @@ export class PlanApi {
     return firstValueFrom(
       this.transport.request(this.service, this.service.methods.getWeekGrid, { studentId: this.child(), epochId }),
     );
+  }
+
+  /** The week plan of the student on the screen for an epoch as an A4 PDF (slice 2E.5). */
+  async weekPlanPdf(epochId: string): Promise<ExportFile> {
+    await this.ensureChildren();
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.getWeekPlanPdf, { studentId: this.child(), epochId }),
+    );
+    return answer.file!;
+  }
+
+  /** The module catalogue of an epoch, as the student on the screen sees it, as an A4 PDF (slice 2E.5). */
+  async cataloguePdf(epochId: string): Promise<ExportFile> {
+    await this.ensureChildren();
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.getCataloguePdf, { studentId: this.child(), epochId }),
+    );
+    return answer.file!;
   }
 
   async plan(epochId: string): Promise<GetPlanResponse> {

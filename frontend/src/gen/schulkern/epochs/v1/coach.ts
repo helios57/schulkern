@@ -8,6 +8,7 @@
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { LocalDate, StudentLevel } from "../../common/v1/types";
 import { Epoch } from "./catalog";
+import { ExportFile } from "./exports";
 import { GetWeekGridResponse, GridUnlocks, Plan, PlanState, planStateFromJSON, planStateToJSON } from "./plans";
 
 export const protobufPackage = "schulkern.epochs.v1";
@@ -280,6 +281,20 @@ export interface TargetRange {
 export interface SetTargetBandResponse {
   /** The plan with its new target band. */
   plan: Plan | undefined;
+}
+
+/** Asks for the week overview of a coach as a PDF. */
+export interface GetWeekOverviewPdfRequest {
+  /** The coach; empty for the caller. */
+  coachUserId: string;
+  /** The epoch; empty for the epoch being planned. */
+  epochId: string;
+}
+
+/** The week overview as a file. */
+export interface GetWeekOverviewPdfResponse {
+  /** The generated PDF; rows is the number of coachees. */
+  file: ExportFile | undefined;
 }
 
 function createBaseBand(): Band {
@@ -2380,6 +2395,168 @@ export const SetTargetBandResponse: MessageFns<SetTargetBandResponse> = {
   },
 };
 
+function createBaseGetWeekOverviewPdfRequest(): GetWeekOverviewPdfRequest {
+  return { coachUserId: "", epochId: "" };
+}
+
+export const GetWeekOverviewPdfRequest: MessageFns<GetWeekOverviewPdfRequest> = {
+  encode(message: GetWeekOverviewPdfRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.coachUserId !== "") {
+      writer.uint32(10).string(message.coachUserId);
+    }
+    if (message.epochId !== "") {
+      writer.uint32(18).string(message.epochId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetWeekOverviewPdfRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetWeekOverviewPdfRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.coachUserId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.epochId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetWeekOverviewPdfRequest {
+    return {
+      coachUserId: isSet(object.coachUserId)
+        ? globalThis.String(object.coachUserId)
+        : isSet(object.coach_user_id)
+        ? globalThis.String(object.coach_user_id)
+        : "",
+      epochId: isSet(object.epochId)
+        ? globalThis.String(object.epochId)
+        : isSet(object.epoch_id)
+        ? globalThis.String(object.epoch_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetWeekOverviewPdfRequest): unknown {
+    const obj: any = {};
+    if (message.coachUserId !== "") {
+      obj.coachUserId = message.coachUserId;
+    }
+    if (message.epochId !== "") {
+      obj.epochId = message.epochId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetWeekOverviewPdfRequest>): GetWeekOverviewPdfRequest {
+    return GetWeekOverviewPdfRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetWeekOverviewPdfRequest>): GetWeekOverviewPdfRequest {
+    const message = createBaseGetWeekOverviewPdfRequest();
+    message.coachUserId = object.coachUserId ?? "";
+    message.epochId = object.epochId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetWeekOverviewPdfResponse(): GetWeekOverviewPdfResponse {
+  return { file: undefined };
+}
+
+export const GetWeekOverviewPdfResponse: MessageFns<GetWeekOverviewPdfResponse> = {
+  encode(message: GetWeekOverviewPdfResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.file !== undefined) {
+      ExportFile.encode(message.file, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetWeekOverviewPdfResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetWeekOverviewPdfResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.file = ExportFile.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetWeekOverviewPdfResponse {
+    return { file: isSet(object.file) ? ExportFile.fromJSON(object.file) : undefined };
+  },
+
+  toJSON(message: GetWeekOverviewPdfResponse): unknown {
+    const obj: any = {};
+    if (message.file !== undefined) {
+      obj.file = ExportFile.toJSON(message.file);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetWeekOverviewPdfResponse>): GetWeekOverviewPdfResponse {
+    return GetWeekOverviewPdfResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetWeekOverviewPdfResponse>): GetWeekOverviewPdfResponse {
+    const message = createBaseGetWeekOverviewPdfResponse();
+    message.file = (object.file !== undefined && object.file !== null)
+      ? ExportFile.fromPartial(object.file)
+      : undefined;
+    return message;
+  },
+};
+
 /**
  * Authorization row (PROFILES §3): "Confirm an epoch plan, send it back, set the target band": ◐ own
  * coachees (the students enrolled today whose coach the caller is: `coach_user_id`, the class teacher when a
@@ -2473,6 +2650,22 @@ export const CoachServiceDefinition = {
       requestType: SetTargetBandRequest as typeof SetTargetBandRequest,
       requestStream: false,
       responseType: SetTargetBandResponse as typeof SetTargetBandResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The week overview (*Wochenübersicht*) of a coach for an epoch of any school year as an A4 portrait PDF in the caller's language
+     * (slice 2E.5; REQ-CUST-ACAD-023; UJ-16.S29, E13): a summary page with one row per coachee of the coach today (name, class, plan
+     * state, WS total against the target, open decisions), then one page with the week plan of each coachee. Nothing is stored or
+     * sent. Every teacher and the school admin read it for any coach (ADR-27); the secretary, students, guardians and the rest get
+     * PERMISSION_DENIED. INVALID_ARGUMENT "coach_user_id" or "epoch_id" (no UUID); NOT_FOUND "epoch" as for ListCoachees and "coach" for
+     * an unknown user; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
+     */
+    getWeekOverviewPdf: {
+      name: "GetWeekOverviewPdf",
+      requestType: GetWeekOverviewPdfRequest as typeof GetWeekOverviewPdfRequest,
+      requestStream: false,
+      responseType: GetWeekOverviewPdfResponse as typeof GetWeekOverviewPdfResponse,
       responseStream: false,
       options: {},
     },

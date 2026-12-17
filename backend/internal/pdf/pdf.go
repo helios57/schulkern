@@ -79,6 +79,28 @@ var ErrNoColumns = errors.New("pdf: a table needs columns with positive weights"
 
 // Render returns the table as a PDF document.
 func (t Table) Render() ([]byte, error) {
+	pages, err := t.build()
+	if err != nil {
+		return nil, err
+	}
+	drawFooters(pages, t.Letterhead)
+	return assemble(pages), nil
+}
+
+// Pages returns the table's pages without the footer, to be put into a document with other pages (Compose).
+func (t Table) Pages() ([]*Page, error) {
+	bufs, err := t.build()
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*Page, len(bufs))
+	for i, b := range bufs {
+		out[i] = &Page{b: b}
+	}
+	return out, nil
+}
+
+func (t Table) build() ([]*bytes.Buffer, error) {
 	total := 0.0
 	for _, c := range t.Columns {
 		if !(c.Weight > 0) {
@@ -106,32 +128,7 @@ func (t Table) Render() ([]byte, error) {
 		pages = append(pages, page)
 		y = PageHeight - margin
 		if len(pages) == 1 {
-			lh := t.Letterhead
-			x := margin
-			if lh.Mark != "" {
-				fmt.Fprintf(page, "%s %s %s rg %s %s 30 30 re f 1 g\n", num(lh.Accent.R), num(lh.Accent.G), num(lh.Accent.B), num(margin), num(y-30))
-				mark := fitAt(lh.Mark, 26, 12)
-				text(page, "F2", 12, margin+(30-Width(mark, 12))/2, y-19, mark)
-				fmt.Fprint(page, "0 g\n")
-				x = margin + 38
-			}
-			if t.Title != "" {
-				text(page, "F2", titleSize, x, y-titleSize, fitAt(t.Title, PageWidth-margin-x, titleSize))
-				y -= titleSize + 6
-			}
-			if t.Subtitle != "" {
-				text(page, "F1", subSize, x, y-subSize, fitAt(t.Subtitle, PageWidth-margin-x, subSize))
-				y -= subSize + 6
-			}
-			if lh.Mark != "" {
-				y = min(y, PageHeight-margin-30) - 6
-			}
-			for _, f := range lh.Facts {
-				text(page, "F2", subSize, margin, y-subSize, fitAt(f.Label, factWidth-4, subSize))
-				text(page, "F1", subSize, margin+factWidth, y-subSize, fitAt(f.Value, PageWidth-margin-margin-factWidth, subSize))
-				y -= subSize + 4
-			}
-			y -= 6
+			y = drawHeader(page, t.Title, t.Subtitle, t.Letterhead)
 		}
 		y = row(page, widths, header, y, true)
 	}
@@ -142,18 +139,7 @@ func (t Table) Render() ([]byte, error) {
 		}
 		y = row(page, widths, cells, y, false)
 	}
-	if lh := t.Letterhead; lh.Footer != "" {
-		for i, p := range pages {
-			fmt.Fprint(p, "0.4 g\n")
-			text(p, "F1", 8, margin, 24, fitAt(lh.Footer, PageWidth-2*margin-120, 8))
-			if lh.PageOf != "" {
-				s := strings.NewReplacer("{n}", strconv.Itoa(i+1), "{m}", strconv.Itoa(len(pages))).Replace(lh.PageOf)
-				text(p, "F1", 8, PageWidth-margin-Width(s, 8), 24, s)
-			}
-			fmt.Fprint(p, "0 g\n")
-		}
-	}
-	return assemble(pages), nil
+	return pages, nil
 }
 
 // fitAt cuts a line to the width at the size with "…".
@@ -353,4 +339,51 @@ func helvetica(c byte) int {
 // printed line with it.
 func Literal(s string) []byte {
 	return []byte("(" + escape(encode(s)) + ")")
+}
+
+// drawHeader draws the title block of a printout on its first page (the school's mark in the theme colour, the title, the
+// subtitle and the facts) and returns the y below it.
+func drawHeader(page *bytes.Buffer, title, subtitle string, lh Letterhead) float64 {
+	y := PageHeight - margin
+	x := margin
+	if lh.Mark != "" {
+		fmt.Fprintf(page, "%s %s %s rg %s %s 30 30 re f 1 g\n", num(lh.Accent.R), num(lh.Accent.G), num(lh.Accent.B), num(margin), num(y-30))
+		mark := fitAt(lh.Mark, 26, 12)
+		text(page, "F2", 12, margin+(30-Width(mark, 12))/2, y-19, mark)
+		fmt.Fprint(page, "0 g\n")
+		x = margin + 38
+	}
+	if title != "" {
+		text(page, "F2", titleSize, x, y-titleSize, fitAt(title, PageWidth-margin-x, titleSize))
+		y -= titleSize + 6
+	}
+	if subtitle != "" {
+		text(page, "F1", subSize, x, y-subSize, fitAt(subtitle, PageWidth-margin-x, subSize))
+		y -= subSize + 6
+	}
+	if lh.Mark != "" {
+		y = min(y, PageHeight-margin-30) - 6
+	}
+	for _, f := range lh.Facts {
+		text(page, "F2", subSize, margin, y-subSize, fitAt(f.Label, factWidth-4, subSize))
+		text(page, "F1", subSize, margin+factWidth, y-subSize, fitAt(f.Value, PageWidth-margin-margin-factWidth, subSize))
+		y -= subSize + 4
+	}
+	return y - 6
+}
+
+// drawFooters writes the footer line on every page.
+func drawFooters(pages []*bytes.Buffer, lh Letterhead) {
+	if lh.Footer == "" {
+		return
+	}
+	for i, p := range pages {
+		fmt.Fprint(p, "0.4 g\n")
+		text(p, "F1", 8, margin, 24, fitAt(lh.Footer, PageWidth-2*margin-120, 8))
+		if lh.PageOf != "" {
+			s := strings.NewReplacer("{n}", strconv.Itoa(i+1), "{m}", strconv.Itoa(len(pages))).Replace(lh.PageOf)
+			text(p, "F1", 8, PageWidth-margin-Width(s, 8), 24, s)
+		}
+		fmt.Fprint(p, "0 g\n")
+	}
 }

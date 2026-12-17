@@ -25,11 +25,12 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	CoachService_ListCoachees_FullMethodName   = "/schulkern.epochs.v1.CoachService/ListCoachees"
-	CoachService_GetCoacheePlan_FullMethodName = "/schulkern.epochs.v1.CoachService/GetCoacheePlan"
-	CoachService_ConfirmPlan_FullMethodName    = "/schulkern.epochs.v1.CoachService/ConfirmPlan"
-	CoachService_ReturnPlan_FullMethodName     = "/schulkern.epochs.v1.CoachService/ReturnPlan"
-	CoachService_SetTargetBand_FullMethodName  = "/schulkern.epochs.v1.CoachService/SetTargetBand"
+	CoachService_ListCoachees_FullMethodName       = "/schulkern.epochs.v1.CoachService/ListCoachees"
+	CoachService_GetCoacheePlan_FullMethodName     = "/schulkern.epochs.v1.CoachService/GetCoacheePlan"
+	CoachService_ConfirmPlan_FullMethodName        = "/schulkern.epochs.v1.CoachService/ConfirmPlan"
+	CoachService_ReturnPlan_FullMethodName         = "/schulkern.epochs.v1.CoachService/ReturnPlan"
+	CoachService_SetTargetBand_FullMethodName      = "/schulkern.epochs.v1.CoachService/SetTargetBand"
+	CoachService_GetWeekOverviewPdf_FullMethodName = "/schulkern.epochs.v1.CoachService/GetWeekOverviewPdf"
 )
 
 // CoachServiceClient is the client API for CoachService service.
@@ -81,6 +82,13 @@ type CoachServiceClient interface {
 	// passes for any enrolled student; her deputy of today, slice 2D.19, for the coach's coachees); NOT_FOUND "epoch" for an epoch
 	// outside the current school year.
 	SetTargetBand(ctx context.Context, in *SetTargetBandRequest, opts ...grpc.CallOption) (*SetTargetBandResponse, error)
+	// The week overview (*Wochenübersicht*) of a coach for an epoch of any school year as an A4 portrait PDF in the caller's language
+	// (slice 2E.5; REQ-CUST-ACAD-023; UJ-16.S29, E13): a summary page with one row per coachee of the coach today (name, class, plan
+	// state, WS total against the target, open decisions), then one page with the week plan of each coachee. Nothing is stored or
+	// sent. Every teacher and the school admin read it for any coach (ADR-27); the secretary, students, guardians and the rest get
+	// PERMISSION_DENIED. INVALID_ARGUMENT "coach_user_id" or "epoch_id" (no UUID); NOT_FOUND "epoch" as for ListCoachees and "coach" for
+	// an unknown user; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
+	GetWeekOverviewPdf(ctx context.Context, in *GetWeekOverviewPdfRequest, opts ...grpc.CallOption) (*GetWeekOverviewPdfResponse, error)
 }
 
 type coachServiceClient struct {
@@ -141,6 +149,16 @@ func (c *coachServiceClient) SetTargetBand(ctx context.Context, in *SetTargetBan
 	return out, nil
 }
 
+func (c *coachServiceClient) GetWeekOverviewPdf(ctx context.Context, in *GetWeekOverviewPdfRequest, opts ...grpc.CallOption) (*GetWeekOverviewPdfResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetWeekOverviewPdfResponse)
+	err := c.cc.Invoke(ctx, CoachService_GetWeekOverviewPdf_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CoachServiceServer is the server API for CoachService service.
 // All implementations must embed UnimplementedCoachServiceServer
 // for forward compatibility.
@@ -190,6 +208,13 @@ type CoachServiceServer interface {
 	// passes for any enrolled student; her deputy of today, slice 2D.19, for the coach's coachees); NOT_FOUND "epoch" for an epoch
 	// outside the current school year.
 	SetTargetBand(context.Context, *SetTargetBandRequest) (*SetTargetBandResponse, error)
+	// The week overview (*Wochenübersicht*) of a coach for an epoch of any school year as an A4 portrait PDF in the caller's language
+	// (slice 2E.5; REQ-CUST-ACAD-023; UJ-16.S29, E13): a summary page with one row per coachee of the coach today (name, class, plan
+	// state, WS total against the target, open decisions), then one page with the week plan of each coachee. Nothing is stored or
+	// sent. Every teacher and the school admin read it for any coach (ADR-27); the secretary, students, guardians and the rest get
+	// PERMISSION_DENIED. INVALID_ARGUMENT "coach_user_id" or "epoch_id" (no UUID); NOT_FOUND "epoch" as for ListCoachees and "coach" for
+	// an unknown user; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
+	GetWeekOverviewPdf(context.Context, *GetWeekOverviewPdfRequest) (*GetWeekOverviewPdfResponse, error)
 	mustEmbedUnimplementedCoachServiceServer()
 }
 
@@ -214,6 +239,9 @@ func (UnimplementedCoachServiceServer) ReturnPlan(context.Context, *ReturnPlanRe
 }
 func (UnimplementedCoachServiceServer) SetTargetBand(context.Context, *SetTargetBandRequest) (*SetTargetBandResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetTargetBand not implemented")
+}
+func (UnimplementedCoachServiceServer) GetWeekOverviewPdf(context.Context, *GetWeekOverviewPdfRequest) (*GetWeekOverviewPdfResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetWeekOverviewPdf not implemented")
 }
 func (UnimplementedCoachServiceServer) mustEmbedUnimplementedCoachServiceServer() {}
 func (UnimplementedCoachServiceServer) testEmbeddedByValue()                      {}
@@ -326,6 +354,24 @@ func _CoachService_SetTargetBand_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CoachService_GetWeekOverviewPdf_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetWeekOverviewPdfRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CoachServiceServer).GetWeekOverviewPdf(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CoachService_GetWeekOverviewPdf_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CoachServiceServer).GetWeekOverviewPdf(ctx, req.(*GetWeekOverviewPdfRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CoachService_ServiceDesc is the grpc.ServiceDesc for CoachService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -352,6 +398,10 @@ var CoachService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SetTargetBand",
 			Handler:    _CoachService_SetTargetBand_Handler,
+		},
+		{
+			MethodName: "GetWeekOverviewPdf",
+			Handler:    _CoachService_GetWeekOverviewPdf_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

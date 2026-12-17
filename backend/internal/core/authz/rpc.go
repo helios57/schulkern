@@ -225,6 +225,12 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.ExportService/GetExports":         ActionExports,
 	"/schulkern.epochs.v1.ExportService/ExportParticipants": ActionParticipantLists,
 	"/schulkern.epochs.v1.ExportService/ExportEnrolments":   ActionExports,
+	// The printouts (slice 2E.5): the control sheet as the participant lists, the week plan and the catalogue as the plan they print (the
+	// service decides whose), the week overview of any coach for every teacher and the school admin.
+	"/schulkern.epochs.v1.ExportService/ExportControlSheet": ActionParticipantLists,
+	"/schulkern.epochs.v1.PlanService/GetWeekPlanPdf":       ActionPlanBuild,
+	"/schulkern.epochs.v1.PlanService/GetCataloguePdf":      ActionPlanBuild,
+	"/schulkern.epochs.v1.CoachService/GetWeekOverviewPdf":  ActionStudentPlansRead,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.

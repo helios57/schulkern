@@ -27,6 +27,7 @@ const (
 	ExportService_GetExports_FullMethodName         = "/schulkern.epochs.v1.ExportService/GetExports"
 	ExportService_ExportParticipants_FullMethodName = "/schulkern.epochs.v1.ExportService/ExportParticipants"
 	ExportService_ExportEnrolments_FullMethodName   = "/schulkern.epochs.v1.ExportService/ExportEnrolments"
+	ExportService_ExportControlSheet_FullMethodName = "/schulkern.epochs.v1.ExportService/ExportControlSheet"
 )
 
 // ExportServiceClient is the client API for ExportService service.
@@ -61,6 +62,13 @@ type ExportServiceClient interface {
 	// A reason is ignored when every student has an external ID. FAILED_PRECONDITION "too_large" for a file
 	// over 240 KiB.
 	ExportEnrolments(ctx context.Context, in *ExportEnrolmentsRequest, opts ...grpc.CallOption) (*ExportEnrolmentsResponse, error)
+	// The control sheet (*Kontrollblatt*) of a released offering as an A4 portrait PDF in the caller's language (slice 2E.5;
+	// REQ-CUST-ACAD-023; UJ-16.S26): the offering, its group, epoch, time, room and teachers, one row per participant (its confirmed
+	// enrolments, trial ones too) and per school week of the epoch four empty boxes to fill in by hand, four weeks to a page, the names
+	// repeated on every page. Nothing is stored or sent: no row of the history. Office and every teacher, as for ExportParticipants;
+	// others get PERMISSION_DENIED "participants". INVALID_ARGUMENT "offering_id" (no UUID); NOT_FOUND "offering" for an offering that is
+	// unknown or not released; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
+	ExportControlSheet(ctx context.Context, in *ExportControlSheetRequest, opts ...grpc.CallOption) (*ExportControlSheetResponse, error)
 }
 
 type exportServiceClient struct {
@@ -101,6 +109,16 @@ func (c *exportServiceClient) ExportEnrolments(ctx context.Context, in *ExportEn
 	return out, nil
 }
 
+func (c *exportServiceClient) ExportControlSheet(ctx context.Context, in *ExportControlSheetRequest, opts ...grpc.CallOption) (*ExportControlSheetResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ExportControlSheetResponse)
+	err := c.cc.Invoke(ctx, ExportService_ExportControlSheet_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ExportServiceServer is the server API for ExportService service.
 // All implementations must embed UnimplementedExportServiceServer
 // for forward compatibility.
@@ -133,6 +151,13 @@ type ExportServiceServer interface {
 	// A reason is ignored when every student has an external ID. FAILED_PRECONDITION "too_large" for a file
 	// over 240 KiB.
 	ExportEnrolments(context.Context, *ExportEnrolmentsRequest) (*ExportEnrolmentsResponse, error)
+	// The control sheet (*Kontrollblatt*) of a released offering as an A4 portrait PDF in the caller's language (slice 2E.5;
+	// REQ-CUST-ACAD-023; UJ-16.S26): the offering, its group, epoch, time, room and teachers, one row per participant (its confirmed
+	// enrolments, trial ones too) and per school week of the epoch four empty boxes to fill in by hand, four weeks to a page, the names
+	// repeated on every page. Nothing is stored or sent: no row of the history. Office and every teacher, as for ExportParticipants;
+	// others get PERMISSION_DENIED "participants". INVALID_ARGUMENT "offering_id" (no UUID); NOT_FOUND "offering" for an offering that is
+	// unknown or not released; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
+	ExportControlSheet(context.Context, *ExportControlSheetRequest) (*ExportControlSheetResponse, error)
 	mustEmbedUnimplementedExportServiceServer()
 }
 
@@ -151,6 +176,9 @@ func (UnimplementedExportServiceServer) ExportParticipants(context.Context, *Exp
 }
 func (UnimplementedExportServiceServer) ExportEnrolments(context.Context, *ExportEnrolmentsRequest) (*ExportEnrolmentsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ExportEnrolments not implemented")
+}
+func (UnimplementedExportServiceServer) ExportControlSheet(context.Context, *ExportControlSheetRequest) (*ExportControlSheetResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ExportControlSheet not implemented")
 }
 func (UnimplementedExportServiceServer) mustEmbedUnimplementedExportServiceServer() {}
 func (UnimplementedExportServiceServer) testEmbeddedByValue()                       {}
@@ -227,6 +255,24 @@ func _ExportService_ExportEnrolments_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ExportService_ExportControlSheet_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ExportControlSheetRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ExportServiceServer).ExportControlSheet(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ExportService_ExportControlSheet_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ExportServiceServer).ExportControlSheet(ctx, req.(*ExportControlSheetRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ExportService_ServiceDesc is the grpc.ServiceDesc for ExportService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -245,6 +291,10 @@ var ExportService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ExportEnrolments",
 			Handler:    _ExportService_ExportEnrolments_Handler,
+		},
+		{
+			MethodName: "ExportControlSheet",
+			Handler:    _ExportService_ExportControlSheet_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -29,6 +29,14 @@ export class ExportsApi {
     return answer.file!;
   }
 
+  /** The control sheet (*Kontrollblatt*) of an offering as an A4 PDF (slice 2E.5). */
+  async controlSheet(offeringId: string): Promise<ExportFile> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.exportControlSheet, { offeringId }),
+    );
+    return answer.file!;
+  }
+
   async enrolments(epochId: string, overrideReason = ''): Promise<ExportFile> {
     const answer = await firstValueFrom(
       this.transport.request(this.service, this.service.methods.exportEnrolments, { epochId, overrideReason }),

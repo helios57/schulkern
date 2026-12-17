@@ -10,6 +10,7 @@ import { SessionStore } from '../../../core/rpc/session.store';
 import { CalendarKind } from '../../../../gen/schulkern/account/v1/calendar';
 import { CalendarExport } from '../../../core/account/calendar-export';
 import { Button } from '../../../ui/button';
+import { PrintButton } from '../exports/print-button';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { colourOf, date, slotText } from '../teacher/offering-labels';
@@ -31,7 +32,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
  */
 @Component({
   selector: 'sk-my-week-page',
-  imports: [Button, CalendarExport, Chip, Icon, RouterLink],
+  imports: [Button, CalendarExport, Chip, Icon, PrintButton, RouterLink],
   templateUrl: './week.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,6 +46,8 @@ export class MyWeekPage {
   }
   protected readonly i18n = inject(I18n);
   protected readonly api = inject(PlanApi);
+  /** *Wochenplan als PDF* of the epoch on the screen (slice 2E.5; UJ-15.S31). */
+  protected readonly makeWeekPlan = () => this.api.weekPlanPdf(this.epoch()?.id ?? '');
   private readonly session = inject(SessionStore);
 
   protected readonly days = WEEKDAYS;

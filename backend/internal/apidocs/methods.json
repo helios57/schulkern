@@ -8618,6 +8618,82 @@
   {
    "service": "CoachService",
    "package": "schulkern.epochs.v1",
+   "name": "GetWeekOverviewPdf",
+   "path": "/api/v1/schulkern.epochs.v1.CoachService/GetWeekOverviewPdf",
+   "feature": "epochs",
+   "summary": "The week overview (*Wochenübersicht*) of a coach for an epoch of any school year as an A4 portrait PDF in the caller's language: a summary page with one row per coachee of the coach today (name, class, plan state, WS total against the target, open decisions), then one page with the week plan of each coachee.",
+   "description": "The week overview (*Wochenübersicht*) of a coach for an epoch of any school year as an A4 portrait PDF in the caller's language: a summary page with one row per coachee of the coach today (name, class, plan state, WS total against the target, open decisions), then one page with the week plan of each coachee. Nothing is stored or sent. Every teacher and the school admin read it for any coach; the secretary, students, guardians and the rest get PERMISSION_DENIED. INVALID_ARGUMENT \"coach_user_id\" or \"epoch_id\" (no UUID); NOT_FOUND \"epoch\" as for ListCoachees and \"coach\" for an unknown user; FAILED_PRECONDITION \"too_large\" for a file over 240 KiB.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.plans.read",
+    "row": "Plan of any student, read-only, in any epoch",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "coach_user_id",
+    "epoch_id",
+    "epoch",
+    "coach",
+    "too_large"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetWeekOverviewPdfRequest",
+    "fullName": "schulkern.epochs.v1.GetWeekOverviewPdfRequest",
+    "description": "Asks for the week overview of a coach as a PDF.",
+    "fields": [
+     {
+      "name": "coach_user_id",
+      "json": "coachUserId",
+      "type": "string",
+      "description": "The coach; empty for the caller."
+     },
+     {
+      "name": "epoch_id",
+      "json": "epochId",
+      "type": "string",
+      "description": "The epoch; empty for the epoch being planned."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetWeekOverviewPdfResponse",
+    "fullName": "schulkern.epochs.v1.GetWeekOverviewPdfResponse",
+    "description": "The week overview as a file.",
+    "fields": [
+     {
+      "name": "file",
+      "json": "file",
+      "type": "ExportFile",
+      "description": "The generated PDF; rows is the number of coachees."
+     }
+    ]
+   },
+   "example": {
+    "coachUserId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"coachUserId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CoachService/GetWeekOverviewPdf"
+  },
+  {
+   "service": "CoachService",
+   "package": "schulkern.epochs.v1",
    "name": "ListCoachees",
    "path": "/api/v1/schulkern.epochs.v1.CoachService/ListCoachees",
    "feature": "epochs",
@@ -9664,6 +9740,75 @@
     "epochId": "\u003cid from a List... answer\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"epochId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EnrolmentAdminService/SendPlanReminder"
+  },
+  {
+   "service": "ExportService",
+   "package": "schulkern.epochs.v1",
+   "name": "ExportControlSheet",
+   "path": "/api/v1/schulkern.epochs.v1.ExportService/ExportControlSheet",
+   "feature": "epochs",
+   "summary": "The control sheet (*Kontrollblatt*) of a released offering as an A4 portrait PDF in the caller's language: the offering, its group, epoch, time, room and teachers, one row per participant (its confirmed enrolments, trial ones too) and per school week of the epoch four empty boxes to fill in by hand, four weeks to a page, the names repeated on every page.",
+   "description": "The control sheet (*Kontrollblatt*) of a released offering as an A4 portrait PDF in the caller's language: the offering, its group, epoch, time, room and teachers, one row per participant (its confirmed enrolments, trial ones too) and per school week of the epoch four empty boxes to fill in by hand, four weeks to a page, the names repeated on every page. Nothing is stored or sent: no row of the history. Office and every teacher, as for ExportParticipants; others get PERMISSION_DENIED \"participants\". INVALID_ARGUMENT \"offering_id\" (no UUID); NOT_FOUND \"offering\" for an offering that is unknown or not released; FAILED_PRECONDITION \"too_large\" for a file over 240 KiB.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.exports.participants",
+    "row": "Participant lists",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "participants",
+    "offering_id",
+    "offering",
+    "too_large"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ExportControlSheetRequest",
+    "fullName": "schulkern.epochs.v1.ExportControlSheetRequest",
+    "description": "Asks for the control sheet of an offering.",
+    "fields": [
+     {
+      "name": "offering_id",
+      "json": "offeringId",
+      "type": "string",
+      "description": "The released offering."
+     }
+    ]
+   },
+   "response": {
+    "name": "ExportControlSheetResponse",
+    "fullName": "schulkern.epochs.v1.ExportControlSheetResponse",
+    "description": "The control sheet as a file.",
+    "fields": [
+     {
+      "name": "file",
+      "json": "file",
+      "type": "ExportFile",
+      "description": "The generated PDF; rows is the number of participants."
+     }
+    ]
+   },
+   "example": {
+    "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ExportService/ExportControlSheet"
   },
   {
    "service": "ExportService",
@@ -11037,6 +11182,85 @@
   {
    "service": "PlanService",
    "package": "schulkern.epochs.v1",
+   "name": "GetCataloguePdf",
+   "path": "/api/v1/schulkern.epochs.v1.PlanService/GetCataloguePdf",
+   "feature": "epochs",
+   "summary": "The module catalogue of an epoch as an A4 portrait PDF in the caller's language: the released offerings the student sees (her grid, the grids unlocked for her, her own personal offerings; never a draft, a cancelled one or another student's personal one), by subject and title, each with Art, WS, weekday and window or own time or no fixed time, room, teachers, description, learning goals and the places that are free (the maximum less the confirmed and the asked-for places).",
+   "description": "The module catalogue of an epoch as an A4 portrait PDF in the caller's language: the released offerings the student sees (her grid, the grids unlocked for her, her own personal offerings; never a draft, a cancelled one or another student's personal one), by subject and title, each with Art, WS, weekday and window or own time or no fixed time, room, teachers, description, learning goals and the places that are free (the maximum less the confirmed and the asked-for places). Nothing is stored or sent. Read by whoever reads her plan, as GetWeekPlanPdf. INVALID_ARGUMENT \"student_id\" or \"epoch_id\" (no UUID); PERMISSION_DENIED \"student\"; NOT_FOUND \"epoch\"; FAILED_PRECONDITION \"too_large\" for a file over 240 KiB.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.plan.build",
+    "row": "Epoch plan: build and submit",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "student_id",
+    "epoch_id",
+    "student",
+    "epoch",
+    "too_large"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetCataloguePdfRequest",
+    "fullName": "schulkern.epochs.v1.GetCataloguePdfRequest",
+    "description": "Asks for the catalogue of an epoch as a PDF.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The student whose view the catalogue is; empty for the caller's own."
+     },
+     {
+      "name": "epoch_id",
+      "json": "epochId",
+      "type": "string",
+      "description": "The epoch; empty for the epoch being planned."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetCataloguePdfResponse",
+    "fullName": "schulkern.epochs.v1.GetCataloguePdfResponse",
+    "description": "The catalogue as a file.",
+    "fields": [
+     {
+      "name": "file",
+      "json": "file",
+      "type": "ExportFile",
+      "description": "The generated PDF."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/GetCataloguePdf"
+  },
+  {
+   "service": "PlanService",
+   "package": "schulkern.epochs.v1",
    "name": "GetOfferingInfo",
    "path": "/api/v1/schulkern.epochs.v1.PlanService/GetOfferingInfo",
    "feature": "epochs",
@@ -11520,6 +11744,85 @@
     "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
    "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/GetWeekGrid"
+  },
+  {
+   "service": "PlanService",
+   "package": "schulkern.epochs.v1",
+   "name": "GetWeekPlanPdf",
+   "path": "/api/v1/schulkern.epochs.v1.PlanService/GetWeekPlanPdf",
+   "feature": "epochs",
+   "summary": "The week plan (*Wochenplan*) of a student for an epoch as an A4 portrait PDF in the caller's language: the week grid by time window with every active enrolment (a pending one marked, a waiting one too), the fixed blocks, the modules without a fixed time and the approved self modules, and the WS total against the target.",
+   "description": "The week plan (*Wochenplan*) of a student for an epoch as an A4 portrait PDF in the caller's language: the week grid by time window with every active enrolment (a pending one marked, a waiting one too), the fixed blocks, the modules without a fixed time and the approved self modules, and the WS total against the target. It shows what the student's week shows and no goal. Nothing is stored or sent. Read by whoever reads her plan: the student, her guardians (also information only), her coach, the secretary, the school admin and every teacher for a student enrolled today; any other student, guardian or staff member gets PERMISSION_DENIED \"student\". INVALID_ARGUMENT \"student_id\" or \"epoch_id\" (no UUID); NOT_FOUND \"epoch\" as for GetWeekGrid; FAILED_PRECONDITION \"too_large\" for a file over 240 KiB.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.plan.build",
+    "row": "Epoch plan: build and submit",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "student",
+    "student_id",
+    "epoch_id",
+    "epoch",
+    "too_large"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetWeekPlanPdfRequest",
+    "fullName": "schulkern.epochs.v1.GetWeekPlanPdfRequest",
+    "description": "Asks for the week plan of a student as a PDF.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The student; empty for the caller's own."
+     },
+     {
+      "name": "epoch_id",
+      "json": "epochId",
+      "type": "string",
+      "description": "The epoch; empty for the epoch being planned."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetWeekPlanPdfResponse",
+    "fullName": "schulkern.epochs.v1.GetWeekPlanPdfResponse",
+    "description": "The week plan as a file.",
+    "fields": [
+     {
+      "name": "file",
+      "json": "file",
+      "type": "ExportFile",
+      "description": "The generated PDF."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/GetWeekPlanPdf"
   },
   {
    "service": "PlanService",

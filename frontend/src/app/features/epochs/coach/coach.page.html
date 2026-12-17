@@ -38,6 +38,14 @@
       }
     </select>
   </div>
+  <div class="sk-actions" data-e2e="coach.print">
+    <sk-print-button
+      [label]="i18n.t('epochs.coach.overview.pdf')"
+      [failure]="i18n.t('epochs.print.failed')"
+      [make]="makeOverview"
+      e2e="coach.overview.pdf"
+    />
+  </div>
   <div class="sk-split">
     <div [class.sk-from-desk]="selected()" class="sk-co-list">
       <section [attr.aria-label]="i18n.t('epochs.coach.list')">
@@ -132,6 +140,14 @@
           [attr.aria-label]="i18n.t('epochs.coach.detail', { name: d.name })"
           data-e2e="coach.detail"
         >
+          <div class="sk-actions">
+            <sk-print-button
+              [label]="i18n.t('epochs.coach.week.pdf')"
+              [failure]="i18n.t('epochs.print.failed')"
+              [make]="makeWeekPlan"
+              e2e="coach.week.pdf"
+            />
+          </div>
           <div class="sk-co-top">
             <span class="sk-avatar" aria-hidden="true">{{ initials(d.name) }}</span>
             <div class="sk-co-who">

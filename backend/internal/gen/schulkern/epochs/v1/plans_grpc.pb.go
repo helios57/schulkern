@@ -47,6 +47,8 @@ const (
 	PlanService_GetSeriesEnrolments_FullMethodName   = "/schulkern.epochs.v1.PlanService/GetSeriesEnrolments"
 	PlanService_SearchOfferings_FullMethodName       = "/schulkern.epochs.v1.PlanService/SearchOfferings"
 	PlanService_GetOfferingInfo_FullMethodName       = "/schulkern.epochs.v1.PlanService/GetOfferingInfo"
+	PlanService_GetWeekPlanPdf_FullMethodName        = "/schulkern.epochs.v1.PlanService/GetWeekPlanPdf"
+	PlanService_GetCataloguePdf_FullMethodName       = "/schulkern.epochs.v1.PlanService/GetCataloguePdf"
 	PlanService_SetAlternative_FullMethodName        = "/schulkern.epochs.v1.PlanService/SetAlternative"
 	PlanService_ConvertTrial_FullMethodName          = "/schulkern.epochs.v1.PlanService/ConvertTrial"
 	PlanService_SubmitPlan_FullMethodName            = "/schulkern.epochs.v1.PlanService/SubmitPlan"
@@ -150,6 +152,20 @@ type PlanServiceClient interface {
 	// student's personal one), "epoch" when its epoch is not in the school year that holds today.
 	// INVALID_ARGUMENT "offering_id" or "student_id" (not a UUID); PERMISSION_DENIED "student" as for GetPlan.
 	GetOfferingInfo(ctx context.Context, in *GetOfferingInfoRequest, opts ...grpc.CallOption) (*GetOfferingInfoResponse, error)
+	// The week plan (*Wochenplan*) of a student for an epoch as an A4 portrait PDF in the caller's language (slice 2E.5;
+	// REQ-CUST-ACAD-023; UJ-16.E13): the week grid by time window with every active enrolment (a pending one marked, a waiting one too),
+	// the fixed blocks, the modules without a fixed time and the approved self modules, and the WS total against the target. It shows
+	// what the student's week shows and no goal. Nothing is stored or sent. Read by whoever reads her plan: the student, her guardians
+	// (also information only), her coach, the secretary, the school admin and every teacher for a student enrolled today (ADR-27); any
+	// other student, guardian or staff member gets PERMISSION_DENIED "student". INVALID_ARGUMENT "student_id" or "epoch_id" (no UUID);
+	// NOT_FOUND "epoch" as for GetWeekGrid; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
+	GetWeekPlanPdf(ctx context.Context, in *GetWeekPlanPdfRequest, opts ...grpc.CallOption) (*GetWeekPlanPdfResponse, error)
+	// The module catalogue of an epoch as an A4 portrait PDF in the caller's language (slice 2E.5; REQ-CUST-ACAD-023; UJ-15.S34, E23):
+	// the released offerings the student sees (her grid, the grids unlocked for her, her own personal offerings; never a draft, a
+	// cancelled one or another student's personal one), by subject and title, each with Art, WS, weekday and window or own time or no
+	// fixed time, room, teachers, description, learning goals and the places that are free (the maximum less the confirmed and the asked-for places). Nothing is stored or sent. Read by whoever
+	// reads her plan, as GetWeekPlanPdf. INVALID_ARGUMENT "student_id" or "epoch_id" (no UUID); PERMISSION_DENIED "student"; NOT_FOUND "epoch"; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
+	GetCataloguePdf(ctx context.Context, in *GetCataloguePdfRequest, opts ...grpc.CallOption) (*GetCataloguePdfResponse, error)
 	// Names, changes or clears (empty alternative_offering_id) the alternative of a REQUESTED enrolment
 	// inside the enrolment window. INVALID_ARGUMENT "alternative_offering_id" when the offering is not one of
 	// the alternatives GetOfferingInfo lists (another window, itself, another epoch, one the plan holds), or
@@ -309,6 +325,26 @@ func (c *planServiceClient) GetOfferingInfo(ctx context.Context, in *GetOffering
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetOfferingInfoResponse)
 	err := c.cc.Invoke(ctx, PlanService_GetOfferingInfo_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *planServiceClient) GetWeekPlanPdf(ctx context.Context, in *GetWeekPlanPdfRequest, opts ...grpc.CallOption) (*GetWeekPlanPdfResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetWeekPlanPdfResponse)
+	err := c.cc.Invoke(ctx, PlanService_GetWeekPlanPdf_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *planServiceClient) GetCataloguePdf(ctx context.Context, in *GetCataloguePdfRequest, opts ...grpc.CallOption) (*GetCataloguePdfResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetCataloguePdfResponse)
+	err := c.cc.Invoke(ctx, PlanService_GetCataloguePdf_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -479,6 +515,20 @@ type PlanServiceServer interface {
 	// student's personal one), "epoch" when its epoch is not in the school year that holds today.
 	// INVALID_ARGUMENT "offering_id" or "student_id" (not a UUID); PERMISSION_DENIED "student" as for GetPlan.
 	GetOfferingInfo(context.Context, *GetOfferingInfoRequest) (*GetOfferingInfoResponse, error)
+	// The week plan (*Wochenplan*) of a student for an epoch as an A4 portrait PDF in the caller's language (slice 2E.5;
+	// REQ-CUST-ACAD-023; UJ-16.E13): the week grid by time window with every active enrolment (a pending one marked, a waiting one too),
+	// the fixed blocks, the modules without a fixed time and the approved self modules, and the WS total against the target. It shows
+	// what the student's week shows and no goal. Nothing is stored or sent. Read by whoever reads her plan: the student, her guardians
+	// (also information only), her coach, the secretary, the school admin and every teacher for a student enrolled today (ADR-27); any
+	// other student, guardian or staff member gets PERMISSION_DENIED "student". INVALID_ARGUMENT "student_id" or "epoch_id" (no UUID);
+	// NOT_FOUND "epoch" as for GetWeekGrid; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
+	GetWeekPlanPdf(context.Context, *GetWeekPlanPdfRequest) (*GetWeekPlanPdfResponse, error)
+	// The module catalogue of an epoch as an A4 portrait PDF in the caller's language (slice 2E.5; REQ-CUST-ACAD-023; UJ-15.S34, E23):
+	// the released offerings the student sees (her grid, the grids unlocked for her, her own personal offerings; never a draft, a
+	// cancelled one or another student's personal one), by subject and title, each with Art, WS, weekday and window or own time or no
+	// fixed time, room, teachers, description, learning goals and the places that are free (the maximum less the confirmed and the asked-for places). Nothing is stored or sent. Read by whoever
+	// reads her plan, as GetWeekPlanPdf. INVALID_ARGUMENT "student_id" or "epoch_id" (no UUID); PERMISSION_DENIED "student"; NOT_FOUND "epoch"; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
+	GetCataloguePdf(context.Context, *GetCataloguePdfRequest) (*GetCataloguePdfResponse, error)
 	// Names, changes or clears (empty alternative_offering_id) the alternative of a REQUESTED enrolment
 	// inside the enrolment window. INVALID_ARGUMENT "alternative_offering_id" when the offering is not one of
 	// the alternatives GetOfferingInfo lists (another window, itself, another epoch, one the plan holds), or
@@ -580,6 +630,12 @@ func (UnimplementedPlanServiceServer) SearchOfferings(context.Context, *SearchOf
 }
 func (UnimplementedPlanServiceServer) GetOfferingInfo(context.Context, *GetOfferingInfoRequest) (*GetOfferingInfoResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetOfferingInfo not implemented")
+}
+func (UnimplementedPlanServiceServer) GetWeekPlanPdf(context.Context, *GetWeekPlanPdfRequest) (*GetWeekPlanPdfResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetWeekPlanPdf not implemented")
+}
+func (UnimplementedPlanServiceServer) GetCataloguePdf(context.Context, *GetCataloguePdfRequest) (*GetCataloguePdfResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetCataloguePdf not implemented")
 }
 func (UnimplementedPlanServiceServer) SetAlternative(context.Context, *SetAlternativeRequest) (*SetAlternativeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetAlternative not implemented")
@@ -785,6 +841,42 @@ func _PlanService_GetOfferingInfo_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PlanService_GetWeekPlanPdf_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetWeekPlanPdfRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PlanServiceServer).GetWeekPlanPdf(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PlanService_GetWeekPlanPdf_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PlanServiceServer).GetWeekPlanPdf(ctx, req.(*GetWeekPlanPdfRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PlanService_GetCataloguePdf_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetCataloguePdfRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PlanServiceServer).GetCataloguePdf(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PlanService_GetCataloguePdf_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PlanServiceServer).GetCataloguePdf(ctx, req.(*GetCataloguePdfRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _PlanService_SetAlternative_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SetAlternativeRequest)
 	if err := dec(in); err != nil {
@@ -953,6 +1045,14 @@ var PlanService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetOfferingInfo",
 			Handler:    _PlanService_GetOfferingInfo_Handler,
+		},
+		{
+			MethodName: "GetWeekPlanPdf",
+			Handler:    _PlanService_GetWeekPlanPdf_Handler,
+		},
+		{
+			MethodName: "GetCataloguePdf",
+			Handler:    _PlanService_GetCataloguePdf_Handler,
 		},
 		{
 			MethodName: "SetAlternative",
