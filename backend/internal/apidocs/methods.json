@@ -6971,6 +6971,12 @@
       "json": "epochId",
       "type": "string",
       "description": "Empty: the epoch being planned: the one whose enrolment window is open, else the first planned one whose window has closed, else the next planned one, else the running one, else the last."
+     },
+     {
+      "name": "apply_scope",
+      "json": "applyScope",
+      "type": "bool",
+      "description": "true: narrow the offerings to the caller's level and site. The screens send true; an API or MCP call that leaves it false always gets every offering, whatever choice the person saved in the UI. Ignored for the secretary."
      }
     ]
    },
@@ -7006,9 +7012,10 @@
     ]
    },
    "example": {
-    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "applyScope": false
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/ListEpochOfferings"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"applyScope\":false}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/ListEpochOfferings"
   },
   {
    "service": "CatalogService",
@@ -10984,6 +10991,12 @@
       "json": "archived",
       "type": "bool",
       "description": "false: the modules in use; true: the archived ones."
+     },
+     {
+      "name": "apply_scope",
+      "json": "applyScope",
+      "type": "bool",
+      "description": "true: narrow the list to the caller's level and site. The screens send true; an API or MCP call that leaves it false always gets the whole school, whatever choice the person saved in the UI. Ignored for the secretary."
      }
     ]
    },
@@ -11013,9 +11026,10 @@
     ]
    },
    "example": {
-    "archived": false
+    "archived": false,
+    "applyScope": false
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"archived\":false}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/ListAllModules"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"archived\":false,\"applyScope\":false}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/ListAllModules"
   },
   {
    "service": "ModuleService",

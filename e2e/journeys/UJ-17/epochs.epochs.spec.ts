@@ -401,7 +401,9 @@ test.describe('UJ-17 the catalog of offerings', () => {
     await signIn(home, server, mail, student.email);
     const copies = await withRpc(page, server, async (rpc) => {
       const list = (epochId: string) =>
-        firstValueFrom(rpc.transport.request(catalog, catalog.methods.listEpochOfferings, { epochId }));
+        firstValueFrom(
+          rpc.transport.request(catalog, catalog.methods.listEpochOfferings, { epochId, applyScope: false }),
+        );
       const epoch3 = (await list('')).epochs.find((e) => e.number === 3)!;
       return (await list(epoch3.id)).offerings.map((o) => o.id);
     });

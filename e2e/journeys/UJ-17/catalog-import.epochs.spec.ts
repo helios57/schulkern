@@ -85,7 +85,10 @@ async function allModules(page: Page, server: Server) {
   try {
     return (
       await firstValueFrom(
-        rpc.transport.request(moduleService, moduleService.methods.listAllModules, { archived: false }),
+        rpc.transport.request(moduleService, moduleService.methods.listAllModules, {
+          archived: false,
+          applyScope: false,
+        }),
       )
     ).modules;
   } finally {
@@ -103,7 +106,10 @@ async function epochOfferings(page: Page, server: Server) {
     const epochId = epochs.find((e) => e.number === 3)!.id;
     const list = (
       await firstValueFrom(
-        rpc.transport.request(catalogService, catalogService.methods.listEpochOfferings, { epochId }),
+        rpc.transport.request(catalogService, catalogService.methods.listEpochOfferings, {
+          epochId,
+          applyScope: false,
+        }),
       )
     ).offerings;
     return {

@@ -1380,8 +1380,10 @@ func (s *Service) ListEpochOfferings(ctx context.Context, req *epochsv1.ListEpoc
 	var grids []string
 	if has {
 		out.Scope = scope.Proto()
-		if grids, err = catalog.ScopeGrids(ctx, s.pool, scope); err != nil {
-			return nil, s.done("reading the grids of the catalog scope", err)
+		if req.GetApplyScope() {
+			if grids, err = catalog.ScopeGrids(ctx, s.pool, scope); err != nil {
+				return nil, s.done("reading the grids of the catalog scope", err)
+			}
 		}
 	}
 	if id == "" {

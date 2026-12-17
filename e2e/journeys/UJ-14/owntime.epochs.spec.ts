@@ -110,7 +110,7 @@ test.describe('UJ-14 own time', () => {
         await firstValueFrom(rpc.transport.request(catalog, catalog.methods.listMyOfferings, {}))
       ).epochs.find((e) => e.number === 3)!;
       const listed = await firstValueFrom(
-        rpc.transport.request(catalog, catalog.methods.listEpochOfferings, { epochId: epoch3.id }),
+        rpc.transport.request(catalog, catalog.methods.listEpochOfferings, { epochId: epoch3.id, applyScope: false }),
       );
       const o = listed.offerings.find((x) => x.moduleTitle === 'Holzwerkstatt III')!;
       expect(o.status).toBe(OfferingStatus.OFFERING_STATUS_RELEASED);
@@ -196,7 +196,9 @@ test.describe('UJ-14 own time', () => {
     await useSession(office, 'karin');
     await withRpc(office, server, async (admin) => {
       const all = (
-        await firstValueFrom(admin.transport.request(modules, modules.methods.listAllModules, { archived: false }))
+        await firstValueFrom(
+          admin.transport.request(modules, modules.methods.listAllModules, { archived: false, applyScope: false }),
+        )
       ).modules;
       const mine = await firstValueFrom(admin.transport.request(catalog, catalog.methods.listMyOfferings, {}));
       const settings = (

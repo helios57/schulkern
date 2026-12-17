@@ -71,7 +71,9 @@ test.describe('UJ-16 the week plans of every epoch and of every student', () => 
     try {
       const modules = ModuleServiceDefinition;
       const kochen = (
-        await firstValueFrom(admin0.transport.request(modules, modules.methods.listAllModules, { archived: false }))
+        await firstValueFrom(
+          admin0.transport.request(modules, modules.methods.listAllModules, { archived: false, applyScope: false }),
+        )
       ).modules.find((m) => m.title === 'Kochen')!;
       await saveArten(admin0, await gridId(admin0, seed.grids.defaultName), [
         { label: 'Werkstatt', kind: kochen.kind, colour: GREEN },

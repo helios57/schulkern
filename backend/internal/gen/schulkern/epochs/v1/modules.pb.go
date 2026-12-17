@@ -550,7 +550,10 @@ func (x *ListMyModulesResponse) GetModules() []*Module {
 type ListAllModulesRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// false: the modules in use; true: the archived ones (slice 2A.9).
-	Archived      bool `protobuf:"varint,1,opt,name=archived,proto3" json:"archived,omitempty"`
+	Archived bool `protobuf:"varint,1,opt,name=archived,proto3" json:"archived,omitempty"`
+	// true: narrow the list to the caller's level and site (slice 2E.8; REQ-CUST-ACAD-049). The screens send true; an API or MCP
+	// call that leaves it false always gets the whole school, whatever choice the person saved in the UI. Ignored for the secretary.
+	ApplyScope    bool `protobuf:"varint,2,opt,name=apply_scope,json=applyScope,proto3" json:"apply_scope,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -588,6 +591,13 @@ func (*ListAllModulesRequest) Descriptor() ([]byte, []int) {
 func (x *ListAllModulesRequest) GetArchived() bool {
 	if x != nil {
 		return x.Archived
+	}
+	return false
+}
+
+func (x *ListAllModulesRequest) GetApplyScope() bool {
+	if x != nil {
+		return x.ApplyScope
 	}
 	return false
 }
@@ -1672,9 +1682,11 @@ const file_schulkern_epochs_v1_modules_proto_rawDesc = "" +
 	"\x14ListMyModulesRequest\x12\x1a\n" +
 	"\barchived\x18\x01 \x01(\bR\barchived\"N\n" +
 	"\x15ListMyModulesResponse\x125\n" +
-	"\amodules\x18\x01 \x03(\v2\x1b.schulkern.epochs.v1.ModuleR\amodules\"3\n" +
+	"\amodules\x18\x01 \x03(\v2\x1b.schulkern.epochs.v1.ModuleR\amodules\"T\n" +
 	"\x15ListAllModulesRequest\x12\x1a\n" +
-	"\barchived\x18\x01 \x01(\bR\barchived\"\xc9\x01\n" +
+	"\barchived\x18\x01 \x01(\bR\barchived\x12\x1f\n" +
+	"\vapply_scope\x18\x02 \x01(\bR\n" +
+	"applyScope\"\xc9\x01\n" +
 	"\x16ListAllModulesResponse\x125\n" +
 	"\amodules\x18\x01 \x03(\v2\x1b.schulkern.epochs.v1.ModuleR\amodules\x12?\n" +
 	"\tofferings\x18\x02 \x03(\v2!.schulkern.epochs.v1.OfferingLinkR\tofferings\x127\n" +

@@ -152,7 +152,9 @@ async function addOfferings(
     );
   }
   const all = (
-    await firstValueFrom(admin.transport.request(modules, modules.methods.listAllModules, { archived: false }))
+    await firstValueFrom(
+      admin.transport.request(modules, modules.methods.listAllModules, { archived: false, applyScope: false }),
+    )
   ).modules;
   const mine = await firstValueFrom(admin.transport.request(catalog, catalog.methods.listMyOfferings, {}));
   const epoch = mine.epochs.find((e) => e.number === 2)!.id;

@@ -65,7 +65,7 @@ export async function openAllModules(page: Page): Promise<void> {
   await expect(page.getByTestId('modules.count')).toBeVisible();
 }
 
-/** Picks a level and a site by name ("" leaves a choice alone) and waits for the server's answer to show. */
+/** Picks a level and a site by name (an empty name leaves that choice alone); the page reads its list again after each pick. */
 export async function pick(page: Page, level: string, site: string): Promise<void> {
   if (level) await page.getByTestId('scope.level').selectOption({ label: level });
   if (site) await page.getByTestId('scope.site').selectOption({ label: site });

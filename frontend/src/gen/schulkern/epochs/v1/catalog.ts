@@ -216,6 +216,11 @@ export interface ListEpochOfferingsRequest {
    * whose window has closed, else the next planned one, else the running one, else the last.
    */
   epochId: string;
+  /**
+   * true: narrow the offerings to the caller's level and site (slice 2E.8; REQ-CUST-ACAD-049). The screens send true; an API or
+   * MCP call that leaves it false always gets every offering, whatever choice the person saved in the UI. Ignored for the secretary.
+   */
+  applyScope: boolean;
 }
 
 /** Saves the level and site of the catalog view. */
@@ -2087,13 +2092,16 @@ export const SearchStudentsResponse: MessageFns<SearchStudentsResponse> = {
 };
 
 function createBaseListEpochOfferingsRequest(): ListEpochOfferingsRequest {
-  return { epochId: "" };
+  return { epochId: "", applyScope: false };
 }
 
 export const ListEpochOfferingsRequest: MessageFns<ListEpochOfferingsRequest> = {
   encode(message: ListEpochOfferingsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.epochId !== "") {
       writer.uint32(10).string(message.epochId);
+    }
+    if (message.applyScope !== false) {
+      writer.uint32(16).bool(message.applyScope);
     }
     return writer;
   },
@@ -2119,6 +2127,14 @@ export const ListEpochOfferingsRequest: MessageFns<ListEpochOfferingsRequest> = 
             message.epochId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.applyScope = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2138,6 +2154,11 @@ export const ListEpochOfferingsRequest: MessageFns<ListEpochOfferingsRequest> = 
         : isSet(object.epoch_id)
         ? globalThis.String(object.epoch_id)
         : "",
+      applyScope: isSet(object.applyScope)
+        ? globalThis.Boolean(object.applyScope)
+        : isSet(object.apply_scope)
+        ? globalThis.Boolean(object.apply_scope)
+        : false,
     };
   },
 
@@ -2145,6 +2166,9 @@ export const ListEpochOfferingsRequest: MessageFns<ListEpochOfferingsRequest> = 
     const obj: any = {};
     if (message.epochId !== "") {
       obj.epochId = message.epochId;
+    }
+    if (message.applyScope !== false) {
+      obj.applyScope = message.applyScope;
     }
     return obj;
   },
@@ -2155,6 +2179,7 @@ export const ListEpochOfferingsRequest: MessageFns<ListEpochOfferingsRequest> = 
   fromPartial(object: DeepPartial<ListEpochOfferingsRequest>): ListEpochOfferingsRequest {
     const message = createBaseListEpochOfferingsRequest();
     message.epochId = object.epochId ?? "";
+    message.applyScope = object.applyScope ?? false;
     return message;
   },
 };

@@ -107,7 +107,10 @@ test.describe('UJ-14 modules of the catalog', () => {
     try {
       const svc = ModuleServiceDefinition;
       for (const call of [
-        () => firstValueFrom(rpc.transport.request(svc, svc.methods.listAllModules, { archived: false })),
+        () =>
+          firstValueFrom(
+            rpc.transport.request(svc, svc.methods.listAllModules, { archived: false, applyScope: false }),
+          ),
         () => firstValueFrom(rpc.transport.request(svc, svc.methods.listMyModules, { archived: false })),
       ]) {
         const code = await call().then(
