@@ -325,7 +325,7 @@ func (a *AdminService) roster(ctx context.Context, db querier, p session.Princip
 // user ID) and her coachees (`coachees`, student IDs; non-nil whenever `classTeacher` is set).
 func poolOf(ctx context.Context, db querier, offeringID, today, epochID, personal, classTeacher string, coachees []string) ([]*epochsv1.Candidate, error) {
 	rows, err := db.Query(ctx, `
-		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''), coalesce(en.status, ''), ($5 = '' OR c.class_teacher_user_id = $5::uuid)
+		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''), coalesce(en.status, ''), ($5 = '' OR c.class_teacher_user_id IS NOT DISTINCT FROM $5::uuid)
 		FROM students st
 		JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $2::date
 		LEFT JOIN classes c ON c.class_id = se.class_id

@@ -3,7 +3,8 @@ import { firstValueFrom } from 'rxjs';
 import { MasterDataServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/people';
 import { expect, test } from '../../fixtures';
 import type { Server } from '../../fixtures/harness';
-import { useSession } from '../../fixtures/login';
+import { offerAll } from '../../fixtures/behalf';
+import { signIn, useSession } from '../../fixtures/login';
 import { openPerson } from '../../fixtures/roster';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
@@ -64,8 +65,12 @@ test.describe('UJ-17 a school without class teachers', () => {
   test('no screen names a class teacher where no class has one: Klassen und Coaches, the person page, Person hinzufügen, the class form @UJ-17.S88 @phone', async ({
     page,
     server,
+    mail,
+    newPage,
     shot,
   }) => {
+    await server.clock.set('2026-10-06T10:00:00+02:00');
+    await server.quiesce();
     await useSession(page, 'karin');
     await withoutClassTeachers(page, server);
 
@@ -106,6 +111,32 @@ test.describe('UJ-17 a school without class teachers', () => {
       .getByTestId('settings.classes.item.edit')
       .click();
     await expect(page.getByTestId('settings.class.form').getByTestId('settings.class.teacher')).toBeVisible();
+
+    // A coach in this school opens the enrol panel of an offering and enrols a coachee: no class teacher is needed.
+    const ruth = await newPage();
+    await signIn(ruth, server, mail, seed.roster.staff.find((x) => x.name === 'Ruth Ammann')!.email);
+    const rpc = await rawRpc(page.request, server.url);
+    try {
+      await offerAll(rpc, [{ title: 'Singen', teacher: 'Miriam Hofer', weekday: 3, window: 1, tenths: 10 }]);
+    } finally {
+      rpc.close();
+    }
+    await server.quiesce();
+    await ruth.goto('/modules');
+    await ruth.getByTestId('modules.view.all').click();
+    await ruth
+      .getByTestId('modules.row')
+      .filter({ has: ruth.getByTestId('modules.row.title').getByText('Singen', { exact: true }) })
+      .getByTestId('modules.row.people')
+      .click();
+    await expect(ruth.getByTestId('severalClass.open')).toHaveCount(0);
+    await ruth.getByTestId('severalStudents.open').click();
+    await expect(ruth.getByTestId('severalStudents.row')).toHaveCount(7);
+    await ruth.getByTestId('severalStudents.search').fill('Pfister');
+    await ruth.getByTestId('severalStudents.row.check').check();
+    await ruth.getByTestId('severalStudents.submit').click();
+    await expect(ruth.getByTestId('severalStudents.note')).toContainText('eingeschrieben');
+    await expect(ruth.getByTestId('tm.participant')).toHaveCount(1);
   });
 
   test('Lukas Meier is set as class teacher of 3./4. Klasse: the column and the class teacher come back, for his class only @UJ-17.E72', async ({
