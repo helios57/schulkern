@@ -1166,7 +1166,9 @@ type SchoolSettings struct {
 	// By weekday and position.
 	TimeWindows []*TimeWindow `protobuf:"bytes,8,rep,name=time_windows,json=timeWindows,proto3" json:"time_windows,omitempty"`
 	// Deprecated since slice 2D.25 and no longer read or shown: the bands are set per level (epochs.v1 CatalogService
-	// SaveLevelWorkloadBands). The field stays for the previous binary and goes with the column in a later change.
+	// SaveLevelWorkloadBands, ListLevelWorkloadBands). The field stays for the previous binary and goes with the column in a later change.
+	//
+	// Deprecated: Marked as deprecated in schulkern/core/v1/settings.proto.
 	WorkloadBands []*WorkloadBand `protobuf:"bytes,9,rep,name=workload_bands,json=workloadBands,proto3" json:"workload_bands,omitempty"`
 	// The levels in the order of their grades (slice 1D.16).
 	Levels []*Level `protobuf:"bytes,10,rep,name=levels,proto3" json:"levels,omitempty"`
@@ -1270,6 +1272,7 @@ func (x *SchoolSettings) GetTimeWindows() []*TimeWindow {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in schulkern/core/v1/settings.proto.
 func (x *SchoolSettings) GetWorkloadBands() []*WorkloadBand {
 	if x != nil {
 		return x.WorkloadBands
@@ -1912,9 +1915,8 @@ type SaveSchoolSettingsRequest_Sites struct {
 }
 
 type SaveSchoolSettingsRequest_WorkloadBands struct {
-	// The workload bands (slice 2A.1): exactly three, each with a lowest value above 0 and not above its
-	// highest, at most 99.9 WS; INVALID_ARGUMENT "workload_bands:<n>" names the first band to correct
-	// (1–3), "workload_bands" a list that is not three bands long.
+	// Refused since slice 2D.25: INVALID_ARGUMENT "workload_bands". The bands are set per level (epochs.v1
+	// CatalogService SaveLevelWorkloadBands).
 	WorkloadBands *WorkloadBandList `protobuf:"bytes,9,opt,name=workload_bands,json=workloadBands,proto3,oneof"`
 }
 
@@ -2824,7 +2826,7 @@ const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	"\n" +
 	"GradeCount\x12\x14\n" +
 	"\x05grade\x18\x01 \x01(\x05R\x05grade\x12\x1a\n" +
-	"\bstudents\x18\x02 \x01(\x05R\bstudents\"\xe6\x06\n" +
+	"\bstudents\x18\x02 \x01(\x05R\bstudents\"\xea\x06\n" +
 	"\x0eSchoolSettings\x129\n" +
 	"\x06school\x18\x01 \x01(\v2!.schulkern.core.v1.SchoolIdentityR\x06school\x12=\n" +
 	"\bcalendar\x18\x02 \x01(\v2!.schulkern.core.v1.SchoolCalendarR\bcalendar\x12:\n" +
@@ -2833,8 +2835,8 @@ const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	"\x05sites\x18\x05 \x03(\v2\x17.schulkern.core.v1.SiteR\x05sites\x12-\n" +
 	"\x05rooms\x18\x06 \x03(\v2\x17.schulkern.core.v1.RoomR\x05rooms\x126\n" +
 	"\bsubjects\x18\a \x03(\v2\x1a.schulkern.core.v1.SubjectR\bsubjects\x12@\n" +
-	"\ftime_windows\x18\b \x03(\v2\x1d.schulkern.core.v1.TimeWindowR\vtimeWindows\x12F\n" +
-	"\x0eworkload_bands\x18\t \x03(\v2\x1f.schulkern.core.v1.WorkloadBandR\rworkloadBands\x120\n" +
+	"\ftime_windows\x18\b \x03(\v2\x1d.schulkern.core.v1.TimeWindowR\vtimeWindows\x12J\n" +
+	"\x0eworkload_bands\x18\t \x03(\v2\x1f.schulkern.core.v1.WorkloadBandB\x02\x18\x01R\rworkloadBands\x120\n" +
 	"\x06levels\x18\n" +
 	" \x03(\v2\x18.schulkern.core.v1.LevelR\x06levels\x12@\n" +
 	"\fgrade_labels\x18\v \x03(\v2\x1d.schulkern.core.v1.GradeLabelR\vgradeLabels\x12:\n" +

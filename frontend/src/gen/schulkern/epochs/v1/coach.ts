@@ -82,13 +82,14 @@ export interface ListCoacheesResponse {
     | Epoch
     | undefined;
   /**
-   * Not filled since slice 2D.25: the minimum depends on the level of each coachee and on her plan (Coachee.minimum_tenths).
+   * Deprecated and no longer filled since slice 2D.25; replaced by Coachee.minimum_tenths: the minimum depends on the level of
+   * each coachee and on her plan.
    *
    * @deprecated
    */
   minimumTenths: number;
   /**
-   * Not filled since slice 2D.25: the bands depend on the level of each coachee (Coachee.bands).
+   * Deprecated and no longer filled since slice 2D.25; replaced by Coachee.bands: the bands depend on the level of each coachee.
    *
    * @deprecated
    */

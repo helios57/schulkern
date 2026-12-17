@@ -47,8 +47,6 @@ const (
 	// SectionTimeWindows is the weekly grid (slice 1B.2). The lists audit one row per entry, with the
 	// field room, subject, site, class_site or room_site (settings.Change).
 	SectionTimeWindows = "time_windows"
-	// SectionBands is the workload bands (slice 2A.1).
-	SectionBands = "workload_bands"
 	// SectionAPIAccess is the school's API access (slice 1D.20).
 	SectionAPIAccess = "api_access"
 )
@@ -664,16 +662,8 @@ func (s *Service) section(req *corev1.SaveSchoolSettingsRequest, out *corev1.Sav
 			return append(changes, more...), nil
 		}, nil
 	case *corev1.SaveSchoolSettingsRequest_WorkloadBands:
-		bands := make([]settings.Band, 0, len(sec.WorkloadBands.GetBands()))
-		for _, b := range sec.WorkloadBands.GetBands() {
-			bands = append(bands, settings.Band{From: int(b.GetFromTenths()), To: int(b.GetToTenths())})
-		}
-		if _, err := settings.CleanBands(bands); err != nil {
-			return nil, invalidArgument(err)
-		}
-		return compared(SectionBands, func(ctx context.Context, tx pgx.Tx, _, _ time.Time) error {
-			return settings.SaveBands(ctx, tx, bands)
-		}), nil
+		// The bands are set per level (epochs.v1 SaveLevelWorkloadBands, slice 2D.25); this section would change nothing.
+		return nil, status.Error(codes.InvalidArgument, "workload_bands")
 	}
 	return nil, status.Error(codes.InvalidArgument, "section")
 }
@@ -854,8 +844,6 @@ func sectionJSON(a settings.All, section string) string {
 			c.Next = &n
 		}
 		v = c
-	case SectionBands:
-		return settings.BandsJSON(a.Bands)
 	default:
 		v = struct {
 			Microsoft  bool `json:"microsoft"`

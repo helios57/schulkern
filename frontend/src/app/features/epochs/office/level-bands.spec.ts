@@ -1,4 +1,12 @@
-import { DEFAULT_BANDS, bandRange, lowest, rangesText } from './level-bands';
+import type { LevelBand } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { bandRange, lowest, rangesText } from './level-bands';
+
+// The bands the server returns for a level without its own (16–18, 22–24, 28).
+const DEFAULT_BANDS: readonly LevelBand[] = [
+  { fromTenths: 160, toTenths: 180 },
+  { fromTenths: 220, toTenths: 240 },
+  { fromTenths: 280, toTenths: 280 },
+];
 
 // The workload bands of a level (slice 2D.25; UJ-17.S83, E64): a level reads its bands as "16–18 · 22–24 · 28" with the lowest
 // value as its minimum, and the defaults are 16–18, 22–24 and 28.

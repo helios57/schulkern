@@ -91,7 +91,7 @@
           </button>
         }
         <p class="sk-help sk-m0">{{ i18n.t('epochs.bands.form.help') }}</p>
-        @if (drafts().length === 0) {
+        @if (drafts().length === 0 && defaults().length > 0) {
           <p class="sk-sm sk-m0" data-e2e="settings.bands.empty">{{ emptyNote() }}</p>
         }
         @if (saveFailed()) {

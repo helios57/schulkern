@@ -67,7 +67,7 @@ test.describe('UJ-02 a self module with the coach', () => {
     await expect(lukas.getByTestId('review.effect.note')).toContainText(
       'Ziel 22–24 WS: mit dem Selbstmodul noch 1,5 WS darunter.',
     );
-    await expect(lukas.getByTestId('review.effect.note')).toContainText('Das Minimum der Schule (16 WS) ist erfüllt.');
+    await expect(lukas.getByTestId('review.effect.note')).toContainText('Das Minimum (16 WS) ist erfüllt.');
     await shot('UJ-02.S3', 'SelfModuleReview', lukas);
 
     // He sends it back with a comment: Norah sees the state and the comment live, her plan stays at 19 WS.

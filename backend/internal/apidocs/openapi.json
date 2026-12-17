@@ -3671,7 +3671,7 @@
           },
           "workloadBands": {
             "$ref": "#/components/schemas/schulkern.core.v1.WorkloadBandList",
-            "description": "The workload bands: exactly three, each with a lowest value above 0 and not above its highest, at most 99.9 WS; INVALID_ARGUMENT \"workload_bands:\u003cn\u003e\" names the first band to correct (1–3), \"workload_bands\" a list that is not three bands long. Part of the oneof group section: set at most one field of the group.",
+            "description": "Refused since slice 2D.25: INVALID_ARGUMENT \"workload_bands\". The bands are set per level (epochs.v1 CatalogService SaveLevelWorkloadBands). Part of the oneof group section: set at most one field of the group.",
             "x-schulkern-oneof": "section"
           }
         },
@@ -3987,7 +3987,7 @@
             ]
           },
           "workloadBands": {
-            "description": "Deprecated since slice 2D.25 and no longer read or shown: the bands are set per level (epochs.v1 CatalogService SaveLevelWorkloadBands). The field stays for the previous binary and goes with the column in a later change.",
+            "description": "Deprecated since slice 2D.25 and no longer read or shown: the bands are set per level (epochs.v1 CatalogService SaveLevelWorkloadBands, ListLevelWorkloadBands). The field stays for the previous binary and goes with the column in a later change.",
             "items": {
               "$ref": "#/components/schemas/schulkern.core.v1.WorkloadBand"
             },
@@ -7319,7 +7319,7 @@
         "description": "The caller's coachees for one epoch, with the school's bands and the epochs to choose from.",
         "properties": {
           "bands": {
-            "description": "Not filled since slice 2D.25: the bands depend on the level of each coachee (Coachee.bands).",
+            "description": "Deprecated and no longer filled since slice 2D.25; replaced by Coachee.bands: the bands depend on the level of each coachee.",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.Band"
             },
@@ -7351,7 +7351,7 @@
             "type": "array"
           },
           "minimumTenths": {
-            "description": "Not filled since slice 2D.25: the minimum depends on the level of each coachee and on her plan (Coachee.minimum_tenths).",
+            "description": "Deprecated and no longer filled since slice 2D.25; replaced by Coachee.minimum_tenths: the minimum depends on the level of each coachee and on her plan.",
             "format": "int32",
             "type": "integer"
           }

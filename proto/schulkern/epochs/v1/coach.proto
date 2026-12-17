@@ -115,9 +115,10 @@ message ListCoacheesRequest {
 message ListCoacheesResponse {
   // The epoch the list is for.
   Epoch epoch = 1;
-  // Not filled since slice 2D.25: the minimum depends on the level of each coachee and on her plan (Coachee.minimum_tenths).
+  // Deprecated and no longer filled since slice 2D.25; replaced by Coachee.minimum_tenths: the minimum depends on the level of
+  // each coachee and on her plan.
   int32 minimum_tenths = 2 [deprecated = true];
-  // Not filled since slice 2D.25: the bands depend on the level of each coachee (Coachee.bands).
+  // Deprecated and no longer filled since slice 2D.25; replaced by Coachee.bands: the bands depend on the level of each coachee.
   repeated Band bands = 3 [deprecated = true];
   // The caller's coachees, each with the state and workload of the plan.
   repeated Coachee coachees = 4;
