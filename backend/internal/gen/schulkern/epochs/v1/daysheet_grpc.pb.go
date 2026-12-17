@@ -52,7 +52,7 @@ type DaySheetServiceClient interface {
 	// PERMISSION_DENIED "student" for a teacher who neither teaches the student in an offering of the epoch nor is her coach, and
 	// for every other caller outside the office and the teachers (PERMISSION_DENIED "daysheet"). INVALID_ARGUMENT "student_id",
 	// "window_id", "date" or "idempotency_key"; NOT_FOUND "student" or "window"; FAILED_PRECONDITION "outside_epoch" (the date lies in
-	// no epoch), "weekend", "window_day" (the window is one of another weekday) and "fixed_block" (a fixed block takes no mark);
+	// no epoch), "weekend", "window_day" (the window is one of another weekday), "window_grid" (the window is not one of the student's time grid) and "fixed_block" (a fixed block takes no mark);
 	// nothing is stored then.
 	SetNotThere(ctx context.Context, in *SetNotThereRequest, opts ...grpc.CallOption) (*SetNotThereResponse, error)
 	// Removes a mark: the row is deleted and nothing remains of it. Removing a mark that does not exist changes nothing. The same
@@ -151,7 +151,7 @@ type DaySheetServiceServer interface {
 	// PERMISSION_DENIED "student" for a teacher who neither teaches the student in an offering of the epoch nor is her coach, and
 	// for every other caller outside the office and the teachers (PERMISSION_DENIED "daysheet"). INVALID_ARGUMENT "student_id",
 	// "window_id", "date" or "idempotency_key"; NOT_FOUND "student" or "window"; FAILED_PRECONDITION "outside_epoch" (the date lies in
-	// no epoch), "weekend", "window_day" (the window is one of another weekday) and "fixed_block" (a fixed block takes no mark);
+	// no epoch), "weekend", "window_day" (the window is one of another weekday), "window_grid" (the window is not one of the student's time grid) and "fixed_block" (a fixed block takes no mark);
 	// nothing is stored then.
 	SetNotThere(context.Context, *SetNotThereRequest) (*SetNotThereResponse, error)
 	// Removes a mark: the row is deleted and nothing remains of it. Removing a mark that does not exist changes nothing. The same

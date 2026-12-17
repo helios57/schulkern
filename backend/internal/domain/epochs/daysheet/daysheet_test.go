@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 	"uuid"
@@ -404,7 +405,7 @@ func TestNotThere_teachersOwnStudents(t *testing.T) {
 		}
 	}
 	// A student who joins later is not on the sheet before she is enrolled.
-	if err := mark(lukas, s.id(`INSERT INTO students (first_name, last_name, preferred_locale, created_at, updated_at) VALUES ('Zora', 'Neu', 'de-CH', $1, $1) RETURNING student_id::text`, s.clock.Now())); code(err) != codes.NotFound {
+	if err := mark(s.staff(authz.RoleSecretary), s.id(`INSERT INTO students (first_name, last_name, preferred_locale, created_at, updated_at) VALUES ('Zora', 'Neu', 'de-CH', $1, $1) RETURNING student_id::text`, s.clock.Now())); code(err) != codes.NotFound {
 		t.Errorf("a student without an enrolment: %v", err)
 	}
 }
@@ -689,5 +690,77 @@ func TestReads_databaseFails(t *testing.T) {
 				t.Fatalf("%s: the call %d failed with %v, want INTERNAL", name, n, err)
 			}
 		}
+	}
+}
+
+// Setting and removing the same mark at the same moment never panics and never answers anything but the mark or a clean
+// refusal; what remains is the last write (the race detector watches the service).
+func TestNotThere_setAndClearAtTheSameTime(t *testing.T) {
+	s := newSite(t)
+	s.at(2026, 11, 2)
+	andrea := s.staff(authz.RoleSecretary)
+	lara, monday, w1 := s.student("Lara", "Wenger"), date(2026, 11, 2), s.window(1, 1)
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			got, err := s.svc.SetNotThere(andrea, &epochsv1.SetNotThereRequest{IdempotencyKey: key(), StudentId: lara, Date: monday, WindowId: w1})
+			if err == nil && got.GetMark().GetStudentId() != lara {
+				t.Errorf("the answer is not the mark: %v", got)
+			}
+			if err != nil && code(err) != codes.Aborted {
+				t.Errorf("set: %v", err)
+			}
+		}()
+		go func() {
+			defer wg.Done()
+			if _, err := s.svc.ClearNotThere(andrea, &epochsv1.ClearNotThereRequest{IdempotencyKey: key(), StudentId: lara, Date: monday, WindowId: w1}); err != nil {
+				t.Errorf("clear: %v", err)
+			}
+		}()
+	}
+	wg.Wait()
+	if _, err := s.svc.ClearNotThere(andrea, &epochsv1.ClearNotThereRequest{IdempotencyKey: key(), StudentId: lara, Date: monday, WindowId: w1}); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.count(`SELECT count(*) FROM not_there_marks`); n != "0" {
+		t.Errorf("%s marks remain after the last removal", n)
+	}
+}
+
+// UJ-17.S65: the cell holds the title and the group of the offering; a teacher without a relation learns nothing about a student
+// (UJ-17.E32); a window of another time grid takes no mark of a student.
+func TestDaySheet_groupAndProbes(t *testing.T) {
+	s := newSite(t)
+	s.at(2026, 10, 6)
+	noah := s.student("Noah", "Stucki")
+	math := s.offering("Mathematik: Prozentrechnen", 1, 4, 4)
+	s.exec(`UPDATE module_offerings SET group_label = 'G1' WHERE offering_id = $1::uuid`, math)
+	s.enrol(math, noah)
+	s.at(2026, 11, 2)
+	andrea := s.staff(authz.RoleSecretary)
+	doc, err := s.svc.GetDaySheetPdf(andrea, &epochsv1.GetDaySheetPdfRequest{Date: date(2026, 11, 2)})
+	if err != nil || !strings.Contains(strings.Join(text(doc.File.Data), " "), "Prozentrechnen · G1") {
+		t.Errorf("the group is not in the cell: %v", err)
+	}
+	// A teacher without a relation gets PERMISSION_DENIED for a student who is not enrolled that day, as for an enrolled one.
+	gone := s.id(`INSERT INTO students (first_name, last_name, preferred_locale, created_at, updated_at) VALUES ('Zora', 'Neu', 'de-CH', $1, $1) RETURNING student_id::text`, s.clock.Now())
+	simon := s.user("Simon", "Hunziker")
+	for _, student := range []string{gone, noah, key()} {
+		_, err := s.svc.SetNotThere(simon, &epochsv1.SetNotThereRequest{IdempotencyKey: key(), StudentId: student, Date: date(2026, 11, 2), WindowId: s.window(1, 1)})
+		if code(err) != codes.PermissionDenied {
+			t.Errorf("a teacher without a relation: %v", err)
+		}
+	}
+	// A window of another grid is refused.
+	grid := s.id(`INSERT INTO time_grids (name, level_id) VALUES ('Orientierungsstufe', (SELECT level_id FROM school_levels WHERE grade_from = 9)) RETURNING time_grid_id::text`)
+	other := s.id(`INSERT INTO time_windows (grid_id, weekday, position, starts_at, ends_at, kind) VALUES ($1::uuid, 1, 1, '08:00', '09:15', 'MODULE') RETURNING time_window_id::text`, grid)
+	lara := s.student("Lara", "Wenger")
+	if _, err := s.svc.SetNotThere(andrea, &epochsv1.SetNotThereRequest{IdempotencyKey: key(), StudentId: s.student("Ben", "Kaufmann"), Date: date(2026, 11, 2), WindowId: other}); code(err) != codes.FailedPrecondition || status.Convert(err).Message() != "window_grid" {
+		t.Errorf("a window of another grid: %v", err)
+	}
+	if _, err := s.svc.SetNotThere(andrea, &epochsv1.SetNotThereRequest{IdempotencyKey: key(), StudentId: lara, Date: date(2026, 11, 2), WindowId: other}); err != nil {
+		t.Errorf("a window of her own grid: %v", err)
 	}
 }
