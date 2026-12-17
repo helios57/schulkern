@@ -353,13 +353,13 @@ test.describe('UJ-16 teachers enrol several students', () => {
     await openParticipants(lukas, 'Zeichnen');
     await lukas.getByTestId('severalStudents.open').click();
     // His nine and the eight coachees of other classes (he is their coach); the whole-class panel offers only his own class.
+    await expect(lukas.getByTestId('severalStudents.row')).toHaveCount(17);
     expect((await lukas.getByTestId('severalStudents.filter').locator('option').allTextContents()).sort()).toEqual([
       '3./4. Klasse',
       'Alle Klassen',
       'OS 7/8',
       'OS 8/9',
     ]);
-    await expect(lukas.getByTestId('severalStudents.row')).toHaveCount(17);
     await shot('UJ-16.E30', 'TeacherModule', lukas);
 
     const denied = `${GrpcStatus.PERMISSION_DENIED}`;
