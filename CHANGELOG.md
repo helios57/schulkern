@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-17: slice 2E.7, the denials across the epoch screens
+
+Tests only, no new RPC and no migration (`UJ-16.E8`, `UJ-17.E25`): a teacher who is neither coach nor teacher reads another student's plan, the participant list of a colleague's offering as CSV and PDF and the enrolment overview, and `Enrol` for her is `PERMISSION_DENIED` (Go test `teacher_read_test.go`); the secretary's menu, the read-only catalog, overview and offering page and the four refused admin calls are one Playwright step (`secretary-scope.epochs.spec.ts`). The journey step `UJ-16.E8` names the plan, the lists and the overview; the report and the statistics row are read-only in the slice that builds them (`UJ-02.E10`). `UJ-17.E25` lists *Blockzeiten* in the secretary's menu.
+
 ## 2026-12-17: slice 2E.6, the day sheet and the marks *nicht da*
 
 The secretary, the school admin and every teacher open *Blockzeiten* (`DaySheetService`: `GetDaySheet`, `SetNotThere`, `ClearNotThere`, `ListNotThere`, `GetDaySheetPdf`; `internal/domain/epochs/daysheet`, the layout in `printouts` on `internal/pdf`; migration 0142: `not_there_marks`; `REQ-CUST-ACAD-034`, `-035`, `-036`; `UJ-17.S64`, `S65`, `E32`, `E33`, `E34`). Per time window the screen lists the students of a grid with the switch *nicht da*; the office marks every student, a teacher the participants of her offerings and her coachees (`authz.MarksNotThere`), and a mark is live to the staff only, tells nobody and is deleted without a trace. The day sheet is an A4 PDF with one row per person (the staff first), one column per window of the weekday, a shaded fixed block and the empty column *Notizen*; with a date the marks of that day replace the offering. The colour of an offering follows its *Art* before its subject (`REQ-CUST-ACAD-039`). Boards `DaySheet` and `DaySheetPdf`; four locales.
