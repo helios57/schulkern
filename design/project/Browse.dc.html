@@ -71,7 +71,7 @@ a{color:inherit}
         <label class="sk-label sk-vh-phone" for="br-q">Modul, Fach oder Lehrperson suchen</label>
         <input class="sk-input" id="br-q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Modul, Fach oder Lehrperson" value="{{q}}" onChange="{{setQ}}">
       </div>
-      <div role="group" aria-label="Filter" class="sk-chiprow">
+      <div role="group" aria-label="Filter" class="sk-chiprow" style="flex-wrap: wrap; overflow: visible">
         <sc-for list="{{chips}}" as="f" hint-placeholder-count="5">
           <sc-if value="{{f.isDrop}}" hint-placeholder-val="{{ true }}">
             <button type="button" class="sk-btn" aria-expanded="{{f.open}}" onClick="{{f.click}}" style="{{f.style}}">{{f.label}}<svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
