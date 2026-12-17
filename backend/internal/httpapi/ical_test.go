@@ -15,9 +15,15 @@ import (
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
-type icalStub struct{ fail bool }
+type icalStub struct {
+	fail  bool
+	calls *int
+}
 
 func (s icalStub) Fetch(_ context.Context, file string) ([]byte, bool, error) {
+	if s.calls != nil {
+		*s.calls++
+	}
 	if s.fail {
 		return nil, false, errors.New("down")
 	}
@@ -57,17 +63,42 @@ func TestICal_route(t *testing.T) {
 	if !strings.Contains(logs.String(), "/ical/v1/[REDACTED].ics") || strings.Contains(logs.String(), "good.ics") || strings.Contains(logs.String(), "other.ics") {
 		t.Errorf("the log:\n%s", logs.String())
 	}
-	// Unknown secrets are limited per address; a known one still answers, and another address is not affected.
-	var last int
-	for i := 0; i < icalMissLimit+1; i++ {
-		last = get("/ical/v1/miss" + strings.Repeat("x", i%3) + ".ics").Code
+}
+
+// REQ-TECH-SEC-012: the budget is taken before the database is asked and counts every lookup, so once it is used up a correct secret
+// is refused too and Fetch is not called; the window frees it again.
+func TestICal_budgetBeforeLookup(t *testing.T) {
+	var calls int
+	clk := clocktest.NewFakeClock(testfx.FixtureStart())
+	h := NewHandler(Options{Web: build, Clock: clk, Log: slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil)), ICal: icalStub{calls: &calls}})
+	get := func(path string) int {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
+		return w.Code
 	}
-	if last != http.StatusTooManyRequests {
-		t.Errorf("after %d misses: %d", icalMissLimit+1, last)
+	for i := 0; i < icalLimit; i++ {
+		path := "/ical/v1/good.ics"
+		if i%2 == 1 {
+			path = "/ical/v1/miss.ics"
+		}
+		if c := get(path); c != 200 && c != 404 {
+			t.Fatalf("lookup %d: %d", i, c)
+		}
+	}
+	if calls != icalLimit {
+		t.Fatalf("lookups before the budget ended: %d", calls)
+	}
+	for _, p := range []string{"/ical/v1/good.ics", "/ical/v1/miss.ics"} {
+		if c := get(p); c != http.StatusTooManyRequests {
+			t.Errorf("%s after the budget: %d", p, c)
+		}
+	}
+	if calls != icalLimit {
+		t.Errorf("the database was asked %d times, want %d", calls, icalLimit)
 	}
 	clk.Advance(2 * time.Minute)
-	if w := get("/ical/v1/other.ics"); w.Code != 404 {
-		t.Errorf("after the window: %d", w.Code)
+	if c := get("/ical/v1/good.ics"); c != 200 {
+		t.Errorf("after the window: %d", c)
 	}
 }
 
