@@ -1,10 +1,10 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures';
 import { useSession } from '../../fixtures/login';
-import { JOURNEY_DAY, noraWithHerPlan, requestPlaces, searchWorld } from '../../fixtures/planner';
+import { JOURNEY_DAY, keysOn, noraWithHerPlan, requestPlaces, searchWorld } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
 
-// UJ-15.S5, S6, S7, S8, E8: the search list of a student (slice 2B.2, feature epochs, board Browse).
+// UJ-15.S5, S6, S7, S8, S44, E8: the search list of a student (slice 2B.2, feature epochs, board Browse).
 // Nora (UP-03) holds the plan of UJ-02's fixture table, 13 picks and 19 WS; her free windows are Mon W5,
 // Tue W3 and Thu W3. The released Epoch 2 offerings are written through the domain services by the school
 // admin (fixtures/planner.ts): 23 in all. The day is the journey's, 2026-10-06. The page lists all matches
@@ -118,6 +118,73 @@ test.describe('UJ-15 search list', () => {
     await q.fill('handarbeit');
     await expect(card(page, 'Handarbeit').getByTestId('browse.card.act')).toHaveText('Platz anfragen');
     expect(new URL(page.url()).searchParams.get('q')).toBe('handarbeit');
+  });
+
+  test('weekday and time on every offering of the planner and the list, the weekday filter, a pinned bar that covers nothing @UJ-15.S44 @phone', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    const WEDNESDAY = 3;
+    const timed = /^(Mo|Di|Mi|Do|Fr) \d\d:\d\d–\d\d:\d\d$/;
+    await openSearch({ page, server, mail, newPage });
+    await page.getByTestId('browse.chip.free').click();
+    const all = 23;
+    await expect(page.getByTestId('browse.card')).toHaveCount(all);
+
+    // Every card names its weekday and window; only the offering without a fixed time says so.
+    const whens = await page.getByTestId('browse.card.when').allTextContents();
+    expect(whens.filter((w) => timed.test(w))).toHaveLength(all - 1);
+    expect(whens.filter((w) => w === 'Ohne feste Zeit')).toHaveLength(1);
+
+    // All filter chips are in sight, none scrolls away sideways.
+    const width = page.viewportSize()!.width;
+    for (const chip of ['subject', 'day', 'kind', 'free', 'places']) {
+      const box = (await page.getByTestId(`browse.chip.${chip}`).boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+    }
+
+    // Tag: Mi leaves the Wednesday offerings only.
+    await choose(page, 'day', 'Mi');
+    const world = keysOn(WEDNESDAY);
+    await expect(page.getByTestId('browse.card')).toHaveCount(world.length);
+    expect(world.length).toBeLessThan(all);
+    for (const when of await page.getByTestId('browse.card.when').allTextContents()) {
+      expect(when).toMatch(/^Mi \d\d:\d\d–\d\d:\d\d$/);
+    }
+    await shot('UJ-15.S44', 'Browse');
+
+    // The planner: weekday and window on every choice of Wednesday.
+    await page.getByTestId('browse.nav.week').click();
+    await expect(page).toHaveURL(/\/plan(\?|$)/);
+    const tab = page.getByTestId('plan.day').nth(WEDNESDAY - 1);
+    if (await tab.isVisible()) await tab.click();
+    const wednesday = page.locator(`[data-e2e="plan.cell"][data-day="${WEDNESDAY}"]`);
+    const optionWhens = wednesday.getByTestId('plan.option.when');
+    await expect(optionWhens.first()).toBeVisible();
+    expect(await optionWhens.count()).toBeGreaterThanOrEqual(world.length);
+    for (const when of await optionWhens.allTextContents()) {
+      expect(when).toMatch(/^Mi \d\d:\d\d–\d\d:\d\d$/);
+    }
+
+    await shot('UJ-15.S44', 'Planner');
+
+    // The bar stays in the flow: it scrolls with the page instead of floating, and at the end of the page it
+    // covers neither the last entry nor any control.
+    const bar = page.getByTestId('plan.actions');
+    const last = page.getByTestId('plan.nofixed');
+    const box = async (l: typeof bar) => (await l.boundingBox())!;
+    const main = page.locator('.sk-main');
+    await main.evaluate((el) => el.scrollTo(0, 0));
+    const top = await box(bar);
+    await main.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    const end = await box(bar);
+    expect(top.y - end.y).toBeGreaterThan(0);
+    const l = await box(last);
+    expect(end.y + end.height).toBeLessThanOrEqual(l.y + 1);
   });
 
   test('filters by subject, weekday and kind narrow the list and the count; Ohne feste Zeit; the state stays in the address and on return; Filter zurücksetzen @UJ-15.S6', async ({

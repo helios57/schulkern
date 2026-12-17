@@ -205,6 +205,11 @@ const SEARCH_OFFERINGS: readonly Plan[] = [
   { key: 'lesecafe', module: 'Lesecafé', teacher: 'Ruth Ammann', weekday: 5, first: 2, last: 2 },
 ];
 
+/** The keys of the released Epoch 2 offerings that run on a weekday (1 Monday), of every table of this file. */
+export function keysOn(weekday: number): string[] {
+  return [...NORAS, ...OTHERS, ...SEARCH_OFFERINGS].filter((o) => o.weekday === weekday).map((o) => o.key);
+}
+
 /** The world of the planner and the further offerings the search list looks at (UJ-15.S5–S8). */
 export async function searchWorld(admin: RawRpc): Promise<PlannerWorld> {
   const world = await plannerWorld(admin);
