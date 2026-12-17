@@ -246,7 +246,7 @@ func TestSaveSites_classesRoomsAndTheFilter(t *testing.T) {
 	if len(got) != 2 || got[0].GetName() != "Lernwil" || got[1].GetName() != "Spielhausen" || !got[0].GetInUse() || got[1].GetInUse() {
 		t.Fatalf("sites %v", got)
 	}
-	main, pavilion := got[0].GetId(), got[1].GetId()
+	main, spielhausen := got[0].GetId(), got[1].GetId()
 	if n := s.count(`SELECT count(*) FROM classes WHERE site_id IS DISTINCT FROM $1::uuid`, main); n != 0 {
 		t.Fatalf("%d classes not at the first site", n)
 	}
@@ -264,7 +264,7 @@ func TestSaveSites_classesRoomsAndTheFilter(t *testing.T) {
 			werkraum = r.GetId()
 		}
 	}
-	move := sites(got, []*corev1.SiteAssignment{{Id: basis, SiteId: pavilion}}, []*corev1.SiteAssignment{{Id: werkraum, SiteId: pavilion}})
+	move := sites(got, []*corev1.SiteAssignment{{Id: basis, SiteId: spielhausen}}, []*corev1.SiteAssignment{{Id: werkraum, SiteId: spielhausen}})
 	out, err = s.save(ctx, move)
 	if err != nil {
 		t.Fatal(err)
@@ -278,7 +278,7 @@ func TestSaveSites_classesRoomsAndTheFilter(t *testing.T) {
 	s.noNotices(quiet)
 
 	// The people list: Spielhausen shows only the students of Basisstufe.
-	rows, matched, err := people.List(context.Background(), s.pool, fixtureDay, people.Filter{Kind: people.KindStudent, SiteID: pavilion, Limit: 100})
+	rows, matched, err := people.List(context.Background(), s.pool, fixtureDay, people.Filter{Kind: people.KindStudent, SiteID: spielhausen, Limit: 100})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -296,7 +296,7 @@ func TestSaveSites_classesRoomsAndTheFilter(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, c := range classes {
-		if (c.Name == "Basisstufe") != (c.SiteID == pavilion) {
+		if (c.Name == "Basisstufe") != (c.SiteID == spielhausen) {
 			t.Fatalf("class %s at %s", c.Name, c.SiteID)
 		}
 	}

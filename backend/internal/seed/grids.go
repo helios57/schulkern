@@ -8,11 +8,11 @@ package seed
 // GridSites are the sites of UJ-17.S62: the first one is where a class without a site belongs.
 var GridSites = []string{"Lernwil", "Spielhausen"}
 
-// PavilionClasses are the classes at the second site; the others stay at the first.
-var PavilionClasses = []string{"Basisstufe", "3./4. Klasse"}
+// SecondSiteClasses are the classes at the second site; the others stay at the first.
+var SecondSiteClasses = []string{"Basisstufe", "3./4. Klasse"}
 
-// PavilionRooms are the rooms at the second site (UJ-17.S62).
-var PavilionRooms = []string{"Werkraum"}
+// SecondSiteRooms are the rooms at the second site (UJ-17.S62).
+var SecondSiteRooms = []string{"Werkraum"}
 
 // GridLevel is a level of UJ-17.S71 (grades are the HarmoS numbers 0-12).
 type GridLevel struct {

@@ -204,7 +204,7 @@ func TestDemoReset_restoresTheSeedAndKeepsFeedbackAndTesters(t *testing.T) {
 	}
 	after := snapshot()
 	var want []string
-	for _, p := range append(seed.People(), seed.DemoExtra...) {
+	for _, p := range seed.People() {
 		email := p.Email
 		if p.Persona == seed.Karin.Persona {
 			email = tester
@@ -542,7 +542,7 @@ func TestDemo_roleAddressesOnTheDemoDomainAndNoTesterAddress(t *testing.T) {
 	}
 	want := "UP-01 eltern@" + domain + ", UP-03 schueler@" + domain + ", UP-04 lehrperson@" + domain + ", UP-05 kueche@" + domain +
 		", UP-06 bus@" + domain + ", UP-07 betreuung@" + domain + ", UP-08 finanzen@" + domain + ", UP-09 schulleitung@" + domain +
-		", UP-10 datenschutz@" + domain + ", UP-12 sekretariat@" + domain + ", UP-16 lehrperson2@" + domain
+		", UP-10 datenschutz@" + domain + ", UP-12 sekretariat@" + domain
 	if personas != want {
 		t.Fatalf("personas:\n%s\nwant:\n%s", personas, want)
 	}

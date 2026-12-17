@@ -22,7 +22,7 @@ import { createModule, moduleId, moveWindow, offer } from '../../fixtures/warnin
 
 const catalog = CatalogServiceDefinition;
 const plans = PlanServiceDefinition;
-const pavillon = seed.grids.grids[0]!;
+const spielhausen = seed.grids.grids[0]!;
 const DAY = '2026-12-01T09:00:00+01:00';
 const HOLZ = 'Holzwerkstatt III';
 
@@ -75,7 +75,7 @@ async function setUp(fx: { page: Page; server: Server; mail: Mail; newPage: () =
       weekday: 4,
       firstWindow: 1,
       lastWindow: 1,
-      gridId: grids[pavillon.name]!,
+      gridId: grids[spielhausen.name]!,
     });
   } finally {
     admin.close();

@@ -52,7 +52,7 @@ func TestGrids_aStudentSeesTheOfferingsOfHerGrid(t *testing.T) {
 		return made.Offering.Id
 	}
 	onDefault := release(&epochsv1.OfferingFields{Weekday: 4, FirstWindow: 4, LastWindow: 4}, "Töpfern")
-	onPavilion := release(&epochsv1.OfferingFields{Weekday: 4, FirstWindow: 1, LastWindow: 1, GridId: grid}, "Theater")
+	onSpielhausen := release(&epochsv1.OfferingFields{Weekday: 4, FirstWindow: 1, LastWindow: 1, GridId: grid}, "Theater")
 	// An offering whose windows are not those of its grid is refused.
 	if _, err := s.off.CreateOffering(admin, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), TeacherId: teacher("Theater"), ModuleId: module("Theater"),
 		Fields: &epochsv1.OfferingFields{EpochId: epoch, Weekday: 4, FirstWindow: 4, LastWindow: 4, GridId: grid}}); code(err) != codes.InvalidArgument {
@@ -82,11 +82,11 @@ func TestGrids_aStudentSeesTheOfferingsOfHerGrid(t *testing.T) {
 	if err != nil || mine.GridName != "Spielhausen" || mine.GridId != grid || len(mine.Windows) != 2 {
 		t.Fatalf("her grid: %v %v", mine, err)
 	}
-	if !slices.Contains(ids(mine.Offerings), onPavilion) || slices.Contains(ids(mine.Offerings), onDefault) {
+	if !slices.Contains(ids(mine.Offerings), onSpielhausen) || slices.Contains(ids(mine.Offerings), onDefault) {
 		t.Errorf("the offerings of her grid only: %v", ids(mine.Offerings))
 	}
 	theirs, err := s.svc.GetWeekGrid(otherCtx, &epochsv1.GetWeekGridRequest{})
-	if err != nil || theirs.GridName != "Standardraster" || slices.Contains(ids(theirs.Offerings), onPavilion) || !slices.Contains(ids(theirs.Offerings), onDefault) {
+	if err != nil || theirs.GridName != "Standardraster" || slices.Contains(ids(theirs.Offerings), onSpielhausen) || !slices.Contains(ids(theirs.Offerings), onDefault) {
 		t.Errorf("the other student's grid: %v %v", ids(theirs.Offerings), err)
 	}
 
@@ -112,7 +112,7 @@ func TestGrids_aStudentSeesTheOfferingsOfHerGrid(t *testing.T) {
 	if _, err := plans.NewAdminService(s.svc).AddToWaitlist(admin, &epochsv1.AddToWaitlistRequest{IdempotencyKey: key(), OfferingId: onDefault, StudentId: finn}); code(err) != codes.NotFound {
 		t.Errorf("the waitlist: %v", err)
 	}
-	if _, err := s.enrol(finnCtx, onPavilion, ""); err != nil {
+	if _, err := s.enrol(finnCtx, onSpielhausen, ""); err != nil {
 		t.Fatalf("enrol on her grid: %v", err)
 	}
 

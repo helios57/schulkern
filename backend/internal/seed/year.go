@@ -133,7 +133,7 @@ func writeDemoYear(ctx context.Context, tx pgx.Tx, now time.Time, accounts map[s
 	if err != nil {
 		return err
 	}
-	grids, err := y.towns(ctx)
+	townGrid, err := y.towns(ctx)
 	if err != nil {
 		return fmt.Errorf("towns: %w", err)
 	}
@@ -142,7 +142,7 @@ func writeDemoYear(ctx context.Context, tx pgx.Tx, now time.Time, accounts map[s
 		if all[i], err = y.offerings(i, e); err != nil {
 			return fmt.Errorf("epoch %d: %w", e.Number, err)
 		}
-		if err := y.townOfferingsOf(e, grids); err != nil {
+		if _, err := y.townOfferingsOf(e, all[i], townGrid); err != nil {
 			return fmt.Errorf("epoch %d: %w", e.Number, err)
 		}
 	}

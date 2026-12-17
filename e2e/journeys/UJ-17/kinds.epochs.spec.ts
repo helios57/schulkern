@@ -20,8 +20,8 @@ import { epochOf, moduleId, moveWindow, offer } from '../../fixtures/warnings';
 
 const catalog = CatalogServiceDefinition;
 const DAY = '2026-12-01T09:00:00+01:00';
-const pavillon = seed.grids.grids[0]!.name;
-const hauptgebaeude = seed.grids.grids[1]!.name;
+const spielhausen = seed.grids.grids[0]!.name;
+const lernwil = seed.grids.grids[1]!.name;
 const GUIDED = ModuleKind.MODULE_KIND_GUIDED;
 const TASKS = ModuleKind.MODULE_KIND_GUIDED_TASKS;
 const STUDY = ModuleKind.MODULE_KIND_STUDY_TIME;
@@ -136,7 +136,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
     await shot('UJ-17.S70', 'TimeWindows');
 
     // Mittelstufe Spielhausen: Lernzeit/Blockzeit becomes Blockzeit (Grün); the other four stay as they are.
-    await page.getByTestId('tw.grid.select').selectOption({ label: pavillon });
+    await page.getByTestId('tw.grid.select').selectOption({ label: spielhausen });
     await expectLabels(page, BUILT_IN);
     await row(page, STUDY).getByTestId('kinds.row.label').fill('Blockzeit');
     await swatch(page, STUDY, GREEN).click();
@@ -144,7 +144,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
     await expect(page.getByTestId('kinds.note')).toHaveText('Die Arten sind gespeichert.');
     await expectLabels(page, ['Blockzeit', ...BUILT_IN.slice(0, 4)]);
     // Mittelstufe Lernwil is unchanged.
-    await page.getByTestId('tw.grid.select').selectOption({ label: hauptgebaeude });
+    await page.getByTestId('tw.grid.select').selectOption({ label: lernwil });
     await expectLabels(page, BUILT_IN);
 
     // Live in UP-04's Meine Module, without a reload: Input in blue, Input mit Auftrag in orange.
@@ -324,7 +324,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
 
     // An Art added to a kind without a stored Art keeps the built-in label of that kind: Lernwil has none yet.
     await page.goto('/settings/time-windows');
-    await page.getByTestId('tw.grid.select').selectOption({ label: hauptgebaeude });
+    await page.getByTestId('tw.grid.select').selectOption({ label: lernwil });
     await page.getByTestId('kinds.add.kind').selectOption({ label: 'Treffpunkt' });
     await page.getByTestId('kinds.add').click();
     await row(page, GUIDED).nth(1).getByTestId('kinds.row.label').fill('Werkstatt');
@@ -335,7 +335,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
     const haupt = await withRpc(page, server, async (rpc) =>
       firstValueFrom(
         rpc.transport.request(catalog, catalog.methods.listOfferingTypes, {
-          gridId: await gridId(rpc, hauptgebaeude),
+          gridId: await gridId(rpc, lernwil),
         }),
       ),
     );
@@ -356,11 +356,11 @@ test.describe('UJ-17 kinds of a time grid', () => {
         weekday: 4,
         firstWindow: 1,
         lastWindow: 1,
-        gridId: await gridId(rpc, pavillon),
+        gridId: await gridId(rpc, spielhausen),
       });
     });
     await page.goto('/settings/time-windows');
-    await page.getByTestId('tw.grid.select').selectOption({ label: pavillon });
+    await page.getByTestId('tw.grid.select').selectOption({ label: spielhausen });
     await swatch(page, GUIDED, ORANGE).click();
     await page.getByTestId('kinds.save').click();
     await expect(page.getByTestId('kinds.note')).toHaveText('Die Arten sind gespeichert.');

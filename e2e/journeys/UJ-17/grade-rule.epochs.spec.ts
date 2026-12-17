@@ -23,7 +23,7 @@ import {
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 import {
-  OBERSTUFE_PAVILLON,
+  OBERSTUFE_SPIELHAUSEN,
   UNLOCK_DAY,
   cell,
   noticeList,
@@ -40,7 +40,7 @@ import { guardianAccepts, studentIds } from '../../fixtures/week';
 // (coach Ruth Ammann); Leo Keller (3. Klasse, UP-01) is not. The school admin writes the grids and the offerings of UJ-16.S33
 // through the domain services, then sets the rule through *Zeitfenster*; the day is 2026-12-08, when the Epoch 3 window is open.
 
-const upper = OBERSTUFE_PAVILLON.name;
+const upper = OBERSTUFE_SPIELHAUSEN.name;
 const told = (child: string) =>
   `Für ${child} sind jetzt auch die Angebote von «${upper}» sichtbar (Regel der Schule für die 4. Klasse).`;
 const hidden = (child: string) =>

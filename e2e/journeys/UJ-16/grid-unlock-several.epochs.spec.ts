@@ -10,7 +10,7 @@ import type { Mail } from '../../fixtures/mail';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 import {
-  OBERSTUFE_PAVILLON,
+  OBERSTUFE_SPIELHAUSEN,
   UNLOCK_DAY,
   type UnlockWorld,
   cell,
@@ -29,7 +29,7 @@ import { guardianAccepts, studentIds } from '../../fixtures/week';
 // and the offerings of UJ-16.S33 through the domain services; the day is 2026-12-08, when the Epoch 3 window is open.
 
 const YEAR = seed.roster.schoolYear;
-const upper = OBERSTUFE_PAVILLON.name;
+const upper = OBERSTUFE_SPIELHAUSEN.name;
 const mittelHaupt = seed.grids.grids[1]!.name;
 const mittelSpielhausen = seed.grids.grids[0]!.name;
 const petra = seed.roster.staff.find((s) => s.name === 'Petra Lang')!;

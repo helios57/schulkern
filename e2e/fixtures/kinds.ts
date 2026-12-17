@@ -44,8 +44,8 @@ export async function saveArten(
 export async function setUpArten(rpc: RawRpc, grids: Record<string, string>): Promise<Record<string, string>> {
   const def = await gridId(rpc, seed.grids.defaultName);
   const standard = await saveArten(rpc, def, [ARTEN.input, ARTEN.werkstatt, ARTEN.auftrag]);
-  const pavillon = await saveArten(rpc, grids[seed.grids.grids[0]!.name]!, [ARTEN.blockzeit]);
-  return { ...standard, ...pavillon };
+  const spielhausen = await saveArten(rpc, grids[seed.grids.grids[0]!.name]!, [ARTEN.blockzeit]);
+  return { ...standard, ...spielhausen };
 }
 
 /** Werken orange and Mathematik blue (UJ-15 precondition 5): the colours of the subjects, set by the school admin. */

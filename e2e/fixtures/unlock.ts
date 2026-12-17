@@ -20,7 +20,7 @@ import { createModule, moduleId, moveWindow, offer } from './warnings';
 export const UNLOCK_DAY = '2026-12-08T09:00:00+01:00';
 
 /** *Oberstufe Spielhausen*: site *Spielhausen*, level *Oberstufe*, Monday to Friday `08:00–09:30`, `10:00–11:30`, `13:15–14:45`. */
-export const OBERSTUFE_PAVILLON = {
+export const OBERSTUFE_SPIELHAUSEN = {
   name: 'Oberstufe Spielhausen',
   site: seed.grids.grids[0]!.site,
   level: 'Oberstufe',
@@ -41,7 +41,7 @@ export interface UnlockWorld {
 /** The grids and the offerings of the unlock journeys. */
 export async function unlockWorld(admin: RawRpc): Promise<UnlockWorld> {
   const grids = await setUpGrids(admin);
-  grids[OBERSTUFE_PAVILLON.name] = await addGridOf(admin, OBERSTUFE_PAVILLON);
+  grids[OBERSTUFE_SPIELHAUSEN.name] = await addGridOf(admin, OBERSTUFE_SPIELHAUSEN);
   const epochId = await moveWindow(admin, 3, '2026-11-30', '2026-12-11');
   const offerings: Record<string, string> = {};
   await createModule(admin, 'Schulgarten', '', ModuleKind.MODULE_KIND_GUIDED, 10);
@@ -58,7 +58,7 @@ export async function unlockWorld(admin: RawRpc): Promise<UnlockWorld> {
       admin,
       await moduleId(admin, title),
       'Petra Lang',
-      { epochId, weekday: 4, firstWindow: 3, lastWindow: 3, gridId: grids[OBERSTUFE_PAVILLON.name]! },
+      { epochId, weekday: 4, firstWindow: 3, lastWindow: 3, gridId: grids[OBERSTUFE_SPIELHAUSEN.name]! },
       false,
     );
     await firstValueFrom(

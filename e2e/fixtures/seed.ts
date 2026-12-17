@@ -174,8 +174,8 @@ export interface Seed {
   grids: {
     defaultName: string;
     sites: { name: string }[];
-    pavilionClasses: { name: string }[];
-    pavilionRooms: { name: string }[];
+    secondSiteClasses: { name: string }[];
+    secondSiteRooms: { name: string }[];
     /** The levels of UJ-17.S71 that replace *Primarschule* and *Orientierungsschule*. */
     levels: { name: string; from: number; to: number }[];
     narrowMittelstufe: { name: string; from: number; to: number };

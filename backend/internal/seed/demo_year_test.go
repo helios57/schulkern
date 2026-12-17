@@ -115,7 +115,7 @@ func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
 				t.Fatalf("%d students, %d epochs", first.students, len(first.released))
 			}
 			for i, n := range first.released {
-				if n < 60 || n > 80 || first.study[i] != 19 {
+				if n < 60 || n > 120 || first.study[i] != 19 { // the second town's grid adds about 40
 					t.Errorf("epoch %d: %d released offerings, %d of study time", i+1, n, first.study[i])
 				}
 			}

@@ -202,8 +202,8 @@ func TestListPeople_bySite(t *testing.T) {
 		t.Fatalf("no sites: %v %v", classes, err)
 	}
 	main := s.id(`INSERT INTO sites (name) VALUES ('Lernwil') RETURNING site_id::text`)
-	pavilion := s.id(`INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id::text`)
-	if _, err := s.pool.Exec(context.Background(), `UPDATE classes SET site_id = $1::uuid WHERE name = 'Basisstufe'`, pavilion); err != nil {
+	spielhausen := s.id(`INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id::text`)
+	if _, err := s.pool.Exec(context.Background(), `UPDATE classes SET site_id = $1::uuid WHERE name = 'Basisstufe'`, spielhausen); err != nil {
 		t.Fatal(err)
 	}
 	classes, err = s.svc.ListClasses(ctx, &corev1.ListClassesRequest{})
@@ -211,7 +211,7 @@ func TestListPeople_bySite(t *testing.T) {
 		t.Fatalf("sites %v %v", classes.GetSites(), err)
 	}
 	for _, c := range classes.GetClasses() {
-		if want := map[bool]string{true: pavilion, false: main}[c.GetName() == "Basisstufe"]; c.GetSiteId() != want {
+		if want := map[bool]string{true: spielhausen, false: main}[c.GetName() == "Basisstufe"]; c.GetSiteId() != want {
 			t.Fatalf("%s at %s", c.GetName(), c.GetSiteId())
 		}
 	}
@@ -222,7 +222,7 @@ func TestListPeople_bySite(t *testing.T) {
 		}
 		return out
 	}
-	at, rest := list(pavilion), list(main)
+	at, rest := list(spielhausen), list(main)
 	if at.GetMatched() == 0 || at.GetMatched()+rest.GetMatched() != at.GetStudents() {
 		t.Fatalf("Spielhausen %d, Lernwil %d of %d", at.GetMatched(), rest.GetMatched(), at.GetStudents())
 	}

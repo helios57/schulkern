@@ -10,8 +10,8 @@ import (
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
-// toPavilion moves the class of a student to a second site with a grid of its own (the student's grid changes).
-func (s *site) toPavilion(user string) {
+// toSpielhausen moves the class of a student to a second site with a grid of its own (the student's grid changes).
+func (s *site) toSpielhausen(user string) {
 	s.t.Helper()
 	s.id(`INSERT INTO sites (name) VALUES ('Lernwil') RETURNING site_id::text`)
 	site := s.id(`INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id::text`)
@@ -52,7 +52,7 @@ func TestGrids_moveAndAlternativeStayOnTheStudentsGrid(t *testing.T) {
 		t.Fatalf("an alternative on her grid: %v", err)
 	}
 
-	s.toPavilion(user)
+	s.toSpielhausen(user)
 	if n := targets(); n != 0 {
 		t.Errorf("targets of another grid: %d", n)
 	}

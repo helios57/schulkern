@@ -123,7 +123,7 @@ async function twoSites(page: Page, server: Server): Promise<void> {
         },
       }),
     );
-    const pavillon = saved.settings!.sites.find((x) => x.name === 'Spielhausen')!;
+    const spielhausen = saved.settings!.sites.find((x) => x.name === 'Spielhausen')!;
     const basis = (await firstValueFrom(rpc.transport.request(people, people.methods.listClasses, {}))).classes.find(
       (c) => c.name === 'Basisstufe',
     )!;
@@ -133,7 +133,7 @@ async function twoSites(page: Page, server: Server): Promise<void> {
         expectedVersion: saved.settings!.version,
         section: {
           $case: 'sites',
-          sites: { sites: saved.settings!.sites, classes: [{ id: basis.id, siteId: pavillon.id }], rooms: [] },
+          sites: { sites: saved.settings!.sites, classes: [{ id: basis.id, siteId: spielhausen.id }], rooms: [] },
         },
       }),
     );

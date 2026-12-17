@@ -5,7 +5,7 @@ import { signInByLink, useSession } from '../../fixtures/login';
 import { RULE_GRADE, ruleRefusal, siteIds } from '../../fixtures/rules';
 import { seed } from '../../fixtures/seed';
 import {
-  OBERSTUFE_PAVILLON,
+  OBERSTUFE_SPIELHAUSEN,
   UNLOCK_DAY,
   noticeList,
   unlockAudit,
@@ -18,7 +18,7 @@ import { guardianAccepts, studentIds } from '../../fixtures/week';
 // 2D.17, feature epochs, board CoachPlans; REQ-CUST-ACAD-043). Mael Wyss (grade 6, 3./4. Klasse at Spielhausen, coach Lukas
 // Meier); the rule of UJ-17.S79 is written by the school admin as the precondition; the day is 2026-12-08.
 
-const upper = OBERSTUFE_PAVILLON.name;
+const upper = OBERSTUFE_SPIELHAUSEN.name;
 
 test.describe('UJ-16 the plan of the coach shows a grid by the school’s rule', () => {
   test('Mael’s plan reads Sichtbar nach Regel der Schule without Aufheben and offers no grid; the raw unlock is refused @UJ-16.E27 @phone', async ({

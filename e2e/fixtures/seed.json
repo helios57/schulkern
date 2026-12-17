@@ -2067,7 +2067,7 @@
         "name": "Spielhausen"
       }
     ],
-    "pavilionClasses": [
+    "secondSiteClasses": [
       {
         "name": "Basisstufe"
       },
@@ -2075,7 +2075,7 @@
         "name": "3./4. Klasse"
       }
     ],
-    "pavilionRooms": [
+    "secondSiteRooms": [
       {
         "name": "Werkraum"
       }
