@@ -129,10 +129,20 @@ func TestReset_afterSelfModulesAndEnrolmentsOnEveryGrid(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	if _, err := pool.Exec(ctx, `INSERT INTO catalog_scopes (user_id, level_id, updated_at)
+		SELECT d.user_id, (SELECT level_id FROM school_levels LIMIT 1), now() FROM demo_personas d WHERE d.persona = $1`, seed.Lukas.Persona); err != nil {
+		t.Fatal(err)
+	}
+	if n := scalar[int](t, pool, `SELECT count(*) FROM catalog_scopes`); n != 1 {
+		t.Fatalf("%d saved choices before the reset", n)
+	}
 	if n := scalar[int](t, pool, `SELECT count(*) FROM self_modules WHERE grid_id IN (SELECT time_grid_id FROM time_grids WHERE NOT is_default)`); n != 1 {
 		t.Fatalf("%d self modules on the town grid", n)
 	}
 	resetAt(t, pool, townsDay)
+	if n := scalar[int](t, pool, `SELECT count(*) FROM catalog_scopes`); n != 0 {
+		t.Errorf("%d saved choices survived the reset", n)
+	}
 	if n := scalar[int](t, pool, `SELECT count(*) FROM self_modules WHERE title = 'Eigenes Projekt'`); n != 0 {
 		t.Errorf("%d self modules survived the reset", n)
 	}
