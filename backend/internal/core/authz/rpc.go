@@ -60,6 +60,9 @@ var rpcRules = map[string]Action{
 	// them by SeesStudent and refuses another person's entry.
 	"/schulkern.account.v1.AccountService/ListNotifications":     ActionOwnSession,
 	"/schulkern.account.v1.AccountService/MarkNotificationsRead": ActionOwnSession,
+	// The own choice how a topic reaches her by email (slice 2E.3): every signed-in person, her own choice only.
+	"/schulkern.account.v1.AccountService/GetNotificationPreferences": ActionOwnSession,
+	"/schulkern.account.v1.AccountService/SetNotificationPreference":  ActionOwnSession,
 	// The own sign-in methods (slice 1C.1): always the caller's own account.
 	"/schulkern.account.v1.AccountService/GetSignInMethods": ActionOwnSession,
 	// The own sessions (slice 1C.3): always the caller's own; signing all out needs a step-up.

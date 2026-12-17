@@ -1,0 +1,36 @@
+@if (ready() && (topics().length > 0 || failed())) {
+  <section class="sk-card sk-vstack sk-notify" aria-labelledby="notify-title" data-e2e="account.notify">
+    <div class="sk-vstack sk-notify-head">
+      <h2 class="sk-h3" id="notify-title">{{ i18n.t('account.notify.title') }}</h2>
+      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('account.notify.text') }}</p>
+    </div>
+    @for (topic of topics(); track topic.topic) {
+      <div class="sk-field" data-e2e="account.notify.topic" [attr.data-topic]="topic.topic">
+        <div class="sk-label" [id]="`notify-${topic.topic}`" data-e2e="account.notify.topic.label">
+          {{ topic.label }}
+        </div>
+        <div class="sk-seg sk-seg--wrap" role="group" [attr.aria-labelledby]="`notify-${topic.topic}`">
+          @for (c of choices; track c.code) {
+            <button
+              type="button"
+              [attr.aria-pressed]="topic.choice === c.value"
+              [disabled]="busy()"
+              (click)="choose(topic, c.value)"
+              [attr.data-e2e]="`account.notify.choice.${c.code}`"
+            >
+              {{ i18n.t(c.label) }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+    <div class="sk-help sk-m0">{{ i18n.t('account.notify.help') }}</div>
+    <p class="sk-xs sk-muted sk-m0">{{ i18n.t('account.notify.fixed') }}</p>
+    <div class="sk-sm" role="status" data-e2e="account.notify.status">{{ status() }}</div>
+    @if (failed()) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="account.notify.failed">
+        <sk-icon name="alert" />{{ i18n.t('account.notify.failed') }}
+      </p>
+    }
+  </section>
+}

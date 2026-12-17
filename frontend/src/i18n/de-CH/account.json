@@ -201,5 +201,17 @@
   "calendar.created": "Link erstellt.",
   "calendar.renewed": "Neuer Link erstellt. Der alte Link gilt nicht mehr.",
   "calendar.private": "Der Link ist privat: Wer ihn kennt, sieht den Kalender. Nach dem Erneuern gilt nur noch der neue Link.",
-  "calendar.failed": "Der Kalender konnte nicht geladen werden. Versuche es später noch einmal."
+  "calendar.failed": "Der Kalender konnte nicht geladen werden. Versuche es später noch einmal.",
+  "notify.title": "Benachrichtigungen",
+  "notify.text": "Im Portal siehst du jede Mitteilung sofort. Hier wählst du, wann du dazu eine E-Mail bekommst.",
+  "notify.choice.IMMEDIATE": "Sofort",
+  "notify.choice.DAILY": "Täglich",
+  "notify.choice.PORTAL": "Portal",
+  "notify.chosen.IMMEDIATE": "Sofort",
+  "notify.chosen.DAILY": "Täglich",
+  "notify.chosen.PORTAL": "Nur im Portal",
+  "notify.saved": "Gespeichert: {topic} · {choice}",
+  "notify.help": "Sofort: eine kurze E-Mail pro Mitteilung. Täglich: eine Zusammenfassung um 18:00. Portal: keine E-Mail.",
+  "notify.fixed": "Hinweise zu deinem Konto (Sperre, Rollen, Anmeldung), Notfall-Rundmails und Vermisstmeldungen kommen immer per E-Mail.",
+  "notify.failed": "Die Wahl konnte nicht gespeichert werden. Versuche es noch einmal."
 }

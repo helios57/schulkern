@@ -1,8 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { PlanReminder, StudentWithoutPlan } from '../../../../gen/schulkern/epochs/v1/enrolments';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
+import { FeedbackRoute } from '../../../core/feedback/feedback-route';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
@@ -45,6 +55,7 @@ export class EnrolmentsPage {
   private readonly api = inject(EnrolmentsApi);
   private readonly modules = inject(ModulesApi);
   private readonly session = inject(SessionStore);
+  private readonly feedbackRoute = inject(FeedbackRoute);
   private readonly epochId = inject(ActivatedRoute).snapshot.queryParamMap.get('epoch') ?? '';
 
   protected readonly look = STATE_LOOK;
@@ -97,6 +108,7 @@ export class EnrolmentsPage {
   protected readonly failed = signal(false);
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.feedbackRoute.set(null));
     // An offering changed somewhere (a request, the draw, a place given): the cards follow.
     effect(() => {
       this.modules.changes();
@@ -109,6 +121,8 @@ export class EnrolmentsPage {
       const answer = await this.api.overview(this.epochId);
       this.readOnly.set(answer.readOnly);
       this.epoch.set(answer.epoch);
+      // The feedback of this page names the epoch by its number, not by the ID in the address (UJ-13.S10).
+      this.feedbackRoute.set(answer.epoch ? `/epochs/${answer.epoch.number}/enrolments` : null);
       this.students.set(answer.studentCount);
       this.offerings.set(answer.offerings);
       this.confirmed.set(answer.plansConfirmed);

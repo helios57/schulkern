@@ -116,7 +116,10 @@ var matrix = map[string]map[string]bool{
 	// her own entries only (the service refuses another person's: UJ-11.E15).
 	"/schulkern.account.v1.AccountService/ListNotifications":     everyone,
 	"/schulkern.account.v1.AccountService/MarkNotificationsRead": everyone,
-	"/schulkern.account.v1.AccountService/GetSignInMethods":      everyone,
+	// The own choice how a topic is mailed (slice 2E.3): every signed-in person, the own one only (account/notifications_choice_test.go).
+	"/schulkern.account.v1.AccountService/GetNotificationPreferences": everyone,
+	"/schulkern.account.v1.AccountService/SetNotificationPreference":  everyone,
+	"/schulkern.account.v1.AccountService/GetSignInMethods":           everyone,
 	// Own account: devices and sessions (slice 1C.3), every signed-in person, her own sessions only
 	// (another person's session answers NOT_FOUND: account_test.go).
 	"/schulkern.account.v1.AccountService/ListSessions":   everyone,

@@ -1,0 +1,94 @@
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { NotificationChoice, NotificationTopic } from '../../../gen/schulkern/account/v1/account';
+import { Icon } from '../../ui/icon';
+import { I18n, I18nKey } from '../i18n/i18n';
+import { accountDictionary } from './account.i18n';
+import { NotificationChoiceApi } from './notification-choice.api';
+
+/** The three ways, in the order of the buttons: the code of the data-e2e hook, the choice, the button's and the confirmation's text. */
+const CHOICES: readonly {
+  code: string;
+  value: NotificationChoice;
+  label: I18nKey;
+  chosen: I18nKey;
+}[] = [
+  {
+    code: 'IMMEDIATE',
+    value: NotificationChoice.NOTIFICATION_CHOICE_IMMEDIATE,
+    label: 'account.notify.choice.IMMEDIATE',
+    chosen: 'account.notify.chosen.IMMEDIATE',
+  },
+  {
+    code: 'DAILY',
+    value: NotificationChoice.NOTIFICATION_CHOICE_DAILY,
+    label: 'account.notify.choice.DAILY',
+    chosen: 'account.notify.chosen.DAILY',
+  },
+  {
+    code: 'PORTAL',
+    value: NotificationChoice.NOTIFICATION_CHOICE_PORTAL,
+    label: 'account.notify.choice.PORTAL',
+    chosen: 'account.notify.chosen.PORTAL',
+  },
+];
+
+/**
+ * *Benachrichtigungen* (slice 2E.3; REQ-CUST-COMM-011; board Account; UJ-11.S10, E10): per topic of an enabled feature, how the
+ * email comes: *Sofort*, *Täglich* (one summary at 18:00) or *Portal* (no email). The entry in the portal always comes, live.
+ * Core's own notices (the account, a guardian link, a coach) are no topic and cannot be muted. Without a topic (no feature with
+ * notices is on) the section does not show.
+ */
+@Component({
+  selector: 'sk-notification-choice',
+  imports: [Icon],
+  providers: [NotificationChoiceApi],
+  templateUrl: './notification-choice.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class NotificationChoicePanel implements OnInit {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(NotificationChoiceApi);
+
+  protected readonly choices = CHOICES;
+  protected readonly topics = signal<readonly NotificationTopic[]>([]);
+  protected readonly ready = signal(false);
+  protected readonly failed = signal(false);
+  protected readonly busy = signal(false);
+  /** *Gespeichert: <Thema> · <Wahl>* after a save. */
+  protected readonly status = signal('');
+
+  ngOnInit(): void {
+    void this.load();
+  }
+
+  private async load(): Promise<void> {
+    await this.i18n.register('account', accountDictionary);
+    try {
+      this.topics.set(await this.api.topics(this.i18n.locale()));
+    } catch (error) {
+      console.warn('the notification choices did not load', error);
+      this.failed.set(true);
+    }
+    this.ready.set(true);
+  }
+
+  protected async choose(topic: NotificationTopic, choice: NotificationChoice): Promise<void> {
+    if (this.busy() || topic.choice === choice) return;
+    this.busy.set(true);
+    this.failed.set(false);
+    try {
+      const saved = await this.api.choose(topic.topic, choice, this.i18n.locale());
+      this.topics.update((all) => all.map((t) => (t.topic === saved.topic ? saved : t)));
+      const chosen = CHOICES.find((c) => c.value === saved.choice);
+      this.status.set(
+        this.i18n.t('account.notify.saved', { topic: saved.label, choice: chosen ? this.i18n.t(chosen.chosen) : '' }),
+      );
+    } catch (error) {
+      console.warn('the notification choice was not saved', error);
+      this.status.set('');
+      this.failed.set(true);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

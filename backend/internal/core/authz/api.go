@@ -54,6 +54,7 @@ func BrowserOnlyRPC(fullMethod string) bool {
 var reads = map[string]bool{
 	"/schulkern.core.v1.SessionService/WhoAmI":                         true,
 	"/schulkern.account.v1.AccountService/ListNotifications":           true,
+	"/schulkern.account.v1.AccountService/GetNotificationPreferences":  true,
 	"/schulkern.account.v1.AccountService/GetSignInMethods":            true,
 	"/schulkern.account.v1.AccountService/ListSessions":                true,
 	"/schulkern.account.v1.AccountService/ListApiKeys":                 true,

@@ -236,7 +236,8 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	// The own account (slice 1C.2): appearance and language, read again by every WhoAmI.
 	// The notification list (slice 1A.9): the core's renderers; an enabled feature registers its own.
 	notices := notify.NewRegistry()
-	accounts := account.NewService(a.pool, a.clock, a.log).WithNotifications(notify.NewReader(notices)).
+	topics := notify.NewTopics() // the topics of the enabled features (slice 2E.3): the account page lists them
+	accounts := account.NewService(a.pool, a.clock, a.log).WithNotifications(notify.NewReader(notices)).WithTopics(topics).
 		WithSessions(sessions) // the session list and signing out (slice 1C.3)
 	accountv1.RegisterAccountServiceServer(rpc, accounts)
 	corev1.RegisterSessionServiceServer(rpc, session.New(sessions, a.clock, a.features.Enabled).Installation(string(cfg.Env), build).WithPreferences(accounts.Preferences).WithGradeLabels(func(ctx context.Context) ([]*corev1.GradeLabel, error) {
@@ -335,7 +336,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	accountv1.RegisterCalendarServiceServer(rpc, calendars)
 
 	// The enabled features (slice K7): services, jobs, routes, fact handlers, notices, import kinds.
-	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides, Calendar: calendar}, rpc, a.jobs); err != nil {
+	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides, Calendar: calendar, Topics: topics}, rpc, a.jobs); err != nil {
 		return nil, fmt.Errorf("app: %w", err)
 	}
 	coreRoutes := routes

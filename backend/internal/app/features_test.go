@@ -13,13 +13,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/httpapi"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
@@ -111,11 +114,20 @@ type installation struct {
 	app  *App
 	base string
 	box  *testfx.Mailbox
+	// sockets are the open sockets of socket, closed by stop; stopped is set by stop.
+	sockets []*testfx.Socket
+	stopped bool
 }
 
 func startWithFixture(t *testing.T, enabled ...string) *installation {
 	t.Helper()
-	pool := testfx.NewPool(t)
+	return startInstallation(t, testfx.NewPool(t), enabled, []feature.Feature{fixtureFeature(nil)})
+}
+
+// startInstallation starts the app on the database of pool with the catalog (nil: the release catalog) and the features enabled; stop
+// shuts it down, which a later start on the same database waits for.
+func startInstallation(t *testing.T, pool *pgxpool.Pool, enabled []string, catalog []feature.Feature) *installation {
+	t.Helper()
 	fake := clocktest.NewFakeClock(testfx.FixtureStart())
 	box := testfx.NewMailbox(t, fake)
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -127,20 +139,31 @@ func startWithFixture(t *testing.T, enabled ...string) *installation {
 	cfg := Config{Env: EnvDevelopment, BaseURL: origin, BlobDir: t.TempDir(), Features: enabled}
 	a, err := Start(context.Background(), cfg, Options{
 		Clock: fake, Listener: ln, DB: pool.Config().ConnConfig, Log: quiet(), Mailer: box,
-		Features: []feature.Feature{fixtureFeature(nil)},
+		Features: catalog,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() {
-		http.DefaultClient.CloseIdleConnections()
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		if err := a.Shutdown(ctx); err != nil {
-			t.Errorf("Shutdown: %v", err)
-		}
-	})
-	return &installation{t: t, app: a, base: base, box: box}
+	in := &installation{t: t, app: a, base: base, box: box}
+	t.Cleanup(in.stop)
+	return in
+}
+
+// stop shuts the installation down once.
+func (in *installation) stop() {
+	if in.stopped {
+		return
+	}
+	in.stopped = true
+	http.DefaultClient.CloseIdleConnections()
+	for _, s := range in.sockets {
+		s.Close()
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := in.app.Shutdown(ctx); err != nil {
+		in.t.Errorf("Shutdown: %v", err)
+	}
 }
 
 func (in *installation) post(path, body string, cookies []*http.Cookie) *http.Response {
@@ -186,6 +209,7 @@ func (in *installation) socket() *testfx.RPC {
 	if s.Status != http.StatusSwitchingProtocols {
 		in.t.Fatalf("upgrade: %d", s.Status)
 	}
+	in.sockets = append(in.sockets, s)
 	return testfx.NewRPC(in.t, s)
 }
 
@@ -228,5 +252,62 @@ func TestStart_theFeatureSwitchThroughTheWholeWiring(t *testing.T) {
 		if err := in.app.pool.QueryRow(ctx, `SELECT status FROM background_jobs WHERE kind = 'fixture.tick'`).Scan(&state); err != nil || state != c.job {
 			t.Fatalf("enabled %v: the fixture's job is %s (%v), want %s", c.enabled, state, err, c.job)
 		}
+	}
+}
+
+// UJ-13.E2: a client calls GetPlan of epochs.v1 on an installation where epochs is disabled: UNIMPLEMENTED, and its job stays
+// queued. The same database started again with epochs enabled serves the feature on the people it holds, without a migration step.
+//
+// @UJ-13.E2
+func TestStart_aDisabledFeatureIsUnimplementedAndEnablingItNeedsNoMigration(t *testing.T) {
+	const getPlan = "/schulkern.epochs.v1.PlanService/GetPlan"
+	pool := testfx.NewPool(t)
+	ctx := context.Background()
+	migrations := func() (n int) {
+		if err := pool.QueryRow(ctx, `SELECT count(*) FROM schema_migrations`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	people := func() (n int) {
+		if err := pool.QueryRow(ctx, `SELECT count(*) FROM students`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	before, students := migrations(), people()
+
+	off := startInstallation(t, pool, nil, nil)
+	rpc := off.socket()
+	var me corev1.WhoAmIResponse
+	if code, msg := rpc.Unary("/schulkern.core.v1.SessionService/WhoAmI", &corev1.WhoAmIRequest{}, &me); code != 0 || len(me.Features) != 0 {
+		t.Fatalf("WhoAmI: %d %s, features %v", code, msg, me.Features)
+	}
+	if code, _ := rpc.Unary(getPlan, &epochsv1.GetPlanRequest{}, &epochsv1.GetPlanResponse{}); code != int(codes.Unimplemented) {
+		t.Fatalf("GetPlan with epochs off answers %d, want UNIMPLEMENTED", code)
+	}
+	if err := jobs.Enqueue(ctx, pool, off.app.clock.Now(), jobs.New{Feature: "epochs", Kind: "epochs.enrolment_open"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := off.app.Quiesce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var state string
+	if err := pool.QueryRow(ctx, `SELECT status FROM background_jobs WHERE kind = 'epochs.enrolment_open'`).Scan(&state); err != nil || state != "QUEUED" {
+		t.Fatalf("a job of the disabled feature is %s (%v), want QUEUED", state, err)
+	}
+	off.stop()
+
+	on := startInstallation(t, pool, []string{"epochs"}, nil)
+	rpc = on.socket()
+	me = corev1.WhoAmIResponse{}
+	if code, msg := rpc.Unary("/schulkern.core.v1.SessionService/WhoAmI", &corev1.WhoAmIRequest{}, &me); code != 0 || !slices.Equal(me.Features, []string{"epochs"}) {
+		t.Fatalf("WhoAmI: %d %s, features %v", code, msg, me.Features)
+	}
+	if code, _ := rpc.Unary(getPlan, &epochsv1.GetPlanRequest{}, &epochsv1.GetPlanResponse{}); code == int(codes.Unimplemented) {
+		t.Fatal("GetPlan with epochs on is still UNIMPLEMENTED")
+	}
+	if migrations() != before || people() != students {
+		t.Fatalf("enabling the feature changed the database: %d migrations (was %d), %d students (was %d)", migrations(), before, people(), students)
 	}
 }

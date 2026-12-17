@@ -17,6 +17,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // Name is the feature's name in SCHULKERN_FEATURES.
@@ -76,6 +77,10 @@ func Feature() feature.Feature {
 			// The notice that enrolment for the whole school year opened, at the date the school admin set (slice 2D.21).
 			r.Job(catalog.JobYearPlanningOpen, catalogSvc.YearOpenJob)
 			plans.RegisterTopic()
+			// The choice how the notices of the feature are mailed (slice 2E.3): Module und Einschreibung on the account page.
+			if r.Topics != nil {
+				r.Topics.Register(Name, i18n.NoticeCategoryEpochs)
+			}
 			plans.RegisterRequestTopics()
 			offerings.RegisterTopics()
 			catalog.RegisterTopic()

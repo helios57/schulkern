@@ -66,6 +66,9 @@ type Deps struct {
 	// Calendar are the sources of the calendar files and subscriptions (slice 2E.2; CalendarSource, ADR-24): an enabled feature that has
 	// timetable entries adds its ical.Source; nil where no calendar is served.
 	Calendar *ical.Sources
+	// Topics are the topics a person chooses a way of being mailed for (slice 2E.3; REQ-CUST-COMM-011): an enabled feature with
+	// notices adds its topic (its feature name is the category of its notice kinds); nil where no account page is served.
+	Topics *notify.Topics
 }
 
 // Fact is a business fact that core declares (REALTIME-AND-TRANSPORT §2), such as

@@ -172,6 +172,8 @@ type Batch struct {
 	actor  string
 	now    time.Time
 	mailed []mailTo
+	// daily are the people whose notices wait for the summary of 18:00 (their choice of the notice's topic, slice 2E.3).
+	daily []string
 }
 
 type mailTo struct{ userID, kind string }
@@ -183,7 +185,9 @@ func NewBatch(actorUserID string, now time.Time) *Batch {
 }
 
 // Add writes the notice for each recipient (an account's user ID) in the change's transaction: once
-// per person, never for the actor or an account not yet invited. It returns the accounts that got it.
+// per person, never for the actor or an account not yet invited. It returns the accounts that got it. The entry in the portal
+// is always written; the email follows the person's choice for the topic of the notice (CategoryOf): at once, in the summary
+// of 18:00 or not at all. A notice of core's topic CategoryPeople and a quiet one are never held back.
 func (b *Batch) Add(ctx context.Context, db DB, n Notice, recipients ...string) ([]string, error) {
 	if n.Kind == "" || (n.SubjectKind != SubjectStudent && n.SubjectKind != SubjectAccount) || !isUUID(n.SubjectID) {
 		return nil, errors.New("notify: a notice needs a kind and a subject")
@@ -200,30 +204,41 @@ func (b *Batch) Add(ctx context.Context, db DB, n Notice, recipients ...string) 
 	if len(ids) == 0 {
 		return nil, nil
 	}
+	category := CategoryOf(n.Kind)
 	rows, err := db.Query(ctx, `
-		INSERT INTO notifications (user_id, created_at, category, kind, subject_kind, subject_id, related_id, actor_user_id, payload)
-		SELECT u.user_id, $2, $3, $4, $5, $6::uuid, NULLIF($7, '')::uuid, NULLIF($8, '')::uuid, $9
-		FROM users u
+		INSERT INTO notifications (user_id, created_at, category, kind, subject_kind, subject_id, related_id, actor_user_id, payload, mail_state)
+		SELECT u.user_id, $2, $3, $4, $5, $6::uuid, NULLIF($7, '')::uuid, NULLIF($8, '')::uuid, $9,
+		       CASE WHEN $10::boolean THEN 'IMMEDIATE' ELSE coalesce(p.choice, 'IMMEDIATE') END
+		FROM users u LEFT JOIN notification_preferences p ON p.user_id = u.user_id AND p.category = $3
 		WHERE u.user_id = ANY($1::uuid[]) AND u.status <> 'NOT_INVITED' AND u.user_id IS DISTINCT FROM NULLIF($8, '')::uuid
 		ORDER BY u.user_id
-		RETURNING user_id::text`,
-		ids, b.now, CategoryPeople, n.Kind, n.SubjectKind, n.SubjectID, n.RelatedID, b.actor, n.Params.Marshal())
+		RETURNING user_id::text, mail_state`,
+		ids, b.now, category, n.Kind, n.SubjectKind, n.SubjectID, n.RelatedID, b.actor, n.Params.Marshal(), category == CategoryPeople || n.Quiet)
 	if err != nil {
 		return nil, fmt.Errorf("notify: writing notices: %w", err)
 	}
-	told, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	type written struct{ user, state string }
+	got, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (w written, err error) { err = r.Scan(&w.user, &w.state); return })
 	if err != nil {
 		return nil, fmt.Errorf("notify: writing notices: %w", err)
+	}
+	told := make([]string, 0, len(got))
+	for _, w := range got {
+		told = append(told, w.user)
 	}
 	// The bells and lists of the open devices follow live (scope user:<id>, slice 1A.9).
 	if err := changed(ctx, db, b.now, told...); err != nil {
 		return nil, err
 	}
-	if !n.Quiet {
-		for _, id := range told {
-			if !slices.ContainsFunc(b.mailed, func(m mailTo) bool { return m.userID == id }) {
-				b.mailed = append(b.mailed, mailTo{userID: id, kind: n.Kind})
+	for _, w := range got {
+		switch {
+		case n.Quiet || w.state == string(ChoicePortal):
+		case w.state == string(ChoiceDaily):
+			if !slices.Contains(b.daily, w.user) {
+				b.daily = append(b.daily, w.user)
 			}
+		case !slices.ContainsFunc(b.mailed, func(m mailTo) bool { return m.userID == w.user }):
+			b.mailed = append(b.mailed, mailTo{userID: w.user, kind: n.Kind})
 		}
 	}
 	return told, nil
@@ -240,6 +255,15 @@ func (b *Batch) Close(ctx context.Context, db jobs.DB) error {
 		}
 	}
 	b.mailed = nil
+	// The summary of 18:00 for whoever chose it: one job per person and day, however many notices she got.
+	at := NextDigest(b.now)
+	for _, id := range b.daily {
+		if err := jobs.Enqueue(ctx, db, b.now, jobs.New{Feature: jobs.FeatureCore, Kind: JobDigestEmail, Payload: encodeDigest(id, at),
+			RunAt: at, IdempotencyKey: digestKey(id, at)}); err != nil {
+			return err
+		}
+	}
+	b.daily = nil
 	return nil
 }
 
@@ -311,7 +335,10 @@ func NewSender(pool *pgxpool.Pool, mailer Mailer, baseURL string, log *slog.Logg
 }
 
 // Register gives the job runner the handler of JobNoticeEmail.
-func (s *Sender) Register(r *jobs.Runner) { r.Register(JobNoticeEmail, s.send) }
+func (s *Sender) Register(r *jobs.Runner) {
+	r.Register(JobNoticeEmail, s.send)
+	r.Register(JobDigestEmail, s.digest)
+}
 
 // send is the handler of JobNoticeEmail: the neutral email in the person's language, to an active
 // account only (a locked or deleted one gets nothing).

@@ -33,6 +33,17 @@ service AccountService {
   // PERMISSION_DENIED "not your entry", NOT_FOUND "no such entry", INVALID_ARGUMENT "ids" (without all:
   // empty, more than 200, or not a UUID), "locale".
   rpc MarkNotificationsRead(MarkNotificationsReadRequest) returns (MarkNotificationsReadResponse);
+  // The topics the caller can choose a way of being told by email for, with her choice (slice 2E.3; REQ-CUST-COMM-011; UJ-11.S10,
+  // E10): one entry for each topic of an enabled feature ("epochs": Module und Einschreibung), in the language asked for. A topic she
+  // never chose reads IMMEDIATE. Core's own notices (her account, her guardian links, her coach) are no topic: they cannot be muted.
+  // The list is the caller's own. INVALID_ARGUMENT "locale" (not de-CH, fr-CH, it-CH or en).
+  rpc GetNotificationPreferences(GetNotificationPreferencesRequest) returns (GetNotificationPreferencesResponse);
+  // Saves the caller's own choice for one topic (slice 2E.3; UJ-11.S10, E10): IMMEDIATE (the neutral email at once), DAILY (one
+  // summary at 18:00 with everything collected, neutral too) or PORTAL (no email). The entry in the portal always comes at once and
+  // live. Notices already collected for the summary are still sent at 18:00 after a change. INVALID_ARGUMENT "topic" (not a topic
+  // of an enabled feature), "choice" (unspecified), "locale"; FAILED_PRECONDITION "demo" in a demo session, whose persona the
+  // visitors share.
+  rpc SetNotificationPreference(SetNotificationPreferenceRequest) returns (SetNotificationPreferenceResponse);
   // The caller's sign-in methods as the account page lists them (board Account, "Anmeldung"; slice
   // 1C.1). Raises no error of its own; a call with an API key is refused before it (PERMISSION_DENIED
   // "browser_only", as for every RPC of the account page). The password itself is set over plain HTTP
@@ -277,3 +288,53 @@ message MarkNotificationsReadResponse {
 // The live change of a person's notification list (type "schulkern.account.v1.NotificationsChanged",
 // scope user:<id>): a new entry or a read state. It carries nothing; the list loads again.
 message NotificationsChanged {}
+
+// How the email of a topic comes (slice 2E.3).
+enum NotificationChoice {
+  // Not a choice; refused.
+  NOTIFICATION_CHOICE_UNSPECIFIED = 0;
+  // The neutral email of a notice at once (the default).
+  NOTIFICATION_CHOICE_IMMEDIATE = 1;
+  // One email a day at 18:00 (Europe/Zurich) with everything collected since the last one.
+  NOTIFICATION_CHOICE_DAILY = 2;
+  // No email: the entry in the portal is all.
+  NOTIFICATION_CHOICE_PORTAL = 3;
+}
+
+// One topic and the caller's choice for it.
+message NotificationTopic {
+  // The topic's code, "epochs" for Module und Einschreibung; the name of a feature.
+  string topic = 1;
+  // The topic's name in the requested language.
+  string label = 2;
+  // The caller's choice; never UNSPECIFIED.
+  NotificationChoice choice = 3;
+}
+
+// Asks for the caller's topics.
+message GetNotificationPreferencesRequest {
+  // The language of the names: de-CH, fr-CH, it-CH or en; empty for the account's.
+  string locale = 1;
+}
+
+// The topics of the enabled features.
+message GetNotificationPreferencesResponse {
+  // In the order the features added them; empty while no feature with notices is on.
+  repeated NotificationTopic topics = 1;
+}
+
+// Asks to save the caller's choice for one topic.
+message SetNotificationPreferenceRequest {
+  // The topic's code as GetNotificationPreferences lists it.
+  string topic = 1;
+  // The choice; not UNSPECIFIED.
+  NotificationChoice choice = 2;
+  // The language of the returned name, as in GetNotificationPreferencesRequest.
+  string locale = 3;
+}
+
+// The saved choice.
+message SetNotificationPreferenceResponse {
+  // The topic with its new choice.
+  NotificationTopic saved = 1;
+}

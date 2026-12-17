@@ -65,6 +65,7 @@ type Service struct {
 	clock   clock.Clock
 	log     *slog.Logger
 	notices *notify.Reader
+	topics  *notify.Topics
 	auth    *auth.Service
 }
 

@@ -404,3 +404,17 @@ sk-calendar-export:empty {
   background: var(--sk-sunken);
   overflow-wrap: anywhere;
 }
+
+/* Benachrichtigungen (slice 2E.3; board Account): one column, the choice as 44 px targets that wrap on a phone. */
+sk-notification-choice {
+  display: block;
+  min-width: 0;
+}
+
+sk-notification-choice:empty {
+  display: none;
+}
+
+.sk-cols > sk-notification-choice {
+  flex: 1 1 340px;
+}

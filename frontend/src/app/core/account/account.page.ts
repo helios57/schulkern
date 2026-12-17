@@ -23,6 +23,7 @@ import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
 import { AccountApi } from './account.api';
 import { CalendarExport } from './calendar-export';
+import { NotificationChoicePanel } from './notification-choice';
 
 /** Each language's name in its own language (the language switch's names). */
 const LANGUAGE_NAMES: Readonly<Record<Locale, I18nKey>> = {
@@ -66,7 +67,7 @@ type Problem = 'too_short' | 'too_long' | 'current_required' | 'sign_in_again' |
  */
 @Component({
   selector: 'sk-account-page',
-  imports: [Button, CalendarExport, Card, Chip, Field, Icon, Input, RouterLink],
+  imports: [Button, CalendarExport, Card, Chip, Field, Icon, Input, NotificationChoicePanel, RouterLink],
   providers: [AccountApi],
   templateUrl: './account.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
