@@ -96,6 +96,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Applicant pipeline | – | – | – | ◐ trial feedback | – | ✓ | – | – | – | R deposit | ✓ offer | – | ◐ own | – |
 | Documents & learning reports | ◐ | ◐ | ◐ own (OS) | ◐ author; R every student's released learning reports | – | ◐ confirmations | – | – | – | ◐ finance docs | ✓ | – | ◐ contract | – |
 | Roster import/sync, exports, pupil lists | – | – | – | – | – | ✓ | – | – | – | ◐ billing export | ✓ | – | – | – |
+| Catalog import (modules and offerings from two files) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | People list, manual entry, local corrections, editing addresses and phone numbers and the statistics data (AHV number only here and in the statistics export), class list export, coach assignment, invitation waves | – | – | – | – | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | A student's person page, read-only (master data, class, coach, her address, the guardians with address, phone numbers and email, statistics data without the AHV number, the external ID and the list of local corrections (the fields show the corrected values); no account, no guardian rights, no action; `REQ-CUST-GOV-025`) | – | – | – | R every student | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | A student's level by hand for the school year (*Stufe ändern*, *Auf Klassenstufe zurücksetzen*, `REQ-CUST-GOV-028`) | – | – | – | ◐ own coachees | – | – | – | – | – | – | ✓ | – | – | – |

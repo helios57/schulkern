@@ -6006,6 +6006,214 @@
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"expectedVersion\":\"\u003cnumber\u003e\",\"subjectId\":\"\u003cid from a List... answer\u003e\",\"colour\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SettingsService/SetSubjectColour"
   },
   {
+   "service": "CatalogImportService",
+   "package": "schulkern.epochs.v1",
+   "name": "ApplyCatalogImport",
+   "path": "/api/v1/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport",
+   "feature": "epochs",
+   "summary": "Commits a dry run in one transaction: the same files are checked again against the catalog as it is now, the rows without a problem are created (modules with generated codes, offerings as drafts), the teachers named in the files get one notice each and the report is stored.",
+   "description": "Commits a dry run in one transaction: the same files are checked again against the catalog as it is now, the rows without a problem are created (modules with generated codes, offerings as drafts), the teachers named in the files get one notice each and the report is stored. A committed run answers with its stored report and changes nothing. NOT_FOUND \"no such run\" for an unknown ID or one that is no UUID; FAILED_PRECONDITION \"not_committable\" for a run whose files had a problem of the whole file; FAILED_PRECONDITION \"files_changed\" when the files are not those of the dry run; PERMISSION_DENIED \"permission denied\".",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.catalog.import",
+    "row": "Catalog import",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "not_committable",
+    "files_changed"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ApplyCatalogImportRequest",
+    "fullName": "schulkern.epochs.v1.ApplyCatalogImportRequest",
+    "description": "Asks to commit a dry run.",
+    "fields": [
+     {
+      "name": "run_id",
+      "json": "runId",
+      "type": "string",
+      "description": "UUID of the dry run; committing it twice changes nothing twice."
+     },
+     {
+      "name": "modules_csv",
+      "json": "modulesCsv",
+      "type": "bytes (base64)",
+      "description": "The files of the dry run again (the server keeps only their fingerprint)."
+     },
+     {
+      "name": "offerings_csv",
+      "json": "offeringsCsv",
+      "type": "bytes (base64)",
+      "description": "The files of the dry run again."
+     }
+    ]
+   },
+   "response": {
+    "name": "ApplyCatalogImportResponse",
+    "fullName": "schulkern.epochs.v1.ApplyCatalogImportResponse",
+    "description": "The committed run.",
+    "fields": [
+     {
+      "name": "run",
+      "json": "run",
+      "type": "CatalogImportRun",
+      "description": "The run, with status APPLIED and its report."
+     }
+    ]
+   },
+   "example": {
+    "runId": "\u003cid from a List... answer\u003e",
+    "modulesCsv": "\u003cbase64\u003e",
+    "offeringsCsv": "\u003cbase64\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"runId\":\"\u003cid from a List... answer\u003e\",\"modulesCsv\":\"\u003cbase64\u003e\",\"offeringsCsv\":\"\u003cbase64\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport"
+  },
+  {
+   "service": "CatalogImportService",
+   "package": "schulkern.epochs.v1",
+   "name": "DryRunCatalogImport",
+   "path": "/api/v1/schulkern.epochs.v1.CatalogImportService/DryRunCatalogImport",
+   "feature": "epochs",
+   "summary": "Reads the files and compares them with the catalog and the school's settings; the run is stored with a fingerprint of the files and its report, and nothing else changes.",
+   "description": "Reads the files and compares them with the catalog and the school's settings; the run is stored with a fingerprint of the files and its report, and nothing else changes. At least one file is needed; the caller's earlier dry runs are replaced. A missing required column, a file that is not UTF-8 or one with more than 2000 rows is no error: the report names it and the run cannot be committed. INVALID_ARGUMENT \"files\" without any file; INVALID_ARGUMENT \"too_large\" for a file over 120 KiB; PERMISSION_DENIED \"permission denied\".",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.catalog.import",
+    "row": "Catalog import",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "files",
+    "too_large"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "DryRunCatalogImportRequest",
+    "fullName": "schulkern.epochs.v1.DryRunCatalogImportRequest",
+    "description": "Asks for a dry run of the catalog import.",
+    "fields": [
+     {
+      "name": "modules_csv",
+      "json": "modulesCsv",
+      "type": "bytes (base64)",
+      "description": "Content of modules.csv; optional, at most 120 KiB. Columns: external_id, title, subject, kind, weekly_hours, description (required) and completion_criteria, learning_goals, additional_info, owner_external_id (optional)."
+     },
+     {
+      "name": "offerings_csv",
+      "json": "offeringsCsv",
+      "type": "bytes (base64)",
+      "description": "Content of offerings.csv; optional, at most 120 KiB. Columns: external_id, module_external_id, epoch (required) and group, topic, weekday, first_window, last_window, own_start, own_end, time_grid, room, teacher_external_ids, workload_ws, pass_mark, min, max (optional)."
+     }
+    ]
+   },
+   "response": {
+    "name": "DryRunCatalogImportResponse",
+    "fullName": "schulkern.epochs.v1.DryRunCatalogImportResponse",
+    "description": "The stored dry run.",
+    "fields": [
+     {
+      "name": "run",
+      "json": "run",
+      "type": "CatalogImportRun",
+      "description": "The dry run, with status DRY_RUN; nothing was changed."
+     }
+    ]
+   },
+   "example": {
+    "modulesCsv": "\u003cbase64\u003e",
+    "offeringsCsv": "\u003cbase64\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"modulesCsv\":\"\u003cbase64\u003e\",\"offeringsCsv\":\"\u003cbase64\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogImportService/DryRunCatalogImport"
+  },
+  {
+   "service": "CatalogImportService",
+   "package": "schulkern.epochs.v1",
+   "name": "GetCatalogImportRun",
+   "path": "/api/v1/schulkern.epochs.v1.CatalogImportService/GetCatalogImportRun",
+   "feature": "epochs",
+   "summary": "A stored run with its report; without an ID the newest committed catalog run (run unset when there is none).",
+   "description": "A stored run with its report; without an ID the newest committed catalog run (run unset when there is none). NOT_FOUND \"no such run\" for an unknown ID or one that is no UUID; PERMISSION_DENIED \"permission denied\".",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.catalog.import",
+    "row": "Catalog import",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "GetCatalogImportRunRequest",
+    "fullName": "schulkern.epochs.v1.GetCatalogImportRunRequest",
+    "description": "Asks for a stored run.",
+    "fields": [
+     {
+      "name": "run_id",
+      "json": "runId",
+      "type": "string",
+      "description": "Empty for the newest committed catalog run."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetCatalogImportRunResponse",
+    "fullName": "schulkern.epochs.v1.GetCatalogImportRunResponse",
+    "description": "A stored run.",
+    "fields": [
+     {
+      "name": "run",
+      "json": "run",
+      "type": "CatalogImportRun",
+      "description": "Unset when no catalog run was committed yet."
+     }
+    ]
+   },
+   "example": {
+    "runId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"runId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogImportService/GetCatalogImportRun"
+  },
+  {
    "service": "CatalogService",
    "package": "schulkern.epochs.v1",
    "name": "CancelOffering",

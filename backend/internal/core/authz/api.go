@@ -27,6 +27,10 @@ var browserOnly = map[string]bool{
 	"/schulkern.account.v1.CalendarService/ExportCalendar":     true,
 	"/schulkern.account.v1.CalendarService/CreateCalendarFeed": true,
 	"/schulkern.account.v1.CalendarService/RenewCalendarFeed":  true,
+
+	"/schulkern.epochs.v1.CatalogImportService/DryRunCatalogImport": true,
+	"/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport":  true,
+	"/schulkern.epochs.v1.CatalogImportService/GetCatalogImportRun": true,
 }
 
 // browserOnlyPackages are the proto packages whose every RPC stays in the browser: the health tier and payroll,

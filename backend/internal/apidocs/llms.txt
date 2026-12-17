@@ -138,6 +138,12 @@
 - /api/v1/schulkern.core.v1.SettingsService/SaveTimeWindows  [roles SCHOOL_ADMIN]: Saves the weekly grid whole: a window without an ID is new, a saved one missing from the list is removed; each day is sorted by start and numbered.
 - /api/v1/schulkern.core.v1.SettingsService/SetSubjectColour  [roles SCHOOL_ADMIN]: Gives a saved subject one of the 12 colours of the palette, or none; the school admin alone (the row "Subject colours (settings)" of PROFILES §3).
 
+### CatalogImportService
+
+- /api/v1/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport  [browser only]: Commits a dry run in one transaction: the same files are checked again against the catalog as it is now, the rows without a problem are created (modules with generated codes, offerings as drafts), the teachers named i...
+- /api/v1/schulkern.epochs.v1.CatalogImportService/DryRunCatalogImport  [browser only]: Reads the files and compares them with the catalog and the school's settings; the run is stored with a fingerprint of the files and its report, and nothing else changes.
+- /api/v1/schulkern.epochs.v1.CatalogImportService/GetCatalogImportRun  [browser only]: A stored run with its report; without an ID the newest committed catalog run (run unset when there is none).
+
 ### CatalogService
 
 - /api/v1/schulkern.epochs.v1.CatalogService/CancelOffering  [roles TEACHER,SCHOOL_ADMIN]: Cancels a released offering (*Angebot absagen*).

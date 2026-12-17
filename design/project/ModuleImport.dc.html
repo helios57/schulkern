@@ -184,9 +184,6 @@ a{color:inherit}
               <dt>{{r.k}}</dt><dd>{{r.v}}</dd>
             </sc-for>
           </dl>
-          <div class="sk-actions">
-            <a class="sk-btn" href="#bericht"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Bericht als CSV</a>
-          </div>
         </section>
         <sc-if value="{{hasSkipped}}" hint-placeholder-val="{{ false }}">
           <div class="sk-banner"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div><div class="sk-strong">Schon vorhanden, übersprungen: 1 Modul</div><div class="sk-sm">«Holzwerkstatt II» wurde nach dem ersten Import von Lukas Meier bearbeitet. Sein Text bleibt; die Zeile aus der Datei wurde nicht übernommen.</div></div></div>
@@ -236,7 +233,7 @@ class Component extends DCLogic {
     const err = (what, f, row, col, fix) => ({ isErr: true, isSkip: false, what: what, file: f, row: row, col: col, fix: fix });
     const issues = [
       err('Art ist keine der fünf Arten', 'modules.csv', '17', 'kind', 'GUIDED, GUIDED_TASKS, TASKS, SELF oder STUDY_TIME eintragen.'),
-      err('Lehrperson L-99 unbekannt', 'offerings.csv', '9', 'teacher_external_ids', 'Lehrperson zuerst unter «Personen» erfassen oder die ID korrigieren.'),
+      err('Lehrperson P-199 unbekannt', 'offerings.csv', '9', 'teacher_external_ids', 'Lehrperson zuerst unter «Personen» erfassen oder die ID korrigieren.'),
       err('Zeitfenster «Mo 6» gibt es nicht', 'offerings.csv', '31', 'first_window', 'Am Montag gibt es die Zeitfenster 1 bis 5.'),
       err('Modul des Angebots fehlt', 'offerings.csv', '58', 'module_external_id', 'Gehört zum Modul in modules.csv, Zeile 17: zuerst dort korrigieren.')
     ].concat(second ? [{ isErr: false, isSkip: true, what: 'Schon vorhanden', file: 'modules.csv', row: '6', col: 'description', fix: 'Nichts: der Text aus Schulkern bleibt. Soll die Datei gelten, das Modul in Schulkern anpassen.' }] : []);
@@ -254,7 +251,7 @@ class Component extends DCLogic {
         file('modules', 'modules.csv', 'Module des Katalogs mit den vier Textblöcken', '40 Zeilen · 21 KB · Trennzeichen ;',
           'external_id title subject kind weekly_hours description completion_criteria learning_goals additional_info owner_external_id'),
         file('offerings', 'offerings.csv', 'Angebote einer Epoche mit Thema, Zeit, Raum, Lehrpersonen und Plätzen', '72 Zeilen · 9 KB · Trennzeichen ;',
-          'external_id module_external_id epoch group topic weekday first_window last_window room teacher_external_ids workload_ws pass_mark min max')
+          'external_id module_external_id epoch group topic weekday first_window last_window own_start own_end time_grid room teacher_external_ids workload_ws pass_mark min max')
       ],
       s1Hint: st.modules && st.offerings ? 'Beide Dateien sind gelesen. Der Probelauf ändert nichts.' : 'Auch eine einzelne Datei genügt. Angebote brauchen ihr Modul: aus der Datei oder schon in Schulkern.',
       run: () => this.setState({ step: 2 }), toFiles: () => this.setState({ step: 1 }), commit: () => this.setState({ step: 3 }),
