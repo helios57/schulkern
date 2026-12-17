@@ -12,6 +12,7 @@ import { ExportsApi } from './exports/exports.api';
 import { epochsDictionary } from './epochs.i18n';
 import { EnrolmentsApi } from './office/enrolments.api';
 import { CatalogImportApi } from './office/catalog-import.api';
+import { DaySheetApi } from './office/day-sheet.api';
 import { KindsApi } from './office/kinds.api';
 import { planDictionary } from './plan/plan.i18n';
 import { ModulesApi } from './teacher/modules.api';
@@ -36,12 +37,23 @@ const officeToCatalog: CanActivateFn = (route) =>
  * /modules/catalog (board Catalog), one offering at /modules/offerings/:id (board OfferingDetail) and
  * the school admin's offering for a teacher at /modules/offer (board OfferingEdit, office state), and
  * the enrolments of an epoch at /modules/enrolments (board Enrolments; slice 2B.6), and the school admin's one-time
- * import of modules and offerings at /modules/import (board ModuleImport; slice 2E.4).
+ * import of modules and offerings at /modules/import (board ModuleImport; slice 2E.4), and *Blockzeiten* of the office and the teachers at
+ * /modules/daysheet (board DaySheet; slice 2E.6).
  */
 export const epochsRoutes: Routes = [
   {
     path: '',
-    providers: [EpochsApi, ModulesApi, EnrolmentsApi, TeacherApi, DecideApi, KindsApi, ExportsApi, CatalogImportApi],
+    providers: [
+      EpochsApi,
+      ModulesApi,
+      EnrolmentsApi,
+      TeacherApi,
+      DecideApi,
+      KindsApi,
+      ExportsApi,
+      CatalogImportApi,
+      DaySheetApi,
+    ],
     resolve: {
       texts: () => inject(I18n).register('epochs', epochsDictionary),
       modules: () => inject(I18n).register('modules', modulesDictionary),
@@ -69,6 +81,11 @@ export const epochsRoutes: Routes = [
         path: 'enrolments',
         canMatch: [officeOrTeacher],
         loadComponent: () => import('./office/enrolments.page').then((m) => m.EnrolmentsPage),
+      },
+      {
+        path: 'daysheet',
+        canMatch: [officeOrTeacher],
+        loadComponent: () => import('./office/day-sheet.page').then((m) => m.DaySheetPage),
       },
       {
         path: 'offerings/:id',

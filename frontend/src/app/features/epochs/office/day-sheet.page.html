@@ -1,0 +1,167 @@
+<header class="sk-pagehead">
+  <div class="sk-vstack sk-vstack--tight">
+    <h1 class="sk-h1 sk-m0" data-e2e="ds.title">{{ i18n.t('epochs.ds.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('epochs.ds.lead') }}</p>
+  </div>
+</header>
+
+@if (error()) {
+  <p class="sk-error" role="alert" data-e2e="ds.error"><sk-icon name="alert" />{{ error() }}</p>
+}
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="ds.failed">
+    <sk-icon name="alert" />{{ i18n.t('epochs.ds.error.failed') }}
+  </p>
+}
+
+@if (loaded() && !failed() && epochs().length === 0 && !error()) {
+  <p class="sk-sm sk-muted" data-e2e="ds.noEpoch">{{ i18n.t('epochs.ds.noEpoch') }}</p>
+}
+
+@if (epochs().length > 0) {
+  <section class="sk-card sk-vstack" [attr.aria-label]="i18n.t('epochs.ds.title')" data-e2e="ds.choose">
+    <div class="sk-ds-grid">
+      <div class="sk-field">
+        <label class="sk-label" for="ds-epoch">{{ i18n.t('epochs.ds.epoch') }}</label>
+        <select class="sk-input" id="ds-epoch" (change)="pickEpoch(value($event))" data-e2e="ds.epoch">
+          @for (e of epochs(); track e.id) {
+            <option [value]="e.id" [selected]="e.id === epochId()">{{ epochName(e.number) }}</option>
+          }
+        </select>
+      </div>
+      <div class="sk-field">
+        <label class="sk-label" for="ds-date">{{ i18n.t('epochs.ds.date') }}</label>
+        <input
+          class="sk-input"
+          id="ds-date"
+          type="date"
+          [value]="date()"
+          [attr.min]="first() || null"
+          [attr.max]="last() || null"
+          (change)="pickDate(value($event))"
+          data-e2e="ds.date"
+        />
+      </div>
+      @if (!date()) {
+        <div class="sk-field">
+          <label class="sk-label" for="ds-weekday">{{ i18n.t('epochs.ds.weekday') }}</label>
+          <select class="sk-input" id="ds-weekday" (change)="weekday.set(+value($event))" data-e2e="ds.weekday">
+            @for (d of days; track d.n) {
+              <option [value]="d.n" [selected]="d.n === weekday()">{{ i18n.t(d.key) }}</option>
+            }
+          </select>
+        </div>
+      }
+      @if (grids().length > 1) {
+        <div class="sk-field">
+          <label class="sk-label" for="ds-grid">{{ i18n.t('epochs.ds.grid') }}</label>
+          <select class="sk-input" id="ds-grid" (change)="gridId.set(value($event))" data-e2e="ds.grid">
+            @for (g of grids(); track g.id) {
+              <option [value]="g.id" [selected]="g.id === (data()?.gridId ?? gridId())">{{ g.name }}</option>
+            }
+          </select>
+        </div>
+      }
+    </div>
+    @if (date()) {
+      <label class="sk-switch" data-e2e="ds.printDate.switch">
+        <input
+          type="checkbox"
+          [checked]="printDate()"
+          (change)="printDate.set(checked($event))"
+          data-e2e="ds.printDate"
+        /><span></span>{{ i18n.t('epochs.ds.printDate') }}
+      </label>
+    }
+    <sk-print-button
+      [label]="i18n.t('epochs.ds.pdf')"
+      [failure]="i18n.t('epochs.ds.pdf.failed')"
+      e2e="ds.pdf"
+      [make]="make"
+    />
+  </section>
+
+  @if (!date()) {
+    <p class="sk-sm sk-muted" data-e2e="ds.pickDate">{{ i18n.t('epochs.ds.pickDate') }}</p>
+  } @else if (data()) {
+    <section class="sk-card sk-vstack" aria-labelledby="ds-list" data-e2e="ds.list">
+      <div class="sk-ex-head">
+        <h2 class="sk-h3 sk-m0" id="ds-list">{{ dateText() }}</h2>
+        <span class="sk-chip sk-num" data-e2e="ds.count">{{ count() }}</span>
+      </div>
+      <div class="sk-field">
+        <span class="sk-label" id="ds-windows">{{ i18n.t('epochs.ds.windows') }}</span>
+        <div class="sk-seg sk-seg--wrap" role="group" aria-labelledby="ds-windows" data-e2e="ds.windows">
+          @for (w of windows(); track w.id) {
+            <button
+              type="button"
+              [attr.aria-pressed]="w.id === picked()?.id"
+              (click)="windowId.set(w.id)"
+              data-e2e="ds.window"
+            >
+              {{ title(w) }}
+            </button>
+          }
+        </div>
+      </div>
+      @if (picked()?.fixed) {
+        <p class="sk-sm sk-muted sk-m0" data-e2e="ds.fixed">{{ i18n.t('epochs.ds.fixed') }}</p>
+      } @else {
+        @if (classes().length > 1) {
+          <div class="sk-field sk-ex-select">
+            <label class="sk-label" for="ds-class">{{ i18n.t('epochs.ds.class') }}</label>
+            <select class="sk-input" id="ds-class" (change)="className.set(value($event))" data-e2e="ds.class">
+              <option value="">{{ i18n.t('epochs.ds.class.all') }}</option>
+              @for (c of classes(); track c) {
+                <option [value]="c" [selected]="c === className()">{{ c }}</option>
+              }
+            </select>
+          </div>
+        }
+        @if (readonly()) {
+          <p class="sk-xs sk-muted sk-m0" data-e2e="ds.readonly">{{ i18n.t('epochs.ds.readonly') }}</p>
+        }
+        <ul class="sk-ds-list" data-e2e="ds.students">
+          @for (s of students(); track s.studentId) {
+            <li class="sk-ds-row" data-e2e="ds.row" [attr.data-student]="s.studentId">
+              <div class="sk-ds-who">
+                <span class="sk-strong" data-e2e="ds.row.name">{{ s.name }}</span>
+                <span class="sk-xs sk-muted" data-e2e="ds.row.class">{{ s.className }}</span>
+              </div>
+              <div class="sk-ds-cell" data-e2e="ds.row.cell">
+                @for (c of cells(s); track $index) {
+                  <span class="sk-subj sk-sm" [attr.data-colour]="colourOf(s)">{{ c }}</span>
+                } @empty {
+                  <span class="sk-xs sk-muted">{{ i18n.t('epochs.ds.noOffering') }}</span>
+                }
+              </div>
+              <label class="sk-switch" data-e2e="ds.switch">
+                <input
+                  type="checkbox"
+                  [checked]="isMarked(s.studentId)"
+                  [disabled]="!s.canMark || busy()"
+                  (change)="toggle(s.studentId, checked($event))"
+                  data-e2e="ds.toggle"
+                /><span></span>{{ i18n.t('epochs.ds.notThere') }}
+              </label>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="sk-card sk-vstack" aria-labelledby="ds-marks" data-e2e="ds.marks">
+      <h2 class="sk-h3 sk-m0" id="ds-marks">{{ i18n.t('epochs.ds.marks.title') }}</h2>
+      @if (marks().length === 0) {
+        <p class="sk-sm sk-muted sk-m0" data-e2e="ds.marks.none">{{ i18n.t('epochs.ds.marks.none') }}</p>
+      } @else {
+        <ul class="sk-ds-list">
+          @for (m of marks(); track m.studentId + m.windowId) {
+            <li class="sk-ds-mark" data-e2e="ds.mark">{{ markLine(m) }}</li>
+          }
+        </ul>
+      }
+    </section>
+  }
+}

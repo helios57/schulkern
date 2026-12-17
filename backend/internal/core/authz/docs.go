@@ -31,6 +31,8 @@ var actionRows = map[Action]string{
 	ActionEnrolmentsRead:   "Enrolment overview; reminder",
 	ActionEnrolmentsWrite:  "Move, add to the waitlist, cancel an offering with enrolments",
 	ActionStudentLevel:     "A student's level by hand for the school year",
+	ActionDaySheet:         "Day sheet Blockzeiten (PDF)",
+	ActionNotThere:         "Marking nicht da (per child, day and window)",
 	ActionGridUnlock:       "Unlock the offerings of another level for one student",
 	ActionOverrideRequests: "Override a soft rule",
 }

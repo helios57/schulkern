@@ -444,11 +444,11 @@ UJ-15.S34	2	2E	2E.5	playwright
 UJ-16.E13	2	2E	2E.5	go
 UJ-15.E23	2	2E	2E.5	playwright
 UJ-15.S44	2	2E	2E.5a	playwright
-UJ-17.S64	2	2E	2E.6	go
-UJ-17.S65	2	2E	2E.6	go
-UJ-17.E32	2	2E	2E.6	go
-UJ-17.E33	2	2E	2E.6	go
-UJ-17.E34	2	2E	2E.6	go
+UJ-17.S64	2	2E	2E.6	playwright
+UJ-17.S65	2	2E	2E.6	playwright
+UJ-17.E32	2	2E	2E.6	playwright
+UJ-17.E33	2	2E	2E.6	playwright
+UJ-17.E34	2	2E	2E.6	playwright
 UJ-16.E8	2	2E	2E.7	go
 UJ-17.E25	2	2E	2E.7	playwright
 UJ-02.E9	2	2F	2F.1	playwright

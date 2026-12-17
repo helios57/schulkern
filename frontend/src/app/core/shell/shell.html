@@ -90,6 +90,12 @@
         <sk-icon name="download" />{{ i18n.t('shell.nav.exports') }}
       </a>
     }
+    @if ((office() || teacher()) && modules()) {
+      <a routerLink="/modules/daysheet" routerLinkActive ariaCurrentWhenActive="page" data-e2e="shell.nav.daysheet">
+        <sk-icon name="calendar" /><span class="sk-only-desk">{{ i18n.t('shell.nav.daysheet') }}</span
+        ><span class="sk-only-phone">{{ i18n.t('shell.nav.daysheet.short') }}</span>
+      </a>
+    }
     @if (teacher() && modules()) {
       <a routerLink="/coachees" routerLinkActive ariaCurrentWhenActive="page" data-e2e="shell.nav.coachees">
         <sk-icon name="people" />{{ i18n.t('shell.nav.coachees') }}

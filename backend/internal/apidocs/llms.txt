@@ -180,6 +180,14 @@
 - /api/v1/schulkern.epochs.v1.CoachService/ReturnPlan  [roles TEACHER,SCHOOL_ADMIN]: Sends a SUBMITTED or CONFIRMED plan back (DRAFT with the note; the enrolments are untouched).
 - /api/v1/schulkern.epochs.v1.CoachService/SetTargetBand  [roles TEACHER,SCHOOL_ADMIN]: Sets the target of a plan to one of the bands of the student's level (band 1–3) or to an individual target (target: from–to WS, *Eigene Vorgabe*).
 
+### DaySheetService
+
+- /api/v1/schulkern.epochs.v1.DaySheetService/ClearNotThere  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Removes a mark: the row is deleted and nothing remains of it.
+- /api/v1/schulkern.epochs.v1.DaySheetService/GetDaySheet  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The screen *Blockzeiten*: the epochs of the school year, the epoch asked for (empty: the one that holds today, else the one being planned), the time grids when the school has more than one, the MODULE windows and fixe...
+- /api/v1/schulkern.epochs.v1.DaySheetService/GetDaySheetPdf  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The day sheet as an A4 portrait PDF in the caller's language: one row per person, first the staff who teach a released offering that weekday (by last name), then every active student by class and name, one column per ...
+- /api/v1/schulkern.epochs.v1.DaySheetService/ListNotThere  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The marks of one date, by window and name, with who set each and when.
+- /api/v1/schulkern.epochs.v1.DaySheetService/SetNotThere  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Marks a student *nicht da* on a date in a time window (once per idempotency key; marking again changes nothing).
+
 ### EnrolmentAdminService
 
 - /api/v1/schulkern.epochs.v1.EnrolmentAdminService/AddToWaitlist  [roles SCHOOL_ADMIN]: Puts a student who holds no active enrolment in the offering at the end of its waitlist (WAITLISTED, entered by the caller).
