@@ -351,7 +351,9 @@ export interface SchoolSettings {
   timeWindows: TimeWindow[];
   /**
    * Deprecated since slice 2D.25 and no longer read or shown: the bands are set per level (epochs.v1 CatalogService
-   * SaveLevelWorkloadBands). The field stays for the previous binary and goes with the column in a later change.
+   * SaveLevelWorkloadBands, ListLevelWorkloadBands). The field stays for the previous binary and goes with the column in a later change.
+   *
+   * @deprecated
    */
   workloadBands: WorkloadBand[];
   /** The levels in the order of their grades (slice 1D.16). */
@@ -468,9 +470,8 @@ export interface SaveSchoolSettingsRequest {
     { $case: "sites"; sites: SiteList }
     | //
     /**
-     * The workload bands (slice 2A.1): exactly three, each with a lowest value above 0 and not above its
-     * highest, at most 99.9 WS; INVALID_ARGUMENT "workload_bands:<n>" names the first band to correct
-     * (1–3), "workload_bands" a list that is not three bands long.
+     * Refused since slice 2D.25: INVALID_ARGUMENT "workload_bands". The bands are set per level (epochs.v1
+     * CatalogService SaveLevelWorkloadBands).
      */
     { $case: "workloadBands"; workloadBands: WorkloadBandList }
     | //

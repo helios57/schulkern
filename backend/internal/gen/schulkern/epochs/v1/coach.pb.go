@@ -316,11 +316,12 @@ type ListCoacheesResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The epoch the list is for.
 	Epoch *Epoch `protobuf:"bytes,1,opt,name=epoch,proto3" json:"epoch,omitempty"`
-	// Not filled since slice 2D.25: the minimum depends on the level of each coachee and on her plan (Coachee.minimum_tenths).
+	// Deprecated and no longer filled since slice 2D.25; replaced by Coachee.minimum_tenths: the minimum depends on the level of
+	// each coachee and on her plan.
 	//
 	// Deprecated: Marked as deprecated in schulkern/epochs/v1/coach.proto.
 	MinimumTenths int32 `protobuf:"varint,2,opt,name=minimum_tenths,json=minimumTenths,proto3" json:"minimum_tenths,omitempty"`
-	// Not filled since slice 2D.25: the bands depend on the level of each coachee (Coachee.bands).
+	// Deprecated and no longer filled since slice 2D.25; replaced by Coachee.bands: the bands depend on the level of each coachee.
 	//
 	// Deprecated: Marked as deprecated in schulkern/epochs/v1/coach.proto.
 	Bands []*Band `protobuf:"bytes,3,rep,name=bands,proto3" json:"bands,omitempty"`

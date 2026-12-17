@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { LevelBands } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { LevelBand, LevelBands } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { zurichTime } from '../../../core/format/zurich-time';
 import { I18n } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
@@ -9,7 +9,7 @@ import { Chip } from '../../../ui/chip';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { epochsDictionary } from '../epochs.i18n';
-import { DEFAULT_BANDS, lowest, rangesText } from './level-bands';
+import { lowest, rangesText } from './level-bands';
 import { LevelBandsApi } from './level-bands.api';
 
 /** The most bands a level has. */
@@ -47,6 +47,10 @@ export class LevelBandsPanel {
   protected readonly saved = signal<{ levelId: string; defaults: boolean; time: string } | undefined>(undefined);
   protected readonly check = computed(() => checkBands(this.drafts()));
   protected readonly editingLevel = computed(() => this.levels().find((l) => l.levelId === this.editing()));
+  /** The defaults the server returned for a level without bands of its own, kept when every level has its own. */
+  private readonly savedDefaults = signal<readonly LevelBand[]>([]);
+  /** The bands a level has without its own: those of any level that has none, as the server returns them. */
+  protected readonly defaults = computed(() => this.levels().find((l) => !l.own)?.bands ?? this.savedDefaults());
   private key = crypto.randomUUID();
 
   constructor() {
@@ -86,12 +90,12 @@ export class LevelBandsPanel {
 
   /** "Ohne eigene Bereiche gelten die Vorgaben 16–18 · 22–24 · 28." */
   protected defaultsNote(): string {
-    return this.i18n.t('epochs.bands.defaults', { defaults: rangesText(DEFAULT_BANDS, this.locale()) });
+    return this.i18n.t('epochs.bands.defaults', { defaults: rangesText(this.defaults(), this.locale()) });
   }
 
   /** "Ohne Bereiche gelten die Vorgaben 16–18 · 22–24 · 28." */
   protected emptyNote(): string {
-    return this.i18n.t('epochs.bands.empty', { defaults: rangesText(DEFAULT_BANDS, this.locale()) });
+    return this.i18n.t('epochs.bands.empty', { defaults: rangesText(this.defaults(), this.locale()) });
   }
 
   protected open(level: LevelBands): void {
@@ -129,6 +133,7 @@ export class LevelBandsPanel {
     this.saving.set(true);
     try {
       const { level, savedAt } = await this.api.save(this.key, levelId, bands);
+      if (level && !level.own) this.savedDefaults.set(level.bands);
       if (level) this.levels.update((all) => all.map((l) => (l.levelId === level.levelId ? level : l)));
       this.saved.set({
         levelId,

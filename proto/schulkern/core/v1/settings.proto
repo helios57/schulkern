@@ -302,8 +302,8 @@ message SchoolSettings {
   // By weekday and position.
   repeated TimeWindow time_windows = 8;
   // Deprecated since slice 2D.25 and no longer read or shown: the bands are set per level (epochs.v1 CatalogService
-  // SaveLevelWorkloadBands). The field stays for the previous binary and goes with the column in a later change.
-  repeated WorkloadBand workload_bands = 9;
+  // SaveLevelWorkloadBands, ListLevelWorkloadBands). The field stays for the previous binary and goes with the column in a later change.
+  repeated WorkloadBand workload_bands = 9 [deprecated = true];
   // The levels in the order of their grades (slice 1D.16).
   repeated Level levels = 10;
   // The own grade labels, by grade; a grade without an entry uses the built-in label.
@@ -397,9 +397,8 @@ message SaveSchoolSettingsRequest {
     SubjectList subjects = 7;
     // The sites, with the classes and rooms that move to another saved site.
     SiteList sites = 8;
-    // The workload bands (slice 2A.1): exactly three, each with a lowest value above 0 and not above its
-    // highest, at most 99.9 WS; INVALID_ARGUMENT "workload_bands:<n>" names the first band to correct
-    // (1–3), "workload_bands" a list that is not three bands long.
+    // Refused since slice 2D.25: INVALID_ARGUMENT "workload_bands". The bands are set per level (epochs.v1
+    // CatalogService SaveLevelWorkloadBands).
     WorkloadBandList workload_bands = 9;
     // The levels and the own grade labels, both lists whole (slice 1D.16; REQ-CUST-GOV-028; one audit
     // row for each list that changed; live; nobody gets a notice). INVALID_ARGUMENT, with the index of
