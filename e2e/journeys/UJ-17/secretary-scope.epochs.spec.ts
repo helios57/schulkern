@@ -31,7 +31,7 @@ test.describe('UJ-17 the secretary reads the catalog', () => {
     const andrea = await newPage();
     await useSession(andrea, 'andrea');
 
-    // The offering she is denied changes on, and a second one to move to: both are Karin's.
+    // The offering she is denied changes on, and a second one to move to: Holzwerkstatt II and Geometrie: Dreiecke are both Lukas Meier's, released by Karin.
     const school = await rawRpc(w.office.request, server.url);
     let target: string;
     let module: string;
@@ -47,7 +47,7 @@ test.describe('UJ-17 the secretary reads the catalog', () => {
       school.close();
     }
 
-    // Her menu: Übersicht, Personen, Module, Exporte and Tagesblatt; no teacher, planner or settings entry.
+    // Her menu: Übersicht, Personen, Module, Exporte and Blockzeiten; no teacher, planner or settings entry.
     await andrea.goto('/');
     const menu = andrea.locator('nav.sk-menu');
     await expect(menu.getByTestId('shell.nav.overview')).toHaveText('Übersicht');
@@ -165,6 +165,11 @@ test.describe('UJ-17 the secretary reads the catalog', () => {
         }),
       );
       expect(saved.enrolment!.offeringId).toBe(target);
+      // Read back through the school admin's view of the student's plan.
+      const plan = await firstValueFrom(
+        office.transport.request(plans, plans.methods.getPlan, { studentId: behalf, epochId: w.epoch }),
+      );
+      expect(plan.plan!.enrolments.map((e) => e.offeringId)).toEqual([target]);
     } finally {
       rpc.close();
       office.close();
@@ -175,7 +180,9 @@ test.describe('UJ-17 the secretary reads the catalog', () => {
     await expect(andrea.getByTestId('exports.title')).toHaveText('Exporte');
     await andrea.getByTestId('exports.offering').selectOption({ label: 'Holzwerkstatt II' });
     const csv = await bytesOf(await downloadOf(andrea, () => andrea.getByTestId('exports.list.csv').click()));
-    expect(csvRows(csv)).toHaveLength(4);
+    const rows = csvRows(csv);
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toEqual(['external_id', 'name', 'class', 'coach', 'module_code', 'status', 'trial']);
     await shot('UJ-17.E25', 'Exports', andrea);
   });
 });
