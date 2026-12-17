@@ -841,5 +841,7 @@
   "trail.action.COACH_DEPUTY_SET": "Remplacement",
   "trail.change.deputy": "Remplacement : {before} → {after}",
   "audit.yearPlanning": "Inscription pour toute l'année scolaire dès le : {before} → {after}",
-  "audit.offeringSeries": "Série d'offres : {before} → {after}"
+  "audit.offeringSeries": "Série d'offres : {before} → {after}",
+  "trail.action.COMPLETION_RECORDED_LATE": "Validation saisie après la semaine de clôture",
+  "trail.change.completionLate": "Validation dans « {offering} » saisie après la semaine de clôture"
 }

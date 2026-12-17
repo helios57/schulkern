@@ -9,6 +9,7 @@ import { GetTeacherOfferingResponse } from '../../../../gen/schulkern/epochs/v1/
 import { I18n } from '../../../core/i18n/i18n';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
+import { CompletionPanel } from './completion.panel';
 import { ListDownloads } from '../exports/list-downloads';
 import { DecisionCard } from '../decide/decision-card';
 import { RequestList } from '../../../core/requests/request-list';
@@ -21,13 +22,13 @@ import { TeacherApi } from './teacher.api';
 /**
  * One of the teacher's offerings (board TeacherModule, slice 2C.2; UJ-16.S8): the header with time, room and
  * places, the participants (the list grows live) and the enrolments waiting for a decision. The lists as CSV
- * and PDF, the completions and the learning goals join with their slices. Live. *Schülerinnen und Schüler hinzufügen* and
+ * and PDF, the tab *Abschluss* (slice 2F.1) with the completions; the learning goals join with their slice. Live. *Schülerinnen und Schüler hinzufügen* and
  * *Ganze Klasse hinzufügen* (slice 2D.20; UJ-16.S36, S37, E30) for the offering's teachers and the school admin with every
  * student, for a class teacher with the students of her own class and for a coach with her coachees (slice 2E.10; UJ-16.S45, E37), *Ganze Klasse hinzufügen* not for a coach.
  */
 @Component({
   selector: 'sk-teacher-offering-page',
-  imports: [Chip, DecisionCard, Icon, ListDownloads, RequestList, RouterLink, SeveralPanel],
+  imports: [Chip, CompletionPanel, DecisionCard, Icon, ListDownloads, RequestList, RouterLink, SeveralPanel],
   templateUrl: './offering.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,6 +45,8 @@ export class TeacherOfferingPage {
   protected readonly failed = signal(false);
   protected readonly denied = signal(false);
   protected readonly decisions = new DecisionList();
+  /** The tab *Abschluss* (slice 2F.1) instead of the participants. */
+  protected readonly completionTab = signal(false);
   /** The students a panel offers: read when the first panel opens and after each run, not on every live reload. */
   protected readonly pool = signal<readonly Candidate[]>([]);
   private poolAsked = false;

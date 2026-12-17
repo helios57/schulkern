@@ -5766,6 +5766,110 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.CompletionEntry": {
+        "description": "One participant's completion as the screen sends it.",
+        "properties": {
+          "assignmentsPercent": {
+            "description": "The percent reached in the assignments, 0–100; unset for none.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "comment": {
+            "description": "The comment, at most 500 characters after trimming spaces; empty for none.",
+            "type": "string"
+          },
+          "status": {
+            "description": "COMPLETED or NOT_COMPLETED.",
+            "enum": [
+              "COMPLETION_STATUS_UNSPECIFIED",
+              "COMPLETION_STATUS_COMPLETED",
+              "COMPLETION_STATUS_NOT_COMPLETED"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The ID of the student (UUID); she must be a confirmed, non-trial participant of the offering.",
+            "type": "string"
+          },
+          "testsPercent": {
+            "description": "The percent reached in the tests, 0–100; unset for none.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.CompletionEntryError": {
+        "description": "An entry that was not saved.",
+        "properties": {
+          "code": {
+            "description": "\"range\" for a percent outside 0–100, \"too_long\" for a comment over 500 characters, \"not_participant\" for a student who is not a confirmed, non-trial participant.",
+            "type": "string"
+          },
+          "field": {
+            "description": "The field: \"tests_percent\", \"assignments_percent\", \"comment\" or \"student\" (not a participant of the offering).",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The ID of the student (UUID) of the entry.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.CompletionRow": {
+        "description": "One participant with her completion, or none.",
+        "properties": {
+          "assignmentsPercent": {
+            "description": "The percent reached in the assignments, 0–100; unset for none.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "className": {
+            "description": "The name of the student's class; empty when she has none.",
+            "type": "string"
+          },
+          "comment": {
+            "description": "The comment, at most 500 characters; empty for none.",
+            "type": "string"
+          },
+          "lateReason": {
+            "description": "The reason given when the completion was recorded or changed after the closing week (the *Ausnahme* badge); empty otherwise.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The student's display name.",
+            "type": "string"
+          },
+          "recordedByName": {
+            "description": "The display name of the person who recorded it last; empty while nothing is recorded.",
+            "type": "string"
+          },
+          "recordedOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day it was recorded or changed last; unset while nothing is recorded."
+          },
+          "status": {
+            "description": "UNSPECIFIED while nothing is recorded (*Offen*).",
+            "enum": [
+              "COMPLETION_STATUS_UNSPECIFIED",
+              "COMPLETION_STATUS_COMPLETED",
+              "COMPLETION_STATUS_NOT_COMPLETED"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The ID of the student (UUID).",
+            "type": "string"
+          },
+          "testsPercent": {
+            "description": "The percent reached in the tests, 0–100; unset for none.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.ConfirmPlanRequest": {
         "description": "Asks to confirm a submitted epoch plan.",
         "properties": {
@@ -7005,6 +7109,49 @@
           "studentId": {
             "description": "UUID of the student.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetCompletionsRequest": {
+        "description": "Asks for the completions of one offering.",
+        "properties": {
+          "offeringId": {
+            "description": "The ID of the offering (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetCompletionsResponse": {
+        "description": "The completions of one offering.",
+        "properties": {
+          "canRecord": {
+            "description": "True when the caller may record: a teacher of the offering and the school admin.",
+            "type": "boolean"
+          },
+          "closingPassed": {
+            "description": "Today lies after the last day of the closing week: a change needs a reason.",
+            "type": "boolean"
+          },
+          "epoch": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch",
+            "description": "The offering's epoch with its closing week (dates.closing_first_day, dates.closing_last_day)."
+          },
+          "offeringId": {
+            "description": "The ID of the offering (UUID).",
+            "type": "string"
+          },
+          "readOnly": {
+            "description": "True for an offering the caller does not teach and is no school admin of: every teacher reads it.",
+            "type": "boolean"
+          },
+          "rows": {
+            "description": "One row per confirmed participant (trial enrolments excluded), by class and name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.CompletionRow"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -9617,6 +9764,53 @@
           "selfModule": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.SelfModule",
             "description": "The new self module, state PROPOSED."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.RecordCompletionsRequest": {
+        "description": "Asks to record the completions of some participants.",
+        "properties": {
+          "entries": {
+            "description": "One to 200 entries, each student once.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.CompletionEntry"
+            },
+            "type": "array"
+          },
+          "idempotencyKey": {
+            "description": "UUID that makes the command repeatable: a repeat with the same key returns the same result and records nothing twice.",
+            "type": "string"
+          },
+          "offeringId": {
+            "description": "The ID of the offering (UUID).",
+            "type": "string"
+          },
+          "reason": {
+            "description": "The reason for recording after the closing week, at most 500 characters after trimming spaces; required then, ignored inside the closing week or before it.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.RecordCompletionsResponse": {
+        "description": "The completions after the call.",
+        "properties": {
+          "completions": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.GetCompletionsResponse",
+            "description": "The completions of the offering as GetCompletions lists them, after the call."
+          },
+          "errors": {
+            "description": "The entries that were not saved, with the field; the others are saved.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.CompletionEntryError"
+            },
+            "type": "array"
+          },
+          "saved": {
+            "description": "How many completions were saved as new or changed (an entry equal to the saved one is not counted).",
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -19659,6 +19853,178 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.epochs.v1.CompletionService/GetCompletions": {
+      "post": {
+        "description": "The completions of one released offering: its epoch (with the closing week), one row per confirmed participant (trial enrolments take no completion) by class and name, with the saved completion or none (*Offen*), whether the closing week has passed and whether the caller records. A teacher who does not teach the offering reads it with read_only set; no PERMISSION_DENIED of its own. Errors: INVALID_ARGUMENT \"offering_id\" for a malformed ID; NOT_FOUND \"offering\" for an offering that does not exist or is not RELEASED (a draft or cancelled one).\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Plan of any student, read-only, in any epoch\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "CompletionService_GetCompletions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetCompletionsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetCompletionsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The completions of one released offering: its epoch (with the closing week), one row per confirmed participant (trial enrolments take no completion) by class and name, with the saved completion or none (*Offen*), whether the closing week has passed and whether the caller records.",
+        "tags": [
+          "CompletionService"
+        ],
+        "x-schulkern-action": "epochs.plans.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Plan of any student, read-only, in any epoch",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "offering_id",
+          "offering"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.CompletionService/RecordCompletions": {
+      "post": {
+        "description": "Records the completions of some participants of an offering in one transaction (once per idempotency key): each entry sets the status, the comment and the percents of one participant and replaces what was saved; an entry equal to the saved completion changes nothing and tells nobody. An entry with a value that does not fit is not saved and comes back in `errors` with the field; the other entries are saved. After the closing week of the epoch the call needs a reason that is stored with each completion it saves and written to the audit trail as an override; it is never blocked. Each completion saved tells its student, her guardians and her coach (never the caller) in the same transaction. Errors: PERMISSION_DENIED \"offering\" for a teacher who does not teach the offering (the school admin passes) and PERMISSION_DENIED \"permission denied\" for every other role; NOT_FOUND \"offering\"; INVALID_ARGUMENT \"idempotency_key\" (no UUID, or a key used before by another person or for another call), \"offering_id\", \"entries\" (none, more than 200 or a student twice), \"status\" (neither COMPLETED nor NOT_COMPLETED) or \"reason\" (more than 500 characters after trimming spaces); FAILED_PRECONDITION \"closing_week_passed\" when the closing week is over, an entry would be saved and the reason is empty.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Module completion\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "CompletionService_RecordCompletions",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "offeringId": "\u003cid from a List... answer\u003e",
+                "entries": [
+                  {
+                    "studentId": "\u003cid from a List... answer\u003e",
+                    "status": "\u003cone of: COMPLETION_STATUS_COMPLETED, COMPLETION_STATUS_NOT_COMPLETED\u003e",
+                    "comment": "\u003cfree text from the person\u003e",
+                    "testsPercent": "\u003cnumber\u003e",
+                    "assignmentsPercent": "\u003cnumber\u003e"
+                  }
+                ],
+                "reason": "\u003cfree text from the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.RecordCompletionsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.RecordCompletionsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Records the completions of some participants of an offering in one transaction (once per idempotency key): each entry sets the status, the comment and the percents of one participant and replaces what was saved; an entry equal to the saved completion changes nothing and tells nobody.",
+        "tags": [
+          "CompletionService"
+        ],
+        "x-schulkern-action": "epochs.completions.record",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "NOT_FOUND",
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Module completion",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "offering",
+          "idempotency_key",
+          "offering_id",
+          "entries",
+          "status",
+          "reason",
+          "closing_week_passed"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.epochs.v1.DaySheetService/ClearNotThere": {
       "post": {
         "description": "Removes a mark: the row is deleted and nothing remains of it. Removing a mark that does not exist changes nothing. The same rights and errors as SetNotThere: PERMISSION_DENIED, INVALID_ARGUMENT, NOT_FOUND and FAILED_PRECONDITION.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Marking nicht da (per child, day and window)\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
@@ -24103,6 +24469,10 @@
     {
       "description": "The RPCs of schulkern.epochs.v1.CoachService.",
       "name": "CoachService"
+    },
+    {
+      "description": "The RPCs of schulkern.epochs.v1.CompletionService.",
+      "name": "CompletionService"
     },
     {
       "description": "The RPCs of schulkern.epochs.v1.DaySheetService.",

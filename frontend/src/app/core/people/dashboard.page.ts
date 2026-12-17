@@ -250,6 +250,8 @@ export class DashboardPage {
           total: this.text.decimal(entry.before),
           min: this.text.decimal(entry.after),
         });
+      case 'COMPLETION_RECORDED_LATE':
+        return this.i18n.t('people.trail.change.completionLate', { offering: entry.after });
     }
     if (entry.action === 'PERSON_CREATED') {
       const key =

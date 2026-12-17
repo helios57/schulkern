@@ -64,58 +64,83 @@
     </section>
   }
 
-  <section class="sk-card sk-vstack" aria-labelledby="tm-people" data-e2e="tm.participants">
-    <h2 class="sk-h3" id="tm-people">{{ i18n.t('epochs.tm.participants') }}</h2>
-    <ul class="sk-tk-rows">
-      @for (p of confirmed(); track p.studentId) {
-        <li class="sk-tk-row sk-tk-row--people" data-e2e="tm.participant">
-          <span class="sk-strong" data-e2e="tm.participant.name">{{ p.name }}</span>
-          <span class="sk-sm" data-e2e="tm.participant.class">{{ p.className }}</span>
-          <span class="sk-sm" data-e2e="tm.participant.coach">{{ p.coachName }}</span>
-          @if (p.trial) {
-            <span skChip data-e2e="tm.participant.trial">{{ i18n.t('epochs.decide.trial') }}</span>
-          }
-          @if (p.exception) {
-            <span skChip tone="warn" data-e2e="tm.participant.exception"
-              ><sk-icon name="alert" />{{ i18n.t('epochs.od.exception') }}</span
-            >
-          }
-          @if (p.enteredByName) {
-            <span class="sk-xs sk-muted" data-e2e="tm.participant.by">{{
-              i18n.t('epochs.od.byStaff', { name: p.enteredByName })
-            }}</span>
-          }
-          <a
-            class="sk-btn sk-btn--ghost sk-tk-weekplan"
-            routerLink="/coachees"
-            [queryParams]="{ student: p.studentId, epoch: data()?.epoch?.id }"
-            [attr.aria-label]="i18n.t('epochs.tm.weekplan.label', { name: p.name })"
-            data-e2e="tm.participant.weekplan"
-            >{{ i18n.t('epochs.tm.weekplan') }}</a
-          >
-        </li>
-      } @empty {
-        <li class="sk-sm sk-muted" data-e2e="tm.participants.none">{{ i18n.t('epochs.tm.participants.none') }}</li>
-      }
-    </ul>
-    @if (others().length > 0) {
-      <h3 class="sk-over sk-m0">{{ i18n.t('epochs.tm.asking') }}</h3>
+  <div class="sk-tm-tabs">
+    <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('epochs.tm.view')" data-e2e="tm.tabs">
+      <button
+        type="button"
+        [attr.aria-pressed]="!completionTab()"
+        (click)="completionTab.set(false)"
+        data-e2e="tm.tab.people"
+      >
+        {{ i18n.t('epochs.tm.participants') }}
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="completionTab()"
+        (click)="completionTab.set(true)"
+        data-e2e="tm.tab.completion"
+      >
+        {{ i18n.t('epochs.cmp.tab') }}
+      </button>
+    </div>
+  </div>
+
+  @if (completionTab()) {
+    <sk-completion-panel class="sk-card sk-vstack" [offeringId]="id()" />
+  } @else {
+    <section class="sk-card sk-vstack" aria-labelledby="tm-people" data-e2e="tm.participants">
+      <h2 class="sk-h3" id="tm-people">{{ i18n.t('epochs.tm.participants') }}</h2>
       <ul class="sk-tk-rows">
-        @for (p of others(); track p.studentId) {
-          <li class="sk-tk-row sk-tk-row--people" data-e2e="tm.asking">
-            <span class="sk-strong">{{ p.name }}</span>
-            <span class="sk-sm">{{ p.className }}</span>
-            <span class="sk-sm">{{ p.coachName }}</span>
-            <span skChip>{{
-              i18n.t(
-                p.status === st.ENROLMENT_STATUS_WAITLISTED
-                  ? 'epochs.decide.state.waitlist'
-                  : 'epochs.decide.state.requested'
-              )
-            }}</span>
+        @for (p of confirmed(); track p.studentId) {
+          <li class="sk-tk-row sk-tk-row--people" data-e2e="tm.participant">
+            <span class="sk-strong" data-e2e="tm.participant.name">{{ p.name }}</span>
+            <span class="sk-sm" data-e2e="tm.participant.class">{{ p.className }}</span>
+            <span class="sk-sm" data-e2e="tm.participant.coach">{{ p.coachName }}</span>
+            @if (p.trial) {
+              <span skChip data-e2e="tm.participant.trial">{{ i18n.t('epochs.decide.trial') }}</span>
+            }
+            @if (p.exception) {
+              <span skChip tone="warn" data-e2e="tm.participant.exception"
+                ><sk-icon name="alert" />{{ i18n.t('epochs.od.exception') }}</span
+              >
+            }
+            @if (p.enteredByName) {
+              <span class="sk-xs sk-muted" data-e2e="tm.participant.by">{{
+                i18n.t('epochs.od.byStaff', { name: p.enteredByName })
+              }}</span>
+            }
+            <a
+              class="sk-btn sk-btn--ghost sk-tk-weekplan"
+              routerLink="/coachees"
+              [queryParams]="{ student: p.studentId, epoch: data()?.epoch?.id }"
+              [attr.aria-label]="i18n.t('epochs.tm.weekplan.label', { name: p.name })"
+              data-e2e="tm.participant.weekplan"
+              >{{ i18n.t('epochs.tm.weekplan') }}</a
+            >
           </li>
+        } @empty {
+          <li class="sk-sm sk-muted" data-e2e="tm.participants.none">{{ i18n.t('epochs.tm.participants.none') }}</li>
         }
       </ul>
-    }
-  </section>
+      @if (others().length > 0) {
+        <h3 class="sk-over sk-m0">{{ i18n.t('epochs.tm.asking') }}</h3>
+        <ul class="sk-tk-rows">
+          @for (p of others(); track p.studentId) {
+            <li class="sk-tk-row sk-tk-row--people" data-e2e="tm.asking">
+              <span class="sk-strong">{{ p.name }}</span>
+              <span class="sk-sm">{{ p.className }}</span>
+              <span class="sk-sm">{{ p.coachName }}</span>
+              <span skChip>{{
+                i18n.t(
+                  p.status === st.ENROLMENT_STATUS_WAITLISTED
+                    ? 'epochs.decide.state.waitlist'
+                    : 'epochs.decide.state.requested'
+                )
+              }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
 }

@@ -34,6 +34,7 @@ var actionRows = map[Action]string{
 	ActionDaySheet:         "Day sheet Blockzeiten (PDF)",
 	ActionNotThere:         "Marking nicht da (per child, day and window)",
 	ActionCatalogScope:     "Narrow Alle Module der Schule and the offerings of an epoch to one level at one site",
+	ActionCompletionRecord: "Module completion",
 	ActionGridUnlock:       "Unlock the offerings of another level for one student",
 	ActionOverrideRequests: "Override a soft rule",
 }

@@ -240,6 +240,10 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.DaySheetService/GetDaySheetPdf": ActionDaySheet,
 	"/schulkern.epochs.v1.DaySheetService/SetNotThere":    ActionNotThere,
 	"/schulkern.epochs.v1.DaySheetService/ClearNotThere":  ActionNotThere,
+	// The completions of an offering (slice 2F.1): every teacher and the school admin read; a teacher records for her own offerings
+	// (the service decides), the school admin for every one.
+	"/schulkern.epochs.v1.CompletionService/GetCompletions":    ActionStudentPlansRead,
+	"/schulkern.epochs.v1.CompletionService/RecordCompletions": ActionCompletionRecord,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.
