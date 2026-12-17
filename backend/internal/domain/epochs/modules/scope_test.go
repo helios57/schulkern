@@ -113,6 +113,18 @@ func TestListAllModules_narrowedToALevelAndSite(t *testing.T) {
 	if got = list(andrea, false); len(got.Modules) != 16 || got.Scope != nil {
 		t.Fatalf("the secretary: %d %v", len(got.Modules), got.Scope)
 	}
+	// A scope or a grid that cannot be read is an INTERNAL answer, not a list of the wrong modules.
+	for _, table := range []string{"catalog_scopes", "time_grids"} {
+		if _, err := s.pool.Exec(ctx, `ALTER TABLE `+table+` RENAME TO `+table+`_x`); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.svc.ListAllModules(lukas, &epochsv1.ListAllModulesRequest{}); code(err) != codes.Internal {
+			t.Fatalf("without %s: %v", table, err)
+		}
+		if _, err := s.pool.Exec(ctx, `ALTER TABLE `+table+`_x RENAME TO `+table); err != nil {
+			t.Fatal(err)
+		}
+	}
 	// A broken database is an INTERNAL answer, not a list of the wrong modules.
 	s.pool.Close()
 	if _, err := s.svc.ListAllModules(lukas, &epochsv1.ListAllModulesRequest{}); code(err) != codes.Internal {
