@@ -92,6 +92,16 @@ export interface PlanToConfirm {
   deputyFor: string;
 }
 
+/** An offering of the caller whose completions are not all recorded (slice 2F.2; UJ-16.S11). */
+export interface CompletionToRecord {
+  /** The ID of the offering (UUID). */
+  offeringId: string;
+  /** The title of the module with its group. */
+  title: string;
+  /** How many confirmed participants have no completion yet. */
+  open: number;
+}
+
 /** The teacher's week: her offerings by time window, her coachees and what waits for her. */
 export interface GetTeacherWeekResponse {
   /** The epoch the week belongs to. */
@@ -129,6 +139,12 @@ export interface GetTeacherWeekResponse {
   gridId: string;
   /** The grids to switch to, the default grid first; empty when the school has only one grid. */
   grids: GridOption[];
+  /**
+   * The offerings she teaches (the school admin: also only hers) whose closing week has begun (or is over) and that still have
+   * confirmed participants without a completion, by epoch and title; *Abschlüsse eintragen* (slice 2F.2). Offerings of every
+   * epoch whose closing week has begun count, not only the epoch drawn.
+   */
+  completionsToRecord: CompletionToRecord[];
 }
 
 /** Asks for one offering with its participants. */
@@ -777,6 +793,111 @@ export const PlanToConfirm: MessageFns<PlanToConfirm> = {
   },
 };
 
+function createBaseCompletionToRecord(): CompletionToRecord {
+  return { offeringId: "", title: "", open: 0 };
+}
+
+export const CompletionToRecord: MessageFns<CompletionToRecord> = {
+  encode(message: CompletionToRecord, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.offeringId !== "") {
+      writer.uint32(10).string(message.offeringId);
+    }
+    if (message.title !== "") {
+      writer.uint32(18).string(message.title);
+    }
+    if (message.open !== 0) {
+      writer.uint32(24).int32(message.open);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CompletionToRecord {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCompletionToRecord();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.open = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CompletionToRecord {
+    return {
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      open: isSet(object.open) ? globalThis.Number(object.open) : 0,
+    };
+  },
+
+  toJSON(message: CompletionToRecord): unknown {
+    const obj: any = {};
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.open !== 0) {
+      obj.open = Math.round(message.open);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<CompletionToRecord>): CompletionToRecord {
+    return CompletionToRecord.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<CompletionToRecord>): CompletionToRecord {
+    const message = createBaseCompletionToRecord();
+    message.offeringId = object.offeringId ?? "";
+    message.title = object.title ?? "";
+    message.open = object.open ?? 0;
+    return message;
+  },
+};
+
 function createBaseGetTeacherWeekResponse(): GetTeacherWeekResponse {
   return {
     epoch: undefined,
@@ -788,6 +909,7 @@ function createBaseGetTeacherWeekResponse(): GetTeacherWeekResponse {
     selfModules: [],
     gridId: "",
     grids: [],
+    completionsToRecord: [],
   };
 }
 
@@ -819,6 +941,9 @@ export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
     }
     for (const v of message.grids) {
       GridOption.encode(v!, writer.uint32(74).fork()).join();
+    }
+    for (const v of message.completionsToRecord) {
+      CompletionToRecord.encode(v!, writer.uint32(82).fork()).join();
     }
     return writer;
   },
@@ -908,6 +1033,14 @@ export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
             message.grids.push(GridOption.decode(reader, reader.uint32()));
             continue;
           }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.completionsToRecord.push(CompletionToRecord.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -949,6 +1082,11 @@ export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
       grids: globalThis.Array.isArray(object?.grids)
         ? object.grids.map((e: any) => GridOption.fromJSON(e))
         : [],
+      completionsToRecord: globalThis.Array.isArray(object?.completionsToRecord)
+        ? object.completionsToRecord.map((e: any) => CompletionToRecord.fromJSON(e))
+        : globalThis.Array.isArray(object?.completions_to_record)
+        ? object.completions_to_record.map((e: any) => CompletionToRecord.fromJSON(e))
+        : [],
     };
   },
 
@@ -981,6 +1119,9 @@ export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
     if (message.grids?.length) {
       obj.grids = message.grids.map((e) => GridOption.toJSON(e));
     }
+    if (message.completionsToRecord?.length) {
+      obj.completionsToRecord = message.completionsToRecord.map((e) => CompletionToRecord.toJSON(e));
+    }
     return obj;
   },
 
@@ -998,6 +1139,7 @@ export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
     message.selfModules = object.selfModules?.map((e) => PendingSelfModule.fromPartial(e)) || [];
     message.gridId = object.gridId ?? "";
     message.grids = object.grids?.map((e) => GridOption.fromPartial(e)) || [];
+    message.completionsToRecord = object.completionsToRecord?.map((e) => CompletionToRecord.fromPartial(e)) || [];
     return message;
   },
 };

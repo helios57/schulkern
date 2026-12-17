@@ -54,12 +54,12 @@
 2. **Expected:** A server PDF, A4 portrait, one page: school logo and theme colour, offering, epoch, time, room, teacher, print time, the 11 participants with class and coach, all columns complete (PNG check); in his language.
 
 ### `UJ-16.S11` — Record the Completions of an Offering
-1. **Action:** In the closing week (`2026-12-15`) `UP-04` opens *Abschluss* of *Holzwerkstatt II* from the to-do *Abschlüsse eintragen* on his *Start*, marks 9 of 11 participants (8 *Abgeschlossen*, Jonas Flury *Nicht abgeschlossen* with a comment), leaves two open and clicks *Abschlüsse speichern* (screens: `TeacherWeek`, `TeacherModule`, `Completions`).
-2. **Expected:** *"9 von 11 eingetragen"*; saved ones are visible to those students and guardians live, and they and their coaches (he himself excepted) get a notice; the two open ones stay *Offen* and can be recorded later. Unsaved changes read *"Änderungen noch nicht gespeichert."* The to-do on his start page counts down when all are recorded.
+1. **Action:** In the closing week (`2026-12-15`) `UP-04` opens *Abschluss* of *Holzwerkstatt II* from the to-do *Abschlüsse eintragen* on his *Start*, marks 9 of 11 participants (8 *Abgeschlossen*, Jonas Flury *Nicht abgeschlossen* with a comment), leaves two open and clicks *Abschlüsse speichern* (screens: `TeacherWeek`, `TeacherModule`).
+2. **Expected:** *"9 von 11 eingetragen"*; for each saved one the student, her guardians and her coach (he himself excepted) get a notice, and the student's own list follows in `UJ-15.S20`; the two open ones stay *Offen* and can be recorded later. Unsaved changes read *"Änderungen noch nicht gespeichert."* The to-do on his start page counts down when all are recorded.
 
 ### `UJ-16.S12` — *Not Completed* with a Comment
-1. **Action:** Petra Lang records Nora as *Nicht abgeschlossen* in *Deutsch: Rechtschreibung* with tests `45 %`, assignments `60 %` and the comment *"Drei Aufträge fehlen."* (screens: `TeacherModule`, `Completions`).
-2. **Expected:** Nora and `UP-01` see status, percentages and comment live and get a notice, as does her coach `UP-04`. The `1.5 WS` count as enrolled, not as completed; the Epoch 2 tile reads *"19 von 20,5 WS abgeschlossen"* once all others are recorded.
+1. **Action:** Petra Lang records Nora as *Nicht abgeschlossen* in *Deutsch: Rechtschreibung* with tests `45 %`, assignments `60 %` and the comment *"Drei Aufträge fehlen."* (screens: `TeacherModule`).
+2. **Expected:** The sheet keeps status, percentages and comment; Nora, `UP-01` and her coach `UP-04` get a notice, Petra Lang does not. What Nora and `UP-01` see of it (status, percentages, comment live, the `1.5 WS` as enrolled and not as completed, the Epoch 2 tile *"19 von 20,5 WS abgeschlossen"* once all others are recorded) is asserted in `UJ-15.S20`.
 
 ### `UJ-16.S13` — The Coach Records a Self Module's Completion
 1. **Action:** In the closing week `UP-04` records Nora's self module *Solar-Wetterstation* as *Abgeschlossen* with a comment (screens: `SelfModuleReview`, `Completions`).

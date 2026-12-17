@@ -37,8 +37,9 @@ export class TeacherOfferingPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(TeacherApi);
 
+  private readonly route = inject(ActivatedRoute);
   /** The offering's ID from the address. */
-  protected readonly id = toSignal(inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id') ?? '')), {
+  protected readonly id = toSignal(this.route.paramMap.pipe(map((p) => p.get('id') ?? '')), {
     initialValue: '',
   });
   protected readonly data = signal<GetTeacherOfferingResponse | undefined>(undefined);
@@ -46,7 +47,7 @@ export class TeacherOfferingPage {
   protected readonly denied = signal(false);
   protected readonly decisions = new DecisionList();
   /** The tab *Abschluss* (slice 2F.1) instead of the participants. */
-  protected readonly completionTab = signal(false);
+  protected readonly completionTab = signal(this.route.snapshot.queryParamMap.get('tab') === 'completion');
   /** The students a panel offers: read when the first panel opens and after each run, not on every live reload. */
   protected readonly pool = signal<readonly Candidate[]>([]);
   private poolAsked = false;

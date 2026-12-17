@@ -1,8 +1,9 @@
 // The messages of CompletionService (PROTO-CONTRACTS §3, epochs.v1): the completions of an offering, entered by its teachers
 // (slice 2F.1; REQ-CUST-ACAD-018, REQ-CUST-GOV-021, REQ-CUST-ACAD-023; UJ-16.E6, E7, UJ-02.E9, UJ-15.S31; board TeacherModule,
 // tab *Abschluss*). Per participant a completion is COMPLETED or NOT_COMPLETED with an optional comment and the percents of the
-// tests and the assignments; one without a row is *Offen*. The sheet with the assessment date, the second attempt and the
-// ratings of the learning goals follows in slice 2F.2.
+// tests and the assignments; one without a row is *Offen*. Slice 2F.2 adds the completion sheet: the assessment date, the percent
+// required, the second attempt and the ratings of the learning goals (UJ-16.E11), and the completion of a self module that the
+// coach records (REQ-CUST-ACAD-018).
 syntax = "proto3";
 
 package schulkern.epochs.v1;
@@ -38,6 +39,24 @@ service CompletionService {
   // spaces); FAILED_PRECONDITION "closing_week_passed" when the closing week is over, an entry would be saved and the reason is
   // empty.
   rpc RecordCompletions(RecordCompletionsRequest) returns (RecordCompletionsResponse);
+  // The completion sheet of one participant of an offering (slice 2F.2): her row with the sheet fields, the pass mark of the
+  // offering and the learning goals (the saved ones, or the module's current ones while nothing is recorded). Same rights as
+  // GetCompletions: every teacher reads (read_only set for one who does not teach the offering), the school admin records;
+  // students, guardians and the other roles are PERMISSION_DENIED "permission denied". Errors: INVALID_ARGUMENT "offering_id" or
+  // "student_id" for a malformed ID; NOT_FOUND "offering" for an offering that does not exist or is not RELEASED; NOT_FOUND
+  // "student" for a student who is not a confirmed, non-trial participant.
+  rpc GetCompletionSheet(GetCompletionSheetRequest) returns (GetCompletionSheetResponse);
+  // The completion of an approved self module (slice 2F.2). The student's coach and the school admin read it with can_record set;
+  // every teacher reads it with read_only (ADR-27); the other roles are PERMISSION_DENIED "permission denied". Errors:
+  // INVALID_ARGUMENT "self_module_id"; NOT_FOUND "self_module" for one that does not exist or is not APPROVED.
+  rpc GetSelfModuleCompletion(GetSelfModuleCompletionRequest) returns (GetSelfModuleCompletionResponse);
+  // Records or changes the completion of an approved self module (once per idempotency key): the status and a comment. Shown as
+  // recorded by the caller; the student, her guardians and her coach (never the caller) are told in the same transaction and
+  // follow live. An entry equal to the saved completion changes nothing and tells nobody. Errors: PERMISSION_DENIED "self_module"
+  // for a teacher who is neither the student's coach nor the school admin, and "permission denied" for every other role;
+  // NOT_FOUND "self_module"; INVALID_ARGUMENT "idempotency_key", "self_module_id", "status" (neither COMPLETED nor NOT_COMPLETED)
+  // or "comment" (more than 500 characters after trimming spaces).
+  rpc RecordSelfModuleCompletion(RecordSelfModuleCompletionRequest) returns (RecordSelfModuleCompletionResponse);
 }
 
 // The state of a participant's completion.
@@ -79,6 +98,44 @@ message CompletionRow {
   string recorded_by_name = 9;
   // The day it was recorded or changed last; unset while nothing is recorded.
   schulkern.common.v1.LocalDate recorded_on = 10;
+  // *Lernkontrolle am*; unset for none (slice 2F.2).
+  schulkern.common.v1.LocalDate assessed_on = 11;
+  // *Verlangt*: the percent required for this student; unset until the teacher sets it (the screen shows the offering's pass mark).
+  optional int32 required_percent = 12;
+  // The date of the second attempt; unset for none.
+  schulkern.common.v1.LocalDate retake_on = 13;
+  // The percent reached in the second attempt; unset for none.
+  optional int32 retake_percent = 14;
+  // The learning goals as copied when the sheet was saved, with their rating; empty while nothing is recorded or when the module
+  // had no goals then.
+  repeated GoalRating goals = 15;
+}
+
+// The rating of a learning goal on three levels.
+enum GoalLevel {
+  // Not rated: a goal may stay unrated.
+  GOAL_LEVEL_UNSPECIFIED = 0;
+  // *noch am Üben*.
+  GOAL_LEVEL_PRACTISING = 1;
+  // *gut*.
+  GOAL_LEVEL_GOOD = 2;
+  // *sehr gut*.
+  GOAL_LEVEL_VERY_GOOD = 3;
+}
+
+// One learning goal with its rating.
+message GoalRating {
+  // The text of the goal as copied from the module when the sheet was saved (the module's current text while nothing is saved).
+  string text = 1;
+  // The rating; UNSPECIFIED for a goal not rated.
+  GoalLevel level = 2;
+}
+
+// What the database keeps of the ratings of a sheet (module_completions.goal_ratings): the goals as they were copied, in the
+// module's order.
+message StoredGoalRatings {
+  // The goals with their rating.
+  repeated GoalRating goals = 1;
 }
 
 // The completions of one offering.
@@ -95,6 +152,8 @@ message GetCompletionsResponse {
   bool read_only = 5;
   // One row per confirmed participant (trial enrolments excluded), by class and name.
   repeated CompletionRow rows = 6;
+  // The pass mark of the offering in percent, shown beside *Verlangt* and never enforced; unset for none (slice 2F.2).
+  optional int32 pass_percent = 7;
 }
 
 // One participant's completion as the screen sends it.
@@ -109,6 +168,17 @@ message CompletionEntry {
   optional int32 tests_percent = 4;
   // The percent reached in the assignments, 0–100; unset for none.
   optional int32 assignments_percent = 5;
+  // *Lernkontrolle am*; unset for none (slice 2F.2).
+  schulkern.common.v1.LocalDate assessed_on = 6;
+  // *Verlangt*, 0–100; unset for none.
+  optional int32 required_percent = 7;
+  // The date of the second attempt; must not lie before assessed_on; unset for none.
+  schulkern.common.v1.LocalDate retake_on = 8;
+  // The percent of the second attempt, 0–100; needs retake_on (a percent without a date is an error); unset for none.
+  optional int32 retake_percent = 9;
+  // The rating of each learning goal in the module's order (at most 15), for the goals the teacher rated; shorter than the module's
+  // goals is fine, an unrated goal stays unrated. Empty leaves the ratings of a saved sheet as they are.
+  repeated GoalLevel goal_levels = 10;
 }
 
 // Asks to record the completions of some participants.
@@ -128,10 +198,14 @@ message RecordCompletionsRequest {
 message CompletionEntryError {
   // The ID of the student (UUID) of the entry.
   string student_id = 1;
-  // The field: "tests_percent", "assignments_percent", "comment" or "student" (not a participant of the offering).
+  // The field: "tests_percent", "assignments_percent", "required_percent", "retake_percent", "retake_on", "assessed_on", "goal_levels", "comment" or
+  // "student" (not a participant of the offering).
   string field = 2;
   // "range" for a percent outside 0–100, "too_long" for a comment over 500 characters, "not_participant" for a student who is
-  // not a confirmed, non-trial participant.
+  // not a confirmed, non-trial participant, "before_assessment" for a second attempt dated before the assessment (field
+  // "retake_on") and "missing" for a second-attempt percent without a date (field "retake_on"); "invalid" for a date that does
+  // not exist (fields "assessed_on" and "retake_on"); "range" also for goal_levels with more entries than the module has goals
+  // (field "goal_levels").
   string code = 3;
 }
 
@@ -148,6 +222,77 @@ message RecordCompletionsResponse {
 // The live event of a completion recorded or changed (scopes: the office, every teacher and the circle of each student): the
 // offering only, so the open screens read the completions again.
 message CompletionsChanged {
+  // The ID of the offering (UUID); empty for the completion of a self module.
+  string offering_id = 1;
+  // The ID of the self module (UUID) of a self-module completion; empty otherwise (slice 2F.2).
+  string self_module_id = 2;
+}
+
+// Asks for the completion sheet of one participant.
+message GetCompletionSheetRequest {
   // The ID of the offering (UUID).
   string offering_id = 1;
+  // The ID of the student (UUID).
+  string student_id = 2;
+}
+
+// The completion sheet of one participant.
+message GetCompletionSheetResponse {
+  // The ID of the offering (UUID).
+  string offering_id = 1;
+  // The participant's row with the sheet fields; its goals hold the saved ones, or the module's current goals unrated while
+  // nothing is recorded.
+  CompletionRow row = 2;
+  // The pass mark of the offering in percent; unset for none. Shown, never enforced.
+  optional int32 pass_percent = 3;
+  // True when the caller may record: a teacher of the offering and the school admin.
+  bool can_record = 4;
+  // True for an offering the caller does not teach and is no school admin of.
+  bool read_only = 5;
+}
+
+// Asks for the completion of an approved self module.
+message GetSelfModuleCompletionRequest {
+  // The ID of the self module (UUID).
+  string self_module_id = 1;
+}
+
+// The completion of an approved self module, as the coach recorded it.
+message SelfModuleCompletion {
+  // The ID of the self module (UUID).
+  string self_module_id = 1;
+  // UNSPECIFIED while nothing is recorded (*Offen*).
+  CompletionStatus status = 2;
+  // The comment, at most 500 characters; empty for none.
+  string comment = 3;
+  // The display name of the person who recorded it last; empty while nothing is recorded.
+  string recorded_by_name = 4;
+  // The day it was recorded or changed last; unset while nothing is recorded.
+  schulkern.common.v1.LocalDate recorded_on = 5;
+  // True for the student's coach and the school admin.
+  bool can_record = 6;
+}
+
+// Asks to record the completion of an approved self module.
+message RecordSelfModuleCompletionRequest {
+  // UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The ID of the self module (UUID).
+  string self_module_id = 2;
+  // COMPLETED or NOT_COMPLETED.
+  CompletionStatus status = 3;
+  // The comment, at most 500 characters after trimming spaces; empty for none.
+  string comment = 4;
+}
+
+// The completion of an approved self module.
+message GetSelfModuleCompletionResponse {
+  // The completion, or *Offen* while nothing is recorded.
+  SelfModuleCompletion completion = 1;
+}
+
+// The completion of an approved self module after the call.
+message RecordSelfModuleCompletionResponse {
+  // The completion after the call.
+  SelfModuleCompletion completion = 1;
 }

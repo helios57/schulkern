@@ -148,8 +148,19 @@
   border-top: 1px solid var(--sk-border);
 }
 
-.sk-cmp-sheet > :last-child {
+.sk-cmp-sheet > :last-child,
+.sk-cmp-wide {
   grid-column: 1 / -1;
+}
+
+.sk-cmp-goal {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sk-cmp-goal .sk-seg {
+  flex-wrap: wrap;
 }
 
 .sk-cmp-error {

@@ -114,6 +114,8 @@ var reads = map[string]bool{
 	"/schulkern.epochs.v1.DaySheetService/ListNotThere":                true,
 	"/schulkern.epochs.v1.DaySheetService/GetDaySheetPdf":              true,
 	"/schulkern.epochs.v1.CompletionService/GetCompletions":            true,
+	"/schulkern.epochs.v1.CompletionService/GetCompletionSheet":        true,
+	"/schulkern.epochs.v1.CompletionService/GetSelfModuleCompletion":   true,
 }
 
 // ReadOnlyRPC reports whether the RPC only reads.

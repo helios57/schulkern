@@ -5769,6 +5769,10 @@
       "schulkern.epochs.v1.CompletionEntry": {
         "description": "One participant's completion as the screen sends it.",
         "properties": {
+          "assessedOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "*Lernkontrolle am*; unset for none."
+          },
           "assignmentsPercent": {
             "description": "The percent reached in the assignments, 0–100; unset for none.",
             "format": "int32",
@@ -5777,6 +5781,34 @@
           "comment": {
             "description": "The comment, at most 500 characters after trimming spaces; empty for none.",
             "type": "string"
+          },
+          "goalLevels": {
+            "description": "The rating of each learning goal in the module's order (at most 15), for the goals the teacher rated; shorter than the module's goals is fine, an unrated goal stays unrated. Empty leaves the ratings of a saved sheet as they are.",
+            "items": {
+              "description": "The rating of a learning goal on three levels.",
+              "enum": [
+                "GOAL_LEVEL_UNSPECIFIED",
+                "GOAL_LEVEL_PRACTISING",
+                "GOAL_LEVEL_GOOD",
+                "GOAL_LEVEL_VERY_GOOD"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "requiredPercent": {
+            "description": "*Verlangt*, 0–100; unset for none.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "retakeOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The date of the second attempt; must not lie before assessed_on; unset for none."
+          },
+          "retakePercent": {
+            "description": "The percent of the second attempt, 0–100; needs retake_on (a percent without a date is an error); unset for none.",
+            "format": "int32",
+            "type": "integer"
           },
           "status": {
             "description": "COMPLETED or NOT_COMPLETED.",
@@ -5803,11 +5835,11 @@
         "description": "An entry that was not saved.",
         "properties": {
           "code": {
-            "description": "\"range\" for a percent outside 0–100, \"too_long\" for a comment over 500 characters, \"not_participant\" for a student who is not a confirmed, non-trial participant.",
+            "description": "\"range\" for a percent outside 0–100, \"too_long\" for a comment over 500 characters, \"not_participant\" for a student who is not a confirmed, non-trial participant, \"before_assessment\" for a second attempt dated before the assessment (field \"retake_on\") and \"missing\" for a second-attempt percent without a date (field \"retake_on\"); \"invalid\" for a date that does not exist (fields \"assessed_on\" and \"retake_on\"); \"range\" also for goal_levels with more entries than the module has goals (field \"goal_levels\").",
             "type": "string"
           },
           "field": {
-            "description": "The field: \"tests_percent\", \"assignments_percent\", \"comment\" or \"student\" (not a participant of the offering).",
+            "description": "The field: \"tests_percent\", \"assignments_percent\", \"required_percent\", \"retake_percent\", \"retake_on\", \"assessed_on\", \"goal_levels\", \"comment\" or \"student\" (not a participant of the offering).",
             "type": "string"
           },
           "studentId": {
@@ -5820,6 +5852,10 @@
       "schulkern.epochs.v1.CompletionRow": {
         "description": "One participant with her completion, or none.",
         "properties": {
+          "assessedOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "*Lernkontrolle am*; unset for none."
+          },
           "assignmentsPercent": {
             "description": "The percent reached in the assignments, 0–100; unset for none.",
             "format": "int32",
@@ -5832,6 +5868,13 @@
           "comment": {
             "description": "The comment, at most 500 characters; empty for none.",
             "type": "string"
+          },
+          "goals": {
+            "description": "The learning goals as copied when the sheet was saved, with their rating; empty while nothing is recorded or when the module had no goals then.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.GoalRating"
+            },
+            "type": "array"
           },
           "lateReason": {
             "description": "The reason given when the completion was recorded or changed after the closing week (the *Ausnahme* badge); empty otherwise.",
@@ -5848,6 +5891,20 @@
           "recordedOn": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The day it was recorded or changed last; unset while nothing is recorded."
+          },
+          "requiredPercent": {
+            "description": "*Verlangt*: the percent required for this student; unset until the teacher sets it (the screen shows the offering's pass mark).",
+            "format": "int32",
+            "type": "integer"
+          },
+          "retakeOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The date of the second attempt; unset for none."
+          },
+          "retakePercent": {
+            "description": "The percent reached in the second attempt; unset for none.",
+            "format": "int32",
+            "type": "integer"
           },
           "status": {
             "description": "UNSPECIFIED while nothing is recorded (*Offen*).",
@@ -5866,6 +5923,25 @@
             "description": "The percent reached in the tests, 0–100; unset for none.",
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.CompletionToRecord": {
+        "description": "An offering of the caller whose completions are not all recorded.",
+        "properties": {
+          "offeringId": {
+            "description": "The ID of the offering (UUID).",
+            "type": "string"
+          },
+          "open": {
+            "description": "How many confirmed participants have no completion yet.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "description": "The title of the module with its group.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -7113,6 +7189,47 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.GetCompletionSheetRequest": {
+        "description": "Asks for the completion sheet of one participant.",
+        "properties": {
+          "offeringId": {
+            "description": "The ID of the offering (UUID).",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The ID of the student (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetCompletionSheetResponse": {
+        "description": "The completion sheet of one participant.",
+        "properties": {
+          "canRecord": {
+            "description": "True when the caller may record: a teacher of the offering and the school admin.",
+            "type": "boolean"
+          },
+          "offeringId": {
+            "description": "The ID of the offering (UUID).",
+            "type": "string"
+          },
+          "passPercent": {
+            "description": "The pass mark of the offering in percent; unset for none. Shown, never enforced.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "readOnly": {
+            "description": "True for an offering the caller does not teach and is no school admin of.",
+            "type": "boolean"
+          },
+          "row": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.CompletionRow",
+            "description": "The participant's row with the sheet fields; its goals hold the saved ones, or the module's current goals unrated while nothing is recorded."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.GetCompletionsRequest": {
         "description": "Asks for the completions of one offering.",
         "properties": {
@@ -7141,6 +7258,11 @@
           "offeringId": {
             "description": "The ID of the offering (UUID).",
             "type": "string"
+          },
+          "passPercent": {
+            "description": "The pass mark of the offering in percent, shown beside *Verlangt* and never enforced; unset for none.",
+            "format": "int32",
+            "type": "integer"
           },
           "readOnly": {
             "description": "True for an offering the caller does not teach and is no school admin of: every teacher reads it.",
@@ -7676,6 +7798,26 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.GetSelfModuleCompletionRequest": {
+        "description": "Asks for the completion of an approved self module.",
+        "properties": {
+          "selfModuleId": {
+            "description": "The ID of the self module (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetSelfModuleCompletionResponse": {
+        "description": "The completion of an approved self module.",
+        "properties": {
+          "completion": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SelfModuleCompletion",
+            "description": "The completion, or *Offen* while nothing is recorded."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.GetSelfModuleRequest": {
         "description": "Asks for one self module with the figures of the student's plan.",
         "properties": {
@@ -7889,6 +8031,13 @@
             "format": "int32",
             "type": "integer"
           },
+          "completionsToRecord": {
+            "description": "The offerings she teaches (the school admin: also only hers) whose closing week has begun (or is over) and that still have confirmed participants without a completion, by epoch and title; *Abschlüsse eintragen*. Offerings of every epoch whose closing week has begun count, not only the epoch drawn.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.CompletionToRecord"
+            },
+            "type": "array"
+          },
           "epoch": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch",
             "description": "The epoch the week belongs to."
@@ -8070,6 +8219,26 @@
               "$ref": "#/components/schemas/schulkern.epochs.v1.ProgrammeWeek"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GoalRating": {
+        "description": "One learning goal with its rating.",
+        "properties": {
+          "level": {
+            "description": "The rating; UNSPECIFIED for a goal not rated.",
+            "enum": [
+              "GOAL_LEVEL_UNSPECIFIED",
+              "GOAL_LEVEL_PRACTISING",
+              "GOAL_LEVEL_GOOD",
+              "GOAL_LEVEL_VERY_GOOD"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "description": "The text of the goal as copied from the module when the sheet was saved (the module's current text while nothing is saved).",
+            "type": "string"
           }
         },
         "type": "object"
@@ -9815,6 +9984,43 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.RecordSelfModuleCompletionRequest": {
+        "description": "Asks to record the completion of an approved self module.",
+        "properties": {
+          "comment": {
+            "description": "The comment, at most 500 characters after trimming spaces; empty for none.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "UUID that makes the command repeatable.",
+            "type": "string"
+          },
+          "selfModuleId": {
+            "description": "The ID of the self module (UUID).",
+            "type": "string"
+          },
+          "status": {
+            "description": "COMPLETED or NOT_COMPLETED.",
+            "enum": [
+              "COMPLETION_STATUS_UNSPECIFIED",
+              "COMPLETION_STATUS_COMPLETED",
+              "COMPLETION_STATUS_NOT_COMPLETED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.RecordSelfModuleCompletionResponse": {
+        "description": "The completion of an approved self module after the call.",
+        "properties": {
+          "completion": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SelfModuleCompletion",
+            "description": "The completion after the call."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.ReleaseOfferingRequest": {
         "description": "Releases a draft offering so students and guardians see it.",
         "properties": {
@@ -10496,6 +10702,41 @@
           },
           "typeLabel": {
             "description": "The label of the first Art of the kind SELF in the student's time grid; empty when the grid has none (the built-in label *Selbstmodul* stands).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SelfModuleCompletion": {
+        "description": "The completion of an approved self module, as the coach recorded it.",
+        "properties": {
+          "canRecord": {
+            "description": "True for the student's coach and the school admin.",
+            "type": "boolean"
+          },
+          "comment": {
+            "description": "The comment, at most 500 characters; empty for none.",
+            "type": "string"
+          },
+          "recordedByName": {
+            "description": "The display name of the person who recorded it last; empty while nothing is recorded.",
+            "type": "string"
+          },
+          "recordedOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day it was recorded or changed last; unset while nothing is recorded."
+          },
+          "selfModuleId": {
+            "description": "The ID of the self module (UUID).",
+            "type": "string"
+          },
+          "status": {
+            "description": "UNSPECIFIED while nothing is recorded (*Offen*).",
+            "enum": [
+              "COMPLETION_STATUS_UNSPECIFIED",
+              "COMPLETION_STATUS_COMPLETED",
+              "COMPLETION_STATUS_NOT_COMPLETED"
+            ],
             "type": "string"
           }
         },
@@ -19853,6 +20094,81 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.epochs.v1.CompletionService/GetCompletionSheet": {
+      "post": {
+        "description": "The completion sheet of one participant of an offering: her row with the sheet fields, the pass mark of the offering and the learning goals (the saved ones, or the module's current ones while nothing is recorded). Same rights as GetCompletions: every teacher reads (read_only set for one who does not teach the offering), the school admin records; students, guardians and the other roles are PERMISSION_DENIED \"permission denied\". Errors: INVALID_ARGUMENT \"offering_id\" or \"student_id\" for a malformed ID; NOT_FOUND \"offering\" for an offering that does not exist or is not RELEASED; NOT_FOUND \"student\" for a student who is not a confirmed, non-trial participant.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Plan of any student, read-only, in any epoch\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "CompletionService_GetCompletionSheet",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetCompletionSheetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetCompletionSheetResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The completion sheet of one participant of an offering: her row with the sheet fields, the pass mark of the offering and the learning goals (the saved ones, or the module's current ones while nothing is recorded).",
+        "tags": [
+          "CompletionService"
+        ],
+        "x-schulkern-action": "epochs.plans.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Plan of any student, read-only, in any epoch",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "offering_id",
+          "student_id",
+          "offering",
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.epochs.v1.CompletionService/GetCompletions": {
       "post": {
         "description": "The completions of one released offering: its epoch (with the closing week), one row per confirmed participant (trial enrolments take no completion) by class and name, with the saved completion or none (*Offen*), whether the closing week has passed and whether the caller records. A teacher who does not teach the offering reads it with read_only set; no PERMISSION_DENIED of its own. Errors: INVALID_ARGUMENT \"offering_id\" for a malformed ID; NOT_FOUND \"offering\" for an offering that does not exist or is not RELEASED (a draft or cancelled one).\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Plan of any student, read-only, in any epoch\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
@@ -19925,6 +20241,78 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.epochs.v1.CompletionService/GetSelfModuleCompletion": {
+      "post": {
+        "description": "The completion of an approved self module. The student's coach and the school admin read it with can_record set; every teacher reads it with read_only; the other roles are PERMISSION_DENIED \"permission denied\". Errors: INVALID_ARGUMENT \"self_module_id\"; NOT_FOUND \"self_module\" for one that does not exist or is not APPROVED.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Plan of any student, read-only, in any epoch\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "CompletionService_GetSelfModuleCompletion",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "selfModuleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetSelfModuleCompletionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetSelfModuleCompletionResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The completion of an approved self module.",
+        "tags": [
+          "CompletionService"
+        ],
+        "x-schulkern-action": "epochs.plans.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Plan of any student, read-only, in any epoch",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "self_module_id",
+          "self_module"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.epochs.v1.CompletionService/RecordCompletions": {
       "post": {
         "description": "Records the completions of some participants of an offering in one transaction (once per idempotency key): each entry sets the status, the comment and the percents of one participant and replaces what was saved; an entry equal to the saved completion changes nothing and tells nobody. An entry with a value that does not fit is not saved and comes back in `errors` with the field; the other entries are saved. After the closing week of the epoch the call needs a reason that is stored with each completion it saves and written to the audit trail as an override; it is never blocked. Each completion saved tells its student, her guardians and her coach (never the caller) in the same transaction. Errors: PERMISSION_DENIED \"offering\" for a teacher who does not teach the offering (the school admin passes) and PERMISSION_DENIED \"permission denied\" for every other role; NOT_FOUND \"offering\"; INVALID_ARGUMENT \"idempotency_key\" (no UUID, or a key used before by another person or for another call), \"offering_id\", \"entries\" (none, more than 200 or a student twice), \"status\" (neither COMPLETED nor NOT_COMPLETED) or \"reason\" (more than 500 characters after trimming spaces); FAILED_PRECONDITION \"closing_week_passed\" when the closing week is over, an entry would be saved and the reason is empty.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Module completion\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
@@ -19952,7 +20340,22 @@
                     "status": "\u003cone of: COMPLETION_STATUS_COMPLETED, COMPLETION_STATUS_NOT_COMPLETED\u003e",
                     "comment": "\u003cfree text from the person\u003e",
                     "testsPercent": "\u003cnumber\u003e",
-                    "assignmentsPercent": "\u003cnumber\u003e"
+                    "assignmentsPercent": "\u003cnumber\u003e",
+                    "assessedOn": {
+                      "year": "\u003cnumber\u003e",
+                      "month": "\u003cnumber\u003e",
+                      "day": "\u003cnumber\u003e"
+                    },
+                    "requiredPercent": "\u003cnumber\u003e",
+                    "retakeOn": {
+                      "year": "\u003cnumber\u003e",
+                      "month": "\u003cnumber\u003e",
+                      "day": "\u003cnumber\u003e"
+                    },
+                    "retakePercent": "\u003cnumber\u003e",
+                    "goalLevels": [
+                      "\u003cone of: GOAL_LEVEL_PRACTISING, GOAL_LEVEL_GOOD, GOAL_LEVEL_VERY_GOOD\u003e"
+                    ]
                   }
                 ],
                 "reason": "\u003cfree text from the person\u003e"
@@ -20015,6 +20418,95 @@
           "status",
           "reason",
           "closing_week_passed"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.CompletionService/RecordSelfModuleCompletion": {
+      "post": {
+        "description": "Records or changes the completion of an approved self module (once per idempotency key): the status and a comment. Shown as recorded by the caller; the student, her guardians and her coach (never the caller) are told in the same transaction and follow live. An entry equal to the saved completion changes nothing and tells nobody. Errors: PERMISSION_DENIED \"self_module\" for a teacher who is neither the student's coach nor the school admin, and \"permission denied\" for every other role; NOT_FOUND \"self_module\"; INVALID_ARGUMENT \"idempotency_key\", \"self_module_id\", \"status\" (neither COMPLETED nor NOT_COMPLETED) or \"comment\" (more than 500 characters after trimming spaces).\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Confirm an epoch plan, send it back, set the target band\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "CompletionService_RecordSelfModuleCompletion",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "selfModuleId": "\u003cid from a List... answer\u003e",
+                "status": "\u003cone of: COMPLETION_STATUS_COMPLETED, COMPLETION_STATUS_NOT_COMPLETED\u003e",
+                "comment": "\u003cfree text from the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.RecordSelfModuleCompletionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.RecordSelfModuleCompletionResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Records or changes the completion of an approved self module (once per idempotency key): the status and a comment.",
+        "tags": [
+          "CompletionService"
+        ],
+        "x-schulkern-action": "epochs.coach.plans",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "NOT_FOUND",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Confirm an epoch plan, send it back, set the target band",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "self_module",
+          "idempotency_key",
+          "self_module_id",
+          "status",
+          "comment"
         ],
         "x-schulkern-roles": [
           "TEACHER",

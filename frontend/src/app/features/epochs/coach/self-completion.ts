@@ -1,0 +1,102 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { CompletionStatus, SelfModuleCompletion } from '../../../../gen/schulkern/epochs/v1/completions';
+import { I18n } from '../../../core/i18n/i18n';
+import { Chip } from '../../../ui/chip';
+import { Field, Input } from '../../../ui/field';
+import { Icon } from '../../../ui/icon';
+import { date } from '../teacher/offering-labels';
+import { CompletionApi } from '../teacher/completion.api';
+
+/**
+ * The block *Abschluss* of an approved self module (board SelfModuleReview, slice 2F.2; REQ-CUST-ACAD-018): the coach (and the school
+ * admin) record *Abgeschlossen* or *Nicht abgeschlossen* with a comment; it shows as recorded by her. Every other teacher reads it.
+ */
+@Component({
+  selector: 'sk-self-completion',
+  imports: [Chip, Field, Icon, Input],
+  providers: [CompletionApi],
+  templateUrl: './self-completion.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class SelfCompletion {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(CompletionApi);
+
+  readonly selfModuleId = input.required<string>();
+
+  protected readonly data = signal<SelfModuleCompletion | undefined>(undefined);
+  protected readonly failed = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly savedNote = signal(false);
+  protected readonly choice = signal(CompletionStatus.COMPLETION_STATUS_UNSPECIFIED);
+  protected readonly comment = signal('');
+  protected readonly dirty = signal(false);
+  protected readonly st = CompletionStatus;
+  protected readonly canRecord = computed(() => this.data()?.canRecord ?? false);
+  protected readonly stateText = computed(() => {
+    const s = this.data()?.status;
+    return s === CompletionStatus.COMPLETION_STATUS_COMPLETED
+      ? this.i18n.t('epochs.cmp.state.done')
+      : s === CompletionStatus.COMPLETION_STATUS_NOT_COMPLETED
+        ? this.i18n.t('epochs.cmp.state.not')
+        : this.i18n.t('epochs.cmp.state.open');
+  });
+  protected readonly by = computed(() => {
+    const d = this.data();
+    return d?.recordedByName
+      ? this.i18n.t('epochs.scmp.by', { name: d.recordedByName, date: date(d.recordedOn, true) })
+      : '';
+  });
+  protected readonly status = computed(() =>
+    this.dirty() ? this.i18n.t('epochs.cmp.unsaved') : this.savedNote() ? this.i18n.t('epochs.cmp.saved') : '',
+  );
+
+  constructor() {
+    effect(() => {
+      this.api.changes();
+      this.selfModuleId();
+      void untracked(() => this.load());
+    });
+  }
+
+  private async load(): Promise<void> {
+    try {
+      const d = await this.api.getSelf(this.selfModuleId());
+      this.data.set(d);
+      if (!this.dirty()) {
+        this.choice.set(d.status);
+        this.comment.set(d.comment);
+      }
+      this.failed.set(false);
+    } catch {
+      this.failed.set(true);
+    }
+  }
+
+  protected pick(status: CompletionStatus): void {
+    this.choice.set(status);
+    this.dirty.set(true);
+    this.savedNote.set(false);
+  }
+
+  protected typed(ev: Event): void {
+    this.comment.set((ev.target as HTMLTextAreaElement).value);
+    this.dirty.set(true);
+    this.savedNote.set(false);
+  }
+
+  protected async save(): Promise<void> {
+    if (this.saving() || this.choice() === CompletionStatus.COMPLETION_STATUS_UNSPECIFIED) return;
+    this.saving.set(true);
+    try {
+      this.data.set(await this.api.recordSelf(this.selfModuleId(), this.choice(), this.comment()));
+      this.dirty.set(false);
+      this.savedNote.set(true);
+      this.failed.set(false);
+    } catch {
+      this.failed.set(true);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+}

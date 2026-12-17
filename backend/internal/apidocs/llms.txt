@@ -183,8 +183,11 @@
 
 ### CompletionService
 
+- /api/v1/schulkern.epochs.v1.CompletionService/GetCompletionSheet  [read only; roles TEACHER,SCHOOL_ADMIN]: The completion sheet of one participant of an offering: her row with the sheet fields, the pass mark of the offering and the learning goals (the saved ones, or the module's current ones while nothing is recorded).
 - /api/v1/schulkern.epochs.v1.CompletionService/GetCompletions  [read only; roles TEACHER,SCHOOL_ADMIN]: The completions of one released offering: its epoch (with the closing week), one row per confirmed participant (trial enrolments take no completion) by class and name, with the saved completion or none (*Offen*), whet...
+- /api/v1/schulkern.epochs.v1.CompletionService/GetSelfModuleCompletion  [read only; roles TEACHER,SCHOOL_ADMIN]: The completion of an approved self module.
 - /api/v1/schulkern.epochs.v1.CompletionService/RecordCompletions  [roles TEACHER,SCHOOL_ADMIN]: Records the completions of some participants of an offering in one transaction (once per idempotency key): each entry sets the status, the comment and the percents of one participant and replaces what was saved; an en...
+- /api/v1/schulkern.epochs.v1.CompletionService/RecordSelfModuleCompletion  [roles TEACHER,SCHOOL_ADMIN]: Records or changes the completion of an approved self module (once per idempotency key): the status and a comment.
 
 ### DaySheetService
 
