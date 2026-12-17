@@ -197,7 +197,7 @@
   "sites.travel.name": "{a} – {b}",
   "sites.travel.pair": "{a} – {b}: minuti",
   "sites.travel.value": "{n} min",
-  "sites.travel.help": "Se due offerte dello stesso giorno sono in sedi diverse e l’intervallo è più breve del tempo di viaggio, compare l’avviso di una fascia oraria occupata. 0 significa nessun tempo di viaggio.",
+  "sites.travel.help": "Se due offerte dello stesso giorno sono in sedi diverse e l’intervallo è più breve del tempo di viaggio, compare l’avviso di una fascia oraria occupata. 0 significa nessun tempo di viaggio. Vale anche per i docenti: la pubblicazione avvisa di un intervallo più breve del tempo di viaggio.",
   "audit.title": "Registro",
   "audit.hint": "Chi ha modificato cosa e quando",
   "subjects.colour": "Colore per {name}",

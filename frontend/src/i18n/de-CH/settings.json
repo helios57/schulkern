@@ -197,7 +197,7 @@
   "sites.travel.name": "{a} – {b}",
   "sites.travel.pair": "{a} – {b}: Minuten",
   "sites.travel.value": "{n} Min.",
-  "sites.travel.help": "Liegen zwei Angebote am selben Tag an verschiedenen Standorten und ist die Lücke dazwischen kürzer als die Fahrzeit, gibt es den Hinweis auf ein belegtes Zeitfenster. 0 heisst keine Fahrzeit.",
+  "sites.travel.help": "Liegen zwei Angebote am selben Tag an verschiedenen Standorten und ist die Lücke dazwischen kürzer als die Fahrzeit, gibt es den Hinweis auf ein belegtes Zeitfenster. 0 heisst keine Fahrzeit. Gilt auch für Lehrpersonen: Die Freigabe warnt vor einer Lücke unter der Fahrzeit.",
   "audit.title": "Protokoll",
   "audit.hint": "Wer hat was wann geändert",
   "subjects.colour": "Farbe für {name}",

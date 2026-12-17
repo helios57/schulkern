@@ -55,6 +55,20 @@ func TestReset_theDemoHasTwoTowns(t *testing.T) {
 	}
 }
 
+// REQ-CUST-ACAD-050: the demo has exactly one travel time, between its two towns.
+func TestReset_theDemoHasOneTravelTime(t *testing.T) {
+	pool := testfx.NewPool(t)
+	resetAt(t, pool, townsDay)
+	if n := scalar[int](t, pool, `SELECT count(*) FROM site_travel`); n != 1 {
+		t.Fatalf("site_travel has %d rows, want 1", n)
+	}
+	n := scalar[int](t, pool, `SELECT count(*) FROM site_travel t JOIN sites a ON a.site_id = t.site_a JOIN sites b ON b.site_id = t.site_b
+		WHERE t.minutes = $3 AND a.name IN ($1, $2) AND b.name IN ($1, $2) AND a.site_id <> b.site_id`, seed.GridSites[0], seed.GridSites[1], seed.TravelMinutes)
+	if n != 1 {
+		t.Fatalf("no travel time of %d minutes between %v", seed.TravelMinutes, seed.GridSites)
+	}
+}
+
 // Every demo student's own grid holds a full catalog in every epoch, so a parent planning a child finds enough to choose from, and no
 // teacher is booked twice at the same real time on any grid.
 func TestReset_everyStudentsGridHoldsACatalog(t *testing.T) {

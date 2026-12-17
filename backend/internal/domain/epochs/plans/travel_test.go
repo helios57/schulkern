@@ -38,13 +38,18 @@ func (s *site) setTravel(a, b string, minutes int) {
 // offerAt creates an offering with its own time in a room, releases it with the reason (none: the release may be held back by a warning)
 // and returns its ID and the release response.
 func (s *site) offerAt(module string, weekday int, start, end, room, reason string) (string, *epochsv1.ReleaseOfferingResponse) {
+	return s.offerOn(module, weekday, start, end, room, "", reason)
+}
+
+// offerOn is offerAt on a time grid (empty: the default grid).
+func (s *site) offerOn(module string, weekday int, start, end, room, grid, reason string) (string, *epochsv1.ReleaseOfferingResponse) {
 	s.t.Helper()
 	admin := s.as(s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin)))
 	made, err := s.off.CreateOffering(admin, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(),
 		TeacherId: s.id(`SELECT owner_user_id::text FROM modules WHERE title = $1`, module),
 		ModuleId:  s.id(`SELECT module_id::text FROM modules WHERE title = $1`, module),
 		Fields: &epochsv1.OfferingFields{EpochId: s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`),
-			Weekday: int32(weekday), OwnStart: start, OwnEnd: end, RoomId: room}})
+			Weekday: int32(weekday), OwnStart: start, OwnEnd: end, RoomId: room, GridId: grid}})
 	if err != nil {
 		s.t.Fatalf("own time %s: %v", module, err)
 	}
@@ -136,5 +141,38 @@ func TestRelease_teacherNeedsTimeToTravel(t *testing.T) {
 	_, enough := s.offerAt("Mathematik: Prozentrechnen", 1, "12:10", "13:00", rooms[1], "")
 	if len(enough.Busy) != 0 {
 		t.Fatalf("a gap of 40 minutes: %v", enough)
+	}
+}
+
+// UJ-15.S45 (REQ-CUST-ACAD-050): an offering without a room is at the site of its time grid, so it clashes with a room offering at the other
+// site when the gap is shorter than the travel time.
+func TestEnrol_gridSiteStandsInForTheRoom(t *testing.T) {
+	s := newSite(t)
+	nora := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
+	sites, rooms := s.twoSites()
+	grid := s.id(`INSERT INTO time_grids (name, site_id) VALUES ('Spielhausen', $1::uuid) RETURNING time_grid_id::text`, sites[1])
+	// Nora's class is at the second site, so the grid of that site is hers.
+	s.exec2(`UPDATE classes SET site_id = $2::uuid WHERE class_id = (SELECT class_id FROM student_enrollments WHERE student_id = (SELECT student_id FROM students WHERE user_id = $1::uuid) LIMIT 1)`,
+		s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`), sites[1])
+	morning, _ := s.offerOn("Holzwerkstatt I", 1, "09:00", "10:00", rooms[0], grid, "test")
+	noRoom, _ := s.offerOn("Zeichnen", 1, "10:30", "11:30", "", grid, "test")
+	if got, err := s.enrol(nora, morning, ""); err != nil || got.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED {
+		t.Fatalf("the first pick: %v %v", got, err)
+	}
+	clashes := func() bool {
+		t.Helper()
+		info, err := s.svc.GetOfferingInfo(nora, &epochsv1.GetOfferingInfoRequest{OfferingId: noRoom})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(info.ClashWith) > 0 && slices.Contains(info.Warnings, plans.WarnClash)
+	}
+	s.setTravel(sites[0], sites[1], 40)
+	if !clashes() {
+		t.Fatal("a gap of 30 minutes against 40 from the grid's site does not warn")
+	}
+	s.setTravel(sites[0], sites[1], 0)
+	if clashes() {
+		t.Fatal("no travel time, and the page warns")
 	}
 }
