@@ -41,6 +41,7 @@ const (
 	CatalogService_GetWeekProgramme_FullMethodName       = "/schulkern.epochs.v1.CatalogService/GetWeekProgramme"
 	CatalogService_SaveWeekProgramme_FullMethodName      = "/schulkern.epochs.v1.CatalogService/SaveWeekProgramme"
 	CatalogService_ListEpochOfferings_FullMethodName     = "/schulkern.epochs.v1.CatalogService/ListEpochOfferings"
+	CatalogService_SetCatalogScope_FullMethodName        = "/schulkern.epochs.v1.CatalogService/SetCatalogScope"
 	CatalogService_CopyEpochOfferings_FullMethodName     = "/schulkern.epochs.v1.CatalogService/CopyEpochOfferings"
 	CatalogService_SearchStudents_FullMethodName         = "/schulkern.epochs.v1.CatalogService/SearchStudents"
 	CatalogService_ListOfferingTypes_FullMethodName      = "/schulkern.epochs.v1.CatalogService/ListOfferingTypes"
@@ -223,6 +224,13 @@ type CatalogServiceClient interface {
 	// INVALID_ARGUMENT "epoch_id" for an ID that is not a UUID; an unknown one lists no offerings. No limit
 	// on the number.
 	ListEpochOfferings(ctx context.Context, in *ListEpochOfferingsRequest, opts ...grpc.CallOption) (*ListEpochOfferingsResponse, error)
+	// Saves the level and the site the caller narrows *Alle Module der Schule* and the offerings of an epoch to (slice 2E.8;
+	// REQ-CUST-ACAD-049; ADR-27): the whole choice, also all levels and all sites, kept per person on the server and
+	// applied by ListAllModules and ListEpochOfferings from then on. Teachers and the school admin; the secretary, students
+	// and guardians are PERMISSION_DENIED. A view setting: no audit row, nobody is told. INVALID_ARGUMENT
+	// "idempotency_key" (no UUID, or used by another command), "level_id" and "site_id" (not empty and no UUID); NOT_FOUND
+	// "level" and "site" for an unknown one.
+	SetCatalogScope(ctx context.Context, in *SetCatalogScopeRequest, opts ...grpc.CallOption) (*SetCatalogScopeResponse, error)
 	// Copies every offering of one epoch that is not cancelled and whose module is not archived into
 	// another as DRAFTs, as CopyOffering copies one (slice 2A.7, UJ-17.S30): no topic, no enrolments.
 	// Each teacher of the copies gets one notice for the run. The school admin alone (PROTO-CONTRACTS §5).
@@ -445,6 +453,16 @@ func (c *catalogServiceClient) ListEpochOfferings(ctx context.Context, in *ListE
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListEpochOfferingsResponse)
 	err := c.cc.Invoke(ctx, CatalogService_ListEpochOfferings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *catalogServiceClient) SetCatalogScope(ctx context.Context, in *SetCatalogScopeRequest, opts ...grpc.CallOption) (*SetCatalogScopeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetCatalogScopeResponse)
+	err := c.cc.Invoke(ctx, CatalogService_SetCatalogScope_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -694,6 +712,13 @@ type CatalogServiceServer interface {
 	// INVALID_ARGUMENT "epoch_id" for an ID that is not a UUID; an unknown one lists no offerings. No limit
 	// on the number.
 	ListEpochOfferings(context.Context, *ListEpochOfferingsRequest) (*ListEpochOfferingsResponse, error)
+	// Saves the level and the site the caller narrows *Alle Module der Schule* and the offerings of an epoch to (slice 2E.8;
+	// REQ-CUST-ACAD-049; ADR-27): the whole choice, also all levels and all sites, kept per person on the server and
+	// applied by ListAllModules and ListEpochOfferings from then on. Teachers and the school admin; the secretary, students
+	// and guardians are PERMISSION_DENIED. A view setting: no audit row, nobody is told. INVALID_ARGUMENT
+	// "idempotency_key" (no UUID, or used by another command), "level_id" and "site_id" (not empty and no UUID); NOT_FOUND
+	// "level" and "site" for an unknown one.
+	SetCatalogScope(context.Context, *SetCatalogScopeRequest) (*SetCatalogScopeResponse, error)
 	// Copies every offering of one epoch that is not cancelled and whose module is not archived into
 	// another as DRAFTs, as CopyOffering copies one (slice 2A.7, UJ-17.S30): no topic, no enrolments.
 	// Each teacher of the copies gets one notice for the run. The school admin alone (PROTO-CONTRACTS §5).
@@ -802,6 +827,9 @@ func (UnimplementedCatalogServiceServer) SaveWeekProgramme(context.Context, *Sav
 }
 func (UnimplementedCatalogServiceServer) ListEpochOfferings(context.Context, *ListEpochOfferingsRequest) (*ListEpochOfferingsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListEpochOfferings not implemented")
+}
+func (UnimplementedCatalogServiceServer) SetCatalogScope(context.Context, *SetCatalogScopeRequest) (*SetCatalogScopeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetCatalogScope not implemented")
 }
 func (UnimplementedCatalogServiceServer) CopyEpochOfferings(context.Context, *CopyEpochOfferingsRequest) (*CopyEpochOfferingsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CopyEpochOfferings not implemented")
@@ -1151,6 +1179,24 @@ func _CatalogService_ListEpochOfferings_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CatalogService_SetCatalogScope_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetCatalogScopeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).SetCatalogScope(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_SetCatalogScope_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).SetCatalogScope(ctx, req.(*SetCatalogScopeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _CatalogService_CopyEpochOfferings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CopyEpochOfferingsRequest)
 	if err := dec(in); err != nil {
@@ -1351,6 +1397,10 @@ var CatalogService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListEpochOfferings",
 			Handler:    _CatalogService_ListEpochOfferings_Handler,
+		},
+		{
+			MethodName: "SetCatalogScope",
+			Handler:    _CatalogService_SetCatalogScope_Handler,
 		},
 		{
 			MethodName: "CopyEpochOfferings",

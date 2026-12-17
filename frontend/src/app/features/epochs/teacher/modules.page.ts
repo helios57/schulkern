@@ -3,7 +3,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { SessionStore } from '../../../core/rpc/session.store';
-import { Module, ModuleKind, OfferingLink } from '../../../../gen/schulkern/epochs/v1/modules';
+import { CatalogScope, Module, ModuleKind, OfferingLink } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering, OfferingStatus } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { I18n } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
@@ -13,6 +13,7 @@ import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { KINDS, kindName, meta, subjectName } from './labels';
 import { ModulesApi } from './modules.api';
+import { CatalogScopeBar } from './scope';
 import { TeacherApi } from './teacher.api';
 import { ruleCount, rulesLine } from './rules';
 import { colourOf, droppedWeeks, nextEpoch, roomText, seatsText, slotText, summaryText } from './offering-labels';
@@ -34,7 +35,7 @@ const NO_SUBJECT = '-';
  */
 @Component({
   selector: 'sk-modules-page',
-  imports: [RouterLink, Button, Chip, Field, Input, Icon],
+  imports: [CatalogScopeBar, RouterLink, Button, Chip, Field, Input, Icon],
   templateUrl: './modules.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,6 +70,8 @@ export class ModulesPage {
   protected readonly all = signal<readonly Module[] | null>(null);
   /** The released offerings of the school year, by module: the way to a colleague's participants. */
   protected readonly released = signal<readonly OfferingLink[]>([]);
+  /** The level and site the list is narrowed to (slice 2E.8); unset for the secretary. */
+  protected readonly scope = signal<CatalogScope | undefined>(undefined);
   protected readonly failed = signal(false);
   /** The filter *Archiviert* (slice 2A.9, UJ-14.E14): the archived modules instead of those in use. */
   protected readonly archived = signal(false);
@@ -268,6 +271,7 @@ export class ModulesPage {
       this.mine.set(mine);
       this.all.set(all.modules);
       this.released.set(all.offerings);
+      this.scope.set(all.scope);
     } catch (error) {
       console.warn('the modules did not load', error);
       this.failed.set(true);
@@ -288,9 +292,16 @@ export class ModulesPage {
       this.mine.set(mine);
       this.all.set(all.modules);
       this.released.set(all.offerings);
+      this.scope.set(all.scope);
     } catch (error) {
       console.warn('the modules did not load again', error);
     }
+  }
+
+  /** The server saved another level or site: the list follows. */
+  protected async scopeSaved(scope: CatalogScope): Promise<void> {
+    this.scope.set(scope);
+    await this.reloadSchool();
   }
 
   protected toggleArchived(): void {

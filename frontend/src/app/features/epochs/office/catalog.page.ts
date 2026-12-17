@@ -3,6 +3,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { TimeGrid } from '../../../../gen/schulkern/core/v1/settings';
 import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { CatalogScope } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { I18n } from '../../../core/i18n/i18n';
 import { numericDate, value } from '../../../core/people/labels';
@@ -13,6 +14,7 @@ import { Icon } from '../../../ui/icon';
 import { EpochsApi } from '../epochs.api';
 import { KINDS } from '../teacher/labels';
 import { ModulesApi } from '../teacher/modules.api';
+import { CatalogScopeBar } from '../teacher/scope';
 import { DAYS, slotText } from '../teacher/offering-labels';
 import {
   CatalogFilter,
@@ -44,7 +46,7 @@ import { STATE_LOOK, rangeText } from './epochs';
  */
 @Component({
   selector: 'sk-catalog-page',
-  imports: [RouterLink, Button, Chip, Icon],
+  imports: [RouterLink, Button, Chip, Icon, CatalogScopeBar],
   templateUrl: './catalog.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,6 +75,14 @@ export class CatalogPage {
   /** The school admin authors; the secretary reads (PROFILES §3). */
   protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
 
+  /** A teacher reads the catalog and opens an offering on the teacher's page (slice 2E.8). */
+  protected readonly teacher = computed(() => this.session.view() === Role.ROLE_TEACHER);
+  /** The level and site the offerings are narrowed to; unset for the secretary. */
+  protected readonly scope = signal<CatalogScope | undefined>(undefined);
+
+  protected readonly narrowed = computed(
+    () => !!this.scope() && (this.scope()!.levelId !== '' || this.scope()!.siteId !== ''),
+  );
   protected readonly epochs = signal<readonly Epoch[]>([]);
   protected readonly epochId = signal('');
   protected readonly offerings = signal<readonly Offering[]>([]);
@@ -144,6 +154,7 @@ export class CatalogPage {
       this.epochs.set(answer.epochs);
       this.epochId.set(answer.epochId);
       this.offerings.set(answer.offerings);
+      this.scope.set(answer.scope);
       this.failed.set(false);
     } catch (error) {
       console.warn('the catalog did not load', error);
@@ -151,6 +162,13 @@ export class CatalogPage {
     } finally {
       this.loaded.set(true);
     }
+  }
+
+  /** The server saved another level or site: the offerings follow, the filters stay. */
+  protected async scopeSaved(scope: CatalogScope): Promise<void> {
+    this.scope.set(scope);
+    this.pickedGrid.set('');
+    await this.load(this.epochId());
   }
 
   /** Shows another epoch; the filters start over. */

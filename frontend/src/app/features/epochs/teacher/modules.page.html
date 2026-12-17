@@ -3,6 +3,7 @@
     {{ view() === 'mine' ? i18n.t('modules.mine') : i18n.t('modules.all') }}
   </h1>
   <div class="sk-actions">
+    <a skButton routerLink="/modules/catalog" data-e2e="modules.catalog">{{ i18n.t('modules.catalog') }}</a>
     <a skButton variant="primary" routerLink="/modules/new" data-e2e="modules.create"
       ><sk-icon name="plus" />{{ i18n.t('modules.create') }}</a
     >
@@ -249,6 +250,7 @@
   }
   <div class="sk-xs sk-muted">{{ i18n.t('modules.mine.note') }}</div>
 } @else {
+  <sk-catalog-scope [scope]="scope()" (saved)="scopeSaved($event)" />
   <section class="sk-md-filters" [attr.aria-label]="i18n.t('modules.filters')">
     <sk-field class="sk-md-q" [label]="i18n.t('modules.search')">
       <input

@@ -184,6 +184,21 @@ message ListAllModulesResponse {
   // The released offerings of the school year that holds today (personal offerings left out), by epoch: where a teacher
   // reaches the participants of a colleague's offering (slice 2D.20), and enrols students if she may.
   repeated OfferingLink offerings = 2;
+  // The level and site the list is narrowed to (slice 2E.8; REQ-CUST-ACAD-049); unset for the secretary, who has no filter.
+  CatalogScope scope = 3;
+}
+
+// The level and the site a teacher or the school admin narrows the module list and the offerings of an epoch to (slice
+// 2E.8; REQ-CUST-ACAD-049). Either is empty for all. It stands for the time grids that students of that level at that site
+// use; an offering matches when its grid is one of them, a module when it has an offering that is not cancelled on one or
+// when the caller wrote it.
+message CatalogScope {
+  // The ID of the school level (UUID); empty for all levels.
+  string level_id = 1;
+  // The ID of the site (UUID); empty for all sites.
+  string site_id = 2;
+  // True when the person saved the choice (also all levels and all sites); false when it follows from her class.
+  bool chosen = 3;
 }
 
 // A released offering with the epoch it runs in.

@@ -149,6 +149,8 @@ var rpcRules = map[string]Action{
 	// year", the school admin alone (PROTO-CONTRACTS §5).
 	"/schulkern.epochs.v1.CatalogService/ListEpochOfferings": ActionModulesRead,
 	"/schulkern.epochs.v1.CatalogService/CopyEpochOfferings": ActionSettings,
+	// The level and site of the catalog view (slice 2E.8): every teacher and the school admin, for her own choice.
+	"/schulkern.epochs.v1.CatalogService/SetCatalogScope": ActionCatalogScope,
 
 	"/schulkern.epochs.v1.CatalogImportService/DryRunCatalogImport": ActionCatalogImport,
 	"/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport":  ActionCatalogImport,

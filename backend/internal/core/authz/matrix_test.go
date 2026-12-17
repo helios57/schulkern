@@ -258,6 +258,7 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.EnrolmentAdminService/MoveEnrolment":      schoolAdmin,
 	"/schulkern.epochs.v1.EnrolmentAdminService/SendPlanReminder":   schoolAdmin,
 	"/schulkern.epochs.v1.CatalogService/CopyEpochOfferings":        schoolAdmin,
+	"/schulkern.epochs.v1.CatalogService/SetCatalogScope":           moduleWriters,
 	"/schulkern.epochs.v1.CatalogImportService/DryRunCatalogImport": schoolAdmin,
 	"/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport":  schoolAdmin,
 	"/schulkern.epochs.v1.CatalogImportService/GetCatalogImportRun": schoolAdmin,

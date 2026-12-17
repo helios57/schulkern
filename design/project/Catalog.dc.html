@@ -47,6 +47,19 @@ a{color:inherit}
       </div>
     </div>
 
+    <!-- Stufe und Standort (Lehrpersonen und Schulleitung; ab zwei Stufen bzw. Standorten; Vorgabe aus der Klasse, gespeichert pro Person; Sekretariat: nicht gezeigt). -->
+    <section aria-label="Stufe und Standort" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+      <div class="sk-field" style="flex: 1 1 150px; max-width: 260px">
+        <label class="sk-label" for="cat-level">Stufe</label>
+        <select class="sk-input" id="cat-level"><option>Alle Stufen</option><option selected>Mittelstufe</option><option>Oberstufe</option></select>
+      </div>
+      <div class="sk-field" style="flex: 1 1 150px; max-width: 260px">
+        <label class="sk-label" for="cat-site">Standort</label>
+        <select class="sk-input" id="cat-site"><option>Alle Standorte</option><option>Hauptgebäude</option><option selected>Pavillon</option></select>
+      </div>
+      <span class="sk-xs sk-muted" style="flex: 1 1 100%">Vorgabe aus Ihrer Klasse. Ihre Wahl wird für Sie gespeichert.</span>
+    </section>
+
     <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px">
       <span class="sk-over sk-only-phone" id="cat-epoch-label" style="flex: 1 1 100%">Epoche</span>
       <div class="sk-seg" role="group" aria-label="Epoche" style="display: flex; flex: 1 1 200px; max-width: 560px">

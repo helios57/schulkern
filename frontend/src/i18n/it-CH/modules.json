@@ -321,5 +321,6 @@
   "series.addHint.other": "{n} persone iscritte saranno iscritte anche all’epoca {epochs}.",
   "series.keepHint.one": "1 persona iscritta resta iscritta a tutte le epoche e potrà di nuovo togliere da sola singole epoche.",
   "series.keepHint.other": "{n} persone iscritte restano iscritte a tutte le epoche e potranno di nuovo togliere da sole singole epoche.",
-  "series.maxHelp": "Il numero massimo vale per tutte le offerte della serie."
+  "series.maxHelp": "Il numero massimo vale per tutte le offerte della serie.",
+  "catalog": "Offerte dell'epoca"
 }

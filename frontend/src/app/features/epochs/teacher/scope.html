@@ -1,0 +1,32 @@
+@if (scope(); as s) {
+  @if (showLevels() || showSites()) {
+    <section class="sk-scope" [attr.aria-label]="i18n.t('epochs.scope.group')" data-e2e="scope">
+      @if (showLevels()) {
+        <sk-field class="sk-scope-pick" [label]="i18n.t('epochs.scope.level')">
+          <select skInput [disabled]="busy()" (change)="pickLevel(value($event))" data-e2e="scope.level">
+            <option value="" [selected]="s.levelId === ''">{{ i18n.t('epochs.scope.allLevels') }}</option>
+            @for (l of levels(); track l.id) {
+              <option [value]="l.id" [selected]="s.levelId === l.id">{{ l.name }}</option>
+            }
+          </select>
+        </sk-field>
+      }
+      @if (showSites()) {
+        <sk-field class="sk-scope-pick" [label]="i18n.t('epochs.scope.site')">
+          <select skInput [disabled]="busy()" (change)="pickSite(value($event))" data-e2e="scope.site">
+            <option value="" [selected]="s.siteId === ''">{{ i18n.t('epochs.scope.allSites') }}</option>
+            @for (x of sites(); track x.id) {
+              <option [value]="x.id" [selected]="s.siteId === x.id">{{ x.name }}</option>
+            }
+          </select>
+        </sk-field>
+      }
+      @if (fromClass()) {
+        <span class="sk-xs sk-muted sk-scope-note" data-e2e="scope.byClass">{{ i18n.t('epochs.scope.byClass') }}</span>
+      }
+      @if (failed()) {
+        <p class="sk-error" role="alert" data-e2e="scope.failed">{{ i18n.t('epochs.scope.failed') }}</p>
+      }
+    </section>
+  }
+}

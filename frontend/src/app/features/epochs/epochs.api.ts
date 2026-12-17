@@ -9,6 +9,7 @@ import {
   ListEpochsResponse,
   SaveEpochRequest,
   SaveEpochResponse,
+  SetCatalogScopeResponse,
   SetYearPlanningDateResponse,
 } from '../../../gen/schulkern/epochs/v1/catalog';
 
@@ -40,6 +41,13 @@ export class EpochsApi {
   /** The epochs of the year and the offerings of one ("" for the one offered in next). */
   listEpochOfferings(epochId: string): Promise<ListEpochOfferingsResponse> {
     return firstValueFrom(this.transport.request(this.service, this.service.methods.listEpochOfferings, { epochId }));
+  }
+
+  /** Saves the level and site that the module list and the offerings are narrowed to ("" for all; slice 2E.8). */
+  setCatalogScope(idempotencyKey: string, levelId: string, siteId: string): Promise<SetCatalogScopeResponse> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.setCatalogScope, { idempotencyKey, levelId, siteId }),
+    );
   }
 
   /** Copies the offerings of one epoch into another as drafts. */

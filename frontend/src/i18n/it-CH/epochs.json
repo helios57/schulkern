@@ -749,5 +749,14 @@
   "ds.error.weekend": "La data cade in un fine settimana.",
   "ds.error.window_day": "La fascia oraria appartiene a un altro giorno della settimana.",
   "ds.error.student": "Non potete segnare questa persona.",
-  "ds.error.failed": "Non ha funzionato. Riprovare."
+  "ds.error.failed": "Non ha funzionato. Riprovare.",
+  "scope.group": "Livello e sede",
+  "scope.level": "Livello",
+  "scope.site": "Sede",
+  "scope.allLevels": "Tutti i livelli",
+  "scope.allSites": "Tutte le sedi",
+  "scope.byClass": "Valore della vostra classe. La vostra scelta viene salvata per voi.",
+  "scope.failed": "Non ha funzionato. Riprovate.",
+  "scope.empty": "Nessuna offerta per questo livello e questa sede.",
+  "scope.empty.text": "Scegliete un altro livello o un'altra sede, oppure tutti."
 }

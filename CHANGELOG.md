@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-17: slice 2E.8, modules and offerings of one level at one site
+
+A teacher and the school admin narrow *Alle Module der Schule* and the offerings of an epoch to one level at one site (`REQ-CUST-ACAD-049`, [#128](https://github.com/helios57/schulkern/issues/128), `UJ-16.S43`, `S44`, `E35`, `E36`). The default follows from the class she is class teacher of; the choice is kept per person on the server (`catalog_scopes`, migration 0143) and set with `SetCatalogScope`. The catalog of an epoch is now open to teachers, read-only. The secretary has no filter.
+
 ## 2026-12-17: slice 2E.7, the denials across the epoch screens
 
 Tests only, no new RPC and no migration (`UJ-16.E8`, `UJ-17.E25`): a teacher who is neither coach nor teacher reads another student's plan, the participant list of a colleague's offering as CSV and PDF and the enrolment overview, and `Enrol` for her is `PERMISSION_DENIED` (Go test `teacher_read_test.go`); the secretary's menu, the read-only catalog, overview and offering page and the four refused admin calls are one Playwright step (`secretary-scope.epochs.spec.ts`). The journey step `UJ-16.E8` names the plan, the lists and the overview; the report and the statistics row are read-only in the slice that builds them (`UJ-02.E10`). `UJ-17.E25` lists *Blockzeiten* in the secretary's menu.

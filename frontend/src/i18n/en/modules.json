@@ -321,5 +321,6 @@
   "series.addHint.other": "{n} enrolled people will also be enrolled in epoch {epochs}.",
   "series.keepHint.one": "1 enrolled person stays enrolled in every epoch and can remove single epochs herself again.",
   "series.keepHint.other": "{n} enrolled people stay enrolled in every epoch and can remove single epochs themselves again.",
-  "series.maxHelp": "The maximum applies to all offerings of the series."
+  "series.maxHelp": "The maximum applies to all offerings of the series.",
+  "catalog": "Offerings of the epoch"
 }

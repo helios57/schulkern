@@ -197,3 +197,19 @@ func TestMarksNotThere(t *testing.T) {
 		}
 	}
 }
+
+// REQ-CUST-ACAD-049, UJ-16.E35: every teacher and the school admin save a catalog scope; the secretary (no filter), students,
+// guardians, the DPO and the rest never.
+func TestCatalogScope(t *testing.T) {
+	for roles, want := range map[Role]bool{
+		RoleTeacher: true, RoleSchoolAdmin: true, RoleTeacher | RoleGuardian: true,
+		RoleSecretary: false, RoleStudentOS: false, RoleGuardian: false, RoleDPOAuditor: false, RoleKitchenStaff: false, RoleCareStaff: false,
+	} {
+		if got := Allow(Subject{UserID: "0198", Roles: roles}, ActionCatalogScope); got != want {
+			t.Errorf("%v saves a catalog scope: %v, want %v", roles, got, want)
+		}
+	}
+	if Allow(Subject{Roles: RoleTeacher}, ActionCatalogScope) {
+		t.Error("nobody saves a catalog scope")
+	}
+}
