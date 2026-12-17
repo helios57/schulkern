@@ -4,6 +4,7 @@ package main
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 	"uuid"
 
@@ -86,12 +87,18 @@ func TestTeacherReads_readsEverythingAndEnrolsNobodyForAStudentOfAnotherCoach(t 
 	}
 
 	// The participant list of Robotik-Labor, which he does not teach, as CSV and as PDF.
-	for format, magic := range map[epochsv1.ExportFormat]string{epochsv1.ExportFormat_EXPORT_FORMAT_CSV: "", epochsv1.ExportFormat_EXPORT_FORMAT_PDF: "%PDF-"} {
-		var file epochsv1.ExportParticipantsResponse
-		unary(t, lukas, "/schulkern.epochs.v1.ExportService/ExportParticipants", &epochsv1.ExportParticipantsRequest{OfferingId: robot.Offering.Id, Format: format}, &file)
-		if len(file.File.Data) == 0 || !bytes.HasPrefix(file.File.Data, []byte(magic)) {
-			t.Errorf("format %v: %q (%d bytes)", format, file.File.ContentType, len(file.File.Data))
-		}
+	var csv epochsv1.ExportParticipantsResponse
+	unary(t, lukas, "/schulkern.epochs.v1.ExportService/ExportParticipants", &epochsv1.ExportParticipantsRequest{OfferingId: robot.Offering.Id,
+		Format: epochsv1.ExportFormat_EXPORT_FORMAT_CSV}, &csv)
+	first, _, _ := strings.Cut(strings.TrimPrefix(string(csv.File.Data), "\xef\xbb\xbf"), "\n")
+	if want := "external_id,name,class,coach,module_code,status,trial"; strings.TrimSpace(first) != want || csv.File.Rows != 0 {
+		t.Errorf("CSV header %q, want %q (%d rows)", first, want, csv.File.Rows)
+	}
+	var pdf epochsv1.ExportParticipantsResponse
+	unary(t, lukas, "/schulkern.epochs.v1.ExportService/ExportParticipants", &epochsv1.ExportParticipantsRequest{OfferingId: robot.Offering.Id,
+		Format: epochsv1.ExportFormat_EXPORT_FORMAT_PDF}, &pdf)
+	if !bytes.HasPrefix(pdf.File.Data, []byte("%PDF")) {
+		t.Errorf("PDF starts with %q", pdf.File.Data[:min(8, len(pdf.File.Data))])
 	}
 
 	// The enrolment overview of Epoch 2, read-only.

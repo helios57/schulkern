@@ -1,5 +1,5 @@
 import { GrpcStatus } from 'nggorpc';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, type Observable } from 'rxjs';
 import { CatalogServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/catalog';
 import { EnrolmentAdminServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/enrolments';
 import { OfferingFields, OfferingStatus } from '../../../frontend/src/gen/schulkern/epochs/v1/offerings';
@@ -9,7 +9,7 @@ import { bytesOf, csvRows, downloadOf, holzWorld } from '../../fixtures/exports'
 import { useSession } from '../../fixtures/login';
 import { rawRpc } from '../../fixtures/rpc';
 import { moduleId, offer } from '../../fixtures/warnings';
-import { codeOf } from '../../fixtures/weekplans';
+import { codeOf, noticeCount } from '../../fixtures/weekplans';
 
 // UJ-17.E25: the secretary reads the catalog and the enrolment overview and changes neither (slice 2E.7, feature epochs,
 // boards Catalog and Exports; REQ-CUST-GOV-025, REQ-TECH-SEC-009; PROFILES §3, ADR-27): her menu, no action on the
@@ -86,51 +86,65 @@ test.describe('UJ-17 the secretary reads the catalog', () => {
     const rpc = await rawRpc(andrea.request, server.url);
     const office = await rawRpc(w.office.request, server.url);
     try {
-      const refused = await Promise.all([
-        codeOf(
-          firstValueFrom(
-            rpc.transport.request(admin, admin.methods.moveEnrolment, {
-              idempotencyKey: crypto.randomUUID(),
-              offeringId: w.offering,
-              studentId: w.ids.get(w.enrolled[0]!.name)!,
-              targetOfferingId: target,
-              reason: 'Platz für eine andere Schülerin',
-              message: '',
-            }),
-          ),
-        ),
-        codeOf(
-          firstValueFrom(
-            rpc.transport.request(catalog, catalog.methods.cancelOffering, {
-              idempotencyKey: crypto.randomUUID(),
-              offeringId: w.offering,
-              overrideReason: 'zu wenig Platz',
-              message: '',
-              preview: false,
-              onlyIfEmpty: false,
-            }),
-          ),
-        ),
-        codeOf(
-          firstValueFrom(
-            rpc.transport.request(catalog, catalog.methods.createOffering, {
-              idempotencyKey: crypto.randomUUID(),
-              moduleId: module,
-              teacherId: '',
-              fields: OfferingFields.fromPartial({ epochId: w.epoch, weekday: 4, firstWindow: 2, lastWindow: 2 }),
-            }),
-          ),
-        ),
-        codeOf(
-          firstValueFrom(
-            rpc.transport.request(admin, admin.methods.sendPlanReminder, {
-              idempotencyKey: crypto.randomUUID(),
-              epochId: w.epoch,
-            }),
-          ),
-        ),
-      ]);
+      // What the calls would change, read before: the offerings of Geometrie: Dreiecke in the catalog, the newest reminder of
+      // the epoch and the notices of the coach.
+      const offeringsOfModule = async () => {
+        await andrea.goto('/modules/catalog');
+        const rows = andrea
+          .getByTestId('catalog.row')
+          .filter({ has: andrea.getByTestId('catalog.row.title').getByText('Geometrie: Dreiecke', { exact: true }) });
+        await expect(rows.first()).toBeVisible();
+        return rows.count();
+      };
+      const overview = () =>
+        firstValueFrom(office.transport.request(admin, admin.methods.getEnrolmentOverview, { epochId: w.epoch }));
+      const offeringsBefore = await offeringsOfModule();
+      expect(offeringsBefore).toBe(1);
+      const reminderBefore = await overview();
+      expect(reminderBefore.reminder).toBeUndefined();
+      expect(reminderBefore.remindableStudents).toBeGreaterThan(0);
+      const noticesBefore = await noticeCount(w.lukas, server);
+
+      // The four calls of the school admin are refused, one after the other.
+      const calls: (() => Observable<unknown>)[] = [
+        () =>
+          rpc.transport.request(admin, admin.methods.moveEnrolment, {
+            idempotencyKey: crypto.randomUUID(),
+            offeringId: w.offering,
+            studentId: w.ids.get(w.enrolled[0]!.name)!,
+            targetOfferingId: target,
+            reason: 'Platz für eine andere Schülerin',
+            message: '',
+          }),
+        () =>
+          rpc.transport.request(catalog, catalog.methods.cancelOffering, {
+            idempotencyKey: crypto.randomUUID(),
+            offeringId: w.offering,
+            overrideReason: 'zu wenig Platz',
+            message: '',
+            preview: false,
+            onlyIfEmpty: false,
+          }),
+        () =>
+          rpc.transport.request(catalog, catalog.methods.createOffering, {
+            idempotencyKey: crypto.randomUUID(),
+            moduleId: module,
+            teacherId: '',
+            fields: OfferingFields.fromPartial({ epochId: w.epoch, weekday: 4, firstWindow: 2, lastWindow: 2 }),
+          }),
+        () =>
+          rpc.transport.request(admin, admin.methods.sendPlanReminder, {
+            idempotencyKey: crypto.randomUUID(),
+            epochId: w.epoch,
+          }),
+      ];
+      const refused: number[] = [];
+      for (const call of calls) refused.push(await codeOf(firstValueFrom(call())));
       expect(refused).toEqual(Array(4).fill(GrpcStatus.PERMISSION_DENIED));
+      await server.quiesce();
+      expect((await overview()).reminder).toBeUndefined();
+      expect(await noticeCount(w.lukas, server)).toBe(noticesBefore);
+      expect(await offeringsOfModule()).toBe(offeringsBefore);
       const read = await firstValueFrom(
         office.transport.request(admin, admin.methods.getOfferingEnrolments, { offeringId: w.offering }),
       );
@@ -155,14 +169,6 @@ test.describe('UJ-17 the secretary reads the catalog', () => {
       rpc.close();
       office.close();
     }
-
-    // The catalog holds no offering that she tried to create.
-    await andrea.goto('/modules/catalog');
-    await expect(
-      andrea
-        .getByTestId('catalog.row')
-        .filter({ has: andrea.getByTestId('catalog.row.title').getByText('Geometrie: Dreiecke', { exact: true }) }),
-    ).toHaveCount(1);
 
     // And the participant list of Holzwerkstatt II as CSV, on her Exporte page.
     await andrea.getByTestId('shell.nav.exports').click();
