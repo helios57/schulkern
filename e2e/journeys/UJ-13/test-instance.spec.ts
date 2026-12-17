@@ -142,7 +142,7 @@ test.describe('UJ-13 demo instance', () => {
     await expect(page).toHaveURL('/demo');
     await expect(page.getByTestId('auth.demo.title')).toHaveText('Demo ausprobieren');
     const profiles = page.getByTestId('auth.demo.profiles').getByRole('listitem');
-    await expect(profiles).toHaveCount(11);
+    await expect(profiles).toHaveCount(10);
     const karin = page.getByTestId('auth.demo.pick-UP-09');
     await expect(karin.getByTestId('auth.demo.name')).toHaveText(seed.people.karin.name);
     await expect(karin.getByTestId('auth.demo.role')).toHaveText('Schulleitung');
@@ -251,7 +251,7 @@ test.describe('UJ-13 demo instance without videos', () => {
   // The second half of UJ-13.S11: without SCHULKERN_DEMO_VIDEOS_URL the demo start page has no link.
   test('the demo start page has no videos link without its address', async ({ page }) => {
     await page.goto('/demo');
-    await expect(page.getByTestId('auth.demo.profiles').getByRole('listitem')).toHaveCount(11);
+    await expect(page.getByTestId('auth.demo.profiles').getByRole('listitem')).toHaveCount(10);
     await expect(page.getByTestId('auth.demo.videos')).toHaveCount(0);
   });
 });

@@ -26,7 +26,7 @@ import { createModule, moduleId, moveWindow, offer } from '../../fixtures/warnin
 const people = MasterDataServiceDefinition;
 const catalog = CatalogServiceDefinition;
 const settings = SettingsServiceDefinition;
-const pavillon = seed.grids.grids[0]!;
+const spielhausen = seed.grids.grids[0]!;
 const DAY = '2026-12-08T09:00:00+01:00';
 const CLAIRE = { first: 'Claire', last: 'Brun', email: 'claire.brun@example.ch' };
 const YEAR = seed.roster.schoolYear;
@@ -66,7 +66,7 @@ async function setUp(fx: { page: Page; server: Server; mail: Mail; newPage: () =
       weekday: 4,
       firstWindow: 1,
       lastWindow: 1,
-      gridId: grids[pavillon.name]!,
+      gridId: grids[spielhausen.name]!,
     });
     const classes = await firstValueFrom(admin.transport.request(people, people.methods.listClasses, {}));
     const mine = await firstValueFrom(admin.transport.request(catalog, catalog.methods.listMyOfferings, {}));
@@ -185,11 +185,11 @@ test.describe('UJ-17 a child moves to the next level during the year', () => {
     await shot('UJ-17.S76', 'PersonDetail');
 
     // Claire's planner follows live: Mittelstufe Spielhausen with its times, its offering Werken on Thursday.
-    await expect(claire.getByTestId('planner.grid')).toHaveText(`Zeitraster: ${pavillon.name}`);
+    await expect(claire.getByTestId('planner.grid')).toHaveText(`Zeitraster: ${spielhausen.name}`);
     await expect(claire.getByTestId('plan.grid')).not.toContainText('Coaching');
     const thursday = claire.getByTestId('plan.day').nth(3);
     if (await thursday.isVisible()) await thursday.click();
-    for (const [i, w] of pavillon.windows.entries()) {
+    for (const [i, w] of spielhausen.windows.entries()) {
       await expect(claire.locator(`[data-e2e="plan.cell"][data-day="4"][data-window="${i + 1}"]`)).toContainText(
         `${w.start}–${w.end}`,
       );
@@ -233,7 +233,7 @@ test.describe('UJ-17 a child moves to the next level during the year', () => {
       return level;
     });
     expect(mittel).not.toBe('');
-    expect((await planner(claire)).grid).toBe(`Zeitraster: ${pavillon.name}`);
+    expect((await planner(claire)).grid).toBe(`Zeitraster: ${spielhausen.name}`);
 
     // The secretary sees the level and its origin, without the actions.
     const andrea = await newPage();

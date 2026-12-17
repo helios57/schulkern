@@ -31,7 +31,7 @@ export async function setUpSites(rpc: RawRpc): Promise<void> {
   );
   const second = saved.settings!.sites.find((s) => s.name === names.sites[1]!.name)!;
   const classes = (await firstValueFrom(rpc.transport.request(people, people.methods.listClasses, {}))).classes;
-  const rooms = (await opened(rpc)).rooms.filter((r) => names.pavilionRooms.some((p) => p.name === r.name));
+  const rooms = (await opened(rpc)).rooms.filter((r) => names.secondSiteRooms.some((p) => p.name === r.name));
   await firstValueFrom(
     rpc.transport.request(svc, svc.methods.saveSchoolSettings, {
       idempotencyKey: crypto.randomUUID(),
@@ -41,7 +41,7 @@ export async function setUpSites(rpc: RawRpc): Promise<void> {
         sites: {
           sites: saved.settings!.sites,
           classes: classes
-            .filter((c) => names.pavilionClasses.some((p) => p.name === c.name))
+            .filter((c) => names.secondSiteClasses.some((p) => p.name === c.name))
             .map((c) => ({ id: c.id, siteId: second.id })),
           rooms: rooms.map((r) => ({ id: r.id, siteId: second.id })),
         },

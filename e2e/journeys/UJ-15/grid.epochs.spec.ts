@@ -23,7 +23,7 @@ import { createModule, moduleId, moveWindow, offer } from '../../fixtures/warnin
 
 const plans = PlanServiceDefinition;
 const catalog = CatalogServiceDefinition;
-const pavillon = seed.grids.grids[0]!;
+const spielhausen = seed.grids.grids[0]!;
 const DAY = '2026-12-01T09:00:00+01:00';
 
 const cell = (page: Page, day: number, window: number) =>
@@ -66,7 +66,7 @@ async function world(admin: RawRpc): Promise<Record<string, string>> {
     weekday: 4,
     firstWindow: 1,
     lastWindow: 1,
-    gridId: grids[pavillon.name]!,
+    gridId: grids[spielhausen.name]!,
   });
   return ids;
 }
@@ -104,10 +104,10 @@ test.describe('UJ-15 the planner draws the time grid of the student', () => {
     await mirjam.goto('/plan');
     await expect(mirjam.getByTestId('plan.child').first()).toHaveAttribute('aria-pressed', 'true');
     await expect(mirjam.getByTestId('plan.grid')).toBeVisible();
-    await expect(mirjam.getByTestId('planner.grid')).toHaveText(`Zeitraster: ${pavillon.name}`);
+    await expect(mirjam.getByTestId('planner.grid')).toHaveText(`Zeitraster: ${spielhausen.name}`);
     await expect(mirjam.getByTestId('plan.grid')).not.toContainText('Coaching');
     await showThursday(mirjam);
-    for (const [i, w] of pavillon.windows.entries()) {
+    for (const [i, w] of spielhausen.windows.entries()) {
       await expect(cell(mirjam, 4, i + 1)).toContainText(`${w.start}–${w.end}`);
     }
     await expect(cell(mirjam, 4, 4)).toHaveCount(0);
@@ -123,7 +123,7 @@ test.describe('UJ-15 the planner draws the time grid of the student', () => {
     await expect(mirjam.getByTestId('week.title')).toHaveText('Woche von Leo');
     await mirjam.getByTestId('week.epoch.3').click();
     await expect(mirjam.getByTestId('week.over')).toContainText('Epoche 3');
-    await expect(mirjam.getByTestId('myweek.grid')).toHaveText(`Zeitraster: ${pavillon.name}`);
+    await expect(mirjam.getByTestId('myweek.grid')).toHaveText(`Zeitraster: ${spielhausen.name}`);
     await expect(mirjam.getByTestId('week.cell').filter({ hasText: 'Coaching' })).toHaveCount(0);
     await shot('UJ-15.S38', 'MyWeek', mirjam);
 

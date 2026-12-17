@@ -250,13 +250,15 @@ test.describe('UJ-16 modules and offerings of one level at one site', () => {
         ).settings!,
     );
     const oberstufe = school.levels.find((l) => l.name === 'Oberstufe')!.id;
-    const pavillon = school.sites.find((x) => x.name === 'Spielhausen')!.id;
+    const spielhausen = school.sites.find((x) => x.name === 'Spielhausen')!.id;
     for (const who of [andrea, luca, mirjam]) {
-      expect(await setScope(who, server, oberstufe, pavillon)).toMatch(new RegExp(`^${GrpcStatus.PERMISSION_DENIED}:`));
+      expect(await setScope(who, server, oberstufe, spielhausen)).toMatch(
+        new RegExp(`^${GrpcStatus.PERMISSION_DENIED}:`),
+      );
     }
     // Nothing is saved: the secretary still has no scope, and the choices of a teacher and the school admin are as before.
     expect(await scopeOf(andrea, server)).toBeUndefined();
-    expect(await scopeOf(lukas, server)).toMatchObject({ chosen: false, siteId: pavillon });
+    expect(await scopeOf(lukas, server)).toMatchObject({ chosen: false, siteId: spielhausen });
     expect(await scopeOf(page, server)).toMatchObject({ chosen: false, levelId: '', siteId: '' });
     await andrea.goto('/modules?view=all');
     await expect(andrea.getByTestId('modules.count')).toHaveText(modulesOf(21));
@@ -289,7 +291,7 @@ test.describe('UJ-16 modules and offerings of one level at one site', () => {
     await expect(ruthPage.getByTestId('catalog.card.title')).toContainText('Epoche 3');
     expect(await offeringsOfEveryGrid(ruthPage)).toEqual(OFFERINGS);
 
-    // Mittelstufe at Lernwil: her own two modules and Backen; Backen alone as an offering; also after a reload.
+    // Mittelstufe at Lernwil: her own two modules, Velo-Werkstatt (she teaches it) and Backen; Backen alone as an offering; also after a reload.
     await pick(ruthPage, 'Mittelstufe', 'Lernwil');
     await expect(picked(ruthPage, 'grid')).toHaveText(MH);
     await expect(offeringRows(ruthPage)).toHaveText(['Backen']);

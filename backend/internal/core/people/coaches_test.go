@@ -107,17 +107,17 @@ func TestGetCoaching(t *testing.T) {
 
 	// Two sites: Basisstufe at Spielhausen.
 	bg := context.Background()
-	var main, pavillon string
+	var main, spielhausen string
 	if err := s.pool.QueryRow(bg, `INSERT INTO sites (name) VALUES ('Lernwil') RETURNING site_id::text`).Scan(&main); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.pool.QueryRow(bg, `INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id::text`).Scan(&pavillon); err != nil {
+	if err := s.pool.QueryRow(bg, `INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id::text`).Scan(&spielhausen); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.pool.Exec(bg, `UPDATE classes SET site_id = $1::uuid WHERE name = 'Basisstufe'`, pavillon); err != nil {
+	if _, err := s.pool.Exec(bg, `UPDATE classes SET site_id = $1::uuid WHERE name = 'Basisstufe'`, spielhausen); err != nil {
 		t.Fatal(err)
 	}
-	at, err := s.svc.GetCoaching(ctx, &corev1.GetCoachingRequest{SiteId: pavillon})
+	at, err := s.svc.GetCoaching(ctx, &corev1.GetCoachingRequest{SiteId: spielhausen})
 	if err != nil {
 		t.Fatal(err)
 	}

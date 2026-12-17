@@ -18,7 +18,7 @@ import { createModule, moduleId, moveWindow, offer } from '../../fixtures/warnin
 // admin through the domain services. The day is 2026-12-01: the Epoch 3 window is open.
 
 const catalog = CatalogServiceDefinition;
-const pavillon = seed.grids.grids[0]!;
+const spielhausen = seed.grids.grids[0]!;
 const HOLZ = 'Holzwerkstatt III';
 const WERKEN = 'Werken';
 
@@ -59,7 +59,7 @@ test.describe('UJ-14 the Art of an offering', () => {
         weekday: 4,
         firstWindow: 1,
         lastWindow: 1,
-        gridId: grids[pavillon.name]!,
+        gridId: grids[spielhausen.name]!,
       });
     });
     await server.quiesce();
@@ -102,7 +102,7 @@ test.describe('UJ-14 the Art of an offering', () => {
     await page.goto('/');
     await expect(page.getByTestId('week.over')).toContainText('Epoche 3');
     // Holzwerkstatt III (own time on the Standardraster) stands on Mittelstufe Spielhausen by its real times.
-    await page.getByTestId('week.grid').selectOption({ label: pavillon.name });
+    await page.getByTestId('week.grid').selectOption({ label: spielhausen.name });
     const slot = page
       .getByTestId('week.cell.slot')
       .filter({ has: page.getByTestId('week.cell.title').getByText(HOLZ, { exact: true }) })

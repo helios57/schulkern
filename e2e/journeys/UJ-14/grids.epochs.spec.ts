@@ -15,7 +15,7 @@ import { createModule, moduleId, moveWindow, offer } from '../../fixtures/warnin
 // The day is 2026-12-01: the Epoch 3 enrolment window is open.
 
 const catalog = CatalogServiceDefinition;
-const pavillon = seed.grids.grids[0]!;
+const spielhausen = seed.grids.grids[0]!;
 const WERKEN = 'Werken';
 const HOLZ = 'Holzwerkstatt III';
 
@@ -55,30 +55,34 @@ test.describe('UJ-14 offering on a time grid', () => {
     await card(page, WERKEN).getByTestId('modules.card.offer').click();
     await expect(page.getByTestId('offeringEdit.epoch').locator('option:checked')).toContainText('Epoche 3');
     const grid = page.getByTestId('offeringEdit.timeGrid');
-    await expect(grid.locator('option')).toHaveText([seed.grids.defaultName, seed.grids.grids[1]!.name, pavillon.name]);
+    await expect(grid.locator('option')).toHaveText([
+      seed.grids.defaultName,
+      seed.grids.grids[1]!.name,
+      spielhausen.name,
+    ]);
     await expect(grid.locator('option:checked')).toHaveText(seed.grids.defaultName);
 
     // Mittelstufe Spielhausen: its three windows per day; the first of Thursday, in the Werkraum at Spielhausen.
-    await grid.selectOption({ label: pavillon.name });
+    await grid.selectOption({ label: spielhausen.name });
     await expect(page.getByTestId('offeringEdit.cell.4.3')).toBeVisible();
     await expect(page.getByTestId('offeringEdit.cell.4.4')).toHaveCount(0);
     await page.getByTestId('offeringEdit.cell.4.1').click();
     await expect(page.getByTestId('offeringEdit.slot')).toHaveText(
-      `Do ${pavillon.windows[0]!.start}–${pavillon.windows[0]!.end}`,
+      `Do ${spielhausen.windows[0]!.start}–${spielhausen.windows[0]!.end}`,
     );
-    await page.getByTestId('offeringEdit.room').selectOption({ label: seed.grids.pavilionRooms[0]!.name });
+    await page.getByTestId('offeringEdit.room').selectOption({ label: seed.grids.secondSiteRooms[0]!.name });
     await shot('UJ-14.S26', 'OfferingEdit');
     await page.getByTestId('offeringEdit.release').click();
     const done = page.getByTestId('offeringEdit.released');
     await expect(done).toContainText('Schülerinnen und Schüler können sich einschreiben.');
     await expect(done.getByTestId('offeringEdit.released.time')).toHaveText(
-      `Do ${pavillon.windows[0]!.start}–${pavillon.windows[0]!.end}`,
+      `Do ${spielhausen.windows[0]!.start}–${spielhausen.windows[0]!.end}`,
     );
 
     // Meine Module names the grid after the time.
     await page.getByTestId('offeringEdit.toModules').click();
     await expect(card(page, WERKEN).getByTestId('modules.card.time')).toHaveText(
-      `Do ${pavillon.windows[0]!.start}–${pavillon.windows[0]!.end} · ${pavillon.name}`,
+      `Do ${spielhausen.windows[0]!.start}–${spielhausen.windows[0]!.end} · ${spielhausen.name}`,
     );
     await shot('UJ-14.S26', 'Modules');
 
@@ -97,9 +101,9 @@ test.describe('UJ-14 offering on a time grid', () => {
       return made.offering!;
     });
     expect([copied.fields!.gridId, copied.fields!.firstWindow, copied.gridName]).toEqual([
-      ids[pavillon.name],
+      ids[spielhausen.name],
       1,
-      pavillon.name,
+      spielhausen.name,
     ]);
 
     // Start of Epoch 3 (the first day of its weeks): one offering on each grid, so the Standardraster is drawn.
@@ -111,10 +115,10 @@ test.describe('UJ-14 offering on a time grid', () => {
     await expect(switcher.locator('option')).toHaveText([
       seed.grids.defaultName,
       seed.grids.grids[1]!.name,
-      pavillon.name,
+      spielhausen.name,
     ]);
     await expect(switcher.locator('option:checked')).toHaveText(seed.grids.defaultName);
-    await switcher.selectOption({ label: pavillon.name });
+    await switcher.selectOption({ label: spielhausen.name });
     const cell = (window: number) => page.locator(`[data-e2e="week.cell"][data-day="4"][data-window="${window}"]`);
     await expect(cell(1).getByTestId('week.cell.title')).toHaveText(WERKEN);
     // Holzwerkstatt III (own time, Standardraster) stands in the third window with its real times.

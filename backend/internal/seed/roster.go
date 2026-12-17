@@ -37,9 +37,6 @@ var Teachers = []Teacher{
 	{FirstName: "Daniel", LastName: "Ryser", ExternalID: "P-106"},
 }
 
-// demoTeacherPersona names the roster teachers whom the demo reset gives a persona (last name → persona ID).
-var demoTeacherPersona = map[string]string{"Ryser": DanielRyser.Persona}
-
 // Class is a class of the roster with its class teacher (a last name of Teachers).
 type Class struct {
 	Name         string
@@ -233,13 +230,8 @@ func writeRoster(ctx context.Context, db people.DB, now time.Time, accounts map[
 
 	teachers := map[string]string{}
 	for _, t := range Teachers {
-		// A teacher of the roster is a persona's account when the demo reset wrote that persona (Daniel); the e2e seed does not.
-		persona := t.Persona
-		if p, ok := demoTeacherPersona[t.LastName]; ok && accounts[p] != "" {
-			persona = p
-		}
-		if persona != "" {
-			id := accounts[persona]
+		if t.Persona != "" {
+			id := accounts[t.Persona]
 			if err := people.MarkImported(ctx, db, id, *imported(t.ExternalID)); err != nil {
 				return err
 			}

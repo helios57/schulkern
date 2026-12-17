@@ -1,99 +1,79 @@
 package seed
 
-// The two towns of the public demo (REQ-CUST-ACAD-049, REQ-TECH-QA-012): the school has two sites in two different towns, each with
-// its own classes, its own time grid with other start times and released offerings in every epoch, and a demo teacher whose class
-// sits there (Lukas Meier in the second town, Daniel Ryser in the first), so the level and site choice opens on another one for each
-// and switching shows other offerings. The names are invented. The e2e fixture seed has no site (UJ-17.S62 sets them up).
+// The two towns of the public demo (REQ-CUST-ACAD-049, REQ-TECH-QA-012): the school has two sites in two different towns. The first
+// (Lernwil) keeps the school's default grid; the second (Spielhausen) has its own classes and its own time grid with other start times,
+// which holds a full catalog of released offerings in every epoch, so every student's grid offers enough to plan with. The offerings
+// of the second town are planned around the teachers' bookings of the default grid, so no teacher is booked twice. Lukas Meier's class
+// sits in the second town, so the default of the level and site choice narrows to it and switching to the first shows the other
+// offerings. The names are invented. The e2e fixture seed has no site (UJ-17.S62 sets them up).
 
 import (
 	"context"
 	"fmt"
 
-	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
-
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
-// townGrid is the time grid of one town: its windows are the same on every weekday.
-type townGrid struct {
-	Name    string
-	Site    string
-	Windows []GridWindow
+// TownGridName is the time grid of the second town: all its levels, a quarter of an hour earlier than the default grid.
+const TownGridName = "Spielhausen"
+
+// townWindows are the windows of the town's grid by weekday: five on Monday, Tuesday and Thursday, two on Wednesday and Friday.
+func townWindows(day int) []GridWindow {
+	if day == 3 || day == 5 {
+		return []GridWindow{{"08:30", "09:30"}, {"09:45", "10:45"}}
+	}
+	return []GridWindow{{"08:15", "09:15"}, {"09:30", "10:30"}, {"10:45", "11:45"}, {"13:15", "14:15"}, {"14:30", "15:30"}}
 }
 
-// TownGrids are the grids of the demo's towns, for the primary level: the second town starts a quarter of an hour earlier than the first.
-var TownGrids = []townGrid{
-	{"Primarschule " + GridSites[0], GridSites[0], []GridWindow{{"08:30", "10:00"}, {"10:30", "12:00"}, {"13:45", "15:15"}}},
-	{"Primarschule " + GridSites[1], GridSites[1], []GridWindow{{"08:15", "09:45"}, {"10:15", "11:45"}, {"13:30", "15:00"}}},
-}
-
-// townOffering is an offering of a town in every epoch: the module, its teacher (a last name) and the time.
-type townOffering struct {
-	Town            int
-	Module, Teacher string
-	Weekday, Window int
-}
-
-// townOfferings are the released offerings of the towns' grids: two for the first, two for the second, Monday and Tuesday.
-var townOfferings = []townOffering{
-	{0, "Theater", "Ryser", 1, 1}, {0, "Englisch A2", "Ryser", 1, 2},
-	{1, "Töpfern", "Ammann", 2, 1}, {1, "Zeichnen", "Ammann", 2, 2},
-}
+// townsPerSlot is how many parallel offerings the town grid holds in one window.
+const townsPerSlot = 2
 
 // towns writes the sites (the first town is where a class without a site sits), moves the classes of the second town to it and writes
-// the towns' grids with their windows. It runs before the offerings, whose default grid it leaves alone.
-func (y *year) towns(ctx context.Context) (map[string]string, error) {
+// the second town's grid with its windows. It returns the ID of that grid. It runs before the offerings.
+func (y *year) towns(ctx context.Context) (string, error) {
 	sites := make([]settings.Site, 0, len(GridSites))
 	for _, name := range GridSites {
 		sites = append(sites, settings.Site{Name: name})
 	}
+	if _, err := settings.SaveSites(ctx, y.tx, sites, nil, nil); err != nil {
+		return "", fmt.Errorf("sites: %w", err)
+	}
 	classIDs, err := y.ids(`SELECT name, class_id::text FROM classes`)
 	if err != nil {
-		return nil, err
+		return "", err
+	}
+	siteIDs, err := y.ids(`SELECT name, site_id::text FROM sites`)
+	if err != nil {
+		return "", err
 	}
 	var moved []settings.Assignment
-	siteIDs := map[string]string{}
-	// The classes move after the sites exist: SaveSites takes the sites first and the assignments by the names it saved.
-	if _, err := settings.SaveSites(ctx, y.tx, sites, nil, nil); err != nil {
-		return nil, fmt.Errorf("sites: %w", err)
-	}
-	if siteIDs, err = y.ids(`SELECT name, site_id::text FROM sites`); err != nil {
-		return nil, err
-	}
-	for _, c := range PavilionClasses {
+	for _, c := range SecondSiteClasses {
 		moved = append(moved, settings.Assignment{ID: classIDs[c], SiteID: siteIDs[GridSites[1]]})
 	}
 	saved, err := y.siteRows()
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	if _, err := settings.SaveSites(ctx, y.tx, saved, moved, nil); err != nil {
-		return nil, fmt.Errorf("classes of the second town: %w", err)
+		return "", fmt.Errorf("classes of the second town: %w", err)
 	}
-	var level string
-	if err := y.tx.QueryRow(ctx, `SELECT level_id::text FROM school_levels WHERE name = 'Primarschule'`).Scan(&level); err != nil {
-		return nil, fmt.Errorf("the primary level: %w", err)
+	id, _, err := settings.SaveGrid(ctx, y.tx, settings.Grid{Name: TownGridName, SiteID: siteIDs[GridSites[1]]})
+	if err != nil {
+		return "", fmt.Errorf("grid %s: %w", TownGridName, err)
 	}
-	grids := map[string]string{}
-	for _, g := range TownGrids {
-		id, _, err := settings.SaveGrid(ctx, y.tx, settings.Grid{Name: g.Name, SiteID: siteIDs[g.Site], LevelID: level})
-		if err != nil {
-			return nil, fmt.Errorf("grid %s: %w", g.Name, err)
+	var windows []settings.TimeWindow
+	for day := 1; day <= settings.Weekdays; day++ {
+		for i, w := range townWindows(day) {
+			windows = append(windows, settings.TimeWindow{Weekday: day, Position: i + 1, Start: w.Start, End: w.End, Kind: settings.WindowModule})
 		}
-		var windows []settings.TimeWindow
-		for day := 1; day <= settings.Weekdays; day++ {
-			for i, w := range g.Windows {
-				windows = append(windows, settings.TimeWindow{Weekday: day, Position: i + 1, Start: w.Start, End: w.End, Kind: settings.WindowModule})
-			}
-		}
-		if _, _, err := settings.SaveWindows(ctx, y.tx, id, windows, settings.Uses{}); err != nil {
-			return nil, fmt.Errorf("windows of %s: %w", g.Name, err)
-		}
-		grids[g.Site] = id
 	}
-	return grids, nil
+	if _, _, err := settings.SaveWindows(ctx, y.tx, id, windows, settings.Uses{}); err != nil {
+		return "", fmt.Errorf("windows of %s: %w", TownGridName, err)
+	}
+	return id, nil
 }
 
 // siteRows are the sites as saved, with their IDs (SaveSites keeps a site that it is given by ID).
@@ -132,26 +112,63 @@ func (y *year) ids(sql string) (map[string]string, error) {
 	return out, rows.Err()
 }
 
-// townOfferingsOf creates and releases the towns' offerings of one epoch as the school admin; a warning (a teacher who is busy in the
-// default grid at that time) is released with a reason, as the school admin may.
-func (y *year) townOfferingsOf(e catalog.Epoch, grids map[string]string) error {
-	svc := offerings.NewServiceOn(y.tx, y.at(y.now), y.log)
-	ctx := y.as(y.admin)
-	for _, o := range townOfferings {
-		f := &epochsv1.OfferingFields{EpochId: e.ID, Weekday: int32(o.Weekday), FirstWindow: int32(o.Window), LastWindow: int32(o.Window),
-			GridId: grids[GridSites[o.Town]], GroupLabel: GridSites[o.Town]}
-		made, err := svc.CreateOffering(ctx, &epochsv1.CreateOfferingRequest{IdempotencyKey: y.key(), ModuleId: y.modules[o.Module], TeacherId: y.teachers[o.Teacher], Fields: f})
-		if err != nil {
-			return fmt.Errorf("offering of %s in %s: %w", o.Module, GridSites[o.Town], err)
-		}
-		released, err := svc.ReleaseOffering(ctx, &epochsv1.ReleaseOfferingRequest{IdempotencyKey: y.key(), OfferingId: made.Offering.Id,
-			OverrideReason: "Das Angebot gehört zum Standort " + GridSites[o.Town]})
-		if err != nil {
-			return fmt.Errorf("releasing %s in %s: %w", o.Module, GridSites[o.Town], err)
-		}
-		if released.Offering.GetStatus() != epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED {
-			return fmt.Errorf("offering of %s in %s was held back (%v)", o.Module, GridSites[o.Town], released.Warnings)
+// townOfferingsOf creates and releases the offerings of the second town's grid in one epoch as the school admin: in every window up to
+// townsPerSlot parallel offerings of modules of the catalog, each with a teacher who is free at that real time (the bookings of the
+// default grid's specs and of the offerings made so far), in turn; a slot no teacher is free in stays empty.
+func (y *year) townOfferingsOf(e catalog.Epoch, specs []*spec, grid string) (int, error) {
+	busy := agenda{}
+	for _, sp := range specs {
+		busy.book(sp.teacher, sp.at)
+		busy.book(sp.second, sp.at)
+	}
+	var modules []*entry
+	for _, m := range y.entries {
+		if (m.kind == guided || m.kind == guidedTasks || m.kind == tasks) && !m.Own {
+			modules = append(modules, m)
 		}
 	}
-	return nil
+	order := make([]string, 0, len(Teachers))
+	for _, t := range Teachers {
+		order = append(order, y.teachers[t.LastName])
+	}
+	svc := offerings.NewServiceOn(y.tx, y.at(y.now), y.log)
+	ctx := y.as(y.admin)
+	groups := map[string]int{}
+	made, k := 0, 0
+	for day := 1; day <= settings.Weekdays; day++ {
+		for i, w := range townWindows(day) {
+			s := slot{day, w.Start, w.End}
+			for range townsPerSlot {
+				m := modules[k%len(modules)]
+				teacher := ""
+				for n := range order {
+					if c := order[(k+n)%len(order)]; busy.free(c, s) {
+						teacher = c
+						break
+					}
+				}
+				k++
+				if teacher == "" {
+					continue
+				}
+				busy.book(teacher, s)
+				groups[m.Title]++
+				f := &epochsv1.OfferingFields{EpochId: e.ID, Weekday: int32(day), FirstWindow: int32(i + 1), LastWindow: int32(i + 1), GridId: grid,
+					GroupLabel: fmt.Sprintf("S%d", groups[m.Title])}
+				created, err := svc.CreateOffering(ctx, &epochsv1.CreateOfferingRequest{IdempotencyKey: y.key(), ModuleId: y.modules[m.Title], TeacherId: teacher, Fields: f})
+				if err != nil {
+					return made, fmt.Errorf("offering of %s in %s: %w", m.Title, TownGridName, err)
+				}
+				released, err := svc.ReleaseOffering(ctx, &epochsv1.ReleaseOfferingRequest{IdempotencyKey: y.key(), OfferingId: created.Offering.Id})
+				if err != nil {
+					return made, fmt.Errorf("releasing %s in %s: %w", m.Title, TownGridName, err)
+				}
+				if released.Offering.GetStatus() != epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED {
+					return made, fmt.Errorf("offering of %s in %s was held back (%v)", m.Title, TownGridName, released.Warnings)
+				}
+				made++
+			}
+		}
+	}
+	return made, nil
 }

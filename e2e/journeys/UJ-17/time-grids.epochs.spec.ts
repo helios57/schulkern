@@ -18,7 +18,7 @@ import { ModuleKind } from '../../../frontend/src/gen/schulkern/epochs/v1/module
 // in the other steps. The day is 2026-10-06, when the Epoch 2 enrolment window is open.
 
 const grids = seed.grids;
-const pavillon = grids.grids[0]!;
+const spielhausen = grids.grids[0]!;
 const haupt = grids.grids[1]!;
 
 async function onTheDay(server: Server): Promise<void> {
@@ -84,7 +84,7 @@ test.describe('UJ-17 the time grids per site and level', () => {
     await expect(page.getByTestId('tw.grid.add')).toBeVisible();
 
     // Raster hinzufügen: the grid, then its windows on Monday, copied onto the other days.
-    for (const def of [pavillon, haupt]) {
+    for (const def of [spielhausen, haupt]) {
       await page.getByTestId('tw.grid.add').click();
       await fillForm(page, def.name, def.site, def.level);
       await page.getByTestId('tw.grid.save').click();
@@ -109,7 +109,7 @@ test.describe('UJ-17 the time grids per site and level', () => {
     // Three grids, each with its scope line, week preview and the classes it reaches.
     const select = page.getByTestId('tw.grid.select');
     const options = select.locator('option');
-    await expect(options).toHaveText([grids.defaultName, haupt.name, pavillon.name]);
+    await expect(options).toHaveText([grids.defaultName, haupt.name, spielhausen.name]);
     const classes = page.getByTestId('tw.grid.classes');
     const preview = page.getByTestId('tw.preview').getByTestId('ui.weekgrid.block');
     await select.selectOption({ label: grids.defaultName });
@@ -117,7 +117,7 @@ test.describe('UJ-17 the time grids per site and level', () => {
     await expect(classes).toHaveText('Erreichte Klassen: Basisstufe, OS 7/8, OS 8/9');
     await expect(preview).toHaveCount(seed.lists.timeWindows.length);
     await expect(preview.filter({ hasText: 'Coaching' })).toHaveCount(2);
-    await select.selectOption({ label: pavillon.name });
+    await select.selectOption({ label: spielhausen.name });
     await expect(page.getByTestId('tw.grid.scope')).toHaveText('Spielhausen · Mittelstufe');
     await expect(classes).toHaveText('Erreichte Klassen: 3./4. Klasse');
     await expect(preview).toHaveCount(15);
@@ -132,7 +132,7 @@ test.describe('UJ-17 the time grids per site and level', () => {
     const own = trail.filter(([field]) => field.startsWith('time_grid') || field.startsWith('time_windows:'));
     expect(own.map(([field]) => field)).toEqual([
       'time_grid',
-      `time_windows:${pavillon.name}`,
+      `time_windows:${spielhausen.name}`,
       'time_grid',
       `time_windows:${haupt.name}`,
     ]);
@@ -143,7 +143,7 @@ test.describe('UJ-17 the time grids per site and level', () => {
     await page.getByTestId('shell.nav.modules').click();
     await expect(page).toHaveURL(/\/modules\/catalog$/);
     const catalogGrid = page.getByTestId('catalog.grid');
-    await expect(catalogGrid.locator('option')).toHaveText([grids.defaultName, haupt.name, pavillon.name]);
+    await expect(catalogGrid.locator('option')).toHaveText([grids.defaultName, haupt.name, spielhausen.name]);
     await expect(catalogGrid.locator('option:checked')).toHaveText(grids.defaultName);
     await expect(page.getByTestId('catalog.row').first()).toBeVisible();
     await shot('UJ-17.S69', 'Catalog');
@@ -167,14 +167,14 @@ test.describe('UJ-17 the time grids per site and level', () => {
         weekday: 4,
         firstWindow: 1,
         lastWindow: 1,
-        gridId: ids[pavillon.name]!,
+        gridId: ids[spielhausen.name]!,
       });
       const epoch4 = await epochOf(rpc, 4);
       await offer(
         rpc,
         await moduleId(rpc, 'Werken'),
         'Lukas Meier',
-        { epochId: epoch4.id, weekday: 4, firstWindow: 1, lastWindow: 1, gridId: ids[pavillon.name]! },
+        { epochId: epoch4.id, weekday: 4, firstWindow: 1, lastWindow: 1, gridId: ids[spielhausen.name]! },
         false,
       );
     });
@@ -182,23 +182,23 @@ test.describe('UJ-17 the time grids per site and level', () => {
     const mailed = await mail.recipients();
     await openTimeWindows(page);
     const select = page.getByTestId('tw.grid.select');
-    await expect(select.locator('option')).toHaveText([grids.defaultName, haupt.name, pavillon.name]);
+    await expect(select.locator('option')).toHaveText([grids.defaultName, haupt.name, spielhausen.name]);
 
     // The same site and level: refused next to the level, nothing saved.
     await page.getByTestId('tw.grid.add').click();
-    await fillForm(page, grids.clashGrid, pavillon.site, pavillon.level);
+    await fillForm(page, grids.clashGrid, spielhausen.site, spielhausen.level);
     await page.getByTestId('tw.grid.save').click();
     await expect(page.getByTestId('tw.grid.error.level')).toHaveText(
-      `Für ${pavillon.site} gibt es schon ein Raster für diese Stufe: «${pavillon.name}».`,
+      `Für ${spielhausen.site} gibt es schon ein Raster für diese Stufe: «${spielhausen.name}».`,
     );
     await expect(select.locator('option')).toHaveCount(3);
     await page.getByTestId('tw.grid.cancel').click();
 
     // Raster entfernen on the grid two offerings use: refused with the number, the grid stays.
-    await select.selectOption({ label: pavillon.name });
+    await select.selectOption({ label: spielhausen.name });
     await page.getByTestId('tw.grid.remove').click();
     await expect(page.getByTestId('tw.grid.removeError')).toHaveText(
-      `Das Raster «${pavillon.name}» wird von 2 Angeboten genutzt. Es kann darum nicht entfernt werden.`,
+      `Das Raster «${spielhausen.name}» wird von 2 Angeboten genutzt. Es kann darum nicht entfernt werden.`,
     );
     await expect(select.locator('option')).toHaveCount(3);
     await shot('UJ-17.E44', 'TimeWindows');
@@ -207,7 +207,7 @@ test.describe('UJ-17 the time grids per site and level', () => {
     await select.selectOption({ label: grids.defaultName });
     await expect(page.getByTestId('tw.grid.remove')).toHaveCount(0);
     await page.getByTestId('tw.grid.add').click();
-    await fillForm(page, grids.clashGrid, pavillon.site, '');
+    await fillForm(page, grids.clashGrid, spielhausen.site, '');
     await page.getByTestId('tw.grid.save').click();
     await expect(select.locator('option')).toHaveCount(4);
     await page.getByTestId('tw.grid.remove').click();

@@ -9,7 +9,7 @@ import { signIn, signInByLink, useSession } from '../../fixtures/login';
 import type { Mail } from '../../fixtures/mail';
 import { seed } from '../../fixtures/seed';
 import {
-  OBERSTUFE_PAVILLON,
+  OBERSTUFE_SPIELHAUSEN,
   UNLOCK_DAY,
   type UnlockWorld,
   cell,
@@ -31,7 +31,7 @@ import { studentIds } from '../../fixtures/week';
 // Schulgarten through the domain services; the day is 2026-12-08, when the Epoch 3 window is open.
 
 const YEAR = seed.roster.schoolYear;
-const upper = OBERSTUFE_PAVILLON.name;
+const upper = OBERSTUFE_SPIELHAUSEN.name;
 const petra = seed.roster.staff.find((s) => s.name === 'Petra Lang')!;
 const UNLOCKED = `Freigeschaltet: ${upper} · Schuljahr ${YEAR}`;
 const TOLD = `Für Leo sind jetzt auch die Angebote von «${upper}» sichtbar, bis Ende Schuljahr ${YEAR}.`;

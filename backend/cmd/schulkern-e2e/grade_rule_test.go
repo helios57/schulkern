@@ -60,13 +60,13 @@ func TestGridRule_followsTheGradeOfTheSchoolYear(t *testing.T) {
 	}
 	var classes corev1.ListClassesResponse
 	unary(t, karin, "/schulkern.core.v1.MasterDataService/ListClasses", &corev1.ListClassesRequest{}, &classes)
-	var pavilion []*corev1.SiteAssignment
+	var spielhausen []*corev1.SiteAssignment
 	for _, c := range classes.GetClasses() {
 		if c.GetName() == "3./4. Klasse" {
-			pavilion = append(pavilion, &corev1.SiteAssignment{Id: c.GetId(), SiteId: site})
+			spielhausen = append(spielhausen, &corev1.SiteAssignment{Id: c.GetId(), SiteId: site})
 		}
 	}
-	save(&corev1.SaveSchoolSettingsRequest_Sites{Sites: &corev1.SiteList{Sites: named.GetSites(), Classes: pavilion}})
+	save(&corev1.SaveSchoolSettingsRequest_Sites{Sites: &corev1.SiteList{Sites: named.GetSites(), Classes: spielhausen}})
 	level := h.text(`SELECT level_id::text FROM school_levels l WHERE NOT EXISTS (
 		SELECT 1 FROM student_enrollments se WHERE se.student_id IN ($1::uuid, $2::uuid) AND se.grade + 1 BETWEEN l.grade_from AND l.grade_to
 		    OR se.student_id IN ($1::uuid, $2::uuid) AND se.grade BETWEEN l.grade_from AND l.grade_to) ORDER BY grade_from DESC LIMIT 1`, leo, mael)

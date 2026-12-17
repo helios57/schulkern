@@ -5,7 +5,7 @@ import { noticeTexts } from '../../fixtures/decide';
 import { signIn, signInByLink, useSession } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
 import {
-  OBERSTUFE_PAVILLON,
+  OBERSTUFE_SPIELHAUSEN,
   UNLOCK_DAY,
   noticeList,
   unlockAudit,
@@ -20,7 +20,7 @@ import { studentIds } from '../../fixtures/week';
 // *Oberstufe Spielhausen* already; Andrea Brunner unticks Anna Nussbaum. The day is 2026-12-08, when the Epoch 3 window is open.
 
 const YEAR = seed.roster.schoolYear;
-const upper = OBERSTUFE_PAVILLON.name;
+const upper = OBERSTUFE_SPIELHAUSEN.name;
 const CLASS = '3./4. Klasse';
 const NINE = [
   'Leo Keller',

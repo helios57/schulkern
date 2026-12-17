@@ -303,8 +303,8 @@ func TestSaveClass_siteChangeFactsTheFamilies(t *testing.T) {
 	name := s.id(`SELECT name FROM classes WHERE class_id = $1::uuid`, os89)
 	simon := s.id(`SELECT coalesce(class_teacher_user_id::text, '') FROM classes WHERE class_id = $1::uuid`, os89)
 	mirjam := s.guardianUser()
-	s.id(`INSERT INTO sites (name) VALUES ('Hauptgebaeude') RETURNING site_id::text`) // the first site, where classes sit unless set
-	pavilion := s.id(`INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id::text`)
+	s.id(`INSERT INTO sites (name) VALUES ('Lernwil') RETURNING site_id::text`) // the first site, where classes sit unless set
+	spielhausen := s.id(`INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id::text`)
 	var facts []string
 	s.svc.OnFactsChanged(func(ids []string) { facts = append(facts, ids...) })
 	// The same site again (the first site of the school): no family.
@@ -312,7 +312,7 @@ func TestSaveClass_siteChangeFactsTheFamilies(t *testing.T) {
 	if len(facts) != 0 {
 		t.Fatalf("an unchanged site named %v", facts)
 	}
-	s.mustSaveClass(ctx, 2, &corev1.SaveClassRequest{ClassId: os89, Name: name, ClassTeacherId: simon, SiteId: pavilion})
+	s.mustSaveClass(ctx, 2, &corev1.SaveClassRequest{ClassId: os89, Name: name, ClassTeacherId: simon, SiteId: spielhausen})
 	want := s.count(`
 		SELECT count(DISTINCT u) FROM (
 		  SELECT s.user_id AS u FROM student_enrollments e JOIN students s ON s.student_id = e.student_id
@@ -352,11 +352,11 @@ func TestSaveClass_siteAndTeacherTogether(t *testing.T) {
 	if petra == simon {
 		petra = s.user("Lukas", "Meier")
 	}
-	s.id(`INSERT INTO sites (name) VALUES ('Hauptgebaeude') RETURNING site_id::text`)
-	pavilion := s.id(`INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id::text`)
+	s.id(`INSERT INTO sites (name) VALUES ('Lernwil') RETURNING site_id::text`)
+	spielhausen := s.id(`INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id::text`)
 	var facts []string
 	s.svc.OnFactsChanged(func(ids []string) { facts = append(facts, ids...) })
-	s.mustSaveClass(ctx, 1, &corev1.SaveClassRequest{ClassId: os89, Name: name, ClassTeacherId: petra, SiteId: pavilion})
+	s.mustSaveClass(ctx, 1, &corev1.SaveClassRequest{ClassId: os89, Name: name, ClassTeacherId: petra, SiteId: spielhausen})
 	if !slices.Contains(facts, petra) {
 		t.Fatalf("the new class teacher is named: %v", facts)
 	}

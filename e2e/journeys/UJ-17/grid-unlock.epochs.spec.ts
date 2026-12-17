@@ -5,7 +5,7 @@ import { noticeTexts } from '../../fixtures/decide';
 import { signInByLink, useSession } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
 import {
-  OBERSTUFE_PAVILLON,
+  OBERSTUFE_SPIELHAUSEN,
   UNLOCK_DAY,
   cell,
   noticeList,
@@ -22,7 +22,7 @@ import { guardianAccepts, studentIds } from '../../fixtures/week';
 // 2026-12-08, when the Epoch 3 window is open.
 
 const YEAR = seed.roster.schoolYear;
-const upper = OBERSTUFE_PAVILLON.name;
+const upper = OBERSTUFE_SPIELHAUSEN.name;
 const TOLD = `Für Mael sind jetzt auch die Angebote von «${upper}» sichtbar, bis Ende Schuljahr ${YEAR}.`;
 
 test.describe('UJ-17 the office unlocks another level for one student', () => {
