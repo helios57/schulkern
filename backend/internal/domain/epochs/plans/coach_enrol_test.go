@@ -186,3 +186,28 @@ func TestEnrolStudents_coachCapacity(t *testing.T) {
 		t.Fatalf("%s %v", st, ex)
 	}
 }
+
+// A coach opens the panel in a school whose classes have no class teacher: the pool lists her coachees, none as a whole class.
+// UJ-16.S45
+func TestGetTeacherOffering_coachWithoutClassTeacher(t *testing.T) {
+	s := newSite(t)
+	w := s.classWorld()
+	s.exec(`UPDATE classes SET class_teacher_user_id = NULL`)
+	choir := s.offer("Geografie: Alpen", 5, 2, 2, 0, true)
+	r, err := plans.NewTeacherService(s.svc).GetTeacherOffering(s.as(w.ruth), &epochsv1.GetTeacherOfferingRequest{OfferingId: choir, WithPool: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !r.CanEnrol || r.CanEnrolClass || len(r.Pool) == 0 {
+		t.Fatalf("the coach: %v %v %d", r.CanEnrol, r.CanEnrolClass, len(r.Pool))
+	}
+	for _, c := range r.Pool {
+		if c.WholeClass {
+			t.Errorf("%s is offered as a whole class", c.Name)
+		}
+	}
+	if res, err := plans.NewAdminService(s.svc).EnrolStudents(s.as(w.ruth), &epochsv1.EnrolStudentsRequest{IdempotencyKey: key(), OfferingId: choir,
+		StudentIds: []string{r.Pool[0].StudentId}, OverrideReason: "r"}); err != nil || res.Enrolled != 1 {
+		t.Fatalf("enrol: %v %v", res, err)
+	}
+}
