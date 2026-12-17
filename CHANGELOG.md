@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-17: question #134 answered, slice 2E.10 planned
+
+The head of the partner school answered question [#134](https://github.com/helios57/schulkern/issues/134): a coach enrols several of her coachees at once into an offering, also when she is not their class teacher, with the class teacher's rules and warnings (`REQ-CUST-ACAD-027`, `UJ-16.S45`, `E37`). Her school has no class teachers, only people who offer modules and coaches; by owner decision the class teacher stays an optional field of a class, and a school without class teachers never sees the term (`REQ-CUST-GOV-029`, `UJ-17.S88`, `E72`). ADR-27 holds both as dated facts; slice 2E.10 ([#147](https://github.com/helios57/schulkern/issues/147)) builds them, without a migration.
+
 ## 2026-12-17: milestone 2E done
 
 Slices 2E.1 to 2E.9 (with 2E.5a) are built and accepted: lists and exports, calendar file and subscription, notification choice, catalog import, printouts, day sheet, catalog scope per level and site, travel time between sites. The security review of the milestone found no blockers. `docs/STAND.md` and PLAN Status say 2A to 2E are built; 2F follows, then 2G.

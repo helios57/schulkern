@@ -6,11 +6,11 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 
 | | |
 | :--- | :--- |
-| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; in milestone 1D the slices under *Finished slices* are built, and the other slices of 1D wait until the owner releases them (owner, 2026-12-09: «lass 1D bis auf weiteres bleiben (niedere prio)»; 2026-12-12, question 5: neither is a priority, so Phase 3 follows 2G); milestones 2A to 2E are built (2D: [#3](https://github.com/helios57/schulkern/issues/3), 2E: [#82](https://github.com/helios57/schulkern/issues/82)), one slice at a time ([§1a](#1a-lanes-and-merges)); 2F and 2G follow in the order of the board; 2H needs slice 1D.4 (its notices go out as letters) and waits with the rest of milestone 1D. Phase 0 is accepted and released as `v0.1.9`. |
-| **Milestone** | 1D, 2F |
+| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; in milestone 1D the slices under *Finished slices* are built, and the other slices of 1D wait until the owner releases them (owner, 2026-12-09: «lass 1D bis auf weiteres bleiben (niedere prio)»; 2026-12-12, question 5: neither is a priority, so Phase 3 follows 2G); milestones 2A to 2E are built (2D: [#3](https://github.com/helios57/schulkern/issues/3), 2E: [#82](https://github.com/helios57/schulkern/issues/82)) except the follow-up slice 2E.10 ([#147](https://github.com/helios57/schulkern/issues/147)), which builds next, one slice at a time ([§1a](#1a-lanes-and-merges)); 2F and 2G follow in the order of the board; 2H needs slice 1D.4 (its notices go out as letters) and waits with the rest of milestone 1D. Phase 0 is accepted and released as `v0.1.9`. |
+| **Milestone** | 1D, 2E, 2F |
 | **Accepted build** | `v0.1.9` (`914af62`, milestone 0) |
 | **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1, 1D.15, 1D.16, 1D.17, 1D.18, 1D.19, 1D.20, 1D.21, 1D.22, 1D.23, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.10, 2A.11, 2A.12, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2C.1, 2C.2, 2C.3, 2C.4, 2C.5, 2C.9, 2C.10, 2D.1, 2D.2, 2D.3, 2D.4, 2D.5, 2D.6, 2D.7, 2D.8, 2D.9, 2D.10, 2D.11, 2D.12, 2D.13, 2D.15, 2D.16, 2D.17, 2D.18, 2D.19, 2D.20, 2D.21, 2D.22, 2D.23, 2D.24, 2D.25, 2D.26, 2E.1, 2E.2, 2E.3, 2E.4, 2E.5, 2E.5a, 2E.6, 2E.7, 2E.8, 2E.9 |
-| **Steps green** | 417 of 530 in phases 0–2: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
+| **Steps green** | 417 of 534 in phases 0–2: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
 | **Last green commit** | `31e65a83` (`main`), full gates green in CI |
 | **Build on the test instance** | the newest green `main` image: the hosting project rolls the demo and test instance forward by itself ([CLAUDE.md](../CLAUDE.md) rule 13) |
 | **Order of phases 3–10** | owner, 2026-12-08: Phase 3 is `finance` and `meals`, directly after milestone 2G (2H waits with milestone 1D, owner 2026-12-12), because the partner school wants to drop its old databases and licences soon; Phase 4 is the small `payroll` feature, so the school can also drop its old staff database ([ADR-28](DECISIONS.md)); Phases 5–10 follow in the order listed below ([ADR-24](DECISIONS.md)) |
@@ -383,6 +383,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 | **2E.7** Denials across the epoch screens | Story, acceptance criteria, tests and definition of done: [#81](https://github.com/helios57/schulkern/issues/81) | `UJ-16.E8` (`go`), `UJ-17.E25` | — | — | — | 2E.1, 2C.5, 2D.3 |
 | **2E.8** Modules and offerings of one level at one site | Story, acceptance criteria, tests and definition of done: [#128](https://github.com/helios57/schulkern/issues/128) (head of the partner school, 2026-12-17: top priority, [AGENTS §9](../AGENTS.md)) | `UJ-16.S43`, `S44`, `E35`, `E36` | — | `Modules`, `Catalog` (the choice; the catalog is open to teachers) | — | 2A.7, 2D.10, 2D.12, 2D.20 |
 | **2E.9** Travel time between sites | Story, acceptance criteria, tests and definition of done: [#135](https://github.com/helios57/schulkern/issues/135) (owner, 2026-12-17) | `UJ-17.S87`, `E71`, `UJ-15.S45`, `E31`, `UJ-14.E30` | — | `SettingsSchool` (the travel time in *Standorte*) | — | 2E.8, 2D.10 |
+| **2E.10** A coach enrols several coachees at once; a school without class teachers | Story, acceptance criteria, tests and definition of done: [#147](https://github.com/helios57/schulkern/issues/147) (head of the partner school, 2026-12-17, question [#134](https://github.com/helios57/schulkern/issues/134); top priority, [AGENTS §9](../AGENTS.md)) | `UJ-16.S45`, `E37`, `UJ-17.S88`, `E72` | — | `TeacherModule` (the coach's panel), `Classes`, `PersonDetail`, `PersonEdit` (no class teacher named where a class has none) | — | 2E.9, 2D.20 |
 
 **Exit of 2E:** **Owner can test:** print a participant list, subscribe to the family calendar on the phone, choose a daily summary, import a sample catalog.
 
@@ -542,6 +543,7 @@ Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`,
 | 2E.7 | UJ-16.E8, UJ-17.E25 |
 | 2E.8 | UJ-16.S43, UJ-16.S44, UJ-16.E35, UJ-16.E36 |
 | 2E.9 | UJ-17.S87, UJ-17.E71, UJ-15.S45, UJ-15.E31, UJ-14.E30 |
+| 2E.10 | UJ-16.S45, UJ-16.E37, UJ-17.S88, UJ-17.E72 |
 | 2F.1 | UJ-02.E9, UJ-16.E6, UJ-16.E7, UJ-15.S31 |
 | 2F.2 | UJ-16.E11 |
 | 2F.3 | UJ-15.S20, UJ-15.S27, UJ-15.E12, UJ-15.E15, UJ-15.E16, UJ-02.S7 |
