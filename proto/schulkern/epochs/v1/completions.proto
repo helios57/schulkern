@@ -1,0 +1,153 @@
+// The messages of CompletionService (PROTO-CONTRACTS §3, epochs.v1): the completions of an offering, entered by its teachers
+// (slice 2F.1; REQ-CUST-ACAD-018, REQ-CUST-GOV-021, REQ-CUST-ACAD-023; UJ-16.E6, E7, UJ-02.E9, UJ-15.S31; board TeacherModule,
+// tab *Abschluss*). Per participant a completion is COMPLETED or NOT_COMPLETED with an optional comment and the percents of the
+// tests and the assignments; one without a row is *Offen*. The sheet with the assessment date, the second attempt and the
+// ratings of the learning goals follows in slice 2F.2.
+syntax = "proto3";
+
+package schulkern.epochs.v1;
+
+import "schulkern/common/v1/types.proto";
+import "schulkern/epochs/v1/catalog.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
+
+// The completions of an offering. Authorization rows (PROFILES §3): "Module completion (with a participant's individual learning
+// goals): record / view" ◐ a teacher records for the offerings she teaches, ✓ the school admin for every offering, and R every
+// teacher reads every completion (ADR-27, *Every teacher reads every student's school data*). Students, guardians, the secretary
+// and the other roles are PERMISSION_DENIED "permission denied"; a call without a session is UNAUTHENTICATED "no session". A
+// completion that is recorded or changed tells the student, her guardians and her coach, never the person who recorded it, and
+// reaches their open screens live (PROFILES §3, *Changes and who is informed*).
+service CompletionService {
+  // The completions of one released offering: its epoch (with the closing week), one row per confirmed participant (trial
+  // enrolments take no completion) by class and name, with the saved completion or none (*Offen*), whether the closing week has
+  // passed and whether the caller records. A teacher who does not teach the offering reads it with read_only set; no
+  // PERMISSION_DENIED of its own. Errors: INVALID_ARGUMENT "offering_id" for a malformed ID; NOT_FOUND "offering" for an offering
+  // that does not exist or is not RELEASED (a draft or cancelled one).
+  rpc GetCompletions(GetCompletionsRequest) returns (GetCompletionsResponse);
+  // Records the completions of some participants of an offering in one transaction (once per idempotency key): each entry sets
+  // the status, the comment and the percents of one participant and replaces what was saved; an entry equal to the saved
+  // completion changes nothing and tells nobody. An entry with a value that does not fit is not saved and comes back in `errors`
+  // with the field; the other entries are saved (UJ-16.E7). After the closing week of the epoch (REQ-CUST-GOV-021, ADR-23) the
+  // call needs a reason that is stored with each completion it saves and written to the audit trail as an override; it is
+  // never blocked. Each completion saved tells its student, her guardians and her coach (never the caller) in the same
+  // transaction. Errors: PERMISSION_DENIED "offering" for a teacher who does not teach the offering (the school admin passes) and
+  // PERMISSION_DENIED "permission denied" for every other role; NOT_FOUND "offering"; INVALID_ARGUMENT "idempotency_key" (no
+  // UUID, or a key used before by another person or for another call), "offering_id", "entries" (none, more than 200 or a
+  // student twice), "status" (neither COMPLETED nor NOT_COMPLETED) or "reason" (more than 500 characters after trimming
+  // spaces); FAILED_PRECONDITION "closing_week_passed" when the closing week is over, an entry would be saved and the reason is
+  // empty.
+  rpc RecordCompletions(RecordCompletionsRequest) returns (RecordCompletionsResponse);
+}
+
+// The state of a participant's completion.
+enum CompletionStatus {
+  // *Offen*: nothing is recorded yet. Never sent in an entry.
+  COMPLETION_STATUS_UNSPECIFIED = 0;
+  // *Abgeschlossen*.
+  COMPLETION_STATUS_COMPLETED = 1;
+  // *Nicht abgeschlossen*.
+  COMPLETION_STATUS_NOT_COMPLETED = 2;
+}
+
+// Asks for the completions of one offering.
+message GetCompletionsRequest {
+  // The ID of the offering (UUID).
+  string offering_id = 1;
+}
+
+// One participant with her completion, or none.
+message CompletionRow {
+  // The ID of the student (UUID).
+  string student_id = 1;
+  // The student's display name.
+  string name = 2;
+  // The name of the student's class; empty when she has none.
+  string class_name = 3;
+  // UNSPECIFIED while nothing is recorded (*Offen*).
+  CompletionStatus status = 4;
+  // The comment, at most 500 characters; empty for none.
+  string comment = 5;
+  // The percent reached in the tests, 0–100; unset for none.
+  optional int32 tests_percent = 6;
+  // The percent reached in the assignments, 0–100; unset for none.
+  optional int32 assignments_percent = 7;
+  // The reason given when the completion was recorded or changed after the closing week (the *Ausnahme* badge); empty
+  // otherwise.
+  string late_reason = 8;
+  // The display name of the person who recorded it last; empty while nothing is recorded.
+  string recorded_by_name = 9;
+  // The day it was recorded or changed last; unset while nothing is recorded.
+  schulkern.common.v1.LocalDate recorded_on = 10;
+}
+
+// The completions of one offering.
+message GetCompletionsResponse {
+  // The ID of the offering (UUID).
+  string offering_id = 1;
+  // The offering's epoch with its closing week (dates.closing_first_day, dates.closing_last_day).
+  Epoch epoch = 2;
+  // Today lies after the last day of the closing week: a change needs a reason.
+  bool closing_passed = 3;
+  // True when the caller may record: a teacher of the offering and the school admin.
+  bool can_record = 4;
+  // True for an offering the caller does not teach and is no school admin of: every teacher reads it.
+  bool read_only = 5;
+  // One row per confirmed participant (trial enrolments excluded), by class and name.
+  repeated CompletionRow rows = 6;
+}
+
+// One participant's completion as the screen sends it.
+message CompletionEntry {
+  // The ID of the student (UUID); she must be a confirmed, non-trial participant of the offering.
+  string student_id = 1;
+  // COMPLETED or NOT_COMPLETED.
+  CompletionStatus status = 2;
+  // The comment, at most 500 characters after trimming spaces; empty for none.
+  string comment = 3;
+  // The percent reached in the tests, 0–100; unset for none.
+  optional int32 tests_percent = 4;
+  // The percent reached in the assignments, 0–100; unset for none.
+  optional int32 assignments_percent = 5;
+}
+
+// Asks to record the completions of some participants.
+message RecordCompletionsRequest {
+  // UUID that makes the command repeatable: a repeat with the same key returns the same result and records nothing twice.
+  string idempotency_key = 1;
+  // The ID of the offering (UUID).
+  string offering_id = 2;
+  // One to 200 entries, each student once.
+  repeated CompletionEntry entries = 3;
+  // The reason for recording after the closing week, at most 500 characters after trimming spaces; required then, ignored
+  // inside the closing week or before it.
+  string reason = 4;
+}
+
+// An entry that was not saved.
+message CompletionEntryError {
+  // The ID of the student (UUID) of the entry.
+  string student_id = 1;
+  // The field: "tests_percent", "assignments_percent", "comment" or "student" (not a participant of the offering).
+  string field = 2;
+  // "range" for a percent outside 0–100, "too_long" for a comment over 500 characters, "not_participant" for a student who is
+  // not a confirmed, non-trial participant.
+  string code = 3;
+}
+
+// The completions after the call.
+message RecordCompletionsResponse {
+  // The completions of the offering as GetCompletions lists them, after the call.
+  GetCompletionsResponse completions = 1;
+  // The entries that were not saved, with the field; the others are saved.
+  repeated CompletionEntryError errors = 2;
+  // How many completions were saved as new or changed (an entry equal to the saved one is not counted).
+  int32 saved = 3;
+}
+
+// The live event of a completion recorded or changed (scopes: the office, every teacher and the circle of each student): the
+// offering only, so the open screens read the completions again.
+message CompletionsChanged {
+  // The ID of the offering (UUID).
+  string offering_id = 1;
+}

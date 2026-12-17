@@ -298,6 +298,11 @@ const ActionEnrolmentsWrite Action = "epochs.enrolments.write"
 // the feature epochs on, the service decides both), ✓ school admin. The secretary and everyone else are denied.
 const ActionStudentLevel Action = "people.student_level"
 
+// ActionCompletionRecord is recording the completions of an offering (CompletionService.RecordCompletions, slice 2F.1): the PROFILES
+// §3 row "Module completion", ◐ a teacher for the offerings she teaches (the service decides), ✓ school admin. Students, guardians,
+// the secretary and the rest are denied.
+const ActionCompletionRecord Action = "epochs.completions.record"
+
 // ActionGridUnlock is showing the offerings of another time grid to one student and taking that back (PlanService.SetGridUnlock,
 // slice 2D.13): the PROFILES §3 row "Offerings of another level for one student", ◐ own coachees for a teacher (the service
 // decides), ✓ secretary and school admin. Students, guardians and the rest are denied.
@@ -374,7 +379,7 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
 	case ActionCatalogScope:
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
-	case ActionCoachPlans, ActionDecideEnrolment, ActionStudentPlansRead, ActionStudentLevel, ActionOverrideRequests:
+	case ActionCompletionRecord, ActionCoachPlans, ActionDecideEnrolment, ActionStudentPlansRead, ActionStudentLevel, ActionOverrideRequests:
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionGridUnlock:
 		return s.Roles&(RoleTeacher|Office) != 0

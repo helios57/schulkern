@@ -6,9 +6,11 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"google.golang.org/grpc/codes"
 
+	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -177,6 +179,24 @@ func TestWeekPlanPdf(t *testing.T) {
 	wants(t, doc, "Wochenplan "+name, "Mathematik: Prozentrechnen", "Zeichnen", "wartet auf Entscheid", "Geschichte: Entdeckungen", "Ohne feste Zeit",
 		"3 Module · 3 WS · Ziel 16–18", "Mo", "Fr")
 	lacks(t, doc, "Mein Ziel")
+	// UJ-15.S31: from the closing week each confirmed module shows its completion; before, none does.
+	lacks(t, doc, "Abgeschlossen", "Offen")
+	s.clock.Set(time.Date(2026, 12, 19, 9, 0, 0, 0, clock.Zurich))
+	epoch2 := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
+	later := func() []byte {
+		t.Helper()
+		got, err := s.svc.GetWeekPlanPdf(s.as(noraUser), &epochsv1.GetWeekPlanPdfRequest{EpochId: epoch2})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got.File.Data
+	}
+	wants(t, later(), "Offen")
+	s.exec2(`INSERT INTO module_completions (enrolment_id, status, recorded_at)
+		SELECT en.enrolment_id, 'COMPLETED', $2 FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id WHERE pl.student_id = $1::uuid AND en.offering_id = $3::uuid`,
+		nora, s.clock.Now(), math)
+	wants(t, later(), "Abgeschlossen", "Offen", "wartet auf Entscheid")
+	s.clock.Set(time.Date(2026, 10, 6, 10, 0, 0, 0, clock.Zurich))
 	// The coach, a teacher who is none, the school admin and the secretary read the same plan; so does a guardian of a child.
 	for who, ctx := range map[string]context.Context{
 		"coach":     s.as(s.id(`SELECT user_id::text FROM users WHERE first_name = 'Lukas' AND last_name = 'Meier'`)),

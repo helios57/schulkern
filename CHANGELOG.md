@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-17: slice 2F.1, the completions of an offering
+
+A teacher opens the tab *Abschluss* of her offering and records per participant *Abgeschlossen* or *Nicht abgeschlossen* with a comment and the percents of the tests and the assignments (`CompletionService`: `GetCompletions`, `RecordCompletions`; `internal/domain/epochs/completions`; migration `0145_epochs_completions`, table `module_completions`). A value that does not fit is not saved while the other rows are; after the closing week the call needs a reason, which is stored with the completion (the *Ausnahme* badge) and written to the audit trail (`COMPLETION_RECORDED_LATE`), and it is never blocked. The student, her guardians and her coach are told in the same transaction, never the person who recorded it; the open screens follow live. The week plan PDF shows *Abgeschlossen*, *Nicht abgeschlossen* or *Offen* per module from the first day of the closing week. Every teacher reads, a teacher records for her own offerings, the school admin for every one (PROFILES §3, *Module completion*).
+
 ## 2026-12-17: question #134 answered, slice 2E.10 planned
 
 The head of the partner school answered question [#134](https://github.com/helios57/schulkern/issues/134): a coach enrols several of her coachees at once into an offering, also when she is not their class teacher, with the class teacher's rules and warnings (`REQ-CUST-ACAD-027`, `UJ-16.S45`, `E37`). Her school has no class teachers, only people who offer modules and coaches; by owner decision the class teacher stays an optional field of a class, and a school without class teachers never sees the term (`REQ-CUST-GOV-029`, `UJ-17.S88`, `E72`). ADR-27 holds both as dated facts; slice 2E.10 ([#147](https://github.com/helios57/schulkern/issues/147)) builds them, without a migration.

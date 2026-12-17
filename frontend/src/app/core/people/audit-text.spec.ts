@@ -240,6 +240,9 @@ describe('the texts of the audit trail', () => {
     expect(text.change(entry({ action: 'PLAN_CONFIRMED_OVERRIDE', before: '14.5', after: '16' }))).toBe(
       'people.trail.change.planConfirmedOverride{"total":"14,5","min":"16"}',
     );
+    expect(text.change(entry({ action: 'COMPLETION_RECORDED_LATE', after: 'Holzwerkstatt II' }))).toBe(
+      'people.trail.change.completionLate{"offering":"Holzwerkstatt II"}',
+    );
     expect(text.change(entry({ action: 'ENROLLED_ON_BEHALF', after: 'Chor' }))).toBe(
       'people.trail.change.enrolledOnBehalf{"offering":"Chor"}',
     );

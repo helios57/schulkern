@@ -181,6 +181,11 @@
 - /api/v1/schulkern.epochs.v1.CoachService/ReturnPlan  [roles TEACHER,SCHOOL_ADMIN]: Sends a SUBMITTED or CONFIRMED plan back (DRAFT with the note; the enrolments are untouched).
 - /api/v1/schulkern.epochs.v1.CoachService/SetTargetBand  [roles TEACHER,SCHOOL_ADMIN]: Sets the target of a plan to one of the bands of the student's level (band 1–3) or to an individual target (target: from–to WS, *Eigene Vorgabe*).
 
+### CompletionService
+
+- /api/v1/schulkern.epochs.v1.CompletionService/GetCompletions  [read only; roles TEACHER,SCHOOL_ADMIN]: The completions of one released offering: its epoch (with the closing week), one row per confirmed participant (trial enrolments take no completion) by class and name, with the saved completion or none (*Offen*), whet...
+- /api/v1/schulkern.epochs.v1.CompletionService/RecordCompletions  [roles TEACHER,SCHOOL_ADMIN]: Records the completions of some participants of an offering in one transaction (once per idempotency key): each entry sets the status, the comment and the percents of one participant and replaces what was saved; an en...
+
 ### DaySheetService
 
 - /api/v1/schulkern.epochs.v1.DaySheetService/ClearNotThere  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Removes a mark: the row is deleted and nothing remains of it.

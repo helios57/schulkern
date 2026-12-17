@@ -24,6 +24,9 @@ type Context struct {
 	School   settings.School
 	ThemeCSS string
 	Now      time.Time
+	// Completions holds the completion of the confirmed enrolments a week plan prints, by enrolment ID: COMPLETED, NOT_COMPLETED or ""
+	// for one still open (slice 2F.1, UJ-15.S31). Nil while the plan does not show completions (before the closing week).
+	Completions map[string]string
 }
 
 func (c Context) t(key i18n.Key, params map[string]string) string {

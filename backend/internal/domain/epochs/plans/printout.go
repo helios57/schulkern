@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"strconv"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
@@ -68,6 +69,9 @@ func (s *Service) GetWeekPlanPdf(ctx context.Context, req *epochsv1.GetWeekPlanP
 	if err != nil {
 		return nil, s.done("reading the school", err)
 	}
+	if pc.Completions, err = completionStates(ctx, s.pool, now, e, view); err != nil {
+		return nil, s.done("reading the completions", err)
+	}
 	data, err := printouts.WeekPlan(pc, e, view)
 	if err != nil {
 		return nil, s.done("writing the PDF", err)
@@ -77,6 +81,35 @@ func (s *Service) GetWeekPlanPdf(ctx context.Context, req *epochsv1.GetWeekPlanP
 		return nil, err
 	}
 	return &epochsv1.GetWeekPlanPdfResponse{File: f}, nil
+}
+
+// completionStates reads the completion of the confirmed enrolments of the plans (slice 2F.1, UJ-15.S31): from the first day of the
+// closing week the week plan shows each module as completed, not completed or still open. Nil before that day.
+func completionStates(ctx context.Context, db catalog.DB, now time.Time, e catalog.Epoch, views ...*epochsv1.GetCoacheePlanResponse) (map[string]string, error) {
+	if catalog.Day(now).Before(e.ClosingFirst) {
+		return nil, nil
+	}
+	var ids []string
+	for _, v := range views {
+		for _, en := range v.GetPlan().GetEnrolments() {
+			ids = append(ids, en.Id)
+		}
+	}
+	out := map[string]string{}
+	rows, err := db.Query(ctx, `SELECT en.enrolment_id::text, mc.status FROM enrolments en JOIN module_completions mc ON mc.enrolment_id = en.enrolment_id
+		WHERE en.enrolment_id = ANY($1::uuid[])`, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, st string
+		if err := rows.Scan(&id, &st); err != nil {
+			return nil, err
+		}
+		out[id] = st
+	}
+	return out, rows.Err()
 }
 
 // GetCataloguePdf is the module catalogue of an epoch, as the student sees it, as an A4 PDF.
@@ -181,6 +214,9 @@ func (c *CoachService) GetWeekOverviewPdf(ctx context.Context, req *epochsv1.Get
 	pc, err := printouts.LoadContext(ctx, s.pool, p.UserID, now)
 	if err != nil {
 		return nil, s.done("reading the school", err)
+	}
+	if pc.Completions, err = completionStates(ctx, s.pool, now, e, views...); err != nil {
+		return nil, s.done("reading the completions", err)
 	}
 	data, err := printouts.WeekOverview(pc, e, name, coachees, views)
 	if err != nil {

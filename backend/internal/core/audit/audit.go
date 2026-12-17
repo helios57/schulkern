@@ -189,6 +189,11 @@ const (
 	// EnrolmentRejected: a pending enrolment was rejected (the comment is required).
 	EnrolmentRejected Action = "ENROLMENT_REJECTED"
 
+	// CompletionRecordedLate: a teacher or the school admin recorded or changed the completion of a participant after the closing
+	// week of the epoch, with the required reason (slice 2F.1, UJ-16.E6; subject the student, related the offering, field
+	// "CLOSING_WEEK_PASSED", after the offering's title, reason the reason; override).
+	CompletionRecordedLate Action = "COMPLETION_RECORDED_LATE"
+
 	// EnrolmentMoved: the school admin moved a confirmed student into another offering (slice 2D.3, UJ-17.S37;
 	// subject the student, related the offering she is in now, field "offering", before the title of the one she
 	// left, after the title of the new one, reason the required reason).

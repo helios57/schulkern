@@ -1,0 +1,160 @@
+<section class="sk-vstack" aria-labelledby="cmp-title" data-e2e="cmp.panel">
+  <div class="sk-cluster">
+    <h2 class="sk-h3" id="cmp-title">{{ i18n.t('epochs.cmp.title') }}</h2>
+    @if (closing()) {
+      <span skChip tone="primary" class="sk-num" data-e2e="cmp.closing"
+        ><sk-icon name="calendar" />{{ i18n.t('epochs.cmp.closing', { dates: closing() }) }}</span
+      >
+    }
+    <span skChip class="sk-num" role="status" data-e2e="cmp.progress">{{ progress() }}</span>
+  </div>
+
+  @if (failed()) {
+    <p class="sk-error" role="alert" data-e2e="cmp.failed"><sk-icon name="alert" />{{ i18n.t('epochs.tm.failed') }}</p>
+  }
+  @if (canRecord()) {
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('epochs.cmp.intro') }}</p>
+  } @else if (data()) {
+    <p class="sk-notice-line" role="status" data-e2e="cmp.readonly">
+      <sk-icon name="info" /><span>{{ i18n.t('epochs.cmp.readonly') }}</span>
+    </p>
+  }
+
+  <ul class="sk-tk-rows" data-e2e="cmp.rows">
+    @for (r of rows(); track r.studentId) {
+      @let d = draft(r.studentId);
+      <li class="sk-cmp-row" data-e2e="cmp.row">
+        <div class="sk-cmp-who">
+          <span class="sk-strong" data-e2e="cmp.name">{{ r.name }}</span>
+          <span class="sk-xs sk-muted" data-e2e="cmp.class">{{ r.className }}</span>
+          <span
+            skChip
+            [tone]="r.status === st.COMPLETION_STATUS_UNSPECIFIED ? 'warn' : 'neutral'"
+            data-e2e="cmp.state"
+            >{{ stateText(r) }}</span
+          >
+          @if (r.lateReason) {
+            <span skChip tone="warn" data-e2e="cmp.late" [attr.title]="r.lateReason"
+              ><sk-icon name="alert" />{{ i18n.t('epochs.od.exception') }}</span
+            >
+          }
+        </div>
+        <div class="sk-seg sk-cmp-yesno" role="group" [attr.aria-label]="i18n.t('epochs.cmp.group', { name: r.name })">
+          <button
+            type="button"
+            [attr.aria-pressed]="d.status === st.COMPLETION_STATUS_COMPLETED"
+            [disabled]="!canRecord()"
+            (click)="setStatus(r.studentId, st.COMPLETION_STATUS_COMPLETED)"
+            data-e2e="cmp.yes"
+          >
+            <sk-icon name="check" />{{ i18n.t('epochs.cmp.yes') }}
+          </button>
+          <button
+            type="button"
+            [attr.aria-pressed]="d.status === st.COMPLETION_STATUS_NOT_COMPLETED"
+            [disabled]="!canRecord()"
+            (click)="setStatus(r.studentId, st.COMPLETION_STATUS_NOT_COMPLETED)"
+            data-e2e="cmp.no"
+          >
+            <sk-icon name="close" />{{ i18n.t('epochs.cmp.no') }}
+          </button>
+        </div>
+        <button
+          type="button"
+          class="sk-btn sk-btn--ghost"
+          [attr.aria-expanded]="d.sheet"
+          [attr.aria-label]="i18n.t('epochs.cmp.sheet.label', { name: r.name })"
+          (click)="toggle(r.studentId)"
+          data-e2e="cmp.sheet"
+        >
+          <sk-icon name="chevron" />{{ i18n.t('epochs.cmp.sheet') }}
+        </button>
+        @if (d.sheet) {
+          <div class="sk-cmp-sheet" data-e2e="cmp.sheet.body">
+            <sk-field [label]="i18n.t('epochs.cmp.tests')" [error]="testsError(r.studentId)">
+              <input
+                skInput
+                class="sk-num"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [value]="d.tests"
+                [disabled]="!canRecord()"
+                (input)="typed(r.studentId, 'tests', $event)"
+                data-e2e="cmp.tests"
+              />
+            </sk-field>
+            <sk-field [label]="i18n.t('epochs.cmp.tasks')" [error]="tasksError(r.studentId)">
+              <input
+                skInput
+                class="sk-num"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [value]="d.tasks"
+                [disabled]="!canRecord()"
+                (input)="typed(r.studentId, 'tasks', $event)"
+                data-e2e="cmp.tasks"
+              />
+            </sk-field>
+            <sk-field [label]="i18n.t('epochs.cmp.comment')" [error]="commentError(r.studentId)">
+              <textarea
+                skInput
+                rows="2"
+                [value]="d.comment"
+                [disabled]="!canRecord()"
+                (input)="typed(r.studentId, 'comment', $event)"
+                data-e2e="cmp.comment"
+              ></textarea>
+            </sk-field>
+          </div>
+        }
+        @if (hasError(r.studentId, 'status')) {
+          <p class="sk-error sk-cmp-error" role="alert" data-e2e="cmp.error.status">
+            <sk-icon name="alert" />{{ i18n.t('epochs.cmp.error.status') }}
+          </p>
+        }
+      </li>
+    } @empty {
+      <li class="sk-sm sk-muted" data-e2e="cmp.none">{{ i18n.t('epochs.tm.participants.none') }}</li>
+    }
+  </ul>
+  <p class="sk-xs sk-muted sk-m0">{{ i18n.t('epochs.cmp.trial') }}</p>
+
+  @if (canRecord()) {
+    @if (data()?.closingPassed) {
+      <div class="sk-banner" data-e2e="cmp.banner">
+        <sk-icon name="alert" />
+        <div class="sk-vstack">
+          <span
+            ><span class="sk-strong">{{ i18n.t('epochs.cmp.late', { dates: closing() }) }}</span>
+            {{ i18n.t('epochs.cmp.late.help') }}</span
+          >
+          <sk-field
+            [label]="i18n.t('epochs.cmp.reason')"
+            [error]="reasonMissing() ? i18n.t('epochs.cmp.reason.missing') : ''"
+          >
+            <input
+              skInput
+              type="text"
+              autocomplete="off"
+              [placeholder]="i18n.t('epochs.cmp.reason.example')"
+              [value]="reason()"
+              (input)="typedReason($event)"
+              data-e2e="cmp.reason"
+            />
+          </sk-field>
+        </div>
+      </div>
+    }
+    <div class="sk-pin-bottom sk-cmp-bar">
+      <sk-effect-line>{{ i18n.t('epochs.cmp.effect') }}</sk-effect-line>
+      <div class="sk-cluster">
+        <span class="sk-sm sk-muted sk-num sk-cmp-status" role="status" data-e2e="cmp.status">{{ status() }}</span>
+        <button type="button" class="sk-btn sk-btn--primary" [disabled]="saving()" (click)="save()" data-e2e="cmp.save">
+          {{ i18n.t('epochs.cmp.save') }}
+        </button>
+      </div>
+    </div>
+  }
+</section>

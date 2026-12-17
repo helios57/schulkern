@@ -108,3 +108,76 @@
     grid-column: auto;
   }
 }
+
+/* The tab *Abschluss* of an offering (slice 2F.1, board TeacherModule): one compact row per participant, the sheet behind a button. */
+.sk-cmp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--sk-border);
+}
+
+.sk-cmp-who {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+
+.sk-cmp-who > .sk-strong {
+  flex: 1 1 100%;
+}
+
+.sk-cmp-yesno {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: flex;
+}
+
+.sk-cmp-sheet {
+  flex: 1 1 100%;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--sk-border);
+}
+
+.sk-cmp-sheet > :last-child {
+  grid-column: 1 / -1;
+}
+
+.sk-cmp-error {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+/* The save bar stays in the flow, as on the plan: it never floats over the rows below. */
+.sk-cmp-bar.sk-pin-bottom {
+  position: static;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sk-cmp-status {
+  flex: 1 1 160px;
+}
+
+.sk-tm-tabs {
+  display: flex;
+}
+
+.sk-tm-tabs > .sk-seg {
+  flex: 0 1 360px;
+  min-width: 0;
+}

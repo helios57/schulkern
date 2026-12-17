@@ -841,5 +841,7 @@
   "trail.action.COACH_DEPUTY_SET": "Stellvertretung",
   "trail.change.deputy": "Stellvertretung: {before} → {after}",
   "audit.yearPlanning": "Einschreibung für das ganze Schuljahr ab: {before} → {after}",
-  "audit.offeringSeries": "Reihe von Angeboten: {before} → {after}"
+  "audit.offeringSeries": "Reihe von Angeboten: {before} → {after}",
+  "trail.action.COMPLETION_RECORDED_LATE": "Abschluss nach der Abschlusswoche eingetragen",
+  "trail.change.completionLate": "Abschluss in «{offering}» nach der Abschlusswoche eingetragen"
 }
