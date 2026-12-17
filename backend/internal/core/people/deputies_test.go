@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -29,15 +30,34 @@ func (s *site) setDeputy(ctx context.Context, n int, req *corev1.SetCoachDeputyR
 	return s.svc.SetCoachDeputy(ctx, req)
 }
 
-// actsAs asks the core's rule whether the user acts as the coach on the day.
+// actsAs asks the authz fact whether the user acts as the coach on the day: she is the coach of every coachee of the coach
+// (CoachOf over people.CoachRelations), and the coach has coachees.
 func (s *site) actsAs(coach, user, on string) bool {
 	s.t.Helper()
+	if coach == "" {
+		return false
+	}
 	d, _ := time.Parse(time.DateOnly, on)
-	ok, err := people.ActsAsCoach(context.Background(), s.pool, d, coach, user)
+	rows, err := s.pool.Query(context.Background(), `
+		SELECT e.student_id::text FROM student_enrollments e JOIN classes c ON c.class_id = e.class_id
+		WHERE e.active_period @> $2::date AND coalesce(e.coach_user_id, c.class_teacher_user_id) = $1::uuid`, coach, on)
 	if err != nil {
 		s.t.Fatal(err)
 	}
-	return ok
+	coachees, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	r, err := people.CoachRelations(context.Background(), s.pool, d, user)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	for _, id := range coachees {
+		if !r.CoachOf(id) {
+			return false
+		}
+	}
+	return len(coachees) > 0
 }
 
 // UJ-17.S81, E60, E61 (Go): the secretary appoints Petra Lang for Lukas Meier from 02.11. to 13.11.2026, shortens it
@@ -368,5 +388,52 @@ func TestCoachDeputy_handOver(t *testing.T) {
 				t.Fatal("the old deputy is told once more")
 			}
 		})
+	}
+}
+
+// The coach fact of authz (people.CoachRelations, authz.Relations.CoachOf) decides every coach check: the deputy holds it
+// only from her first to her last day, a coach of another student never holds it for this one, and a former coach and her
+// deputy lose it with the move.
+func TestCoachRelations_denies(t *testing.T) {
+	s := newSite(t)
+	s.clock.Set(time.Date(2026, 10, 30, 9, 0, 0, 0, clock.Zurich))
+	bg := context.Background()
+	lukas, petra, simon := s.user("Lukas", "Meier"), s.user("Petra", "Lang"), s.user("Simon", "Hunziker")
+	tim := s.student("Tim", "Aebi")
+	anna := s.id(`SELECT student_id::text FROM students WHERE external_id = 'S-1013'`)
+	if _, err := s.setDeputy(s.as("UP-12"), 1, &corev1.SetCoachDeputyRequest{CoachUserId: lukas, DeputyUserId: petra, FirstDay: day(2026, 11, 2), LastDay: day(2026, 11, 13)}); err != nil {
+		t.Fatal(err)
+	}
+	coachOf := func(user, student string) bool {
+		t.Helper()
+		r, err := people.CoachRelations(bg, s.pool, s.clock.Now(), user, student)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r.CoachOf(student)
+	}
+	if !coachOf(lukas, tim) || coachOf(petra, tim) {
+		t.Fatal("before the first day: only the coach")
+	}
+	s.clock.Set(time.Date(2026, 11, 2, 0, 0, 1, 0, clock.Zurich))
+	if !coachOf(petra, tim) || !coachOf(lukas, tim) || !coachOf(petra, s.nora()) {
+		t.Fatal("on the first day: the deputy and the coach")
+	}
+	if coachOf(lukas, anna) || coachOf(petra, anna) || coachOf(simon, tim) {
+		t.Fatal("a coach of another student, or her deputy, is not this student's coach")
+	}
+	if coachOf(petra, "x") || coachOf("x", tim) {
+		t.Fatal("malformed IDs")
+	}
+	// A coach change: Lukas is a former coach of Tim, and his deputy no longer acts for Tim either.
+	if _, err := s.svc.MoveCoachees(s.as("UP-09"), &corev1.MoveCoacheesRequest{IdempotencyKey: key(2), StudentIds: []string{tim}, CoachUserId: simon}); err != nil {
+		t.Fatal(err)
+	}
+	if coachOf(lukas, tim) || coachOf(petra, tim) || !coachOf(simon, tim) {
+		t.Fatal("after the move: only the new coach")
+	}
+	s.clock.Set(time.Date(2026, 11, 14, 0, 0, 1, 0, clock.Zurich))
+	if coachOf(petra, s.nora()) || s.actsAs(lukas, petra, "2026-11-14") || !coachOf(lukas, s.nora()) {
+		t.Fatal("after the last day: only the coach")
 	}
 }

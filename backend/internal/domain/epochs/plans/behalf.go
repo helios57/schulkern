@@ -10,6 +10,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 )
@@ -34,9 +35,7 @@ const (
 
 // deciderOf tells whether the caller may decide about an enrolment of the student in the offering: the school
 // admin, the student's coach and a teacher of the offering.
-func deciderOf(ctx context.Context, db interface {
-	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}, now time.Time, p session.Principal, student, offering string) (bool, error) {
+func deciderOf(ctx context.Context, db people.Querier, now time.Time, p session.Principal, student, offering string) (bool, error) {
 	if ok, err := decidesFor(ctx, db, now, p, student); err != nil || ok {
 		return ok, err
 	}

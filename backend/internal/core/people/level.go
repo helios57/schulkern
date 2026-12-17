@@ -114,40 +114,21 @@ type LevelSet struct {
 }
 
 // IsCoachOf reports whether the user acts as the student's coach today: her coach (her own assignment, else the class
-// teacher) or that coach's deputy of today (slice 2D.19).
+// teacher) or that coach's deputy of today (slice 2D.19), the authz fact CoachOf.
 func IsCoachOf(ctx context.Context, db Querier, today time.Time, studentID, userID string) (bool, error) {
-	f, err := readLevelFacts(ctx, db, today, studentID, false)
-	if errors.Is(err, ErrNotFound) {
-		return false, nil
-	}
-	if err != nil {
-		return false, err
-	}
-	return ActsAsCoach(ctx, db, today, f.coachID, userID)
-}
-
-// ActsAsCoach reports whether the user acts as the coach on the day: the coach herself, or her deputy of that day
-// (slice 2D.19; the SQL function acts_as_coach). False for no coach.
-func ActsAsCoach(ctx context.Context, db Querier, day time.Time, coachID, userID string) (bool, error) {
-	if coachID == "" || !isUUID(userID) {
-		return false, nil
-	}
-	var ok bool
-	err := db.QueryRow(ctx, `SELECT acts_as_coach($1::uuid, $2::uuid, $3::date)`, coachID, userID, day.Format(time.DateOnly)).Scan(&ok)
-	return ok, err
+	r, err := CoachRelations(ctx, db, today, userID, studentID)
+	return err == nil && r.CoachOf(studentID), err
 }
 
 // LockCoachOf is IsCoachOf inside the writing transaction: it locks the student's enrollment, so a coach change cannot
 // slip in between the check and the write.
 func LockCoachOf(ctx context.Context, db Querier, today time.Time, studentID, userID string) (bool, error) {
-	f, err := readLevelFacts(ctx, db, today, studentID, true)
-	if errors.Is(err, ErrNotFound) {
+	if _, err := readLevelFacts(ctx, db, today, studentID, true); errors.Is(err, ErrNotFound) {
 		return false, nil
-	}
-	if err != nil {
+	} else if err != nil {
 		return false, err
 	}
-	return ActsAsCoach(ctx, db, today, f.coachID, userID)
+	return IsCoachOf(ctx, db, today, studentID, userID)
 }
 
 // SetStudentLevel sets the student's level by hand for the school year of today, or resets it when levelID is empty or

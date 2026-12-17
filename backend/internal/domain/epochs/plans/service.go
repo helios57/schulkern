@@ -184,9 +184,7 @@ func studentFor(ctx context.Context, db interface {
 // (write true): the secretary and the school admin read every student's plan, also of one who left (reports
 // need it), and change it for a student whose enrolment is active today or starts later, never one that
 // ended; a teacher does both for her coachees (PROFILES §3, "Epoch plan: build and submit").
-func actsForStudent(ctx context.Context, db interface {
-	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}, now time.Time, p session.Principal, student string, write bool) (bool, error) {
+func actsForStudent(ctx context.Context, db people.Querier, now time.Time, p session.Principal, student string, write bool) (bool, error) {
 	var exists bool
 	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM students WHERE student_id = $1::uuid)`, student).Scan(&exists); err != nil || !exists {
 		return false, err
@@ -456,9 +454,7 @@ func (s *Service) GetPlan(ctx context.Context, req *epochsv1.GetPlanRequest) (*e
 // decidesFor tells whether the caller may accept an enrolment of the student with a warning herself: the
 // school admin and the student's coach (the offering's teachers decide as well, which only the offering
 // tells).
-func decidesFor(ctx context.Context, db interface {
-	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}, now time.Time, p session.Principal, student string) (bool, error) {
+func decidesFor(ctx context.Context, db people.Querier, now time.Time, p session.Principal, student string) (bool, error) {
 	if p.Roles.Has(authz.RoleSchoolAdmin) {
 		return true, nil
 	}

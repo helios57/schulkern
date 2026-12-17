@@ -14,6 +14,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/printouts"
@@ -26,7 +27,7 @@ func localDate(t time.Time) *commonv1.LocalDate {
 }
 
 // facts are the relations that let a teacher mark students: the students she teaches in an offering of the epoch (confirmed) and
-// the students she coaches on the day (also as a coach's deputy). student limits them to one student; "" reads every student.
+// the students she acts as coach for on the day, also as a coach's deputy (authz.Relations.CoachOf). student limits them to one student; "" reads every student.
 func facts(ctx context.Context, db catalog.DB, epochID string, day time.Time, user, student string) (teaches, coaches map[string]bool, err error) {
 	r := &reader{ctx: ctx, db: db}
 	ids := func(sql string, args ...any) map[string]bool {
@@ -42,12 +43,23 @@ func facts(ctx context.Context, db catalog.DB, epochID string, day time.Time, us
 		JOIN module_offering_teachers t ON t.offering_id = en.offering_id
 		WHERE pl.epoch_id = $1::uuid AND en.status = 'CONFIRMED' AND t.user_id = $2::uuid AND ($3 = '' OR pl.student_id = $3::uuid)`,
 		epochID, user, student)
-	coaches = ids(`
-		SELECT se.student_id::text
-		FROM student_enrollments se JOIN classes c ON c.class_id = se.class_id
-		WHERE se.active_period @> $1::date AND ($3 = '' OR se.student_id = $3::uuid)
-		  AND coalesce(acts_as_coach(coalesce(se.coach_user_id, c.class_teacher_user_id), $2::uuid, $1::date), false)`,
-		dateText(day), user, student)
+	if r.err != nil {
+		return nil, nil, r.err
+	}
+	var only []string
+	if student != "" {
+		only = []string{student}
+	}
+	rel, err := people.CoachRelations(ctx, db, day, user, only...)
+	if err != nil {
+		return nil, nil, err
+	}
+	coaches = map[string]bool{}
+	for id := range rel.Coachees {
+		if rel.CoachOf(id) {
+			coaches[id] = true
+		}
+	}
 	return teaches, coaches, r.err
 }
 

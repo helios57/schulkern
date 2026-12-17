@@ -115,7 +115,9 @@ type Subject struct {
 type Relations struct {
 	// Guardian holds the rights per student the person is a guardian of.
 	Guardian map[string]GuardianRights
-	// Coachees are the students the person coaches (her own assignment or as class teacher).
+	// Coachees are the students the person acts as coach for today: those she coaches (the student's own assignment, else
+	// the class teacher) and, as a coach's deputy, that coach's coachees on the days of her period (internal/core/people
+	// reads them with the day of the injected clock, the SQL rule acts_as_coach).
 	Coachees map[string]bool
 	// ClassMembers are the students of the classes the person teaches as class teacher.
 	ClassMembers map[string]bool
@@ -147,7 +149,7 @@ func (r Relations) ActsFor(studentID string) bool {
 // narrower rule for commands.
 func (r Relations) SeesCalendarOf(studentID string) bool { return r.GuardianOf(studentID) }
 
-// CoachOf reports whether the person coaches the student.
+// CoachOf reports whether the person acts as the student's coach today: her coach, or that coach's deputy of today.
 func (r Relations) CoachOf(studentID string) bool { return r.Coachees[studentID] }
 
 // ClassTeacherOf reports whether the student is in a class the person teaches as class teacher.
