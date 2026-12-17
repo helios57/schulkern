@@ -29,7 +29,7 @@ func townWindows(day int) []GridWindow {
 }
 
 // townsPerSlot is how many parallel offerings the town grid holds in one window.
-const townsPerSlot = 2
+const townsPerSlot = 1
 
 // towns writes the sites (the first town is where a class without a site sits), moves the classes of the second town to it and writes
 // the second town's grid with its windows. It returns the ID of that grid. It runs before the offerings.
@@ -113,7 +113,7 @@ func (y *year) ids(sql string) (map[string]string, error) {
 }
 
 // townOfferingsOf creates and releases the offerings of the second town's grid in one epoch as the school admin: in every window up to
-// townsPerSlot parallel offerings of modules of the catalog, each with a teacher who is free at that real time (the bookings of the
+// townsPerSlot offering of a module of the catalog, each with a teacher who is free at that real time (the bookings of the
 // default grid's specs and of the offerings made so far), in turn; a slot no teacher is free in stays empty.
 func (y *year) townOfferingsOf(e catalog.Epoch, specs []*spec, grid string) (int, error) {
 	busy := agenda{}
@@ -135,6 +135,29 @@ func (y *year) townOfferingsOf(e catalog.Epoch, specs []*spec, grid string) (int
 	ctx := y.as(y.admin)
 	groups := map[string]int{}
 	made, k := 0, 0
+	// One study-time offering in every window of the grid, as the default grid has, each with a teacher who is free then.
+	for day := 1; day <= settings.Weekdays; day++ {
+		for i, w := range townWindows(day) {
+			s := slot{day, w.Start, w.End}
+			teacher := ""
+			for n := range order {
+				if c := order[(k+n)%len(order)]; busy.free(c, s) {
+					teacher = c
+					break
+				}
+			}
+			k++
+			if teacher == "" {
+				return made, fmt.Errorf("no teacher is free for the study time of %s on weekday %d", w.Start, day)
+			}
+			busy.book(teacher, s)
+			f := &epochsv1.OfferingFields{EpochId: e.ID, Weekday: int32(day), FirstWindow: int32(i + 1), LastWindow: int32(i + 1), GridId: grid}
+			if err := y.townOffering(ctx, svc, y.modules[StudyTimeTitle], teacher, f); err != nil {
+				return made, err
+			}
+			made++
+		}
+	}
 	for day := 1; day <= settings.Weekdays; day++ {
 		for i, w := range townWindows(day) {
 			s := slot{day, w.Start, w.End}
@@ -155,20 +178,28 @@ func (y *year) townOfferingsOf(e catalog.Epoch, specs []*spec, grid string) (int
 				groups[m.Title]++
 				f := &epochsv1.OfferingFields{EpochId: e.ID, Weekday: int32(day), FirstWindow: int32(i + 1), LastWindow: int32(i + 1), GridId: grid,
 					GroupLabel: fmt.Sprintf("S%d", groups[m.Title])}
-				created, err := svc.CreateOffering(ctx, &epochsv1.CreateOfferingRequest{IdempotencyKey: y.key(), ModuleId: y.modules[m.Title], TeacherId: teacher, Fields: f})
-				if err != nil {
-					return made, fmt.Errorf("offering of %s in %s: %w", m.Title, TownGridName, err)
-				}
-				released, err := svc.ReleaseOffering(ctx, &epochsv1.ReleaseOfferingRequest{IdempotencyKey: y.key(), OfferingId: created.Offering.Id})
-				if err != nil {
-					return made, fmt.Errorf("releasing %s in %s: %w", m.Title, TownGridName, err)
-				}
-				if released.Offering.GetStatus() != epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED {
-					return made, fmt.Errorf("offering of %s in %s was held back (%v)", m.Title, TownGridName, released.Warnings)
+				if err := y.townOffering(ctx, svc, y.modules[m.Title], teacher, f); err != nil {
+					return made, err
 				}
 				made++
 			}
 		}
 	}
 	return made, nil
+}
+
+// townOffering creates and releases one offering of the second town's grid; a warning that holds the release back is an error.
+func (y *year) townOffering(ctx context.Context, svc *offerings.Service, module, teacher string, f *epochsv1.OfferingFields) error {
+	created, err := svc.CreateOffering(ctx, &epochsv1.CreateOfferingRequest{IdempotencyKey: y.key(), ModuleId: module, TeacherId: teacher, Fields: f})
+	if err != nil {
+		return fmt.Errorf("offering in %s: %w", TownGridName, err)
+	}
+	released, err := svc.ReleaseOffering(ctx, &epochsv1.ReleaseOfferingRequest{IdempotencyKey: y.key(), OfferingId: created.Offering.Id})
+	if err != nil {
+		return fmt.Errorf("releasing an offering in %s: %w", TownGridName, err)
+	}
+	if released.Offering.GetStatus() != epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED {
+		return fmt.Errorf("an offering in %s was held back (%v)", TownGridName, released.Warnings)
+	}
+	return nil
 }

@@ -77,6 +77,44 @@ func countsOf(t *testing.T, pool *pgxpool.Pool) yearCounts {
 	return c
 }
 
+// checkGrids asserts the size of the catalog per time grid and epoch (REQ-TECH-QA-011): 60 to 80 released offerings on the default
+// grid and 36 to 44 on the second town's grid, each with one study-time offering in every module window of its grid.
+func checkGrids(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
+	rows, err := pool.Query(context.Background(), `
+		SELECT g.is_default, e.number,
+		       count(o.offering_id) FILTER (WHERE o.status = 'RELEASED'),
+		       count(o.offering_id) FILTER (WHERE o.status = 'RELEASED' AND m.kind = 'STUDY_TIME'),
+		       (SELECT count(*) FROM time_windows w WHERE w.grid_id = g.time_grid_id AND w.kind = 'MODULE')
+		FROM epochs e CROSS JOIN time_grids g
+		LEFT JOIN module_offerings o ON o.epoch_id = e.epoch_id AND o.grid_id = g.time_grid_id
+		LEFT JOIN modules m ON m.module_id = o.module_id
+		GROUP BY g.time_grid_id, g.is_default, e.number ORDER BY g.is_default DESC, e.number`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	grids := 0
+	for rows.Next() {
+		var def bool
+		var epoch, released, study, windows int
+		if err := rows.Scan(&def, &epoch, &released, &study, &windows); err != nil {
+			t.Fatal(err)
+		}
+		grids++
+		low, high := 36, 44
+		if def {
+			low, high = 60, 80
+		}
+		if released < low || released > high || windows != 19 || study != windows {
+			t.Errorf("epoch %d, default grid %t: %d released offerings (want %d to %d), %d of study time for %d module windows", epoch, def, released, low, high, study, windows)
+		}
+	}
+	if grids != 10 {
+		t.Errorf("%d rows of grid and epoch, want 2 grids in 5 epochs", grids)
+	}
+}
+
 func one[T any](t *testing.T, pool *pgxpool.Pool, sql string, args ...any) T {
 	t.Helper()
 	var v T
@@ -114,11 +152,7 @@ func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
 			if first.students < 45 || first.students > 60 || len(first.released) != 5 {
 				t.Fatalf("%d students, %d epochs", first.students, len(first.released))
 			}
-			for i, n := range first.released {
-				if n < 60 || n > 120 || first.study[i] != 19 { // the second town's grid adds about 40
-					t.Errorf("epoch %d: %d released offerings, %d of study time", i+1, n, first.study[i])
-				}
-			}
+			checkGrids(t, pool)
 			t.Logf("offerings per epoch %v, plans %d, enrolments %d", first.released, first.plans, first.enrolments)
 			// Study time in every module window, and several offerings in each.
 			if n := one[int](t, pool, `SELECT count(DISTINCT (o.weekday, o.first_window)) FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
