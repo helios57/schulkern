@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-17: who is told when a later enrollment brings another coach
+
+The head of the partner school decided the open point of [#35](https://github.com/helios57/schulkern/issues/35) ([ADR-27](docs/DECISIONS.md) *Coach*, [PROFILES §3](docs/user-profiles/PROFILES.md)): when a student's coach changes on the first day of her next enrollment, the student, her guardians, the old and the new coach each get a notice that day. The journey step and the code follow in [#35](https://github.com/helios57/schulkern/issues/35).
+
 ## 2026-12-17: slice 2E.4, the catalog import
 
 The school admin imports the existing modules and offerings once from two CSV files (`CatalogImportService`: `DryRunCatalogImport`, `ApplyCatalogImport`, `GetCatalogImportRun`; a kind `catalog` of the core runner in `internal/domain/epochs/importer`; migration 0141: `external_source` and `external_id` on `modules` and `module_offerings`, `sync_issues.detail`; `REQ-CUST-ACAD-022`; `UJ-17.S48`, `UJ-17.E23`, `UJ-17.E24`; board `ModuleImport` at `/modules/import`, action *Module importieren* in the catalog). The dry run changes nothing and names every problem by file, line, column and what to do; the commit is one transaction (modules with generated codes, offerings as `DRAFT`, one portal notice per teacher named in the files); a row whose `external_id` exists is skipped and never updated. Teachers are matched by the external ID of the roster.
