@@ -71,6 +71,12 @@ var rpcRules = map[string]Action{
 	"/schulkern.account.v1.AccountService/CreateApiKey": ActionOwnSession,
 	"/schulkern.account.v1.AccountService/ListApiKeys":  ActionOwnSession,
 	"/schulkern.account.v1.AccountService/RevokeApiKey": ActionOwnSession,
+	// The own calendar file and subscription links (slice 2E.2): every signed-in person, her own calendars only; the service
+	// decides which kinds she has from her relations. A key never calls them (BrowserOnlyRPC).
+	"/schulkern.account.v1.CalendarService/ListCalendarFeeds":  ActionOwnSession,
+	"/schulkern.account.v1.CalendarService/ExportCalendar":     ActionOwnSession,
+	"/schulkern.account.v1.CalendarService/CreateCalendarFeed": ActionOwnSession,
+	"/schulkern.account.v1.CalendarService/RenewCalendarFeed":  ActionOwnSession,
 	// Every key of the school (slice 1D.20): the row "API access of the school and every key of the school", the
 	// school admin alone.
 	"/schulkern.core.v1.GovernanceService/ListSchoolApiKeys":  ActionSettings,

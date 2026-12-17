@@ -40,6 +40,8 @@ type Options struct {
 	RPC *wsgrpc.Server
 	// API is the JSON API with personal keys (api.go, slice 1D.20); with it POST /api/v1/{service}/{method} exists.
 	API *API
+	// ICal serves the calendar subscriptions at GET /ical/v1/{file} (ical.go, slice 2E.2); nil: every path under /ical/ is not found.
+	ICal ICalSource
 	// Routes registers the routes of core packages that serve plain HTTP of their own (the feedback
 	// routes of internal/core/feedback); nil registers none.
 	Routes func(mux *http.ServeMux)
@@ -74,6 +76,8 @@ func NewHandler(opts Options) http.Handler {
 	if opts.Auth != nil {
 		(&authAPI{auth: opts.Auth, clock: opts.Clock, log: opts.Log, sockets: socketsOf(opts.RPC)}).register(mux, opts.Demo)
 	}
+	// The calendar subscriptions (slice 2E.2); everything else under /ical/ is not found.
+	icalRoutes(mux, opts.ICal, opts.Clock, opts.Log)
 	// The screenshot gallery of a test build; elsewhere (production) /gallery/ is not found, never the app.
 	mux.HandleFunc("GET /gallery/", notFound)
 	if opts.Gallery != nil {

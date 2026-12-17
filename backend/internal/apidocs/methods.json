@@ -837,6 +837,329 @@
    "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"appearance\":{\"scheme\":\"\u003cone of: SCHEME_DEVICE, SCHEME_LIGHT, SCHEME_DARK\u003e\",\"contrast\":\"\u003cone of: CONTRAST_NORMAL, CONTRAST_HIGH\u003e\",\"textSize\":\"\u003cnumber\u003e\"},\"locale\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.account.v1.AccountService/SetAppearance"
   },
   {
+   "service": "CalendarService",
+   "package": "schulkern.account.v1",
+   "name": "CreateCalendarFeed",
+   "path": "/api/v1/schulkern.account.v1.CalendarService/CreateCalendarFeed",
+   "summary": "Creates the subscription of the kind and returns its link once.",
+   "description": "Creates the subscription of the kind and returns its link once. ALREADY_EXISTS \"feed\" when the caller has one (renew it instead); PERMISSION_DENIED \"calendar\" for a kind she does not have; INVALID_ARGUMENT \"kind\". Nobody is told.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "auth.session.own",
+    "row": "Own account and notifications",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "TEACHER",
+     "SECRETARY",
+     "KITCHEN_STAFF",
+     "CARE_STAFF",
+     "BUS_DRIVER",
+     "FINANCE_ADMIN",
+     "SCHOOL_ADMIN",
+     "DPO_AUDITOR"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "ALREADY_EXISTS",
+    "PERMISSION_DENIED",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "feed",
+    "calendar",
+    "kind"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "CreateCalendarFeedRequest",
+    "fullName": "schulkern.account.v1.CreateCalendarFeedRequest",
+    "description": "Asks to create the subscription of one calendar.",
+    "fields": [
+     {
+      "name": "kind",
+      "json": "kind",
+      "type": "CalendarKind",
+      "description": "The calendar; not CALENDAR_KIND_UNSPECIFIED.",
+      "values": [
+       "CALENDAR_KIND_UNSPECIFIED",
+       "CALENDAR_KIND_STUDENT",
+       "CALENDAR_KIND_FAMILY",
+       "CALENDAR_KIND_TEACHER"
+      ]
+     }
+    ]
+   },
+   "response": {
+    "name": "CreateCalendarFeedResponse",
+    "fullName": "schulkern.account.v1.CreateCalendarFeedResponse",
+    "description": "The new subscription with its link, shown once.",
+    "fields": [
+     {
+      "name": "feed",
+      "json": "feed",
+      "type": "CalendarFeed",
+      "description": "The calendar as the list shows it."
+     },
+     {
+      "name": "path",
+      "json": "path",
+      "type": "string",
+      "description": "The path of the subscription URL, `/ical/v1/\u003csecret\u003e.ics`; the browser puts its own origin in front. Never returned again."
+     }
+    ]
+   },
+   "example": {
+    "kind": "\u003cone of: CALENDAR_KIND_STUDENT, CALENDAR_KIND_FAMILY, CALENDAR_KIND_TEACHER\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"kind\":\"\u003cone of: CALENDAR_KIND_STUDENT, CALENDAR_KIND_FAMILY, CALENDAR_KIND_TEACHER\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.account.v1.CalendarService/CreateCalendarFeed"
+  },
+  {
+   "service": "CalendarService",
+   "package": "schulkern.account.v1",
+   "name": "ExportCalendar",
+   "path": "/api/v1/schulkern.account.v1.CalendarService/ExportCalendar",
+   "summary": "A one-time `.ics` file with the caller's calendar of today (RFC 5545, CRLF lines, VTIMEZONE Europe/Zurich, one event per date).",
+   "description": "A one-time `.ics` file with the caller's calendar of today (RFC 5545, CRLF lines, VTIMEZONE Europe/Zurich, one event per date). PERMISSION_DENIED \"calendar\" for a kind the caller does not have; INVALID_ARGUMENT \"kind\" when the kind is not set.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "auth.session.own",
+    "row": "Own account and notifications",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "TEACHER",
+     "SECRETARY",
+     "KITCHEN_STAFF",
+     "CARE_STAFF",
+     "BUS_DRIVER",
+     "FINANCE_ADMIN",
+     "SCHOOL_ADMIN",
+     "DPO_AUDITOR"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "calendar",
+    "kind"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ExportCalendarRequest",
+    "fullName": "schulkern.account.v1.ExportCalendarRequest",
+    "description": "Asks for the file of one calendar.",
+    "fields": [
+     {
+      "name": "kind",
+      "json": "kind",
+      "type": "CalendarKind",
+      "description": "The calendar; not CALENDAR_KIND_UNSPECIFIED.",
+      "values": [
+       "CALENDAR_KIND_UNSPECIFIED",
+       "CALENDAR_KIND_STUDENT",
+       "CALENDAR_KIND_FAMILY",
+       "CALENDAR_KIND_TEACHER"
+      ]
+     }
+    ]
+   },
+   "response": {
+    "name": "ExportCalendarResponse",
+    "fullName": "schulkern.account.v1.ExportCalendarResponse",
+    "description": "The calendar as a file.",
+    "fields": [
+     {
+      "name": "file_name",
+      "json": "fileName",
+      "type": "string",
+      "description": "Suggested file name, for example `kalender.ics`."
+     },
+     {
+      "name": "content_type",
+      "json": "contentType",
+      "type": "string",
+      "description": "Media type: `text/calendar; charset=utf-8`."
+     },
+     {
+      "name": "data",
+      "json": "data",
+      "type": "bytes (base64)",
+      "description": "The file content."
+     },
+     {
+      "name": "events",
+      "json": "events",
+      "type": "int32",
+      "description": "The number of events in the file."
+     }
+    ]
+   },
+   "example": {
+    "kind": "\u003cone of: CALENDAR_KIND_STUDENT, CALENDAR_KIND_FAMILY, CALENDAR_KIND_TEACHER\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"kind\":\"\u003cone of: CALENDAR_KIND_STUDENT, CALENDAR_KIND_FAMILY, CALENDAR_KIND_TEACHER\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.account.v1.CalendarService/ExportCalendar"
+  },
+  {
+   "service": "CalendarService",
+   "package": "schulkern.account.v1",
+   "name": "ListCalendarFeeds",
+   "path": "/api/v1/schulkern.account.v1.CalendarService/ListCalendarFeeds",
+   "summary": "The calendars the caller has: one entry per kind she may use (a student's own, the family's of a guardian, a teacher's), with whether a subscription link exists since when, never the link itself.",
+   "description": "The calendars the caller has: one entry per kind she may use (a student's own, the family's of a guardian, a teacher's), with whether a subscription link exists since when, never the link itself. Empty for a person without a calendar (for example a secretary). Raises no error of its own (UNAUTHENTICATED without a session).",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "auth.session.own",
+    "row": "Own account and notifications",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "TEACHER",
+     "SECRETARY",
+     "KITCHEN_STAFF",
+     "CARE_STAFF",
+     "BUS_DRIVER",
+     "FINANCE_ADMIN",
+     "SCHOOL_ADMIN",
+     "DPO_AUDITOR"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "UNAUTHENTICATED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListCalendarFeedsRequest",
+    "fullName": "schulkern.account.v1.ListCalendarFeedsRequest",
+    "description": "Asks for the caller's calendars; carries no fields.",
+    "fields": []
+   },
+   "response": {
+    "name": "ListCalendarFeedsResponse",
+    "fullName": "schulkern.account.v1.ListCalendarFeedsResponse",
+    "description": "The caller's calendars.",
+    "fields": [
+     {
+      "name": "feeds",
+      "json": "feeds",
+      "type": "CalendarFeed[]",
+      "description": "One entry per kind the caller has, in the order student, family, teacher."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.account.v1.CalendarService/ListCalendarFeeds"
+  },
+  {
+   "service": "CalendarService",
+   "package": "schulkern.account.v1",
+   "name": "RenewCalendarFeed",
+   "path": "/api/v1/schulkern.account.v1.CalendarService/RenewCalendarFeed",
+   "summary": "Replaces the secret of the subscription at once: the old link answers 404 from this call on and the new link is returned once.",
+   "description": "Replaces the secret of the subscription at once: the old link answers 404 from this call on and the new link is returned once. NOT_FOUND \"feed\" when the caller has no subscription of the kind; PERMISSION_DENIED \"calendar\" for a kind she does not have; INVALID_ARGUMENT \"kind\". Nobody is told (PROFILES §3: no notice when the person renews her own).",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "auth.session.own",
+    "row": "Own account and notifications",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "TEACHER",
+     "SECRETARY",
+     "KITCHEN_STAFF",
+     "CARE_STAFF",
+     "BUS_DRIVER",
+     "FINANCE_ADMIN",
+     "SCHOOL_ADMIN",
+     "DPO_AUDITOR"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "feed",
+    "calendar",
+    "kind"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "RenewCalendarFeedRequest",
+    "fullName": "schulkern.account.v1.RenewCalendarFeedRequest",
+    "description": "Asks to replace the secret of one subscription.",
+    "fields": [
+     {
+      "name": "kind",
+      "json": "kind",
+      "type": "CalendarKind",
+      "description": "The calendar; not CALENDAR_KIND_UNSPECIFIED.",
+      "values": [
+       "CALENDAR_KIND_UNSPECIFIED",
+       "CALENDAR_KIND_STUDENT",
+       "CALENDAR_KIND_FAMILY",
+       "CALENDAR_KIND_TEACHER"
+      ]
+     }
+    ]
+   },
+   "response": {
+    "name": "RenewCalendarFeedResponse",
+    "fullName": "schulkern.account.v1.RenewCalendarFeedResponse",
+    "description": "The renewed subscription with its new link, shown once.",
+    "fields": [
+     {
+      "name": "feed",
+      "json": "feed",
+      "type": "CalendarFeed",
+      "description": "The calendar as the list shows it."
+     },
+     {
+      "name": "path",
+      "json": "path",
+      "type": "string",
+      "description": "The path of the new subscription URL, `/ical/v1/\u003csecret\u003e.ics`. Never returned again."
+     }
+    ]
+   },
+   "example": {
+    "kind": "\u003cone of: CALENDAR_KIND_STUDENT, CALENDAR_KIND_FAMILY, CALENDAR_KIND_TEACHER\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"kind\":\"\u003cone of: CALENDAR_KIND_STUDENT, CALENDAR_KIND_FAMILY, CALENDAR_KIND_TEACHER\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.account.v1.CalendarService/RenewCalendarFeed"
+  },
+  {
    "service": "AdapterService",
    "package": "schulkern.core.v1",
    "name": "ApplyRoster",

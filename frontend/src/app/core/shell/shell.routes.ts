@@ -8,6 +8,7 @@ import { EventStream } from '../rpc/events';
 import { I18n } from '../i18n/i18n';
 import { RequestsApi } from '../requests/requests.api';
 import { requestsDictionary } from '../requests/requests.i18n';
+import { CalendarApi } from '../account/calendar.api';
 import { provideRpc } from '../rpc/rpc';
 import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
@@ -26,7 +27,7 @@ export const shellRoutes: Routes = [
   {
     path: '',
     component: Shell,
-    providers: [provideRpc(), SessionStore, EventStream, NotificationStore, RequestsApi],
+    providers: [provideRpc(), SessionStore, EventStream, NotificationStore, RequestsApi, CalendarApi],
     resolve: {
       me: async () => {
         const session = inject(SessionStore);

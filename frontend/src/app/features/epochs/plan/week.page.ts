@@ -7,6 +7,8 @@ import { SelfModule } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { longDate } from '../../../core/format/local-date';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
+import { CalendarKind } from '../../../../gen/schulkern/account/v1/calendar';
+import { CalendarExport } from '../../../core/account/calendar-export';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
@@ -29,7 +31,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
  */
 @Component({
   selector: 'sk-my-week-page',
-  imports: [Button, Chip, Icon, RouterLink],
+  imports: [Button, CalendarExport, Chip, Icon, RouterLink],
   templateUrl: './week.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,6 +56,10 @@ export class MyWeekPage {
   private readonly picked = signal('');
   private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
 
+  /** The calendar of the section *Kalender exportieren*: a guardian's is the family's, a student's her own (slice 2E.2). */
+  protected readonly calendarKind = computed(() =>
+    this.api.children().length > 0 ? CalendarKind.CALENDAR_KIND_FAMILY : CalendarKind.CALENDAR_KIND_STUDENT,
+  );
   protected readonly epoch = computed(() => this.model()?.grid.epoch);
   private readonly schoolGrids = inject(SchoolGrids);
   /** *Zeitraster: Mittelstufe Pavillon*, from two grids on. */

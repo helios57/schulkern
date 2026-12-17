@@ -24,6 +24,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/ical"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/override"
@@ -62,6 +63,9 @@ type Deps struct {
 	// Overrides are the requests to the owners of soft rules (slice 2D.4; ADR-23): an enabled feature registers the kinds of
 	// request it owns there; nil where no requests are served.
 	Overrides *override.Registry
+	// Calendar are the sources of the calendar files and subscriptions (slice 2E.2; CalendarSource, ADR-24): an enabled feature that has
+	// timetable entries adds its ical.Source; nil where no calendar is served.
+	Calendar *ical.Sources
 }
 
 // Fact is a business fact that core declares (REALTIME-AND-TRANSPORT §2), such as
