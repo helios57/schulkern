@@ -362,7 +362,7 @@ func lockOffering(ctx context.Context, tx pgx.Tx, now time.Time, offeringID, stu
 		FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
 		WHERE o.offering_id = $1::uuid AND o.status = 'RELEASED'
 		  AND (o.personal_for_student_id IS NULL OR o.personal_for_student_id = $2::uuid)
-		  AND `+sees("$2::uuid", "$3::date")+` FOR UPDATE OF o`, offeringID, studentID, catalog.Day(now).Format(time.DateOnly)).
+		FOR UPDATE OF o`, offeringID, studentID).
 		Scan(&l.epoch, &l.module, &l.title, &l.personal, &l.max, &l.version)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return l, status.Error(codes.NotFound, "offering")
@@ -377,6 +377,9 @@ func lockOffering(ctx context.Context, tx pgx.Tx, now time.Time, offeringID, stu
 	}
 	if !enrolled {
 		return l, status.Error(codes.NotFound, "student")
+	}
+	if err := refuseOtherGrid(ctx, tx, now, offeringID, studentID); err != nil {
+		return l, err
 	}
 	if l.max == 0 {
 		return l, status.Error(codes.FailedPrecondition, "not_limited")
@@ -400,6 +403,22 @@ func lockForOffice(ctx context.Context, tx pgx.Tx, now time.Time, offeringID, st
 	}
 	planID, err := planFor(ctx, tx, now, studentID, l.epoch)
 	return l, planID, err
+}
+
+// refuseOtherGrid is the one rule of every staff entry on a student's behalf (Enrol, EnrolOverMaximum, AddToWaitlist,
+// as the several-at-once panel's *other_grid* skip): an offering of a grid that does not show to the student is
+// FAILED_PRECONDITION "other_grid", which names the way forward (unlock the grid for her first, REQ-CUST-ACAD-042),
+// never NOT_FOUND: staff see every released offering (ADR-23).
+func refuseOtherGrid(ctx context.Context, tx pgx.Tx, now time.Time, offeringID, studentID string) error {
+	var sees bool
+	if err := tx.QueryRow(ctx, `SELECT student_sees_offering($2::uuid, $1::uuid, $3::date)`, offeringID, studentID,
+		catalog.Day(now).Format(time.DateOnly)).Scan(&sees); err != nil {
+		return err
+	}
+	if !sees {
+		return status.Error(codes.FailedPrecondition, "other_grid")
+	}
+	return nil
 }
 
 // planFor makes or finds the student's plan for the epoch (a new one takes the target of her latest plan or the lowest band of her level, newTarget).

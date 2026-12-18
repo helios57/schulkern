@@ -97,19 +97,6 @@ test.describe('UJ-17 the office unlocks another level for a class', () => {
       .filter({ hasText: CLASS })
       .getByTestId('people.classes.class.unlock')
       .click();
-    // Another class first, with a student unticked: switching to 3./4. Klasse starts with a fresh panel.
-    await andrea
-      .getByTestId('people.classes.class')
-      .filter({ hasText: '5./6. Klasse' })
-      .getByTestId('people.classes.class.unlock')
-      .click();
-    await expect(andrea.getByTestId('unlockMany.title')).toContainText('5./6. Klasse');
-    await andrea.getByTestId('unlockMany.row.select').first().uncheck();
-    await andrea
-      .getByTestId('people.classes.class')
-      .filter({ hasText: CLASS })
-      .getByTestId('people.classes.class.unlock')
-      .click();
     await expect(andrea.getByTestId('unlockMany.title')).toContainText(CLASS);
     const panel = andrea.getByTestId('unlockMany');
     await expect(panel).toBeVisible();
@@ -139,6 +126,29 @@ test.describe('UJ-17 the office unlocks another level for a class', () => {
       '7 freigeschaltet, 1 übersprungen: Rafael Oberli (schon sichtbar).',
     );
     await shot('UJ-17.S80', 'Classes', andrea);
+
+    // Another class after the save starts with a fresh panel: no result of the run, every student ticked, its own list
+    // (nothing of 3./4. Klasse carries over), and back at 3./4. Klasse Anna is ticked again and no result stands.
+    await andrea
+      .getByTestId('people.classes.class')
+      .filter({ hasText: '5./6. Klasse' })
+      .getByTestId('people.classes.class.unlock')
+      .click();
+    await expect(andrea.getByTestId('unlockMany.title')).toContainText('5./6. Klasse');
+    await expect(andrea.getByTestId('unlockMany.result')).toHaveCount(0);
+    await expect(andrea.getByTestId('unlockMany.row')).not.toHaveCount(0);
+    await expect(andrea.getByTestId('unlockMany.row.name').filter({ hasText: 'Anna Nussbaum' })).toHaveCount(0);
+    for (const box of await andrea.getByTestId('unlockMany.row.select').all()) await expect(box).toBeChecked();
+    await andrea
+      .getByTestId('people.classes.class')
+      .filter({ hasText: CLASS })
+      .getByTestId('people.classes.class.unlock')
+      .click();
+    await expect(andrea.getByTestId('unlockMany.title')).toContainText(CLASS);
+    await expect(andrea.getByTestId('unlockMany.result')).toHaveCount(0);
+    await expect(
+      andrea.getByTestId('unlockMany.row').filter({ hasText: 'Anna Nussbaum' }).getByTestId('unlockMany.row.select'),
+    ).toBeChecked();
 
     // The families are told (by Andrea Brunner), once per child; the coaches once per run with their students.
     expect(await noticeTexts(mirjam)).toContain(told('Leo'));

@@ -14,7 +14,7 @@ import (
 
 // UJ-15.S38, E28, UJ-14.S26, REQ-CUST-ACAD-038, -042, -008, ADR-27: a student draws the grid of her class's
 // site and her level and sees only its offerings, her own enrolments and her personal offerings; every other
-// offering does not exist for her, also for staff who act on her behalf; an offering of another grid that she is
+// offering does not exist for her; staff who act on her behalf are told other_grid (unlock the grid first); an offering of another grid that she is
 // enrolled in is placed by its real times.
 func TestGrids_aStudentSeesTheOfferingsOfHerGrid(t *testing.T) {
 	s := newSite(t)
@@ -103,13 +103,13 @@ func TestGrids_aStudentSeesTheOfferingsOfHerGrid(t *testing.T) {
 	if _, err := s.enrol(finnCtx, onDefault, ""); code(err) != codes.NotFound {
 		t.Errorf("enrol: %v", err)
 	}
-	if _, err := s.svc.Enrol(admin, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: onDefault, StudentId: finn}); code(err) != codes.NotFound {
+	if _, err := s.svc.Enrol(admin, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: onDefault, StudentId: finn}); code(err) != codes.FailedPrecondition || msg(err) != "other_grid" {
 		t.Errorf("enrol on her behalf: %v", err)
 	}
-	if _, err := plans.NewAdminService(s.svc).EnrolOverMaximum(admin, &epochsv1.EnrolOverMaximumRequest{IdempotencyKey: key(), OfferingId: onDefault, StudentId: finn, Reason: "test"}); code(err) != codes.NotFound {
+	if _, err := plans.NewAdminService(s.svc).EnrolOverMaximum(admin, &epochsv1.EnrolOverMaximumRequest{IdempotencyKey: key(), OfferingId: onDefault, StudentId: finn, Reason: "test"}); code(err) != codes.FailedPrecondition || msg(err) != "other_grid" {
 		t.Errorf("over the maximum: %v", err)
 	}
-	if _, err := plans.NewAdminService(s.svc).AddToWaitlist(admin, &epochsv1.AddToWaitlistRequest{IdempotencyKey: key(), OfferingId: onDefault, StudentId: finn}); code(err) != codes.NotFound {
+	if _, err := plans.NewAdminService(s.svc).AddToWaitlist(admin, &epochsv1.AddToWaitlistRequest{IdempotencyKey: key(), OfferingId: onDefault, StudentId: finn}); code(err) != codes.FailedPrecondition || msg(err) != "other_grid" {
 		t.Errorf("the waitlist: %v", err)
 	}
 	if _, err := s.enrol(finnCtx, onSpielhausen, ""); err != nil {

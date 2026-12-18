@@ -813,6 +813,13 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 			Scan(&epochID, &moduleID, &max)
 		if errors.Is(err, pgx.ErrNoRows) {
 			err = status.Error(codes.NotFound, "offering")
+			// Staff see every released offering; one of a grid that does not show to the student has the way forward.
+			var released bool
+			if staff && tx.QueryRow(ctx, `
+				SELECT EXISTS (SELECT 1 FROM module_offerings WHERE offering_id = $1::uuid AND status = 'RELEASED'
+				  AND (personal_for_student_id IS NULL OR personal_for_student_id = $2::uuid))`, req.GetOfferingId(), student).Scan(&released) == nil && released {
+				err = status.Error(codes.FailedPrecondition, "other_grid")
+			}
 		}
 		return epochID, moduleID, max, err
 	}

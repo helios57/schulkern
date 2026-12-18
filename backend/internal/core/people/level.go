@@ -120,9 +120,20 @@ func IsCoachOf(ctx context.Context, db Querier, today time.Time, studentID, user
 	return err == nil && r.CoachOf(studentID), err
 }
 
-// LockCoachOf is IsCoachOf inside the writing transaction: it locks the student's enrollment, so a coach change cannot
-// slip in between the check and the write.
+// LockCoachOf is IsCoachOf inside the writing transaction: it locks the student's class and enrollment, so a coach
+// change cannot slip in between the check and the write.
 func LockCoachOf(ctx context.Context, db Querier, today time.Time, studentID, userID string) (bool, error) {
+	// The class first, shared, then the enrolment: SaveClass takes the class and then the enrolments of its
+	// students in the same order, so a change of the class teacher cannot slip in between the check and the write
+	// and the two cannot deadlock. An unknown student or class locks nothing.
+	if isUUID(studentID) {
+		if err := lockRows(ctx, db, `
+			SELECT 1 FROM classes WHERE class_id = (SELECT e.class_id FROM student_enrollments e
+			                                        WHERE e.student_id = $1::uuid AND e.active_period @> $2::date)
+			FOR SHARE`, studentID, today.Format(time.DateOnly)); err != nil {
+			return false, fmt.Errorf("people: locking a student's class: %w", err)
+		}
+	}
 	if _, err := readLevelFacts(ctx, db, today, studentID, true); errors.Is(err, ErrNotFound) {
 		return false, nil
 	} else if err != nil {
