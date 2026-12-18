@@ -63,7 +63,7 @@
 
 ### `UJ-16.S13` — The Coach Records a Self Module's Completion
 1. **Action:** In the closing week `UP-04` records Nora's self module *Solar-Wetterstation* as *Abgeschlossen* with a comment (screens: `SelfModuleReview`, `Completions`).
-2. **Expected:** Shown as recorded by Lukas Meier; Nora and `UP-01` get a notice; listed in *Meine Abschlüsse* and in the self-module section of the epoch report with `1.5 WS` completed.
+2. **Expected:** Shown as recorded by Lukas Meier; Nora and `UP-01` get a notice; listed in *Meine Abschlüsse* with `1.5 WS` completed.
 
 ### `UJ-16.S14` — The Teacher's Calendar
 1. **Action:** `UP-04` clicks *.ics herunterladen*, then *Kalender abonnieren* and *Link erneuern* (screens: `TeacherWeek`).
@@ -75,7 +75,7 @@
 
 ### `UJ-16.S16` — Open a Coachee's Report and Write the Remark
 1. **Action:** `UP-04` taps Nora in the statistics, writes the remark *"Rechtschreibung in Epoche 3 nachholen"* and clicks *Bemerkung speichern*, then opens her report (screens: `CoachReports`, `Reports`).
-2. **Expected:** The summary lists her modules not completed with the teacher's comment. The remark is saved (≤ 500 characters) and appears live in Nora's and `UP-01`'s epoch report with his name, and both get a notice; it is the only stored part of a report.
+2. **Expected:** The summary lists her modules not completed with the teacher's comment; the self module *Solar-Wetterstation* stands completed with `1.5 WS` in its self-module part. The learning-goal ratings of the completion sheets (`UJ-16.S23`) are not part of the epoch or year report. The remark is saved (≤ 500 characters) and appears live in Nora's and `UP-01`'s epoch report with his name, and both get a notice; it is the only stored part of a report.
 
 ### `UJ-16.S17` — Group Overview as PDF
 1. **Action:** `UP-04` clicks *Gruppenübersicht als PDF* for Epoch 2 (screens: `CoachReports`).
