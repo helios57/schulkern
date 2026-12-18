@@ -118,7 +118,8 @@
                 <button
                   type="button"
                   class="sk-btn sk-btn--ghost"
-                  [attr.aria-pressed]="isOpen(r.row)"
+                  [attr.aria-expanded]="isOpen(r.row)"
+                  [attr.aria-controls]="isOpen(r.row) ? 'cp-sheet-region' : null"
                   [attr.aria-label]="i18n.t('plan.cp.open.label', { title: r.title })"
                   (click)="toggle(r.row)"
                   data-e2e="cp.row.open"
@@ -143,7 +144,12 @@
               @if (s.row === r.row) {
                 <tr class="sk-cp-sheet-row">
                   <td colspan="7">
-                    <section class="sk-sheet sk-vstack" aria-labelledby="cp-sheet" data-e2e="cp.sheet">
+                    <section
+                      class="sk-sheet sk-vstack"
+                      id="cp-sheet-region"
+                      aria-labelledby="cp-sheet"
+                      data-e2e="cp.sheet"
+                    >
                       <div class="sk-cluster">
                         <div class="sk-grow">
                           <div class="sk-over">{{ i18n.t('plan.cp.sheet.over') }}</div>
