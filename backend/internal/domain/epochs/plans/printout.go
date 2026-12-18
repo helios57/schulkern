@@ -96,7 +96,9 @@ func completionStates(ctx context.Context, db catalog.DB, now time.Time, e catal
 		}
 	}
 	out := map[string]string{}
-	rows, err := db.Query(ctx, `SELECT en.enrolment_id::text, mc.status FROM enrolments en JOIN module_completions mc ON mc.enrolment_id = en.enrolment_id
+	rows, err := db.Query(ctx, `SELECT en.enrolment_id::text,
+		       CASE WHEN mc.status = 'COMPLETED' AND mc.upgrades IS NULL AND mc.retake_on IS NOT NULL THEN 'COMPLETED_UPGRADE' ELSE mc.status END
+		FROM enrolments en JOIN module_completions mc ON mc.enrolment_id = en.enrolment_id
 		WHERE en.enrolment_id = ANY($1::uuid[])`, ids)
 	if err != nil {
 		return nil, err

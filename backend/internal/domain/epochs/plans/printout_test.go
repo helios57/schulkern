@@ -201,6 +201,9 @@ func TestWeekPlanPdf(t *testing.T) {
 		s.exec2(`UPDATE module_completions SET status = $1`, status)
 		wants(t, later(), word, "Offen")
 	}
+	// A sheet of the previous binary (COMPLETED with a second attempt, upgrades NULL) reads as *Abgeschlossen mit Upgrade*.
+	s.exec2(`UPDATE module_completions SET status = 'COMPLETED', upgrades = NULL, retake_on = '2026-12-17'`)
+	wants(t, later(), "Upgrade", "Offen")
 	s.exec2(`UPDATE module_completions SET status = 'REMOVAL_REQUESTED'`)
 	lacks(t, later(), "Bitte abmelden", "Abgeschlossen", "Besucht", "Produkt", "Nicht", "Upgrade")
 	wants(t, later(), "Offen")

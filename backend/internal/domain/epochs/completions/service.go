@@ -599,21 +599,22 @@ func (s *Service) RecordCompletions(ctx context.Context, req *epochsv1.RecordCom
 	return out, nil
 }
 
-// askRemoval tells the student's coach and her deputy of the day that a teacher asks to take the student out of the module
+// askRemoval tells the student's coach and every deputy of her day that a teacher asks to take the student out of the module
 // (*Bitte abmelden*, slice 2F.9; UJ-16.S50); never the person who set the status. The family is not told: it hears of the removal
 // when the coach acts. The to-do *Abmelden* of the coach follows from the saved status.
 func (s *Service) askRemoval(ctx context.Context, tx pgx.Tx, batch *notify.Batch, p session.Principal, now time.Time, student, offering, title, comment string) error {
-	var coach, deputy, teacher string
+	var coach, teacher string
+	var deputies []string
 	if err := tx.QueryRow(ctx, `
 		SELECT coalesce(`+catalog.CoachSQL("$1::uuid", "$2::date")+`::text, ''),
-		       coalesce((SELECT d.deputy_user_id::text FROM coach_deputies d WHERE d.period @> $2::date
-		                 AND d.coach_user_id = `+catalog.CoachSQL("$1::uuid", "$2::date")+` LIMIT 1), ''),
+		       coalesce((SELECT array_agg(d.deputy_user_id::text ORDER BY d.deputy_user_id) FROM coach_deputies d WHERE d.period @> $2::date
+		                 AND d.coach_user_id = `+catalog.CoachSQL("$1::uuid", "$2::date")+`), '{}'),
 		       (SELECT first_name || ' ' || last_name FROM users WHERE user_id = $3::uuid)`,
-		student, dateText(catalog.Day(now)), p.UserID).Scan(&coach, &deputy, &teacher); err != nil {
+		student, dateText(catalog.Day(now)), p.UserID).Scan(&coach, &deputies, &teacher); err != nil {
 		return err
 	}
 	var to []string
-	for _, u := range []string{coach, deputy} {
+	for _, u := range append([]string{coach}, deputies...) {
 		if u != "" && !contains(to, u) {
 			to = append(to, u)
 		}
