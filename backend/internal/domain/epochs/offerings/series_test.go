@@ -13,6 +13,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/series"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -474,5 +475,24 @@ func TestCancelOffering_noUUIDLocksNothing(t *testing.T) {
 		if _, err := s.svc.CancelOffering(s.karin, &epochsv1.CancelOfferingRequest{IdempotencyKey: key(), OfferingId: "no-uuid", Preview: preview}); code(err) != codes.InvalidArgument {
 			t.Errorf("no UUID (preview %v): %v", preview, err)
 		}
+	}
+}
+
+// An offering that does not exist locks nothing and is no error here: the caller answers NOT_FOUND (the lock of a cancel request on
+// a target that is gone, the series lock of an unknown anchor).
+func TestLockSeriesOf_unknownOfferingLocksNothing(t *testing.T) {
+	s := newSeriesSite(t)
+	bg := context.Background()
+	tx, err := s.pool.Begin(bg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(bg) }()
+	const unknown = "00000000-0000-4000-8000-000000000009"
+	if err := offerings.LockSeriesOf(bg, tx, unknown); err != nil {
+		t.Errorf("LockSeriesOf: %v", err)
+	}
+	if err := offerings.LockSeriesCommand(bg, tx, unknown); err != nil {
+		t.Errorf("LockSeriesCommand: %v", err)
 	}
 }

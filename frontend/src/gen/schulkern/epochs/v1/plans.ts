@@ -8208,7 +8208,9 @@ export const PlanServiceDefinition = {
      * closed; "rejected" for an offering whose enrolment was rejected (only staff who decide enrol her again)
      * and for replacing a rejected enrolment; "plan_confirmed" when the student or a guardian changes a plan
      * the coach confirmed (slice 2D.6): it is binding, and nothing changes; staff on behalf are not refused;
-     * "year_over" when staff enrol in an epoch of another school year than the one that holds today (slice 2D.19).
+     * "year_over" when staff enrol in an epoch of another school year than the one that holds today (slice 2D.19);
+     * "other_grid" when staff enrol a student in a released offering of a time grid that does not show to her (unlock
+     * the grid for her first, REQ-CUST-ACAD-042; the student and her guardians get NOT_FOUND "offering").
      */
     enrol: {
       name: "Enrol",

@@ -720,6 +720,9 @@ func lockSeriesOf(ctx context.Context, tx pgx.Tx, id string) error {
 	for attempt := 0; attempt < 2; attempt++ {
 		var now string
 		err := tx.QueryRow(ctx, series, id).Scan(&now)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil // an offering that does not exist locks nothing (the caller answers NOT_FOUND)
+		}
 		if err == nil && attempt > 0 && now == locked {
 			return nil
 		}

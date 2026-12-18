@@ -434,6 +434,7 @@ func TestSeriesPlaces_concurrent(t *testing.T) {
 				WHERE s.user_id = $1::uuid AND en.offering_id = $2::uuid AND en.status = 'PENDING'`, u, w.offs[0]))
 		}
 		errs := make(chan error, len(ids))
+		retries := catalog.RetryCount()
 		release := w.holdSeries()
 		for _, id := range ids {
 			go func() {
@@ -448,6 +449,9 @@ func TestSeriesPlaces_concurrent(t *testing.T) {
 			if err := <-errs; err != nil {
 				t.Fatal(err)
 			}
+		}
+		if n := catalog.RetryCount() - retries; n != 0 {
+			t.Errorf("%d transactions were run again: a deadlock was hidden by a retry", n)
 		}
 		w.seriesInvariant(3)
 		confirmed := 0
@@ -482,6 +486,7 @@ func TestSeriesPlaces_concurrent(t *testing.T) {
 		_, closes := e.Window()
 		w.clock.Set(closes)
 		errs := make(chan error, 2)
+		retries := catalog.RetryCount()
 		release := w.holdSeries()
 		go func() {
 			errs <- w.svc.DrawJob(context.Background(), jobs.Job{Payload: jobPayload(w.t, w.site, epoch, closes)})
@@ -493,6 +498,9 @@ func TestSeriesPlaces_concurrent(t *testing.T) {
 			if err := <-errs; err != nil {
 				t.Fatal(err)
 			}
+		}
+		if n := catalog.RetryCount() - retries; n != 0 {
+			t.Errorf("%d transactions were run again: a deadlock was hidden by a retry", n)
 		}
 		w.seriesInvariant(3)
 		if w.count(`SELECT count(*) FROM offering_series WHERE settled_at IS NOT NULL`) != 1 {

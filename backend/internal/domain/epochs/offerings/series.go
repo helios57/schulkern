@@ -154,17 +154,15 @@ func (s *Service) changeSeries(ctx context.Context, tx pgx.Tx, now time.Time, p 
 	} else if err != nil {
 		return nil, err
 	}
-	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('series:' || $1))`, moduleID); err != nil {
+	// The right to change the anchor is read with a plain SELECT first: a foreign teacher locks nothing and is refused below.
+	mayChange, err := mayChangeOffering(ctx, tx, p, anchorID)
+	if err != nil {
 		return nil, err
 	}
-	// A whole-year series with enrolments rewrites the enrolments of many plans: their plan rows come before the offerings
-	// (DATA-MODEL §4, "Locks"). Only a caller who may change the offering gets that far.
-	// The right to change the anchor is read with a plain SELECT first: a foreign teacher locks nothing and is refused below.
-	var mayChange bool
-	if err := tx.QueryRow(ctx, `
-		SELECT $2 OR EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = $1::uuid AND t.user_id = $3::uuid)`,
-		anchorID, p.Roles.Has(authz.RoleSchoolAdmin), p.UserID).Scan(&mayChange); err != nil {
-		return nil, err
+	if mayChange {
+		if err := lockSeriesCommand(ctx, tx, anchorID); err != nil {
+			return nil, err
+		}
 	}
 	if s.Places != nil && mayChange && (p.Roles.Has(authz.RoleSchoolAdmin) || p.Roles.Has(authz.RoleTeacher)) {
 		if err := s.Places.LockPlans(ctx, tx, anchorID, false); err != nil {

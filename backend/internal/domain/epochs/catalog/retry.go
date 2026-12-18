@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"errors"
+	"sync/atomic"
 
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -22,8 +23,16 @@ func Retried(run func() error) error {
 	for attempt := 0; ; attempt++ {
 		err := run()
 		if attempt < Retries && Retryable(err) {
+			retried.Add(1)
 			continue
 		}
 		return err
 	}
 }
+
+// retried counts the transactions Retried ran again.
+var retried atomic.Int64
+
+// RetryCount is the number of transactions Retried has run again since the start: a test that provokes an interleaving reads it before
+// and after, to see that no deadlock was hidden by a retry.
+func RetryCount() int64 { return retried.Load() }
