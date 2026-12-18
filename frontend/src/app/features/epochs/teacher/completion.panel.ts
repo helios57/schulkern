@@ -53,8 +53,8 @@ export class CompletionPanel {
   protected readonly passMark = computed(() => this.data()?.passPercent);
   /** The saves of each participant run one after the other, so a value typed during a save is sent after it. */
   private readonly queue = new Map<string, Promise<void>>();
-  /** Counts the saves that were answered: a read that started before the last one is older than what the screen shows. */
-  private saves = 0;
+  /** Moves with every change typed on the screen and every save that was answered: a read that began before it is older than the screen. */
+  private version = 0;
 
   protected readonly rows = computed(() => this.data()?.rows ?? []);
   protected readonly canRecord = computed(() => this.data()?.canRecord ?? false);
@@ -75,11 +75,11 @@ export class CompletionPanel {
   }
 
   private async load(): Promise<void> {
-    const mine = this.saves;
+    const seen = this.version;
     try {
       const d = await this.api.get(this.offeringId());
-      // A save that answered while this read was on its way is newer than the read: read again, never show older values.
-      if (mine !== this.saves) return this.load();
+      // A change or a save finished while this read was on its way: the answer is older than the screen. Read again, never show older values.
+      if (seen !== this.version) return this.load();
       this.data.set(d);
       this.merge(d.rows);
       this.failed.set(false);
@@ -124,6 +124,7 @@ export class CompletionPanel {
       ...all,
       [id]: { ...d, ...p, rev: edit ? d.rev + 1 : d.rev, dirty: edit || d.dirty },
     }));
+    if (edit) this.version++;
     if (edit) this.savedRows.update((s) => new Set([...s].filter((x) => x !== id)));
   }
 
@@ -293,7 +294,7 @@ export class CompletionPanel {
     const { entry, bad } = entryOf(id, d, this.saved(id));
     try {
       const out = await this.api.record(this.offeringId(), [entry]);
-      this.saves++;
+      this.version++;
       this.data.set(out.completions);
       const problems = [...bad, ...out.errors.filter((e) => e.studentId === id).map(errorKey)];
       this.errors.update((all) => {
