@@ -138,6 +138,7 @@ export class ReflectionsPage {
         },
         ['epoch_over'],
         () => this.reloadAfterLock(),
+        () => undefined,
         () => this.reloadIfIdle(),
       );
       this.saves.set(key, s);
@@ -161,8 +162,7 @@ export class ReflectionsPage {
 
   private wantReload(): void {
     this.reloadWanted = true;
-    // Every pending entry reports when its save has finished; the page reads once, when the last one is idle.
-    for (const s of this.saves.values()) if (s.pending) s.wantReload();
+    // Every entry reports when a flush ends idle (also one that starts pending later); the page reads once, when none is pending.
     this.reloadIfIdle();
   }
 
