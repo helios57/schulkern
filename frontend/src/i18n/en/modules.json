@@ -28,6 +28,7 @@
   "col.action": "Action",
   "rules.none": "none",
   "offered.never": "never",
+  "link.group": "Group {label}",
   "offered.one": "1 epoch",
   "offered.other": "{n} epochs",
   "other": "Module of another teacher",

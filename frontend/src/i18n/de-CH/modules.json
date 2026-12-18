@@ -28,6 +28,7 @@
   "col.action": "Aktion",
   "rules.none": "keine",
   "offered.never": "noch nie",
+  "link.group": "Gruppe {label}",
   "offered.one": "1 Epoche",
   "offered.other": "{n} Epochen",
   "other": "Modul einer anderen Lehrperson",

@@ -16,7 +16,7 @@ import { ModulesApi } from './modules.api';
 import { CatalogScopeBar } from './scope';
 import { TeacherApi } from './teacher.api';
 import { ruleCount, rulesLine } from './rules';
-import { colourOf, droppedWeeks, nextEpoch, roomText, seatsText, slotText, summaryText } from './offering-labels';
+import { DAYS, colourOf, droppedWeeks, nextEpoch, roomText, seatsText, slotText, summaryText } from './offering-labels';
 
 type View = 'mine' | 'all';
 
@@ -322,8 +322,25 @@ export class ModulesPage {
     return this.teaches() ? this.released().filter((o) => o.moduleId === m.id) : [];
   }
 
+  /** "Epoche 1 · Mo 08:25 · Gruppe S1": which offering the link means (the time only with a fixed time). */
   protected linkText(o: OfferingLink): string {
-    return this.i18n.t('epochs.name', { n: o.epochNumber }) + (o.groupLabel ? ` · ${o.groupLabel}` : '');
+    const day = o.weekday >= 1 && o.weekday <= DAYS.length && o.startsAt ? this.i18n.t(DAYS[o.weekday - 1]) : '';
+    return [
+      this.i18n.t('epochs.name', { n: o.epochNumber }),
+      day ? `${day} ${o.startsAt}` : '',
+      o.groupLabel ? this.i18n.t('modules.link.group', { label: o.groupLabel }) : '',
+    ]
+      .filter((p) => p)
+      .join(' · ');
+  }
+
+  /** The epochs that have links in the module, in order: the links stand one per line, grouped by epoch. */
+  protected epochsOf(m: Module): readonly number[] {
+    return [...new Set(this.linksOf(m).map((o) => o.epochNumber))];
+  }
+
+  protected linksOfEpoch(m: Module, n: number): readonly OfferingLink[] {
+    return this.linksOf(m).filter((o) => o.epochNumber === n);
   }
 
   /** The accessible name keeps the visible text first: "Teilnehmende · Epoche 2: Chor". */

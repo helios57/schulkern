@@ -95,7 +95,7 @@
 
 ### `UJ-16.S21` — The Completion Sheet: Assessment Date, Pass Mark and Percentages
 1. **Action:** In the closing week `UP-04` opens Nora's sheet in *Abschluss* of *Holzwerkstatt II*, sets *Abgeschlossen*, then enters *Lernkontrolle am* `15.12.2026`, tests `85 %`, assignments `90 %` and a comment; each value is saved as he enters it (screens: `TeacherModule`, `Completions`).
-2. **Expected:** *Verlangt* is pre-filled with the offering's pass mark `60 %` and can be changed for this student. Nora and `UP-01` open the same sheet read-only from *Meine Abschlüsse*: date, *"85 % von verlangten 60 %"*, assignments, comment. Every field except the status is optional. The pass mark is shown, not enforced: a status can be set against it without a warning.
+2. **Expected:** *Verlangt* is pre-filled with the offering's pass mark `60 %` and can be changed for this student. Nora and `UP-01` open the same sheet read-only from *Meine Abschlüsse* (*Ansehen* opens it directly below its module row, in view, and a second click closes it): date, *"85 % von verlangten 60 %"*, assignments, comment. Every field except the status is optional. The pass mark is shown, not enforced: a status can be set against it without a warning.
 
 ### `UJ-16.S22` — An Upgrade After *Nicht abgeschlossen*
 1. **Action:** Jonas Flury reached `45 %` of `60 %` on `15.12.2026` (*Nicht abgeschlossen*, `UJ-16.S11`). `UP-04` clicks *Upgrade hinzufügen*, enters `17.12.2026` and `70 %` and sets *Abgeschlossen mit Upgrade*, each saved as entered (screens: `TeacherModule`, `Completions`, `Reports`).

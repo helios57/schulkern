@@ -270,6 +270,10 @@ export interface OfferingLink {
   epochNumber: number;
   /** The group's label, "" for a single group. */
   groupLabel: string;
+  /** Its weekday, 1 (Monday) to 5; 0 without a fixed time. */
+  weekday: number;
+  /** "HH:MM" of its start (its first window or its own start time); empty without a fixed time. */
+  startsAt: string;
 }
 
 /** Asks for one module. */
@@ -1454,7 +1458,7 @@ export const CatalogScope: MessageFns<CatalogScope> = {
 };
 
 function createBaseOfferingLink(): OfferingLink {
-  return { offeringId: "", moduleId: "", epochNumber: 0, groupLabel: "" };
+  return { offeringId: "", moduleId: "", epochNumber: 0, groupLabel: "", weekday: 0, startsAt: "" };
 }
 
 export const OfferingLink: MessageFns<OfferingLink> = {
@@ -1470,6 +1474,12 @@ export const OfferingLink: MessageFns<OfferingLink> = {
     }
     if (message.groupLabel !== "") {
       writer.uint32(34).string(message.groupLabel);
+    }
+    if (message.weekday !== 0) {
+      writer.uint32(40).int32(message.weekday);
+    }
+    if (message.startsAt !== "") {
+      writer.uint32(50).string(message.startsAt);
     }
     return writer;
   },
@@ -1519,6 +1529,22 @@ export const OfferingLink: MessageFns<OfferingLink> = {
             message.groupLabel = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.weekday = reader.int32();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.startsAt = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1553,6 +1579,12 @@ export const OfferingLink: MessageFns<OfferingLink> = {
         : isSet(object.group_label)
         ? globalThis.String(object.group_label)
         : "",
+      weekday: isSet(object.weekday) ? globalThis.Number(object.weekday) : 0,
+      startsAt: isSet(object.startsAt)
+        ? globalThis.String(object.startsAt)
+        : isSet(object.starts_at)
+        ? globalThis.String(object.starts_at)
+        : "",
     };
   },
 
@@ -1570,6 +1602,12 @@ export const OfferingLink: MessageFns<OfferingLink> = {
     if (message.groupLabel !== "") {
       obj.groupLabel = message.groupLabel;
     }
+    if (message.weekday !== 0) {
+      obj.weekday = Math.round(message.weekday);
+    }
+    if (message.startsAt !== "") {
+      obj.startsAt = message.startsAt;
+    }
     return obj;
   },
 
@@ -1582,6 +1620,8 @@ export const OfferingLink: MessageFns<OfferingLink> = {
     message.moduleId = object.moduleId ?? "";
     message.epochNumber = object.epochNumber ?? 0;
     message.groupLabel = object.groupLabel ?? "";
+    message.weekday = object.weekday ?? 0;
+    message.startsAt = object.startsAt ?? "";
     return message;
   },
 };

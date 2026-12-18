@@ -749,3 +749,10 @@
   gap: 6px;
   color: var(--sk-accent-text);
 }
+
+/* The sheet of *Meine Abschlüsse* stands in the table right below its module row (UJ-16.S21). */
+.sk-cp-sheet-row td {
+  font-weight: 400;
+  font-size: inherit;
+  text-align: left;
+}

@@ -56,7 +56,7 @@
 
 ### `UJ-14.S11` — A Parallel Group
 1. **Action:** After releasing *Holzwerkstatt I*, `UP-04` clicks *Weitere Gruppe anbieten (G2)*, picks Mon W2 and releases it (screens: `Modules`, `OfferingEdit`, `Planner`).
-2. **Expected:** Two offerings of one module: the first is now *G1*, the new one *G2*. The first group's windows are grey in the grid. Students see both groups in their windows.
+2. **Expected:** Two offerings of one module: the first is now *G1*, the new one *G2*. The first group's windows are grey in the grid. Students see both groups in their windows. In *Alle Module der Schule* the module's *Teilnehmende* links stand one per line, grouped by epoch, and each names its offering: epoch, weekday and start time with a fixed time, and the group label with the word *Gruppe* (*"Teilnehmende · Epoche 2 · Do 13:30 · Gruppe G1"* and *"… · Mo 09:45 · Gruppe G2"*).
 
 ### `UJ-14.S12` — Second Teacher, Workload, Minimum and Maximum
 1. **Action:** Under *Weitere Angaben* of the released *Holzwerkstatt I · G2* (no enrolments yet) `UP-04` sets `1,5` WS, the second teacher *Simon Hunziker*, *Mindestens* `6`, *Höchstens* `12` (screens: `OfferingEdit`, `Modules`).

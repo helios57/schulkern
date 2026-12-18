@@ -9710,6 +9710,15 @@
           "offeringId": {
             "description": "The ID of the offering (UUID).",
             "type": "string"
+          },
+          "startsAt": {
+            "description": "\"HH:MM\" of its start (its first window or its own start time); empty without a fixed time.",
+            "type": "string"
+          },
+          "weekday": {
+            "description": "Its weekday, 1 (Monday) to 5; 0 without a fixed time.",
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"

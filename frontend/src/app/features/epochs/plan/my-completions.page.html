@@ -139,6 +139,59 @@
                 }
               </td>
             </tr>
+            @if (sheet(); as s) {
+              @if (s.row === r.row) {
+                <tr class="sk-cp-sheet-row">
+                  <td colspan="7">
+                    <section class="sk-sheet sk-vstack" aria-labelledby="cp-sheet" data-e2e="cp.sheet">
+                      <div class="sk-cluster">
+                        <div class="sk-grow">
+                          <div class="sk-over">{{ i18n.t('plan.cp.sheet.over') }}</div>
+                          <h2 class="sk-h2" id="cp-sheet" data-e2e="cp.sheet.title">{{ s.title }}</h2>
+                        </div>
+                        <span skChip [tone]="s.done ? 'ok' : s.not ? 'danger' : 'neutral'" data-e2e="cp.sheet.state">
+                          @if (s.done) {
+                            <sk-icon name="check" />
+                          } @else if (s.not) {
+                            <sk-icon name="close" />
+                          }
+                          {{ s.state }}
+                        </span>
+                      </div>
+                      <dl class="sk-kv">
+                        @for (k of s.kv; track k.key) {
+                          <dt>{{ k.label }}</dt>
+                          <dd class="sk-num" [attr.data-e2e]="`cp.sheet.${k.key}`">{{ k.value }}</dd>
+                        }
+                      </dl>
+                      @if (s.goals.length > 0) {
+                        <div>
+                          <h3 class="sk-over sk-m0">{{ i18n.t('plan.cp.sheet.goals') }}</h3>
+                          <ol class="sk-vstack" data-e2e="cp.sheet.goals">
+                            @for (g of s.goals; track g.n) {
+                              <li data-e2e="cp.sheet.goal">
+                                <span class="sk-sm" data-e2e="cp.sheet.goal.text">{{ g.n }}. {{ g.text }}</span>
+                                <span class="sk-sm">
+                                  <span class="sk-muted">{{ i18n.t('plan.cp.sheet.teacher') }}:</span>
+                                  <span class="sk-strong" data-e2e="cp.sheet.goal.teacher">{{ g.teacher }}</span> ·
+                                  <span class="sk-muted">{{ s.selfWord }}:</span>
+                                  <span data-e2e="cp.sheet.goal.self">{{ g.own }}</span>
+                                </span>
+                              </li>
+                            }
+                          </ol>
+                        </div>
+                      }
+                      <div class="sk-actions">
+                        <button type="button" class="sk-btn sk-btn--ghost" (click)="close()" data-e2e="cp.sheet.close">
+                          {{ i18n.t('plan.cp.sheet.close') }}
+                        </button>
+                      </div>
+                    </section>
+                  </td>
+                </tr>
+              }
+            }
           }
         </tbody>
       </table>
@@ -147,52 +200,4 @@
     }
     <p class="sk-xs sk-muted sk-m0" data-e2e="cp.hint">{{ i18n.t('plan.cp.hint') }}</p>
   </section>
-
-  @if (sheet(); as s) {
-    <section class="sk-sheet sk-vstack" aria-labelledby="cp-sheet" data-e2e="cp.sheet">
-      <div class="sk-cluster">
-        <div class="sk-grow">
-          <div class="sk-over">{{ i18n.t('plan.cp.sheet.over') }}</div>
-          <h2 class="sk-h2" id="cp-sheet" data-e2e="cp.sheet.title">{{ s.title }}</h2>
-        </div>
-        <span skChip [tone]="s.done ? 'ok' : s.not ? 'danger' : 'neutral'" data-e2e="cp.sheet.state">
-          @if (s.done) {
-            <sk-icon name="check" />
-          } @else if (s.not) {
-            <sk-icon name="close" />
-          }
-          {{ s.state }}
-        </span>
-      </div>
-      <dl class="sk-kv">
-        @for (k of s.kv; track k.key) {
-          <dt>{{ k.label }}</dt>
-          <dd class="sk-num" [attr.data-e2e]="`cp.sheet.${k.key}`">{{ k.value }}</dd>
-        }
-      </dl>
-      @if (s.goals.length > 0) {
-        <div>
-          <h3 class="sk-over sk-m0">{{ i18n.t('plan.cp.sheet.goals') }}</h3>
-          <ol class="sk-vstack" data-e2e="cp.sheet.goals">
-            @for (g of s.goals; track g.n) {
-              <li data-e2e="cp.sheet.goal">
-                <span class="sk-sm" data-e2e="cp.sheet.goal.text">{{ g.n }}. {{ g.text }}</span>
-                <span class="sk-sm">
-                  <span class="sk-muted">{{ i18n.t('plan.cp.sheet.teacher') }}:</span>
-                  <span class="sk-strong" data-e2e="cp.sheet.goal.teacher">{{ g.teacher }}</span> ·
-                  <span class="sk-muted">{{ s.selfWord }}:</span>
-                  <span data-e2e="cp.sheet.goal.self">{{ g.own }}</span>
-                </span>
-              </li>
-            }
-          </ol>
-        </div>
-      }
-      <div class="sk-actions">
-        <button type="button" class="sk-btn sk-btn--ghost" (click)="close()" data-e2e="cp.sheet.close">
-          {{ i18n.t('plan.cp.sheet.close') }}
-        </button>
-      </div>
-    </section>
-  }
 }

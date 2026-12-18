@@ -137,6 +137,14 @@ test.describe('UJ-16 the completion sheet seen by the student', () => {
       await expect(page.getByTestId('cp.sheet.comment')).toHaveText('Saubere Zapfenverbindung.');
       await expect(page.getByTestId('cp.sheet.teacher')).toHaveText('Lukas Meier');
       await expect(page.getByTestId('cp.sheet').locator('input, textarea')).toHaveCount(0);
+      // The sheet opens directly below its module row, in view, and a second click closes it.
+      const below = holz(page).locator('xpath=following-sibling::*[1]');
+      await expect(below.getByTestId('cp.sheet')).toBeVisible();
+      await expect(below.getByTestId('cp.sheet')).toBeInViewport();
+      await holz(page).getByTestId('cp.row.open').click();
+      await expect(page.getByTestId('cp.sheet')).toHaveCount(0);
+      await holz(page).getByTestId('cp.row.open').click();
+      await expect(below.getByTestId('cp.sheet.title')).toHaveText('Holzwerkstatt II');
     }
     await shot('UJ-16.S21', 'Completions', nora);
 

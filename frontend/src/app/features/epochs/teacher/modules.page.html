@@ -342,14 +342,18 @@
                   } @else {
                     <span class="sk-xs sk-muted" data-e2e="modules.row.other">{{ i18n.t('modules.other') }}</span>
                   }
-                  @for (o of linksOf(m); track o.offeringId) {
-                    <a
-                      class="sk-btn sk-btn--ghost"
-                      [routerLink]="['/modules/offering', o.offeringId]"
-                      [attr.aria-label]="linkLabel(m, o)"
-                      data-e2e="modules.row.people"
-                      >{{ i18n.t('epochs.tm.participants') }} · {{ linkText(o) }}</a
-                    >
+                  @for (n of epochsOf(m); track n) {
+                    <div class="sk-vstack" data-e2e="modules.row.epoch">
+                      @for (o of linksOfEpoch(m, n); track o.offeringId) {
+                        <a
+                          class="sk-btn sk-btn--ghost"
+                          [routerLink]="['/modules/offering', o.offeringId]"
+                          [attr.aria-label]="linkLabel(m, o)"
+                          data-e2e="modules.row.people"
+                          >{{ i18n.t('epochs.tm.participants') }} · {{ linkText(o) }}</a
+                        >
+                      }
+                    </div>
                   }
                 </td>
               </tr>
