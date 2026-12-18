@@ -475,5 +475,7 @@
   "cn.weeks": "{n} semaines sur {total}",
   "cn.weeks.label": "Réflexion hebdomadaire",
   "cn.epoch.label": "Réflexion de l’époque",
-  "cn.show": "Afficher les entrées"
+  "cn.show": "Afficher les entrées",
+  "rf.individual": "individuel",
+  "rf.rerate": "Nouveaux objectifs : évalue-toi à nouveau, s’il te plaît."
 }

@@ -475,5 +475,7 @@
   "cn.weeks": "{n} von {total} Wochen",
   "cn.weeks.label": "Wochenreflexion",
   "cn.epoch.label": "Epochenreflexion",
-  "cn.show": "Einträge anzeigen"
+  "cn.show": "Einträge anzeigen",
+  "rf.individual": "individuell",
+  "rf.rerate": "Neue Lernziele: bitte neu einschätzen."
 }

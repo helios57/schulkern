@@ -28,10 +28,20 @@
 
     @if (goals().length > 0) {
       <section class="sk-card sk-vstack" aria-labelledby="rf-goals" data-e2e="rf.goals">
-        <h2 class="sk-h3" id="rf-goals">{{ i18n.t('plan.rf.goals') }}</h2>
+        <div class="sk-cluster">
+          <h2 class="sk-h3" id="rf-goals">{{ i18n.t('plan.rf.goals') }}</h2>
+          @if (r.individual) {
+            <span skChip tone="primary" data-e2e="rf.individual">{{ i18n.t('plan.rf.individual') }}</span>
+          }
+        </div>
         @for (g of goals(); track $index; let gi = $index) {
           <div class="sk-rf-goal" data-e2e="rf.goal">
             <div [id]="`rf-goal-${gi}`" data-e2e="rf.goal.text">{{ gi + 1 }}. {{ g.text }}</div>
+            @if (g.rerate && level(gi) === 0 && firstOpen()) {
+              <p class="sk-xs sk-m0 sk-rf-rerate" role="status" data-e2e="rf.goal.rerate">
+                <sk-icon name="info" />{{ i18n.t('plan.rf.rerate') }}
+              </p>
+            }
             @if (firstOpen()) {
               <div class="sk-seg" role="group" [attr.aria-labelledby]="`rf-goal-${gi}`">
                 @for (l of levelChoices; track l) {

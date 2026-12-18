@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CompletionRow, CompletionStatus } from '../../../../gen/schulkern/epochs/v1/completions';
-import { dayOf, draftOf, isoOf, percentOf, recorded } from './completion';
+import { CompletionRow, CompletionStatus, GoalLevel } from '../../../../gen/schulkern/epochs/v1/completions';
+import { carryLevels, dayOf, draftOf, goalsProblem, isoOf, percentOf, recorded } from './completion';
 
 const row = (p: Partial<CompletionRow>): CompletionRow => ({
   studentId: 's',
@@ -18,6 +18,9 @@ const row = (p: Partial<CompletionRow>): CompletionRow => ({
   retakeOn: undefined,
   retakePercent: undefined,
   goals: [],
+  enrolmentId: 'e',
+  individual: false,
+  goalsOpen: true,
   ...p,
 });
 
@@ -95,5 +98,29 @@ describe('completion', () => {
         row({}),
       ]),
     ).toBe(2);
+  });
+
+  it('finds the first problem of the typed goals: more than 15 lines, or one line of more than 200 characters', () => {
+    const fifteen = Array.from({ length: 15 }, (_, i) => `Ziel ${i + 1}`);
+    expect(goalsProblem(fifteen)).toBeUndefined();
+    expect(goalsProblem([...fifteen, 'Ziel 16'])).toEqual({ code: 'count' });
+    // Blank lines are dropped by the server and do not count.
+    expect(goalsProblem([...fifteen, '', '  '])).toBeUndefined();
+    expect(goalsProblem(['a', 'ä'.repeat(200)])).toBeUndefined();
+    expect(goalsProblem(['a', ' ' + 'ä'.repeat(201) + ' '])).toEqual({ code: 'length', line: 1 });
+    // The count is judged first.
+    expect(goalsProblem([...fifteen, 'ä'.repeat(201)])).toEqual({ code: 'count' });
+  });
+
+  it('moves the typed ratings to goals worded the same, and leaves a new goal unrated', () => {
+    const good = GoalLevel.GOAL_LEVEL_GOOD;
+    const very = GoalLevel.GOAL_LEVEL_VERY_GOOD;
+    expect(carryLevels([very, good, 0], ['Sägen', 'Messen', 'Planen'], ['Planen', 'Neu', 'Sägen'])).toEqual([
+      0,
+      0,
+      very,
+    ]);
+    expect(carryLevels([good], ['Sägen'], ['Sägen', 'Sägen'])).toEqual([good, 0]);
+    expect(carryLevels([], ['Sägen'], ['Sägen'])).toEqual([0]);
   });
 });

@@ -475,5 +475,7 @@
   "cn.weeks": "{n} of {total} weeks",
   "cn.weeks.label": "Weekly reflection",
   "cn.epoch.label": "Epoch reflection",
-  "cn.show": "Show entries"
+  "cn.show": "Show entries",
+  "rf.individual": "individual",
+  "rf.rerate": "New learning goals: please rate yourself again."
 }

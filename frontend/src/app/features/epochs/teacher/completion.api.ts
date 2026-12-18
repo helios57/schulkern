@@ -3,6 +3,7 @@ import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import {
   CompletionEntry,
+  CompletionRow,
   CompletionServiceDefinition,
   GetCompletionsResponse,
   RecordCompletionsResponse,
@@ -61,5 +62,17 @@ export class CompletionApi {
         reason,
       }),
     );
+  }
+
+  /** Sets the individual learning goals of one participant, or takes them back (slice 2F.5); the row as the sheet shows it. */
+  setGoals(enrolmentId: string, goals: string[], toModule: boolean): Promise<CompletionRow> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.setIndividualGoals, {
+        idempotencyKey: crypto.randomUUID(),
+        enrolmentId,
+        goals,
+        toModule,
+      }),
+    ).then((r) => r.row!);
   }
 }

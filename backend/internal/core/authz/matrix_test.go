@@ -287,6 +287,7 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.CompletionService/GetMyCompletions":           planBuilders,
 	"/schulkern.epochs.v1.CompletionService/GetSelfReflection":          planBuilders,
 	"/schulkern.epochs.v1.CompletionService/SaveSelfReflection":         planBuilders,
+	"/schulkern.epochs.v1.CompletionService/SetIndividualGoals":         moduleWriters,
 	"/schulkern.epochs.v1.CompletionService/GetPlanReflections":         planBuilders,
 	"/schulkern.epochs.v1.CompletionService/SavePlanReflection":         planBuilders,
 	"/schulkern.epochs.v1.CompletionService/GetMyGoal":                  planBuilders,

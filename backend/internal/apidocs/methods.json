@@ -10463,6 +10463,99 @@
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"selfModuleId\":\"\u003cid from a List... answer\u003e\",\"entryId\":\"\u003cid from a List... answer\u003e\",\"workedOn\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"minutes\":\"\u003cnumber\u003e\",\"note\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/SaveTimeEntry"
   },
   {
+   "service": "CompletionService",
+   "package": "schulkern.epochs.v1",
+   "name": "SetIndividualGoals",
+   "path": "/api/v1/schulkern.epochs.v1.CompletionService/SetIndividualGoals",
+   "feature": "epochs",
+   "summary": "Sets the learning goals of one participant, or resets them to the module's (board TeacherModule, SelfReflection; E15 to E19; once per idempotency key).",
+   "description": "Sets the learning goals of one participant, or resets them to the module's (board TeacherModule, SelfReflection; E15 to E19; once per idempotency key). The teachers of the offering and the school admin call it. goals replace the module's goals for this participant (blank lines are dropped, each line is trimmed; at most 15 lines of at most 200 characters, an empty list means no goals); to_module removes them. The student's self-ratings are kept for a goal whose text is unchanged and dropped for a reworded or removed one (the screen then asks her to rate again); the other participants of the offering and the module keep their goals. A call that changes nothing changes nothing and tells nobody. Otherwise the student, her guardians and her coach (never the caller) are told in the same transaction and the open screens of the circle, every teacher and the office follow live. Allowed only while the completion of the enrolment is not recorded. Errors: PERMISSION_DENIED \"enrolment\" for a teacher of another offering, a coach who does not teach it, a student, a guardian (also for an enrolment that does not exist, unless the caller is a teacher or the school admin: NOT_FOUND \"enrolment\") and \"permission denied\" for every other role; INVALID_ARGUMENT \"idempotency_key\", \"enrolment_id\", \"goals_count\" (more than 15 lines after the blank ones are dropped) or \"goals_length\" (a line of more than 200 characters); FAILED_PRECONDITION \"completion_recorded\" when the completion is recorded.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.completions.record",
+    "row": "Module completion",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "enrolment",
+    "idempotency_key",
+    "enrolment_id",
+    "goals_count",
+    "goals_length",
+    "completion_recorded"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SetIndividualGoalsRequest",
+    "fullName": "schulkern.epochs.v1.SetIndividualGoalsRequest",
+    "description": "Asks to set or reset the learning goals of one participant.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID chosen by the caller; once per key."
+     },
+     {
+      "name": "enrolment_id",
+      "json": "enrolmentId",
+      "type": "string",
+      "description": "The enrolment of the participant (a confirmed, non-trial one)."
+     },
+     {
+      "name": "goals",
+      "json": "goals",
+      "type": "string[]",
+      "description": "The goals, in order; ignored when to_module is set."
+     },
+     {
+      "name": "to_module",
+      "json": "toModule",
+      "type": "bool",
+      "description": "True (to_module) removes the individual goals: the participant uses the module's again."
+     }
+    ]
+   },
+   "response": {
+    "name": "SetIndividualGoalsResponse",
+    "fullName": "schulkern.epochs.v1.SetIndividualGoalsResponse",
+    "description": "The goals after the call.",
+    "fields": [
+     {
+      "name": "row",
+      "json": "row",
+      "type": "CompletionRow",
+      "description": "The participant's row as the sheet shows it (its goals, individual and goals_open)."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "enrolmentId": "\u003cid from a List... answer\u003e",
+    "goals": [
+     "\u003cgoals\u003e"
+    ],
+    "toModule": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"enrolmentId\":\"\u003cid from a List... answer\u003e\",\"goals\":[\"\u003cgoals\u003e\"],\"toModule\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/SetIndividualGoals"
+  },
+  {
    "service": "DaySheetService",
    "package": "schulkern.epochs.v1",
    "name": "ClearNotThere",

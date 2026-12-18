@@ -192,3 +192,18 @@
   flex: 0 1 360px;
   min-width: 0;
 }
+
+/* The editor of the individual learning goals of one participant (slice 2F.5): one line per goal with its remove button. */
+.sk-ge {
+  padding: 10px 12px;
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-r);
+  background: var(--sk-sunken);
+}
+
+.sk-ge-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}

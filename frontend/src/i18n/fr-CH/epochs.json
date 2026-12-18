@@ -815,5 +815,21 @@
   "scmp.save": "Enregistrer la validation",
   "scmp.readonly": "Lecture seule : le coach de l’élève et la direction l’enregistrent.",
   "scmp.effect": "L’enregistrement informe l’élève, ses parents et son coach.",
-  "cmp.self": "Autoévaluation : {level}"
+  "cmp.self": "Autoévaluation : {level}",
+  "cmp.individual": "individuel",
+  "cmp.goals.edit": "Objectifs individuels",
+  "cmp.goals.edit.label": "Objectifs individuels de {name}",
+  "ge.title": "Objectifs d’apprentissage individuels",
+  "ge.help": "Les objectifs du module sont le point de départ. Les objectifs peuvent être reformulés, supprimés et complétés. Les autres participants gardent les objectifs du module.",
+  "ge.goal": "Objectif {n}",
+  "ge.remove": "Supprimer l’objectif {n}",
+  "ge.none": "Aucun objectif.",
+  "ge.add": "Ajouter un objectif",
+  "ge.error.count": "15 objectifs au maximum.",
+  "ge.error.length": "200 caractères au maximum.",
+  "ge.failed": "Les objectifs n’ont pas pu être enregistrés. Réessaie, s’il te plaît.",
+  "ge.effect": "À l’enregistrement, les élèves, leurs parents et leur coach sont informés.",
+  "ge.save": "Enregistrer les objectifs",
+  "ge.cancel": "Annuler",
+  "ge.reset": "Revenir aux objectifs du module"
 }

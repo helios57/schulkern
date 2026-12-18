@@ -85,6 +85,20 @@ service CompletionService {
   // (a text of more than 500 characters); FAILED_PRECONDITION "reflection_locked" when the completion is recorded and the call
   // changes the first part.
   rpc SaveSelfReflection(SaveSelfReflectionRequest) returns (SaveSelfReflectionResponse);
+  // Sets the learning goals of one participant, or resets them to the module's (slice 2F.5; board TeacherModule, SelfReflection;
+  // REQ-CUST-ACAD-031; UJ-16.S28, E15 to E19; once per idempotency key). The teachers of the offering and the school admin call it.
+  // goals replace the module's goals for this participant (blank lines are dropped, each line is trimmed; at most 15 lines of at
+  // most 200 characters, an empty list means no goals); to_module removes them. The student's self-ratings are kept for a goal whose text
+  // is unchanged and dropped for a reworded or removed one (the screen then asks her to rate again); the other participants of the
+  // offering and the module keep their goals. A call that changes nothing changes nothing and tells nobody. Otherwise the student,
+  // her guardians and her coach (never the caller) are told in the same transaction and the open screens of the circle, every
+  // teacher and the office follow live. Allowed only while the completion of the enrolment is not recorded. Errors:
+  // PERMISSION_DENIED "enrolment" for a teacher of another offering, a coach who does not teach it, a student, a guardian (also
+  // for an enrolment that does not exist, unless the caller is a teacher or the school admin: NOT_FOUND "enrolment") and
+  // "permission denied" for every other role; INVALID_ARGUMENT "idempotency_key", "enrolment_id", "goals_count" (more than 15 lines
+  // after the blank ones are dropped) or "goals_length" (a line of more than 200 characters); FAILED_PRECONDITION
+  // "completion_recorded" when the completion is recorded.
+  rpc SetIndividualGoals(SetIndividualGoalsRequest) returns (SetIndividualGoalsResponse);
 
   // The weekly and epoch reflections of one student for one epoch (slice 2F.4; board SelfReflection, CoachPlans; REQ-CUST-ACAD-024;
   // UJ-15.S32, E17). The student, a guardian with custody or academic view who is not information only, her coach, every teacher
@@ -180,6 +194,12 @@ message CompletionRow {
   // The learning goals as copied when the sheet was saved, with their rating; empty while nothing is recorded or when the module
   // had no goals then.
   repeated GoalRating goals = 15;
+  // The enrolment of the participant, the ID SetIndividualGoals takes (slice 2F.5).
+  string enrolment_id = 16;
+  // True when the goals are the participant's own (*individuell*) and not the module's (slice 2F.5).
+  bool individual = 17;
+  // True while the sheet may still take other goals: the completion is not recorded (slice 2F.5).
+  bool goals_open = 18;
 }
 
 // The rating of a learning goal on three levels.
@@ -465,6 +485,9 @@ message StoredSelfReflection {
   YesNo preparation_good = 4;
   // The review: what I do differently in the next epoch.
   string next = 5;
+  // The positions of the goals whose rating was dropped because the goal was reworded (slice 2F.5); the screen asks for a new
+  // rating while the goal is unrated.
+  repeated int32 rerate = 6;
 }
 
 // The review after the assessment.
@@ -485,6 +508,8 @@ message ReflectionGoal {
   GoalLevel self_level = 2;
   // The teacher's rating; set only once the completion is recorded.
   GoalLevel teacher_level = 3;
+  // True for an unrated goal whose earlier rating was dropped: *Neue Lernziele: bitte neu einschätzen.* (slice 2F.5).
+  bool rerate = 4;
 }
 
 // The request of GetSelfReflection.
@@ -523,6 +548,8 @@ message SelfReflection {
   bool recorded = 13;
   // Whether the caller fills it in (the student, a guardian of a child without a login).
   bool can_edit = 14;
+  // True when the goals are this student's own (*individuell*, slice 2F.5).
+  bool individual = 15;
 }
 
 // The answer of GetSelfReflection.
@@ -789,4 +816,22 @@ message TimeLogChanged {
 message StoredPlanReflection {
   // The three answers.
   repeated string answers = 1;
+}
+
+// Asks to set or reset the learning goals of one participant.
+message SetIndividualGoalsRequest {
+  // A UUID chosen by the caller; once per key.
+  string idempotency_key = 1;
+  // The enrolment of the participant (a confirmed, non-trial one).
+  string enrolment_id = 2;
+  // The goals, in order; ignored when to_module is set.
+  repeated string goals = 3;
+  // True (to_module) removes the individual goals: the participant uses the module's again.
+  bool to_module = 4;
+}
+
+// The goals after the call.
+message SetIndividualGoalsResponse {
+  // The participant's row as the sheet shows it (its goals, individual and goals_open).
+  CompletionRow row = 1;
 }

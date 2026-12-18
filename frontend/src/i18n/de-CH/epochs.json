@@ -815,5 +815,21 @@
   "scmp.save": "Abschluss speichern",
   "scmp.readonly": "Nur lesen: eintragen kann der Coach der Schülerin oder des Schülers und die Schulleitung.",
   "scmp.effect": "Beim Speichern werden die Lernenden, ihre Eltern und ihre Coaches informiert.",
-  "cmp.self": "Selbsteinschätzung: {level}"
+  "cmp.self": "Selbsteinschätzung: {level}",
+  "cmp.individual": "individuell",
+  "cmp.goals.edit": "Individuelle Lernziele",
+  "cmp.goals.edit.label": "Individuelle Lernziele von {name}",
+  "ge.title": "Individuelle Lernziele",
+  "ge.help": "Die Lernziele des Moduls sind der Anfang. Ziele lassen sich umformulieren, entfernen und ergänzen. Die anderen Teilnehmenden behalten die Modulziele.",
+  "ge.goal": "Ziel {n}",
+  "ge.remove": "Ziel {n} entfernen",
+  "ge.none": "Keine Lernziele.",
+  "ge.add": "Ziel hinzufügen",
+  "ge.error.count": "Höchstens 15 Lernziele.",
+  "ge.error.length": "Höchstens 200 Zeichen.",
+  "ge.failed": "Die Lernziele konnten nicht gespeichert werden. Bitte versuche es noch einmal.",
+  "ge.effect": "Beim Speichern werden die Lernenden, ihre Eltern und ihr Coach informiert.",
+  "ge.save": "Lernziele speichern",
+  "ge.cancel": "Abbrechen",
+  "ge.reset": "Auf Modulziele zurücksetzen"
 }

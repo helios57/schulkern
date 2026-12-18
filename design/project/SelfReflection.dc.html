@@ -50,7 +50,8 @@ a{color:inherit}
       </header>
 
       <section class="sk-card" aria-labelledby="sf-goals" style="display: flex; flex-direction: column; gap: 14px">
-        <h2 class="sk-h3" id="sf-goals">Wie gut kann ich das schon?</h2>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="sf-goals">Wie gut kann ich das schon?</h2><span class="sk-chip">individuell</span></div>
+        <p class="sk-xs" style="margin: 0; color: var(--sk-accent-text)">Neue Lernziele: bitte neu einschätzen.</p>
         <sc-for list="{{goals}}" as="g" hint-placeholder-count="3">
           <div style="display: flex; flex-direction: column; gap: 6px">
             <div id="{{g.id}}">{{g.n}} {{g.text}}</div>

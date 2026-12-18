@@ -5869,12 +5869,24 @@
             "description": "The comment, at most 500 characters; empty for none.",
             "type": "string"
           },
+          "enrolmentId": {
+            "description": "The enrolment of the participant, the ID SetIndividualGoals takes.",
+            "type": "string"
+          },
           "goals": {
             "description": "The learning goals as copied when the sheet was saved, with their rating; empty while nothing is recorded or when the module had no goals then.",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.GoalRating"
             },
             "type": "array"
+          },
+          "goalsOpen": {
+            "description": "True while the sheet may still take other goals: the completion is not recorded.",
+            "type": "boolean"
+          },
+          "individual": {
+            "description": "True when the goals are the participant's own (*individuell*) and not the module's.",
+            "type": "boolean"
           },
           "lateReason": {
             "description": "The reason given when the completion was recorded or changed after the closing week (the *Ausnahme* badge); empty otherwise.",
@@ -10403,6 +10415,10 @@
       "schulkern.epochs.v1.ReflectionGoal": {
         "description": "One learning goal of a self-reflection.",
         "properties": {
+          "rerate": {
+            "description": "True for an unrated goal whose earlier rating was dropped: *Neue Lernziele: bitte neu einschätzen.*.",
+            "type": "boolean"
+          },
           "selfLevel": {
             "description": "The student's own rating; UNSPECIFIED for none.",
             "enum": [
@@ -11436,6 +11452,10 @@
             },
             "type": "array"
           },
+          "individual": {
+            "description": "True when the goals are this student's own (*individuell*).",
+            "type": "boolean"
+          },
           "offeringId": {
             "description": "The offering.",
             "type": "string"
@@ -11642,6 +11662,41 @@
           "gridUnlocks": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.GridUnlocks",
             "description": "The grids unlocked for the student after the change."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SetIndividualGoalsRequest": {
+        "description": "Asks to set or reset the learning goals of one participant.",
+        "properties": {
+          "enrolmentId": {
+            "description": "The enrolment of the participant (a confirmed, non-trial one).",
+            "type": "string"
+          },
+          "goals": {
+            "description": "The goals, in order; ignored when to_module is set.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "idempotencyKey": {
+            "description": "A UUID chosen by the caller; once per key.",
+            "type": "string"
+          },
+          "toModule": {
+            "description": "True (to_module) removes the individual goals: the participant uses the module's again.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SetIndividualGoalsResponse": {
+        "description": "The goals after the call.",
+        "properties": {
+          "row": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.CompletionRow",
+            "description": "The participant's row as the sheet shows it (its goals, individual and goals_open)."
           }
         },
         "type": "object"
@@ -22142,6 +22197,99 @@
           "STUDENT_OS",
           "TEACHER",
           "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.CompletionService/SetIndividualGoals": {
+      "post": {
+        "description": "Sets the learning goals of one participant, or resets them to the module's (board TeacherModule, SelfReflection; E15 to E19; once per idempotency key). The teachers of the offering and the school admin call it. goals replace the module's goals for this participant (blank lines are dropped, each line is trimmed; at most 15 lines of at most 200 characters, an empty list means no goals); to_module removes them. The student's self-ratings are kept for a goal whose text is unchanged and dropped for a reworded or removed one (the screen then asks her to rate again); the other participants of the offering and the module keep their goals. A call that changes nothing changes nothing and tells nobody. Otherwise the student, her guardians and her coach (never the caller) are told in the same transaction and the open screens of the circle, every teacher and the office follow live. Allowed only while the completion of the enrolment is not recorded. Errors: PERMISSION_DENIED \"enrolment\" for a teacher of another offering, a coach who does not teach it, a student, a guardian (also for an enrolment that does not exist, unless the caller is a teacher or the school admin: NOT_FOUND \"enrolment\") and \"permission denied\" for every other role; INVALID_ARGUMENT \"idempotency_key\", \"enrolment_id\", \"goals_count\" (more than 15 lines after the blank ones are dropped) or \"goals_length\" (a line of more than 200 characters); FAILED_PRECONDITION \"completion_recorded\" when the completion is recorded.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Module completion\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "CompletionService_SetIndividualGoals",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "enrolmentId": "\u003cid from a List... answer\u003e",
+                "goals": [
+                  "\u003cgoals\u003e"
+                ],
+                "toModule": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SetIndividualGoalsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SetIndividualGoalsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Sets the learning goals of one participant, or resets them to the module's (board TeacherModule, SelfReflection; E15 to E19; once per idempotency key).",
+        "tags": [
+          "CompletionService"
+        ],
+        "x-schulkern-action": "epochs.completions.record",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "NOT_FOUND",
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Module completion",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "enrolment",
+          "idempotency_key",
+          "enrolment_id",
+          "goals_count",
+          "goals_length",
+          "completion_recorded"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,

@@ -4,7 +4,6 @@ import { I18n } from '../../core/i18n/i18n';
 import { officeOnly, officeOrTeacher, officeView } from '../../core/people/office';
 import { peopleDictionary } from '../../core/people/people.i18n';
 import { adminOnly } from '../../core/settings/admin';
-import { teacherOnly } from '../../core/people/office';
 import { SessionStore } from '../../core/rpc/session.store';
 import { DecideApi } from './decide/decide.api';
 import { EpochsApi } from './epochs.api';
@@ -74,7 +73,7 @@ export const epochsRoutes: Routes = [
       },
       {
         path: 'offering/:id',
-        canMatch: [teacherOnly],
+        canMatch: [officeOrTeacher],
         loadComponent: () => import('./teacher/offering.page').then((m) => m.TeacherOfferingPage),
       },
       {

@@ -76,3 +76,28 @@ export const LEVELS: readonly GoalLevel[] = [
   GoalLevel.GOAL_LEVEL_GOOD,
   GoalLevel.GOAL_LEVEL_PRACTISING,
 ];
+
+/** The limits of the individual learning goals of one participant (REQ-CUST-ACAD-031). */
+export const MAX_GOALS = 15;
+export const MAX_GOAL_CHARS = 200;
+
+/** What is wrong with the lines of the goals editor: too many lines, or one line that is too long (`line` is its index). */
+export type GoalsProblem = { code: 'count' } | { code: 'length'; line: number };
+
+/** The first problem of the typed lines, undefined when they can be saved; blank lines do not count (the server drops them). */
+export function goalsProblem(lines: readonly string[]): GoalsProblem | undefined {
+  if (lines.filter((l) => l.trim() !== '').length > MAX_GOALS) return { code: 'count' };
+  const long = lines.findIndex((l) => [...l.trim()].length > MAX_GOAL_CHARS);
+  return long < 0 ? undefined : { code: 'length', line: long };
+}
+
+/** The ratings typed for the goals `was`, moved to the goals `now`: a goal worded the same keeps its rating, a new one is unrated. */
+export function carryLevels(levels: readonly GoalLevel[], was: readonly string[], now: readonly string[]): GoalLevel[] {
+  const used = new Set<number>();
+  return now.map((text) => {
+    const at = was.findIndex((w, i) => w === text && !used.has(i));
+    if (at < 0) return GoalLevel.GOAL_LEVEL_UNSPECIFIED;
+    used.add(at);
+    return levels[at] ?? GoalLevel.GOAL_LEVEL_UNSPECIFIED;
+  });
+}
