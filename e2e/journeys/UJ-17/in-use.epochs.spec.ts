@@ -89,7 +89,7 @@ test.describe('UJ-17 lists in use', () => {
     const blocked = fourth.getByTestId('tw.row.blocked');
     await expect(blocked.getByTestId('tw.row.blocked.text')).toHaveText('Zeitfenster 4 wird von 3 Angeboten genutzt.');
     await expect(blocked).toHaveText(
-      'Zeitfenster 4 wird von 3 Angeboten genutzt. Es kann darum nicht entfernt werden. Diese Angebote zuerst verschieben oder absagen. Beginn und Ende lassen sich ändern. Zu den Angeboten',
+      /^Zeitfenster 4 wird von 3 Angeboten genutzt\. Es kann darum nicht entfernt werden\. Diese Angebote zuerst verschieben oder absagen\. Beginn und Ende lassen sich ändern\.\s*Zu den Angeboten$/,
     );
     await expect(blocked.getByTestId('tw.row.blocked.link')).toHaveText('Zu den Angeboten');
     await expect(rows).toHaveCount(5);

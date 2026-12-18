@@ -104,14 +104,14 @@ func TestUnlock_showsTheOfferingsOfAnotherGrid(t *testing.T) {
 	})
 	coach, secretary, admin, student := s.as(w.coach), s.as(w.secretary), s.as(w.admin), s.as(w.user)
 
-	// Before: a student of the other grid does not see the offering, and staff cannot enrol her in it (NOT_FOUND).
+	// Before: a student of the other grid does not see the offering, and staff cannot enrol her in it (other_grid).
 	if s.seesOffering(w.user, w.offering) {
 		t.Fatal("the offering of another grid is hidden")
 	}
 	if _, err := s.enrol(student, w.offering, ""); code(err) != codes.NotFound {
 		t.Errorf("enrol: %v", err)
 	}
-	if _, err := s.svc.Enrol(admin, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: w.offering, StudentId: w.student}); code(err) != codes.NotFound {
+	if _, err := s.svc.Enrol(admin, &epochsv1.EnrolRequest{IdempotencyKey: key(), OfferingId: w.offering, StudentId: w.student}); code(err) != codes.FailedPrecondition || msg(err) != "other_grid" {
 		t.Errorf("enrol on her behalf: %v", err)
 	}
 
