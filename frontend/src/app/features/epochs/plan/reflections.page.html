@@ -118,8 +118,8 @@
               <textarea
                 skInput
                 rows="2"
-                [value]="draft('epoch', $index)"
-                (input)="answer('epoch', $index, value($event))"
+                [value]="draft(epochKey, $index)"
+                (input)="answer(epochKey, $index, value($event))"
                 [attr.data-e2e]="`nt.epoch.answer.${$index + 1}`"
               ></textarea>
             </sk-field>
@@ -127,7 +127,7 @@
             <div class="sk-field">
               <span class="sk-label">{{ i18n.t(q) }}</span>
               <p class="sk-sm sk-rf-shown" [attr.data-e2e]="`nt.epoch.answer.${$index + 1}`">
-                {{ draft('epoch', $index) || i18n.t('plan.rf.noanswer') }}
+                {{ draft(epochKey, $index) || i18n.t('plan.rf.noanswer') }}
               </p>
             </div>
           }
