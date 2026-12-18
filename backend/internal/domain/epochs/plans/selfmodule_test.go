@@ -636,3 +636,29 @@ func TestSelfModule_earlierYear(t *testing.T) {
 		t.Fatalf("an unknown epoch: %v", err)
 	}
 }
+
+// UJ-17.S57: enrolling several students into a window that a student's approved self module holds names the self module in the
+// clash (its title), never an empty one.
+func TestSelfModule_theClashOfSeveralNamesIt(t *testing.T) {
+	w := newSelfWorld(t)
+	film := w.offer("Theater", 4, 3, 3, 0, true)
+	sm, err := w.propose(w.noraCtx, "", fields("Kurzfilm", 20, 4, 3))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// She has a plan (a pick and its removal), as a student with a clash does.
+	free, err := w.enrol(w.noraCtx, w.offer("Zeichnen", 2, 1, 1, 0, true), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.svc.Withdraw(w.noraCtx, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: free.Enrolment.Id}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.decide(w.lukasCtx, sm.Id, true, "Guter Plan."); err != nil {
+		t.Fatal(err)
+	}
+	got, err := w.run(w.adminCtx, film, []string{w.nora}, "", true)
+	if err != nil || len(got.Results) != 1 || got.Results[0].Overlap == nil || got.Results[0].Overlap.Title != "Kurzfilm" {
+		t.Fatalf("the clash with the self module: %v %v", got, err)
+	}
+}

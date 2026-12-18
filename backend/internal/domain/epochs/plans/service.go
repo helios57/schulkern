@@ -611,8 +611,10 @@ func (s *Service) once(ctx context.Context, p session.Principal, key, method str
 // choice is an active enrolment of the plan with the real times of its offering.
 type choice struct {
 	id, offeringID, status string
-	weekday, first, last   int
-	starts, ends           string
+	// title is the title of a self module (an offering's title is read from its module when it is named).
+	title                string
+	weekday, first, last int
+	starts, ends         string
 	// site is the site the offering takes place at; away holds the travel minutes from it to each other site that has some
 	// (slice 2E.9; both stay empty for a self module and while the school has no travel times).
 	site string
