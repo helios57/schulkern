@@ -5946,6 +5946,32 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.CompletionTotals": {
+        "description": "The tiles of a stretch of time: WS and modules enrolled and completed.",
+        "properties": {
+          "completedModules": {
+            "description": "The modules completed.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "completedTenths": {
+            "description": "The weekly hours of the modules completed, in tenths of a WS.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "enrolledTenths": {
+            "description": "The weekly hours enrolled, in tenths of a WS.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "modules": {
+            "description": "The modules enrolled (without those that have no WS).",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.ConfirmPlanRequest": {
         "description": "Asks to confirm a submitted epoch plan.",
         "properties": {
@@ -7533,6 +7559,57 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.GetMyCompletionsRequest": {
+        "description": "The request of GetMyCompletions.",
+        "properties": {
+          "studentId": {
+            "description": "The student; empty for the caller's own record.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetMyCompletionsResponse": {
+        "description": "The completions of one student.",
+        "properties": {
+          "className": {
+            "description": "Her class today; empty for none.",
+            "type": "string"
+          },
+          "coachName": {
+            "description": "Her coach of the day; empty for none.",
+            "type": "string"
+          },
+          "epochs": {
+            "description": "The epochs of the school year that have started, oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.MyEpochCompletions"
+            },
+            "type": "array"
+          },
+          "firstName": {
+            "description": "Her first name.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          },
+          "year": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.CompletionTotals",
+            "description": "The sum of the epochs (*Schuljahr bisher*)."
+          },
+          "yearFirst": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The school year's first and last day."
+          },
+          "yearLast": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The school year's last day."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.GetOfferingEnrolmentsRequest": {
         "description": "Asks for the participants and the waitlist of one offering.",
         "properties": {
@@ -7893,6 +7970,26 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.GetSelfReflectionRequest": {
+        "description": "The request of GetSelfReflection.",
+        "properties": {
+          "enrolmentId": {
+            "description": "The enrolment.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetSelfReflectionResponse": {
+        "description": "The answer of GetSelfReflection.",
+        "properties": {
+          "reflection": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SelfReflection",
+            "description": "The self-reflection."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.GetSeriesEnrolmentsRequest": {
         "description": "Asks what a student holds in a whole-year series.",
         "properties": {
@@ -8227,7 +8324,17 @@
         "description": "One learning goal with its rating.",
         "properties": {
           "level": {
-            "description": "The rating; UNSPECIFIED for a goal not rated.",
+            "description": "The rating of the teacher; UNSPECIFIED for a goal not rated.",
+            "enum": [
+              "GOAL_LEVEL_UNSPECIFIED",
+              "GOAL_LEVEL_PRACTISING",
+              "GOAL_LEVEL_GOOD",
+              "GOAL_LEVEL_VERY_GOOD"
+            ],
+            "type": "string"
+          },
+          "selfLevel": {
+            "description": "The student's own rating of the goal from her self-reflection, by the goal's position; UNSPECIFIED for none. Set only in a reply, never stored with the sheet.",
             "enum": [
               "GOAL_LEVEL_UNSPECIFIED",
               "GOAL_LEVEL_PRACTISING",
@@ -9034,6 +9141,81 @@
             "description": "1 Monday … 5 Friday; 0 without a fixed time.",
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.MyCompletion": {
+        "description": "One module of a student in an epoch.",
+        "properties": {
+          "assignmentsPercent": {
+            "description": "The percent for the assignments; unset for none.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "comment": {
+            "description": "The comment of the teacher; empty for none.",
+            "type": "string"
+          },
+          "enrolmentId": {
+            "description": "The enrolment; empty for a self module.",
+            "type": "string"
+          },
+          "retakeOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The date of the second attempt through which a COMPLETED completion was reached; unset for none."
+          },
+          "selfModuleId": {
+            "description": "The approved self module; empty for an offering.",
+            "type": "string"
+          },
+          "status": {
+            "description": "COMPLETED or NOT_COMPLETED; UNSPECIFIED while nothing is recorded (*offen*).",
+            "enum": [
+              "COMPLETION_STATUS_UNSPECIFIED",
+              "COMPLETION_STATUS_COMPLETED",
+              "COMPLETION_STATUS_NOT_COMPLETED"
+            ],
+            "type": "string"
+          },
+          "teachers": {
+            "description": "The teachers, joined; for a self module the coach who approved it.",
+            "type": "string"
+          },
+          "testsPercent": {
+            "description": "The percent in the tests; unset for none.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "description": "The title, with the group of the offering.",
+            "type": "string"
+          },
+          "workloadTenths": {
+            "description": "The weekly hours in tenths of a WS; 0 for a module without WS (*Lernzeit*).",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.MyEpochCompletions": {
+        "description": "One epoch with its modules and tiles.",
+        "properties": {
+          "epoch": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch",
+            "description": "The epoch."
+          },
+          "rows": {
+            "description": "The modules of the epoch in the order of the plan, self modules last.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.MyCompletion"
+            },
+            "type": "array"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.CompletionTotals",
+            "description": "The tiles of the epoch."
           }
         },
         "type": "object"
@@ -10021,6 +10203,64 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.ReflectionGoal": {
+        "description": "One learning goal of a self-reflection.",
+        "properties": {
+          "selfLevel": {
+            "description": "The student's own rating; UNSPECIFIED for none.",
+            "enum": [
+              "GOAL_LEVEL_UNSPECIFIED",
+              "GOAL_LEVEL_PRACTISING",
+              "GOAL_LEVEL_GOOD",
+              "GOAL_LEVEL_VERY_GOOD"
+            ],
+            "type": "string"
+          },
+          "teacherLevel": {
+            "description": "The teacher's rating; set only once the completion is recorded.",
+            "enum": [
+              "GOAL_LEVEL_UNSPECIFIED",
+              "GOAL_LEVEL_PRACTISING",
+              "GOAL_LEVEL_GOOD",
+              "GOAL_LEVEL_VERY_GOOD"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "description": "The goal's text as it is now, or as the sheet copied it once the completion is recorded.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ReflectionReview": {
+        "description": "The review after the assessment.",
+        "properties": {
+          "estimateRight": {
+            "description": "Was my estimate right.",
+            "enum": [
+              "YES_NO_UNSPECIFIED",
+              "YES_NO_YES",
+              "YES_NO_NO"
+            ],
+            "type": "string"
+          },
+          "next": {
+            "description": "What I do differently in the next epoch (at most 500 characters).",
+            "type": "string"
+          },
+          "preparationGood": {
+            "description": "Did I prepare well.",
+            "enum": [
+              "YES_NO_UNSPECIFIED",
+              "YES_NO_YES",
+              "YES_NO_NO"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.ReleaseOfferingRequest": {
         "description": "Releases a draft offering so students and guardians see it.",
         "properties": {
@@ -10411,6 +10651,55 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.SaveSelfReflectionRequest": {
+        "description": "The request of SaveSelfReflection.",
+        "properties": {
+          "answers": {
+            "description": "The answers before the assessment; at most three.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enrolmentId": {
+            "description": "The enrolment.",
+            "type": "string"
+          },
+          "goalLevels": {
+            "description": "The rating of each learning goal by position; fewer than the goals leaves the last ones unrated.",
+            "items": {
+              "description": "The rating of a learning goal on three levels.",
+              "enum": [
+                "GOAL_LEVEL_UNSPECIFIED",
+                "GOAL_LEVEL_PRACTISING",
+                "GOAL_LEVEL_GOOD",
+                "GOAL_LEVEL_VERY_GOOD"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "idempotencyKey": {
+            "description": "A UUID chosen by the caller; once per key.",
+            "type": "string"
+          },
+          "review": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ReflectionReview",
+            "description": "The review."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveSelfReflectionResponse": {
+        "description": "The answer of SaveSelfReflection.",
+        "properties": {
+          "reflection": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.SelfReflection",
+            "description": "The self-reflection as saved."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.SaveWeekProgrammeRequest": {
         "description": "Replaces the week programme of an offering.",
         "properties": {
@@ -10771,6 +11060,75 @@
             "description": "Weekly hours in tenths of a WS: 10, 15, 20 or 30 (INVALID_ARGUMENT \"workload\" otherwise).",
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SelfReflection": {
+        "description": "A self-reflection with what the screen needs.",
+        "properties": {
+          "answers": {
+            "description": "The three answers before the assessment; always three.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "assessedOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The date of the assessment from the sheet; unset for none."
+          },
+          "canEdit": {
+            "description": "Whether the caller fills it in (the student, a guardian of a child without a login).",
+            "type": "boolean"
+          },
+          "enrolmentId": {
+            "description": "The enrolment.",
+            "type": "string"
+          },
+          "epochNumber": {
+            "description": "The number of the epoch.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "firstName": {
+            "description": "Her first name.",
+            "type": "string"
+          },
+          "goals": {
+            "description": "The learning goals; none for a module without goals (*Chor*).",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.ReflectionGoal"
+            },
+            "type": "array"
+          },
+          "offeringId": {
+            "description": "The offering.",
+            "type": "string"
+          },
+          "recorded": {
+            "description": "Whether the completion of the enrolment is recorded: the first part is read-only and the review opens.",
+            "type": "boolean"
+          },
+          "review": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ReflectionReview",
+            "description": "The review."
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          },
+          "teachers": {
+            "description": "The teachers, joined.",
+            "type": "string"
+          },
+          "title": {
+            "description": "The title of the module with the group of the offering.",
+            "type": "string"
+          },
+          "topic": {
+            "description": "The topic of the offering; empty for none.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -20241,6 +20599,80 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.epochs.v1.CompletionService/GetMyCompletions": {
+      "post": {
+        "description": "The completions of one student per epoch of the school year with the tiles of WS and modules (board Completions): the student herself and a guardian with custody or academic view who is not information only read it (student_id empty: the caller's own record). Per epoch that has started: every confirmed, non-trial enrolment and every approved self module with teacher, WS, the completion (or *offen*), the percents and the comment; the tiles count WS enrolled and WS completed, modules and modules completed (a module without WS, *Lernzeit*, is listed and not counted); the year tile is the sum of the epochs. A *Nicht abgeschlossen* completion counts as enrolled, not as completed. Errors: INVALID_ARGUMENT \"student_id\" for a malformed ID; PERMISSION_DENIED \"student\" for anyone else, also an information-only guardian, another student and a teacher (they read the sheet of an offering instead).\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "CompletionService_GetMyCompletions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetMyCompletionsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetMyCompletionsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The completions of one student per epoch of the school year with the tiles of WS and modules (board Completions): the student herself and a guardian with custody or academic view who is not information only read it (student_id empty: the caller's own record).",
+        "tags": [
+          "CompletionService"
+        ],
+        "x-schulkern-action": "epochs.plan.build",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Epoch plan: build and submit",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "student_id",
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.epochs.v1.CompletionService/GetSelfModuleCompletion": {
       "post": {
         "description": "The completion of an approved self module. The student's coach and the school admin read it with can_record set; every teacher reads it with read_only; the other roles are PERMISSION_DENIED \"permission denied\". Errors: INVALID_ARGUMENT \"self_module_id\"; NOT_FOUND \"self_module\" for one that does not exist or is not APPROVED.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Plan of any student, read-only, in any epoch\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
@@ -20306,6 +20738,81 @@
         ],
         "x-schulkern-roles": [
           "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.CompletionService/GetSelfReflection": {
+      "post": {
+        "description": "The self-reflection of one enrolment (board SelfReflection). The student, a guardian with custody or academic view who is not information only, every teacher, the school admin read it; can_edit is set for the student and for a guardian of a child without a login. Everyone else, also another student and an information-only guardian, is PERMISSION_DENIED. A self-reflection never saved reads empty with the module's learning goals. Errors: INVALID_ARGUMENT \"enrolment_id\" for a malformed ID; PERMISSION_DENIED \"enrolment\" (also for an enrolment that does not exist, unless the caller is a teacher or the school admin: NOT_FOUND \"enrolment\").\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "CompletionService_GetSelfReflection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "enrolmentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetSelfReflectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetSelfReflectionResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The self-reflection of one enrolment (board SelfReflection).",
+        "tags": [
+          "CompletionService"
+        ],
+        "x-schulkern-action": "epochs.plan.build",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Epoch plan: build and submit",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "enrolment_id",
+          "enrolment"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -20510,6 +21017,110 @@
         ],
         "x-schulkern-roles": [
           "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.CompletionService/SaveSelfReflection": {
+      "post": {
+        "description": "Saves the self-reflection of one enrolment as a whole (once per idempotency key; the screen saves as the student types): the ratings by the position of the learning goals, the three answers and the review. The first part (ratings and answers) can be changed until the completion of the enrolment is recorded; afterwards a call that changes it is refused and the review stays open. Nothing is required: an empty self-reflection is saved without an error. Tells nobody, but the open screens of the student's circle, every teacher and the office follow live. Errors: PERMISSION_DENIED \"enrolment\" for anyone who may not fill it in (a teacher, the school admin, a guardian of a child with a login, an information-only guardian, another student); NOT_FOUND \"enrolment\" (as above); INVALID_ARGUMENT \"idempotency_key\", \"enrolment_id\", \"goal_levels\" (more than the module has goals, or a value outside the three levels), \"answers\" (more than three, or one of more than 500 characters), \"review\" (a text of more than 500 characters); FAILED_PRECONDITION \"reflection_locked\" when the completion is recorded and the call changes the first part.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "CompletionService_SaveSelfReflection",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "enrolmentId": "\u003cid from a List... answer\u003e",
+                "goalLevels": [
+                  "\u003cone of: GOAL_LEVEL_PRACTISING, GOAL_LEVEL_GOOD, GOAL_LEVEL_VERY_GOOD\u003e"
+                ],
+                "answers": [
+                  "\u003canswers\u003e"
+                ],
+                "review": {
+                  "estimateRight": "\u003cone of: YES_NO_YES, YES_NO_NO\u003e",
+                  "preparationGood": "\u003cone of: YES_NO_YES, YES_NO_NO\u003e",
+                  "next": "\u003cnext\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SaveSelfReflectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SaveSelfReflectionResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves the self-reflection of one enrolment as a whole (once per idempotency key; the screen saves as the student types): the ratings by the position of the learning goals, the three answers and the review.",
+        "tags": [
+          "CompletionService"
+        ],
+        "x-schulkern-action": "epochs.plan.build",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "NOT_FOUND",
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Epoch plan: build and submit",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "enrolment",
+          "idempotency_key",
+          "enrolment_id",
+          "goal_levels",
+          "answers",
+          "review",
+          "reflection_locked"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,

@@ -1,0 +1,142 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import {
+  CompletionStatus,
+  GetMyCompletionsResponse,
+  MyEpochCompletions,
+} from '../../../../gen/schulkern/epochs/v1/completions';
+import { I18n } from '../../../core/i18n/i18n';
+import { Chip } from '../../../ui/chip';
+import { Icon } from '../../../ui/icon';
+import { date } from '../teacher/offering-labels';
+import { MyCompletionsApi } from './my-completions.api';
+import { percentText, stateKey, tileOf } from './my-completions';
+import { PlanApi } from './plan.api';
+
+/**
+ * *Meine Abschlüsse* (board Completions, slice 2F.3; UJ-15.S20, UJ-02.S7): the student, or the child a guardian looks at, sees three
+ * tiles (the epochs and *Schuljahr bisher*) with the WS completed of the WS enrolled and the modules completed, and per epoch each
+ * module with its teachers, WS, state, *Tests · Aufträge* and the teacher's comment. A completion a teacher saves appears live.
+ */
+@Component({
+  selector: 'sk-my-completions-page',
+  imports: [Chip, Icon, RouterLink],
+  templateUrl: './my-completions.page.html',
+  host: { class: 'sk-page' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class MyCompletionsPage {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(MyCompletionsApi);
+  protected readonly plan = inject(PlanApi);
+  private readonly route = inject(ActivatedRoute);
+
+  protected readonly data = signal<GetMyCompletionsResponse | undefined>(undefined);
+  protected readonly failed = signal(false);
+  /** The epoch the person picked (its number); 0 for the latest that has started. */
+  private readonly picked = signal(0);
+  private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
+
+  protected readonly epochs = computed(() => this.data()?.epochs ?? []);
+  protected readonly current = computed<MyEpochCompletions | undefined>(
+    () => this.epochs().find((e) => e.epoch?.number === this.picked()) ?? this.epochs().at(-1),
+  );
+  /** The child a guardian looks at. */
+  protected readonly child = computed(() => this.plan.children().find((c) => c.studentId === this.plan.child()));
+  protected readonly title = computed(() =>
+    this.child()
+      ? this.i18n.t('plan.cp.title.child', { first: this.child()!.firstName })
+      : this.i18n.t('plan.cp.title.own'),
+  );
+  protected readonly over = computed(() => {
+    const d = this.data();
+    if (!d) return '';
+    const y = d.yearFirst && d.yearLast ? `${d.yearFirst.year}/${String(d.yearLast.year).slice(-2)}` : '';
+    return [
+      y ? this.i18n.t('plan.cp.over.year', { year: y }) : '',
+      d.className,
+      d.coachName ? this.i18n.t('plan.cp.over.coach', { name: d.coachName }) : '',
+    ]
+      .filter((p) => p)
+      .join(' · ');
+  });
+  /** The tiles: one per epoch that has started, then the school year. */
+  protected readonly tiles = computed(() => {
+    const d = this.data();
+    if (!d) return [];
+    const mark = (label: string, key: string, t: Parameters<typeof tileOf>[0]) => {
+      const v = tileOf(t, this.decimal());
+      return {
+        key,
+        label,
+        ...v,
+        modulesText: this.i18n.t(v.modules === 1 ? 'plan.cp.tile.module.one' : 'plan.cp.tile.modules', {
+          done: v.modulesDone,
+          n: v.modules,
+        }),
+        wsText: this.i18n.t('plan.cp.tile.ws', { done: v.done, enrolled: v.enrolled }),
+      };
+    };
+    return [
+      ...d.epochs.map((e) =>
+        mark(this.i18n.t('plan.cp.tile.epoch', { n: e.epoch?.number ?? 0 }), `${e.epoch?.number}`, e.totals),
+      ),
+      mark(this.i18n.t('plan.cp.tile.year'), 'year', d.year),
+    ];
+  });
+  protected readonly listTitle = computed(() => {
+    const e = this.current()?.epoch;
+    return e
+      ? this.i18n.t('plan.cp.list.title', {
+          n: e.number,
+          from: date(e.dates?.firstDay, false),
+          to: date(e.dates?.lastDay, true),
+        })
+      : '';
+  });
+  protected readonly rows = computed(() =>
+    (this.current()?.rows ?? []).map((r) => ({
+      row: r,
+      title: r.selfModuleId ? this.i18n.t('plan.cp.self', { title: r.title }) : r.title,
+      ws: r.workloadTenths > 0 ? String(r.workloadTenths / 10).replace('.', this.decimal()) : '–',
+      state: this.i18n.t(stateKey(r)),
+      done: r.status === CompletionStatus.COMPLETION_STATUS_COMPLETED,
+      not: r.status === CompletionStatus.COMPLETION_STATUS_NOT_COMPLETED,
+      percent: percentText(r.testsPercent, r.assignmentsPercent),
+      comment: r.comment || '–',
+    })),
+  );
+
+  constructor() {
+    const student = this.route.snapshot.queryParamMap.get('student') ?? '';
+    if (student) this.plan.child.set(student);
+    effect(() => {
+      this.api.changes();
+      this.plan.changes();
+      untracked(() => void this.load());
+    });
+  }
+
+  protected pickEpoch(n: number): void {
+    this.picked.set(n);
+  }
+
+  protected selectChild(studentId: string): void {
+    if (studentId === this.plan.child()) return;
+    this.plan.child.set(studentId);
+    this.picked.set(0);
+    this.data.set(undefined);
+    void this.load();
+  }
+
+  private async load(): Promise<void> {
+    try {
+      await this.plan.ensureChildren();
+      this.data.set(await this.api.mine(this.plan.child()));
+      this.failed.set(false);
+    } catch (e) {
+      console.warn('the completions did not load', e);
+      this.failed.set(true);
+    }
+  }
+}

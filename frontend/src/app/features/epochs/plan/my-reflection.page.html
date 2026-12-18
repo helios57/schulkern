@@ -1,0 +1,178 @@
+<div>
+  <a routerLink="/" class="sk-btn sk-btn--ghost sk-btn--flush" data-e2e="rf.back"
+    ><sk-icon name="back" />{{ i18n.t('plan.rf.back') }}</a
+  >
+</div>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="rf.failed"><sk-icon name="alert" />{{ i18n.t('plan.rf.failed') }}</p>
+}
+
+@if (data(); as r) {
+  <div class="sk-rf">
+    <header class="sk-vstack">
+      <div class="sk-over" data-e2e="rf.over">{{ over() }}</div>
+      <h1 class="sk-h1" data-e2e="rf.title">{{ r.title }}</h1>
+      <div class="sk-sm sk-muted" data-e2e="rf.meta">{{ meta() }}</div>
+      <div class="sk-cluster">
+        @if (recorded()) {
+          <span skChip tone="ok" data-e2e="rf.chip"><sk-icon name="check" />{{ i18n.t('plan.rf.chip.after') }}</span>
+        } @else {
+          <span skChip tone="primary" data-e2e="rf.chip"
+            ><sk-icon name="clock" />{{ i18n.t('plan.rf.chip.before') }}</span
+          >
+        }
+      </div>
+      <p class="sk-sm sk-m0" data-e2e="rf.intro">{{ intro() }}</p>
+    </header>
+
+    @if (goals().length > 0) {
+      <section class="sk-card sk-vstack" aria-labelledby="rf-goals" data-e2e="rf.goals">
+        <h2 class="sk-h3" id="rf-goals">{{ i18n.t('plan.rf.goals') }}</h2>
+        @for (g of goals(); track $index; let gi = $index) {
+          <div class="sk-rf-goal" data-e2e="rf.goal">
+            <div [id]="`rf-goal-${gi}`" data-e2e="rf.goal.text">{{ gi + 1 }}. {{ g.text }}</div>
+            @if (firstOpen()) {
+              <div class="sk-seg" role="group" [attr.aria-labelledby]="`rf-goal-${gi}`">
+                @for (l of levelChoices; track l) {
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="level(gi) === l"
+                    (click)="rate(gi, l)"
+                    [attr.data-e2e]="`rf.level.${l}`"
+                  >
+                    {{ levelText(l) }}
+                  </button>
+                }
+              </div>
+            } @else {
+              <div class="sk-sm" data-e2e="rf.goal.shown">
+                <span class="sk-muted">{{ i18n.t(mineKey(), { first: r.firstName }) }}</span>
+                <span class="sk-strong" data-e2e="rf.goal.mine">{{ levelText(g.selfLevel) }}</span>
+                @if (recorded()) {
+                  · <span class="sk-muted">{{ i18n.t('plan.rf.teacher') }}</span>
+                  <span class="sk-strong" data-e2e="rf.goal.teacher">{{ levelText(g.teacherLevel) }}</span>
+                }
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    <section class="sk-card sk-vstack" aria-labelledby="rf-before" data-e2e="rf.before">
+      <h2 class="sk-h3" id="rf-before">{{ i18n.t('plan.rf.before') }}</h2>
+      @for (q of questions; track q) {
+        @if (firstOpen()) {
+          <sk-field [label]="i18n.t(q)">
+            <textarea
+              skInput
+              rows="2"
+              [value]="answerText($index)"
+              (input)="answer($index, value($event))"
+              [attr.data-e2e]="`rf.answer.${$index + 1}`"
+            ></textarea>
+          </sk-field>
+        } @else {
+          <div class="sk-field">
+            <span class="sk-label">{{ i18n.t(q) }}</span>
+            <p class="sk-sm sk-rf-shown" [attr.data-e2e]="`rf.answer.${$index + 1}`">
+              {{ answerText($index) || i18n.t('plan.rf.noanswer') }}
+            </p>
+          </div>
+        }
+      }
+    </section>
+
+    <section class="sk-card sk-vstack" aria-labelledby="rf-after" data-e2e="rf.after">
+      <h2 class="sk-h3" id="rf-after">{{ i18n.t('plan.rf.after') }}</h2>
+      @if (!recorded()) {
+        <p class="sk-sm sk-muted sk-m0" data-e2e="rf.after.wait">{{ i18n.t('plan.rf.after.wait') }}</p>
+      } @else {
+        <div class="sk-rf-yn sk-vstack" data-e2e="rf.estimate">
+          <div id="rf-y-1">{{ i18n.t('plan.rf.yn.1') }}</div>
+          @if (reviewOpen()) {
+            <div class="sk-seg" role="group" aria-labelledby="rf-y-1">
+              <button
+                type="button"
+                [attr.aria-pressed]="estimate() === yes"
+                (click)="setEstimate(yes)"
+                data-e2e="rf.estimate.yes"
+              >
+                {{ i18n.t('plan.rf.yes') }}
+              </button>
+              <button
+                type="button"
+                [attr.aria-pressed]="estimate() === no"
+                (click)="setEstimate(no)"
+                data-e2e="rf.estimate.no"
+              >
+                {{ i18n.t('plan.rf.no') }}
+              </button>
+            </div>
+          } @else {
+            <p class="sk-sm sk-rf-shown" data-e2e="rf.estimate.shown">
+              {{
+                estimate() === yes
+                  ? i18n.t('plan.rf.yes')
+                  : estimate() === no
+                    ? i18n.t('plan.rf.no')
+                    : i18n.t('plan.rf.noanswer')
+              }}
+            </p>
+          }
+        </div>
+        <div class="sk-rf-yn sk-vstack" data-e2e="rf.prepared">
+          <div id="rf-y-2">{{ i18n.t('plan.rf.yn.2') }}</div>
+          @if (reviewOpen()) {
+            <div class="sk-seg" role="group" aria-labelledby="rf-y-2">
+              <button
+                type="button"
+                [attr.aria-pressed]="prepared() === yes"
+                (click)="setPrepared(yes)"
+                data-e2e="rf.prepared.yes"
+              >
+                {{ i18n.t('plan.rf.yes') }}
+              </button>
+              <button
+                type="button"
+                [attr.aria-pressed]="prepared() === no"
+                (click)="setPrepared(no)"
+                data-e2e="rf.prepared.no"
+              >
+                {{ i18n.t('plan.rf.no') }}
+              </button>
+            </div>
+          } @else {
+            <p class="sk-sm sk-rf-shown" data-e2e="rf.prepared.shown">
+              {{
+                prepared() === yes
+                  ? i18n.t('plan.rf.yes')
+                  : prepared() === no
+                    ? i18n.t('plan.rf.no')
+                    : i18n.t('plan.rf.noanswer')
+              }}
+            </p>
+          }
+        </div>
+        @if (reviewOpen()) {
+          <sk-field [label]="i18n.t('plan.rf.next')">
+            <textarea skInput rows="2" [value]="next()" (input)="setNext(value($event))" data-e2e="rf.next"></textarea>
+          </sk-field>
+        } @else {
+          <div class="sk-field">
+            <span class="sk-label">{{ i18n.t('plan.rf.next') }}</span>
+            <p class="sk-sm sk-rf-shown" data-e2e="rf.next">{{ next() || i18n.t('plan.rf.noanswer') }}</p>
+          </div>
+        }
+      }
+    </section>
+
+    <div class="sk-sm sk-muted sk-status-line" role="status" data-e2e="rf.status">
+      <sk-icon name="check" />{{ status() }}
+    </div>
+    @if (canEdit()) {
+      <p class="sk-xs sk-muted sk-m0" data-e2e="rf.note">{{ i18n.t('plan.rf.note') }}</p>
+    }
+  </div>
+}

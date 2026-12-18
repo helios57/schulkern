@@ -630,3 +630,61 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* *Meine Abschlüsse* (slice 2F.3, board Completions): the tiles of the epochs and of the school year. */
+.sk-cp-tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 12px;
+}
+
+.sk-cp-ws {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* The self-reflection (slice 2F.3, board SelfReflection): one column, three-level buttons on a row of their own. */
+.sk-rf {
+  width: 100%;
+  max-width: 680px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sk-rf-goal {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sk-rf-goal .sk-seg,
+.sk-rf-yn .sk-seg {
+  display: flex;
+}
+
+.sk-rf-goal .sk-seg button,
+.sk-rf-yn .sk-seg button {
+  min-height: 52px;
+  padding: 0 6px;
+  white-space: normal;
+  line-height: 1.15;
+}
+
+.sk-rf-yn .sk-seg {
+  max-width: 280px;
+}
+
+.sk-rf-shown {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--sk-r);
+  background: var(--sk-sunken);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

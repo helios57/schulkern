@@ -1,0 +1,181 @@
+package completions
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+)
+
+// The completions of a student per epoch and school year (slice 2F.3; REQ-CUST-ACAD-018; UJ-15.S20, UJ-02.S7; board Completions): what
+// the student and her guardians see in *Meine Abschlüsse*. WS enrolled are the weekly hours of the confirmed enrolments and the
+// approved self modules; WS completed those of the modules recorded as COMPLETED, so a *Nicht abgeschlossen* module counts as enrolled
+// only. A module without WS (*Lernzeit*) is listed and counted in neither sum.
+
+// count adds a row to a tile.
+func count(t *epochsv1.CompletionTotals, r *epochsv1.MyCompletion) {
+	if r.WorkloadTenths == 0 {
+		return
+	}
+	t.Modules++
+	t.EnrolledTenths += r.WorkloadTenths
+	if r.Status == epochsv1.CompletionStatus_COMPLETION_STATUS_COMPLETED {
+		t.CompletedModules++
+		t.CompletedTenths += r.WorkloadTenths
+	}
+}
+
+// plus adds a tile to another.
+func plus(t, o *epochsv1.CompletionTotals) {
+	t.Modules += o.Modules
+	t.CompletedModules += o.CompletedModules
+	t.EnrolledTenths += o.EnrolledTenths
+	t.CompletedTenths += o.CompletedTenths
+}
+
+// GetMyCompletions lists the completions of one student. See the contract in completions.proto.
+func (s *Service) GetMyCompletions(ctx context.Context, req *epochsv1.GetMyCompletionsRequest) (*epochsv1.GetMyCompletionsResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !authz.Allow(authz.Subject{UserID: p.UserID, Roles: p.Roles}, authz.ActionPlanBuild) {
+		return nil, status.Error(codes.PermissionDenied, "permission denied")
+	}
+	student := req.GetStudentId()
+	if student != "" && !isUUID(student) {
+		return nil, status.Error(codes.InvalidArgument, "student_id")
+	}
+	now := s.clock.Now()
+	if student == "" {
+		err := s.db.QueryRow(ctx, `SELECT student_id::text FROM students WHERE user_id = $1::uuid`, p.UserID).Scan(&student)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, status.Error(codes.PermissionDenied, "student")
+		}
+		if err != nil {
+			return nil, s.done("finding the student", err)
+		}
+	}
+	sg, err := sightOf(ctx, s.db, now, p, student, false)
+	if err != nil {
+		return nil, s.done("reading the sight", err)
+	}
+	if !sg.read {
+		return nil, status.Error(codes.PermissionDenied, "student")
+	}
+	out, err := mine(ctx, s.db, now, student)
+	if err != nil {
+		return nil, s.done("reading the completions of a student", err)
+	}
+	return out, nil
+}
+
+func mine(ctx context.Context, db catalog.DB, now time.Time, student string) (*epochsv1.GetMyCompletionsResponse, error) {
+	day := catalog.Day(now)
+	out := &epochsv1.GetMyCompletionsResponse{StudentId: student, Year: &epochsv1.CompletionTotals{}}
+	err := db.QueryRow(ctx, `
+		SELECT st.first_name, coalesce((SELECT c.name FROM student_enrollments se JOIN classes c ON c.class_id = se.class_id
+		                                WHERE se.student_id = st.student_id AND se.active_period @> $2::date LIMIT 1), ''),
+		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = `+catalog.CoachSQL("st.student_id", "$2::date")+`), '')
+		FROM students st WHERE st.student_id = $1::uuid`, student, dateText(day)).Scan(&out.FirstName, &out.ClassName, &out.CoachName)
+	if err != nil {
+		return nil, err
+	}
+	year, ok, err := catalog.YearOf(ctx, db, day)
+	if err != nil || !ok {
+		return out, err
+	}
+	out.YearFirst, out.YearLast = localDate(year.First), localDate(year.Last)
+	list, err := catalog.List(ctx, db, year.ID)
+	if err != nil {
+		return nil, err
+	}
+	for _, e := range list {
+		if e.First.After(day) {
+			continue
+		}
+		rows, err := epochRows(ctx, db, student, e.ID)
+		if err != nil {
+			return nil, err
+		}
+		ep := &epochsv1.MyEpochCompletions{Epoch: catalog.EpochProto(e, now), Rows: rows, Totals: &epochsv1.CompletionTotals{}}
+		for _, r := range rows {
+			count(ep.Totals, r)
+		}
+		plus(out.Year, ep.Totals)
+		out.Epochs = append(out.Epochs, ep)
+	}
+	return out, nil
+}
+
+// epochRows are the modules of a student in an epoch: her confirmed enrolments in the order of the week, then her approved self modules.
+func epochRows(ctx context.Context, db catalog.DB, student, epoch string) ([]*epochsv1.MyCompletion, error) {
+	found, err := db.Query(ctx, `
+		SELECT en.enrolment_id::text, m.title || coalesce(' · ' || o.group_label, ''),
+		       coalesce((SELECT string_agg(u.first_name || ' ' || u.last_name, ', ' ORDER BY u.last_name, u.first_name)
+		                 FROM module_offering_teachers t JOIN users u ON u.user_id = t.user_id WHERE t.offering_id = o.offering_id), ''),
+		       coalesce((o.workload_ws * 10)::integer, 0), coalesce(mc.status, ''), coalesce(mc.comment, ''), mc.tests_percent, mc.tasks_percent,
+		       mc.retake_on
+		FROM epoch_plans pl
+		JOIN enrolments en ON en.plan_id = pl.plan_id
+		JOIN module_offerings o ON o.offering_id = en.offering_id
+		JOIN modules m ON m.module_id = o.module_id
+		LEFT JOIN module_completions mc ON mc.enrolment_id = en.enrolment_id
+		WHERE pl.student_id = $1::uuid AND pl.epoch_id = $2::uuid AND en.status = 'CONFIRMED' AND NOT en.trial
+		ORDER BY o.weekday NULLS LAST, o.first_window, m.title COLLATE "und-x-icu", o.group_label, en.enrolment_id`, student, epoch)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := pgx.CollectRows(found, func(r pgx.CollectableRow) (*epochsv1.MyCompletion, error) {
+		var row epochsv1.MyCompletion
+		var st string
+		var tests, tasks *int16
+		var retake *time.Time
+		if err := r.Scan(&row.EnrolmentId, &row.Title, &row.Teachers, &row.WorkloadTenths, &st, &row.Comment, &tests, &tasks, &retake); err != nil {
+			return nil, err
+		}
+		row.Status = statusOf(st)
+		if tests != nil {
+			v := int32(*tests)
+			row.TestsPercent = &v
+		}
+		if tasks != nil {
+			v := int32(*tasks)
+			row.AssignmentsPercent = &v
+		}
+		if retake != nil && st == Completed {
+			row.RetakeOn = localDate(*retake)
+		}
+		return &row, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	selves, err := db.Query(ctx, `
+		SELECT sm.self_module_id::text, sm.title,
+		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = sm.decided_by), ''),
+		       coalesce((sm.workload_ws * 10)::integer, 0), coalesce(c.status, ''), coalesce(c.comment, '')
+		FROM self_modules sm LEFT JOIN self_module_completions c ON c.self_module_id = sm.self_module_id
+		WHERE sm.student_id = $1::uuid AND sm.epoch_id = $2::uuid AND sm.state = 'APPROVED'
+		ORDER BY sm.title COLLATE "und-x-icu", sm.self_module_id`, student, epoch)
+	if err != nil {
+		return nil, err
+	}
+	more, err := pgx.CollectRows(selves, func(r pgx.CollectableRow) (*epochsv1.MyCompletion, error) {
+		var row epochsv1.MyCompletion
+		var st string
+		if err := r.Scan(&row.SelfModuleId, &row.Title, &row.Teachers, &row.WorkloadTenths, &st, &row.Comment); err != nil {
+			return nil, err
+		}
+		row.Status = statusOf(st)
+		return &row, nil
+	})
+	return append(rows, more...), err
+}

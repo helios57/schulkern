@@ -1,0 +1,137 @@
+@if (plan.children().length > 0) {
+  <div class="sk-seg sk-wk-kids" role="group" [attr.aria-label]="i18n.t('plan.child.label')" data-e2e="cp.children">
+    @for (c of plan.children(); track c.studentId) {
+      <button
+        type="button"
+        [attr.aria-pressed]="c.studentId === plan.child()"
+        (click)="selectChild(c.studentId)"
+        data-e2e="cp.child"
+      >
+        {{ c.firstName }}
+      </button>
+    }
+  </div>
+}
+
+<nav class="sk-seg sk-wk-tabs" [attr.aria-label]="i18n.t('plan.week.tabs')" data-e2e="cp.tabs">
+  <a routerLink="/" data-e2e="cp.tab.week">{{ i18n.t('plan.week.tab.week') }}</a>
+  <a routerLink="/plan/completions" aria-current="page" data-e2e="cp.tab.completions">{{
+    i18n.t('plan.week.tab.completions')
+  }}</a>
+</nav>
+
+<header class="sk-pagehead">
+  <div>
+    <div class="sk-over" data-e2e="cp.over">{{ over() }}</div>
+    <h1 class="sk-h1" data-e2e="cp.title">{{ title() }}</h1>
+    <div class="sk-cluster">
+      <span skChip><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('plan.cp.live') }}</span>
+    </div>
+  </div>
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="cp.failed"><sk-icon name="alert" />{{ i18n.t('plan.cp.failed') }}</p>
+}
+
+@if (data()) {
+  <section [attr.aria-label]="i18n.t('plan.cp.tiles')">
+    <ul class="sk-cp-tiles" data-e2e="cp.tiles">
+      @for (t of tiles(); track t.key) {
+        <li class="sk-card sk-stat" data-e2e="cp.tile" [attr.data-tile]="t.key">
+          <div class="sk-over" data-e2e="cp.tile.label">{{ t.label }}</div>
+          @if (t.empty) {
+            <div class="sk-num">
+              <span class="sk-stat-value" data-e2e="cp.tile.ws">{{ i18n.t('plan.cp.tile.none') }}</span>
+            </div>
+            <div class="sk-xs sk-muted sk-num" data-e2e="cp.tile.modules">{{ i18n.t('plan.cp.tile.none') }}</div>
+          } @else {
+            <div class="sk-num sk-cp-ws">
+              <span class="sk-stat-value" data-e2e="cp.tile.done">{{ t.done }}</span>
+              <span class="sk-sm sk-muted" data-e2e="cp.tile.ws">{{ t.wsText }}</span>
+            </div>
+            <div class="sk-meter" aria-hidden="true"><span [style.width.%]="t.percent"></span></div>
+            <div class="sk-xs sk-muted sk-num" data-e2e="cp.tile.modules">{{ t.modulesText }}</div>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section class="sk-vstack" aria-labelledby="cp-list">
+    <div class="sk-cluster">
+      <h2 class="sk-h2 sk-m0 sk-grow" id="cp-list" data-e2e="cp.list.title">{{ listTitle() }}</h2>
+      @if (epochs().length > 1) {
+        <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('plan.cp.epochs')" data-e2e="cp.epochs">
+          @for (e of epochs(); track e.epoch?.number) {
+            <button
+              type="button"
+              [attr.aria-pressed]="e.epoch?.number === current()?.epoch?.number"
+              (click)="pickEpoch(e.epoch?.number ?? 0)"
+              [attr.data-e2e]="`cp.epoch.${e.epoch?.number}`"
+            >
+              {{ i18n.t('plan.cp.tile.epoch', { n: e.epoch?.number ?? 0 }) }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    @if (rows().length > 0) {
+      <table class="sk-table sk-table--cards sk-table--compact" data-e2e="cp.table">
+        <thead>
+          <tr>
+            <th scope="col">{{ i18n.t('plan.cp.col.module') }}</th>
+            <th scope="col">{{ i18n.t('plan.cp.col.ws') }}</th>
+            <th scope="col">{{ i18n.t('plan.cp.col.state') }}</th>
+            <th scope="col">{{ i18n.t('plan.cp.col.percent') }}</th>
+            <th scope="col">{{ i18n.t('plan.cp.col.comment') }}</th>
+            <th scope="col">{{ i18n.t('plan.cp.col.reflection') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of rows(); track r.row.enrolmentId || r.row.selfModuleId) {
+            <tr data-e2e="cp.row">
+              <td [attr.data-label]="i18n.t('plan.cp.col.module')">
+                <span class="sk-block" data-e2e="cp.row.title">{{ r.title }}</span>
+                @if (r.row.teachers) {
+                  <span class="sk-block sk-xs sk-muted" data-e2e="cp.row.teachers">{{ r.row.teachers }}</span>
+                }
+              </td>
+              <td [attr.data-label]="i18n.t('plan.cp.col.ws')" class="sk-num" data-e2e="cp.row.ws">{{ r.ws }}</td>
+              <td [attr.data-label]="i18n.t('plan.cp.col.state')">
+                <span skChip [tone]="r.done ? 'ok' : r.not ? 'danger' : 'neutral'" data-e2e="cp.row.state">
+                  @if (r.done) {
+                    <sk-icon name="check" />
+                  } @else if (r.not) {
+                    <sk-icon name="close" />
+                  }
+                  {{ r.state }}
+                </span>
+              </td>
+              <td [attr.data-label]="i18n.t('plan.cp.col.percent')" class="sk-num" data-e2e="cp.row.percent">
+                {{ r.percent }}
+              </td>
+              <td [attr.data-label]="i18n.t('plan.cp.col.comment')" data-e2e="cp.row.comment">{{ r.comment }}</td>
+              <td [attr.data-label]="i18n.t('plan.cp.col.reflection')">
+                @if (r.row.enrolmentId) {
+                  <a
+                    class="sk-btn sk-btn--ghost"
+                    [routerLink]="['/plan/reflection', r.row.enrolmentId]"
+                    [queryParams]="{ student: plan.child() || null }"
+                    [attr.aria-label]="i18n.t('plan.cp.reflect.label', { title: r.title })"
+                    data-e2e="cp.row.reflect"
+                    >{{ i18n.t('plan.cp.reflect') }}</a
+                  >
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <p class="sk-sm sk-muted" data-e2e="cp.none">{{ i18n.t('plan.cp.none') }}</p>
+    }
+    <p class="sk-xs sk-muted sk-m0" data-e2e="cp.hint">{{ i18n.t('plan.cp.hint') }}</p>
+  </section>
+}

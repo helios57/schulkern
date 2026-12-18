@@ -249,6 +249,11 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.CompletionService/GetCompletionSheet":         ActionStudentPlansRead,
 	"/schulkern.epochs.v1.CompletionService/GetSelfModuleCompletion":    ActionStudentPlansRead,
 	"/schulkern.epochs.v1.CompletionService/RecordSelfModuleCompletion": ActionCoachPlans,
+	// The student's completions and her self-reflection (slice 2F.3): the student, her guardians, every teacher and the school admin
+	// call; the service decides who reads and who fills in (PROFILES §3, "Module completion" and "Self-reflection").
+	"/schulkern.epochs.v1.CompletionService/GetMyCompletions":   ActionPlanBuild,
+	"/schulkern.epochs.v1.CompletionService/GetSelfReflection":  ActionPlanBuild,
+	"/schulkern.epochs.v1.CompletionService/SaveSelfReflection": ActionPlanBuild,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.
