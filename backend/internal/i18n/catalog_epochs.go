@@ -112,6 +112,16 @@ const (
 	NoticePlanReminderOwn   Key = "notice.plan_reminder_own"
 	NoticePlanReminder      Key = "notice.plan_reminder"
 	NoticePlansWaiting      Key = "notice.plans_waiting"
+	// The two reminders of the coach (slice 2F.8; UJ-16.S47, S49): the trials nobody decided after the first week ({epoch},
+	// {list}), and the plans not confirmed a week before the epoch ({epoch}, {date}, {n}, {list}; the One text for one plan);
+	// the notices of a trial that staff enrolled definitively or removed ({actor}, {module}, {student}).
+	NoticeTrialUndecided      Key = "notice.trial_undecided"
+	NoticePlansUnconfirmed    Key = "notice.plans_unconfirmed"
+	NoticePlansUnconfirmedOne Key = "notice.plans_unconfirmed_one"
+	NoticeTrialEnrolledOwn    Key = "notice.trial_enrolled_own"
+	NoticeTrialEnrolled       Key = "notice.trial_enrolled"
+	NoticeTrialRemovedOwn     Key = "notice.trial_removed_own"
+	NoticeTrialRemoved        Key = "notice.trial_removed"
 	// A self module was proposed or resubmitted (told to the coach) and approved or sent back for a revision (told
 	// to the student, her guardians and the coach when the school admin decided; slice 2D.1; UJ-02.S3,
 	// UJ-15.S23): {student}, {module} and {note} (the comment in « », or empty).
@@ -224,6 +234,13 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticePlanReminderOwn:              "Dein Plan für Epoche {epoch} fehlt noch oder ist ein Entwurf. Bitte reiche ihn ein, damit der Coach ihn bestätigen kann.",
 		NoticePlanReminder:                 "Der Plan von {student} für Epoche {epoch} fehlt noch oder ist ein Entwurf. Bitte reicht ihn ein, damit der Coach ihn bestätigen kann.",
 		NoticePlansWaiting:                 "Pläne für Epoche {epoch} warten auf deine Bestätigung: {n}.",
+		NoticeTrialUndecided:               "Schnuppern ohne Entscheid nach der ersten Woche von Epoche {epoch}: {list}",
+		NoticePlansUnconfirmed:             "Epoche {epoch} beginnt am {date}. Noch nicht bestätigt: {n} Pläne ({list}).",
+		NoticePlansUnconfirmedOne:          "Epoche {epoch} beginnt am {date}. Noch nicht bestätigt: 1 Plan ({list}).",
+		NoticeTrialEnrolledOwn:             "{actor} hat dich in «{module}» definitiv eingeschrieben.",
+		NoticeTrialEnrolled:                "{actor} hat {student} in «{module}» definitiv eingeschrieben.",
+		NoticeTrialRemovedOwn:              "{actor} hat dich aus «{module}» ausgeschrieben.",
+		NoticeTrialRemoved:                 "{actor} hat {student} aus «{module}» ausgeschrieben.",
 		NoticeTopicEnrolmentDecision:       "Einschreibung",
 		NoticeEnrolmentAccepted:            "Einschreibung angenommen: {student} in «{module}».{note}",
 		NoticeEnrolmentWaitlisted:          "Einschreibung angenommen, {student} ist auf der Warteliste von «{module}».{note}",
@@ -315,6 +332,13 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticePlanReminderOwn:              "Ton plan pour l'époque {epoch} manque encore ou n'est qu'un brouillon. Merci de le soumettre, afin que le coach puisse le confirmer.",
 		NoticePlanReminder:                 "Le plan de {student} pour l'époque {epoch} manque encore ou n'est qu'un brouillon. Merci de le soumettre, afin que le coach puisse le confirmer.",
 		NoticePlansWaiting:                 "Des plans pour l'époque {epoch} attendent ta confirmation : {n}.",
+		NoticeTrialUndecided:               "Essai sans décision après la première semaine de l'époque {epoch} : {list}",
+		NoticePlansUnconfirmed:             "L'époque {epoch} commence le {date}. Pas encore confirmés : {n} plans ({list}).",
+		NoticePlansUnconfirmedOne:          "L'époque {epoch} commence le {date}. Pas encore confirmé : 1 plan ({list}).",
+		NoticeTrialEnrolledOwn:             "{actor} t'a inscrit définitivement à « {module} ».",
+		NoticeTrialEnrolled:                "{actor} a inscrit {student} définitivement à « {module} ».",
+		NoticeTrialRemovedOwn:              "{actor} t'a désinscrit de « {module} ».",
+		NoticeTrialRemoved:                 "{actor} a désinscrit {student} de « {module} ».",
 		NoticeTopicEnrolmentDecision:       "Inscription",
 		NoticeEnrolmentAccepted:            "Inscription acceptée : {student} dans « {module} ».{note}",
 		NoticeEnrolmentWaitlisted:          "Inscription acceptée, {student} est sur la liste d'attente de « {module} ».{note}",
@@ -406,6 +430,13 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticePlanReminderOwn:              "Il tuo piano per l'epoca {epoch} manca ancora o è solo una bozza. Invialo perché il coach possa confermarlo.",
 		NoticePlanReminder:                 "Il piano di {student} per l'epoca {epoch} manca ancora o è solo una bozza. Inviatelo perché il coach possa confermarlo.",
 		NoticePlansWaiting:                 "Dei piani per l'epoca {epoch} attendono la tua conferma: {n}.",
+		NoticeTrialUndecided:               "Prova senza decisione dopo la prima settimana dell'epoca {epoch}: {list}",
+		NoticePlansUnconfirmed:             "L'epoca {epoch} inizia il {date}. Non ancora confermati: {n} piani ({list}).",
+		NoticePlansUnconfirmedOne:          "L'epoca {epoch} inizia il {date}. Non ancora confermato: 1 piano ({list}).",
+		NoticeTrialEnrolledOwn:             "{actor} ti ha iscritto definitivamente a «{module}».",
+		NoticeTrialEnrolled:                "{actor} ha iscritto {student} definitivamente a «{module}».",
+		NoticeTrialRemovedOwn:              "{actor} ti ha cancellato da «{module}».",
+		NoticeTrialRemoved:                 "{actor} ha cancellato {student} da «{module}».",
 		NoticeTopicEnrolmentDecision:       "Iscrizione",
 		NoticeEnrolmentAccepted:            "Iscrizione accettata: {student} in «{module}».{note}",
 		NoticeEnrolmentWaitlisted:          "Iscrizione accettata, {student} è in lista d'attesa per «{module}».{note}",
@@ -497,6 +528,13 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticePlanReminderOwn:              "Your plan for epoch {epoch} is still missing or a draft. Please submit it so that the coach can confirm it.",
 		NoticePlanReminder:                 "The plan of {student} for epoch {epoch} is still missing or a draft. Please submit it so that the coach can confirm it.",
 		NoticePlansWaiting:                 "Plans for epoch {epoch} are waiting for your confirmation: {n}.",
+		NoticeTrialUndecided:               "Trial without a decision after the first week of epoch {epoch}: {list}",
+		NoticePlansUnconfirmed:             "Epoch {epoch} starts on {date}. Not confirmed yet: {n} plans ({list}).",
+		NoticePlansUnconfirmedOne:          "Epoch {epoch} starts on {date}. Not confirmed yet: 1 plan ({list}).",
+		NoticeTrialEnrolledOwn:             "{actor} enrolled you in “{module}” definitively.",
+		NoticeTrialEnrolled:                "{actor} enrolled {student} in “{module}” definitively.",
+		NoticeTrialRemovedOwn:              "{actor} removed you from “{module}”.",
+		NoticeTrialRemoved:                 "{actor} removed {student} from “{module}”.",
 		NoticeTopicEnrolmentDecision:       "Enrolment",
 		NoticeEnrolmentAccepted:            "Enrolment accepted: {student} in “{module}”.{note}",
 		NoticeEnrolmentWaitlisted:          "Enrolment accepted, {student} is on the waitlist of “{module}”.{note}",

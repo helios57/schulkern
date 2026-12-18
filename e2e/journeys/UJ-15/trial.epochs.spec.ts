@@ -11,10 +11,10 @@ import { epochOf, moduleId, moveWindow, offer, setRules } from '../../fixtures/w
 import { enrolAllFor, studentIds } from '../../fixtures/week';
 import { clickIfNarrow } from '../../fixtures/viewport';
 
-// UJ-15.S29, S22, S28: trial participation (slices 2B.8 and 2C.9, feature epochs, boards OfferingInfo, Planner,
+// UJ-15.S28, S29, S22: trial participation (slices 2B.8, 2C.9 and 2F.8, feature epochs, boards OfferingInfo, Planner,
 // CoachPlans and TeacherModule) and a prerequisite met by an earlier epoch. The offerings are written through the domain services by the
 // school admin (fixtures/planner.ts). The day is the journey's, 2026-10-06, unless a step says otherwise.
-// The decision on a trial is slice 2C.2: here the trial is the one Nora asked for and nobody decided yet.
+// A trial takes effect at once (REQ-CUST-ACAD-021): nobody decides it, the coach decides after the plan is confirmed (UJ-16.S46).
 
 /** The cell of the planner at a weekday and window, and a choice of it by its exact title. */
 const cell = (page: Page, day: number, window: number) =>
@@ -31,7 +31,7 @@ async function showDay(page: Page, weekday: number): Promise<void> {
 }
 
 test.describe('UJ-15 trial participation', () => {
-  test('Nora asks for a trial in Handarbeit, her coach accepts: Schnuppern in Tue W3, 19 WS, 8 von 10 angefragt, on the list with the mark @UJ-15.S28', async ({
+  test('Nora tries Handarbeit: saved at once as Schnuppern, 19 WS + 1 WS Schnuppern, 8 von 10 angefragt, nobody decides and nobody is told @UJ-15.S28 @phone', async ({
     page,
     server,
     mail,
@@ -70,69 +70,49 @@ test.describe('UJ-15 trial participation', () => {
     await mirjam.goto('/plan');
     await mirjam.getByTestId('plan.child').filter({ hasText: 'Nora' }).click();
     await showDay(mirjam, 2);
-
-    // Before the tap the page says what a trial is; the sheet takes the note; the trial waits.
-    await openOffering(page, handarbeit);
-    await expect(page.getByTestId('info.trial.help')).toHaveText(
-      'Schnuppern zählt keine Wochenstunden und braucht das Einverständnis der Lehrperson oder deines Coachs.',
-    );
-    await shot('UJ-15.S28', 'OfferingInfo');
-    await page.getByTestId('info.trial').click();
-    await page.getByTestId('plan.sheet.note').fill('Möchte zwei Wochen reinschauen.');
-    await page.getByTestId('plan.sheet.confirm').click();
-    await expect(page.getByTestId('info.state')).toHaveText('Schnuppern · wartet auf Entscheid');
-    await expect(page.getByTestId('info.places.big')).toHaveText('8 von 10 angefragt');
-
-    // It appears live for her coach (with the note and the trial line), the teacher and her mother.
-    for (const who of [lukas, ruth]) {
-      const pending = card(who, NORA.name);
-      await expect(pending).toHaveCount(1);
-      await expect(pending.getByTestId('decide.title')).toContainText('Einschreibung in Handarbeit');
-      await expect(pending.getByTestId('decide.note')).toHaveText(
-        `Notiz von ${NORA.firstName}: «Möchte zwei Wochen reinschauen.»`,
-      );
-      await expect(pending.getByTestId('decide.trial')).toHaveText('Schnuppern');
-    }
-    await expect(option(cell(mirjam, 2, 3), 'Handarbeit').getByTestId('plan.option.chip')).toHaveText(
-      'Schnuppern · wartet auf Entscheid',
-    );
-    await shot('UJ-15.S28', 'CoachPlans', lukas);
     await server.quiesce();
     const before = {
       nora: (await notices(mail, seed.people.nora.email)).length,
       mirjam: (await notices(mail, seed.people.mirjam.email)).length,
     };
 
-    // Her coach accepts.
-    await card(lukas, NORA.name).getByTestId('decide.accept').click();
-    await expect(card(lukas, NORA.name).getByTestId('decide.state')).toHaveText('Angenommen');
-    await expect(card(ruth, NORA.name)).toHaveCount(0);
-
-    // Nora and her mother see the decision live: Handarbeit · Schnuppern in Tue W3, the meter stays at 19 WS, the place count too.
+    // Before the tap the page says what a trial is; the tap saves at once, with no sheet and no decision.
+    await openOffering(page, handarbeit);
+    await expect(page.getByTestId('info.trial.help')).toHaveText(
+      'Schnuppern gilt sofort und zählt noch keine Wochenstunden. Nach der ersten Woche der Epoche wirst du definitiv eingeschrieben oder ausgeschrieben.',
+    );
+    await shot('UJ-15.S28', 'OfferingInfo');
+    await page.getByTestId('info.trial').click();
     await expect(page.getByTestId('info.state')).toHaveText('Schnuppern');
+    await expect(page.getByTestId('plan.sheet')).toHaveCount(0);
     await expect(page.getByTestId('info.places.big')).toHaveText('8 von 10 angefragt');
+
+    // Live for her mother, and on the participant list of the teacher with the mark; no card waits for anybody.
     await expect(option(cell(mirjam, 2, 3), 'Handarbeit').getByTestId('plan.option.chip')).toHaveText('Schnuppern');
+    await expect(card(lukas, NORA.name)).toHaveCount(0);
+    await expect(card(ruth, NORA.name)).toHaveCount(0);
     await page.getByTestId('info.toPlan').click();
     await showDay(page, 2);
     await expect(option(cell(page, 2, 3), 'Handarbeit')).toHaveAttribute('aria-checked', 'true');
     await expect(option(cell(page, 2, 3), 'Handarbeit').getByTestId('plan.option.chip')).toHaveText('Schnuppern');
     await expect(page.getByTestId('plan.ws')).toHaveText('19');
+    await expect(page.getByTestId('plan.trialWs')).toHaveText('+ 1 WS Schnuppern');
     await shot('UJ-15.S28', 'Planner');
+    await shot('UJ-15.S28', 'CoachPlans', lukas);
 
-    // The participant list of Handarbeit shows her with the mark; the trial holds no place.
     await ruth.goto(`/modules/offering/${handarbeit}`);
     await expect(ruth.getByTestId('tm.participant.name')).toHaveText([NORA.name]);
     await expect(ruth.getByTestId('tm.participant.trial')).toHaveText('Schnuppern');
     await expect(ruth.getByTestId('tm.places')).toHaveText('0 von 10');
     await shot('UJ-15.S28', 'TeacherModule', ruth);
 
-    // The neutral email to Nora and her guardians.
+    // Her own change while the window is open tells nobody.
     await server.quiesce();
-    expect((await notices(mail, seed.people.nora.email)).length).toBe(before.nora + 1);
-    expect((await notices(mail, seed.people.mirjam.email)).length).toBe(before.mirjam + 1);
+    expect((await notices(mail, seed.people.nora.email)).length).toBe(before.nora);
+    expect((await notices(mail, seed.people.mirjam.email)).length).toBe(before.mirjam);
   });
 
-  test('Regulär einschreiben: the mark Schnuppern is gone, the place is asked for and the WS count @UJ-15.S29', async ({
+  test('Definitiv einschreiben: the mark Schnuppern is gone, the place is asked for and the WS count @UJ-15.S29 @phone', async ({
     page,
     server,
     mail,
@@ -156,24 +136,17 @@ test.describe('UJ-15 trial participation', () => {
     const nora = seed.people.nora.email;
     const mailBefore = (await mail.to(nora)).length;
 
-    // The page says what a trial is before the tap; the sheet takes the note and saves a pending trial.
+    // The trial is saved at once and holds no place: the places still read 8 of 10, the meter 19 WS.
     await openOffering(page, handarbeit);
-    await expect(page.getByTestId('info.trial.help')).toHaveText(
-      'Schnuppern zählt keine Wochenstunden und braucht das Einverständnis der Lehrperson oder deines Coachs.',
-    );
     await page.getByTestId('info.trial').click();
-    await page.getByTestId('plan.sheet.note').fill('Möchte zwei Wochen reinschauen.');
-    await page.getByTestId('plan.sheet.confirm').click();
-    await expect(page.getByTestId('info.state')).toHaveText('Schnuppern · wartet auf Entscheid');
-    await expect(page.getByTestId('info.regular')).toHaveText('Regulär einschreiben');
+    await expect(page.getByTestId('info.state')).toHaveText('Schnuppern');
+    await expect(page.getByTestId('info.regular')).toHaveText('Definitiv einschreiben');
+    await expect(page.getByTestId('info.trial.remove')).toHaveText('Ausschreiben');
     await expect(page.getByTestId('info.trial')).toHaveCount(0);
-    // A trial holds no place: the places still read 8 of 10.
     await expect(page.getByTestId('info.places.big')).toHaveText('8 von 10 angefragt');
     await page.getByTestId('info.toPlan').click();
     await showDay(page, 2);
-    await expect(option(cell(page, 2, 3), 'Handarbeit').getByTestId('plan.option.chip')).toHaveText(
-      'Schnuppern · wartet auf Entscheid',
-    );
+    await expect(option(cell(page, 2, 3), 'Handarbeit').getByTestId('plan.option.chip')).toHaveText('Schnuppern');
     await expect(page.getByTestId('plan.ws')).toHaveText('19');
 
     // The action: the mark is gone, the normal rules apply (a place asked for, no decision needed).
@@ -187,9 +160,9 @@ test.describe('UJ-15 trial participation', () => {
 
     await page.getByTestId('info.toPlan').click();
     await showDay(page, 2);
-    const chip = option(cell(page, 2, 3), 'Handarbeit').getByTestId('plan.option.chip');
-    await expect(chip).toHaveText('Platz angefragt');
+    await expect(option(cell(page, 2, 3), 'Handarbeit').getByTestId('plan.option.chip')).toHaveText('Platz angefragt');
     await expect(page.getByTestId('plan.ws')).toHaveText('20');
+    await expect(page.getByTestId('plan.trialWs')).toHaveCount(0);
     await shot('UJ-15.S29', 'Planner');
 
     // The student's own change while the window is open tells nobody.

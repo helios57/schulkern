@@ -215,3 +215,67 @@ func TestMigration0138_levelBands(t *testing.T) {
 		}
 	}
 }
+
+// 0150 moves a trial that still waits for a decision to CONFIRMED and drops the code TRIAL from its warnings; a regular pending
+// enrolment is left alone. The test writes the old state into a clone and runs the file again.
+func TestMigration0150_trialAtOnce(t *testing.T) {
+	pool := testfx.NewPool(t)
+	ctx := context.Background()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var module, epoch, student string
+	if err := pool.QueryRow(ctx, `SELECT (SELECT module_id::text FROM modules LIMIT 1), (SELECT epoch_id::text FROM epochs LIMIT 1),
+		(SELECT student_id::text FROM students LIMIT 1)`).Scan(&module, &epoch, &student); err != nil {
+		t.Fatal(err)
+	}
+	var plan string
+	if err := pool.QueryRow(ctx, `INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, created_at, updated_at)
+		VALUES ($1::uuid, $2::uuid, 16, 18, now(), now()) RETURNING plan_id::text`, student, epoch).Scan(&plan); err != nil {
+		t.Fatal(err)
+	}
+	enrolment := func(trial bool, warnings ...string) string {
+		t.Helper()
+		var offering, id string
+		if err := pool.QueryRow(ctx, `INSERT INTO module_offerings (module_id, epoch_id, status, released_at, created_at, updated_at)
+			VALUES ($1::uuid, $2::uuid, 'RELEASED', now(), now(), now()) RETURNING offering_id::text`, module, epoch).Scan(&offering); err != nil {
+			t.Fatal(err)
+		}
+		if err := pool.QueryRow(ctx, `INSERT INTO enrolments (plan_id, offering_id, status, warnings, student_note, trial, created_at, updated_at)
+			VALUES ($1::uuid, $2::uuid, 'PENDING', $3, 'Notiz', $4, now(), now()) RETURNING enrolment_id::text`, plan, offering, warnings, trial).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	plain := enrolment(true, "TRIAL")
+	clashing := enrolment(true, "TRIAL", "CLASH")
+	regular := enrolment(false, "CLASH")
+
+	exec(`DROP TABLE epoch_reminders`)
+	sql, err := migrations.FS.ReadFile("0150_epochs_trial_at_once.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec(string(sql))
+
+	read := func(id string) (state, warnings, note string) {
+		t.Helper()
+		if err := pool.QueryRow(ctx, `SELECT status, array_to_string(warnings, ','), coalesce(student_note, '') FROM enrolments WHERE enrolment_id = $1::uuid`, id).
+			Scan(&state, &warnings, &note); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	if s, w, n := read(plain); s != "CONFIRMED" || w != "" || n != "" {
+		t.Errorf("a trial: %s %q %q", s, w, n)
+	}
+	if s, w, _ := read(clashing); s != "CONFIRMED" || w != "CLASH" {
+		t.Errorf("a trial that clashes: %s %q", s, w)
+	}
+	if s, w, n := read(regular); s != "PENDING" || w != "CLASH" || n != "Notiz" {
+		t.Errorf("a regular pending enrolment: %s %q %q", s, w, n)
+	}
+}

@@ -7,7 +7,7 @@ import {
   ListCoacheesResponse,
 } from '../../../../gen/schulkern/epochs/v1/coach';
 import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
-import { Plan, PlanServiceDefinition } from '../../../../gen/schulkern/epochs/v1/plans';
+import { Plan, PlanServiceDefinition, WithdrawResponse } from '../../../../gen/schulkern/epochs/v1/plans';
 import { TeacherServiceDefinition } from '../../../../gen/schulkern/epochs/v1/teacher';
 import { EventStream } from '../../../core/rpc/events';
 import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
@@ -154,5 +154,32 @@ export class CoachApi {
       }),
     );
     return answer.plan;
+  }
+
+  /** *Definitiv einschreiben* on a trial (slice 2F.8; REQ-CUST-ACAD-021): the normal rules run, the plan keeps its state. */
+  async convertTrial(idempotencyKey: string, studentId: string, enrolmentId: string): Promise<void> {
+    await firstValueFrom(
+      this.transport.request(this.plans, this.plans.methods.convertTrial, {
+        idempotencyKey,
+        studentId,
+        enrolmentId,
+        alternativeOfferingId: '',
+      }),
+    );
+  }
+
+  /** *Ausschreiben*: removes an enrolment; the answer lists the warning WORKLOAD_LOW with the new total when the coach's removal left
+   * the plan below the minimum (a hint: the enrolment is gone). */
+  withdraw(idempotencyKey: string, studentId: string, enrolmentId: string): Promise<WithdrawResponse> {
+    return firstValueFrom(
+      this.transport.request(this.plans, this.plans.methods.withdraw, {
+        idempotencyKey,
+        studentId,
+        enrolmentId,
+        sendRequest: false,
+        requestReason: '',
+        overrideReason: '',
+      }),
+    );
   }
 }

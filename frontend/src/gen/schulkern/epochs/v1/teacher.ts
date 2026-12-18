@@ -176,6 +176,16 @@ export interface OfferingParticipant {
   enteredByName: string;
   /** Her enrolment carries the exception: a warning was set aside with a reason. */
   exception: boolean;
+  /** The id of her enrolment (UUID), for deciding a trial. */
+  enrolmentId: string;
+  /**
+   * The caller may decide this trial row (*Definitiv einschreiben*, *Ausschreiben*; slice 2F.8): a teacher of the
+   * offering while her plan is not confirmed, her coach (also her deputy) and the school admin always; false for a
+   * regular row.
+   */
+  canDecideTrial: boolean;
+  /** A trial row whose plan the coach confirmed: only the coach decides (the list shows the hint instead of actions). */
+  planConfirmed: boolean;
 }
 
 /** One offering with its participants and the enrolments waiting for a decision. */
@@ -1247,6 +1257,9 @@ function createBaseOfferingParticipant(): OfferingParticipant {
     trial: false,
     enteredByName: "",
     exception: false,
+    enrolmentId: "",
+    canDecideTrial: false,
+    planConfirmed: false,
   };
 }
 
@@ -1275,6 +1288,15 @@ export const OfferingParticipant: MessageFns<OfferingParticipant> = {
     }
     if (message.exception !== false) {
       writer.uint32(64).bool(message.exception);
+    }
+    if (message.enrolmentId !== "") {
+      writer.uint32(74).string(message.enrolmentId);
+    }
+    if (message.canDecideTrial !== false) {
+      writer.uint32(80).bool(message.canDecideTrial);
+    }
+    if (message.planConfirmed !== false) {
+      writer.uint32(88).bool(message.planConfirmed);
     }
     return writer;
   },
@@ -1356,6 +1378,30 @@ export const OfferingParticipant: MessageFns<OfferingParticipant> = {
             message.exception = reader.bool();
             continue;
           }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.enrolmentId = reader.string();
+            continue;
+          }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.canDecideTrial = reader.bool();
+            continue;
+          }
+          case 11: {
+            if (tag !== 88) {
+              break;
+            }
+
+            message.planConfirmed = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1394,6 +1440,21 @@ export const OfferingParticipant: MessageFns<OfferingParticipant> = {
         ? globalThis.String(object.entered_by_name)
         : "",
       exception: isSet(object.exception) ? globalThis.Boolean(object.exception) : false,
+      enrolmentId: isSet(object.enrolmentId)
+        ? globalThis.String(object.enrolmentId)
+        : isSet(object.enrolment_id)
+        ? globalThis.String(object.enrolment_id)
+        : "",
+      canDecideTrial: isSet(object.canDecideTrial)
+        ? globalThis.Boolean(object.canDecideTrial)
+        : isSet(object.can_decide_trial)
+        ? globalThis.Boolean(object.can_decide_trial)
+        : false,
+      planConfirmed: isSet(object.planConfirmed)
+        ? globalThis.Boolean(object.planConfirmed)
+        : isSet(object.plan_confirmed)
+        ? globalThis.Boolean(object.plan_confirmed)
+        : false,
     };
   },
 
@@ -1423,6 +1484,15 @@ export const OfferingParticipant: MessageFns<OfferingParticipant> = {
     if (message.exception !== false) {
       obj.exception = message.exception;
     }
+    if (message.enrolmentId !== "") {
+      obj.enrolmentId = message.enrolmentId;
+    }
+    if (message.canDecideTrial !== false) {
+      obj.canDecideTrial = message.canDecideTrial;
+    }
+    if (message.planConfirmed !== false) {
+      obj.planConfirmed = message.planConfirmed;
+    }
     return obj;
   },
 
@@ -1439,6 +1509,9 @@ export const OfferingParticipant: MessageFns<OfferingParticipant> = {
     message.trial = object.trial ?? false;
     message.enteredByName = object.enteredByName ?? "";
     message.exception = object.exception ?? false;
+    message.enrolmentId = object.enrolmentId ?? "";
+    message.canDecideTrial = object.canDecideTrial ?? false;
+    message.planConfirmed = object.planConfirmed ?? false;
     return message;
   },
 };

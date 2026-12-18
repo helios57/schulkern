@@ -7,8 +7,8 @@
 // the offering page (slice 2B.3; UJ-15.S11, S25, UJ-14.S2, S20, S21, S24; board OfferingInfo).
 // Places and the draw (slice 2B.5; UJ-15.S10, E4, UJ-02.S16): a place asked for in a limited offering
 // is REQUESTED with an optional alternative until the draw job at window close decides it (no RPC
-// starts, previews or repeats the draw). Trial participation (slice 2B.8; UJ-15.S29): a trial is a flag on
-// the enrolment, saved as PENDING with the warning TRIAL; ConvertTrial turns it into a regular one.
+// starts, previews or repeats the draw). Trial participation (slices 2B.8 and 2F.8; UJ-15.S28, S29, UJ-16.S46): a trial is a flag on
+// the enrolment, saved CONFIRMED at once without a decision; ConvertTrial turns it into a regular one and Withdraw removes it.
 // Submitting and guardians (slice 2B.7; UJ-15.E5, E7, UJ-13.S2): SubmitPlan sends a draft to the coach; a
 // change by the student or a guardian returns a submitted plan to DRAFT and tells the coach, and on a
 // confirmed plan it is refused with FAILED_PRECONDITION "plan_confirmed" (slice 2D.6);
@@ -640,7 +640,7 @@ type Enrolment struct {
 	OfferingId string `protobuf:"bytes,2,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
 	// The state of the enrolment.
 	Status EnrolmentStatus `protobuf:"varint,3,opt,name=status,proto3,enum=schulkern.epochs.v1.EnrolmentStatus" json:"status,omitempty"`
-	// The warnings the enrolment was saved with, for example RULE_GRADE, CLASH or TRIAL; empty for none.
+	// The warnings the enrolment was saved with, for example RULE_GRADE or CLASH; empty for none.
 	Warnings []string `protobuf:"bytes,4,rep,name=warnings,proto3" json:"warnings,omitempty"`
 	// The note of the student on a pending enrolment (slice 2B.4); empty for none.
 	StudentNote string `protobuf:"bytes,5,opt,name=student_note,json=studentNote,proto3" json:"student_note,omitempty"`
@@ -655,8 +655,8 @@ type Enrolment struct {
 	MovedByDraw bool `protobuf:"varint,8,opt,name=moved_by_draw,json=movedByDraw,proto3" json:"moved_by_draw,omitempty"`
 	// The place on the waitlist, 1 for the first; 0 unless WAITLISTED.
 	WaitlistPosition int32 `protobuf:"varint,9,opt,name=waitlist_position,json=waitlistPosition,proto3" json:"waitlist_position,omitempty"`
-	// A trial (*Schnuppern*, slice 2B.8): PENDING with the warning TRIAL until accepted, then CONFIRMED;
-	// it counts no WS, holds no place and takes no part in the draw.
+	// A trial (*Schnuppern*, slices 2B.8 and 2F.8): CONFIRMED at once, never PENDING; it counts no WS, holds no place
+	// and takes no part in the draw.
 	Trial bool `protobuf:"varint,10,opt,name=trial,proto3" json:"trial,omitempty"`
 	// The decision on a pending enrolment that was accepted (slice 2C.2): the comment and who decided; empty
 	// for an enrolment nobody decided.
@@ -842,8 +842,11 @@ type Plan struct {
 	// The target is an individual one (*Eigene Vorgabe*, slice 2D.25; REQ-CUST-ACAD-048): set for this plan by the coach, her
 	// deputy or the school admin, and not one of the bands of the student's level.
 	TargetIndividual bool `protobuf:"varint,18,opt,name=target_individual,json=targetIndividual,proto3" json:"target_individual,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// The weekly hours of the trial enrolments in tenths of a WS: shown next to the total, never part of it
+	// (slice 2F.8; REQ-CUST-ACAD-021).
+	TrialTenths   int32 `protobuf:"varint,19,opt,name=trial_tenths,json=trialTenths,proto3" json:"trial_tenths,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Plan) Reset() {
@@ -1002,6 +1005,13 @@ func (x *Plan) GetTargetIndividual() bool {
 	return false
 }
 
+func (x *Plan) GetTrialTenths() int32 {
+	if x != nil {
+		return x.TrialTenths
+	}
+	return 0
+}
+
 // Asks for the epoch plan of a student.
 type GetPlanRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1086,8 +1096,12 @@ type GetPlanResponse struct {
 	CurrentYear bool `protobuf:"varint,9,opt,name=current_year,json=currentYear,proto3" json:"current_year,omitempty"`
 	// The date *Einschreibung für das ganze Schuljahr ab* of the epoch's school year (slice 2D.21); unset without one.
 	YearPlanningFrom *v1.LocalDate `protobuf:"bytes,10,opt,name=year_planning_from,json=yearPlanningFrom,proto3" json:"year_planning_from,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// The caller may decide the plan's trials (*Definitiv einschreiben*, *Ausschreiben*; slice 2F.8; REQ-CUST-ACAD-021):
+	// the student and a guardian of a child without a login while the plan is not confirmed, the student's coach (also her
+	// deputy) and the school admin always.
+	CanDecideTrial bool `protobuf:"varint,11,opt,name=can_decide_trial,json=canDecideTrial,proto3" json:"can_decide_trial,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *GetPlanResponse) Reset() {
@@ -1188,6 +1202,13 @@ func (x *GetPlanResponse) GetYearPlanningFrom() *v1.LocalDate {
 		return x.YearPlanningFrom
 	}
 	return nil
+}
+
+func (x *GetPlanResponse) GetCanDecideTrial() bool {
+	if x != nil {
+		return x.CanDecideTrial
+	}
+	return false
 }
 
 // A time grid to switch to or to unlock for a student.
@@ -2490,12 +2511,18 @@ type WithdrawResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The plan after the removal.
 	Plan *Plan `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
-	// The warnings the removal ran into and that nothing was removed for: "WINDOW_CLOSED".
+	// The warnings the removal ran into and that nothing was removed for: "WINDOW_CLOSED", or "WORKLOAD_LOW" (slice 2F.8); the
+	// coach's removal below the minimum is done and answers "WORKLOAD_LOW" as a hint (the plan no longer holds the enrolment).
 	Warnings []string `protobuf:"bytes,2,rep,name=warnings,proto3" json:"warnings,omitempty"`
 	// The removal was stored as a request (request_id), which is open until the owner decides.
 	Requested bool `protobuf:"varint,3,opt,name=requested,proto3" json:"requested,omitempty"`
 	// The ID of the removal request; empty unless requested is true.
-	RequestId     string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	RequestId string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	// With the warning WORKLOAD_LOW: the plan's total after the removal and the minimum of the student's target, both in
+	// tenths of a WS; 0 otherwise (slice 2F.8).
+	TotalTenths int32 `protobuf:"varint,5,opt,name=total_tenths,json=totalTenths,proto3" json:"total_tenths,omitempty"`
+	// The minimum the total falls below, in tenths of a WS; 0 unless WORKLOAD_LOW.
+	MinTenths     int32 `protobuf:"varint,6,opt,name=min_tenths,json=minTenths,proto3" json:"min_tenths,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2556,6 +2583,20 @@ func (x *WithdrawResponse) GetRequestId() string {
 		return x.RequestId
 	}
 	return ""
+}
+
+func (x *WithdrawResponse) GetTotalTenths() int32 {
+	if x != nil {
+		return x.TotalTenths
+	}
+	return 0
+}
+
+func (x *WithdrawResponse) GetMinTenths() int32 {
+	if x != nil {
+		return x.MinTenths
+	}
+	return 0
 }
 
 // Searches the released offerings of an epoch for a student by text and filters.
@@ -4174,7 +4215,7 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\x10decision_comment\x18\v \x01(\tR\x0fdecisionComment\x12&\n" +
 	"\x0fdecided_by_name\x18\f \x01(\tR\rdecidedByName\x12&\n" +
 	"\x0fentered_by_name\x18\r \x01(\tR\renteredByName\x12+\n" +
-	"\x11removal_requested\x18\x0e \x01(\bR\x10removalRequested\"\x81\x06\n" +
+	"\x11removal_requested\x18\x0e \x01(\bR\x10removalRequested\"\xa4\x06\n" +
 	"\x04Plan\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
@@ -4198,11 +4239,12 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\brejected\x18\x0f \x03(\v2\x1e.schulkern.epochs.v1.EnrolmentR\brejected\x12B\n" +
 	"\fself_modules\x18\x10 \x03(\v2\x1f.schulkern.epochs.v1.SelfModuleR\vselfModules\x12*\n" +
 	"\x11confirmed_by_name\x18\x11 \x01(\tR\x0fconfirmedByName\x12+\n" +
-	"\x11target_individual\x18\x12 \x01(\bR\x10targetIndividual\"J\n" +
+	"\x11target_individual\x18\x12 \x01(\bR\x10targetIndividual\x12!\n" +
+	"\ftrial_tenths\x18\x13 \x01(\x05R\vtrialTenths\"J\n" +
 	"\x0eGetPlanRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x19\n" +
-	"\bepoch_id\x18\x02 \x01(\tR\aepochId\"\xc1\x03\n" +
+	"\bepoch_id\x18\x02 \x01(\tR\aepochId\"\xeb\x03\n" +
 	"\x0fGetPlanResponse\x12-\n" +
 	"\x04plan\x18\x01 \x01(\v2\x19.schulkern.epochs.v1.PlanR\x04plan\x12\x17\n" +
 	"\acan_act\x18\x02 \x01(\bR\x06canAct\x12\x1d\n" +
@@ -4215,7 +4257,8 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\fgrid_unlocks\x18\b \x01(\v2 .schulkern.epochs.v1.GridUnlocksR\vgridUnlocks\x12!\n" +
 	"\fcurrent_year\x18\t \x01(\bR\vcurrentYear\x12L\n" +
 	"\x12year_planning_from\x18\n" +
-	" \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x10yearPlanningFrom\"0\n" +
+	" \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x10yearPlanningFrom\x12(\n" +
+	"\x10can_decide_trial\x18\v \x01(\bR\x0ecanDecideTrial\"0\n" +
 	"\n" +
 	"GridOption\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
@@ -4316,13 +4359,16 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\fenrolment_id\x18\x03 \x01(\tR\venrolmentId\x12!\n" +
 	"\fsend_request\x18\x04 \x01(\bR\vsendRequest\x12%\n" +
 	"\x0erequest_reason\x18\x05 \x01(\tR\rrequestReason\x12'\n" +
-	"\x0foverride_reason\x18\x06 \x01(\tR\x0eoverrideReason\"\x9a\x01\n" +
+	"\x0foverride_reason\x18\x06 \x01(\tR\x0eoverrideReason\"\xdc\x01\n" +
 	"\x10WithdrawResponse\x12-\n" +
 	"\x04plan\x18\x01 \x01(\v2\x19.schulkern.epochs.v1.PlanR\x04plan\x12\x1a\n" +
 	"\bwarnings\x18\x02 \x03(\tR\bwarnings\x12\x1c\n" +
 	"\trequested\x18\x03 \x01(\bR\trequested\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\x04 \x01(\tR\trequestId\"\xcb\x02\n" +
+	"request_id\x18\x04 \x01(\tR\trequestId\x12!\n" +
+	"\ftotal_tenths\x18\x05 \x01(\x05R\vtotalTenths\x12\x1d\n" +
+	"\n" +
+	"min_tenths\x18\x06 \x01(\x05R\tminTenths\"\xcb\x02\n" +
 	"\x16SearchOfferingsRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x19\n" +

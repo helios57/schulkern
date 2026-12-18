@@ -90,6 +90,11 @@
   } @else {
     <section class="sk-card sk-vstack" aria-labelledby="tm-people" data-e2e="tm.participants">
       <h2 class="sk-h3" id="tm-people">{{ i18n.t('epochs.tm.participants') }}</h2>
+      @if (decideFailed()) {
+        <p class="sk-error" role="alert" data-e2e="tm.trial.failed">
+          <sk-icon name="alert" />{{ i18n.t('epochs.status.failed') }}
+        </p>
+      }
       <ul class="sk-tk-rows">
         @for (p of confirmed(); track p.studentId) {
           <li class="sk-tk-row sk-tk-row--people" data-e2e="tm.participant">
@@ -98,6 +103,39 @@
             <span class="sk-sm" data-e2e="tm.participant.coach">{{ p.coachName }}</span>
             @if (p.trial) {
               <span skChip data-e2e="tm.participant.trial">{{ i18n.t('epochs.decide.trial') }}</span>
+              @if (p.canDecideTrial) {
+                @if (removing() === p.enrolmentId) {
+                  <button
+                    type="button"
+                    class="sk-btn"
+                    [disabled]="busy()"
+                    (click)="decideTrial(p, false)"
+                    data-e2e="tm.trial.remove.confirm"
+                  >
+                    {{ i18n.t('epochs.coach.remove.confirm') }}
+                  </button>
+                  <button type="button" class="sk-btn" (click)="removing.set('')" data-e2e="tm.trial.remove.cancel">
+                    {{ i18n.t('epochs.coach.remove.cancel') }}
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="sk-btn sk-btn--primary"
+                    [disabled]="busy()"
+                    (click)="decideTrial(p, true)"
+                    data-e2e="tm.trial.convert"
+                  >
+                    {{ i18n.t('epochs.tm.trial.convert') }}
+                  </button>
+                  <button type="button" class="sk-btn" (click)="removing.set(p.enrolmentId)" data-e2e="tm.trial.remove">
+                    {{ i18n.t('epochs.tm.trial.remove') }}
+                  </button>
+                }
+              } @else if (p.planConfirmed) {
+                <span class="sk-xs sk-muted" role="status" data-e2e="tm.trial.hint">{{
+                  i18n.t('epochs.tm.trial.hint')
+                }}</span>
+              }
             }
             @if (p.exception) {
               <span skChip tone="warn" data-e2e="tm.participant.exception"

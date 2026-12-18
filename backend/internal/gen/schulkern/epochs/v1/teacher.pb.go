@@ -661,7 +661,15 @@ type OfferingParticipant struct {
 	// The display name of the staff member who entered her (slice 2D.20); empty when she enrolled herself.
 	EnteredByName string `protobuf:"bytes,7,opt,name=entered_by_name,json=enteredByName,proto3" json:"entered_by_name,omitempty"`
 	// Her enrolment carries the exception: a warning was set aside with a reason.
-	Exception     bool `protobuf:"varint,8,opt,name=exception,proto3" json:"exception,omitempty"`
+	Exception bool `protobuf:"varint,8,opt,name=exception,proto3" json:"exception,omitempty"`
+	// The id of her enrolment (UUID), for deciding a trial.
+	EnrolmentId string `protobuf:"bytes,9,opt,name=enrolment_id,json=enrolmentId,proto3" json:"enrolment_id,omitempty"`
+	// The caller may decide this trial row (*Definitiv einschreiben*, *Ausschreiben*; slice 2F.8): a teacher of the
+	// offering while her plan is not confirmed, her coach (also her deputy) and the school admin always; false for a
+	// regular row.
+	CanDecideTrial bool `protobuf:"varint,10,opt,name=can_decide_trial,json=canDecideTrial,proto3" json:"can_decide_trial,omitempty"`
+	// A trial row whose plan the coach confirmed: only the coach decides (the list shows the hint instead of actions).
+	PlanConfirmed bool `protobuf:"varint,11,opt,name=plan_confirmed,json=planConfirmed,proto3" json:"plan_confirmed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -748,6 +756,27 @@ func (x *OfferingParticipant) GetEnteredByName() string {
 func (x *OfferingParticipant) GetException() bool {
 	if x != nil {
 		return x.Exception
+	}
+	return false
+}
+
+func (x *OfferingParticipant) GetEnrolmentId() string {
+	if x != nil {
+		return x.EnrolmentId
+	}
+	return ""
+}
+
+func (x *OfferingParticipant) GetCanDecideTrial() bool {
+	if x != nil {
+		return x.CanDecideTrial
+	}
+	return false
+}
+
+func (x *OfferingParticipant) GetPlanConfirmed() bool {
+	if x != nil {
+		return x.PlanConfirmed
 	}
 	return false
 }
@@ -915,7 +944,7 @@ const file_schulkern_epochs_v1_teacher_proto_rawDesc = "" +
 	"\x19GetTeacherOfferingRequest\x12\x1f\n" +
 	"\voffering_id\x18\x01 \x01(\tR\n" +
 	"offeringId\x12\x1b\n" +
-	"\twith_pool\x18\x02 \x01(\bR\bwithPool\"\xa0\x02\n" +
+	"\twith_pool\x18\x02 \x01(\bR\bwithPool\"\x94\x03\n" +
 	"\x13OfferingParticipant\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +
@@ -927,7 +956,11 @@ const file_schulkern_epochs_v1_teacher_proto_rawDesc = "" +
 	"\x06status\x18\x05 \x01(\x0e2$.schulkern.epochs.v1.EnrolmentStatusR\x06status\x12\x14\n" +
 	"\x05trial\x18\x06 \x01(\bR\x05trial\x12&\n" +
 	"\x0fentered_by_name\x18\a \x01(\tR\renteredByName\x12\x1c\n" +
-	"\texception\x18\b \x01(\bR\texception\"\xae\x03\n" +
+	"\texception\x18\b \x01(\bR\texception\x12!\n" +
+	"\fenrolment_id\x18\t \x01(\tR\venrolmentId\x12(\n" +
+	"\x10can_decide_trial\x18\n" +
+	" \x01(\bR\x0ecanDecideTrial\x12%\n" +
+	"\x0eplan_confirmed\x18\v \x01(\bR\rplanConfirmed\"\xae\x03\n" +
 	"\x1aGetTeacherOfferingResponse\x120\n" +
 	"\x05epoch\x18\x01 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x129\n" +
 	"\boffering\x18\x02 \x01(\v2\x1d.schulkern.epochs.v1.OfferingR\boffering\x12L\n" +

@@ -266,24 +266,24 @@ func TestWithdrawOnBehalfAfterTheWindow(t *testing.T) {
 	if w.count(`SELECT count(*) FROM override_requests`) != 0 || w.count(`SELECT count(*) FROM notifications WHERE kind LIKE 'epochs.%withdraw%' OR kind = 'epochs.plan_removed'`) != 0 {
 		t.Fatal("a refusal left a request or a notice")
 	}
-	// The coach sees the warning, and only with a reason is it removed.
-	warned, err := w.withdraw(w.coach, enrolment, nil)
-	if err != nil || len(warned.Warnings) != 1 || len(warned.Plan.Enrolments) != 1 {
-		t.Fatalf("the coach's warning: %v %v", warned, err)
+	// The school admin sees the warning, and only with a reason is it removed (the coach's removal is at once, below).
+	warned, err := w.withdraw(w.admin, enrolment, nil)
+	if err != nil || len(warned.Warnings) != 2 || len(warned.Plan.Enrolments) != 1 || warned.Warnings[1] != plans.WarnWorkloadLow || warned.MinTenths == 0 {
+		t.Fatalf("the admin's warning: %v %v", warned, err)
 	}
 	if _, err := w.withdraw(w.outsider, enrolment, func(r *epochsv1.WithdrawRequest) { r.OverrideReason = "x" }); code(err) != codes.PermissionDenied {
 		t.Fatalf("a teacher who is not the coach: %v", err)
 	}
 	// The owner does not ask herself: send_request gives her the warning, no request.
-	if again, err := w.withdraw(w.coach, enrolment, func(r *epochsv1.WithdrawRequest) { r.SendRequest = true }); err != nil || again.Requested || len(again.Warnings) != 1 ||
+	if again, err := w.withdraw(w.admin, enrolment, func(r *epochsv1.WithdrawRequest) { r.SendRequest = true }); err != nil || again.Requested || len(again.Warnings) != 2 ||
 		w.count(`SELECT count(*) FROM override_requests`) != 0 {
-		t.Fatalf("the coach asks herself: %v %v", again, err)
+		t.Fatalf("the admin asks herself: %v %v", again, err)
 	}
-	removed, err := w.withdraw(w.coach, enrolment, func(r *epochsv1.WithdrawRequest) { r.OverrideReason = "Im Gespräch vereinbart" })
+	removed, err := w.withdraw(w.admin, enrolment, func(r *epochsv1.WithdrawRequest) { r.OverrideReason = "Im Gespräch vereinbart" })
 	if err != nil || len(removed.Warnings) != 0 || len(removed.Plan.Enrolments) != 0 || removed.Plan.State != epochsv1.PlanState_PLAN_STATE_CONFIRMED {
-		t.Fatalf("the coach removes it: %v %v", removed, err)
+		t.Fatalf("the admin removes it: %v %v", removed, err)
 	}
-	if w.noticeCount(plans.KindPlanRemoved, w.studentUser) != 1 || w.noticeCount(plans.KindPlanRemoved, w.teacher) != 1 || w.noticeCount(plans.KindPlanRemoved, w.coach) != 0 {
+	if w.noticeCount(plans.KindPlanRemoved, w.studentUser) != 1 || w.noticeCount(plans.KindPlanRemoved, w.teacher) != 1 || w.noticeCount(plans.KindPlanRemoved, w.coach) != 1 {
 		t.Fatal("who is told of the removal")
 	}
 	for _, g := range w.guardians() {
@@ -291,7 +291,7 @@ func TestWithdrawOnBehalfAfterTheWindow(t *testing.T) {
 			t.Fatalf("the guardian %s is not told", g)
 		}
 	}
-	if w.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'REMOVED_ON_BEHALF' AND override AND reason = 'Im Gespräch vereinbart'`) != 1 {
+	if w.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'REMOVED_ON_BEHALF' AND override AND reason = 'Im Gespräch vereinbart' AND after_value LIKE '%WORKLOAD_LOW%'`) != 1 {
 		t.Fatal("the audit row")
 	}
 }

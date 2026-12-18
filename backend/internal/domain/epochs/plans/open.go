@@ -59,6 +59,7 @@ func RegisterTopic() {
 	notify.RegisterTopic(KindGridUnlocks, i18n.NoticeTopicUnlock)
 	notify.RegisterTopic(KindPlanReminder, i18n.NoticeTopicPlanReminder)
 	notify.RegisterTopic(KindPlansWaiting, i18n.NoticeTopicPlanReminder)
+	registerReminderTopics()
 }
 
 // OpenJob is the handler of catalog.JobEnrolmentOpen: when the enrolment window of an epoch has
@@ -153,6 +154,8 @@ func DrawRenderers() map[string]notify.Renderer {
 		outcomeBehalfRequestedClash: {i18n.NoticeStaffBehalfRequestedClashOwn, i18n.NoticeStaffBehalfRequestedClash},
 		outcomeBehalfRemoved:        {i18n.NoticeStaffRemovedOwn, i18n.NoticeStaffRemoved},
 		outcomeBehalfSubmitted:      {i18n.NoticeStaffSubmittedOwn, i18n.NoticeStaffSubmitted},
+		outcomeTrialEnrolled:        {i18n.NoticeTrialEnrolledOwn, i18n.NoticeTrialEnrolled},
+		outcomeTrialRemoved:         {i18n.NoticeTrialRemovedOwn, i18n.NoticeTrialRemoved},
 		outcomeBehalfClash:          {i18n.NoticeStaffBehalfClashOwn, i18n.NoticeStaffBehalfClash},
 	}
 	return map[string]notify.Renderer{

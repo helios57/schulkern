@@ -84,6 +84,9 @@ func Feature() feature.Feature {
 			r.Job(catalog.JobEnrolmentOpen, planner.OpenJob)
 			// The draw at the close of the window (slice 2B.5).
 			r.Job(catalog.JobDraw, planner.DrawJob)
+			// The two reminders of the coach: undecided trials after the first week, unconfirmed plans a week before (slice 2F.8).
+			r.Job(catalog.JobTrialReminder, planner.TrialReminderJob)
+			r.Job(catalog.JobPlanReminder, planner.PlanReminderJob)
 			// The notice that enrolment for the whole school year opened, at the date the school admin set (slice 2D.21).
 			r.Job(catalog.JobYearPlanningOpen, catalogSvc.YearOpenJob)
 			plans.RegisterTopic()
@@ -127,6 +130,9 @@ func Feature() feature.Feature {
 					r.Notices.Register(kind, renderer)
 				}
 				for kind, renderer := range plans.ReminderRenderers() {
+					r.Notices.Register(kind, renderer)
+				}
+				for kind, renderer := range plans.CoachReminderRenderers() {
 					r.Notices.Register(kind, renderer)
 				}
 				for kind, renderer := range plans.RequestRenderers() {

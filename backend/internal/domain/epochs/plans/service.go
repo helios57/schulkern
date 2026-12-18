@@ -423,6 +423,8 @@ func (s *Service) GetPlan(ctx context.Context, req *epochsv1.GetPlanRequest) (*e
 		return nil, s.done("reading the coach", err)
 	}
 	out := &epochsv1.GetPlanResponse{Plan: plan, CanAct: canAct, CoachName: coach, OnBehalf: staff}
+	// The family decides a trial until the coach confirms the plan (slice 2F.8); staff's right is set with `decides` below.
+	out.CanDecideTrial = canAct && !staff && plan.State != epochsv1.PlanState_PLAN_STATE_CONFIRMED
 	if !e.YearPlanningFrom.IsZero() {
 		out.YearPlanningFrom = catalog.DateProto(e.YearPlanningFrom)
 	}
@@ -448,6 +450,7 @@ func (s *Service) GetPlan(ctx context.Context, req *epochsv1.GetPlanRequest) (*e
 		if out.Decides, err = decidesFor(ctx, s.pool, now, p, student); err != nil {
 			return nil, s.done("reading the right to decide", err)
 		}
+		out.CanDecideTrial = out.Decides
 	}
 	return out, nil
 }
@@ -542,6 +545,9 @@ func planOf(ctx context.Context, db interface {
 		}
 		if (st == Requested || st == Confirmed) && !en.Trial {
 			tenths = append(tenths, ws)
+		}
+		if st == Confirmed && en.Trial {
+			plan.TrialTenths += int32(ws)
 		}
 		return &en, nil
 	}); err != nil {
@@ -962,9 +968,6 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		return err
 	}
 	warnings := warningsOf(rules, clash, closed)
-	if req.GetTrial() {
-		warnings = append(warnings, WarnTrial)
-	}
 	// A member of a whole-year series is never replaced or subsumed: only RemoveFromSeries ends it (REQ-CUST-ACAD-047).
 	var going []string
 	for _, m := range active {
@@ -1007,14 +1010,18 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		return err
 	}
 	state := stateOfPick(warnings, max)
-	// Staff who decide accept an entry with a warning in the same step (CONFIRMED, or REQUESTED before the
-	// draw of a limited offering; a trial holds no place).
-	acceptNow := decider && len(warnings) > 0
+	// A trial takes effect at once, whatever it meets: CONFIRMED, never PENDING, holding no place (slice 2F.8;
+	// REQ-CUST-ACAD-021). Staff who decide accept a regular entry with a warning in the same step (CONFIRMED, or
+	// REQUESTED before the draw of a limited offering).
+	acceptNow := decider && len(warnings) > 0 && !req.GetTrial()
 	if acceptNow {
 		state = Requested
-		if req.GetTrial() || max == 0 {
+		if max == 0 {
 			state = Confirmed
 		}
+	}
+	if req.GetTrial() {
+		state = Confirmed
 	}
 	// A removed enrolment that was accepted comes back accepted while its warnings are the same
 	// (the Rückgängig of a removal): the decision stays and the state is the one an acceptance has now.
@@ -1025,7 +1032,7 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		Scan(&before, &accepted); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
-	keep := accepted && len(warnings) > 0 && slices.Equal(before, warnings)
+	keep := accepted && len(warnings) > 0 && slices.Equal(before, warnings) && !req.GetTrial()
 	if keep {
 		state = Confirmed
 		if max > 0 && !req.GetTrial() {
@@ -1127,7 +1134,7 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 		if err := wholeYearFirst(ctx, tx, now, p, req.GetStudentId(), req.GetEnrolmentId()); err != nil {
 			return err
 		}
-		student, staff, err := actorOf(ctx, tx, now, p, req.GetStudentId())
+		student, staff, err := s.withdrawActor(ctx, tx, now, p, req)
 		if err != nil {
 			return err
 		}
@@ -1138,6 +1145,44 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 		return nil, s.done("withdrawing", err)
 	}
 	return out, nil
+}
+
+// withdrawActor is the student of a removal and whether staff act for her. Besides the student, her guardians and the staff who
+// act on her behalf (actorOf), the offering's teachers decide a trial while the plan is not confirmed (slice 2F.8; PROFILES §3,
+// "Decide a trial"). Once the coach confirmed the plan only she and the school admin remove from it: the offering's teachers
+// and the secretary are PERMISSION_DENIED `plan_confirmed`. The plan is read under its lock, so a confirmation cannot slip in.
+func (s *Service) withdrawActor(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, req *epochsv1.WithdrawRequest) (student string, staff bool, err error) {
+	first, found, err := refOf(ctx, tx, req.GetEnrolmentId())
+	if err != nil {
+		return "", false, err
+	}
+	if !found || (req.GetStudentId() != "" && req.GetStudentId() != first.student) {
+		return actorOf(ctx, tx, now, p, req.GetStudentId())
+	}
+	if err := lockForEnrolment(ctx, tx, req.GetEnrolmentId(), first.student); err != nil {
+		return "", false, err
+	}
+	ref, found, err := refOf(ctx, tx, req.GetEnrolmentId())
+	if err != nil || !found {
+		return actorOf(ctx, tx, now, p, req.GetStudentId())
+	}
+	st, err := standingOf(ctx, tx, now, p, ref)
+	if err != nil {
+		return "", false, err
+	}
+	switch {
+	case ref.trial && (st == standingTeacher || st == standingOffice):
+		// A trial is decided by the teachers of the offering, the coach, the school admin and the family, nobody else.
+		if st == standingTeacher && ref.planState != "CONFIRMED" {
+			return ref.student, true, nil
+		}
+		if _, err := trialActor(st, ref.planState); err != nil {
+			return "", false, err
+		}
+	case ref.planState == "CONFIRMED" && (st == standingTeacher || st == standingOffice):
+		return "", false, status.Error(codes.PermissionDenied, ReasonPlanConfirmed)
+	}
+	return actorOf(ctx, tx, now, p, req.GetStudentId())
 }
 
 // errWarned ends the transaction of a Withdraw that only answered with a warning: nothing is written, nothing is stored
@@ -1164,11 +1209,13 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 	if err := lockForEnrolment(ctx, tx, req.GetEnrolmentId(), student); err != nil {
 		return err
 	}
-	var planID, epochID, state, offeringID string
+	var planID, epochID, state, offeringID, planState string
+	var trial bool
 	err := tx.QueryRow(ctx, `
-		SELECT pl.plan_id::text, pl.epoch_id::text, en.status, en.offering_id::text FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+		SELECT pl.plan_id::text, pl.epoch_id::text, en.status, en.offering_id::text, pl.state, en.trial
+		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 		WHERE en.enrolment_id = $1::uuid AND pl.student_id = $2::uuid AND en.status <> 'CANCELLED' FOR UPDATE OF en`,
-		req.GetEnrolmentId(), student).Scan(&planID, &epochID, &state, &offeringID)
+		req.GetEnrolmentId(), student).Scan(&planID, &epochID, &state, &offeringID, &planState, &trial)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return status.Error(codes.NotFound, "enrolment")
 	}
@@ -1180,6 +1227,18 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 	if !staff {
 		if err := notBound(ctx, tx, `SELECT state FROM epoch_plans WHERE plan_id = $1::uuid FOR UPDATE`, planID); err != nil {
 			return err
+		}
+	}
+	// After the coach confirmed the plan only she (also her deputy) and the school admin remove from it (slice 2F.8; PROFILES §3):
+	// not the secretary, who enrols on behalf, and not an offering's teacher who is no coach of the student.
+	confirmed := staff && planState == "CONFIRMED"
+	if confirmed {
+		owner, err := ownsRemoval(ctx, tx, now, p, student)
+		if err != nil {
+			return err
+		}
+		if !owner {
+			return status.Error(codes.PermissionDenied, ReasonPlanConfirmed)
 		}
 	}
 	// One epoch of a whole-year series is never removed alone (slice 2D.23; REQ-CUST-ACAD-047): for every caller, staff on behalf
@@ -1200,12 +1259,39 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 	reason := strings.TrimSpace(req.GetOverrideReason())
 	overridden := false
 	var answer error
-	if state != Pending {
+	var held []string
+	// A trial is removed entirely at any time, without a window, a request or a workload warning (slice 2F.8; REQ-CUST-ACAD-021).
+	if state != Pending && !trial {
 		closed, err := openWindow(e, now)
 		if err != nil {
 			return err
 		}
+		// A removal from a confirmed plan that leaves the total below the minimum of the student's target warns the coach
+		// (WORKLOAD_LOW, REQ-CUST-ACAD-008, REQ-CUST-ACAD-048): nothing is removed until she gives her reason.
+		low := false
+		if confirmed {
+			if low, err = s.leavesLow(ctx, tx, now, student, epochID, offeringID, state, out); err != nil {
+				return err
+			}
+		}
 		if closed {
+			held = append(held, WarnWindowClosed)
+		}
+		if low {
+			held = append(held, WarnWorkloadLow)
+		}
+		// The coach (also her deputy) removes from a plan she confirmed at once, without a reason: a workload below the minimum
+		// is a hint in the answer, never a second round-trip (owner, 2026-12-18). The school admin keeps the reason.
+		coach := false
+		if confirmed && (closed || low) {
+			if coach, err = asCoach(ctx, tx, now, student, p.UserID); err != nil {
+				return err
+			}
+		}
+		if coach && low {
+			out.Warnings = []string{WarnWorkloadLow}
+		}
+		if (closed || low) && !coach {
 			owner, err := ownsRemoval(ctx, tx, now, p, student)
 			if err != nil {
 				return err
@@ -1232,7 +1318,7 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 				}
 				out.Requested, out.RequestId = true, id
 			default:
-				out.Warnings, answer = []string{WarnWindowClosed}, errWarned
+				out.Warnings, answer = held, errWarned
 			}
 			if !overridden {
 				// An answer, not a removal: the plan as it is; a warning is held back, a request is kept.
@@ -1248,7 +1334,7 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 		       row_version = row_version + 1 WHERE enrolment_id = $1::uuid`, req.GetEnrolmentId(), now); err != nil {
 		return err
 	}
-	if state == Confirmed {
+	if state == Confirmed && !trial {
 		if err := s.promoteBy(ctx, tx, now, p.UserID, offeringID); err != nil {
 			return err
 		}
@@ -1256,11 +1342,24 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 	// A decided request is the removal it asked for, also if the window is open again by the time it is replayed.
 	overridden = overridden || (len(skip) > 0 && reason != "")
 	switch {
-	case overridden:
+	case trial && staff:
+		// Entirely removed: the family, the coach and the offering's teachers are told, the plan keeps its state.
 		if err := s.touched(ctx, tx, now, student, offeringID); err != nil {
 			return err
 		}
-		if err := s.removedAfterWindow(ctx, tx, p, now, student, offeringID, reason, skip); err != nil {
+		if err := s.onTrialDecided(ctx, tx, p, now, student, offeringID, outcomeTrialRemoved, false); err != nil {
+			return err
+		}
+	case overridden:
+		// Only the workload warning is written to the audit row: the closed window is the usual case of this path.
+		var auditWarnings []string
+		if slices.Contains(held, WarnWorkloadLow) {
+			auditWarnings = held
+		}
+		if err := s.touched(ctx, tx, now, student, offeringID); err != nil {
+			return err
+		}
+		if err := s.removedAfterWindow(ctx, tx, p, now, student, offeringID, reason, skip, auditWarnings); err != nil {
 			return err
 		}
 	case staff:
@@ -1277,6 +1376,33 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 	}
 	out.Plan, err = planOf(ctx, tx, now, student, epochID)
 	return err
+}
+
+// leavesLow tells whether removing the enrolment (in state `state`) takes a confirmed plan below the minimum of its target, and
+// fills the new total and the minimum of the answer. An enrolment that counts no WS (PENDING, WAITLISTED) leaves the total as it is.
+func (s *Service) leavesLow(ctx context.Context, tx pgx.Tx, now time.Time, student, epochID, offeringID, state string, out *epochsv1.WithdrawResponse) (bool, error) {
+	if state != Requested && state != Confirmed {
+		return false, nil
+	}
+	plan, err := planOf(ctx, tx, now, student, epochID)
+	if err != nil {
+		return false, err
+	}
+	_, lowest, err := bandsOf(ctx, tx, now, student)
+	if err != nil {
+		return false, err
+	}
+	var ws int32
+	if err := tx.QueryRow(ctx, `SELECT coalesce((workload_ws * 10)::integer, 0) FROM module_offerings WHERE offering_id = $1::uuid`, offeringID).Scan(&ws); err != nil {
+		return false, err
+	}
+	minimum := minimumOf(plan, lowest)
+	total := plan.TotalTenths - ws
+	if total >= minimum {
+		return false, nil
+	}
+	out.TotalTenths, out.MinTenths = total, minimum
+	return true, nil
 }
 
 // requestChanged tells the plan's live streams of a removal request: the requester, the student's circle, the office and

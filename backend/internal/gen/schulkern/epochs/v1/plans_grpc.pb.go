@@ -7,8 +7,8 @@
 // the offering page (slice 2B.3; UJ-15.S11, S25, UJ-14.S2, S20, S21, S24; board OfferingInfo).
 // Places and the draw (slice 2B.5; UJ-15.S10, E4, UJ-02.S16): a place asked for in a limited offering
 // is REQUESTED with an optional alternative until the draw job at window close decides it (no RPC
-// starts, previews or repeats the draw). Trial participation (slice 2B.8; UJ-15.S29): a trial is a flag on
-// the enrolment, saved as PENDING with the warning TRIAL; ConvertTrial turns it into a regular one.
+// starts, previews or repeats the draw). Trial participation (slices 2B.8 and 2F.8; UJ-15.S28, S29, UJ-16.S46): a trial is a flag on
+// the enrolment, saved CONFIRMED at once without a decision; ConvertTrial turns it into a regular one and Withdraw removes it.
 // Submitting and guardians (slice 2B.7; UJ-15.E5, E7, UJ-13.S2): SubmitPlan sends a draft to the coach; a
 // change by the student or a guardian returns a submitted plan to DRAFT and tells the coach, and on a
 // confirmed plan it is refused with FAILED_PRECONDITION "plan_confirmed" (slice 2D.6);
@@ -114,8 +114,14 @@ type PlanServiceClient interface {
 	// "student_id", "request_reason" or "override_reason" (over 500 characters), "idempotency_key". NOT_FOUND
 	// "enrolment" for one that is not in the student's plan or is cancelled, "epoch". PERMISSION_DENIED
 	// "student" for a plan the caller may not change; "override" for an override_reason from anyone but the
-	// student's coach or the school admin. FAILED_PRECONDITION "plan_confirmed" for the student or a guardian
-	// on a confirmed plan, as for Enrol; "rejected" for a rejected enrolment (a rejection stands);
+	// student's coach or the school admin. A plan the coach confirmed is changed only by the student's coach (also her
+	// deputy) and the school admin: PERMISSION_DENIED "plan_confirmed" for the offering's teachers and the secretary,
+	// FAILED_PRECONDITION "plan_confirmed" for the student or a guardian, as for Enrol (slice 2F.8). A removal that leaves
+	// a confirmed plan below the minimum workload is removed at once by the student's coach (also her deputy) and
+	// answers the warning WORKLOAD_LOW with the new total as a hint; the school admin gets the warning and nothing is removed
+	// until override_reason is sent. The removal of a trial (cancel_reason REMOVED) is also decided by
+	// the offering's teachers while the plan is not confirmed and never asks for a window, a request or a workload
+	// warning. FAILED_PRECONDITION "rejected" for a rejected enrolment (a rejection stands);
 	// "window_not_open" before the window opens; "series_whole_year" for an enrolment of a whole-year series (*Nur für
 	// alle Epochen*, slice 2D.23; REQ-CUST-ACAD-047), for every caller: the family asks the coach or the offering's
 	// teacher, who use RemoveFromSeries.
@@ -175,14 +181,17 @@ type PlanServiceClient interface {
 	// enrolment in any other state (also WAITLISTED), "window_not_open" and "window_closed" outside the
 	// window, and "plan_confirmed" on a plan the coach confirmed.
 	SetAlternative(ctx context.Context, in *SetAlternativeRequest, opts ...grpc.CallOption) (*SetAlternativeResponse, error)
-	// Turns the student's trial enrolment (PENDING or CONFIRMED) into a regular one: the flag is cleared
-	// and the normal rules run again (warnings, places, the enrolment window), so the answer is
-	// REQUESTED, WAITLISTED or CONFIRMED without a warning, PENDING with one (after the window closed the warning is
-	// WINDOW_CLOSED). NOT_FOUND "enrolment" for one that is not hers, "epoch"; INVALID_ARGUMENT
-	// "enrolment_id", "alternative_offering_id" (not a UUID, or not one of the offering's alternatives),
-	// "student_id", "idempotency_key"; PERMISSION_DENIED "student" for a plan the caller may not change
-	// (staff on behalf may not convert); FAILED_PRECONDITION "not_trial" for a regular enrolment,
-	// "window_not_open" before the window and "plan_confirmed" on a plan the coach confirmed.
+	// Turns a trial enrolment (CONFIRMED) into a regular one (*Definitiv einschreiben*): the flag is cleared and the
+	// normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED, WAITLISTED or
+	// CONFIRMED without a warning, PENDING with one (after the window closed the warning is WINDOW_CLOSED); a decider's
+	// own warnings (the student's coach, the school admin) are accepted in the same call. The student, her guardians
+	// (a child without a login), the offering's teachers and her coach decide while the plan is not confirmed, then only
+	// her coach (also her deputy) and the school admin; the plan keeps its state when staff decide (slice 2F.8).
+	// NOT_FOUND "enrolment" for one that is not hers, "epoch"; INVALID_ARGUMENT "enrolment_id",
+	// "alternative_offering_id" (not a UUID, or not one of the offering's alternatives), "student_id", "idempotency_key";
+	// PERMISSION_DENIED "student" for a caller who may not decide, "plan_confirmed" for an offering's teacher or the
+	// secretary on a confirmed plan; FAILED_PRECONDITION "not_trial" for a regular enrolment, "window_not_open" before
+	// the window and "plan_confirmed" for the student or a guardian on a confirmed plan.
 	ConvertTrial(ctx context.Context, in *ConvertTrialRequest, opts ...grpc.CallOption) (*ConvertTrialResponse, error)
 	// Submits a DRAFT plan to the coach (SUBMITTED, the coach is told). FAILED_PRECONDITION "empty_plan"
 	// for a plan without an active enrolment and "not_draft" for a plan that is submitted or confirmed.
@@ -477,8 +486,14 @@ type PlanServiceServer interface {
 	// "student_id", "request_reason" or "override_reason" (over 500 characters), "idempotency_key". NOT_FOUND
 	// "enrolment" for one that is not in the student's plan or is cancelled, "epoch". PERMISSION_DENIED
 	// "student" for a plan the caller may not change; "override" for an override_reason from anyone but the
-	// student's coach or the school admin. FAILED_PRECONDITION "plan_confirmed" for the student or a guardian
-	// on a confirmed plan, as for Enrol; "rejected" for a rejected enrolment (a rejection stands);
+	// student's coach or the school admin. A plan the coach confirmed is changed only by the student's coach (also her
+	// deputy) and the school admin: PERMISSION_DENIED "plan_confirmed" for the offering's teachers and the secretary,
+	// FAILED_PRECONDITION "plan_confirmed" for the student or a guardian, as for Enrol (slice 2F.8). A removal that leaves
+	// a confirmed plan below the minimum workload is removed at once by the student's coach (also her deputy) and
+	// answers the warning WORKLOAD_LOW with the new total as a hint; the school admin gets the warning and nothing is removed
+	// until override_reason is sent. The removal of a trial (cancel_reason REMOVED) is also decided by
+	// the offering's teachers while the plan is not confirmed and never asks for a window, a request or a workload
+	// warning. FAILED_PRECONDITION "rejected" for a rejected enrolment (a rejection stands);
 	// "window_not_open" before the window opens; "series_whole_year" for an enrolment of a whole-year series (*Nur für
 	// alle Epochen*, slice 2D.23; REQ-CUST-ACAD-047), for every caller: the family asks the coach or the offering's
 	// teacher, who use RemoveFromSeries.
@@ -538,14 +553,17 @@ type PlanServiceServer interface {
 	// enrolment in any other state (also WAITLISTED), "window_not_open" and "window_closed" outside the
 	// window, and "plan_confirmed" on a plan the coach confirmed.
 	SetAlternative(context.Context, *SetAlternativeRequest) (*SetAlternativeResponse, error)
-	// Turns the student's trial enrolment (PENDING or CONFIRMED) into a regular one: the flag is cleared
-	// and the normal rules run again (warnings, places, the enrolment window), so the answer is
-	// REQUESTED, WAITLISTED or CONFIRMED without a warning, PENDING with one (after the window closed the warning is
-	// WINDOW_CLOSED). NOT_FOUND "enrolment" for one that is not hers, "epoch"; INVALID_ARGUMENT
-	// "enrolment_id", "alternative_offering_id" (not a UUID, or not one of the offering's alternatives),
-	// "student_id", "idempotency_key"; PERMISSION_DENIED "student" for a plan the caller may not change
-	// (staff on behalf may not convert); FAILED_PRECONDITION "not_trial" for a regular enrolment,
-	// "window_not_open" before the window and "plan_confirmed" on a plan the coach confirmed.
+	// Turns a trial enrolment (CONFIRMED) into a regular one (*Definitiv einschreiben*): the flag is cleared and the
+	// normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED, WAITLISTED or
+	// CONFIRMED without a warning, PENDING with one (after the window closed the warning is WINDOW_CLOSED); a decider's
+	// own warnings (the student's coach, the school admin) are accepted in the same call. The student, her guardians
+	// (a child without a login), the offering's teachers and her coach decide while the plan is not confirmed, then only
+	// her coach (also her deputy) and the school admin; the plan keeps its state when staff decide (slice 2F.8).
+	// NOT_FOUND "enrolment" for one that is not hers, "epoch"; INVALID_ARGUMENT "enrolment_id",
+	// "alternative_offering_id" (not a UUID, or not one of the offering's alternatives), "student_id", "idempotency_key";
+	// PERMISSION_DENIED "student" for a caller who may not decide, "plan_confirmed" for an offering's teacher or the
+	// secretary on a confirmed plan; FAILED_PRECONDITION "not_trial" for a regular enrolment, "window_not_open" before
+	// the window and "plan_confirmed" for the student or a guardian on a confirmed plan.
 	ConvertTrial(context.Context, *ConvertTrialRequest) (*ConvertTrialResponse, error)
 	// Submits a DRAFT plan to the coach (SUBMITTED, the coach is told). FAILED_PRECONDITION "empty_plan"
 	// for a plan without an active enrolment and "not_draft" for a plan that is submitted or confirmed.

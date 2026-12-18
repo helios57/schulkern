@@ -256,6 +256,11 @@ export class PlannerPage {
     });
   });
   protected readonly ws = computed(() => tenths(this.model()?.plan.totalTenths ?? 0, this.decimal()));
+  /** *+ 1 WS Schnuppern* next to the total: the trials count no WS yet (slice 2F.8; REQ-CUST-ACAD-021); empty without a trial. */
+  protected readonly trialWs = computed(() => {
+    const n = this.model()?.plan.trialTenths ?? 0;
+    return n > 0 ? this.i18n.t('plan.trialWs', { n: tenths(n, this.decimal()) }) : '';
+  });
   protected readonly hint = computed(() => {
     const m = this.model();
     if (!m) return '';

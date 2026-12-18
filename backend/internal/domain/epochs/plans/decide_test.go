@@ -210,13 +210,16 @@ func TestDecideEnrolment_places(t *testing.T) {
 	if w.notices(people[2], plans.KindEnrolmentWaitlisted) != 1 {
 		t.Fatal("the waitlist notice")
 	}
-	// A trial is accepted without a place.
+	// A trial needs no decision: it is CONFIRMED at once, holds no place and is not asked for again.
 	trial, err := w.trial(w.as(w.students(4)[3]), w.offering, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, err := w.decide(w.admin, trial.Enrolment.Id, true, ""); err != nil || got.Decided.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED || !got.Decided.Trial {
-		t.Fatalf("a trial: %v %v", got, err)
+	if trial.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED || !trial.Enrolment.Trial {
+		t.Fatalf("a trial: %v", trial.Enrolment)
+	}
+	if _, err := w.decide(w.admin, trial.Enrolment.Id, true, ""); code(err) != codes.FailedPrecondition {
+		t.Fatalf("deciding a trial: %v", err)
 	}
 }
 

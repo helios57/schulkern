@@ -5,7 +5,7 @@ import { map } from 'rxjs';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Candidate } from '../../../../gen/schulkern/epochs/v1/enrolments';
 import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
-import { GetTeacherOfferingResponse } from '../../../../gen/schulkern/epochs/v1/teacher';
+import { GetTeacherOfferingResponse, OfferingParticipant } from '../../../../gen/schulkern/epochs/v1/teacher';
 import { I18n } from '../../../core/i18n/i18n';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
@@ -125,6 +125,28 @@ export class TeacherOfferingPage {
   protected epochDates(): string {
     const e = this.data()?.epoch;
     return e ? `${date(e.dates?.firstDay, false)}–${date(e.dates?.lastDay, true)}` : '';
+  }
+
+  /** The trial row whose *Ausschreiben* waits for the confirmation (its enrolment ID). */
+  protected readonly removing = signal('');
+  protected readonly busy = signal(false);
+  protected readonly decideFailed = signal(false);
+
+  /** *Definitiv einschreiben* (the normal rules run) or, after the confirmation, *Ausschreiben* of a trial (slice 2F.8). */
+  protected async decideTrial(p: OfferingParticipant, convert: boolean): Promise<void> {
+    if (this.busy() || !p.canDecideTrial) return;
+    this.busy.set(true);
+    try {
+      if (convert) await this.api.convertTrial(crypto.randomUUID(), p.studentId, p.enrolmentId);
+      else await this.api.withdraw(crypto.randomUUID(), p.studentId, p.enrolmentId);
+      this.decideFailed.set(false);
+      this.removing.set('');
+    } catch {
+      this.decideFailed.set(true);
+    } finally {
+      this.busy.set(false);
+    }
+    await this.load();
   }
 
   /** A run saved: the participants and the waiting decisions are read again. */

@@ -47,11 +47,11 @@ func TestTrial_holdsNothingAndConvertsToARequest(t *testing.T) {
 	nora := s.as(people[0])
 	handarbeit := s.offer("Töpfern", 2, 3, 3, 2, true)
 
-	// A trial is PENDING with TRIAL and the note; it counts no WS and holds no place.
-	got, err := s.trial(nora, handarbeit, " Möchte zwei Wochen reinschauen. ")
-	if err != nil || got.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING || !got.Enrolment.Trial ||
-		!slices.Equal(got.Enrolment.Warnings, []string{plans.WarnTrial}) || got.Enrolment.StudentNote != "Möchte zwei Wochen reinschauen." ||
-		got.Plan.TotalTenths != 0 {
+	// A trial takes effect at once: CONFIRMED with the flag, no warning, nobody decides it; it counts no WS (shown as trial_tenths)
+	// and holds no place.
+	got, err := s.trial(nora, handarbeit, "")
+	if err != nil || got.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED || !got.Enrolment.Trial ||
+		len(got.Enrolment.Warnings) != 0 || got.Plan.TotalTenths != 0 || got.Plan.TrialTenths == 0 {
 		t.Fatalf("the trial: %v %v", got, err)
 	}
 	if e, r := s.places(handarbeit); e != 0 || r != 0 {
@@ -62,10 +62,7 @@ func TestTrial_holdsNothingAndConvertsToARequest(t *testing.T) {
 		t.Fatalf("again: %v %v", again, err)
 	}
 
-	// Accepted (the decision itself is slice 2C.2): CONFIRMED, still no place, no WS, no draw.
-	if _, err := s.pool.Exec(context.Background(), `UPDATE enrolments SET status = 'CONFIRMED' WHERE enrolment_id = $1::uuid`, got.Enrolment.Id); err != nil {
-		t.Fatal(err)
-	}
+	// Still no place, no WS, no draw.
 	for _, p := range people[1:] {
 		if _, err := s.enrol(s.as(p), handarbeit, ""); err != nil {
 			t.Fatal(err)
@@ -124,14 +121,15 @@ func TestConvertTrial(t *testing.T) {
 		t.Fatalf("twice: %v", err)
 	}
 
-	// A trial in the window of another choice warns; converted it keeps the clash and waits with its note.
+	// A trial in the window of another choice shows the clash and stays confirmed; converted it keeps the clash and waits for a decision.
 	t2, err := s.trial(nora, clashing, "Nur kurz")
-	if err != nil || !slices.Contains(t2.Enrolment.Warnings, plans.WarnClash) || !slices.Contains(t2.Enrolment.Warnings, plans.WarnTrial) {
+	if err != nil || !slices.Contains(t2.Enrolment.Warnings, plans.WarnClash) ||
+		t2.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED {
 		t.Fatalf("a trial that clashes: %v %v", t2, err)
 	}
 	c2, err := s.convert(nora, t2.Enrolment.Id, "")
 	if err != nil || c2.Enrolment.Trial || c2.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING ||
-		!slices.Equal(c2.Enrolment.Warnings, []string{plans.WarnClash}) || c2.Enrolment.StudentNote != "Nur kurz" {
+		!slices.Equal(c2.Enrolment.Warnings, []string{plans.WarnClash}) {
 		t.Fatalf("converted with a clash: %v %v", c2, err)
 	}
 }
@@ -188,7 +186,11 @@ func TestConvertTrial_denied(t *testing.T) {
 	if _, err := s.svc.ConvertTrial(context.Background(), &epochsv1.ConvertTrialRequest{}); code(err) != codes.Unauthenticated {
 		t.Fatalf("no session: %v", err)
 	}
-	teacher := s.as(s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleTeacher)))
+	// A teacher who neither teaches the offering nor coaches her.
+	teacher := s.as(s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND user_id NOT IN (
+		SELECT owner_user_id FROM modules WHERE title = 'Geschichte: Entdeckungen'
+		UNION SELECT coalesce(se.coach_user_id, c.class_teacher_user_id) FROM student_enrollments se JOIN classes c USING (class_id)
+		JOIN students st ON st.student_id = se.student_id WHERE st.user_id = $2::uuid) ORDER BY user_id LIMIT 1`, int32(authz.RoleTeacher), s.students(1)[0]))
 	if _, err := s.convert(teacher, tf.Enrolment.Id, ""); code(err) != codes.PermissionDenied {
 		t.Fatalf("a teacher: %v", err)
 	}
