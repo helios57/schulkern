@@ -180,7 +180,16 @@ export class SeveralPanel {
       const n = answer.enrolled - asked;
       this.note.set(
         asked > 0
-          ? this.i18n.t(n > 0 ? 'epochs.several.done.mixed' : 'epochs.several.done.requested', { n, asked })
+          ? this.i18n.t(
+              n > 0
+                ? left > 0
+                  ? 'epochs.several.done.mixedLeft'
+                  : 'epochs.several.done.mixed'
+                : left > 0
+                  ? 'epochs.several.done.requestedLeft'
+                  : 'epochs.several.done.requested',
+              { n, asked, left },
+            )
           : this.i18n.t(left > 0 ? 'epochs.several.done.left' : 'epochs.several.done', { n, left }),
       );
       this.picked.set([]);
