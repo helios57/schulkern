@@ -65,7 +65,9 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Marking *nicht da* (per child, day and window) | – | – | – | ◐ own offerings' participants and own coachees | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | Subject colours (settings) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | *Mein Ziel* of an epoch plan: write / view | ◐ write (children without login: every guardian with `custody` or `academic_view`, in every household); R others with `custody` or `academic_view` | – | ◐ own | R every student | – | – | – | – | – | – | ✓ | – | – | – |
-| Module completion (with a participant's individual learning goals): record / view | R own children | – | R own | ◐ record own offerings and the self modules of own coachees; R every student | – | – | – | – | – | – | ✓ | – | – | – |
+| Module completion (with a participant's individual learning goals): record / view | R own children | – | R own | ◐ record own offerings and the self modules of own coachees; *Abmelden* after *Bitte abmelden* for own coachees; R every student | – | – | – | – | – | – | ✓ | – | – | – |
+| Offering feedback (*Rückmeldung*) and year summary (`REQ-CUST-ACAD-051`, `-052`): write / view | – | – | – | ◐ write own offerings (the year summary: a teacher of the module's offerings that school year; the coach also changes her coachees' summaries); R every student | – | – | – | – | – | – | ✓ | – | – | – |
+| Evaluation per level (`REQ-CUST-ACAD-051`): set | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Self-reflection: fill in / view | ◐ fill in (children without login: every guardian with `custody` or `academic_view`, in every household); R others | – | ◐ own | R every student | – | – | – | – | – | – | ✓ | – | – | – |
 | Weekly and epoch reflection, self-module time log: write / view | ◐ write (children without login: every guardian with `custody` or `academic_view`, in every household); R others | – | ◐ own | R every student | – | – | – | – | – | – | ✓ | – | – | – |
 | *My week* and the week plan PDF | ◐ | ◐ | ◐ own | R every student | – | – | – | – | – | – | ✓ | – | – | – |
@@ -130,7 +132,6 @@ Only the owner (and always the school admin, who sees every request in the offic
 | Workload below the minimum (confirming a plan, or a removal from a confirmed plan) | The student's coach (own coachees) |
 | Offering over its maximum (add a student with a reason; a maximum below the confirmed count) | The offering's teacher, decided in the participant list |
 | Releasing an offering in a window in which its teacher already teaches (or in a booked room, `REQ-CUST-ACAD-017`) | The offering's teacher |
-| Completion recorded after the closing week | The offering's teacher (the coach for a self module) |
 | Half-day minimum, schedule notice deadline, rollover checks, admissions capacity, offer expiry, overlapping epochs, a changed time window that is in use (offerings or self modules), cancelling an offering with enrolments after the epoch started | School admin |
 | Missing export data (people without an external ID in the enrolments export) | Office (secretary, school admin) |
 | Past-date absence, bus capacity | Secretary |
@@ -201,7 +202,13 @@ Every change, decision, cancellation or override that affects other people write
 | Plan confirmed or sent back; target band or individual target changed | Family; the coach when the school admin or the coach's deputy did it |
 | Self module proposed or resubmitted by staff on a student's behalf | Family and coach |
 | Self module approved or sent back for revision | Family; the coach when the school admin or the coach's deputy decided |
-| Completion recorded or changed (also a second attempt or a late recording); coach's remark on a report saved | Family; the coach when a teacher recorded it |
+| Completion recorded or changed (any status, an upgrade, a late entry) | Live only; the one notice per epoch below |
+| Every module of a student's epoch has a status, at the latest the first day of the next epoch (`REQ-CUST-ACAD-018`; a job, once per epoch) | Family and the coach: one notice with the state then; never the person whose entry completed the set |
+| *Bitte abmelden* recorded on a completion sheet | The student's coach, and her deputy during her period (a notice and the to-do *Abmelden*); the family only when the coach removes the enrolment |
+| Completions or feedback still open 7 days after the closing week, 14 days after that and 7 days before the next epoch (`REQ-CUST-ACAD-018`; a job each, once per epoch) | Each offering's teacher with open entries; nobody else |
+| Offering feedback (*Rückmeldung*) saved | Live only (the coach and every teacher read it; never the family) |
+| Year summary (*Jahreszusammenfassung*) changed by another person than its last writer | Its last writer; never the family |
+| Coach's remark on a report saved | Family |
 | Individual learning goals of a participant set, changed or reset | Family and the coach (never the person who made the change) |
 | Self-reflection, weekly or epoch reflection, or a self-module time entry saved | Live only (the coach sees them; the offering's teachers see the module self-reflection) |
 | Survey opened; the admin's reminder | Students with a login and guardians of children without one (reminder: those who have not answered) |
