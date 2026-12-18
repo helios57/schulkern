@@ -200,8 +200,8 @@ export class GridUnlockSeveralPanel {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(GridUnlockSeveralApi);
   private readonly session = inject(SessionStore);
-  /** The office acts (the secretary, the school admin); a coach acts for her own coachees. */
-  private readonly office = () => this.session.view() !== Role.ROLE_TEACHER;
+  /** The office acts (her roles hold the secretary or the school admin, as the server decides); a coach acts for her own coachees. */
+  private readonly office = () => this.session.roles().some((r) => r === Role.ROLE_SECRETARY || r === Role.ROLE_SCHOOL_ADMIN);
 
   /** The students the unlock is for. */
   readonly students = input<readonly UnlockStudent[]>([]);
