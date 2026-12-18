@@ -42,6 +42,8 @@ test.describe('UJ-01 invitation', () => {
     await useSession(page, 'karin');
     await page.goto('/people?kind=guardians');
     await page.getByTestId('people.list.search').fill(helene.name);
+    // A locator that matches several rows fails at once (strict mode) instead of waiting: wait for the filtered list first.
+    await expect(page.getByTestId('people.list.row')).toHaveCount(1);
     await expect(page.getByTestId('people.list.row').getByTestId('people.list.status.chip')).toHaveText(
       'Noch nicht eingeladen',
     );
@@ -109,6 +111,8 @@ test.describe('UJ-01 invitation', () => {
     // Her status reads Aktiv.
     await page.goto('/people?kind=guardians');
     await page.getByTestId('people.list.search').fill(helene.name);
+    // A locator that matches several rows fails at once (strict mode) instead of waiting: wait for the filtered list first.
+    await expect(page.getByTestId('people.list.row')).toHaveCount(1);
     await expect(page.getByTestId('people.list.row').getByTestId('people.list.status.chip')).toHaveText('Aktiv');
   });
 

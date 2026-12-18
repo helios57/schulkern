@@ -16,13 +16,11 @@ export class Autosave {
   private again = false;
   private dirty = false;
   private changes = 0;
-  private reloadWanted = false;
 
   constructor(
     private readonly save: () => Promise<void>,
     private readonly locked: readonly string[] = [],
     private readonly onLocked: () => Promise<void> = () => Promise.resolve(),
-    private readonly reload: () => void = () => undefined,
     /** Called whenever a flush ends and nothing is pending: the page decides from its own state whether to read again. */
     private readonly onIdle: () => void = () => undefined,
   ) {}
@@ -38,21 +36,6 @@ export class Autosave {
    */
   get version(): number {
     return this.changes;
-  }
-
-  /**
-   * A load was dropped because it began before a change or a save: it may hold another person's newer change, so the page loads
-   * again as soon as nothing is typed or in flight (at once, or when the running save has finished).
-   */
-  wantReload(): void {
-    this.reloadWanted = true;
-    this.reloadIfIdle();
-  }
-
-  private reloadIfIdle(): void {
-    if (!this.reloadWanted || this.pending) return;
-    this.reloadWanted = false;
-    this.reload();
   }
 
   /** A save is running now. */
@@ -98,7 +81,6 @@ export class Autosave {
     } finally {
       this.saving = false;
     }
-    this.reloadIfIdle();
     if (!this.pending) this.onIdle();
   }
 }
