@@ -2,6 +2,8 @@ package plans_test
 
 import (
 	"context"
+	"io"
+	"log/slog"
 	"strings"
 	"testing"
 	"time"
@@ -342,5 +344,51 @@ func TestTrial_studentRemovalFromASubmittedPlanFails(t *testing.T) {
 	}
 	if _, err := w.svc.Withdraw(student, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: tried.Enrolment.Id}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// A coach whose coachees all have a confirmed plan gets no reminder, and a coach with an undecided trial after the first week gets it
+// listed per student; a trial of another coach's coachee is not in hers.
+func TestCoachReminders_onlyWhereSomethingIsOpen(t *testing.T) {
+	w := decideSite(t, 0)
+	ctx := context.Background()
+	epoch, _ := w.closes()
+	tried, err := w.trial(w.as(w.studentUser), w.offering, "")
+	if err != nil || tried.Enrolment.Id == "" {
+		t.Fatal(err)
+	}
+	// Every coachee of the coach has a confirmed plan for the epoch.
+	w.mustExec(`INSERT INTO epoch_plans (student_id, epoch_id, state, target_min_ws, target_max_ws, created_at, updated_at)
+		SELECT se.student_id, $2::uuid, 'CONFIRMED', 16, 18, $3, $3
+		FROM student_enrollments se JOIN classes c USING (class_id)
+		WHERE coalesce(se.coach_user_id, c.class_teacher_user_id) = $1::uuid
+		ON CONFLICT (student_id, epoch_id) DO UPDATE SET state = 'CONFIRMED'`, w.coach, epoch, w.clock.Now())
+	e, err := catalog.Get(ctx, w.pool, epoch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := catalog.ScheduleReminders(ctx, w.pool, w.clock.Now(), epoch, e.Dates); err != nil {
+		t.Fatal(err)
+	}
+	r := jobs.NewRunner(w.pool, w.clock, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	r.Register(catalog.JobTrialReminder, w.svc.TrialReminderJob)
+	r.Register(catalog.JobPlanReminder, w.svc.PlanReminderJob)
+	w.clock.Set(catalog.PlanReminderAt(e.Dates).Add(time.Hour))
+	if _, err := r.RunDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if w.noticeCount(plans.KindPlansUnconfirmed, w.coach) != 0 {
+		t.Fatal("a coach with only confirmed plans is reminded")
+	}
+	if w.count(`SELECT count(*) FROM notifications WHERE kind = $1`, plans.KindPlansUnconfirmed) == 0 {
+		t.Fatal("the other coaches are reminded")
+	}
+	// Her coachee's trial from before: after the first week it is told once.
+	w.clock.Set(catalog.TrialReminderAt(e.Dates).Add(time.Hour))
+	if _, err := r.RunDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if w.noticeCount(plans.KindTrialUndecided, w.coach) != 1 || w.noticeCount(plans.KindTrialUndecided, w.outsider) != 0 {
+		t.Fatal("only the coach of the student is told of her trial")
 	}
 }
