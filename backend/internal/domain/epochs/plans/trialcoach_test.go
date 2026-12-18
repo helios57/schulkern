@@ -18,6 +18,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/testfx"
+	"github.com/jackc/pgx/v5"
 )
 
 // Trial at once and removal after the confirmation (slice 2F.8; REQ-CUST-ACAD-021, -008, -012; UJ-15.S28, S29, E13, UJ-16.S46,
@@ -366,5 +367,48 @@ func TestCoachReminders(t *testing.T) {
 	run(w.clock.Now().Add(time.Hour))
 	if w.noticeCount(plans.KindPlansUnconfirmed, w.coach) != 1 {
 		t.Fatal("reminded twice for the same epoch")
+	}
+}
+
+// Epochs that existed before the reminders were built get theirs from the one backfill job of migration 0150, exactly once.
+func TestCoachReminders_backfillForExistingEpochs(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	reminders := `SELECT count(*) FROM background_jobs WHERE kind IN ('epochs.trial_reminder', 'epochs.plan_reminder')`
+	// An epoch saved before: nothing queued for it.
+	s.mustExec(`DELETE FROM background_jobs WHERE kind IN ('epochs.trial_reminder', 'epochs.plan_reminder')`)
+	if s.count(`SELECT count(*) FROM background_jobs WHERE kind = $1 AND status = 'QUEUED'`, catalog.JobRemindersBackfill) != 1 {
+		t.Fatal("the migration queues the backfill once")
+	}
+	want := 0
+	rows, err := s.pool.Query(ctx, `SELECT epoch_id::text FROM epochs`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	epochs, _ := pgx.CollectRows(rows, pgx.RowTo[string])
+	for _, id := range epochs {
+		d := mustDates(t, s, id)
+		for _, at := range []time.Time{catalog.TrialReminderAt(d), catalog.PlanReminderAt(d)} {
+			if at.After(s.clock.Now()) {
+				want++
+			}
+		}
+	}
+	if want == 0 {
+		t.Fatal("the fixtures hold no epoch with a reminder ahead")
+	}
+	r := jobs.NewRunner(s.pool, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	r.Register(catalog.JobRemindersBackfill, s.svc.RemindersBackfillJob)
+	for i := 0; i < 2; i++ {
+		if _, err := r.RunDue(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if got := s.count(reminders); got != want {
+			t.Fatalf("run %d: %d reminder jobs, want %d", i+1, got, want)
+		}
+	}
+	// Run by hand again: the keys make it a no-op.
+	if err := s.svc.RemindersBackfillJob(ctx, jobs.Job{}); err != nil || s.count(reminders) != want {
+		t.Fatalf("a rerun adds nothing: %v", err)
 	}
 }

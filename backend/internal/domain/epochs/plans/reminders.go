@@ -81,6 +81,34 @@ func (s *Service) reminderJob(ctx context.Context, job jobs.Job, kind string, at
 	return nil
 }
 
+// RemindersBackfillJob is the handler of catalog.JobRemindersBackfill: it queues the two reminders of every epoch of every school
+// year, as saving the epoch does (once per epoch and instant, so a rerun adds nothing).
+func (s *Service) RemindersBackfillJob(ctx context.Context, _ jobs.Job) error {
+	now := s.clock.Now()
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		years, err := catalog.Years(ctx, tx)
+		if err != nil {
+			return err
+		}
+		for _, y := range years {
+			list, err := catalog.List(ctx, tx, y.ID)
+			if err != nil {
+				return err
+			}
+			for _, e := range list {
+				if err := catalog.ScheduleReminders(ctx, tx, now, e.ID, e.Dates); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return jobs.Classify("database", err)
+	}
+	return nil
+}
+
 // coachee is a student of a coach with what the reminder says of her.
 type coachee struct {
 	id, name, detail string

@@ -531,6 +531,10 @@ func PlanReminderAt(d Dates) time.Time {
 	return time.Date(d.First.Year(), d.First.Month(), d.First.Day()-7, 0, 0, 0, 0, clock.Zurich)
 }
 
+// JobRemindersBackfill is the job that queues the two reminders of every epoch that existed before they did (migration 0150): it
+// runs once and does what saving each epoch again would do.
+const JobRemindersBackfill = "epochs.reminders_backfill"
+
 // ScheduleReminders queues the two reminders of the coach for the dates of the epoch, each due at its instant, once per epoch and
 // instant (a handler reminds once per epoch besides). An instant that has passed needs none. Saving an epoch again with other
 // dates queues them for the new instants; the earlier jobs find their instant moved and do nothing.

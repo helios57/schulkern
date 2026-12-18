@@ -87,6 +87,7 @@ func Feature() feature.Feature {
 			// The two reminders of the coach: undecided trials after the first week, unconfirmed plans a week before (slice 2F.8).
 			r.Job(catalog.JobTrialReminder, planner.TrialReminderJob)
 			r.Job(catalog.JobPlanReminder, planner.PlanReminderJob)
+			r.Job(catalog.JobRemindersBackfill, planner.RemindersBackfillJob)
 			// The notice that enrolment for the whole school year opened, at the date the school admin set (slice 2D.21).
 			r.Job(catalog.JobYearPlanningOpen, catalogSvc.YearOpenJob)
 			plans.RegisterTopic()
