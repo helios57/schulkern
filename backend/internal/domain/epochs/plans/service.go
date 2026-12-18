@@ -722,6 +722,12 @@ func readChoices(ctx context.Context, tx pgx.Tx, planID string, lock bool) ([]ch
 	return out, withTravel(ctx, tx, ptrs...)
 }
 
+// sameGrid tells whether two offerings are on the same time grid.
+func sameGrid(ctx context.Context, tx pgx.Tx, a, b string) (same bool, err error) {
+	err = tx.QueryRow(ctx, `SELECT (SELECT grid_id FROM module_offerings WHERE offering_id = $1::uuid) = (SELECT grid_id FROM module_offerings WHERE offering_id = $2::uuid)`, a, b).Scan(&same)
+	return same, err
+}
+
 // choiceOf reads the real times of an offering (a window's, or its own).
 func choiceOf(ctx context.Context, tx pgx.Tx, offeringID string) (me choice, err error) {
 	err = tx.QueryRow(ctx, `
@@ -930,8 +936,15 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 			continue
 		}
 		if !closed && !req.GetTrial() && me.last > me.first && m.first > me.first && m.last <= me.last && m.first > 0 {
-			remove[m.id] = true
-			continue
+			// Window positions compare only inside one grid: a choice of another grid at the same time is the warning CLASH.
+			same, err := sameGrid(ctx, tx, m.offeringID, req.GetOfferingId())
+			if err != nil {
+				return err
+			}
+			if same {
+				remove[m.id] = true
+				continue
+			}
 		}
 		if m.status != Pending && m.status != Requested && m.status != Confirmed {
 			continue
