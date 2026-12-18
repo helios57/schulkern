@@ -285,7 +285,7 @@ func teacherView(p *corev1.Person, st Statistics) *corev1.Person {
 	out := &corev1.Person{
 		Id: p.Id, Kind: p.Kind, FirstName: p.FirstName, LastName: p.LastName, BirthDate: p.BirthDate, Grade: p.Grade,
 		ClassName: p.ClassName, ClassTeacherName: p.ClassTeacherName, CoachName: p.CoachName,
-		CoachIsClassTeacher: p.CoachIsClassTeacher, Email: p.Email, Locale: p.Locale, Statistics: statisticsProto(st), Level: p.Level,
+		CoachIsClassTeacher: p.CoachIsClassTeacher, Email: p.Email, Statistics: statisticsProto(st), Level: p.Level,
 	}
 	for _, g := range p.Guardians {
 		out.Guardians = append(out.Guardians, &corev1.GuardianLink{Name: g.Name, Email: g.Email, Address: g.Address, Phones: g.Phones})
