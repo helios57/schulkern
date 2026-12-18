@@ -1329,9 +1329,15 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 			}
 		}
 	}
+	// A definitive enrolment that ends while its epoch runs is reported as withdrawn (*abgebrochen*, as endSeries does); a trial is
+	// removed entirely and a removal before the epoch leaves no trace in the reports (REQ-CUST-ACAD-021).
+	cause := "REMOVED"
+	if !trial && !catalog.Day(now).Before(e.First) {
+		cause = "WITHDRAWN"
+	}
 	if _, err := tx.Exec(ctx, `
-		UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = 'REMOVED', updated_at = $2,
-		       row_version = row_version + 1 WHERE enrolment_id = $1::uuid`, req.GetEnrolmentId(), now); err != nil {
+		UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = $3, updated_at = $2,
+		       row_version = row_version + 1 WHERE enrolment_id = $1::uuid`, req.GetEnrolmentId(), now, cause); err != nil {
 		return err
 	}
 	if state == Confirmed && !trial {
