@@ -1,3 +1,4 @@
+import type { WebSocketRoute } from '@playwright/test';
 import { firstValueFrom } from 'rxjs';
 import { GrpcStatus } from 'nggorpc';
 import {
@@ -40,6 +41,22 @@ test.describe('UJ-15 the self-reflection', () => {
     await signIn(nora, server, mail, seed.people.nora.email);
     await signIn(mirjam, server, mail, seed.people.mirjam.email);
 
+    // Her connection can be cut and given back (the network of a phone): the sockets of her page pass through this route.
+    let cut = false;
+    const open: WebSocketRoute[] = [];
+    await nora.routeWebSocket(/\/rpc$/, (ws) => {
+      if (cut) {
+        void ws.close({ code: 1011 });
+        return;
+      }
+      const upstream = ws.connectToServer();
+      ws.onMessage((m) => upstream.send(m));
+      upstream.onMessage((m) => ws.send(m));
+      ws.onClose(() => void upstream.close());
+      upstream.onClose(() => void ws.close());
+      open.push(ws);
+    });
+
     // From *Meine Abschlüsse* to the self-reflection of Holzwerkstatt II.
     await nora.goto('/plan/completions');
     await nora.getByTestId('cp.row').filter({ hasText: 'Holzwerkstatt II' }).getByTestId('cp.row.reflect').click();
@@ -73,6 +90,19 @@ test.describe('UJ-15 the self-reflection', () => {
     );
     await expect(nora.getByTestId('rf.answer.3')).toHaveValue('Feilen und die Regeln an der Bandsäge.');
 
+    // Her connection is cut and she keeps typing: the text stays on the screen with the status *Nicht gespeichert*; once the connection is back it is saved.
+    const longer = 'Das Anreissen mit dem Streichmass und dem Winkel.';
+    cut = true;
+    await Promise.all(open.splice(0).map((ws) => ws.close({ code: 1011 })));
+    await nora.getByTestId('rf.answer.1').fill(longer);
+    await expect(nora.getByTestId('rf.status')).not.toHaveText('Gespeichert.');
+    await expect(nora.getByTestId('rf.answer.1')).toHaveValue(longer);
+    cut = false;
+    await expect(nora.getByTestId('rf.status')).toHaveText('Gespeichert.');
+    await expect(nora.getByTestId('rf.answer.1')).toHaveValue(longer);
+    await nora.reload();
+    await expect(nora.getByTestId('rf.answer.1')).toHaveValue(longer);
+
     // Lukas Meier sees her rating next to his own on the completion sheet, rates the goals himself and records the completion.
     await w.lukas.goto(`/modules/offering/${w.world.offerings['holz']}?tab=completion`);
     const row = w.lukas.getByTestId('cmp.row').filter({ hasText: NORA.name });
@@ -95,7 +125,7 @@ test.describe('UJ-15 the self-reflection', () => {
     await expect(nora.getByTestId('rf.intro')).toContainText('Der erste Teil lässt sich nicht mehr ändern');
     await expect(nora.getByTestId('rf.goal.mine')).toHaveText(['gut', 'sehr gut', 'noch am Üben']);
     await expect(nora.getByTestId('rf.goal.teacher')).toHaveText(['sehr gut', 'gut', 'noch am Üben']);
-    await expect(nora.getByTestId('rf.answer.1')).toHaveText('Das Anreissen mit dem Streichmass.');
+    await expect(nora.getByTestId('rf.answer.1')).toHaveText(longer);
     await nora.getByTestId('rf.estimate.yes').click();
     await nora.getByTestId('rf.prepared.no').click();
     await nora.getByTestId('rf.next').fill('Früher mit dem Üben anfangen.');

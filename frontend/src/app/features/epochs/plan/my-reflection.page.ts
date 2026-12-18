@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { GrpcError, GrpcStatus } from 'nggorpc';
 import { map } from 'rxjs';
 import { GoalLevel, SelfReflection, YesNo } from '../../../../gen/schulkern/epochs/v1/completions';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
@@ -55,6 +56,8 @@ export class MyReflectionPage {
   protected readonly questions = QUESTIONS;
   private saving = false;
   private again = false;
+  /** Changed on the screen and not saved yet: the server's state never overwrites it. */
+  private dirty = false;
 
   protected readonly canEdit = computed(() => !!this.data()?.canEdit);
   protected readonly recorded = computed(() => !!this.data()?.recorded);
@@ -118,30 +121,35 @@ export class MyReflectionPage {
     while (levels.length < this.goals().length) levels.push(GoalLevel.GOAL_LEVEL_UNSPECIFIED);
     levels[i] = levels[i] === l ? GoalLevel.GOAL_LEVEL_UNSPECIFIED : l;
     this.levels.set(levels);
-    void this.flush();
+    this.touch();
   }
 
   protected answer(i: number, text: string): void {
     if (!this.firstOpen()) return;
     this.answers.update((a) => a.map((v, j) => (j === i ? text : v)));
-    void this.flush();
+    this.touch();
   }
 
   protected setEstimate(v: YesNo): void {
     if (!this.reviewOpen()) return;
     this.estimate.set(this.estimate() === v ? YesNo.YES_NO_UNSPECIFIED : v);
-    void this.flush();
+    this.touch();
   }
 
   protected setPrepared(v: YesNo): void {
     if (!this.reviewOpen()) return;
     this.prepared.set(this.prepared() === v ? YesNo.YES_NO_UNSPECIFIED : v);
-    void this.flush();
+    this.touch();
   }
 
   protected setNext(text: string): void {
     if (!this.reviewOpen()) return;
     this.next.set(text);
+    this.touch();
+  }
+
+  private touch(): void {
+    this.dirty = true;
     void this.flush();
   }
 
@@ -162,15 +170,27 @@ export class MyReflectionPage {
             preparationGood: this.prepared(),
             next: this.next(),
           });
-          if (!this.again) this.data.set(saved);
+          if (!this.again) {
+            this.dirty = false;
+            this.data.set(saved);
+          }
           this.saveState.set('saved');
         } catch (e) {
           console.warn('the self-reflection did not save', e);
           this.saveState.set('failed');
           this.again = false;
-          // The completion was recorded meanwhile: the first part is read-only, so the page loads again.
-          this.saving = false;
-          await this.load();
+          // The completion was recorded meanwhile: the first part is read-only, so what was typed is dropped and the page loads
+          // again. Any other failure (offline, a restart) keeps what is typed; the next change or reload saves it again.
+          if (
+            e instanceof GrpcError &&
+            e.code === GrpcStatus.FAILED_PRECONDITION &&
+            e.message === 'reflection_locked'
+          ) {
+            this.dirty = false;
+            this.saving = false;
+            this.saveState.set('idle');
+            await this.load();
+          }
         }
       } while (this.again);
     } finally {
@@ -184,7 +204,8 @@ export class MyReflectionPage {
       const r = await this.api.reflection(this.id());
       this.data.set(r);
       // A change that is typed or in flight is not overwritten by the server's older state.
-      if (!this.saving) this.fill(r);
+      if (!this.saving && !this.dirty) this.fill(r);
+      else if (!this.saving) void this.flush();
       this.failed.set(false);
     } catch (e) {
       console.warn('the self-reflection did not load', e);

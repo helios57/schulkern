@@ -151,6 +151,32 @@ func TestSelfReflection(t *testing.T) {
 	}
 }
 
+// A goal the module lost after the student rated it: the sheet copies fewer goals, and the review is still saved (the page sends the
+// ratings of the goals it shows).
+func TestSelfReflectionReviewAfterAGoalWasRemoved(t *testing.T) {
+	s := newSite(t)
+	tim := s.student("Tim", "Aebi")
+	off := s.offering("Holzwerkstatt III", 4, 1, 2, tim)
+	s.setGoals("Sägen", "Schleifen", "Planen")
+	s.at(2026, 12, 14)
+	en, me := s.enrolment(tim, off), s.studentCtx(tim)
+	if _, err := s.save(me, en, []epochsv1.GoalLevel{good, veryGood, practising}, []string{"a"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	s.setGoals("Sägen", "Schleifen")
+	if out, err := s.record(s.user("Lukas", "Meier"), off, "", sheet(tim, done)); err != nil || out.Saved != 1 {
+		t.Fatalf("record: %v %v", out, err)
+	}
+	got, err := s.save(me, en, []epochsv1.GoalLevel{good, veryGood}, []string{"a"}, &epochsv1.ReflectionReview{EstimateRight: yes, Next: "Mehr üben."})
+	if err != nil || len(got.Goals) != 2 || got.Review.EstimateRight != yes || got.Review.Next != "Mehr üben." {
+		t.Fatalf("review after the goal was removed: %v %v", got, err)
+	}
+	// The first part stays locked for the goals that are left.
+	if _, err := s.save(me, en, []epochsv1.GoalLevel{practising, veryGood}, []string{"a"}, nil); code(err) != codes.FailedPrecondition {
+		t.Errorf("changing a rating: %v", err)
+	}
+}
+
 // UJ-15.E12: a module without learning goals has only the questions.
 func TestSelfReflectionWithoutGoals(t *testing.T) {
 	s := newSite(t)
