@@ -91,6 +91,7 @@ test.describe('UJ-14 parallel groups', () => {
     ]);
     const lines = await links.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
     expect(new Set(lines).size).toBe(lines.length);
+    await shot('UJ-14.S11', 'Modules');
 
     // Students see both groups in their windows.
     const student = await newPage();
