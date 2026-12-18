@@ -199,6 +199,30 @@ describe('the weekly reflection: a save that fails', () => {
     expect(page.calls.reads - before).toBeLessThanOrEqual(2);
   });
 
+  it('reads once more when a second entry starts saving after the read was held back and the first one finishes first', async () => {
+    const page = await render(() => notes());
+    const click = async (id: string) => {
+      document.querySelector<HTMLElement>(`[data-e2e="${id}"]`)!.click();
+      await page.settle();
+    };
+    // A (the first week) saves slowly; a read answers meanwhile and cannot be filled in.
+    let releaseA!: () => void;
+    page.outcome.gate = new Promise<void>((r) => (releaseA = r));
+    await page.type('nt.answer.1', 'Gebaut.');
+    await page.reload();
+    // B (the answers of the epoch) starts saving afterwards.
+    let releaseB!: () => void;
+    page.outcome.gate = new Promise<void>((r) => (releaseB = r));
+    await click('nt.tab.epoch');
+    await page.type('nt.epoch.answer.1', 'Gelernt.');
+    const before = page.calls.reads;
+    releaseA();
+    await page.settle();
+    releaseB();
+    await page.settle();
+    expect(page.calls.reads - before).toBe(1);
+  });
+
   it('drops what is typed and loads again when the epoch ended meanwhile (epoch_over)', async () => {
     let over = false;
     const page = await render(() =>

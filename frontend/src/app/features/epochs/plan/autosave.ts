@@ -23,6 +23,8 @@ export class Autosave {
     private readonly locked: readonly string[] = [],
     private readonly onLocked: () => Promise<void> = () => Promise.resolve(),
     private readonly reload: () => void = () => undefined,
+    /** Called whenever a flush ends and nothing is pending: the page decides from its own state whether to read again. */
+    private readonly onIdle: () => void = () => undefined,
   ) {}
 
   /** Changed on the screen and not saved yet, or a save is running: the server's state never overwrites the screen. */
@@ -97,5 +99,6 @@ export class Autosave {
       this.saving = false;
     }
     this.reloadIfIdle();
+    if (!this.pending) this.onIdle();
   }
 }
