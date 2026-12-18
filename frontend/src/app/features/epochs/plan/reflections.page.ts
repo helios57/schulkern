@@ -151,6 +151,10 @@ export class ReflectionsPage {
     await this.load();
   }
 
+  private versions(): number {
+    return [...this.saves.values()].reduce((n, s) => n + s.version, 0);
+  }
+
   private pending(): boolean {
     return [...this.saves.values()].some((s) => s.pending);
   }
@@ -158,7 +162,10 @@ export class ReflectionsPage {
   private async load(): Promise<void> {
     try {
       await this.plan.ensureChildren();
+      const seen = this.versions();
       const r = await this.api.reflections(this.plan.child(), this.picked());
+      // A change or a save finished meanwhile: this answer is older than the screen.
+      if (seen !== this.versions()) return;
       this.denied.set(false);
       this.data.set(r);
       this.fill(r);

@@ -100,6 +100,8 @@ describe('the weekly reflection: a save that fails', () => {
     await settle(fixture);
     const el: HTMLElement = fixture.nativeElement;
     return {
+      api,
+      settle: () => settle(fixture),
       at: (id: string) => at(el, id),
       calls,
       outcome,
@@ -138,6 +140,23 @@ describe('the weekly reflection: a save that fails', () => {
     expect(page.at('nt.status')!.textContent).toContain('Gespeichert');
   });
 
+  it('does not let a load that began before a save overwrite the saved text', async () => {
+    const page = await render(() => notes());
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    const read = page.api.reflections;
+    page.api.reflections = async () => {
+      const old = await read();
+      await held;
+      return old;
+    };
+    await page.reload();
+    await page.type('nt.answer.1', 'Gebaut.');
+    release();
+    await page.settle();
+    expect((page.at('nt.answer.1') as HTMLTextAreaElement).value).toBe('Gebaut.');
+  });
+
   it('drops what is typed and loads again when the epoch ended meanwhile (epoch_over)', async () => {
     let over = false;
     const page = await render(() =>
@@ -173,6 +192,8 @@ describe('the field Mein Ziel', () => {
     await settle(fixture);
     const el: HTMLElement = fixture.nativeElement;
     return {
+      api,
+      settle: () => settle(fixture),
       at: (id: string) => at(el, id),
       calls,
       outcome,
@@ -206,6 +227,23 @@ describe('the field Mein Ziel', () => {
     page.outcome.fail = undefined;
     await page.reload();
     expect(page.calls.saves.at(-1)).toBe('Das Werkstück.');
+    expect((page.at('goal.input') as HTMLTextAreaElement).value).toBe('Das Werkstück.');
+  });
+
+  it('does not let a load that began before a save overwrite the saved goal', async () => {
+    const page = await render(() => MyGoal.fromPartial({ goal: '', canEdit: true }));
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    const read = page.api.goal;
+    page.api.goal = async () => {
+      const old = await read();
+      await held;
+      return old;
+    };
+    await page.reload();
+    await page.type('Das Werkstück.');
+    release();
+    await page.settle();
     expect((page.at('goal.input') as HTMLTextAreaElement).value).toBe('Das Werkstück.');
   });
 

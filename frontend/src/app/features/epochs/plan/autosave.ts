@@ -15,6 +15,7 @@ export class Autosave {
   private saving = false;
   private again = false;
   private dirty = false;
+  private changes = 0;
 
   constructor(
     private readonly save: () => Promise<void>,
@@ -27,6 +28,14 @@ export class Autosave {
     return this.dirty || this.saving;
   }
 
+  /**
+   * Moves with every change on the screen and every finished save: a load that began at another value holds an older state than the
+   * screen and must not be filled in.
+   */
+  get version(): number {
+    return this.changes;
+  }
+
   /** A save is running now. */
   get running(): boolean {
     return this.saving;
@@ -35,6 +44,7 @@ export class Autosave {
   /** The screen changed. */
   touch(): void {
     this.dirty = true;
+    this.changes++;
     void this.flush();
   }
 
@@ -51,6 +61,7 @@ export class Autosave {
         this.state.set('saving');
         try {
           await this.save();
+          this.changes++;
           if (!this.again) this.dirty = false;
           this.state.set('saved');
         } catch (e) {
