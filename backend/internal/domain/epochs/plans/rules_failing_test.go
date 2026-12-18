@@ -61,6 +61,6 @@ func TestGridRules_writesThatFail(t *testing.T) {
 		t.Fatal(err)
 	}
 	if s.seesOffering(w.user, w.offering) {
-		t.Error("the removal hides the offering again")
+		t.Error("the removal did not hide the offering again")
 	}
 }

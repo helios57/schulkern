@@ -170,6 +170,9 @@ func TestEnrolAndSubmit_unreadableTables(t *testing.T) {
 				t.Errorf("enrol without %s: %v", table, err)
 			}
 			s.mustExec(`ALTER TABLE gone_` + table + ` RENAME TO ` + table)
+			if n := s.count(`SELECT count(*)::integer FROM enrolments`); n != 0 {
+				t.Fatalf("the failed enrol without %s left %d enrolments", table, n)
+			}
 			if _, err := s.enrol(ctx, offering, ""); err != nil {
 				t.Fatalf("enrol with %s back: %v", table, err)
 			}
@@ -178,6 +181,9 @@ func TestEnrolAndSubmit_unreadableTables(t *testing.T) {
 				t.Errorf("submit without %s: %v", table, err)
 			}
 			s.mustExec(`ALTER TABLE gone_` + table + ` RENAME TO ` + table)
+			if n := s.count(`SELECT count(*)::integer FROM epoch_plans WHERE state <> 'DRAFT'`); n != 0 {
+				t.Fatalf("the failed submit without %s left %d plans submitted", table, n)
+			}
 		})
 	}
 }

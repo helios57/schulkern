@@ -315,59 +315,65 @@ func TestOnBehalf_writesThatFail(t *testing.T) {
 // The reads of the coach, the teacher, the office and the pending list answer INTERNAL when a table they join cannot be
 // read, never an empty page: every call works first, and at least one fails without the table.
 func TestReads_unreadableTables(t *testing.T) {
+	// One clone for all tables: the calls only read, and each table is put back after its run.
+	w := decideSite(t, 0)
+	w.pending(w.studentUser)
+	epoch := w.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
+	admin, coach, teacher := plans.NewAdminService(w.svc), plans.NewCoachService(w.svc), plans.NewTeacherService(w.svc)
+	calls := map[string]func() error{
+		"coachees": func() error {
+			_, err := coach.ListCoachees(w.as(w.coach), &epochsv1.ListCoacheesRequest{})
+			return err
+		},
+		"coachee plan": func() error {
+			_, err := coach.GetCoacheePlan(w.as(w.coach), &epochsv1.GetCoacheePlanRequest{StudentId: w.student, EpochId: epoch})
+			return err
+		},
+		"pending": func() error {
+			_, err := w.svc.ListPendingEnrolments(w.as(w.coach), &epochsv1.ListPendingEnrolmentsRequest{})
+			return err
+		},
+		"plan on behalf": func() error {
+			_, err := w.svc.GetPlan(w.as(w.coach), &epochsv1.GetPlanRequest{StudentId: w.student})
+			return err
+		},
+		"teacher week": func() error {
+			_, err := teacher.GetTeacherWeek(w.as(w.teacher), &epochsv1.GetTeacherWeekRequest{})
+			return err
+		},
+		"teacher offering": func() error {
+			_, err := teacher.GetTeacherOffering(w.as(w.teacher), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.offering})
+			return err
+		},
+		"student week": func() error {
+			_, err := teacher.GetStudentWeekPlan(w.as(w.teacher), &epochsv1.GetStudentWeekPlanRequest{StudentId: w.student, EpochId: epoch})
+			return err
+		},
+		"overview": func() error {
+			_, err := admin.GetEnrolmentOverview(w.as(w.admin), &epochsv1.GetEnrolmentOverviewRequest{EpochId: epoch})
+			return err
+		},
+		"offering enrolments": func() error {
+			_, err := admin.GetOfferingEnrolments(w.as(w.admin), &epochsv1.GetOfferingEnrolmentsRequest{OfferingId: w.offering})
+			return err
+		},
+	}
+	for name, call := range calls {
+		if err := call(); err != nil {
+			t.Fatalf("%s before the fault: %v", name, err)
+		}
+	}
 	for _, table := range []string{"student_enrollments", "classes", "school_levels", "time_grids", "student_grid_unlocks", "enrolments", "epoch_plans",
 		"module_offering_teachers", "module_offerings", "epochs", "student_guardians"} {
 		t.Run(table, func(t *testing.T) {
-			w := decideSite(t, 0)
-			w.pending(w.studentUser)
-			epoch := w.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
-			admin, coach, teacher := plans.NewAdminService(w.svc), plans.NewCoachService(w.svc), plans.NewTeacherService(w.svc)
-			calls := map[string]func() error{
-				"coachees": func() error {
-					_, err := coach.ListCoachees(w.as(w.coach), &epochsv1.ListCoacheesRequest{})
-					return err
-				},
-				"coachee plan": func() error {
-					_, err := coach.GetCoacheePlan(w.as(w.coach), &epochsv1.GetCoacheePlanRequest{StudentId: w.student, EpochId: epoch})
-					return err
-				},
-				"pending": func() error {
-					_, err := w.svc.ListPendingEnrolments(w.as(w.coach), &epochsv1.ListPendingEnrolmentsRequest{})
-					return err
-				},
-				"plan on behalf": func() error {
-					_, err := w.svc.GetPlan(w.as(w.coach), &epochsv1.GetPlanRequest{StudentId: w.student})
-					return err
-				},
-				"teacher week": func() error {
-					_, err := teacher.GetTeacherWeek(w.as(w.teacher), &epochsv1.GetTeacherWeekRequest{})
-					return err
-				},
-				"teacher offering": func() error {
-					_, err := teacher.GetTeacherOffering(w.as(w.teacher), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.offering})
-					return err
-				},
-				"student week": func() error {
-					_, err := teacher.GetStudentWeekPlan(w.as(w.teacher), &epochsv1.GetStudentWeekPlanRequest{StudentId: w.student, EpochId: epoch})
-					return err
-				},
-				"overview": func() error {
-					_, err := admin.GetEnrolmentOverview(w.as(w.admin), &epochsv1.GetEnrolmentOverviewRequest{EpochId: epoch})
-					return err
-				},
-				"offering enrolments": func() error {
-					_, err := admin.GetOfferingEnrolments(w.as(w.admin), &epochsv1.GetOfferingEnrolmentsRequest{OfferingId: w.offering})
-					return err
-				},
-			}
-			for name, call := range calls {
-				if err := call(); err != nil {
-					t.Fatalf("%s before the fault: %v", name, err)
-				}
-			}
 			if _, err := w.pool.Exec(context.Background(), `ALTER TABLE `+table+` RENAME TO gone_`+table); err != nil {
 				t.Fatal(err)
 			}
+			defer func() {
+				if _, err := w.pool.Exec(context.Background(), `ALTER TABLE gone_`+table+` RENAME TO `+table); err != nil {
+					t.Fatal(err)
+				}
+			}()
 			failed := 0
 			for name, call := range calls {
 				if err := call(); err != nil {

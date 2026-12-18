@@ -246,7 +246,7 @@ var nextSteps = map[string]string{
 	"idempotency_key":  "Send a UUID as the header Idempotency-Key or as idempotency_key in the body.",
 	"rate_limited":     "Wait retry_after seconds, then retry.",
 	"body_too_large":   "Send a smaller request: at most 512 KiB of JSON and 256 KiB as Protobuf.",
-	"answer_too_large": "Ask for less: narrow the request (a shorter period, one class or one student, a smaller page) and call again.",
+	"answer_too_large": "The call has run. Ask for less next time: narrow the request (a shorter period, one class or one student, a smaller page). A call that changes something has made its change: check it with a read, and do not repeat it.",
 }
 
 // reasonPattern is the form of a reason the API answers: a key and at most a count ("plan_confirmed",

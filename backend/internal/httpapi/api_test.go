@@ -850,7 +850,7 @@ func TestAnswerTooLargeIsNotInternal(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &e); err != nil {
 		t.Fatal(err)
 	}
-	if rec.Code != http.StatusUnprocessableEntity || e.Code != "RESOURCE_EXHAUSTED" || e.Reason != "answer_too_large" || e.NextStep == "" {
+	if rec.Code != http.StatusUnprocessableEntity || e.Code != "RESOURCE_EXHAUSTED" || e.Reason != "answer_too_large" || !strings.Contains(e.NextStep, "do not repeat it") {
 		t.Fatalf("answer too large: %d %+v", rec.Code, e)
 	}
 }
@@ -876,7 +876,7 @@ func TestAPI_anAnswerOverTheLimitIsNotInternal(t *testing.T) {
 	s.access(auth.APIAccessAll)
 	name := s.bigAnswer()
 	res, e, _ := s.call(name, key, "{}")
-	if res.StatusCode != http.StatusUnprocessableEntity || e.Code != "RESOURCE_EXHAUSTED" || e.Reason != "answer_too_large" || e.NextStep == "" {
+	if res.StatusCode != http.StatusUnprocessableEntity || e.Code != "RESOURCE_EXHAUSTED" || e.Reason != "answer_too_large" || !strings.Contains(e.NextStep, "do not repeat it") {
 		t.Fatalf("/api/v1: %d %+v", res.StatusCode, e)
 	}
 	out, isErr := s.tool(key, "call", map[string]any{"method": name})
