@@ -72,3 +72,13 @@ export function levelKey(l: GoalLevel): I18nKey {
       return 'plan.rf.level.0';
   }
 }
+
+/** *85 % von verlangten 60 %*: a percent against the one required of the student; without a required percent only the percent. */
+export function againstRequired(
+  percent: number | undefined,
+  required: number | undefined,
+  of: (p: number, r: number) => string,
+): string {
+  if (percent === undefined) return '–';
+  return required === undefined ? `${percent} %` : of(percent, required);
+}

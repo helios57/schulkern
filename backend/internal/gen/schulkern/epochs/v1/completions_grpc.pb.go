@@ -96,7 +96,7 @@ type CompletionServiceClient interface {
 	// The completions of one student per epoch of the school year with the tiles of WS and modules (slice 2F.3; board Completions;
 	// UJ-15.S20, UJ-02.S7): the student herself and a guardian with custody or academic view who is not information only read it
 	// (student_id empty: the caller's own record). Per epoch that has started: every confirmed, non-trial enrolment and every
-	// approved self module with teacher, WS, the completion (or *offen*), the percents and the comment; the tiles count WS enrolled
+	// approved self module with teacher, WS, the completion (or *offen*), the percents, the comment and, for the read-only sheet *Ansehen* (slice 2F.7), the assessment date, the required percent, the second attempt, the learning goals with both ratings and who recorded it; the tiles count WS enrolled
 	// and WS completed, modules and modules completed (a module without WS, *Lernzeit*, is listed and not counted); the year tile
 	// is the sum of the epochs. A *Nicht abgeschlossen* completion counts as enrolled, not as completed. Errors: INVALID_ARGUMENT
 	// "student_id" for a malformed ID; PERMISSION_DENIED "student" for anyone else, also an information-only guardian, another
@@ -397,7 +397,7 @@ type CompletionServiceServer interface {
 	// The completions of one student per epoch of the school year with the tiles of WS and modules (slice 2F.3; board Completions;
 	// UJ-15.S20, UJ-02.S7): the student herself and a guardian with custody or academic view who is not information only read it
 	// (student_id empty: the caller's own record). Per epoch that has started: every confirmed, non-trial enrolment and every
-	// approved self module with teacher, WS, the completion (or *offen*), the percents and the comment; the tiles count WS enrolled
+	// approved self module with teacher, WS, the completion (or *offen*), the percents, the comment and, for the read-only sheet *Ansehen* (slice 2F.7), the assessment date, the required percent, the second attempt, the learning goals with both ratings and who recorded it; the tiles count WS enrolled
 	// and WS completed, modules and modules completed (a module without WS, *Lernzeit*, is listed and not counted); the year tile
 	// is the sum of the epochs. A *Nicht abgeschlossen* completion counts as enrolled, not as completed. Errors: INVALID_ARGUMENT
 	// "student_id" for a malformed ID; PERMISSION_DENIED "student" for anyone else, also an information-only guardian, another

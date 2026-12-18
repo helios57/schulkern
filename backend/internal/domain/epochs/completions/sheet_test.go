@@ -358,3 +358,80 @@ func TestCompletionsToRecordOnTheWeek(t *testing.T) {
 		t.Fatalf("all recorded: %v", got)
 	}
 }
+
+// UJ-16.S21, S23 (slice 2F.7): what the student reads on the sheet *Ansehen* of GetMyCompletions: the assessment date, the percent
+// against the pass mark of the offering (until the teacher sets another), the second attempt, the goals in the module's order with the
+// teacher's rating (unrated stays unrated) and her own, the person who recorded it; a module without goals has none; a self module
+// carries who recorded it.
+func TestGetMyCompletionsSheet(t *testing.T) {
+	s := newSite(t)
+	tim, lara := s.student("Tim", "Aebi"), s.student("Lara", "Wenger")
+	off := s.offering("Holzwerkstatt III", 4, 1, 2, tim, lara)
+	s.at(2026, 12, 15)
+	lukas := s.user("Lukas", "Meier")
+	if _, err := s.pool.Exec(context.Background(), `UPDATE module_offerings SET pass_percent = 60 WHERE offering_id = $1::uuid`, off); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(context.Background(), `UPDATE modules SET learning_goals = '{Sägen,Schleifen,Planen}' WHERE title = 'Holzwerkstatt III'`); err != nil {
+		t.Fatal(err)
+	}
+	rowOf := func(student string) *epochsv1.MyCompletion {
+		s.t.Helper()
+		got, err := s.svc.GetMyCompletions(s.studentCtx(student), &epochsv1.GetMyCompletionsRequest{})
+		if err != nil || len(got.Epochs) != 2 || len(got.Epochs[1].Rows) == 0 {
+			s.t.Fatalf("mine: %v %v", got, err)
+		}
+		return got.Epochs[1].Rows[0]
+	}
+	// Nothing recorded: the goals of the module, unrated; the pass mark as required; no assessment, nobody recorded.
+	r := rowOf(tim)
+	if len(r.Goals) != 3 || r.Goals[0].Text != "Sägen" || r.Goals[0].Level != unrated || r.RequiredPercent == nil || *r.RequiredPercent != 60 ||
+		r.AssessedOn != nil || r.RecordedByName != "" || r.RecordedOn != nil {
+		t.Fatalf("open: %v", r)
+	}
+	// Tim rates two goals himself; Lukas fills the sheet with 85 % of the pre-filled 60 % and rates two goals, the third stays open.
+	en := s.enrolment(tim, off)
+	if _, err := s.save(s.studentCtx(tim), en, []epochsv1.GoalLevel{good, veryGood}, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	e := sheet(tim, done)
+	e.AssessedOn, e.TestsPercent, e.AssignmentsPercent, e.Comment = day(2026, 12, 15), pct(85), pct(90), "Sauber."
+	e.GoalLevels = []epochsv1.GoalLevel{veryGood, good}
+	if out, err := s.record(lukas, off, "", e); err != nil || out.Saved != 1 {
+		t.Fatalf("record: %v %v", out, err)
+	}
+	r = rowOf(tim)
+	if r.AssessedOn.Day != 15 || *r.TestsPercent != 85 || *r.AssignmentsPercent != 90 || *r.RequiredPercent != 60 || r.Comment != "Sauber." ||
+		r.RecordedByName != "Lukas Meier" || r.RecordedOn.Day != 15 || r.RetakePercent != nil {
+		t.Fatalf("sheet: %v", r)
+	}
+	if g := r.Goals; len(g) != 3 || g[0].Level != veryGood || g[0].SelfLevel != good || g[1].Level != good || g[1].SelfLevel != veryGood ||
+		g[2].Level != unrated || g[2].SelfLevel != unrated || g[2].Text != "Planen" {
+		t.Fatalf("goals: %v", r.Goals)
+	}
+	// The pass mark is changed for Tim only: Lara keeps the offering's.
+	e.RequiredPercent = pct(70)
+	if _, err := s.record(lukas, off, "", e); err != nil {
+		t.Fatal(err)
+	}
+	if got := *rowOf(tim).RequiredPercent; got != 70 {
+		t.Errorf("required for Tim: %d", got)
+	}
+	if got := *rowOf(lara).RequiredPercent; got != 60 {
+		t.Errorf("required for Lara: %d", got)
+	}
+	// A self module: who recorded it, no goals.
+	self := s.selfModule(tim, "APPROVED")
+	coach := s.as(s.id(`SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se LEFT JOIN classes c ON c.class_id = se.class_id WHERE se.student_id = $1::uuid`, tim))
+	if _, err := s.svc.RecordSelfModuleCompletion(coach, &epochsv1.RecordSelfModuleCompletionRequest{IdempotencyKey: key(), SelfModuleId: self, Status: done, Comment: "Läuft."}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.svc.GetMyCompletions(s.studentCtx(tim), &epochsv1.GetMyCompletionsRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sm := got.Epochs[1].Rows[1]
+	if sm.SelfModuleId != self || sm.RecordedByName == "" || sm.RecordedOn == nil || len(sm.Goals) != 0 {
+		t.Fatalf("self module: %v", sm)
+	}
+}

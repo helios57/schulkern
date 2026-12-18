@@ -3,14 +3,15 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   CompletionStatus,
   GetMyCompletionsResponse,
+  MyCompletion,
   MyEpochCompletions,
 } from '../../../../gen/schulkern/epochs/v1/completions';
-import { I18n } from '../../../core/i18n/i18n';
+import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { date } from '../teacher/offering-labels';
 import { MyCompletionsApi } from './my-completions.api';
-import { percentText, stateKey, tileOf } from './my-completions';
+import { againstRequired, levelKey, percentText, stateKey, tileOf } from './my-completions';
 import { PlanApi } from './plan.api';
 
 /**
@@ -94,6 +95,68 @@ export class MyCompletionsPage {
         })
       : '';
   });
+  /** The module whose sheet is open (its enrolment or self module ID); empty for none. */
+  private readonly opened = signal('');
+  /** The read-only sheet *Ansehen* of the open module: it follows the list, so a rating saved by the teacher shows live. */
+  protected readonly sheet = computed(() => {
+    const r = (this.current()?.rows ?? []).find((x) => (x.enrolmentId || x.selfModuleId) === this.opened());
+    if (!r) return undefined;
+    const t = (k: I18nKey, p?: Record<string, string | number>) => this.i18n.t(k, p);
+    const of = (p: number, req: number) => t('plan.cp.sheet.of', { percent: p, required: req });
+    const kv: { key: string; label: string; value: string }[] = [
+      { key: 'teacher', label: t('plan.cp.sheet.teacher'), value: r.teachers || '–' },
+    ];
+    if (!r.selfModuleId) {
+      kv.push(
+        {
+          key: 'assessed',
+          label: t('plan.cp.sheet.assessed'),
+          value: r.assessedOn ? date(r.assessedOn, true) : t('plan.cp.sheet.noassessment'),
+        },
+        {
+          key: 'tests',
+          label: t('plan.cp.sheet.tests'),
+          value: againstRequired(r.testsPercent, r.requiredPercent, of),
+        },
+      );
+      if (r.retakeOn) {
+        kv.push({
+          key: 'retake',
+          label: t('plan.cp.sheet.retake'),
+          value: `${date(r.retakeOn, true)} · ${againstRequired(r.retakePercent, r.requiredPercent, of)}`,
+        });
+      }
+      kv.push({
+        key: 'tasks',
+        label: t('plan.cp.sheet.tasks'),
+        value: r.assignmentsPercent === undefined ? '–' : `${r.assignmentsPercent} %`,
+      });
+    }
+    kv.push({ key: 'comment', label: t('plan.cp.sheet.comment'), value: r.comment || '–' });
+    if (r.recordedByName) {
+      kv.push({
+        key: 'by',
+        label: t('plan.cp.sheet.by'),
+        value: r.recordedOn ? `${r.recordedByName} · ${date(r.recordedOn, true)}` : r.recordedByName,
+      });
+    }
+    const first = this.child()?.firstName;
+    return {
+      row: r,
+      title: r.selfModuleId ? t('plan.cp.self', { title: r.title }) : r.title,
+      done: r.status === CompletionStatus.COMPLETION_STATUS_COMPLETED,
+      not: r.status === CompletionStatus.COMPLETION_STATUS_NOT_COMPLETED,
+      state: t(stateKey(r)),
+      kv,
+      selfWord: first ?? t('plan.cp.sheet.you'),
+      goals: r.goals.map((g, i) => ({
+        n: i + 1,
+        text: g.text,
+        teacher: g.level ? t(levelKey(g.level)) : '–',
+        own: g.selfLevel ? t(levelKey(g.selfLevel)) : '–',
+      })),
+    };
+  });
   protected readonly rows = computed(() =>
     (this.current()?.rows ?? []).map((r) => ({
       row: r,
@@ -119,12 +182,28 @@ export class MyCompletionsPage {
 
   protected pickEpoch(n: number): void {
     this.picked.set(n);
+    this.opened.set('');
+  }
+
+  protected isOpen(r: MyCompletion): boolean {
+    return (r.enrolmentId || r.selfModuleId) === this.opened();
+  }
+
+  /** Opens the sheet of a module, or closes it when it is open already. */
+  protected toggle(r: MyCompletion): void {
+    const key = r.enrolmentId || r.selfModuleId;
+    this.opened.set(this.opened() === key ? '' : key);
+  }
+
+  protected close(): void {
+    this.opened.set('');
   }
 
   protected selectChild(studentId: string): void {
     if (studentId === this.plan.child()) return;
     this.plan.child.set(studentId);
     this.picked.set(0);
+    this.opened.set('');
     this.data.set(undefined);
     void this.load();
   }

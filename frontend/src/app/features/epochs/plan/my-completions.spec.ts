@@ -26,6 +26,12 @@ const row = (p: Partial<MyCompletion>): MyCompletion => ({
   testsPercent: undefined,
   assignmentsPercent: undefined,
   retakeOn: undefined,
+  assessedOn: undefined,
+  requiredPercent: undefined,
+  retakePercent: undefined,
+  goals: [],
+  recordedByName: '',
+  recordedOn: undefined,
   ...p,
 });
 

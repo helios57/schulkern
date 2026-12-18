@@ -61,7 +61,7 @@ service CompletionService {
   // The completions of one student per epoch of the school year with the tiles of WS and modules (slice 2F.3; board Completions;
   // UJ-15.S20, UJ-02.S7): the student herself and a guardian with custody or academic view who is not information only read it
   // (student_id empty: the caller's own record). Per epoch that has started: every confirmed, non-trial enrolment and every
-  // approved self module with teacher, WS, the completion (or *offen*), the percents and the comment; the tiles count WS enrolled
+  // approved self module with teacher, WS, the completion (or *offen*), the percents, the comment and, for the read-only sheet *Ansehen* (slice 2F.7), the assessment date, the required percent, the second attempt, the learning goals with both ratings and who recorded it; the tiles count WS enrolled
   // and WS completed, modules and modules completed (a module without WS, *Lernzeit*, is listed and not counted); the year tile
   // is the sum of the epochs. A *Nicht abgeschlossen* completion counts as enrolled, not as completed. Errors: INVALID_ARGUMENT
   // "student_id" for a malformed ID; PERMISSION_DENIED "student" for anyone else, also an information-only guardian, another
@@ -431,6 +431,19 @@ message MyCompletion {
   optional int32 assignments_percent = 9;
   // The date of the second attempt through which a COMPLETED completion was reached; unset for none.
   schulkern.common.v1.LocalDate retake_on = 10;
+  // *Lernkontrolle am*; unset for none (slice 2F.7, the read-only sheet *Ansehen*).
+  schulkern.common.v1.LocalDate assessed_on = 11;
+  // *Verlangt*: the percent required of this student, the offering's pass mark while the teacher set none; unset for none. Shown, never enforced.
+  optional int32 required_percent = 12;
+  // The percent reached in the second attempt; unset for none.
+  optional int32 retake_percent = 13;
+  // The learning goals in the module's order with the teacher's rating (set once the completion is recorded) and the student's own
+  // (`self_level`); none for a module without goals and for a self module.
+  repeated GoalRating goals = 14;
+  // The display name of the person who recorded the completion last; empty while nothing is recorded.
+  string recorded_by_name = 15;
+  // The day it was recorded or changed last; unset while nothing is recorded.
+  schulkern.common.v1.LocalDate recorded_on = 16;
 }
 
 // One epoch with its modules and tiles.
