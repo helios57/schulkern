@@ -121,7 +121,7 @@ type Querier interface {
 }
 
 // access reads a class of the current school year and decides: the school admin and the class
-// teacher change its chores, the secretary and every teacher read them (PROFILES §3, ADR-27); NOT_FOUND for no such class,
+// teacher change its chores, the secretary, every teacher and care person read them (PROFILES §3, ADR-27); NOT_FOUND for no such class,
 // PERMISSION_DENIED for anyone else.
 func (s *Service) access(ctx context.Context, db Querier, p session.Principal, classID string, write bool) (class, error) {
 	if !isUUID(classID) {
@@ -140,7 +140,7 @@ func (s *Service) access(ctx context.Context, db Querier, p session.Principal, c
 		return class{}, err
 	}
 	c.edit = p.Roles.Has(authz.RoleSchoolAdmin) || (p.Roles.Has(authz.RoleTeacher) && c.teacher == p.UserID)
-	c.read = c.edit || p.Roles&(authz.RoleTeacher|authz.RoleSecretary) != 0
+	c.read = c.edit || p.Roles&(authz.RoleTeacher|authz.RoleCareStaff|authz.RoleSecretary) != 0
 	if !c.read || (write && !c.edit) {
 		return class{}, status.Error(codes.PermissionDenied, "class")
 	}
@@ -153,7 +153,7 @@ func (s *Service) ListChoreClasses(ctx context.Context, _ *corev1.ListChoreClass
 	if err != nil {
 		return nil, err
 	}
-	all := p.Roles&(authz.Office|authz.RoleTeacher) != 0
+	all := p.Roles&(authz.Office|authz.RoleTeacher|authz.RoleCareStaff) != 0
 	rows, err := s.pool.Query(ctx, `
 		SELECT c.class_id::text, c.name, coalesce(c.class_teacher_user_id = $1::uuid, false)
 		FROM classes c JOIN academic_years y USING (academic_year_id)

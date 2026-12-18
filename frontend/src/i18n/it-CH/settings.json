@@ -129,7 +129,7 @@
   "tw.grid.error.overlapLevel": "Esiste già una griglia per tutte le sedi e questo livello: «{name}».",
   "tw.grid.error.overlapAll": "Esiste già una griglia per tutte le sedi e tutti i livelli: «{name}».",
   "tw.grid.error.scope": "Scegli una sede o un livello. La griglia per tutte le sedi e tutti i livelli esiste già.",
-  "tw.grid.error.inUseOne": "La griglia «{name}» è usata da 1 offerta. Non può quindi essere rimossa.",
+  "tw.grid.error.inUseOne": "La griglia «{name}» è usata da 1 offerta. Non può quindi essere rimossa. Sposta prima l'offerta su un'altra griglia o annullala.",
   "tw.grid.error.inUse": "La griglia «{name}» è usata da {n} offerte. Non può quindi essere rimossa. Sposta prima le offerte su un'altra griglia o annullale.",
   "levels.error.inUseOne": "Il livello «{name}» è usato da 1 griglia oraria. Non può quindi essere rimosso. Assegna prima un altro livello alla griglia oraria.",
   "levels.error.inUse": "Il livello «{name}» è usato da {n} griglie orarie. Non può quindi essere rimosso. Assegna prima un altro livello alle griglie orarie.",

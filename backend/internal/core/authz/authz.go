@@ -366,7 +366,7 @@ func Allow(s Subject, action Action) bool {
 	case ActionStaffAndLinks, ActionSettings, ActionCatalogImport:
 		return s.Roles.Has(RoleSchoolAdmin)
 	case ActionChoresRead:
-		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
+		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|RoleCareStaff|Office) != 0
 	case ActionChoresWrite:
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionAuditRead:

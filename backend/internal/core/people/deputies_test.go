@@ -407,11 +407,15 @@ func TestCoachDeputy_handOverAfterTheEndAndALaterFirstDay(t *testing.T) {
 	if _, err := s.setDeputy(ctx, 2, &corev1.SetCoachDeputyRequest{DeputyId: got.GetDeputy().GetId(), DeputyUserId: petra, FirstDay: day(2026, 11, 9), LastDay: day(2026, 11, 13)}); code(err) != codes.InvalidArgument {
 		t.Fatalf("a later first day of a started period: %v", err)
 	}
+	// The boundary: a first day of today is later than the started first day, so it is refused too.
+	if _, err := s.setDeputy(ctx, 4, &corev1.SetCoachDeputyRequest{DeputyId: got.GetDeputy().GetId(), DeputyUserId: petra, FirstDay: day(2026, 11, 5), LastDay: day(2026, 11, 13)}); code(err) != codes.InvalidArgument {
+		t.Fatalf("a first day of today on a started period: %v", err)
+	}
 	if !s.actsAs(lukas, petra, "2026-11-03") {
 		t.Fatal("the passed days lost their deputy")
 	}
 	before := s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, notify.KindCoachDeputy, petra)
-	if _, err := s.setDeputy(ctx, 3, &corev1.SetCoachDeputyRequest{DeputyId: got.GetDeputy().GetId(), DeputyUserId: simon, FirstDay: day(2026, 11, 16), LastDay: day(2026, 11, 20)}); err != nil {
+	if _, err := s.setDeputy(ctx, 5, &corev1.SetCoachDeputyRequest{DeputyId: got.GetDeputy().GetId(), DeputyUserId: simon, FirstDay: day(2026, 11, 16), LastDay: day(2026, 11, 20)}); err != nil {
 		t.Fatal(err)
 	}
 	if s.count(`SELECT count(*) FROM coach_deputies WHERE deputy_user_id = $1::uuid AND period = daterange('2026-11-02', '2026-11-13', '[]')`, petra) != 1 {

@@ -129,7 +129,7 @@
   "tw.grid.error.overlapLevel": "Il existe déjà une grille pour tous les sites et ce niveau: «{name}».",
   "tw.grid.error.overlapAll": "Il existe déjà une grille pour tous les sites et tous les niveaux: «{name}».",
   "tw.grid.error.scope": "Veuillez choisir un site ou un niveau. La grille pour tous les sites et tous les niveaux existe déjà.",
-  "tw.grid.error.inUseOne": "La grille «{name}» est utilisée par 1 offre. Elle ne peut donc pas être supprimée.",
+  "tw.grid.error.inUseOne": "La grille «{name}» est utilisée par 1 offre. Elle ne peut donc pas être supprimée. Déplace d'abord l'offre vers une autre grille ou annule-la.",
   "tw.grid.error.inUse": "La grille «{name}» est utilisée par {n} offres. Elle ne peut donc pas être supprimée. Déplace d'abord les offres vers une autre grille ou annule-les.",
   "levels.error.inUseOne": "Le niveau «{name}» est utilisé par 1 grille horaire. Il ne peut donc pas être supprimé. Donne d'abord un autre niveau à la grille horaire.",
   "levels.error.inUse": "Le niveau «{name}» est utilisé par {n} grilles horaires. Il ne peut donc pas être supprimé. Donne d'abord un autre niveau aux grilles horaires.",

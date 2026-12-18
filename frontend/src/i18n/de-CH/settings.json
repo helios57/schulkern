@@ -129,7 +129,7 @@
   "tw.grid.error.overlapLevel": "Es gibt schon ein Raster für alle Standorte und diese Stufe: «{name}».",
   "tw.grid.error.overlapAll": "Es gibt schon ein Raster für alle Standorte und alle Stufen: «{name}».",
   "tw.grid.error.scope": "Bitte einen Standort oder eine Stufe wählen. Das Raster für alle Standorte und alle Stufen gibt es schon.",
-  "tw.grid.error.inUseOne": "Das Raster «{name}» wird von 1 Angebot genutzt. Es kann darum nicht entfernt werden.",
+  "tw.grid.error.inUseOne": "Das Raster «{name}» wird von 1 Angebot genutzt. Es kann darum nicht entfernt werden. Verschiebe das Angebot zuerst auf ein anderes Raster oder sage es ab.",
   "tw.grid.error.inUse": "Das Raster «{name}» wird von {n} Angeboten genutzt. Es kann darum nicht entfernt werden. Verschiebe die Angebote zuerst auf ein anderes Raster oder sage sie ab.",
   "levels.error.inUseOne": "Die Stufe «{name}» wird von 1 Zeitraster genutzt. Sie kann darum nicht entfernt werden. Gib dem Zeitraster zuerst eine andere Stufe.",
   "levels.error.inUse": "Die Stufe «{name}» wird von {n} Zeitrastern genutzt. Sie kann darum nicht entfernt werden. Gib den Zeitrastern zuerst eine andere Stufe.",
