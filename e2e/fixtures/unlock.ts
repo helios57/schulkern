@@ -10,6 +10,7 @@ import type { Server } from './harness';
 import type { RawRpc } from './rpc';
 import { seed } from './seed';
 import { createModule, moduleId, moveWindow, offer } from './warnings';
+import { clickIfNarrow } from './viewport';
 
 /**
  * The preconditions of the unlock of another level (slice 2D.13; UJ-16.S33, E24, E25, E26, UJ-17.S75), written through
@@ -82,7 +83,7 @@ export const titlesIn = (c: Locator): Locator => c.getByTestId('plan.option.titl
 /** Shows Thursday: below 900 px through its tab, from there the whole week is visible. */
 export async function showThursday(page: Page): Promise<void> {
   const tab = page.getByTestId('plan.day').nth(3);
-  if (await tab.isVisible()) await tab.click();
+  await clickIfNarrow(tab);
 }
 
 /** The audit rows of an action as "before → after", oldest first. */

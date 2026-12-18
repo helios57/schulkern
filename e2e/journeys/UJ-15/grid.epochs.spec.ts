@@ -14,6 +14,7 @@ import { noraAccepts } from '../../fixtures/planner';
 import { type RawRpc, rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 import { createModule, moduleId, moveWindow, offer } from '../../fixtures/warnings';
+import { clickIfNarrow } from '../../fixtures/viewport';
 
 // UJ-15.S38, E28: the planner draws the time grid of the student and shows only the offerings of that grid
 // (slice 2D.10, feature epochs, boards Planner, MyWeek and Browse; REQ-CUST-ACAD-038, -042, ADR-27). Leo
@@ -33,7 +34,7 @@ const titlesIn = (c: Locator) => c.getByTestId('plan.option.title');
 /** Shows Thursday: below 900 px through its tab, from there the whole week is visible. */
 async function showThursday(page: Page): Promise<void> {
   const tab = page.getByTestId('plan.day').nth(3);
-  if (await tab.isVisible()) await tab.click();
+  await clickIfNarrow(tab);
 }
 
 /** The grids and the offerings: Schulgarten, Holzwerkstatt III and Zeichnen on the Standardraster, Werken on Spielhausen. */

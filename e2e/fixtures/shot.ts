@@ -35,6 +35,17 @@ export async function shot(page: Page, step: string, board: string, gallery: boo
       );
       expect(overflow, `${step} ${board}: the page scrolls sideways at ${size.width} px`).toBeLessThanOrEqual(0);
 
+      // A width-only element must not show on the other side of the 900 px breakpoint (sk.css): a class that
+      // loses against a later display rule leaks the desktop layout onto the phone (issue #156).
+      const leaks = await page.evaluate(() => {
+        const wide = window.innerWidth >= 900;
+        const hide = wide ? '.sk-until-wide, .sk-only-phone' : '.sk-only-wide';
+        return [...document.querySelectorAll<HTMLElement>(hide)]
+          .filter((e) => e.checkVisibility())
+          .map((e) => `${e.tagName.toLowerCase()}.${[...e.classList].join('.')}[${e.dataset['e2e'] ?? ''}]`);
+      });
+      expect(leaks, `${step} ${board}: elements for the other breakpoint are visible at ${size.width} px`).toEqual([]);
+
       const axe = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze();

@@ -17,6 +17,7 @@ import { seed } from './seed';
 import { decideSelf, proposeSelf } from './self';
 import { enrolFor, studentIds } from './week';
 import { createModule, epochOf, moduleId, moveWindow, offer } from './warnings';
+import { clickIfNarrow } from './viewport';
 
 /**
  * The preconditions of the week plans of slice 2D.9 (UJ-16.S30, S31, E21, E22) as a test writes them through the
@@ -281,7 +282,7 @@ export function readPlan(rpc: RawRpc, studentId: string, epochId = '') {
 /** Shows a weekday of the read-only plan: below 900 px through its day tab. */
 export async function showDay(page: Page, weekday: number): Promise<void> {
   const tabs = page.getByTestId('coach.day');
-  if (await tabs.first().isVisible()) await tabs.nth(weekday - 1).click();
+  await clickIfNarrow(tabs.nth(weekday - 1));
 }
 
 /** A cell of the coach's week by weekday (1 Monday) and window. */

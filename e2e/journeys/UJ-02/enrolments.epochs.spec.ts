@@ -5,6 +5,7 @@ import { JOURNEY_DAY, plannerWorld } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
 import { moveWindow } from '../../fixtures/warnings';
 import { enrolAllFor, studentIds } from '../../fixtures/week';
+import { clickIfNarrow } from '../../fixtures/viewport';
 
 // UJ-02.S9: the draw runs by itself at window close (slice 2B.6, feature epochs, boards Enrolments and
 // OfferingDetail). Eleven students ask for Robotik-Labor (max. 8); the window closes on 09.10. at 18:00 and
@@ -117,7 +118,7 @@ test.describe('UJ-02 enough places', () => {
     await signIn(own, server, mail, student.email);
     await own.goto('/plan');
     const day = own.getByTestId('plan.day').nth(1);
-    if (await day.isVisible()) await day.click();
+    await clickIfNarrow(day);
     await expect(
       own
         .locator('[data-e2e="plan.cell"][data-day="2"][data-window="4"]')

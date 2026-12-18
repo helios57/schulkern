@@ -6,6 +6,7 @@ import { expect, test } from '../../fixtures';
 import { useSession } from '../../fixtures/login';
 import { JOURNEY_DAY, noraAccepts } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
+import { clickIfNarrow } from '../../fixtures/viewport';
 
 // UJ-14.S11: a parallel group (slice 2B.1, feature epochs, boards OfferingEdit and Planner). Lukas
 // (UP-04) released Holzwerkstatt I for Epoch 2 on Thu W4–W5; he offers a second group on Mon W2, the
@@ -87,9 +88,9 @@ test.describe('UJ-14 parallel groups', () => {
     const cellOf = (weekday: number, position: number) =>
       student.locator(`[data-e2e="plan.cell"][data-day="${weekday}"][data-window="${position}"]`);
     const tab = (weekday: number) => student.getByTestId('plan.day').nth(weekday - 1);
-    if (await tab(1).isVisible()) await tab(1).click();
+    await clickIfNarrow(tab(1));
     await expect(cellOf(1, 2).getByTestId('plan.option.title')).toHaveText(['Holzwerkstatt I · G2']);
-    if (await tab(4).isVisible()) await tab(4).click();
+    await clickIfNarrow(tab(4));
     await expect(cellOf(4, 4).getByTestId('plan.option.title')).toHaveText(['Holzwerkstatt I · G1']);
     await shot('UJ-14.S11', 'Planner', student);
   });

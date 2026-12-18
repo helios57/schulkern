@@ -3,6 +3,7 @@ import { cell } from '../../fixtures/behalf';
 import { NORA, coachWorld } from '../../fixtures/coach';
 import { card, enrolWithNote, waiting } from '../../fixtures/decide';
 import { signIn, simonEmail } from '../../fixtures/login';
+import { clickIfNarrow } from '../../fixtures/viewport';
 
 // UJ-15.E3: withdrawing a pending enrolment (slice 2C.10, feature epochs, boards OfferingInfo and CoachPlans).
 // Nora (19 WS) enrolled in Mathematik: Gleichungen (Mon W5, rule *Nur nach Absprache*), which waits for a
@@ -39,7 +40,7 @@ test.describe('UJ-15 withdrawing a pending enrolment', () => {
     // Mon W5 is free again in her planner.
     await w.nora.goto('/plan');
     const day = w.nora.getByTestId('plan.day').nth(0);
-    if (await day.isVisible()) await day.click();
+    await clickIfNarrow(day);
     await expect(cell(w.nora, 1, 5).getByTestId('plan.free')).toHaveAttribute('aria-checked', 'true');
     await expect(w.nora.getByTestId('plan.ws')).toHaveText('19');
 

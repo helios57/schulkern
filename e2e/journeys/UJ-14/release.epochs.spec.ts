@@ -10,6 +10,7 @@ import { expect, test } from '../../fixtures';
 import { useSession } from '../../fixtures/login';
 import { JOURNEY_DAY, noraAccepts } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
+import { clickIfNarrow } from '../../fixtures/viewport';
 
 // UJ-14.S7 and UJ-14.E23: a released offering is live for the students, and a cancelled one is gone
 // from their screens (slice 2B.2, feature epochs, boards Modules, Planner and Browse). Lukas (UP-04)
@@ -28,7 +29,7 @@ const cell = (page: Page, weekday: number, position: number) =>
 /** Shows a weekday in the planner below 900 px, where one day shows at a time. */
 async function showDay(page: Page, weekday: number): Promise<void> {
   const tab = page.getByTestId('plan.day').nth(weekday - 1);
-  if (await tab.isVisible()) await tab.click();
+  await clickIfNarrow(tab);
 }
 
 /** Nora's search list in the page and her planner in a second tab, each on its screen. */

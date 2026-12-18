@@ -9,6 +9,7 @@ import { askFor, bandOf22, describeOffering, enrolmentsOf } from '../../fixtures
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 import { moduleId, moveWindow, offer, setRules } from '../../fixtures/warnings';
+import { clickIfNarrow } from '../../fixtures/viewport';
 
 // UJ-15.S10, E4, S13, S9: places in a limited offering (slice 2B.5, feature epochs, boards OfferingInfo,
 // Planner and Browse). Robotik-Labor (Tue W4, max. 8) and Töpfern (Tue W4, no maximum) are written by the
@@ -28,7 +29,7 @@ const option = (c: Locator, title: string) =>
 /** Shows a weekday: below 900 px through its tab, from there the whole week is visible. */
 async function showDay(page: Page, weekday: number): Promise<void> {
   const tab = page.getByTestId('plan.day').nth(weekday - 1);
-  if (await tab.isVisible()) await tab.click();
+  await clickIfNarrow(tab);
 }
 
 test.describe('UJ-15 places and alternatives', () => {

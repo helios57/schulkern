@@ -13,6 +13,7 @@ import { noraAccepts, openOffering } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 import { createModule, moduleId, moveWindow, offer } from '../../fixtures/warnings';
+import { clickIfNarrow } from '../../fixtures/viewport';
 
 // UJ-15.S39: the Art and its colour on the student's screens (slice 2D.11, feature epochs, boards Planner, Browse,
 // OfferingInfo and MyWeek; REQ-CUST-ACAD-039, ADR-27). Nora has a login (noraAccepts); Leo (3. Klasse, 3./4. Klasse at
@@ -36,7 +37,7 @@ const option = (c: Locator, title: string) =>
 /** Shows Thursday: below 900 px through its tab, from there the whole week is visible. */
 async function showThursday(page: Page): Promise<void> {
   const tab = page.getByTestId('plan.day').nth(3);
-  if (await tab.isVisible()) await tab.click();
+  await clickIfNarrow(tab);
 }
 
 async function setUp(fx: { page: Page; server: Server; mail: Mail; newPage: () => Promise<Page> }): Promise<{

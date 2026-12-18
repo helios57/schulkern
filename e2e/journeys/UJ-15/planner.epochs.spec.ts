@@ -7,6 +7,7 @@ import { signIn, useSession } from '../../fixtures/login';
 import { JOURNEY_DAY, eightRequests, noraAccepts, noraWithHerPlan, plannerWorld } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
+import { clickIfNarrow } from '../../fixtures/viewport';
 
 // UJ-15.S1, S3, S4, S24: the week planner of a student (slice 2B.1, feature epochs, board Planner).
 // Nora (UP-03) holds the plan of UJ-02's fixture table, 13 picks and 19 WS; the offerings are written
@@ -29,7 +30,7 @@ const option = (cellOf: Locator, title: string) =>
 /** Shows a weekday: below 900 px through its tab, from there the whole week is visible. */
 async function showDay(page: Page, weekday: number): Promise<void> {
   const tab = page.getByTestId('plan.day').nth(weekday - 1);
-  if (await tab.isVisible()) await tab.click();
+  await clickIfNarrow(tab);
 }
 
 async function openPlanner(page: Page): Promise<void> {
@@ -108,7 +109,7 @@ test.describe('UJ-15 week planner', () => {
 
     // On the phone exactly the chosen weekday shows (issue #156): its cells,
     // no other day's cell and no stacked day headings; a tap on another tab switches the list.
-    if (await page.getByTestId('plan.day').first().isVisible()) {
+    if ((page.viewportSize()?.width ?? 1280) < 900) {
       const shown = (weekday: number) => page.locator(`[data-e2e="plan.cell"][data-day="${weekday}"]:visible`);
       for (const weekday of [5, 1]) {
         await page
