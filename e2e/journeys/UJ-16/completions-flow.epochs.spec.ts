@@ -1,12 +1,16 @@
+import { GoalLevel } from '../../../frontend/src/gen/schulkern/epochs/v1/completions';
 import { expect, test } from '../../fixtures';
 import { NORA, coachWorld } from '../../fixtures/coach';
+import { DONE, closingWeek, enrolmentOf, entry, record } from '../../fixtures/completions';
 import { holzWorld } from '../../fixtures/exports';
-import { signIn } from '../../fixtures/login';
+import { signIn, signInByLink } from '../../fixtures/login';
+import { goalsAndPass } from '../../fixtures/sheet';
 import { seed } from '../../fixtures/seed';
 import { PETRA, noticeCount } from '../../fixtures/weekplans';
 
 // UJ-16.S11, S12: recording the completions of an offering from the to-do on the start page, and *Nicht abgeschlossen* with percents
-// and a comment (slices 2F.1 and 2F.2, feature epochs, boards TeacherWeek and TeacherModule; REQ-CUST-ACAD-018).
+// and a comment (slices 2F.1 and 2F.2, feature epochs, boards TeacherWeek and TeacherModule; REQ-CUST-ACAD-018). UJ-16.E12 (slice 2F.6,
+// boards ModuleEdit, TeacherModule and SelfReflection): a module's goals edited after a sheet was saved change that sheet no more.
 
 const MIRIAM = seed.roster.staff.find((s) => s.name === 'Miriam Hofer')!;
 
@@ -117,5 +121,75 @@ test.describe('UJ-16 completions of an offering', () => {
     await expect(w.mirjam!.getByTestId('notifications.entry.what').first()).toHaveText(
       'Abschluss eingetragen: Norah in «Deutsch: Rechtschreibung»: Nicht abgeschlossen.',
     );
+  });
+
+  test('Lukas rewords the second goal of Holzwerkstatt II and deletes the third: Nora’s saved sheet keeps the three goals with their ratings, Jonas’ open sheet shows the new ones @UJ-16.E12', async ({
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    const GOALS = [
+      'Ich kann eine Holzverbindung herstellen.',
+      'Ich kann genau messen und anreissen.',
+      'Ich kann sicher sägen und feilen.',
+    ];
+    const REWORDED = 'Ich kann mit einer Schablone anreissen.';
+    const w = await coachWorld(server, mail, newPage);
+    const offering = w.world.offerings['holz']!;
+    await goalsAndPass(server, w.office, offering, 'Holzwerkstatt II', GOALS, 60);
+    await closingWeek(server, w.office);
+    // Nora's sheet is saved with all three goals rated.
+    await record(w.office, server, offering, [
+      entry(w.studentIds.nora, DONE, {
+        goalLevels: [GoalLevel.GOAL_LEVEL_VERY_GOOD, GoalLevel.GOAL_LEVEL_GOOD, GoalLevel.GOAL_LEVEL_PRACTISING],
+      }),
+    ]);
+
+    // Lukas rewords the second goal and deletes the third in the module.
+    await w.lukas.getByTestId('shell.nav.modules').click();
+    await w.lukas
+      .getByTestId('modules.card')
+      .filter({ has: w.lukas.getByTestId('modules.card.title').getByText('Holzwerkstatt II', { exact: true }) })
+      .getByTestId('modules.card.edit')
+      .click();
+    await w.lukas.getByTestId('moduleEdit.about').click();
+    await w.lukas.getByTestId('moduleEdit.goal.text').nth(1).fill(REWORDED);
+    await w.lukas.getByTestId('moduleEdit.goal.remove').nth(2).click();
+    await expect(w.lukas.getByTestId('moduleEdit.goal.text')).toHaveCount(2);
+    await shot('UJ-16.E12', 'ModuleEdit', w.lukas);
+    await w.lukas.getByTestId('moduleEdit.save').click();
+    await expect(w.lukas.getByTestId('moduleEdit.status')).toHaveText('Gespeichert.');
+
+    // Nora's saved sheet: the three goals as they were rated. Jonas' sheet, not yet recorded: the two goals of the module now.
+    const sheet = async (name: string) => {
+      await w.lukas.goto(`/modules/offering/${offering}?tab=completion`);
+      const row = w.lukas
+        .getByTestId('cmp.row')
+        .filter({ has: w.lukas.getByTestId('cmp.name').getByText(name, { exact: true }) });
+      await row.getByTestId('cmp.sheet').click();
+      return row;
+    };
+    const nora = await sheet(NORA.name);
+    await expect(nora.getByTestId('cmp.goal.text')).toHaveText(GOALS);
+    const pressed = (i: number, l: GoalLevel) => nora.getByTestId('cmp.goal').nth(i).getByTestId(`cmp.level.${l}`);
+    await expect(pressed(0, GoalLevel.GOAL_LEVEL_VERY_GOOD)).toHaveAttribute('aria-pressed', 'true');
+    await expect(pressed(1, GoalLevel.GOAL_LEVEL_GOOD)).toHaveAttribute('aria-pressed', 'true');
+    await expect(pressed(2, GoalLevel.GOAL_LEVEL_PRACTISING)).toHaveAttribute('aria-pressed', 'true');
+    await shot('UJ-16.E12', 'TeacherModule', w.lukas);
+    const jonas = await sheet('Jonas Flury');
+    await expect(jonas.getByTestId('cmp.goal.text')).toHaveText([GOALS[0]!, REWORDED]);
+
+    // Nora's own page shows the same three goals with the teacher's ratings.
+    await server.quiesce();
+    const nora2 = await newPage();
+    await signInByLink(nora2, server, mail, seed.people.nora.email);
+    const enrolment = await enrolmentOf(nora2, server, 'Holzwerkstatt II');
+    await nora2.goto(`/plan/reflection/${enrolment}`);
+    await expect(nora2.getByTestId('rf.goal.text')).toHaveText(GOALS.map((t, i) => `${i + 1}. ${t}`));
+    await expect(nora2.getByTestId('rf.goal.teacher')).toHaveText(['sehr gut', 'gut', 'noch am Üben']);
+    await nora2.goto('/plan/completions');
+    await expect(nora2.getByTestId('cp.title')).toBeVisible();
+    await shot('UJ-16.E12', 'Completions', nora2);
   });
 });
