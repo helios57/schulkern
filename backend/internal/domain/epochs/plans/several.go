@@ -509,7 +509,7 @@ func (a *AdminService) tellRun(ctx context.Context, tx pgx.Tx, p session.Princip
 }
 
 // overlapOf names the choice of the plan that holds a window of the offering in real time, or nil: an active enrolment, or a
-// self module (which has no title here).
+// self module (with its own title).
 func overlapOf(ctx context.Context, tx pgx.Tx, planID, offeringID string, me choice, lock bool) (*epochsv1.OverlapInfo, error) {
 	if planID == "" {
 		// A student who has no plan yet (a preview) has nothing that overlaps.
@@ -534,7 +534,7 @@ func overlapOf(ctx context.Context, tx pgx.Tx, planID, offeringID string, me cho
 		return nil, err
 	}
 	if i := slices.IndexFunc(busy, me.takes); i >= 0 {
-		return &epochsv1.OverlapInfo{Weekday: int32(busy[i].weekday), StartsAt: busy[i].starts, EndsAt: busy[i].ends}, nil
+		return &epochsv1.OverlapInfo{Title: busy[i].title, Weekday: int32(busy[i].weekday), StartsAt: busy[i].starts, EndsAt: busy[i].ends}, nil
 	}
 	return nil, nil
 }

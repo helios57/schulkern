@@ -158,7 +158,7 @@ func selfBusy(ctx context.Context, db interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }, planID string) ([]choice, error) {
 	rows, err := db.Query(ctx, `
-		SELECT 'self:' || sm.self_module_id::text, sm.weekday, to_char(tw.starts_at, 'HH24:MI'), to_char(tw.ends_at, 'HH24:MI')
+		SELECT 'self:' || sm.self_module_id::text, sm.weekday, to_char(tw.starts_at, 'HH24:MI'), to_char(tw.ends_at, 'HH24:MI'), sm.title
 		FROM epoch_plans pl JOIN self_modules sm ON sm.student_id = pl.student_id AND sm.epoch_id = pl.epoch_id
 		JOIN time_windows tw ON tw.weekday = sm.weekday AND tw.grid_id = sm.grid_id AND tw.position = sm.window_position
 		WHERE pl.plan_id = $1::uuid AND sm.state = 'APPROVED'`, planID)
@@ -167,7 +167,7 @@ func selfBusy(ctx context.Context, db interface {
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (c choice, err error) {
 		c.status = Confirmed
-		err = r.Scan(&c.id, &c.weekday, &c.starts, &c.ends)
+		err = r.Scan(&c.id, &c.weekday, &c.starts, &c.ends, &c.title)
 		c.offeringID = c.id
 		return c, err
 	})
