@@ -198,7 +198,7 @@ test.describe('UJ-17 the time grids per site and level', () => {
     await select.selectOption({ label: spielhausen.name });
     await page.getByTestId('tw.grid.remove').click();
     await expect(page.getByTestId('tw.grid.removeError')).toHaveText(
-      `Das Raster «${spielhausen.name}» wird von 2 Angeboten genutzt. Es kann darum nicht entfernt werden.`,
+      `Das Raster «${spielhausen.name}» wird von 2 Angeboten genutzt. Es kann darum nicht entfernt werden. Verschiebe die Angebote zuerst auf ein anderes Raster oder sage sie ab.`,
     );
     await expect(select.locator('option')).toHaveCount(3);
     await shot('UJ-17.E44', 'TimeWindows');
@@ -243,7 +243,7 @@ test.describe('UJ-17 the time grids per site and level', () => {
     await rows.nth(3).getByTestId('settings.level.remove').click();
     await card.getByTestId('settings.levels.save').click();
     await expect(card.getByTestId('settings.levels.failed')).toHaveText(
-      `Die Stufe «${mittel.name}» wird von 2 Zeitrastern genutzt. Sie kann darum nicht entfernt werden.`,
+      `Die Stufe «${mittel.name}» wird von 2 Zeitrastern genutzt. Sie kann darum nicht entfernt werden. Gib den Zeitrastern zuerst eine andere Stufe.`,
     );
     await expect(card.getByTestId('settings.levels.saved')).toHaveText('');
     await shot('UJ-17.E50', 'SettingsSchool');
