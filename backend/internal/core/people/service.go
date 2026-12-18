@@ -567,7 +567,12 @@ func (s *Service) commandError(err error, what string) error {
 	case errors.As(err, &inUse):
 		return status.Error(codes.FailedPrecondition, fmt.Sprintf("class_in_use:%d", inUse.Students))
 	case errors.As(err, &noCoach):
-		return status.Error(codes.FailedPrecondition, "no_coach:"+strings.Join(noCoach.Names, "|"))
+		// The names are joined by "|": one that holds it shows a "/" instead, so the list never breaks.
+		names := make([]string, len(noCoach.Names))
+		for i, n := range noCoach.Names {
+			names[i] = strings.ReplaceAll(n, "|", "/")
+		}
+		return status.Error(codes.FailedPrecondition, "no_coach:"+strings.Join(names, "|"))
 	case errors.Is(err, ErrInvalid):
 		return status.Error(codes.InvalidArgument, strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": "))
 	case errors.Is(err, ErrEmailTaken):
@@ -586,6 +591,8 @@ func (s *Service) commandError(err error, what string) error {
 		return status.Error(codes.FailedPrecondition, "last_admin")
 	case errors.Is(err, errLinked):
 		return status.Error(codes.AlreadyExists, "linked")
+	case errors.Is(err, ErrClassYearOver):
+		return status.Error(codes.FailedPrecondition, "class_year_over")
 	case errors.Is(err, ErrClassArchived):
 		return status.Error(codes.FailedPrecondition, "class_archived")
 	case errors.Is(err, ErrSameCoach):

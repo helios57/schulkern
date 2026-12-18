@@ -191,6 +191,27 @@ func TestSaveClass_classTeacherChange(t *testing.T) {
 	}
 }
 
+// A name with the separator of the list never breaks it, and a class of a school year that is over is not saved.
+func TestSaveClass_separatorAndYearOver(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	os89 := s.class("OS 8/9")
+	follow := s.count(`SELECT count(*) FROM student_enrollments WHERE class_id = $1::uuid AND coach_user_id IS NULL`, os89)
+	if _, err := s.pool.Exec(context.Background(), `UPDATE students SET last_name = 'Muster|Test' WHERE student_id = (SELECT student_id FROM student_enrollments WHERE class_id = $1::uuid AND coach_user_id IS NULL LIMIT 1)`, os89); err != nil {
+		t.Fatal(err)
+	}
+	_, err := s.saveClass(ctx, 1, &corev1.SaveClassRequest{ClassId: os89, Name: "OS 8/9"})
+	if code(err) != codes.FailedPrecondition || strings.Count(err.Error(), "|") != follow-1 || !strings.Contains(err.Error(), "Muster/Test") {
+		t.Fatalf("the names of the list: %v (%d students follow)", err, follow)
+	}
+	year := s.id(`INSERT INTO academic_years (name, period) VALUES ('2025/26', daterange('2025-08-17', '2026-07-12')) RETURNING academic_year_id::text`)
+	old := s.id(`INSERT INTO classes (academic_year_id, name, class_teacher_user_id, site_id)
+		SELECT $2::uuid, c.name, c.class_teacher_user_id, c.site_id FROM classes c WHERE c.class_id = $1::uuid RETURNING class_id::text`, os89, year)
+	if _, err := s.saveClass(ctx, 2, &corev1.SaveClassRequest{ClassId: old, Name: "OS 8/9 alt"}); code(err) != codes.FailedPrecondition || !strings.HasSuffix(err.Error(), "class_year_over") {
+		t.Fatalf("a class of a year that is over: %v", err)
+	}
+}
+
 // UJ-17.E53 (Go): clearing the class teacher names the students that would have no coach; the confirmation saves it
 // and the former class teacher reads the notice and the coach changes.
 func TestSaveClass_noCoach(t *testing.T) {

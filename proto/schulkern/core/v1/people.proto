@@ -70,7 +70,8 @@ service MasterDataService {
   // "class_name_long", "class_name_taken" (a class of the year has the name) or "class_name_taken:<class>"
   // (the import calls that class by it), "site_id" (unknown), "class_teacher" (not an unlocked teacher),
   // "class_id" (no UUID or unknown), "year" (no school year holds today); a name has at most 40 characters;
-  // FAILED_PRECONDITION "class_archived", and "no_coach:<names joined by |>" while the clearing of the class teacher would leave
+  // FAILED_PRECONDITION "class_archived", "class_year_over" (the class belongs to a school year that is over) and
+  // "no_coach:<names joined by |>" (a | inside a name shows as /) while the clearing of the class teacher would leave
   // students without a coach and confirm_no_coach is not set (no reason, no override request). A new or
   // another class teacher is told; a change of the class teacher is a coach change for the students
   // without an own assignment, told as in MoveCoachees. Only the school admin.

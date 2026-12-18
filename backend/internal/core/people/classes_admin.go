@@ -134,6 +134,14 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 	if was.archived {
 		return ClassSaved{}, ErrClassArchived
 	}
+	// A class of a school year that is over stays as it was (its students moved on).
+	var over bool
+	if err := db.QueryRow(ctx, `SELECT upper(period) <= $2::date FROM academic_years WHERE academic_year_id = $1::uuid`, yearID, today.Format(time.DateOnly)).Scan(&over); err != nil {
+		return ClassSaved{}, fmt.Errorf("people: reading the school year of a class: %w", err)
+	}
+	if over {
+		return ClassSaved{}, ErrClassYearOver
+	}
 	// The class teacher is checked only when she changes: a class whose teacher was locked meanwhile can still be renamed or moved.
 	if in.TeacherID == was.teacher {
 		teacherName = was.teacherName
@@ -245,6 +253,9 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 	}
 	return out, nil
 }
+
+// ErrClassYearOver: a class of a school year that is over is not changed.
+var ErrClassYearOver = errors.New("people: the class belongs to a school year that is over")
 
 // ErrClassArchived: an archived class is not changed; restore it first.
 var ErrClassArchived = errors.New("people: the class is archived")
