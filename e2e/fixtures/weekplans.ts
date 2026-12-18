@@ -281,8 +281,11 @@ export function readPlan(rpc: RawRpc, studentId: string, epochId = '') {
 
 /** Shows a weekday of the read-only plan: below 900 px through its day tab. */
 export async function showDay(page: Page, weekday: number): Promise<void> {
+  // The tabs belong to the read-only view (another school year); an editable plan lists every day with its
+  // name on the time row. The grid renders in the same block as the tabs, so once it shows, the tabs are there or not.
+  await expect(page.getByTestId('coach.grid')).toBeVisible();
   const tabs = page.getByTestId('coach.day');
-  await clickIfNarrow(tabs.nth(weekday - 1));
+  if ((await tabs.count()) > 0) await clickIfNarrow(tabs.nth(weekday - 1));
 }
 
 /** A cell of the coach's week by weekday (1 Monday) and window. */

@@ -121,14 +121,6 @@
   }
 }
 
-/* Below 900 px a cell marked for wide screens stays hidden (the day tabs of the read-only view, slice 2D.9):
-   plan.css gives every cell display: flex after sk.css. */
-@media (max-width: 899px) {
-  .sk-co-sheet .sk-pl-cell.sk-only-wide {
-    display: none;
-  }
-}
-
 /* The coachees of a coach she stands in for (slice 2D.19): a section of its own under her own coachees. */
 .sk-co-deputy {
   display: flex;
