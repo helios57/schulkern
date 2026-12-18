@@ -515,9 +515,9 @@ must_fail "a migration of the newest tag by version (v0.10.0, not v0.9.0 or v0.1
 
 # --- the runner refuses a gate name it does not know (ci/gates-inner.sh) ---------------------------
 unknown_gate() { GATES_ONLY="gofmt go-tset" sh "$T/ci/gates-inner.sh"; }
-must_fail "GATES_ONLY with a misspelt gate" 'GATES_EXCEPT names the unknown gate "go-tset"; nothing was judged' unknown_gate
+must_fail "GATES_ONLY with a misspelt gate" 'GATES_ONLY or GATES_EXCEPT names the unknown gate "go-tset"; nothing was judged' unknown_gate
 unknown_except() { GATES_EXCEPT="journeys jouneys" sh "$T/ci/gates-inner.sh"; }
-must_fail "GATES_EXCEPT with a misspelt gate" 'GATES_EXCEPT names the unknown gate "jouneys"; nothing was judged' unknown_except
+must_fail "GATES_EXCEPT with a misspelt gate" 'GATES_ONLY or GATES_EXCEPT names the unknown gate "jouneys"; nothing was judged' unknown_except
 
 # --- a gate that reads git fails when git fails (need_git in ci/gates-inner.sh) ---------------------
 # What a git worktree without its git directory looks like in the container: every git command fails.

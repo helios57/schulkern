@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # The number of journey parts; the matrix of the job "journeys" lists 1 … JOURNEY_SHARDS.
+  # The number of journey parts; the job "shards" derives the matrix of the job "journeys" (1 … JOURNEY_SHARDS) from it.
   JOURNEY_SHARDS: "8"
   # Two journey workers per job: with four, the race-enabled servers and browsers overload the 4-core runner.
   SCHULKERN_E2E_WORKERS: "2"
@@ -67,14 +67,27 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # The one source of the part count: the matrix of "journeys" is 1 … JOURNEY_SHARDS, never a second list.
+  shards:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - id: list
+        run: echo "list=[$(seq -s, 1 "$JOURNEY_SHARDS")]" >> "$GITHUB_OUTPUT"
+
+  # "Re-run failed jobs" repeats only the red part: the reports of the green parts belong to the run and stay (7 days),
+  # so the job "gates" still merges all of them; a red part uploads no report (the step is skipped), so none is replaced.
   journeys:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    needs: shards
     strategy:
       # Every part runs to its end, so one red part does not hide the results of the others.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: ${{ fromJSON(needs.shards.outputs.list) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -94,7 +107,7 @@ jobs:
         with:
           name: gallery-${{ matrix.shard }}
           path: e2e/gallery/*.png
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 1
       - name: Keep the Playwright report and traces
         if: failure()
