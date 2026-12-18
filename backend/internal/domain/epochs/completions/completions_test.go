@@ -699,3 +699,29 @@ func TestRemovalRequest_withoutACoach(t *testing.T) {
 		t.Errorf("notices: %s", n)
 	}
 }
+
+// A notice stored before slice 2F.9 (Params in the stored wire format) is still listed and read: the first name for the family, the full
+// name and the link to the coachee for the coach.
+func TestRenderers_storedLegacyNotices(t *testing.T) {
+	completions.RegisterTopics()
+	r := completions.Renderers()
+	stored := notify.Params{Before: "Holzwerkstatt III", After: "COMPLETED", Message: "NOT_COMPLETED"}.Marshal()
+	params, err := notify.ParseParams(stored)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st := func(own bool) *notify.Student {
+		return &notify.Student{ID: "s1", FirstName: "Lara", LastName: "Wenger", Sight: authz.StudentSight{Own: own}}
+	}
+	got := r[completions.KindChanged].Render(i18n.DeCH, notify.View{Student: st(true), Params: params})
+	if got.What != "Abschluss geändert: Lara in «Holzwerkstatt III»: Nicht abgeschlossen → Abgeschlossen." || got.Link != "/plan" {
+		t.Errorf("changed: %+v", got)
+	}
+	got = r[completions.KindRecorded].Render(i18n.En, notify.View{Student: st(false), Params: params})
+	if got.What != "Completion recorded: Lara Wenger in “Holzwerkstatt III”: Completed." || got.Link != "/coachees?student=s1" {
+		t.Errorf("recorded: %+v", got)
+	}
+	if got = r[completions.KindRecorded].Render(i18n.DeCH, notify.View{}); got.What != "" || got.Link != "/plan" {
+		t.Errorf("no student: %+v", got)
+	}
+}
