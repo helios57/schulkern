@@ -80,7 +80,7 @@ describe('the weekly reflection: a save that fails', () => {
   async function render(server: () => PlanReflections) {
     const changes = signal(0);
     const calls = { reads: 0, saves: [] as { week: boolean; answers: string[] }[] };
-    const outcome: { fail: unknown } = { fail: undefined };
+    const outcome: { fail: unknown; gate?: Promise<void> } = { fail: undefined };
     const api = {
       changes,
       goal: () => Promise.resolve(MyGoal.fromPartial({ canEdit: true })),
@@ -88,11 +88,11 @@ describe('the weekly reflection: a save that fails', () => {
         calls.reads += 1;
         return Promise.resolve(server());
       },
-      saveReflection: (_s: string, _e: string, start: unknown, answers: string[]) => {
+      saveReflection: async (_s: string, _e: string, start: unknown, answers: string[]) => {
         calls.saves.push({ week: !!start, answers: [...answers] });
-        return outcome.fail === undefined
-          ? Promise.resolve(notes({ weeks: [week(9, true, answers), week(16)] }))
-          : Promise.reject(outcome.fail as Error);
+        await outcome.gate;
+        if (outcome.fail !== undefined) throw outcome.fail as Error;
+        return notes({ weeks: [week(9, true, answers), week(16)] });
       },
     };
     await setup(api, ReflectionsPage);
@@ -163,6 +163,40 @@ describe('the weekly reflection: a save that fails', () => {
     release();
     await page.settle();
     expect((page.at('nt.answer.1') as HTMLTextAreaElement).value).toBe('Gebaut.');
+  });
+
+  it('reads once, not once per entry, when a held-back load is dropped', async () => {
+    const page = await render(() => notes());
+    const click = async (id: string, nth = 0) => {
+      document.querySelectorAll<HTMLElement>(`[data-e2e="${id}"]`)[nth]!.click();
+      await page.settle();
+    };
+    // Two entries have been saved and are idle: the first week and the answers of the epoch.
+    await page.type('nt.answer.1', 'Gebaut.');
+    await click('nt.tab.epoch');
+    await page.type('nt.epoch.answer.1', 'Gelernt.');
+    await click('nt.tab.weeks');
+    await click('nt.week', 1);
+    // A read is held back; the second week is typed meanwhile, so the read is dropped when it answers.
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    const read = page.api.reflections;
+    let first = true;
+    page.api.reflections = async () => {
+      const old = await read();
+      if (first) {
+        first = false;
+        await held;
+      }
+      return old;
+    };
+    const before = page.calls.reads;
+    await page.reload();
+    await page.type('nt.answer.1', 'Gesägt.');
+    release();
+    await page.settle();
+    // The held read, and at most one more when nothing is pending: not one read per entry.
+    expect(page.calls.reads - before).toBeLessThanOrEqual(2);
   });
 
   it('drops what is typed and loads again when the epoch ended meanwhile (epoch_over)', async () => {

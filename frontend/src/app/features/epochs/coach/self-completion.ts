@@ -80,7 +80,8 @@ export class SelfCompletion {
         return;
       }
       this.data.set(d);
-      // What is typed or recorded right now is not overwritten: read again after the save.
+      // What is typed or being recorded is not overwritten; the state is read again when the save has finished (for typed text that
+      // is the coach's next save, since she decides when to record).
       if (this.dirty() || this.saving()) this.reloadWanted = true;
       if (!this.dirty()) {
         this.choice.set(d.status);

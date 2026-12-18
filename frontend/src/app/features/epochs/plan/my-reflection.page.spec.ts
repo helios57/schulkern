@@ -34,9 +34,9 @@ describe('the self-reflection page: a save that fails', () => {
         return Promise.resolve(server(calls.saves));
       },
       save: async (_id: string, _levels: unknown, answers: string[]) => {
-        calls.saves.push([...answers]);
         await outcome.gate;
         if (outcome.fail !== undefined) throw outcome.fail as Error;
+        calls.saves.push([...answers]);
         return reflection({ answers });
       },
     };
