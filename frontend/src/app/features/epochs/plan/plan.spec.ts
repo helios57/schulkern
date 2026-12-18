@@ -12,6 +12,7 @@ import {
 import type { I18n } from '../../../core/i18n/i18n';
 import {
   PlanModel,
+  countModules,
   alternativeRefused,
   bound,
   choosable,
@@ -117,6 +118,21 @@ const grid = GetWeekGridResponse.fromPartial({
 
 const plan = (enrolments: ReturnType<typeof enrolment>[], total = 0) =>
   Plan.fromPartial({ targetMinTenths: 220, targetMaxTenths: 240, totalTenths: total, enrolments });
+
+describe('countModules', () => {
+  it('leaves a trial, a cancelled enrolment and an unapproved self module out, in the search list and the planner alike', () => {
+    const p = Plan.fromPartial({
+      enrolments: [
+        enrolment('e1', 'geo'),
+        { ...enrolment('e2', 'holz'), trial: true },
+        enrolment('e3', 'math', EnrolmentStatus.ENROLMENT_STATUS_CANCELLED),
+      ],
+    });
+    expect(countModules(p)).toBe(1);
+    expect(countModules(p, () => ModuleKind.MODULE_KIND_GUIDED)).toBe(1);
+    expect(new PlanModel(grid, p).modules).toBe(1);
+  });
+});
 
 describe('the planner model', () => {
   it('lists the windows of a day with their options and the fixed block', () => {

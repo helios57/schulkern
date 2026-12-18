@@ -53,6 +53,7 @@ import {
   takesEnrolments,
   undoable,
   tenths,
+  countModules,
   trialChip,
   waitsToOpen,
 } from './plan';
@@ -205,9 +206,14 @@ export class BrowsePage {
       ? this.i18n.t('plan.target', {
           min: tenths(p.targetMinTenths, this.decimal()),
           max: tenths(p.targetMaxTenths, this.decimal()),
-          n: p.enrolments.length,
+          n: countModules(p),
         })
       : '';
+  });
+  /** *+ 1 WS Schnuppern* next to the total, as in the planner (REQ-CUST-ACAD-021); empty without a trial. */
+  protected readonly trialWs = computed(() => {
+    const n = this.answer()?.plan?.trialTenths ?? 0;
+    return n > 0 ? this.i18n.t('plan.trialWs', { n: tenths(n, this.decimal()) }) : '';
   });
   protected readonly hint = computed(() => {
     const p = this.answer()?.plan;

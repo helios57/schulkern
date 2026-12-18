@@ -109,6 +109,13 @@ test.describe('UJ-15 trial participation', () => {
     await expect(page.getByTestId('plan.ws')).toHaveText('19');
     await expect(page.getByTestId('plan.target')).toContainText('13 Module');
     await expect(page.getByTestId('plan.trialWs')).toHaveText('+ 2 WS Schnuppern');
+    // The search list counts the same: the two trials are no modules and no WS, and the note stands beside the total.
+    await page.getByTestId('plan.nav.search').click();
+    await expect(page.getByTestId('browse.count')).toBeVisible();
+    await expect(page.getByTestId('browse.ws')).toHaveText('19');
+    await expect(page.getByTestId('browse.target')).toContainText('13 Module');
+    await expect(page.getByTestId('browse.trialWs')).toHaveText('+ 2 WS Schnuppern');
+    await shot('UJ-15.S28', 'Browse');
 
     await ruth.goto(`/modules/offering/${handarbeit}`);
     await expect(ruth.getByTestId('tm.participant.name')).toHaveText([NORA.name]);

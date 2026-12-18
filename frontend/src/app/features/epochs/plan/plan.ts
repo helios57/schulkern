@@ -147,17 +147,7 @@ export class PlanModel {
 
   /** The modules of the plan that count: not *Lernzeit*; an approved self module counts as one. */
   get modules(): number {
-    return (
-      this.plan.enrolments.filter((e) => {
-        const kind = this.byId.get(e.offeringId)?.moduleKind;
-        return (
-          kind !== undefined &&
-          kind !== ModuleKind.MODULE_KIND_STUDY_TIME &&
-          !e.trial &&
-          e.status !== EnrolmentStatus.ENROLMENT_STATUS_CANCELLED
-        );
-      }).length + this.selfModules.length
-    );
+    return countModules(this.plan, (id) => this.byId.get(id)?.moduleKind);
   }
 
   /** Places asked for in limited offerings, which wait for the draw. */
@@ -186,6 +176,23 @@ export class PlanModel {
 }
 
 /** Tenths of a WS as written: "19", "19,5" ("19.5" in English). */
+/**
+ * The modules of a plan that count (REQ-CUST-ACAD-021): an enrolment that is not a trial (*Schnuppern*), not
+ * cancelled and not *Lernzeit*, and every approved self module. `kindOf` tells the kind of an offering; with no
+ * answer for an offering the planner leaves it out, while a caller that cannot know it passes none and counts it.
+ */
+export function countModules(plan: Plan, kindOf?: (offeringId: string) => ModuleKind | undefined): number {
+  const enrolments = plan.enrolments.filter((e) => {
+    if (e.trial || e.status === EnrolmentStatus.ENROLMENT_STATUS_CANCELLED) return false;
+    if (!kindOf) return true;
+    const kind = kindOf(e.offeringId);
+    return kind !== undefined && kind !== ModuleKind.MODULE_KIND_STUDY_TIME;
+  });
+  return (
+    enrolments.length + plan.selfModules.filter((m) => m.state === SelfModuleState.SELF_MODULE_STATE_APPROVED).length
+  );
+}
+
 export function tenths(value: number, decimal: string): string {
   const text = String(value / 10);
   return decimal === '.' ? text : text.replace('.', decimal);
