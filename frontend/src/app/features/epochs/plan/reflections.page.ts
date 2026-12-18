@@ -138,7 +138,6 @@ export class ReflectionsPage {
         },
         ['epoch_over'],
         () => this.reloadAfterLock(),
-        () => undefined,
         () => this.reloadIfIdle(),
       );
       this.saves.set(key, s);

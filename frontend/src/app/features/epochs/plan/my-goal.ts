@@ -45,8 +45,10 @@ export class MyGoalField {
     },
     ['epoch_over'],
     () => this.load(),
-    () => void this.load(),
+    () => this.reloadIfIdle(),
   );
+  /** A load was dropped or not filled in: it may hold another person's change, so it runs again once nothing is pending. */
+  private reloadWanted = false;
   protected readonly status = computed(() => {
     if (!this.canEdit()) return this.i18n.t(this.data()?.over ? 'plan.goal.status.over' : 'plan.goal.status.read');
     return this.i18n.t(`plan.goal.status.${this.save.state()}`);
@@ -76,6 +78,17 @@ export class MyGoalField {
     if (!this.tooLong()) this.save.touch();
   }
 
+  private wantReload(): void {
+    this.reloadWanted = true;
+    this.reloadIfIdle();
+  }
+
+  private reloadIfIdle(): void {
+    if (!this.reloadWanted || this.save.pending) return;
+    this.reloadWanted = false;
+    void this.load();
+  }
+
   private async load(): Promise<void> {
     if (!this.epochId()) return;
     try {
@@ -83,7 +96,7 @@ export class MyGoalField {
       const g = await this.api.goal(this.studentId(), this.epochId());
       // A change or a save finished meanwhile: this answer is older than the screen.
       if (seen !== this.save.version) {
-        this.save.wantReload();
+        this.wantReload();
         return;
       }
       this.hidden.set(false);
@@ -92,7 +105,7 @@ export class MyGoalField {
       if (!this.save.pending && !this.tooLong()) this.text.set(g.goal);
       else {
         // Not filled in: it may hold another person's change, so it is read again once nothing is pending.
-        if (!this.tooLong()) this.save.wantReload();
+        if (!this.tooLong()) this.wantReload();
         if (!this.save.running && !this.tooLong()) void this.save.flush();
       }
     } catch (e) {
