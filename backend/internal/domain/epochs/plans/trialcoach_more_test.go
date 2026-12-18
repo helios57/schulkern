@@ -1,0 +1,346 @@
+package plans_test
+
+import (
+	"context"
+	"strings"
+	"testing"
+	"time"
+
+	"google.golang.org/grpc/codes"
+
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
+)
+
+// The texts of the two coach reminders in every locale: the list of the trials, one plan and several plans, with the link to the coach's page.
+func TestCoachReminderRenderers(t *testing.T) {
+	r := plans.CoachReminderRenderers()
+	for _, l := range []i18n.Locale{i18n.DeCH, i18n.FrCH, i18n.ItCH, i18n.En} {
+		trial := r[plans.KindTrialUndecided].Render(l, notify.View{Params: notify.Params{Before: "2", After: "Jonas Flury (Handarbeit)", Subject: "e1"}, RelatedID: "s1"})
+		if !strings.Contains(trial.What, "Jonas Flury (Handarbeit)") || trial.Link != "/coachees?epoch=e1&student=s1" {
+			t.Fatalf("%s: %+v", l, trial)
+		}
+		many := r[plans.KindPlansUnconfirmed].Render(l, notify.View{Params: notify.Params{Before: "2|26.10.2026", After: "A, B, C", Message: "3", Subject: "e1"}})
+		one := r[plans.KindPlansUnconfirmed].Render(l, notify.View{Params: notify.Params{Before: "2|26.10.2026", After: "A", Message: "1", Subject: "e1"}})
+		if !strings.Contains(many.What, "26.10.2026") || !strings.Contains(many.What, "3") || many.What == one.What || many.Link != "/coachees?epoch=e1" {
+			t.Fatalf("%s: %+v %+v", l, many, one)
+		}
+	}
+	if got := r[plans.KindPlansUnconfirmed].Render(i18n.DeCH, notify.View{Params: notify.Params{Before: "2|26.10.2026", After: "Nora Keller, Jonas Flury, Luca Bianchi", Message: "3", Subject: "e1"}}).What; got !=
+		"Epoche 2 beginnt am 26.10.2026. Noch nicht bestätigt: 3 Pläne (Nora Keller, Jonas Flury, Luca Bianchi)." {
+		t.Fatal(got)
+	}
+}
+
+// A reminder job for a payload that cannot be read, for an epoch that is gone and for dates that moved since does nothing.
+func TestCoachReminders_staleJobsDoNothing(t *testing.T) {
+	w := decideSite(t, 0)
+	ctx := context.Background()
+	epoch, _ := w.closes()
+	e, err := catalog.Get(ctx, w.pool, epoch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := catalog.PlanReminderAt(e.Dates)
+	w.clock.Set(at.Add(time.Hour))
+	for name, payload := range map[string][]byte{
+		"unreadable": {0xff},
+		"gone":       jobPayload(t, w.site, "00000000-0000-0000-0000-000000000000", at),
+		"moved":      jobPayload(t, w.site, epoch, at.Add(24*time.Hour)),
+	} {
+		if err := w.svc.PlanReminderJob(ctx, jobs.Job{Payload: payload}); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if err := w.svc.TrialReminderJob(ctx, jobs.Job{Payload: payload}); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+	}
+	if w.count(`SELECT count(*) FROM epoch_reminders`) != 0 || w.count(`SELECT count(*) FROM notifications WHERE kind LIKE 'epochs.%unconfirmed' OR kind = 'epochs.trial_undecided'`) != 0 {
+		t.Fatal("a stale job reminded somebody")
+	}
+	// A plan reminder on the first day of the epoch is too late: nothing goes out and nothing is recorded.
+	w.clock.Set(e.First.Add(9 * time.Hour))
+	if err := w.svc.PlanReminderJob(ctx, jobs.Job{Payload: jobPayload(t, w.site, epoch, at)}); err != nil || w.count(`SELECT count(*) FROM epoch_reminders`) != 0 {
+		t.Fatalf("too late: %v", err)
+	}
+}
+
+// ConvertTrial and Withdraw refuse what is no request, and a removal that takes no WS away (a pending enrolment) is no workload warning.
+func TestTrial_refusalsAndNoWorkloadWarningForAPendingEnrolment(t *testing.T) {
+	w := decideSite(t, 0)
+	student := w.as(w.studentUser)
+	if _, err := w.svc.ConvertTrial(student, &epochsv1.ConvertTrialRequest{IdempotencyKey: key(), EnrolmentId: key(), StudentId: "x"}); code(err) != codes.InvalidArgument {
+		t.Fatalf("a bad student ID: %v", err)
+	}
+	if _, err := w.svc.ConvertTrial(student, &epochsv1.ConvertTrialRequest{IdempotencyKey: key(), EnrolmentId: key(), StudentId: key()}); code(err) != codes.PermissionDenied && code(err) != codes.NotFound {
+		t.Fatalf("another student: %v", err)
+	}
+	// A confirmed plan with a pending enrolment (it waits, holds no WS): the coach removes it without any warning.
+	w.rule(w.offering)
+	pending, err := w.enrol(student, w.offering, "")
+	if err != nil || pending.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING {
+		t.Fatalf("a pending enrolment: %v %v", pending, err)
+	}
+	w.confirmPlan(w.studentUser)
+	got, err := w.withdraw(w.coach, pending.Enrolment.Id, nil)
+	if err != nil || len(got.Warnings) != 0 || len(got.Plan.Enrolments) != 0 {
+		t.Fatalf("a pending enrolment goes without a warning: %v %v", got, err)
+	}
+}
+
+// A removal that leaves the total at or above the minimum of an individual target is no workload warning, also for the school admin; the
+// secretary decides no trial, before or after the confirmation.
+func TestWithdraw_aboveTheMinimumIsNoWarningAndTheSecretaryDecidesNoTrial(t *testing.T) {
+	w := decideSite(t, 0)
+	student := w.as(w.studentUser)
+	kept, err := w.enrol(student, w.offering, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	free := w.offer("Geschichte: Entdeckungen", 0, 0, 0, 0, true)
+	other, err := w.enrol(student, free, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	extra := w.offer("Zeichnen", 3, 1, 1, 0, true)
+	tried, err := w.trial(student, extra, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Before the confirmation the secretary decides no trial.
+	secretary := w.secretary()
+	if _, err := w.convertAs(secretary, tried.Enrolment.Id); code(err) != codes.PermissionDenied || message(err) != "student" {
+		t.Fatalf("the secretary before the confirmation: %v", err)
+	}
+	if _, err := w.withdraw(secretary, tried.Enrolment.Id, nil); code(err) != codes.PermissionDenied {
+		t.Fatalf("the secretary withdraws a trial: %v", err)
+	}
+	w.mustExec(`UPDATE epoch_plans SET target_min_ws = 0.1, target_individual = true WHERE student_id = $1::uuid`, w.student)
+	w.confirmPlan(w.studentUser)
+	got, err := w.withdraw(w.admin, kept.Enrolment.Id, func(r *epochsv1.WithdrawRequest) { r.StudentId = w.student })
+	if err != nil || len(got.Warnings) != 0 || got.MinTenths != 0 {
+		t.Fatalf("above the minimum: %v %v", got, err)
+	}
+	if got, err := w.withdraw(w.coach, other.Enrolment.Id, nil); err != nil || len(got.Warnings) != 1 || got.Warnings[0] != plans.WarnWorkloadLow {
+		t.Fatalf("now below it: %v %v", got, err)
+	}
+}
+
+// A write that fails in the middle of a trial decision, a removal or a reminder is INTERNAL (or a job error) and leaves everything as it was.
+func TestTrialCoach_failingWrites(t *testing.T) {
+	w := decideSite(t, 0)
+	ctx := context.Background()
+	student := w.as(w.studentUser)
+	tried, err := w.trial(student, w.offering, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ table, op string }{{"enrolments", "UPDATE"}, {"admin_audit_log", "INSERT"}, {"notifications", "INSERT"}, {"domain_events", "INSERT"}} {
+		undo := w.plant(c.table, c.op)
+		if _, err := w.withdraw(w.teacher, tried.Enrolment.Id, nil); code(err) != codes.Internal {
+			t.Errorf("a teacher removes a trial with %s %s failing: %v", c.table, c.op, err)
+		}
+		if _, err := w.convertAs(w.coach, tried.Enrolment.Id); code(err) != codes.Internal {
+			t.Errorf("the coach converts with %s %s failing: %v", c.table, c.op, err)
+		}
+		undo()
+	}
+	if w.cancelReason(tried.Enrolment.Id) != "" {
+		t.Fatal("a failed removal left a mark")
+	}
+
+	// The reminders: a failing record, a failing notice and a failing backfill are errors for the runner to retry.
+	epoch, _ := w.closes()
+	e, err := catalog.Get(ctx, w.pool, epoch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.clock.Set(catalog.PlanReminderAt(e.Dates).Add(time.Hour))
+	payload := jobPayload(t, w.site, epoch, catalog.PlanReminderAt(e.Dates))
+	for _, c := range []struct{ table, op string }{{"epoch_reminders", "INSERT"}, {"notifications", "INSERT"}, {"domain_events", "INSERT"}} {
+		undo := w.plant(c.table, c.op)
+		if err := w.svc.PlanReminderJob(ctx, jobs.Job{Payload: payload}); err == nil {
+			t.Errorf("a plan reminder with %s failing was fine", c.table)
+		}
+		undo()
+	}
+	if w.count(`SELECT count(*) FROM epoch_reminders`) != 0 {
+		t.Fatal("a failed reminder was recorded")
+	}
+	undo := w.plant("background_jobs", "INSERT")
+	if err := w.svc.RemindersBackfillJob(ctx, jobs.Job{}); err == nil {
+		t.Error("a backfill with failing jobs was fine")
+	}
+	undo()
+}
+
+// The participant list tells who may decide a trial row: the offering's teacher while the plan is not confirmed, the coach and the school
+// admin always, no other teacher (UJ-16.E38, E39).
+func TestTeacherOffering_trialRowsCarryWhoDecides(t *testing.T) {
+	w := decideSite(t, 0)
+	tried, err := w.trial(w.as(w.studentUser), w.offering, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := func(who string) *epochsv1.OfferingParticipant {
+		t.Helper()
+		got, err := plans.NewTeacherService(w.svc).GetTeacherOffering(w.as(who), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.offering})
+		if err != nil || len(got.Participants) != 1 {
+			t.Fatalf("%s: %v %v", who, got, err)
+		}
+		return got.Participants[0]
+	}
+	if r := row(w.teacher); !r.Trial || !r.CanDecideTrial || r.PlanConfirmed || r.EnrolmentId != tried.Enrolment.Id {
+		t.Fatalf("the offering's teacher before the confirmation: %v", r)
+	}
+	if r := row(w.coach); !r.CanDecideTrial {
+		t.Fatalf("the coach: %v", r)
+	}
+	if r := row(w.admin); !r.CanDecideTrial {
+		t.Fatalf("the school admin: %v", r)
+	}
+	if r := row(w.outsider); r.CanDecideTrial {
+		t.Fatalf("another teacher reads only: %v", r)
+	}
+	w.confirmPlan(w.studentUser)
+	if r := row(w.teacher); r.CanDecideTrial || !r.PlanConfirmed {
+		t.Fatalf("the offering's teacher after the confirmation: %v", r)
+	}
+	if r := row(w.coach); !r.CanDecideTrial || !r.PlanConfirmed {
+		t.Fatalf("the coach after the confirmation: %v", r)
+	}
+	if r := row(w.admin); !r.CanDecideTrial {
+		t.Fatalf("the school admin after the confirmation: %v", r)
+	}
+	// GetPlan tells the same for the plan as a whole.
+	plan, err := w.svc.GetPlan(w.as(w.studentUser), &epochsv1.GetPlanRequest{})
+	if err != nil || plan.CanDecideTrial {
+		t.Fatalf("the student after the confirmation: %v %v", plan, err)
+	}
+	if plan, err := w.svc.GetPlan(w.as(w.coach), &epochsv1.GetPlanRequest{StudentId: w.student}); err != nil || !plan.CanDecideTrial {
+		t.Fatalf("the coach: %v %v", plan, err)
+	}
+}
+
+// The student takes her own trial back at any time without a warning (a change of her own, nobody is told), and the teacher of a limited
+// offering turns another trial definitively: her own warning (the closed window) is accepted and the place is asked for or taken.
+func TestTrial_studentRemovesAndTeacherConvertsInALimitedOffering(t *testing.T) {
+	w := decideSite(t, 5)
+	student := w.as(w.studentUser)
+	tried, err := w.trial(student, w.offering, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, closes := w.closes()
+	w.clock.Set(closes.Add(time.Hour))
+	got, err := w.svc.Withdraw(student, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: tried.Enrolment.Id})
+	if err != nil || len(got.Warnings) != 0 || len(got.Plan.Enrolments) != 0 || w.cancelReason(tried.Enrolment.Id) != "REMOVED" {
+		t.Fatalf("the student removes her trial: %v %v", got, err)
+	}
+	if w.noticeCount(plans.KindStaffEnrolment, w.coach) != 0 || w.noticeCount(plans.KindStaffEnrolment, w.teacher) != 0 {
+		t.Fatal("her own change tells nobody")
+	}
+	again, err := w.trial(student, w.offering, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	conv, err := w.convertAs(w.teacher, again.Enrolment.Id)
+	if err != nil || conv.Enrolment.Trial || conv.Enrolment.Status == epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING {
+		t.Fatalf("the teacher turns the trial: %v %v", conv, err)
+	}
+	if w.auditRows("ENROLLED_ON_BEHALF") != 1 {
+		t.Fatal("one audit row")
+	}
+}
+
+// A write that fails in a removal from a confirmed plan (the coach's, the school admin's with a reason) or in a student's own trial is
+// INTERNAL and leaves the enrolment where it was.
+func TestTrialCoach_failingWritesOfRemovals(t *testing.T) {
+	w := decideSite(t, 0)
+	student := w.as(w.studentUser)
+	held, err := w.enrol(student, w.offering, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	free := w.offer("Geschichte: Entdeckungen", 0, 0, 0, 0, true)
+	tried, err := w.trial(student, free, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	undo := w.plant("enrolments", "UPDATE")
+	if _, err := w.svc.Withdraw(student, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: tried.Enrolment.Id}); code(err) != codes.Internal {
+		t.Errorf("the student removes her trial with the update failing: %v", err)
+	}
+	undo()
+	w.confirmPlan(w.studentUser)
+	for _, c := range []struct{ table, op string }{{"enrolments", "UPDATE"}, {"notifications", "INSERT"}, {"admin_audit_log", "INSERT"}, {"domain_events", "INSERT"}} {
+		undo := w.plant(c.table, c.op)
+		if _, err := w.withdraw(w.coach, held.Enrolment.Id, nil); code(err) != codes.Internal {
+			t.Errorf("the coach removes with %s %s failing: %v", c.table, c.op, err)
+		}
+		if _, err := w.withdraw(w.admin, held.Enrolment.Id, func(r *epochsv1.WithdrawRequest) { r.OverrideReason = "besprochen" }); code(err) != codes.Internal {
+			t.Errorf("the admin removes with %s %s failing: %v", c.table, c.op, err)
+		}
+		undo()
+	}
+	if w.cancelReason(held.Enrolment.Id) != "" || w.cancelReason(tried.Enrolment.Id) != "" {
+		t.Fatal("a failed removal left a mark")
+	}
+}
+
+// A student's own conversion with a wrong alternative or a failing write is refused or INTERNAL and leaves the trial as it was.
+func TestTrial_conversionFailures(t *testing.T) {
+	w := decideSite(t, 5)
+	student := w.as(w.studentUser)
+	tried, err := w.trial(student, w.offering, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.svc.ConvertTrial(student, &epochsv1.ConvertTrialRequest{IdempotencyKey: key(), EnrolmentId: tried.Enrolment.Id, AlternativeOfferingId: key()}); code(err) != codes.InvalidArgument {
+		t.Fatalf("a wrong alternative: %v", err)
+	}
+	// A submitted plan: the student's change returns it to a draft and tells the coach, which can fail too.
+	if _, err := w.svc.SubmitPlan(student, &epochsv1.SubmitPlanRequest{IdempotencyKey: key()}); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ table, op string }{{"enrolments", "UPDATE"}, {"epoch_plans", "UPDATE"}, {"notifications", "INSERT"}, {"domain_events", "INSERT"}} {
+		undo := w.plant(c.table, c.op)
+		if _, err := w.svc.ConvertTrial(student, &epochsv1.ConvertTrialRequest{IdempotencyKey: key(), EnrolmentId: tried.Enrolment.Id}); code(err) != codes.Internal {
+			t.Errorf("the student converts with %s %s failing: %v", c.table, c.op, err)
+		}
+		undo()
+	}
+	if got, err := w.svc.ConvertTrial(student, &epochsv1.ConvertTrialRequest{IdempotencyKey: key(), EnrolmentId: tried.Enrolment.Id}); err != nil || got.Enrolment.Trial {
+		t.Fatalf("converted after the failures: %v %v", got, err)
+	}
+}
+
+// The student's own removal of a trial from a submitted plan returns it to a draft; a failing write there is INTERNAL and changes nothing.
+func TestTrial_studentRemovalFromASubmittedPlanFails(t *testing.T) {
+	w := decideSite(t, 0)
+	student := w.as(w.studentUser)
+	tried, err := w.trial(student, w.offering, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.svc.SubmitPlan(student, &epochsv1.SubmitPlanRequest{IdempotencyKey: key()}); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ table, op string }{{"epoch_plans", "UPDATE"}, {"notifications", "INSERT"}, {"domain_events", "INSERT"}} {
+		undo := w.plant(c.table, c.op)
+		if _, err := w.svc.Withdraw(student, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: tried.Enrolment.Id}); code(err) != codes.Internal {
+			t.Errorf("with %s %s failing: %v", c.table, c.op, err)
+		}
+		undo()
+	}
+	if w.cancelReason(tried.Enrolment.Id) != "" {
+		t.Fatal("a failed removal left a mark")
+	}
+	if _, err := w.svc.Withdraw(student, &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: tried.Enrolment.Id}); err != nil {
+		t.Fatal(err)
+	}
+}
