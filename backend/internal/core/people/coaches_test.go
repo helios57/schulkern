@@ -577,3 +577,131 @@ func TestReadCoaching_aYearAheadIsNotShown(t *testing.T) {
 		t.Fatalf("%d classes, %d students, %v", len(got.GetClasses()), got.GetStudents(), err)
 	}
 }
+
+// laraInAClass takes Lara without an own coach, so her coach is the class teacher, and returns her class, its name, the
+// class teacher and another teacher to change it to.
+func (s *site) laraInAClass() (lara, class, name, teacher, other string) {
+	s.t.Helper()
+	lara = s.student("Lara", "Wenger")
+	if _, err := s.pool.Exec(context.Background(), `UPDATE student_enrollments SET coach_user_id = NULL WHERE student_id = $1::uuid`, lara); err != nil {
+		s.t.Fatal(err)
+	}
+	class = s.id(`SELECT class_id::text FROM student_enrollments WHERE student_id = $1::uuid AND active_period @> DATE '2027-01-11'`, lara)
+	name = s.id(`SELECT name FROM classes WHERE class_id = $1::uuid`, class)
+	teacher = s.id(`SELECT coalesce(class_teacher_user_id::text, '') FROM classes WHERE class_id = $1::uuid`, class)
+	other = s.user("Petra", "Lang")
+	if teacher == "" || teacher == other {
+		other = s.user("Simon", "Hunziker")
+	}
+	return lara, class, name, teacher, other
+}
+
+// SaveClass changing the class teacher waits for a move of a student of the class that is still running and then
+// lists the students without an own coach as they are: the one the move gave a coach is not left to the new teacher
+// (no wrong notice, no wrong list for the confirmation *no_coach*).
+func TestSaveClass_waitsForAMoveOfItsStudents(t *testing.T) {
+	s := newSite(t)
+	bg := context.Background()
+	lara, class, name, teacher, other := s.laraInAClass()
+	petra := ""
+	for _, c := range [][2]string{{"Petra", "Lang"}, {"Simon", "Hunziker"}, {"Lukas", "Meier"}} {
+		if id := s.user(c[0], c[1]); id != teacher && id != other {
+			petra = id
+			break
+		}
+	}
+	karin := s.id(`SELECT user_id::text FROM users WHERE email = 'karin.tobler@example.ch'`)
+	actor := people.Actor{UserID: karin}
+	now, day := s.clock.Now(), time.Date(2027, 1, 11, 0, 0, 0, 0, time.UTC)
+	first, err := s.pool.Begin(bg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = first.Rollback(bg) }()
+	if _, err := people.MoveCoachees(bg, first, now, day, actor, []string{lara}, petra, "", notify.NewBatch(karin, now)); err != nil {
+		t.Fatal(err)
+	}
+	type result struct {
+		saved people.ClassSaved
+		err   error
+	}
+	done := make(chan result, 1)
+	go func() {
+		tx, err := s.pool.Begin(bg)
+		if err != nil {
+			done <- result{err: err}
+			return
+		}
+		defer func() { _ = tx.Rollback(bg) }()
+		saved, err := people.SaveClass(bg, tx, now, day, actor, people.ClassSave{ID: class, Name: name, TeacherID: other}, notify.NewBatch(karin, now))
+		if err == nil {
+			err = tx.Commit(bg)
+		}
+		done <- result{saved, err}
+	}()
+	testfx.Eventually(t, "SaveClass waits for the move", func() bool {
+		return s.count(`SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`) == 1
+	})
+	if err := first.Commit(bg); err != nil {
+		t.Fatal(err)
+	}
+	r := <-done
+	if r.err != nil {
+		t.Fatal(r.err)
+	}
+	if slices.Contains(r.saved.Moved, lara) {
+		t.Fatalf("Lara has her own coach since the move, yet the class change lists her as moved: %v", r.saved.Moved)
+	}
+	if got := s.person(lara).GetCoachUserId(); got != petra {
+		t.Fatalf("Lara's coach after both: %s, want the one of the move", got)
+	}
+}
+
+// A coach's change of a student's level (LockCoachOf) waits for a change of the class teacher that is still running and
+// then reads the new class teacher: the old one is not her coach any more, the new one is.
+func TestLockCoachOf_waitsForAChangeOfTheClassTeacher(t *testing.T) {
+	s := newSite(t)
+	bg := context.Background()
+	lara, class, name, teacher, other := s.laraInAClass()
+	karin := s.id(`SELECT user_id::text FROM users WHERE email = 'karin.tobler@example.ch'`)
+	actor := people.Actor{UserID: karin}
+	now, day := s.clock.Now(), time.Date(2027, 1, 11, 0, 0, 0, 0, time.UTC)
+	first, err := s.pool.Begin(bg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = first.Rollback(bg) }()
+	if _, err := people.SaveClass(bg, first, now, day, actor, people.ClassSave{ID: class, Name: name, TeacherID: other}, notify.NewBatch(karin, now)); err != nil {
+		t.Fatal(err)
+	}
+	type result struct {
+		old, now bool
+		err      error
+	}
+	done := make(chan result, 1)
+	go func() {
+		tx, err := s.pool.Begin(bg)
+		if err != nil {
+			done <- result{err: err}
+			return
+		}
+		defer func() { _ = tx.Rollback(bg) }()
+		old, err := people.LockCoachOf(bg, tx, day, lara, teacher)
+		if err != nil {
+			done <- result{err: err}
+			return
+		}
+		cur, err := people.LockCoachOf(bg, tx, day, lara, other)
+		done <- result{old, cur, err}
+	}()
+	testfx.Eventually(t, "LockCoachOf waits for the class change", func() bool {
+		return s.count(`SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`) == 1
+	})
+	if err := first.Commit(bg); err != nil {
+		t.Fatal(err)
+	}
+	r := <-done
+	if r.err != nil || r.old || !r.now {
+		t.Fatalf("after the change: the old class teacher is her coach %v, the new one %v, %v", r.old, r.now, r.err)
+	}
+}

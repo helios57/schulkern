@@ -1080,18 +1080,14 @@ func TestRoster_keptClassTeacherLearnsANewPerson(t *testing.T) {
 	petra := s.str(`SELECT user_id::text FROM users WHERE first_name = 'Petra' AND last_name = 'Lang'`)
 	s.saveClass(people.ClassSave{ID: os89, Name: "OS 8/9", TeacherID: simon})
 	s.saveClass(people.ClassSave{ID: os89, Name: "OS 8/9", TeacherID: petra})
-	lines := strings.Split(strings.TrimRight(string(staff), "
-"), "
-")
+	lines := strings.Split(strings.TrimRight(string(staff), "\n"), "\n")
 	for i, l := range lines {
 		if strings.Contains(l, ";Hunziker;") {
 			lines[i] = strings.TrimSuffix(l, "OS 8/9")
 		}
 	}
 	lines = append(lines, "T-9001;Nina;Neu;nina.neu@example.ch;teacher;OS 8/9")
-	staff = []byte(strings.Join(lines, "
-") + "
-")
+	staff = []byte(strings.Join(lines, "\n") + "\n")
 	dry := s.dryRun(ctx, students, staff)
 	if c := change(dry, "OS 8/9", "class_teacher"); c == nil || c.GetResult() != corev1.RosterResult_ROSTER_RESULT_KEEP_OVERRIDE || c.GetAfter() != "Nina Neu" {
 		t.Fatalf("the kept class teacher: %v", c)
