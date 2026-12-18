@@ -63,10 +63,10 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Day sheet *Blockzeiten* (PDF) | – | – | – | R | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | Marking *nicht da* (per child, day and window) | – | – | – | ◐ own offerings' participants and own coachees | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | Subject colours (settings) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
-| *Mein Ziel* of an epoch plan: write / view | ◐ write (children without login); R others with `custody` or `academic_view` | – | ◐ own | R every student | – | – | – | – | – | – | ✓ | – | – | – |
+| *Mein Ziel* of an epoch plan: write / view | ◐ write (children without login: every guardian with `custody` or `academic_view`, in every household); R others with `custody` or `academic_view` | – | ◐ own | R every student | – | – | – | – | – | – | ✓ | – | – | – |
 | Module completion (with a participant's individual learning goals): record / view | R own children | – | R own | ◐ record own offerings and the self modules of own coachees; R every student | – | – | – | – | – | – | ✓ | – | – | – |
-| Self-reflection: fill in / view | ◐ fill in (children without login); R others | – | ◐ own | R every student | – | – | – | – | – | – | ✓ | – | – | – |
-| Weekly and epoch reflection, self-module time log: write / view | ◐ write (children without login); R others | – | ◐ own | R every student | – | – | – | – | – | – | ✓ | – | – | – |
+| Self-reflection: fill in / view | ◐ fill in (children without login: every guardian with `custody` or `academic_view`, in every household); R others | – | ◐ own | R every student | – | – | – | – | – | – | ✓ | – | – | – |
+| Weekly and epoch reflection, self-module time log: write / view | ◐ write (children without login: every guardian with `custody` or `academic_view`, in every household); R others | – | ◐ own | R every student | – | – | – | – | – | – | ✓ | – | – | – |
 | *My week* and the week plan PDF | ◐ | ◐ | ◐ own | R every student | – | – | – | – | – | – | ✓ | – | – | – |
 | Plan of any student, read-only, in any epoch (*Wochenplan ansehen*: the coach's plan view without its actions, personal offerings included; `REQ-CUST-ACAD-041`) | – | – | – | R any student | – | – | – | – | – | – | ✓ | – | – | – |
 | Epoch and year reports (view, PDF) | R own children (`custody` or `academic_view`) | – | R own | ◐ own coachees (remark, group PDFs); R every student | – | – | – | – | – | – | ✓ | – | – | – |
