@@ -3,6 +3,7 @@ package offerings_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"google.golang.org/grpc/codes"
@@ -11,6 +12,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
 // UJ-17.E44, UJ-14.S26, REQ-CUST-ACAD-038: an offering names its grid and takes its windows; the grid an offering
@@ -151,5 +153,55 @@ func (s *site) mustEnrol(student, offering string) {
 		INSERT INTO enrolments (plan_id, offering_id, status, created_at, updated_at) SELECT pl.plan_id, $2::uuid, 'CONFIRMED', $3, $3 FROM epoch_plans pl
 		JOIN module_offerings o ON o.epoch_id = pl.epoch_id WHERE pl.student_id = $1::uuid AND o.offering_id = $2::uuid`, student, offering, s.clk.Now()); err != nil {
 		s.t.Fatal(err)
+	}
+}
+
+// A grid removed at the same moment an offering is written on it: the write waits for the removal and then answers
+// InvalidArgument "grid", not INTERNAL.
+func TestOfferings_aGridRemovedWhileAnOfferingIsWritten(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	lukas := s.as(s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Holzwerkstatt I'`))
+	epoch3 := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 3`)
+	holz3 := s.id(`SELECT module_id::text FROM modules WHERE title = 'Holzwerkstatt III'`)
+	grid := s.id(`INSERT INTO time_grids (name, level_id) VALUES ('Mittelstufe', (SELECT level_id::text FROM school_levels ORDER BY grade_from LIMIT 1)::uuid) RETURNING time_grid_id::text`)
+	if _, err := s.pool.Exec(ctx, `INSERT INTO time_windows (grid_id, weekday, position, starts_at, ends_at, kind) VALUES ($1::uuid, 4, 1, '08:15', '09:45', 'MODULE')`, grid); err != nil {
+		t.Fatal(err)
+	}
+	// The removal as DeleteGrid does it, still open.
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM time_grids WHERE time_grid_id = $1::uuid FOR UPDATE`, grid); err != nil {
+		t.Fatal(err)
+	}
+	var created error
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		_, created = s.svc.CreateOffering(lukas, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), ModuleId: holz3,
+			Fields: &epochsv1.OfferingFields{EpochId: epoch3, Weekday: 4, FirstWindow: 1, LastWindow: 1, GridId: grid}})
+	}()
+	testfx.Eventually(t, "the write waits for the grid", func() bool {
+		var n int
+		if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n > 0
+	})
+	if _, err := tx.Exec(ctx, `DELETE FROM time_windows WHERE grid_id = $1::uuid`, grid); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM time_grids WHERE time_grid_id = $1::uuid`, grid); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	<-done
+	if code(created) != codes.InvalidArgument || !strings.Contains(created.Error(), "grid") {
+		t.Fatalf("an offering on a grid removed at the same time: %v", created)
 	}
 }

@@ -483,9 +483,11 @@ func check(ctx context.Context, tx pgx.Tx, moduleID string, in *epochsv1.Offerin
 		w := fmt.Sprintf("%d.%d", tenths/10, tenths%10)
 		f.workload = &w
 	}
+	// The grid is held (FOR KEY SHARE) until the commit: a removal of it at the same time waits and then finds the offering
+	// (grid_in_use), or has committed first and the grid is gone (InvalidArgument grid), never an INTERNAL foreign key error.
 	// The epoch and the room exist; every window from first to last is a module window of that day
 	// (not a fixed block).
-	err = tx.QueryRow(ctx, `SELECT time_grid_id::text FROM time_grids WHERE time_grid_id::text = $1 OR ($1 = '' AND is_default)`, f.grid).Scan(&f.grid)
+	err = tx.QueryRow(ctx, `SELECT time_grid_id::text FROM time_grids WHERE time_grid_id::text = $1 OR ($1 = '' AND is_default) FOR KEY SHARE`, f.grid).Scan(&f.grid)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return f, status.Error(codes.InvalidArgument, "grid")
 	}
