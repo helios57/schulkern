@@ -4,6 +4,7 @@ import { inject } from '@angular/core';
 import { peopleDictionary } from '../../../core/people/people.i18n';
 import { modulesDictionary } from '../teacher/modules.i18n';
 import { planDictionary } from './plan.i18n';
+import { MyCompletionsApi } from './my-completions.api';
 import { PlanApi } from './plan.api';
 import { SchoolGrids } from './school-grids';
 import { SelfModuleApi } from './self-module.api';
@@ -11,13 +12,14 @@ import { SelfModuleApi } from './self-module.api';
 /**
  * The student's plan under /plan (feature epochs): the week planner (slice 2B.1, board Planner) and the
  * search list at /plan/search (slice 2B.2, board Browse); the offering page at /plan/offerings/:id (slice
- * 2B.3, board OfferingInfo) and the self module at /plan/self-module (slice 2D.1, board SelfModule). The pages share one PlanApi, which keeps the filters of the search list while
+ * 2B.3, board OfferingInfo), the self module at /plan/self-module (slice 2D.1, board SelfModule), the completions at /plan/completions
+ * (slice 2F.3, board Completions) and the self-reflection at /plan/reflection/:enrolment (board SelfReflection). The pages share one PlanApi, which keeps the filters of the search list while
  * the student is in the planner or on an offering page.
  */
 export const planRoutes: Routes = [
   {
     path: '',
-    providers: [PlanApi, SelfModuleApi, SchoolGrids],
+    providers: [PlanApi, SelfModuleApi, SchoolGrids, MyCompletionsApi],
     resolve: {
       texts: () => inject(I18n).register('plan', planDictionary),
       modules: () => inject(I18n).register('modules', modulesDictionary),
@@ -29,6 +31,12 @@ export const planRoutes: Routes = [
       // The self module of the student (slice 2D.1, board SelfModule): a new proposal, or one by its ID.
       { path: 'self-module', loadComponent: () => import('./self-module.page').then((m) => m.SelfModulePage) },
       { path: 'self-module/:id', loadComponent: () => import('./self-module.page').then((m) => m.SelfModulePage) },
+      // The completions of the student (slice 2F.3, board Completions) and the self-reflection of one enrolment (board SelfReflection).
+      { path: 'completions', loadComponent: () => import('./my-completions.page').then((m) => m.MyCompletionsPage) },
+      {
+        path: 'reflection/:enrolment',
+        loadComponent: () => import('./my-reflection.page').then((m) => m.MyReflectionPage),
+      },
       {
         path: 'offerings/:id',
         loadComponent: () => import('./offering-info.page').then((m) => m.OfferingInfoPage),

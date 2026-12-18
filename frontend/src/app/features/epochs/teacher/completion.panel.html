@@ -159,6 +159,11 @@
                 @for (g of r.goals; track $index; let gi = $index) {
                   <div class="sk-cmp-goal" data-e2e="cmp.goal">
                     <span class="sk-sm" data-e2e="cmp.goal.text">{{ g.text }}</span>
+                    @if (g.selfLevel) {
+                      <span class="sk-xs sk-muted" data-e2e="cmp.goal.self">{{
+                        i18n.t('epochs.cmp.self', { level: i18n.t(levelKey(g.selfLevel)) })
+                      }}</span>
+                    }
                     <div class="sk-seg" role="group" [attr.aria-label]="g.text">
                       @for (l of levels; track l) {
                         <button

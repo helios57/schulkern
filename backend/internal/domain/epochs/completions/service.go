@@ -141,13 +141,14 @@ func view(ctx context.Context, db catalog.DB, p session.Principal, now time.Time
 		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''), coalesce(mc.status, ''), coalesce(mc.comment, ''),
 		       mc.tests_percent, mc.tasks_percent, coalesce(mc.late_reason, ''),
 		       coalesce(u.first_name || ' ' || u.last_name, ''), mc.recorded_at,
-		       mc.assessed_on, mc.required_percent, mc.retake_on, mc.retake_percent, mc.goal_ratings
+		       mc.assessed_on, mc.required_percent, mc.retake_on, mc.retake_percent, mc.goal_ratings, sr.payload
 		FROM enrolments en
 		JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 		JOIN students st ON st.student_id = pl.student_id
 		LEFT JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $2::date
 		LEFT JOIN classes c ON c.class_id = se.class_id
 		LEFT JOIN module_completions mc ON mc.enrolment_id = en.enrolment_id
+		LEFT JOIN self_reflections sr ON sr.enrolment_id = en.enrolment_id
 		LEFT JOIN users u ON u.user_id = mc.recorded_by
 		WHERE en.offering_id = $1::uuid AND en.status = 'CONFIRMED' AND NOT en.trial
 		ORDER BY c.name COLLATE "und-x-icu", st.last_name COLLATE "und-x-icu", st.first_name COLLATE "und-x-icu", st.student_id`,
@@ -160,9 +161,9 @@ func view(ctx context.Context, db catalog.DB, p session.Principal, now time.Time
 		var st string
 		var tests, tasks, required, retakePct *int16
 		var at, assessed, retake *time.Time
-		var stored []byte
+		var stored, reflected []byte
 		if err := r.Scan(&row.StudentId, &row.Name, &row.ClassName, &st, &row.Comment, &tests, &tasks, &row.LateReason, &row.RecordedByName, &at,
-			&assessed, &required, &retake, &retakePct, &stored); err != nil {
+			&assessed, &required, &retake, &retakePct, &stored, &reflected); err != nil {
 			return nil, err
 		}
 		if required != nil {
@@ -180,6 +181,7 @@ func view(ctx context.Context, db catalog.DB, p session.Principal, now time.Time
 			row.RetakeOn = localDate(*retake)
 		}
 		row.Goals = goalsOf(stored, f.goals)
+		applySelf(row.Goals, reflected)
 		row.Status = statusOf(st)
 		if tests != nil {
 			v := int32(*tests)

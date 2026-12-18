@@ -19,7 +19,8 @@ export const protobufFileName = "schulkern/epochs/v1/completions.proto";
  * tab *Abschluss*). Per participant a completion is COMPLETED or NOT_COMPLETED with an optional comment and the percents of the
  * tests and the assignments; one without a row is *Offen*. Slice 2F.2 adds the completion sheet: the assessment date, the percent
  * required, the second attempt and the ratings of the learning goals (UJ-16.E11), and the completion of a self module that the
- * coach records (REQ-CUST-ACAD-018).
+ * coach records (REQ-CUST-ACAD-018). Slice 2F.3 adds the student side: her completions per epoch and school year (UJ-15.S20,
+ * UJ-02.S7) and the self-reflection of an enrolment (REQ-CUST-ACAD-020; UJ-15.S27, E12, E15, E16).
  */
 
 /** The state of a participant's completion. */
@@ -115,6 +116,49 @@ export function goalLevelToJSON(object: GoalLevel): string {
   }
 }
 
+/** A yes or no answer of the review. */
+export enum YesNo {
+  /** YES_NO_UNSPECIFIED - Not answered. */
+  YES_NO_UNSPECIFIED = 0,
+  /** YES_NO_YES - Ja*. */
+  YES_NO_YES = 1,
+  /** YES_NO_NO - Nein*. */
+  YES_NO_NO = 2,
+  UNRECOGNIZED = -1,
+}
+
+export function yesNoFromJSON(object: any): YesNo {
+  switch (object) {
+    case 0:
+    case "YES_NO_UNSPECIFIED":
+      return YesNo.YES_NO_UNSPECIFIED;
+    case 1:
+    case "YES_NO_YES":
+      return YesNo.YES_NO_YES;
+    case 2:
+    case "YES_NO_NO":
+      return YesNo.YES_NO_NO;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return YesNo.UNRECOGNIZED;
+  }
+}
+
+export function yesNoToJSON(object: YesNo): string {
+  switch (object) {
+    case YesNo.YES_NO_UNSPECIFIED:
+      return "YES_NO_UNSPECIFIED";
+    case YesNo.YES_NO_YES:
+      return "YES_NO_YES";
+    case YesNo.YES_NO_NO:
+      return "YES_NO_NO";
+    case YesNo.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 /** Asks for the completions of one offering. */
 export interface GetCompletionsRequest {
   /** The ID of the offering (UUID). */
@@ -179,8 +223,13 @@ export interface CompletionRow {
 export interface GoalRating {
   /** The text of the goal as copied from the module when the sheet was saved (the module's current text while nothing is saved). */
   text: string;
-  /** The rating; UNSPECIFIED for a goal not rated. */
+  /** The rating of the teacher; UNSPECIFIED for a goal not rated. */
   level: GoalLevel;
+  /**
+   * The student's own rating of the goal from her self-reflection (slice 2F.3), by the goal's position; UNSPECIFIED for none. Set
+   * only in a reply, never stored with the sheet.
+   */
+  selfLevel: GoalLevel;
 }
 
 /**
@@ -383,6 +432,196 @@ export interface GetSelfModuleCompletionResponse {
 export interface RecordSelfModuleCompletionResponse {
   /** The completion after the call. */
   completion: SelfModuleCompletion | undefined;
+}
+
+/** The request of GetMyCompletions. */
+export interface GetMyCompletionsRequest {
+  /** The student; empty for the caller's own record. */
+  studentId: string;
+}
+
+/** The tiles of a stretch of time: WS and modules enrolled and completed. */
+export interface CompletionTotals {
+  /** The weekly hours enrolled, in tenths of a WS. */
+  enrolledTenths: number;
+  /** The weekly hours of the modules completed, in tenths of a WS. */
+  completedTenths: number;
+  /** The modules enrolled (without those that have no WS). */
+  modules: number;
+  /** The modules completed. */
+  completedModules: number;
+}
+
+/** One module of a student in an epoch. */
+export interface MyCompletion {
+  /** The enrolment; empty for a self module. */
+  enrolmentId: string;
+  /** The approved self module; empty for an offering. */
+  selfModuleId: string;
+  /** The title, with the group of the offering. */
+  title: string;
+  /** The teachers, joined; for a self module the coach who approved it. */
+  teachers: string;
+  /** The weekly hours in tenths of a WS; 0 for a module without WS (*Lernzeit*). */
+  workloadTenths: number;
+  /** COMPLETED or NOT_COMPLETED; UNSPECIFIED while nothing is recorded (*offen*). */
+  status: CompletionStatus;
+  /** The comment of the teacher; empty for none. */
+  comment: string;
+  /** The percent in the tests; unset for none. */
+  testsPercent?:
+    | number
+    | undefined;
+  /** The percent for the assignments; unset for none. */
+  assignmentsPercent?:
+    | number
+    | undefined;
+  /** The date of the second attempt through which a COMPLETED completion was reached; unset for none. */
+  retakeOn: LocalDate | undefined;
+}
+
+/** One epoch with its modules and tiles. */
+export interface MyEpochCompletions {
+  /** The epoch. */
+  epoch:
+    | Epoch
+    | undefined;
+  /** The modules of the epoch in the order of the plan, self modules last. */
+  rows: MyCompletion[];
+  /** The tiles of the epoch. */
+  totals: CompletionTotals | undefined;
+}
+
+/** The completions of one student. */
+export interface GetMyCompletionsResponse {
+  /** The student. */
+  studentId: string;
+  /** Her first name. */
+  firstName: string;
+  /** Her class today; empty for none. */
+  className: string;
+  /** Her coach of the day; empty for none. */
+  coachName: string;
+  /** The epochs of the school year that have started, oldest first. */
+  epochs: MyEpochCompletions[];
+  /** The sum of the epochs (*Schuljahr bisher*). */
+  year:
+    | CompletionTotals
+    | undefined;
+  /** The school year's first and last day. */
+  yearFirst:
+    | LocalDate
+    | undefined;
+  /** The school year's last day. */
+  yearLast: LocalDate | undefined;
+}
+
+/** What the database keeps of a self-reflection (self_reflections.payload). */
+export interface StoredSelfReflection {
+  /** The rating of each learning goal by its position in the module; shorter than the goals when the last ones are not rated. */
+  levels: GoalLevel[];
+  /** The three answers before the assessment. */
+  answers: string[];
+  /** The review: was the estimate right. */
+  estimateRight: YesNo;
+  /** The review: was the preparation good. */
+  preparationGood: YesNo;
+  /** The review: what I do differently in the next epoch. */
+  next: string;
+}
+
+/** The review after the assessment. */
+export interface ReflectionReview {
+  /** Was my estimate right. */
+  estimateRight: YesNo;
+  /** Did I prepare well. */
+  preparationGood: YesNo;
+  /** What I do differently in the next epoch (at most 500 characters). */
+  next: string;
+}
+
+/** One learning goal of a self-reflection. */
+export interface ReflectionGoal {
+  /** The goal's text as it is now, or as the sheet copied it once the completion is recorded. */
+  text: string;
+  /** The student's own rating; UNSPECIFIED for none. */
+  selfLevel: GoalLevel;
+  /** The teacher's rating; set only once the completion is recorded. */
+  teacherLevel: GoalLevel;
+}
+
+/** The request of GetSelfReflection. */
+export interface GetSelfReflectionRequest {
+  /** The enrolment. */
+  enrolmentId: string;
+}
+
+/** A self-reflection with what the screen needs. */
+export interface SelfReflection {
+  /** The enrolment. */
+  enrolmentId: string;
+  /** The student. */
+  studentId: string;
+  /** Her first name. */
+  firstName: string;
+  /** The offering. */
+  offeringId: string;
+  /** The title of the module with the group of the offering. */
+  title: string;
+  /** The number of the epoch. */
+  epochNumber: number;
+  /** The teachers, joined. */
+  teachers: string;
+  /** The topic of the offering; empty for none. */
+  topic: string;
+  /** The date of the assessment from the sheet; unset for none. */
+  assessedOn:
+    | LocalDate
+    | undefined;
+  /** The learning goals; none for a module without goals (*Chor*). */
+  goals: ReflectionGoal[];
+  /** The three answers before the assessment; always three. */
+  answers: string[];
+  /** The review. */
+  review:
+    | ReflectionReview
+    | undefined;
+  /** Whether the completion of the enrolment is recorded: the first part is read-only and the review opens. */
+  recorded: boolean;
+  /** Whether the caller fills it in (the student, a guardian of a child without a login). */
+  canEdit: boolean;
+}
+
+/** The answer of GetSelfReflection. */
+export interface GetSelfReflectionResponse {
+  /** The self-reflection. */
+  reflection: SelfReflection | undefined;
+}
+
+/** The request of SaveSelfReflection. */
+export interface SaveSelfReflectionRequest {
+  /** A UUID chosen by the caller; once per key. */
+  idempotencyKey: string;
+  /** The enrolment. */
+  enrolmentId: string;
+  /** The rating of each learning goal by position; fewer than the goals leaves the last ones unrated. */
+  goalLevels: GoalLevel[];
+  /** The answers before the assessment; at most three. */
+  answers: string[];
+  /** The review. */
+  review: ReflectionReview | undefined;
+}
+
+/** The answer of SaveSelfReflection. */
+export interface SaveSelfReflectionResponse {
+  /** The self-reflection as saved. */
+  reflection: SelfReflection | undefined;
+}
+
+/** The live event of a self-reflection saved (scopes: the office, every teacher and the circle of the student). */
+export interface SelfReflectionChanged {
+  /** The enrolment. */
+  enrolmentId: string;
 }
 
 function createBaseGetCompletionsRequest(): GetCompletionsRequest {
@@ -820,7 +1059,7 @@ export const CompletionRow: MessageFns<CompletionRow> = {
 };
 
 function createBaseGoalRating(): GoalRating {
-  return { text: "", level: 0 };
+  return { text: "", level: 0, selfLevel: 0 };
 }
 
 export const GoalRating: MessageFns<GoalRating> = {
@@ -830,6 +1069,9 @@ export const GoalRating: MessageFns<GoalRating> = {
     }
     if (message.level !== 0) {
       writer.uint32(16).int32(message.level);
+    }
+    if (message.selfLevel !== 0) {
+      writer.uint32(24).int32(message.selfLevel);
     }
     return writer;
   },
@@ -863,6 +1105,14 @@ export const GoalRating: MessageFns<GoalRating> = {
             message.level = reader.int32() as any;
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.selfLevel = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -879,6 +1129,11 @@ export const GoalRating: MessageFns<GoalRating> = {
     return {
       text: isSet(object.text) ? globalThis.String(object.text) : "",
       level: isSet(object.level) ? goalLevelFromJSON(object.level) : 0,
+      selfLevel: isSet(object.selfLevel)
+        ? goalLevelFromJSON(object.selfLevel)
+        : isSet(object.self_level)
+        ? goalLevelFromJSON(object.self_level)
+        : 0,
     };
   },
 
@@ -890,6 +1145,9 @@ export const GoalRating: MessageFns<GoalRating> = {
     if (message.level !== 0) {
       obj.level = goalLevelToJSON(message.level);
     }
+    if (message.selfLevel !== 0) {
+      obj.selfLevel = goalLevelToJSON(message.selfLevel);
+    }
     return obj;
   },
 
@@ -900,6 +1158,7 @@ export const GoalRating: MessageFns<GoalRating> = {
     const message = createBaseGoalRating();
     message.text = object.text ?? "";
     message.level = object.level ?? 0;
+    message.selfLevel = object.selfLevel ?? 0;
     return message;
   },
 };
@@ -2617,6 +2876,1929 @@ export const RecordSelfModuleCompletionResponse: MessageFns<RecordSelfModuleComp
   },
 };
 
+function createBaseGetMyCompletionsRequest(): GetMyCompletionsRequest {
+  return { studentId: "" };
+}
+
+export const GetMyCompletionsRequest: MessageFns<GetMyCompletionsRequest> = {
+  encode(message: GetMyCompletionsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetMyCompletionsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetMyCompletionsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetMyCompletionsRequest {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetMyCompletionsRequest): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetMyCompletionsRequest>): GetMyCompletionsRequest {
+    return GetMyCompletionsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetMyCompletionsRequest>): GetMyCompletionsRequest {
+    const message = createBaseGetMyCompletionsRequest();
+    message.studentId = object.studentId ?? "";
+    return message;
+  },
+};
+
+function createBaseCompletionTotals(): CompletionTotals {
+  return { enrolledTenths: 0, completedTenths: 0, modules: 0, completedModules: 0 };
+}
+
+export const CompletionTotals: MessageFns<CompletionTotals> = {
+  encode(message: CompletionTotals, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.enrolledTenths !== 0) {
+      writer.uint32(8).int32(message.enrolledTenths);
+    }
+    if (message.completedTenths !== 0) {
+      writer.uint32(16).int32(message.completedTenths);
+    }
+    if (message.modules !== 0) {
+      writer.uint32(24).int32(message.modules);
+    }
+    if (message.completedModules !== 0) {
+      writer.uint32(32).int32(message.completedModules);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CompletionTotals {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCompletionTotals();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.enrolledTenths = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.completedTenths = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.modules = reader.int32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.completedModules = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CompletionTotals {
+    return {
+      enrolledTenths: isSet(object.enrolledTenths)
+        ? globalThis.Number(object.enrolledTenths)
+        : isSet(object.enrolled_tenths)
+        ? globalThis.Number(object.enrolled_tenths)
+        : 0,
+      completedTenths: isSet(object.completedTenths)
+        ? globalThis.Number(object.completedTenths)
+        : isSet(object.completed_tenths)
+        ? globalThis.Number(object.completed_tenths)
+        : 0,
+      modules: isSet(object.modules) ? globalThis.Number(object.modules) : 0,
+      completedModules: isSet(object.completedModules)
+        ? globalThis.Number(object.completedModules)
+        : isSet(object.completed_modules)
+        ? globalThis.Number(object.completed_modules)
+        : 0,
+    };
+  },
+
+  toJSON(message: CompletionTotals): unknown {
+    const obj: any = {};
+    if (message.enrolledTenths !== 0) {
+      obj.enrolledTenths = Math.round(message.enrolledTenths);
+    }
+    if (message.completedTenths !== 0) {
+      obj.completedTenths = Math.round(message.completedTenths);
+    }
+    if (message.modules !== 0) {
+      obj.modules = Math.round(message.modules);
+    }
+    if (message.completedModules !== 0) {
+      obj.completedModules = Math.round(message.completedModules);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<CompletionTotals>): CompletionTotals {
+    return CompletionTotals.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<CompletionTotals>): CompletionTotals {
+    const message = createBaseCompletionTotals();
+    message.enrolledTenths = object.enrolledTenths ?? 0;
+    message.completedTenths = object.completedTenths ?? 0;
+    message.modules = object.modules ?? 0;
+    message.completedModules = object.completedModules ?? 0;
+    return message;
+  },
+};
+
+function createBaseMyCompletion(): MyCompletion {
+  return {
+    enrolmentId: "",
+    selfModuleId: "",
+    title: "",
+    teachers: "",
+    workloadTenths: 0,
+    status: 0,
+    comment: "",
+    testsPercent: undefined,
+    assignmentsPercent: undefined,
+    retakeOn: undefined,
+  };
+}
+
+export const MyCompletion: MessageFns<MyCompletion> = {
+  encode(message: MyCompletion, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.enrolmentId !== "") {
+      writer.uint32(10).string(message.enrolmentId);
+    }
+    if (message.selfModuleId !== "") {
+      writer.uint32(18).string(message.selfModuleId);
+    }
+    if (message.title !== "") {
+      writer.uint32(26).string(message.title);
+    }
+    if (message.teachers !== "") {
+      writer.uint32(34).string(message.teachers);
+    }
+    if (message.workloadTenths !== 0) {
+      writer.uint32(40).int32(message.workloadTenths);
+    }
+    if (message.status !== 0) {
+      writer.uint32(48).int32(message.status);
+    }
+    if (message.comment !== "") {
+      writer.uint32(58).string(message.comment);
+    }
+    if (message.testsPercent !== undefined) {
+      writer.uint32(64).int32(message.testsPercent);
+    }
+    if (message.assignmentsPercent !== undefined) {
+      writer.uint32(72).int32(message.assignmentsPercent);
+    }
+    if (message.retakeOn !== undefined) {
+      LocalDate.encode(message.retakeOn, writer.uint32(82).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MyCompletion {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseMyCompletion();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.enrolmentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.selfModuleId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.teachers = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.workloadTenths = reader.int32();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.comment = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.testsPercent = reader.int32();
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.assignmentsPercent = reader.int32();
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.retakeOn = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): MyCompletion {
+    return {
+      enrolmentId: isSet(object.enrolmentId)
+        ? globalThis.String(object.enrolmentId)
+        : isSet(object.enrolment_id)
+        ? globalThis.String(object.enrolment_id)
+        : "",
+      selfModuleId: isSet(object.selfModuleId)
+        ? globalThis.String(object.selfModuleId)
+        : isSet(object.self_module_id)
+        ? globalThis.String(object.self_module_id)
+        : "",
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      teachers: isSet(object.teachers) ? globalThis.String(object.teachers) : "",
+      workloadTenths: isSet(object.workloadTenths)
+        ? globalThis.Number(object.workloadTenths)
+        : isSet(object.workload_tenths)
+        ? globalThis.Number(object.workload_tenths)
+        : 0,
+      status: isSet(object.status) ? completionStatusFromJSON(object.status) : 0,
+      comment: isSet(object.comment) ? globalThis.String(object.comment) : "",
+      testsPercent: isSet(object.testsPercent)
+        ? globalThis.Number(object.testsPercent)
+        : isSet(object.tests_percent)
+        ? globalThis.Number(object.tests_percent)
+        : undefined,
+      assignmentsPercent: isSet(object.assignmentsPercent)
+        ? globalThis.Number(object.assignmentsPercent)
+        : isSet(object.assignments_percent)
+        ? globalThis.Number(object.assignments_percent)
+        : undefined,
+      retakeOn: isSet(object.retakeOn)
+        ? LocalDate.fromJSON(object.retakeOn)
+        : isSet(object.retake_on)
+        ? LocalDate.fromJSON(object.retake_on)
+        : undefined,
+    };
+  },
+
+  toJSON(message: MyCompletion): unknown {
+    const obj: any = {};
+    if (message.enrolmentId !== "") {
+      obj.enrolmentId = message.enrolmentId;
+    }
+    if (message.selfModuleId !== "") {
+      obj.selfModuleId = message.selfModuleId;
+    }
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.teachers !== "") {
+      obj.teachers = message.teachers;
+    }
+    if (message.workloadTenths !== 0) {
+      obj.workloadTenths = Math.round(message.workloadTenths);
+    }
+    if (message.status !== 0) {
+      obj.status = completionStatusToJSON(message.status);
+    }
+    if (message.comment !== "") {
+      obj.comment = message.comment;
+    }
+    if (message.testsPercent !== undefined) {
+      obj.testsPercent = Math.round(message.testsPercent);
+    }
+    if (message.assignmentsPercent !== undefined) {
+      obj.assignmentsPercent = Math.round(message.assignmentsPercent);
+    }
+    if (message.retakeOn !== undefined) {
+      obj.retakeOn = LocalDate.toJSON(message.retakeOn);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<MyCompletion>): MyCompletion {
+    return MyCompletion.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<MyCompletion>): MyCompletion {
+    const message = createBaseMyCompletion();
+    message.enrolmentId = object.enrolmentId ?? "";
+    message.selfModuleId = object.selfModuleId ?? "";
+    message.title = object.title ?? "";
+    message.teachers = object.teachers ?? "";
+    message.workloadTenths = object.workloadTenths ?? 0;
+    message.status = object.status ?? 0;
+    message.comment = object.comment ?? "";
+    message.testsPercent = object.testsPercent ?? undefined;
+    message.assignmentsPercent = object.assignmentsPercent ?? undefined;
+    message.retakeOn = (object.retakeOn !== undefined && object.retakeOn !== null)
+      ? LocalDate.fromPartial(object.retakeOn)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseMyEpochCompletions(): MyEpochCompletions {
+  return { epoch: undefined, rows: [], totals: undefined };
+}
+
+export const MyEpochCompletions: MessageFns<MyEpochCompletions> = {
+  encode(message: MyEpochCompletions, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.epoch !== undefined) {
+      Epoch.encode(message.epoch, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.rows) {
+      MyCompletion.encode(v!, writer.uint32(18).fork()).join();
+    }
+    if (message.totals !== undefined) {
+      CompletionTotals.encode(message.totals, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MyEpochCompletions {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseMyEpochCompletions();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.epoch = Epoch.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.rows.push(MyCompletion.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.totals = CompletionTotals.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): MyEpochCompletions {
+    return {
+      epoch: isSet(object.epoch) ? Epoch.fromJSON(object.epoch) : undefined,
+      rows: globalThis.Array.isArray(object?.rows) ? object.rows.map((e: any) => MyCompletion.fromJSON(e)) : [],
+      totals: isSet(object.totals) ? CompletionTotals.fromJSON(object.totals) : undefined,
+    };
+  },
+
+  toJSON(message: MyEpochCompletions): unknown {
+    const obj: any = {};
+    if (message.epoch !== undefined) {
+      obj.epoch = Epoch.toJSON(message.epoch);
+    }
+    if (message.rows?.length) {
+      obj.rows = message.rows.map((e) => MyCompletion.toJSON(e));
+    }
+    if (message.totals !== undefined) {
+      obj.totals = CompletionTotals.toJSON(message.totals);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<MyEpochCompletions>): MyEpochCompletions {
+    return MyEpochCompletions.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<MyEpochCompletions>): MyEpochCompletions {
+    const message = createBaseMyEpochCompletions();
+    message.epoch = (object.epoch !== undefined && object.epoch !== null) ? Epoch.fromPartial(object.epoch) : undefined;
+    message.rows = object.rows?.map((e) => MyCompletion.fromPartial(e)) || [];
+    message.totals = (object.totals !== undefined && object.totals !== null)
+      ? CompletionTotals.fromPartial(object.totals)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseGetMyCompletionsResponse(): GetMyCompletionsResponse {
+  return {
+    studentId: "",
+    firstName: "",
+    className: "",
+    coachName: "",
+    epochs: [],
+    year: undefined,
+    yearFirst: undefined,
+    yearLast: undefined,
+  };
+}
+
+export const GetMyCompletionsResponse: MessageFns<GetMyCompletionsResponse> = {
+  encode(message: GetMyCompletionsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.firstName !== "") {
+      writer.uint32(18).string(message.firstName);
+    }
+    if (message.className !== "") {
+      writer.uint32(26).string(message.className);
+    }
+    if (message.coachName !== "") {
+      writer.uint32(34).string(message.coachName);
+    }
+    for (const v of message.epochs) {
+      MyEpochCompletions.encode(v!, writer.uint32(42).fork()).join();
+    }
+    if (message.year !== undefined) {
+      CompletionTotals.encode(message.year, writer.uint32(50).fork()).join();
+    }
+    if (message.yearFirst !== undefined) {
+      LocalDate.encode(message.yearFirst, writer.uint32(58).fork()).join();
+    }
+    if (message.yearLast !== undefined) {
+      LocalDate.encode(message.yearLast, writer.uint32(66).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetMyCompletionsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetMyCompletionsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.firstName = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.className = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.coachName = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.epochs.push(MyEpochCompletions.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.year = CompletionTotals.decode(reader, reader.uint32());
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.yearFirst = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.yearLast = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetMyCompletionsResponse {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      firstName: isSet(object.firstName)
+        ? globalThis.String(object.firstName)
+        : isSet(object.first_name)
+        ? globalThis.String(object.first_name)
+        : "",
+      className: isSet(object.className)
+        ? globalThis.String(object.className)
+        : isSet(object.class_name)
+        ? globalThis.String(object.class_name)
+        : "",
+      coachName: isSet(object.coachName)
+        ? globalThis.String(object.coachName)
+        : isSet(object.coach_name)
+        ? globalThis.String(object.coach_name)
+        : "",
+      epochs: globalThis.Array.isArray(object?.epochs)
+        ? object.epochs.map((e: any) => MyEpochCompletions.fromJSON(e))
+        : [],
+      year: isSet(object.year) ? CompletionTotals.fromJSON(object.year) : undefined,
+      yearFirst: isSet(object.yearFirst)
+        ? LocalDate.fromJSON(object.yearFirst)
+        : isSet(object.year_first)
+        ? LocalDate.fromJSON(object.year_first)
+        : undefined,
+      yearLast: isSet(object.yearLast)
+        ? LocalDate.fromJSON(object.yearLast)
+        : isSet(object.year_last)
+        ? LocalDate.fromJSON(object.year_last)
+        : undefined,
+    };
+  },
+
+  toJSON(message: GetMyCompletionsResponse): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.firstName !== "") {
+      obj.firstName = message.firstName;
+    }
+    if (message.className !== "") {
+      obj.className = message.className;
+    }
+    if (message.coachName !== "") {
+      obj.coachName = message.coachName;
+    }
+    if (message.epochs?.length) {
+      obj.epochs = message.epochs.map((e) => MyEpochCompletions.toJSON(e));
+    }
+    if (message.year !== undefined) {
+      obj.year = CompletionTotals.toJSON(message.year);
+    }
+    if (message.yearFirst !== undefined) {
+      obj.yearFirst = LocalDate.toJSON(message.yearFirst);
+    }
+    if (message.yearLast !== undefined) {
+      obj.yearLast = LocalDate.toJSON(message.yearLast);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetMyCompletionsResponse>): GetMyCompletionsResponse {
+    return GetMyCompletionsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetMyCompletionsResponse>): GetMyCompletionsResponse {
+    const message = createBaseGetMyCompletionsResponse();
+    message.studentId = object.studentId ?? "";
+    message.firstName = object.firstName ?? "";
+    message.className = object.className ?? "";
+    message.coachName = object.coachName ?? "";
+    message.epochs = object.epochs?.map((e) => MyEpochCompletions.fromPartial(e)) || [];
+    message.year = (object.year !== undefined && object.year !== null)
+      ? CompletionTotals.fromPartial(object.year)
+      : undefined;
+    message.yearFirst = (object.yearFirst !== undefined && object.yearFirst !== null)
+      ? LocalDate.fromPartial(object.yearFirst)
+      : undefined;
+    message.yearLast = (object.yearLast !== undefined && object.yearLast !== null)
+      ? LocalDate.fromPartial(object.yearLast)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseStoredSelfReflection(): StoredSelfReflection {
+  return { levels: [], answers: [], estimateRight: 0, preparationGood: 0, next: "" };
+}
+
+export const StoredSelfReflection: MessageFns<StoredSelfReflection> = {
+  encode(message: StoredSelfReflection, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.levels.length !== 0) {
+      writer.uint32(10).fork();
+      for (const v of message.levels) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    for (const v of message.answers) {
+      writer.uint32(18).string(v!);
+    }
+    if (message.estimateRight !== 0) {
+      writer.uint32(24).int32(message.estimateRight);
+    }
+    if (message.preparationGood !== 0) {
+      writer.uint32(32).int32(message.preparationGood);
+    }
+    if (message.next !== "") {
+      writer.uint32(42).string(message.next);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): StoredSelfReflection {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseStoredSelfReflection();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag === 8) {
+              message.levels.push(reader.int32() as any);
+
+              continue;
+            }
+
+            if (tag === 10) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.levels.push(reader.int32() as any);
+              }
+
+              continue;
+            }
+
+            break;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.answers.push(reader.string());
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.estimateRight = reader.int32() as any;
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.preparationGood = reader.int32() as any;
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.next = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): StoredSelfReflection {
+    return {
+      levels: globalThis.Array.isArray(object?.levels) ? object.levels.map((e: any) => goalLevelFromJSON(e)) : [],
+      answers: globalThis.Array.isArray(object?.answers) ? object.answers.map((e: any) => globalThis.String(e)) : [],
+      estimateRight: isSet(object.estimateRight)
+        ? yesNoFromJSON(object.estimateRight)
+        : isSet(object.estimate_right)
+        ? yesNoFromJSON(object.estimate_right)
+        : 0,
+      preparationGood: isSet(object.preparationGood)
+        ? yesNoFromJSON(object.preparationGood)
+        : isSet(object.preparation_good)
+        ? yesNoFromJSON(object.preparation_good)
+        : 0,
+      next: isSet(object.next) ? globalThis.String(object.next) : "",
+    };
+  },
+
+  toJSON(message: StoredSelfReflection): unknown {
+    const obj: any = {};
+    if (message.levels?.length) {
+      obj.levels = message.levels.map((e) => goalLevelToJSON(e));
+    }
+    if (message.answers?.length) {
+      obj.answers = message.answers;
+    }
+    if (message.estimateRight !== 0) {
+      obj.estimateRight = yesNoToJSON(message.estimateRight);
+    }
+    if (message.preparationGood !== 0) {
+      obj.preparationGood = yesNoToJSON(message.preparationGood);
+    }
+    if (message.next !== "") {
+      obj.next = message.next;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<StoredSelfReflection>): StoredSelfReflection {
+    return StoredSelfReflection.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<StoredSelfReflection>): StoredSelfReflection {
+    const message = createBaseStoredSelfReflection();
+    message.levels = object.levels?.map((e) => e) || [];
+    message.answers = object.answers?.map((e) => e) || [];
+    message.estimateRight = object.estimateRight ?? 0;
+    message.preparationGood = object.preparationGood ?? 0;
+    message.next = object.next ?? "";
+    return message;
+  },
+};
+
+function createBaseReflectionReview(): ReflectionReview {
+  return { estimateRight: 0, preparationGood: 0, next: "" };
+}
+
+export const ReflectionReview: MessageFns<ReflectionReview> = {
+  encode(message: ReflectionReview, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.estimateRight !== 0) {
+      writer.uint32(8).int32(message.estimateRight);
+    }
+    if (message.preparationGood !== 0) {
+      writer.uint32(16).int32(message.preparationGood);
+    }
+    if (message.next !== "") {
+      writer.uint32(26).string(message.next);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ReflectionReview {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseReflectionReview();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.estimateRight = reader.int32() as any;
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.preparationGood = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.next = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ReflectionReview {
+    return {
+      estimateRight: isSet(object.estimateRight)
+        ? yesNoFromJSON(object.estimateRight)
+        : isSet(object.estimate_right)
+        ? yesNoFromJSON(object.estimate_right)
+        : 0,
+      preparationGood: isSet(object.preparationGood)
+        ? yesNoFromJSON(object.preparationGood)
+        : isSet(object.preparation_good)
+        ? yesNoFromJSON(object.preparation_good)
+        : 0,
+      next: isSet(object.next) ? globalThis.String(object.next) : "",
+    };
+  },
+
+  toJSON(message: ReflectionReview): unknown {
+    const obj: any = {};
+    if (message.estimateRight !== 0) {
+      obj.estimateRight = yesNoToJSON(message.estimateRight);
+    }
+    if (message.preparationGood !== 0) {
+      obj.preparationGood = yesNoToJSON(message.preparationGood);
+    }
+    if (message.next !== "") {
+      obj.next = message.next;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ReflectionReview>): ReflectionReview {
+    return ReflectionReview.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ReflectionReview>): ReflectionReview {
+    const message = createBaseReflectionReview();
+    message.estimateRight = object.estimateRight ?? 0;
+    message.preparationGood = object.preparationGood ?? 0;
+    message.next = object.next ?? "";
+    return message;
+  },
+};
+
+function createBaseReflectionGoal(): ReflectionGoal {
+  return { text: "", selfLevel: 0, teacherLevel: 0 };
+}
+
+export const ReflectionGoal: MessageFns<ReflectionGoal> = {
+  encode(message: ReflectionGoal, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.text !== "") {
+      writer.uint32(10).string(message.text);
+    }
+    if (message.selfLevel !== 0) {
+      writer.uint32(16).int32(message.selfLevel);
+    }
+    if (message.teacherLevel !== 0) {
+      writer.uint32(24).int32(message.teacherLevel);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ReflectionGoal {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseReflectionGoal();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.text = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.selfLevel = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.teacherLevel = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ReflectionGoal {
+    return {
+      text: isSet(object.text) ? globalThis.String(object.text) : "",
+      selfLevel: isSet(object.selfLevel)
+        ? goalLevelFromJSON(object.selfLevel)
+        : isSet(object.self_level)
+        ? goalLevelFromJSON(object.self_level)
+        : 0,
+      teacherLevel: isSet(object.teacherLevel)
+        ? goalLevelFromJSON(object.teacherLevel)
+        : isSet(object.teacher_level)
+        ? goalLevelFromJSON(object.teacher_level)
+        : 0,
+    };
+  },
+
+  toJSON(message: ReflectionGoal): unknown {
+    const obj: any = {};
+    if (message.text !== "") {
+      obj.text = message.text;
+    }
+    if (message.selfLevel !== 0) {
+      obj.selfLevel = goalLevelToJSON(message.selfLevel);
+    }
+    if (message.teacherLevel !== 0) {
+      obj.teacherLevel = goalLevelToJSON(message.teacherLevel);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ReflectionGoal>): ReflectionGoal {
+    return ReflectionGoal.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ReflectionGoal>): ReflectionGoal {
+    const message = createBaseReflectionGoal();
+    message.text = object.text ?? "";
+    message.selfLevel = object.selfLevel ?? 0;
+    message.teacherLevel = object.teacherLevel ?? 0;
+    return message;
+  },
+};
+
+function createBaseGetSelfReflectionRequest(): GetSelfReflectionRequest {
+  return { enrolmentId: "" };
+}
+
+export const GetSelfReflectionRequest: MessageFns<GetSelfReflectionRequest> = {
+  encode(message: GetSelfReflectionRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.enrolmentId !== "") {
+      writer.uint32(10).string(message.enrolmentId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetSelfReflectionRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetSelfReflectionRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.enrolmentId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetSelfReflectionRequest {
+    return {
+      enrolmentId: isSet(object.enrolmentId)
+        ? globalThis.String(object.enrolmentId)
+        : isSet(object.enrolment_id)
+        ? globalThis.String(object.enrolment_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetSelfReflectionRequest): unknown {
+    const obj: any = {};
+    if (message.enrolmentId !== "") {
+      obj.enrolmentId = message.enrolmentId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetSelfReflectionRequest>): GetSelfReflectionRequest {
+    return GetSelfReflectionRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetSelfReflectionRequest>): GetSelfReflectionRequest {
+    const message = createBaseGetSelfReflectionRequest();
+    message.enrolmentId = object.enrolmentId ?? "";
+    return message;
+  },
+};
+
+function createBaseSelfReflection(): SelfReflection {
+  return {
+    enrolmentId: "",
+    studentId: "",
+    firstName: "",
+    offeringId: "",
+    title: "",
+    epochNumber: 0,
+    teachers: "",
+    topic: "",
+    assessedOn: undefined,
+    goals: [],
+    answers: [],
+    review: undefined,
+    recorded: false,
+    canEdit: false,
+  };
+}
+
+export const SelfReflection: MessageFns<SelfReflection> = {
+  encode(message: SelfReflection, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.enrolmentId !== "") {
+      writer.uint32(10).string(message.enrolmentId);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    if (message.firstName !== "") {
+      writer.uint32(26).string(message.firstName);
+    }
+    if (message.offeringId !== "") {
+      writer.uint32(34).string(message.offeringId);
+    }
+    if (message.title !== "") {
+      writer.uint32(42).string(message.title);
+    }
+    if (message.epochNumber !== 0) {
+      writer.uint32(48).int32(message.epochNumber);
+    }
+    if (message.teachers !== "") {
+      writer.uint32(58).string(message.teachers);
+    }
+    if (message.topic !== "") {
+      writer.uint32(66).string(message.topic);
+    }
+    if (message.assessedOn !== undefined) {
+      LocalDate.encode(message.assessedOn, writer.uint32(74).fork()).join();
+    }
+    for (const v of message.goals) {
+      ReflectionGoal.encode(v!, writer.uint32(82).fork()).join();
+    }
+    for (const v of message.answers) {
+      writer.uint32(90).string(v!);
+    }
+    if (message.review !== undefined) {
+      ReflectionReview.encode(message.review, writer.uint32(98).fork()).join();
+    }
+    if (message.recorded !== false) {
+      writer.uint32(104).bool(message.recorded);
+    }
+    if (message.canEdit !== false) {
+      writer.uint32(112).bool(message.canEdit);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SelfReflection {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSelfReflection();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.enrolmentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.firstName = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.epochNumber = reader.int32();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.teachers = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.topic = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.assessedOn = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.goals.push(ReflectionGoal.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.answers.push(reader.string());
+            continue;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.review = ReflectionReview.decode(reader, reader.uint32());
+            continue;
+          }
+          case 13: {
+            if (tag !== 104) {
+              break;
+            }
+
+            message.recorded = reader.bool();
+            continue;
+          }
+          case 14: {
+            if (tag !== 112) {
+              break;
+            }
+
+            message.canEdit = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SelfReflection {
+    return {
+      enrolmentId: isSet(object.enrolmentId)
+        ? globalThis.String(object.enrolmentId)
+        : isSet(object.enrolment_id)
+        ? globalThis.String(object.enrolment_id)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      firstName: isSet(object.firstName)
+        ? globalThis.String(object.firstName)
+        : isSet(object.first_name)
+        ? globalThis.String(object.first_name)
+        : "",
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      epochNumber: isSet(object.epochNumber)
+        ? globalThis.Number(object.epochNumber)
+        : isSet(object.epoch_number)
+        ? globalThis.Number(object.epoch_number)
+        : 0,
+      teachers: isSet(object.teachers) ? globalThis.String(object.teachers) : "",
+      topic: isSet(object.topic) ? globalThis.String(object.topic) : "",
+      assessedOn: isSet(object.assessedOn)
+        ? LocalDate.fromJSON(object.assessedOn)
+        : isSet(object.assessed_on)
+        ? LocalDate.fromJSON(object.assessed_on)
+        : undefined,
+      goals: globalThis.Array.isArray(object?.goals)
+        ? object.goals.map((e: any) => ReflectionGoal.fromJSON(e))
+        : [],
+      answers: globalThis.Array.isArray(object?.answers)
+        ? object.answers.map((e: any) => globalThis.String(e))
+        : [],
+      review: isSet(object.review) ? ReflectionReview.fromJSON(object.review) : undefined,
+      recorded: isSet(object.recorded) ? globalThis.Boolean(object.recorded) : false,
+      canEdit: isSet(object.canEdit)
+        ? globalThis.Boolean(object.canEdit)
+        : isSet(object.can_edit)
+        ? globalThis.Boolean(object.can_edit)
+        : false,
+    };
+  },
+
+  toJSON(message: SelfReflection): unknown {
+    const obj: any = {};
+    if (message.enrolmentId !== "") {
+      obj.enrolmentId = message.enrolmentId;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.firstName !== "") {
+      obj.firstName = message.firstName;
+    }
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.epochNumber !== 0) {
+      obj.epochNumber = Math.round(message.epochNumber);
+    }
+    if (message.teachers !== "") {
+      obj.teachers = message.teachers;
+    }
+    if (message.topic !== "") {
+      obj.topic = message.topic;
+    }
+    if (message.assessedOn !== undefined) {
+      obj.assessedOn = LocalDate.toJSON(message.assessedOn);
+    }
+    if (message.goals?.length) {
+      obj.goals = message.goals.map((e) => ReflectionGoal.toJSON(e));
+    }
+    if (message.answers?.length) {
+      obj.answers = message.answers;
+    }
+    if (message.review !== undefined) {
+      obj.review = ReflectionReview.toJSON(message.review);
+    }
+    if (message.recorded !== false) {
+      obj.recorded = message.recorded;
+    }
+    if (message.canEdit !== false) {
+      obj.canEdit = message.canEdit;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SelfReflection>): SelfReflection {
+    return SelfReflection.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SelfReflection>): SelfReflection {
+    const message = createBaseSelfReflection();
+    message.enrolmentId = object.enrolmentId ?? "";
+    message.studentId = object.studentId ?? "";
+    message.firstName = object.firstName ?? "";
+    message.offeringId = object.offeringId ?? "";
+    message.title = object.title ?? "";
+    message.epochNumber = object.epochNumber ?? 0;
+    message.teachers = object.teachers ?? "";
+    message.topic = object.topic ?? "";
+    message.assessedOn = (object.assessedOn !== undefined && object.assessedOn !== null)
+      ? LocalDate.fromPartial(object.assessedOn)
+      : undefined;
+    message.goals = object.goals?.map((e) => ReflectionGoal.fromPartial(e)) || [];
+    message.answers = object.answers?.map((e) => e) || [];
+    message.review = (object.review !== undefined && object.review !== null)
+      ? ReflectionReview.fromPartial(object.review)
+      : undefined;
+    message.recorded = object.recorded ?? false;
+    message.canEdit = object.canEdit ?? false;
+    return message;
+  },
+};
+
+function createBaseGetSelfReflectionResponse(): GetSelfReflectionResponse {
+  return { reflection: undefined };
+}
+
+export const GetSelfReflectionResponse: MessageFns<GetSelfReflectionResponse> = {
+  encode(message: GetSelfReflectionResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.reflection !== undefined) {
+      SelfReflection.encode(message.reflection, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetSelfReflectionResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetSelfReflectionResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.reflection = SelfReflection.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetSelfReflectionResponse {
+    return { reflection: isSet(object.reflection) ? SelfReflection.fromJSON(object.reflection) : undefined };
+  },
+
+  toJSON(message: GetSelfReflectionResponse): unknown {
+    const obj: any = {};
+    if (message.reflection !== undefined) {
+      obj.reflection = SelfReflection.toJSON(message.reflection);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetSelfReflectionResponse>): GetSelfReflectionResponse {
+    return GetSelfReflectionResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetSelfReflectionResponse>): GetSelfReflectionResponse {
+    const message = createBaseGetSelfReflectionResponse();
+    message.reflection = (object.reflection !== undefined && object.reflection !== null)
+      ? SelfReflection.fromPartial(object.reflection)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseSaveSelfReflectionRequest(): SaveSelfReflectionRequest {
+  return { idempotencyKey: "", enrolmentId: "", goalLevels: [], answers: [], review: undefined };
+}
+
+export const SaveSelfReflectionRequest: MessageFns<SaveSelfReflectionRequest> = {
+  encode(message: SaveSelfReflectionRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.enrolmentId !== "") {
+      writer.uint32(18).string(message.enrolmentId);
+    }
+    if (message.goalLevels.length !== 0) {
+      writer.uint32(26).fork();
+      for (const v of message.goalLevels) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    for (const v of message.answers) {
+      writer.uint32(34).string(v!);
+    }
+    if (message.review !== undefined) {
+      ReflectionReview.encode(message.review, writer.uint32(42).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveSelfReflectionRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveSelfReflectionRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.enrolmentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag === 24) {
+              message.goalLevels.push(reader.int32() as any);
+
+              continue;
+            }
+
+            if (tag === 26) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.goalLevels.push(reader.int32() as any);
+              }
+
+              continue;
+            }
+
+            break;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.answers.push(reader.string());
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.review = ReflectionReview.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveSelfReflectionRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      enrolmentId: isSet(object.enrolmentId)
+        ? globalThis.String(object.enrolmentId)
+        : isSet(object.enrolment_id)
+        ? globalThis.String(object.enrolment_id)
+        : "",
+      goalLevels: globalThis.Array.isArray(object?.goalLevels)
+        ? object.goalLevels.map((e: any) => goalLevelFromJSON(e))
+        : globalThis.Array.isArray(object?.goal_levels)
+        ? object.goal_levels.map((e: any) => goalLevelFromJSON(e))
+        : [],
+      answers: globalThis.Array.isArray(object?.answers) ? object.answers.map((e: any) => globalThis.String(e)) : [],
+      review: isSet(object.review) ? ReflectionReview.fromJSON(object.review) : undefined,
+    };
+  },
+
+  toJSON(message: SaveSelfReflectionRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.enrolmentId !== "") {
+      obj.enrolmentId = message.enrolmentId;
+    }
+    if (message.goalLevels?.length) {
+      obj.goalLevels = message.goalLevels.map((e) => goalLevelToJSON(e));
+    }
+    if (message.answers?.length) {
+      obj.answers = message.answers;
+    }
+    if (message.review !== undefined) {
+      obj.review = ReflectionReview.toJSON(message.review);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveSelfReflectionRequest>): SaveSelfReflectionRequest {
+    return SaveSelfReflectionRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveSelfReflectionRequest>): SaveSelfReflectionRequest {
+    const message = createBaseSaveSelfReflectionRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.enrolmentId = object.enrolmentId ?? "";
+    message.goalLevels = object.goalLevels?.map((e) => e) || [];
+    message.answers = object.answers?.map((e) => e) || [];
+    message.review = (object.review !== undefined && object.review !== null)
+      ? ReflectionReview.fromPartial(object.review)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseSaveSelfReflectionResponse(): SaveSelfReflectionResponse {
+  return { reflection: undefined };
+}
+
+export const SaveSelfReflectionResponse: MessageFns<SaveSelfReflectionResponse> = {
+  encode(message: SaveSelfReflectionResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.reflection !== undefined) {
+      SelfReflection.encode(message.reflection, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveSelfReflectionResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveSelfReflectionResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.reflection = SelfReflection.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveSelfReflectionResponse {
+    return { reflection: isSet(object.reflection) ? SelfReflection.fromJSON(object.reflection) : undefined };
+  },
+
+  toJSON(message: SaveSelfReflectionResponse): unknown {
+    const obj: any = {};
+    if (message.reflection !== undefined) {
+      obj.reflection = SelfReflection.toJSON(message.reflection);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveSelfReflectionResponse>): SaveSelfReflectionResponse {
+    return SaveSelfReflectionResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveSelfReflectionResponse>): SaveSelfReflectionResponse {
+    const message = createBaseSaveSelfReflectionResponse();
+    message.reflection = (object.reflection !== undefined && object.reflection !== null)
+      ? SelfReflection.fromPartial(object.reflection)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseSelfReflectionChanged(): SelfReflectionChanged {
+  return { enrolmentId: "" };
+}
+
+export const SelfReflectionChanged: MessageFns<SelfReflectionChanged> = {
+  encode(message: SelfReflectionChanged, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.enrolmentId !== "") {
+      writer.uint32(10).string(message.enrolmentId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SelfReflectionChanged {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSelfReflectionChanged();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.enrolmentId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SelfReflectionChanged {
+    return {
+      enrolmentId: isSet(object.enrolmentId)
+        ? globalThis.String(object.enrolmentId)
+        : isSet(object.enrolment_id)
+        ? globalThis.String(object.enrolment_id)
+        : "",
+    };
+  },
+
+  toJSON(message: SelfReflectionChanged): unknown {
+    const obj: any = {};
+    if (message.enrolmentId !== "") {
+      obj.enrolmentId = message.enrolmentId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SelfReflectionChanged>): SelfReflectionChanged {
+    return SelfReflectionChanged.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SelfReflectionChanged>): SelfReflectionChanged {
+    const message = createBaseSelfReflectionChanged();
+    message.enrolmentId = object.enrolmentId ?? "";
+    return message;
+  },
+};
+
 /**
  * The completions of an offering. Authorization rows (PROFILES §3): "Module completion (with a participant's individual learning
  * goals): record / view" ◐ a teacher records for the offerings she teaches, ✓ the school admin for every offering, and R every
@@ -2709,6 +4891,60 @@ export const CompletionServiceDefinition = {
       requestType: RecordSelfModuleCompletionRequest as typeof RecordSelfModuleCompletionRequest,
       requestStream: false,
       responseType: RecordSelfModuleCompletionResponse as typeof RecordSelfModuleCompletionResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The completions of one student per epoch of the school year with the tiles of WS and modules (slice 2F.3; board Completions;
+     * UJ-15.S20, UJ-02.S7): the student herself and a guardian with custody or academic view who is not information only read it
+     * (student_id empty: the caller's own record). Per epoch that has started: every confirmed, non-trial enrolment and every
+     * approved self module with teacher, WS, the completion (or *offen*), the percents and the comment; the tiles count WS enrolled
+     * and WS completed, modules and modules completed (a module without WS, *Lernzeit*, is listed and not counted); the year tile
+     * is the sum of the epochs. A *Nicht abgeschlossen* completion counts as enrolled, not as completed. Errors: INVALID_ARGUMENT
+     * "student_id" for a malformed ID; PERMISSION_DENIED "student" for anyone else, also an information-only guardian, another
+     * student and a teacher (they read the sheet of an offering instead).
+     */
+    getMyCompletions: {
+      name: "GetMyCompletions",
+      requestType: GetMyCompletionsRequest as typeof GetMyCompletionsRequest,
+      requestStream: false,
+      responseType: GetMyCompletionsResponse as typeof GetMyCompletionsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The self-reflection of one enrolment (slice 2F.3; board SelfReflection). The student, a guardian with custody or academic view
+     * who is not information only, every teacher, the school admin read it; can_edit is set for the student and for a guardian of a
+     * child without a login. Everyone else, also another student and an information-only guardian, is PERMISSION_DENIED. A
+     * self-reflection never saved reads empty with the module's learning goals. Errors: INVALID_ARGUMENT "enrolment_id" for a
+     * malformed ID; PERMISSION_DENIED "enrolment" (also for an enrolment that does not exist, unless the caller is a teacher or the
+     * school admin: NOT_FOUND "enrolment").
+     */
+    getSelfReflection: {
+      name: "GetSelfReflection",
+      requestType: GetSelfReflectionRequest as typeof GetSelfReflectionRequest,
+      requestStream: false,
+      responseType: GetSelfReflectionResponse as typeof GetSelfReflectionResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Saves the self-reflection of one enrolment as a whole (once per idempotency key; the screen saves as the student types):
+     * the ratings by the position of the learning goals, the three answers and the review. The first part (ratings and answers) can
+     * be changed until the completion of the enrolment is recorded; afterwards a call that changes it is refused and the review
+     * stays open. Nothing is required: an empty self-reflection is saved without an error. Tells nobody, but the open screens of
+     * the student's circle, every teacher and the office follow live. Errors: PERMISSION_DENIED "enrolment" for anyone who may
+     * not fill it in (a teacher, the school admin, a guardian of a child with a login, an information-only guardian, another
+     * student); NOT_FOUND "enrolment" (as above); INVALID_ARGUMENT "idempotency_key", "enrolment_id", "goal_levels" (more than the
+     * module has goals, or a value outside the three levels), "answers" (more than three, or one of more than 500 characters), "review"
+     * (a text of more than 500 characters); FAILED_PRECONDITION "reflection_locked" when the completion is recorded and the call
+     * changes the first part.
+     */
+    saveSelfReflection: {
+      name: "SaveSelfReflection",
+      requestType: SaveSelfReflectionRequest as typeof SaveSelfReflectionRequest,
+      requestStream: false,
+      responseType: SaveSelfReflectionResponse as typeof SaveSelfReflectionResponse,
       responseStream: false,
       options: {},
     },

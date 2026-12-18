@@ -3,7 +3,8 @@
 // tab *Abschluss*). Per participant a completion is COMPLETED or NOT_COMPLETED with an optional comment and the percents of the
 // tests and the assignments; one without a row is *Offen*. Slice 2F.2 adds the completion sheet: the assessment date, the percent
 // required, the second attempt and the ratings of the learning goals (UJ-16.E11), and the completion of a self module that the
-// coach records (REQ-CUST-ACAD-018).
+// coach records (REQ-CUST-ACAD-018). Slice 2F.3 adds the student side: her completions per epoch and school year (UJ-15.S20,
+// UJ-02.S7) and the self-reflection of an enrolment (REQ-CUST-ACAD-020; UJ-15.S27, E12, E15, E16).
 syntax = "proto3";
 
 package schulkern.epochs.v1;
@@ -57,6 +58,33 @@ service CompletionService {
   // NOT_FOUND "self_module"; INVALID_ARGUMENT "idempotency_key", "self_module_id", "status" (neither COMPLETED nor NOT_COMPLETED)
   // or "comment" (more than 500 characters after trimming spaces).
   rpc RecordSelfModuleCompletion(RecordSelfModuleCompletionRequest) returns (RecordSelfModuleCompletionResponse);
+  // The completions of one student per epoch of the school year with the tiles of WS and modules (slice 2F.3; board Completions;
+  // UJ-15.S20, UJ-02.S7): the student herself and a guardian with custody or academic view who is not information only read it
+  // (student_id empty: the caller's own record). Per epoch that has started: every confirmed, non-trial enrolment and every
+  // approved self module with teacher, WS, the completion (or *offen*), the percents and the comment; the tiles count WS enrolled
+  // and WS completed, modules and modules completed (a module without WS, *Lernzeit*, is listed and not counted); the year tile
+  // is the sum of the epochs. A *Nicht abgeschlossen* completion counts as enrolled, not as completed. Errors: INVALID_ARGUMENT
+  // "student_id" for a malformed ID; PERMISSION_DENIED "student" for anyone else, also an information-only guardian, another
+  // student and a teacher (they read the sheet of an offering instead).
+  rpc GetMyCompletions(GetMyCompletionsRequest) returns (GetMyCompletionsResponse);
+  // The self-reflection of one enrolment (slice 2F.3; board SelfReflection). The student, a guardian with custody or academic view
+  // who is not information only, every teacher, the school admin read it; can_edit is set for the student and for a guardian of a
+  // child without a login. Everyone else, also another student and an information-only guardian, is PERMISSION_DENIED. A
+  // self-reflection never saved reads empty with the module's learning goals. Errors: INVALID_ARGUMENT "enrolment_id" for a
+  // malformed ID; PERMISSION_DENIED "enrolment" (also for an enrolment that does not exist, unless the caller is a teacher or the
+  // school admin: NOT_FOUND "enrolment").
+  rpc GetSelfReflection(GetSelfReflectionRequest) returns (GetSelfReflectionResponse);
+  // Saves the self-reflection of one enrolment as a whole (once per idempotency key; the screen saves as the student types):
+  // the ratings by the position of the learning goals, the three answers and the review. The first part (ratings and answers) can
+  // be changed until the completion of the enrolment is recorded; afterwards a call that changes it is refused and the review
+  // stays open. Nothing is required: an empty self-reflection is saved without an error. Tells nobody, but the open screens of
+  // the student's circle, every teacher and the office follow live. Errors: PERMISSION_DENIED "enrolment" for anyone who may
+  // not fill it in (a teacher, the school admin, a guardian of a child with a login, an information-only guardian, another
+  // student); NOT_FOUND "enrolment" (as above); INVALID_ARGUMENT "idempotency_key", "enrolment_id", "goal_levels" (more than the
+  // module has goals, or a value outside the three levels), "answers" (more than three, or one of more than 500 characters), "review"
+  // (a text of more than 500 characters); FAILED_PRECONDITION "reflection_locked" when the completion is recorded and the call
+  // changes the first part.
+  rpc SaveSelfReflection(SaveSelfReflectionRequest) returns (SaveSelfReflectionResponse);
 }
 
 // The state of a participant's completion.
@@ -127,8 +155,11 @@ enum GoalLevel {
 message GoalRating {
   // The text of the goal as copied from the module when the sheet was saved (the module's current text while nothing is saved).
   string text = 1;
-  // The rating; UNSPECIFIED for a goal not rated.
+  // The rating of the teacher; UNSPECIFIED for a goal not rated.
   GoalLevel level = 2;
+  // The student's own rating of the goal from her self-reflection (slice 2F.3), by the goal's position; UNSPECIFIED for none. Set
+  // only in a reply, never stored with the sheet.
+  GoalLevel self_level = 3;
 }
 
 // What the database keeps of the ratings of a sheet (module_completions.goal_ratings): the goals as they were copied, in the
@@ -295,4 +326,190 @@ message GetSelfModuleCompletionResponse {
 message RecordSelfModuleCompletionResponse {
   // The completion after the call.
   SelfModuleCompletion completion = 1;
+}
+
+// The request of GetMyCompletions.
+message GetMyCompletionsRequest {
+  // The student; empty for the caller's own record.
+  string student_id = 1;
+}
+
+// The tiles of a stretch of time: WS and modules enrolled and completed.
+message CompletionTotals {
+  // The weekly hours enrolled, in tenths of a WS.
+  int32 enrolled_tenths = 1;
+  // The weekly hours of the modules completed, in tenths of a WS.
+  int32 completed_tenths = 2;
+  // The modules enrolled (without those that have no WS).
+  int32 modules = 3;
+  // The modules completed.
+  int32 completed_modules = 4;
+}
+
+// One module of a student in an epoch.
+message MyCompletion {
+  // The enrolment; empty for a self module.
+  string enrolment_id = 1;
+  // The approved self module; empty for an offering.
+  string self_module_id = 2;
+  // The title, with the group of the offering.
+  string title = 3;
+  // The teachers, joined; for a self module the coach who approved it.
+  string teachers = 4;
+  // The weekly hours in tenths of a WS; 0 for a module without WS (*Lernzeit*).
+  int32 workload_tenths = 5;
+  // COMPLETED or NOT_COMPLETED; UNSPECIFIED while nothing is recorded (*offen*).
+  CompletionStatus status = 6;
+  // The comment of the teacher; empty for none.
+  string comment = 7;
+  // The percent in the tests; unset for none.
+  optional int32 tests_percent = 8;
+  // The percent for the assignments; unset for none.
+  optional int32 assignments_percent = 9;
+  // The date of the second attempt through which a COMPLETED completion was reached; unset for none.
+  schulkern.common.v1.LocalDate retake_on = 10;
+}
+
+// One epoch with its modules and tiles.
+message MyEpochCompletions {
+  // The epoch.
+  Epoch epoch = 1;
+  // The modules of the epoch in the order of the plan, self modules last.
+  repeated MyCompletion rows = 2;
+  // The tiles of the epoch.
+  CompletionTotals totals = 3;
+}
+
+// The completions of one student.
+message GetMyCompletionsResponse {
+  // The student.
+  string student_id = 1;
+  // Her first name.
+  string first_name = 2;
+  // Her class today; empty for none.
+  string class_name = 3;
+  // Her coach of the day; empty for none.
+  string coach_name = 4;
+  // The epochs of the school year that have started, oldest first.
+  repeated MyEpochCompletions epochs = 5;
+  // The sum of the epochs (*Schuljahr bisher*).
+  CompletionTotals year = 6;
+  // The school year's first and last day.
+  schulkern.common.v1.LocalDate year_first = 7;
+  // The school year's last day.
+  schulkern.common.v1.LocalDate year_last = 8;
+}
+
+// A yes or no answer of the review.
+enum YesNo {
+  // Not answered.
+  YES_NO_UNSPECIFIED = 0;
+  // *Ja*.
+  YES_NO_YES = 1;
+  // *Nein*.
+  YES_NO_NO = 2;
+}
+
+// What the database keeps of a self-reflection (self_reflections.payload).
+message StoredSelfReflection {
+  // The rating of each learning goal by its position in the module; shorter than the goals when the last ones are not rated.
+  repeated GoalLevel levels = 1;
+  // The three answers before the assessment.
+  repeated string answers = 2;
+  // The review: was the estimate right.
+  YesNo estimate_right = 3;
+  // The review: was the preparation good.
+  YesNo preparation_good = 4;
+  // The review: what I do differently in the next epoch.
+  string next = 5;
+}
+
+// The review after the assessment.
+message ReflectionReview {
+  // Was my estimate right.
+  YesNo estimate_right = 1;
+  // Did I prepare well.
+  YesNo preparation_good = 2;
+  // What I do differently in the next epoch (at most 500 characters).
+  string next = 3;
+}
+
+// One learning goal of a self-reflection.
+message ReflectionGoal {
+  // The goal's text as it is now, or as the sheet copied it once the completion is recorded.
+  string text = 1;
+  // The student's own rating; UNSPECIFIED for none.
+  GoalLevel self_level = 2;
+  // The teacher's rating; set only once the completion is recorded.
+  GoalLevel teacher_level = 3;
+}
+
+// The request of GetSelfReflection.
+message GetSelfReflectionRequest {
+  // The enrolment.
+  string enrolment_id = 1;
+}
+
+// A self-reflection with what the screen needs.
+message SelfReflection {
+  // The enrolment.
+  string enrolment_id = 1;
+  // The student.
+  string student_id = 2;
+  // Her first name.
+  string first_name = 3;
+  // The offering.
+  string offering_id = 4;
+  // The title of the module with the group of the offering.
+  string title = 5;
+  // The number of the epoch.
+  int32 epoch_number = 6;
+  // The teachers, joined.
+  string teachers = 7;
+  // The topic of the offering; empty for none.
+  string topic = 8;
+  // The date of the assessment from the sheet; unset for none.
+  schulkern.common.v1.LocalDate assessed_on = 9;
+  // The learning goals; none for a module without goals (*Chor*).
+  repeated ReflectionGoal goals = 10;
+  // The three answers before the assessment; always three.
+  repeated string answers = 11;
+  // The review.
+  ReflectionReview review = 12;
+  // Whether the completion of the enrolment is recorded: the first part is read-only and the review opens.
+  bool recorded = 13;
+  // Whether the caller fills it in (the student, a guardian of a child without a login).
+  bool can_edit = 14;
+}
+
+// The answer of GetSelfReflection.
+message GetSelfReflectionResponse {
+  // The self-reflection.
+  SelfReflection reflection = 1;
+}
+
+// The request of SaveSelfReflection.
+message SaveSelfReflectionRequest {
+  // A UUID chosen by the caller; once per key.
+  string idempotency_key = 1;
+  // The enrolment.
+  string enrolment_id = 2;
+  // The rating of each learning goal by position; fewer than the goals leaves the last ones unrated.
+  repeated GoalLevel goal_levels = 3;
+  // The answers before the assessment; at most three.
+  repeated string answers = 4;
+  // The review.
+  ReflectionReview review = 5;
+}
+
+// The answer of SaveSelfReflection.
+message SaveSelfReflectionResponse {
+  // The self-reflection as saved.
+  SelfReflection reflection = 1;
+}
+
+// The live event of a self-reflection saved (scopes: the office, every teacher and the circle of the student).
+message SelfReflectionChanged {
+  // The enrolment.
+  string enrolment_id = 1;
 }

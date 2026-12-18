@@ -284,6 +284,9 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.CompletionService/GetCompletionSheet":         planReaders,
 	"/schulkern.epochs.v1.CompletionService/GetSelfModuleCompletion":    planReaders,
 	"/schulkern.epochs.v1.CompletionService/RecordSelfModuleCompletion": moduleWriters,
+	"/schulkern.epochs.v1.CompletionService/GetMyCompletions":           planBuilders,
+	"/schulkern.epochs.v1.CompletionService/GetSelfReflection":          planBuilders,
+	"/schulkern.epochs.v1.CompletionService/SaveSelfReflection":         planBuilders,
 }
 
 // offeringReaders is the row of reading one offering: UP-01 (guardian) and UP-03 (student) read

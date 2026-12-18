@@ -71,8 +71,8 @@ describe('completion', () => {
         retakeOn: { year: 2026, month: 12, day: 17 },
         retakePercent: 70,
         goals: [
-          { text: 'Sägen', level: 3 },
-          { text: 'Planen', level: 0 },
+          { text: 'Sägen', level: 3, selfLevel: 0 },
+          { text: 'Planen', level: 0, selfLevel: 0 },
         ],
       }),
     );
