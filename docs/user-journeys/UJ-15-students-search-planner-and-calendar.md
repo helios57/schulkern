@@ -11,7 +11,7 @@
   5. Subject colours: the setup of these steps sets *Werken* orange and *Mathematik* blue through `SetSubjectColour` (the same values as the result of `UJ-17.S63`, which itself starts from none); every other subject has none (neutral).
   6. For `UJ-15.S5`: the setup also releases the module *Lesecafé* without a subject (*ohne Fach*; Ruth Ammann, Fri W2, 1 WS, no maximum) in Epoch 2.
   7. For the steps dated before `2026-09-15` (the year planning and the series): the accounts of the staff, of the students with a login and of the guardians already exist and are active; the setup creates them so.
-- **Phone (390 px):** S1–S5, S9, S10, S13, S16–S20, S27, S32, S33, S34, S35, S36, S37, S38, S39, S40, S41, S42, S44, S45, E2 and E21 also run in the phone project (boards `Planner`, `Browse`, `OfferingInfo`, `MyWeek`, `Completions`, `SelfModule`, `SelfReflection`); on the phone the planner shows one day at a time with the day tabs.
+- **Phone (390 px):** S1–S5, S9, S10, S13, S16–S20, S27, S28, S29, S32, S33, S34, S35, S36, S37, S38, S39, S40, S41, S42, S44, S45, E2 and E21 also run in the phone project (boards `Planner`, `Browse`, `OfferingInfo`, `MyWeek`, `Completions`, `SelfModule`, `SelfReflection`); on the phone the planner shows one day at a time with the day tabs.
 
 "Live" means within 2 s without reload (AGENTS.md §6). A step without `(screens: …)` is a Go integration test on the real binary; a clause marked *(Go)* is asserted by a Go test with the same step tag ([matrix](00-TRACEABILITY-MATRIX.md)).
 

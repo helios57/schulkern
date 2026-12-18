@@ -370,15 +370,21 @@ func TestCoachReminders(t *testing.T) {
 	}
 }
 
-// Epochs that existed before the reminders were built get theirs from the one backfill job of migration 0150, exactly once.
+// Epochs that existed before the reminders were built get theirs from the one backfill job a start of the feature queues, exactly once.
 func TestCoachReminders_backfillForExistingEpochs(t *testing.T) {
 	s := newSite(t)
 	ctx := context.Background()
 	reminders := `SELECT count(*) FROM background_jobs WHERE kind IN ('epochs.trial_reminder', 'epochs.plan_reminder')`
 	// An epoch saved before: nothing queued for it.
 	s.mustExec(`DELETE FROM background_jobs WHERE kind IN ('epochs.trial_reminder', 'epochs.plan_reminder')`)
+	// Every start of the feature asks for the backfill; the key makes it one job.
+	for i := 0; i < 2; i++ {
+		if err := catalog.EnqueueRemindersBackfill(ctx, s.pool, s.clock.Now()); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if s.count(`SELECT count(*) FROM background_jobs WHERE kind = $1 AND status = 'QUEUED'`, catalog.JobRemindersBackfill) != 1 {
-		t.Fatal("the migration queues the backfill once")
+		t.Fatal("the backfill is queued once")
 	}
 	want := 0
 	rows, err := s.pool.Query(ctx, `SELECT epoch_id::text FROM epochs`)
