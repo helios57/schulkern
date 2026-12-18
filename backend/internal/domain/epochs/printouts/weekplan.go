@@ -75,7 +75,6 @@ type plan struct {
 	rows    []int // the window positions of the grid, W1, W2, …
 	blocks  []*planBlock
 	outside []string
-	modules int
 }
 
 func titleOf(o *epochsv1.Offering) string {
@@ -144,9 +143,6 @@ func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
 		if o == nil {
 			continue
 		}
-		if o.GetModuleKind() != epochsv1.ModuleKind_MODULE_KIND_STUDY_TIME && !en.Trial {
-			out.modules++
-		}
 		info := []string{c.artOf(o)}
 		if ws := o.GetWorkloadTenths(); ws > 0 {
 			info[0] += " · " + c.t(i18n.PrintWS, map[string]string{"n": c.tenths(ws)})
@@ -201,7 +197,6 @@ func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
 		if m.GetState() != epochsv1.SelfModuleState_SELF_MODULE_STATE_APPROVED {
 			continue
 		}
-		out.modules++
 		f := m.GetFields()
 		info := []string{c.t(i18n.PrintKindSelf, nil) + " · " + c.t(i18n.PrintWS, map[string]string{"n": c.tenths(f.GetWorkloadTenths())})}
 		from, to, when := -1, -1, ""
@@ -258,7 +253,7 @@ func (c Context) drawWeekPlan(p *pdf.Page, e catalog.Epoch, v *epochsv1.GetCoach
 	y := p.Header(c.t(i18n.PrintWeekPlanTitle, map[string]string{"name": v.GetName()}), "", lh)
 	pl := c.layoutPlan(v)
 	pn := v.GetPlan()
-	total := c.t(i18n.PrintTotal, map[string]string{"n": strconv.Itoa(pl.modules), "ws": c.tenths(pn.GetTotalTenths()),
+	total := c.t(i18n.PrintTotal, map[string]string{"n": strconv.Itoa(int(pn.GetModuleCount())), "ws": c.tenths(pn.GetTotalTenths()),
 		"target": c.target(pn.GetTargetMinTenths(), pn.GetTargetMaxTenths())})
 	p.Text(true, 10, pdf.Margin, y-10, total)
 	y -= 20
