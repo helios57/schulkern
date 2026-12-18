@@ -73,7 +73,7 @@
         </button>
         @if (d.sheet) {
           <div class="sk-cmp-sheet" data-e2e="cmp.sheet.body">
-            <sk-field [label]="i18n.t('epochs.cmp.assessed')" [error]="fieldError(r.studentId, 'assessed_on')">
+            <sk-field [label]="i18n.t('epochs.cmp.assessed')" [error]="assessedError(r.studentId)">
               <input
                 skInput
                 type="date"
@@ -83,7 +83,7 @@
                 data-e2e="cmp.assessed"
               />
             </sk-field>
-            <sk-field [label]="i18n.t('epochs.cmp.tests')" [error]="fieldError(r.studentId, 'tests_percent')">
+            <sk-field [label]="i18n.t('epochs.cmp.tests')" [error]="testsError(r.studentId)">
               <input
                 skInput
                 class="sk-num"
@@ -96,7 +96,7 @@
                 data-e2e="cmp.tests"
               />
             </sk-field>
-            <sk-field [label]="i18n.t('epochs.cmp.tasks')" [error]="fieldError(r.studentId, 'assignments_percent')">
+            <sk-field [label]="i18n.t('epochs.cmp.tasks')" [error]="tasksError(r.studentId)">
               <input
                 skInput
                 class="sk-num"
@@ -109,7 +109,7 @@
                 data-e2e="cmp.tasks"
               />
             </sk-field>
-            <sk-field [label]="i18n.t('epochs.cmp.required')" [error]="fieldError(r.studentId, 'required_percent')">
+            <sk-field [label]="i18n.t('epochs.cmp.required')" [error]="requiredError(r.studentId)">
               <input
                 skInput
                 class="sk-num"
@@ -132,7 +132,7 @@
                 <div class="sk-cmp-upgrade" data-e2e="cmp.upgrade">
                   <sk-field
                     [label]="i18n.t('epochs.cmp.upgrade.on', { n: ui + 1 })"
-                    [error]="upgradeError(r.studentId, ui, 'upgrade_on')"
+                    [error]="upgradeOnError(r.studentId, ui)"
                   >
                     <input
                       skInput
@@ -145,7 +145,7 @@
                   </sk-field>
                   <sk-field
                     [label]="i18n.t('epochs.cmp.upgrade.pct', { n: ui + 1 })"
-                    [error]="upgradeError(r.studentId, ui, 'upgrade_percent')"
+                    [error]="upgradePctError(r.studentId, ui)"
                   >
                     <input
                       skInput
@@ -172,8 +172,8 @@
                   }
                 </div>
               }
-              @if (hasError(r.studentId, 'upgrades')) {
-                <p class="sk-error sk-m0" role="alert">{{ fieldError(r.studentId, 'upgrades') }}</p>
+              @if (upgradesError(r.studentId)) {
+                <p class="sk-error sk-m0" role="alert">{{ upgradesError(r.studentId) }}</p>
               }
               @if (canRecord()) {
                 <button
@@ -243,7 +243,7 @@
                 }
               </div>
             }
-            <sk-field [label]="i18n.t('epochs.cmp.comment')" [error]="fieldError(r.studentId, 'comment')">
+            <sk-field [label]="i18n.t('epochs.cmp.comment')" [error]="commentError(r.studentId)">
               <textarea
                 skInput
                 rows="2"

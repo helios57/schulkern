@@ -248,8 +248,36 @@ export class CompletionPanel {
     return this.i18n.t(UPGRADE_ERRORS[`${field}:${code}`] ?? 'epochs.cmp.error.upgrade_on');
   }
 
-  protected hasError(id: string, field: string): boolean {
-    return (this.errors()[id] ?? []).some((e) => e === field);
+  protected assessedError(id: string): string {
+    return this.fieldError(id, 'assessed_on');
+  }
+
+  protected testsError(id: string): string {
+    return this.fieldError(id, 'tests_percent');
+  }
+
+  protected tasksError(id: string): string {
+    return this.fieldError(id, 'assignments_percent');
+  }
+
+  protected requiredError(id: string): string {
+    return this.fieldError(id, 'required_percent');
+  }
+
+  protected commentError(id: string): string {
+    return this.fieldError(id, 'comment');
+  }
+
+  protected upgradesError(id: string): string {
+    return this.fieldError(id, 'upgrades');
+  }
+
+  protected upgradeOnError(id: string, i: number): string {
+    return this.upgradeError(id, i, 'upgrade_on');
+  }
+
+  protected upgradePctError(id: string, i: number): string {
+    return this.upgradeError(id, i, 'upgrade_percent');
   }
 
   /** The row sends its values; the saves of one participant run in turn, and the answer replaces the draft only when nothing was typed meanwhile. */

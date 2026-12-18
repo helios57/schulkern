@@ -560,7 +560,7 @@ func TestRemovalRequestNotice(t *testing.T) {
 	coach := s.id(`SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se LEFT JOIN classes c ON c.class_id = se.class_id WHERE se.student_id = $1::uuid`, ben)
 	deputy := s.userID("Simon", "Hunziker")
 	if coach == deputy || coach == s.userID("Lukas", "Meier") {
-		t.Skip("the fixture has no coach apart from the teacher and the deputy")
+		t.Fatal("the fixture has no coach apart from the teacher and the deputy")
 	}
 	if _, err := s.pool.Exec(context.Background(), `INSERT INTO coach_deputies (coach_user_id, deputy_user_id, period, set_at) VALUES ($1::uuid, $2::uuid, '[2026-10-01,2026-11-30)', $3)`, coach, deputy, s.clock.Now()); err != nil {
 		t.Fatal(err)
