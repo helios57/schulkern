@@ -34,6 +34,7 @@ import { formatWs, parseWs } from '../../../core/settings/bands';
 import { RequestList } from '../../../core/requests/request-list';
 import { RequestsApi } from '../../../core/requests/requests.api';
 import { CoachApi } from './coach.api';
+import { PlanNotes } from './plan-notes';
 import { SeriesRemoval } from './series-removal';
 import {
   RowState,
@@ -75,6 +76,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
     Icon,
     Input,
     NgTemplateOutlet,
+    PlanNotes,
     PrintButton,
     RequestList,
     RouterLink,

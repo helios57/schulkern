@@ -17,6 +17,7 @@ import { colourOf, date, slotText } from '../teacher/offering-labels';
 import { kindName } from '../teacher/labels';
 import { Cell, PlanModel, WEEKDAYS, offeringTitle, tenths, weekdayOf } from './plan';
 import { SchoolGrids } from './school-grids';
+import { MyGoalField } from './my-goal';
 import { PlanApi } from './plan.api';
 import { stateKey } from './self-module';
 import { WEEK_STATE_KEY, WeekState, dayModules, defaultEpoch, openEpochs, openItems, runsOn, weekCells } from './week';
@@ -32,7 +33,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
  */
 @Component({
   selector: 'sk-my-week-page',
-  imports: [Button, CalendarExport, Chip, Icon, PrintButton, RouterLink],
+  imports: [Button, CalendarExport, Chip, Icon, MyGoalField, PrintButton, RouterLink],
   templateUrl: './week.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

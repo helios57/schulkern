@@ -10,6 +10,7 @@ import { Icon } from '../../../ui/icon';
 import { date } from '../teacher/offering-labels';
 import { PlanModel, bound, confirmedHint, epochOver, mayChange, planConfirmed, tenths } from './plan';
 import { PlanApi } from './plan.api';
+import { TimeLogCard } from './time-log';
 import { Attempt, NO_WINDOW, SELF_WORKLOADS, WindowChoice, selfWindows, windowKey, windowOf } from './self-module';
 import { SelfModuleApi } from './self-module.api';
 
@@ -23,7 +24,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
  */
 @Component({
   selector: 'sk-self-module-page',
-  imports: [Chip, Field, Icon, Input, RouterLink],
+  imports: [Chip, Field, Icon, Input, RouterLink, TimeLogCard],
   templateUrl: './self-module.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -688,3 +688,51 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* The weekly and epoch reflection (slice 2F.4, board SelfReflection): the weeks of the epoch, each filled or empty. */
+.sk-nt-weeks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sk-nt-week {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-r);
+  background: var(--sk-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sk-nt-week[aria-pressed='true'] {
+  border-color: var(--sk-primary);
+  background: var(--sk-primary-soft);
+}
+
+/* The time log of a self module (slice 2F.4, boards SelfModule and SelfModuleReview). */
+.sk-tl-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sk-tl-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--sk-border);
+}

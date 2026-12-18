@@ -1,0 +1,36 @@
+@if (notes(); as n) {
+  <section class="sk-card sk-vstack" aria-labelledby="cn-title" data-e2e="coach.notes">
+    <h2 class="sk-h3" id="cn-title">{{ i18n.t('plan.cn.title') }}</h2>
+    <dl class="sk-kv">
+      <dt>{{ i18n.t('plan.goal.label') }}</dt>
+      <dd class="sk-pre" data-e2e="coach.notes.goal">{{ goal()?.goal || i18n.t('plan.goal.none') }}</dd>
+      <dt>{{ i18n.t('plan.cn.weeks.label') }}</dt>
+      <dd data-e2e="coach.notes.weeks">{{ count() }}</dd>
+      <dt>{{ i18n.t('plan.cn.epoch.label') }}</dt>
+      <dd data-e2e="coach.notes.epoch">{{ i18n.t(epochFilled() ? 'plan.nt.filled' : 'plan.nt.empty') }}</dd>
+    </dl>
+    @if (filled().length > 0 || epochFilled()) {
+      <details class="sk-vstack" data-e2e="coach.notes.details">
+        <summary class="sk-sm">{{ i18n.t('plan.cn.show') }}</summary>
+        @for (w of filled(); track key(w)) {
+          <div class="sk-vstack sk-vstack--tight" data-e2e="coach.notes.week">
+            <div class="sk-strong sk-num">{{ range(w) }}</div>
+            @for (q of weekQuestions; track q) {
+              <div class="sk-xs sk-muted">{{ i18n.t(q) }}</div>
+              <p class="sk-sm sk-rf-shown sk-m0">{{ w.answers[$index] || i18n.t('plan.rf.noanswer') }}</p>
+            }
+          </div>
+        }
+        @if (epochFilled()) {
+          <div class="sk-vstack sk-vstack--tight" data-e2e="coach.notes.epoch.answers">
+            <div class="sk-strong">{{ i18n.t('plan.nt.epoch', { n: n.epochNumber }) }}</div>
+            @for (q of epochQuestions; track q) {
+              <div class="sk-xs sk-muted">{{ i18n.t(q) }}</div>
+              <p class="sk-sm sk-rf-shown sk-m0">{{ n.epochAnswers[$index] || i18n.t('plan.rf.noanswer') }}</p>
+            }
+          </div>
+        }
+      </details>
+    }
+  </section>
+}

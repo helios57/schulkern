@@ -287,6 +287,13 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.CompletionService/GetMyCompletions":           planBuilders,
 	"/schulkern.epochs.v1.CompletionService/GetSelfReflection":          planBuilders,
 	"/schulkern.epochs.v1.CompletionService/SaveSelfReflection":         planBuilders,
+	"/schulkern.epochs.v1.CompletionService/GetPlanReflections":         planBuilders,
+	"/schulkern.epochs.v1.CompletionService/SavePlanReflection":         planBuilders,
+	"/schulkern.epochs.v1.CompletionService/GetMyGoal":                  planBuilders,
+	"/schulkern.epochs.v1.CompletionService/SaveMyGoal":                 planBuilders,
+	"/schulkern.epochs.v1.CompletionService/GetTimeLog":                 planBuilders,
+	"/schulkern.epochs.v1.CompletionService/SaveTimeEntry":              planBuilders,
+	"/schulkern.epochs.v1.CompletionService/DeleteTimeEntry":            planBuilders,
 }
 
 // offeringReaders is the row of reading one offering: UP-01 (guardian) and UP-03 (student) read

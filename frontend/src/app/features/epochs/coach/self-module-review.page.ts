@@ -14,6 +14,7 @@ import { Attempt } from '../plan/self-module';
 import { SelfModuleApi } from '../plan/self-module.api';
 import { DAYS, date } from '../teacher/offering-labels';
 import { initials } from './coach';
+import { TimeLogCard } from '../plan/time-log';
 import { SelfCompletion } from './self-completion';
 
 const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3', 'plan.day.4', 'plan.day.5'];
@@ -27,7 +28,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
  */
 @Component({
   selector: 'sk-self-module-review-page',
-  imports: [Chip, Icon, RouterLink, SelfCompletion],
+  imports: [Chip, Icon, RouterLink, SelfCompletion, TimeLogCard],
   templateUrl: './self-module-review.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

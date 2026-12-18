@@ -722,3 +722,8 @@ func (a *AdminService) tell(ctx context.Context, tx pgx.Tx, p session.Principal,
 	}
 	return offeringChanged(ctx, tx, now, l.id, l.module, l.epoch, l.personal, l.version)
 }
+
+// PlanFor makes or finds the student's plan for the epoch (slice 2F.4: a goal written before any module was chosen makes a draft plan).
+func PlanFor(ctx context.Context, tx pgx.Tx, now time.Time, studentID, epochID string) (string, error) {
+	return planFor(ctx, tx, now, studentID, epochID)
+}

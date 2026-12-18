@@ -332,6 +332,10 @@
 
           <sk-request-list [studentId]="d.studentId" />
 
+          @if (d.grid?.epoch?.id; as epochOfPlan) {
+            <sk-plan-notes [studentId]="d.studentId" [epochId]="epochOfPlan" data-e2e="coach.detail.notes" />
+          }
+
           @if (model(); as m) {
             @if (d.hasPlan) {
               @if (readOnly()) {

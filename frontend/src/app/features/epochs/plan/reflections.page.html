@@ -1,0 +1,145 @@
+<div>
+  <a routerLink="/" class="sk-btn sk-btn--ghost sk-btn--flush" data-e2e="nt.back"
+    ><sk-icon name="back" />{{ i18n.t('plan.rf.back') }}</a
+  >
+</div>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="nt.failed"><sk-icon name="alert" />{{ i18n.t('plan.nt.failed') }}</p>
+}
+@if (denied()) {
+  <p class="sk-notice-line" role="status" data-e2e="nt.denied">
+    <sk-icon name="alert" /><span>{{ i18n.t('plan.nt.denied') }}</span>
+  </p>
+}
+
+@if (data(); as r) {
+  <div class="sk-rf">
+    <header class="sk-vstack">
+      <div class="sk-over" data-e2e="nt.over">{{ over() }}</div>
+      <h1 class="sk-h1" data-e2e="nt.title">{{ title() }}</h1>
+      <div class="sk-cluster">
+        @if (r.over) {
+          <span skChip data-e2e="nt.chip"><sk-icon name="lock" />{{ i18n.t('plan.nt.chip.over') }}</span>
+        } @else {
+          <span skChip tone="primary" data-e2e="nt.chip"
+            ><sk-icon name="clock" />{{ i18n.t('plan.nt.chip.open') }}</span
+          >
+        }
+      </div>
+      <p class="sk-sm sk-m0" data-e2e="nt.intro">{{ intro() }}</p>
+    </header>
+
+    @if (r.epochs.length > 1) {
+      <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('plan.nt.epochs')" data-e2e="nt.epochs">
+        @for (e of r.epochs; track e.epochId) {
+          <button
+            type="button"
+            [attr.aria-pressed]="e.epochId === r.epochId"
+            (click)="pickEpoch(e.epochId)"
+            [attr.data-e2e]="`nt.epoch.${e.number}`"
+          >
+            {{ i18n.t('plan.week.epoch', { n: e.number }) }}
+          </button>
+        }
+      </div>
+    }
+
+    <sk-my-goal [studentId]="plan.child()" [epochId]="r.epochId" [name]="child()?.firstName ?? ''" data-e2e="nt.goal" />
+
+    <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('plan.nt.tabs')" data-e2e="nt.tabs">
+      <button type="button" [attr.aria-pressed]="tab() === 'weeks'" (click)="tab.set('weeks')" data-e2e="nt.tab.weeks">
+        {{ i18n.t('plan.nt.tab.weeks') }}
+      </button>
+      <button type="button" [attr.aria-pressed]="tab() === 'epoch'" (click)="tab.set('epoch')" data-e2e="nt.tab.epoch">
+        {{ i18n.t('plan.nt.tab.epoch') }}
+      </button>
+    </div>
+
+    @if (tab() === 'weeks') {
+      <section class="sk-card sk-vstack" aria-labelledby="nt-weeks" data-e2e="nt.weeks">
+        <h2 class="sk-h3" id="nt-weeks">{{ i18n.t('plan.nt.weeks', { n: r.epochNumber }) }}</h2>
+        <ul class="sk-nt-weeks">
+          @for (w of weeks(); track key(w)) {
+            <li>
+              <button
+                type="button"
+                class="sk-nt-week"
+                [attr.aria-pressed]="key(w) === week()"
+                (click)="selectWeek(w)"
+                data-e2e="nt.week"
+                [attr.data-week]="key(w)"
+              >
+                <span class="sk-num">{{ rangeOf(w) }}</span>
+                @if (w.filled) {
+                  <span skChip tone="ok" data-e2e="nt.week.state"
+                    ><sk-icon name="check" />{{ i18n.t('plan.nt.filled') }}</span
+                  >
+                } @else {
+                  <span skChip data-e2e="nt.week.state">{{ i18n.t('plan.nt.empty') }}</span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+
+      @if (shown(); as w) {
+        <section class="sk-card sk-vstack" aria-labelledby="nt-week" data-e2e="nt.week.card">
+          <h2 class="sk-h3" id="nt-week">{{ i18n.t('plan.nt.week', { range: rangeOf(w) }) }}</h2>
+          @for (q of weekQuestions; track q) {
+            @if (canEdit()) {
+              <sk-field [label]="i18n.t(q)">
+                <textarea
+                  skInput
+                  rows="2"
+                  [value]="draft(key(w), $index)"
+                  (input)="answer(key(w), $index, value($event))"
+                  [attr.data-e2e]="`nt.answer.${$index + 1}`"
+                ></textarea>
+              </sk-field>
+            } @else {
+              <div class="sk-field">
+                <span class="sk-label">{{ i18n.t(q) }}</span>
+                <p class="sk-sm sk-rf-shown" [attr.data-e2e]="`nt.answer.${$index + 1}`">
+                  {{ draft(key(w), $index) || i18n.t('plan.rf.noanswer') }}
+                </p>
+              </div>
+            }
+          }
+        </section>
+      }
+    } @else {
+      <section class="sk-card sk-vstack" aria-labelledby="nt-epoch" data-e2e="nt.epoch.card">
+        <h2 class="sk-h3" id="nt-epoch">{{ i18n.t('plan.nt.epoch', { n: r.epochNumber }) }}</h2>
+        @for (q of epochQuestions; track q) {
+          @if (canEdit()) {
+            <sk-field [label]="i18n.t(q)">
+              <textarea
+                skInput
+                rows="2"
+                [value]="draft('epoch', $index)"
+                (input)="answer('epoch', $index, value($event))"
+                [attr.data-e2e]="`nt.epoch.answer.${$index + 1}`"
+              ></textarea>
+            </sk-field>
+          } @else {
+            <div class="sk-field">
+              <span class="sk-label">{{ i18n.t(q) }}</span>
+              <p class="sk-sm sk-rf-shown" [attr.data-e2e]="`nt.epoch.answer.${$index + 1}`">
+                {{ draft('epoch', $index) || i18n.t('plan.rf.noanswer') }}
+              </p>
+            </div>
+          }
+        }
+      </section>
+    }
+
+    <div class="sk-sm sk-muted sk-status-line" role="status" data-e2e="nt.status">
+      <sk-icon name="check" />{{ status() }}
+    </div>
+    @if (canEdit()) {
+      <p class="sk-xs sk-muted sk-m0" data-e2e="nt.note">{{ i18n.t('plan.nt.note') }}</p>
+    }
+  </div>
+}
