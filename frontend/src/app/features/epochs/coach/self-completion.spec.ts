@@ -12,11 +12,12 @@ describe('the self module completion: a stale load', () => {
   it('does not overwrite the recorded choice when the load answers after the save', async () => {
     const changes = signal(0);
     const open = SelfModuleCompletion.fromPartial({ selfModuleId: 'sm1', canRecord: true });
+    const recorded = { current: open };
     const api = {
       changes,
       getSelf: () => Promise.resolve(open),
       recordSelf: (_id: string, status: CompletionStatus, comment: string) =>
-        Promise.resolve(SelfModuleCompletion.fromPartial({ ...open, status, comment })),
+        Promise.resolve((recorded.current = SelfModuleCompletion.fromPartial({ ...open, status, comment }))),
     };
     TestBed.overrideComponent(SelfCompletion, { set: { providers: [{ provide: CompletionApi, useValue: api }] } });
     const i18n = TestBed.inject(I18n);
@@ -39,7 +40,11 @@ describe('the self module completion: a stale load', () => {
     // The next read is held: it carries the state before the save and answers after it.
     let release!: () => void;
     const held = new Promise<void>((r) => (release = r));
+    let first = true;
     api.getSelf = async () => {
+      const old = recorded.current;
+      if (!first) return old;
+      first = false;
       await held;
       return open;
     };

@@ -125,7 +125,13 @@ describe('the weekly reflection: a save that fails', () => {
   });
 
   it('keeps what is typed and says Nicht gespeichert, and saves it again on the next snapshot', async () => {
-    const page = await render(() => notes());
+    let saved = '';
+    const page = await render(() => notes({ weeks: [week(9, true, [saved, '', '']), week(16)] }));
+    const saveReflection = page.api.saveReflection;
+    page.api.saveReflection = (s: string, e: string, start: unknown, answers: string[]) => {
+      if (page.outcome.fail === undefined) saved = answers[0]!;
+      return saveReflection(s, e, start, answers);
+    };
     page.outcome.fail = new Error('connection closed');
     await page.type('nt.answer.1', 'Gebaut.');
     expect(page.at('nt.answer.1')!.tagName).toBe('TEXTAREA');
@@ -141,7 +147,8 @@ describe('the weekly reflection: a save that fails', () => {
   });
 
   it('does not let a load that began before a save overwrite the saved text', async () => {
-    const page = await render(() => notes());
+    let saved = '';
+    const page = await render(() => notes({ weeks: [week(9, true, [saved, '', '']), week(16)] }));
     let release!: () => void;
     const held = new Promise<void>((r) => (release = r));
     const read = page.api.reflections;
@@ -152,6 +159,7 @@ describe('the weekly reflection: a save that fails', () => {
     };
     await page.reload();
     await page.type('nt.answer.1', 'Gebaut.');
+    saved = 'Gebaut.';
     release();
     await page.settle();
     expect((page.at('nt.answer.1') as HTMLTextAreaElement).value).toBe('Gebaut.');
@@ -219,7 +227,13 @@ describe('the field Mein Ziel', () => {
   });
 
   it('keeps what is typed when a save fails and saves it again on the next snapshot', async () => {
-    const page = await render(() => MyGoal.fromPartial({ goal: '', canEdit: true }));
+    let saved = '';
+    const page = await render(() => MyGoal.fromPartial({ goal: saved, canEdit: true }));
+    const saveGoal = page.api.saveGoal;
+    page.api.saveGoal = (s: string, e: string, goal: string) => {
+      if (page.outcome.fail === undefined) saved = goal;
+      return saveGoal(s, e, goal);
+    };
     page.outcome.fail = new Error('connection closed');
     await page.type('Das Werkstück.');
     expect((page.at('goal.input') as HTMLTextAreaElement).value).toBe('Das Werkstück.');
@@ -231,7 +245,8 @@ describe('the field Mein Ziel', () => {
   });
 
   it('does not let a load that began before a save overwrite the saved goal', async () => {
-    const page = await render(() => MyGoal.fromPartial({ goal: '', canEdit: true }));
+    let saved = '';
+    const page = await render(() => MyGoal.fromPartial({ goal: saved, canEdit: true }));
     let release!: () => void;
     const held = new Promise<void>((r) => (release = r));
     const read = page.api.goal;
@@ -242,6 +257,7 @@ describe('the field Mein Ziel', () => {
     };
     await page.reload();
     await page.type('Das Werkstück.');
+    saved = 'Das Werkstück.';
     release();
     await page.settle();
     expect((page.at('goal.input') as HTMLTextAreaElement).value).toBe('Das Werkstück.');

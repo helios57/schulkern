@@ -62,12 +62,26 @@ export class SelfCompletion {
   /** Moves with every change on the screen and with a save: a load that began before it holds an older state. */
   private version = 0;
 
+  /** A load was dropped because a save ran meanwhile: it may hold another person's newer change, so it runs again after the save. */
+  private reloadWanted = false;
+
+  private again(): void {
+    this.reloadWanted = false;
+    void this.load();
+  }
+
   private async load(): Promise<void> {
     try {
       const seen = this.version;
       const d = await this.api.getSelf(this.selfModuleId());
-      if (seen !== this.version) return;
+      if (seen !== this.version) {
+        this.reloadWanted = true;
+        if (!this.saving()) this.again();
+        return;
+      }
       this.data.set(d);
+      // What is typed or recorded right now is not overwritten: read again after the save.
+      if (this.dirty() || this.saving()) this.reloadWanted = true;
       if (!this.dirty()) {
         this.choice.set(d.status);
         this.comment.set(d.comment);
@@ -80,14 +94,12 @@ export class SelfCompletion {
 
   protected pick(status: CompletionStatus): void {
     this.choice.set(status);
-    this.version++;
     this.dirty.set(true);
     this.savedNote.set(false);
   }
 
   protected typed(ev: Event): void {
     this.comment.set((ev.target as HTMLTextAreaElement).value);
-    this.version++;
     this.dirty.set(true);
     this.savedNote.set(false);
   }
@@ -107,6 +119,7 @@ export class SelfCompletion {
       this.failed.set(true);
     } finally {
       this.saving.set(false);
+      if (this.reloadWanted) this.again();
     }
   }
 }

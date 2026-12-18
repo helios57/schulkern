@@ -60,6 +60,8 @@ export class MyReflectionPage {
   private dirty = false;
   /** Moves with every change on the screen and every finished save: a load that began before it holds an older state. */
   private version = 0;
+  /** A load was dropped as older than the screen: it may hold another person's newer change, so it runs again once nothing is pending. */
+  private reloadWanted = false;
 
   protected readonly canEdit = computed(() => !!this.data()?.canEdit);
   protected readonly recorded = computed(() => !!this.data()?.recorded);
@@ -200,6 +202,13 @@ export class MyReflectionPage {
     } finally {
       this.saving = false;
     }
+    this.reloadIfIdle();
+  }
+
+  private reloadIfIdle(): void {
+    if (!this.reloadWanted || this.saving || this.dirty) return;
+    this.reloadWanted = false;
+    void this.load();
   }
 
   private async load(): Promise<void> {
@@ -209,11 +218,19 @@ export class MyReflectionPage {
       const r = await this.api.reflection(this.id());
       // A change or a save finished while the call ran: the answer is older than the screen, and filling it in would drop typed
       // text (and the next save would write the old state back). The save's own answer, or the next event, carries the newer state.
-      if (seen !== this.version) return;
+      if (seen !== this.version) {
+        this.reloadWanted = true;
+        this.reloadIfIdle();
+        return;
+      }
       this.data.set(r);
       // A change that is typed or in flight is not overwritten by the server's older state.
       if (!this.saving && !this.dirty) this.fill(r);
-      else if (!this.saving) void this.flush();
+      else {
+        // Not filled in: it may hold another person's change, so it is read again once nothing is pending.
+        this.reloadWanted = true;
+        if (!this.saving) void this.flush();
+      }
       this.failed.set(false);
     } catch (e) {
       console.warn('the self-reflection did not load', e);
