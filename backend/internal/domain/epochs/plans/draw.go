@@ -97,7 +97,19 @@ func (s *Service) DrawJob(ctx context.Context, job jobs.Job) error {
 		return nil
 	}
 	now := s.clock.Now()
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	// A transaction that PostgreSQL aborts for a deadlock with a plan command runs again from the start (catalog.Retried).
+	err := catalog.Retried(func() error {
+		return s.drawTx(ctx, job, epochID, closes, now)
+	})
+	if err != nil {
+		return jobs.Classify("database", err)
+	}
+	return nil
+}
+
+// drawTx is one transaction of DrawJob.
+func (s *Service) drawTx(ctx context.Context, job jobs.Job, epochID string, closes, now time.Time) error {
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		e, err := catalog.Get(ctx, tx, epochID)
 		if err != nil {
 			return nil // the epoch is gone
@@ -115,10 +127,6 @@ func (s *Service) DrawJob(ctx context.Context, job jobs.Job) error {
 		}
 		return s.draw(ctx, tx, now, e)
 	})
-	if err != nil {
-		return jobs.Classify("database", err)
-	}
-	return nil
 }
 
 func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.Epoch) error {

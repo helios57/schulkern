@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"google.golang.org/grpc/codes"
 
@@ -373,5 +374,34 @@ func TestOfferingSeries_memberStaysPut(t *testing.T) {
 	}
 	if err := move(e3, s.epoch[4], ""); message(err) != "epoch_fixed" {
 		t.Errorf("after leaving the series the released offering keeps its epoch as any: %v", err)
+	}
+}
+
+// REQ-CUST-ACAD-047 (Go side, locks): somebody who may not change an offering is refused without waiting for its locks, and a
+// series that gains a member while a change waits for the offering is locked with it: the check of the right comes before the
+// lock, and the series is read again under it.
+func TestLockFor_theRightComesBeforeTheLock(t *testing.T) {
+	s := newSeriesSite(t)
+	e2, e3 := s.offer("Holzwerkstatt I", 2, 4, "", true), s.offer("Holzwerkstatt I", 3, 4, "", true)
+	if _, err := s.link(s.lukas, e2, e3); err != nil {
+		t.Fatal(err)
+	}
+	bg := context.Background()
+	holder, err := s.pool.Begin(bg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = holder.Rollback(bg) }()
+	if _, err := holder.Exec(bg, `SELECT 1 FROM module_offerings WHERE series_id = $1::uuid ORDER BY offering_id FOR UPDATE`, s.series(e2)); err != nil {
+		t.Fatal(err)
+	}
+	// The time limit is for the case the refusal waits: it then ends with a deadline, not with the refusal.
+	ctx, cancel := context.WithTimeout(s.simon, 20*time.Second)
+	defer cancel()
+	if _, err := s.svc.UpdateOffering(ctx, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: e2}); code(err) != codes.PermissionDenied {
+		t.Fatalf("Simon on Lukas's offering while its series is locked: %v", err)
+	}
+	if n := s.count(`SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`); n != 0 {
+		t.Fatalf("%d transactions wait for a lock after the refusal", n)
 	}
 }

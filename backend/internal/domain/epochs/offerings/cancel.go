@@ -49,6 +49,12 @@ func (s *Service) CancelOffering(ctx context.Context, req *epochsv1.CancelOfferi
 		// The enrolments of many plans end with it: their plan rows come before the offering (DATA-MODEL §4,
 		// "Locks"). Only the school admin cancels an offering with enrolments, so only she takes them; a preview writes
 		// nothing and holds no lock, so it never blocks a plan command.
+		// The order of series.go (changeSeries): the series of the module first, then the plans, then the offerings.
+		if !req.GetPreview() {
+			if err := lockSeriesCommand(ctx, tx, req.GetOfferingId()); err != nil {
+				return err
+			}
+		}
 		if s.Places != nil && !req.GetPreview() && p.Roles.Has(authz.RoleSchoolAdmin) && isUUID(req.GetOfferingId()) {
 			if err := s.Places.LockPlans(ctx, tx, req.GetOfferingId(), false); err != nil {
 				return err
@@ -66,9 +72,10 @@ func (s *Service) CancelOffering(ctx context.Context, req *epochsv1.CancelOfferi
 // the notice to the offering's teachers leaves out `skip`, the people who asked, who get the notice of the decision instead.
 func (s *Service) cancelIn(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, req *epochsv1.CancelOfferingRequest,
 	reason, message string, skip []string, out *epochsv1.CancelOfferingResponse) error {
-	// A change of a series of the module runs alone (the order of series.go: this lock, then the offerings).
-	if !req.GetPreview() && isUUID(req.GetOfferingId()) {
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('series:' || module_id::text)) FROM module_offerings WHERE offering_id = $1::uuid`, req.GetOfferingId()); err != nil {
+	// A change of a series of the module runs alone (the order of series.go: this lock, then the plans, then the offerings); the
+	// command took it already, the decision on a teacher's request takes it here.
+	if !req.GetPreview() {
+		if err := lockSeriesCommand(ctx, tx, req.GetOfferingId()); err != nil {
 			return err
 		}
 	}
@@ -205,4 +212,14 @@ func tellCancelled(ctx context.Context, tx pgx.Tx, p session.Principal, now time
 		}
 	}
 	return b.Close(ctx, tx)
+}
+
+// lockSeriesCommand takes the lock that lets one change of a series of the module run at a time (changeSeries takes the same
+// one); an invalid or unknown offering locks nothing. Taking it twice in a transaction does nothing the second time.
+func lockSeriesCommand(ctx context.Context, tx pgx.Tx, offeringID string) error {
+	if !isUUID(offeringID) {
+		return nil
+	}
+	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('series:' || module_id::text)) FROM module_offerings WHERE offering_id = $1::uuid`, offeringID)
+	return err
 }
