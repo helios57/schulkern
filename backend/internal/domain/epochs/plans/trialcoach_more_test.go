@@ -393,9 +393,9 @@ func TestCoachReminders_onlyWhereSomethingIsOpen(t *testing.T) {
 	}
 }
 
-// After the window the coach needs a reason to remove from a confirmed plan, with or without a workload warning: the closed window is the
-// warning that asks for it (ADR-23); the removal is audited as an override.
-func TestWithdraw_coachAfterTheWindowNeedsAReason(t *testing.T) {
+// After the window the coach removes from a confirmed plan at once and without a reason (owner, 2026-12-18): the change is recorded as any
+// removal on behalf, it is no override, and the hint WORKLOAD_LOW comes only when the total falls below the minimum.
+func TestWithdraw_coachAfterTheWindowRemovesWithoutAReason(t *testing.T) {
 	w := decideSite(t, 0)
 	student := w.as(w.studentUser)
 	first, err := w.enrol(student, w.offering, "")
@@ -411,24 +411,21 @@ func TestWithdraw_coachAfterTheWindowNeedsAReason(t *testing.T) {
 	_, closes := w.closes()
 	w.clock.Set(closes.Add(time.Hour))
 
-	// Above the minimum: only the closed window warns, and nothing is removed without a reason.
+	// Above the minimum: removed at once, no warning at all.
 	got, err := w.withdraw(w.coach, first.Enrolment.Id, nil)
-	if err != nil || len(got.Warnings) != 1 || got.Warnings[0] != plans.WarnWindowClosed || len(got.Plan.Enrolments) != 2 {
+	if err != nil || len(got.Warnings) != 0 || len(got.Plan.Enrolments) != 1 || got.Plan.State != epochsv1.PlanState_PLAN_STATE_CONFIRMED {
 		t.Fatalf("the coach after the window: %v %v", got, err)
 	}
-	if w.cancelReason(first.Enrolment.Id) != "" {
-		t.Fatal("removed without a reason")
-	}
-	got, err = w.withdraw(w.coach, first.Enrolment.Id, func(r *epochsv1.WithdrawRequest) { r.OverrideReason = "Im Gespräch vereinbart" })
-	if err != nil || len(got.Warnings) != 0 || len(got.Plan.Enrolments) != 1 {
-		t.Fatalf("with a reason: %v %v", got, err)
-	}
-	if w.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'REMOVED_ON_BEHALF' AND override AND reason = 'Im Gespräch vereinbart'`) != 1 {
-		t.Fatal("the override audit row")
-	}
-	// Below the minimum too: both warnings, the reason still needed, the hint is no bypass.
+	// Below it: removed at once too, with the hint.
 	got, err = w.withdraw(w.coach, second.Enrolment.Id, nil)
-	if err != nil || len(got.Warnings) != 2 || len(got.Plan.Enrolments) != 1 || w.cancelReason(second.Enrolment.Id) != "" {
+	if err != nil || len(got.Warnings) != 1 || got.Warnings[0] != plans.WarnWorkloadLow || len(got.Plan.Enrolments) != 0 {
 		t.Fatalf("below the minimum after the window: %v %v", got, err)
+	}
+	if w.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'REMOVED_ON_BEHALF' AND NOT override AND coalesce(reason, '') = ''`) != 2 ||
+		w.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'REMOVED_ON_BEHALF' AND override`) != 0 {
+		t.Fatal("two audit rows without a reason and no override")
+	}
+	if w.noticeCount(plans.KindStaffEnrolment, w.studentUser) != 2 {
+		t.Fatal("the student is told of both removals")
 	}
 }

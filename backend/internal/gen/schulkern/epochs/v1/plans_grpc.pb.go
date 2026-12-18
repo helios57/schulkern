@@ -109,7 +109,7 @@ type PlanServiceClient interface {
 	// that refuses.
 	EnrolSeries(ctx context.Context, in *EnrolSeriesRequest, opts ...grpc.CallOption) (*EnrolSeriesResponse, error)
 	// Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED); a PENDING one at
-	// any time. After the window the answer is the warning WINDOW_CLOSED and nothing is removed, unless
+	// any time. After the window the answer is the warning WINDOW_CLOSED and nothing is removed (the coach's removal from a confirmed plan excepted, below), unless
 	// send_request or override_reason is set (see WithdrawRequest). INVALID_ARGUMENT "enrolment_id",
 	// "student_id", "request_reason" or "override_reason" (over 500 characters), "idempotency_key". NOT_FOUND
 	// "enrolment" for one that is not in the student's plan or is cancelled, "epoch". PERMISSION_DENIED
@@ -117,7 +117,7 @@ type PlanServiceClient interface {
 	// student's coach or the school admin. A plan the coach confirmed is changed only by the student's coach (also her
 	// deputy) and the school admin: PERMISSION_DENIED "plan_confirmed" for the offering's teachers and the secretary,
 	// FAILED_PRECONDITION "plan_confirmed" for the student or a guardian, as for Enrol (slice 2F.8). A removal that leaves
-	// a confirmed plan below the minimum workload is removed at once, inside the enrolment window, by the student's coach (also her deputy) and
+	// a confirmed plan below the minimum workload is removed by the student's coach (also her deputy) always at once and without a reason, also after the enrolment window (owner, 2026-12-18; recorded as any removal on behalf, no override), and
 	// answers the warning WORKLOAD_LOW with the new total as a hint; the school admin gets the warning and nothing is removed
 	// until override_reason is sent. The removal of a trial (cancel_reason REMOVED) is also decided by
 	// the offering's teachers while the plan is not confirmed and never asks for a window, a request or a workload
@@ -481,7 +481,7 @@ type PlanServiceServer interface {
 	// that refuses.
 	EnrolSeries(context.Context, *EnrolSeriesRequest) (*EnrolSeriesResponse, error)
 	// Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED); a PENDING one at
-	// any time. After the window the answer is the warning WINDOW_CLOSED and nothing is removed, unless
+	// any time. After the window the answer is the warning WINDOW_CLOSED and nothing is removed (the coach's removal from a confirmed plan excepted, below), unless
 	// send_request or override_reason is set (see WithdrawRequest). INVALID_ARGUMENT "enrolment_id",
 	// "student_id", "request_reason" or "override_reason" (over 500 characters), "idempotency_key". NOT_FOUND
 	// "enrolment" for one that is not in the student's plan or is cancelled, "epoch". PERMISSION_DENIED
@@ -489,7 +489,7 @@ type PlanServiceServer interface {
 	// student's coach or the school admin. A plan the coach confirmed is changed only by the student's coach (also her
 	// deputy) and the school admin: PERMISSION_DENIED "plan_confirmed" for the offering's teachers and the secretary,
 	// FAILED_PRECONDITION "plan_confirmed" for the student or a guardian, as for Enrol (slice 2F.8). A removal that leaves
-	// a confirmed plan below the minimum workload is removed at once, inside the enrolment window, by the student's coach (also her deputy) and
+	// a confirmed plan below the minimum workload is removed by the student's coach (also her deputy) always at once and without a reason, also after the enrolment window (owner, 2026-12-18; recorded as any removal on behalf, no override), and
 	// answers the warning WORKLOAD_LOW with the new total as a hint; the school admin gets the warning and nothing is removed
 	// until override_reason is sent. The removal of a trial (cancel_reason REMOVED) is also decided by
 	// the offering's teachers while the plan is not confirmed and never asks for a window, a request or a workload
