@@ -310,7 +310,7 @@ test.describe('UJ-15 remove and undo', () => {
     await expect(page.getByTestId('plan.undo')).toHaveCount(0);
   });
 
-  test('Rückgängig after Entfernen of a trial in a choice without a fixed time brings the trial and its note back (UJ-15.S36, no second step test)', async ({
+  test('Rückgängig after Entfernen of a trial in a choice without a fixed time brings the trial back (UJ-15.S36, no second step test)', async ({
     page,
     server,
     mail,
@@ -321,28 +321,25 @@ test.describe('UJ-15 remove and undo', () => {
     const lesetagebuch = world.offerings['lesetagebuch']!;
     await openOffering(page, lesetagebuch);
     await page.getByTestId('info.trial').click();
-    await page.getByTestId('plan.sheet.note').fill('Möchte zwei Wochen reinschauen.');
-    await page.getByTestId('plan.sheet.confirm').click();
-    await expect(page.getByTestId('info.state')).toHaveText('Schnuppern · wartet auf Entscheid');
+    await expect(page.getByTestId('info.state')).toHaveText('Schnuppern');
     const was = (await planOf(page, server)).byOffering.get(lesetagebuch)!;
     expect(was.trial).toBe(true);
-    expect(was.studentNote).toBe('Möchte zwei Wochen reinschauen.');
+    expect(was.status).toBe(EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED);
 
     await page.goto('/plan');
     await expect(page.getByTestId('plan.grid')).toBeVisible();
     const row = page.getByTestId('plan.nofixed.item');
-    await expect(row.getByTestId('plan.nofixed.chip')).toHaveText('Schnuppern · wartet auf Entscheid');
+    await expect(row.getByTestId('plan.nofixed.chip')).toHaveText('Schnuppern');
     await row.getByTestId('plan.nofixed.remove').click();
     await expect(page.getByTestId('plan.undo.text')).toHaveText('Lesetagebuch entfernt');
     await expect(row).toHaveCount(0);
 
-    // Rückgängig: a trial again, with the note, as it was.
+    // Rückgängig: a trial again, as it was.
     await page.getByTestId('plan.undo.act').click();
     await expect(page.getByTestId('plan.undo')).toHaveCount(0);
-    await expect(row.getByTestId('plan.nofixed.chip')).toHaveText('Schnuppern · wartet auf Entscheid');
+    await expect(row.getByTestId('plan.nofixed.chip')).toHaveText('Schnuppern');
     const back = (await planOf(page, server)).byOffering.get(lesetagebuch)!;
     expect(back.trial).toBe(true);
-    expect(back.studentNote).toBe('Möchte zwei Wochen reinschauen.');
     expect(back.status).toBe(was.status);
     expect(back.warnings).toEqual(was.warnings);
   });
@@ -445,9 +442,7 @@ test.describe('UJ-15 remove and undo', () => {
     const lesetagebuch = world.offerings['lesetagebuch']!;
     await openOffering(page, lesetagebuch);
     await page.getByTestId('info.trial').click();
-    await page.getByTestId('plan.sheet.note').fill('Möchte zwei Wochen reinschauen.');
-    await page.getByTestId('plan.sheet.confirm').click();
-    await expect(page.getByTestId('info.state')).toHaveText('Schnuppern · wartet auf Entscheid');
+    await expect(page.getByTestId('info.state')).toHaveText('Schnuppern');
 
     const lukas = await newPage();
     await useSession(lukas, 'lukas');
@@ -456,7 +451,7 @@ test.describe('UJ-15 remove and undo', () => {
     await lukas.goto(`/plan?student=${noraId}`);
     await expect(lukas.getByTestId('plan.behalf')).toBeVisible();
     const row = lukas.getByTestId('plan.nofixed.item');
-    await expect(row.getByTestId('plan.nofixed.chip')).toHaveText('Schnuppern · wartet auf Entscheid');
+    await expect(row.getByTestId('plan.nofixed.chip')).toHaveText('Schnuppern');
     await row.getByTestId('plan.nofixed.remove').click();
     await expect(row).toHaveCount(0);
     expect((await planFor(lukas, server, noraId)).enrolments.some((e) => e.offeringId === lesetagebuch)).toBe(false);

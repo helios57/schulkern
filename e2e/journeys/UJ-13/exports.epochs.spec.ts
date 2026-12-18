@@ -55,7 +55,7 @@ test.describe('UJ-13 enrolments back to the existing system', () => {
       expect(r.slice(1, 5)).toEqual(['WER-002', '', 'Tue', '13:30-15:45']);
     }
     const byId = (s: { externalId: string }) => rows.find((r) => r[0] === s.externalId)!;
-    expect(byId(trial).slice(5)).toEqual(['PENDING', 'true']);
+    expect(byId(trial).slice(5)).toEqual(['CONFIRMED', 'true']);
     expect(w.enrolled.map((s) => byId(s).slice(5))).toEqual(w.enrolled.map(() => ['CONFIRMED', 'false']));
 
     // The download is under Verlauf: time, export, by whom, Heruntergeladen, row count.
