@@ -433,6 +433,19 @@ func TestLockFor_aSeriesThatFormedWhileWaitingIsLockedWithItsMembers(t *testing.
 	testfx.Eventually(t, "the change waits for the offering", func() bool {
 		return s.count(`SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`) == 1
 	})
+	// A second transaction holds the other member (a key share, which the series update below does not wait for but the change's update lock does): the change, once the series has formed, must wait for it too.
+	member, err := s.pool.Begin(bg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = member.Rollback(bg) }()
+	var memberPID int
+	if err := member.QueryRow(bg, `SELECT pg_backend_pid()`).Scan(&memberPID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := member.Exec(bg, `SELECT 1 FROM module_offerings WHERE offering_id = $1::uuid FOR KEY SHARE`, e3); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := holder.Exec(bg, `
 		WITH made AS (INSERT INTO offering_series (module_id, academic_year_id, created_at, updated_at)
 		              SELECT module_id, (SELECT academic_year_id FROM epochs WHERE epoch_id = o.epoch_id), now(), now()
@@ -441,6 +454,12 @@ func TestLockFor_aSeriesThatFormedWhileWaitingIsLockedWithItsMembers(t *testing.
 		t.Fatal(err)
 	}
 	if err := holder.Commit(bg); err != nil {
+		t.Fatal(err)
+	}
+	testfx.Eventually(t, "the change waits for the other member of the series", func() bool {
+		return s.count(`SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND $1 = ANY (pg_blocking_pids(pid))`, memberPID) == 1
+	})
+	if err := member.Commit(bg); err != nil {
 		t.Fatal(err)
 	}
 	if err := <-done; err != nil {

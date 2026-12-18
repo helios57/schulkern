@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -187,9 +188,8 @@ func TestScopesOf_gridSourcesOfFeatures(t *testing.T) {
 }
 
 // UJ-14.S26, REQ-CUST-ACAD-038, REALTIME §3: a class that moves to a site with a grid of its own revises the streams of
-// its students and guardians (AuthzFactsChanged): the stream of the student that held the old grid scope ends, a
-// guardian's stream that still holds a grid of another child keeps running and gets the new grid's events, and a
-// teacher's stream, not named, is untouched; a fresh subscription gets the new grid's events and not the old one's.
+// its students and guardians (AuthzFactsChanged): the streams that held the old grid scope end, a teacher's stream, not named,
+// is untouched, and a fresh subscription of the student and of the guardian gets the new grid's events and not the old one's.
 func TestFactsChanged_aClassChangeFollowsOnAllStreams(t *testing.T) {
 	ctx := context.Background()
 	pool := testfx.NewPool(t)
@@ -230,9 +230,13 @@ func TestFactsChanged_aClassChangeFollowsOnAllStreams(t *testing.T) {
 	if hub.Revoked(lukasSub) {
 		t.Fatal("a teacher's stream, not named, was revised")
 	}
-	stays := slices.Contains(svc.ScopesOf(ctx, mirjam), events.GridScope(def, year))
-	if hub.Revoked(mirjamSub) == stays {
-		t.Fatalf("the guardian's stream ended %v, though her scopes still hold the old grid: %v", hub.Revoked(mirjamSub), stays)
+	// Both of Mirjam's children are in classes of that site's move or have no other grid: she holds only the new grid, so her old
+	// stream, which held the old one, ended too.
+	if got := svc.ScopesOf(ctx, mirjam); slices.Contains(got, events.GridScope(def, year)) || !slices.Contains(got, events.GridScope(grid, year)) {
+		t.Fatalf("the seed changed: the guardian must hold only the new grid: %v", got)
+	}
+	if !hub.Revoked(mirjamSub) {
+		t.Fatal("the guardian's stream that held the old grid is still open")
 	}
 	// A fresh subscription of the student has the new grid and not the old one.
 	fresh, _ := hub.SubscribeAs(events.Owner{UserID: nora.UserID, SessionID: nora.SessionID}, svc.ScopesOf(ctx, nora))
@@ -240,20 +244,32 @@ func TestFactsChanged_aClassChangeFollowsOnAllStreams(t *testing.T) {
 		{Seq: 1, Scopes: []string{events.GridScope(def, year)}, EntityID: "old"},
 		{Seq: 2, Scopes: []string{events.GridScope(grid, year)}, EntityID: "new"},
 	})
-	if e := <-fresh.Events(); e.EntityID != "new" {
-		t.Fatalf("the student's fresh stream got %q first", e.EntityID)
+	// A failure ends the wait with the deadline instead of hanging.
+	wait, stop := context.WithTimeout(ctx, 20*time.Second)
+	defer stop()
+	recv := func(sub *events.Subscriber) string {
+		select {
+		case e := <-sub.Events():
+			return e.EntityID
+		case <-wait.Done():
+			t.Fatal("no event reached the stream")
+			return ""
+		}
+	}
+	if got := recv(fresh); got != "new" {
+		t.Fatalf("the student's fresh stream got %q first", got)
 	}
 	select {
 	case e := <-fresh.Events():
 		t.Fatalf("the student's stream got a second event %q", e.EntityID)
 	default:
 	}
-	if stays {
-		// She still has a child on the old grid and now one on the new: both reach her running stream.
-		got := []string{(<-mirjamSub.Events()).EntityID, (<-mirjamSub.Events()).EntityID}
-		slices.Sort(got)
-		if !slices.Equal(got, []string{"new", "old"}) {
-			t.Fatalf("the guardian's stream got %v", got)
-		}
+	freshGuardian, _ := hub.SubscribeAs(events.Owner{UserID: mirjam.UserID, SessionID: mirjam.SessionID}, svc.ScopesOf(ctx, mirjam))
+	hub.Publish([]events.Event{
+		{Seq: 3, Scopes: []string{events.GridScope(def, year)}, EntityID: "old2"},
+		{Seq: 4, Scopes: []string{events.GridScope(grid, year)}, EntityID: "new2"},
+	})
+	if got := recv(freshGuardian); got != "new2" {
+		t.Fatalf("the guardian's fresh stream got %q first", got)
 	}
 }
