@@ -1624,7 +1624,20 @@ type MyCompletion struct {
 	// The percent for the assignments; unset for none.
 	AssignmentsPercent *int32 `protobuf:"varint,9,opt,name=assignments_percent,json=assignmentsPercent,proto3,oneof" json:"assignments_percent,omitempty"`
 	// The date of the second attempt through which a COMPLETED completion was reached; unset for none.
-	RetakeOn      *v1.LocalDate `protobuf:"bytes,10,opt,name=retake_on,json=retakeOn,proto3" json:"retake_on,omitempty"`
+	RetakeOn *v1.LocalDate `protobuf:"bytes,10,opt,name=retake_on,json=retakeOn,proto3" json:"retake_on,omitempty"`
+	// *Lernkontrolle am*; unset for none (slice 2F.7, the read-only sheet *Ansehen*).
+	AssessedOn *v1.LocalDate `protobuf:"bytes,11,opt,name=assessed_on,json=assessedOn,proto3" json:"assessed_on,omitempty"`
+	// *Verlangt*: the percent required of this student, the offering's pass mark while the teacher set none; unset for none. Shown, never enforced.
+	RequiredPercent *int32 `protobuf:"varint,12,opt,name=required_percent,json=requiredPercent,proto3,oneof" json:"required_percent,omitempty"`
+	// The percent reached in the second attempt; unset for none.
+	RetakePercent *int32 `protobuf:"varint,13,opt,name=retake_percent,json=retakePercent,proto3,oneof" json:"retake_percent,omitempty"`
+	// The learning goals in the module's order with the teacher's rating (set once the completion is recorded) and the student's own
+	// (`self_level`); none for a module without goals and for a self module.
+	Goals []*GoalRating `protobuf:"bytes,14,rep,name=goals,proto3" json:"goals,omitempty"`
+	// The display name of the person who recorded the completion last; empty while nothing is recorded.
+	RecordedByName string `protobuf:"bytes,15,opt,name=recorded_by_name,json=recordedByName,proto3" json:"recorded_by_name,omitempty"`
+	// The day it was recorded or changed last; unset while nothing is recorded.
+	RecordedOn    *v1.LocalDate `protobuf:"bytes,16,opt,name=recorded_on,json=recordedOn,proto3" json:"recorded_on,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1725,6 +1738,48 @@ func (x *MyCompletion) GetAssignmentsPercent() int32 {
 func (x *MyCompletion) GetRetakeOn() *v1.LocalDate {
 	if x != nil {
 		return x.RetakeOn
+	}
+	return nil
+}
+
+func (x *MyCompletion) GetAssessedOn() *v1.LocalDate {
+	if x != nil {
+		return x.AssessedOn
+	}
+	return nil
+}
+
+func (x *MyCompletion) GetRequiredPercent() int32 {
+	if x != nil && x.RequiredPercent != nil {
+		return *x.RequiredPercent
+	}
+	return 0
+}
+
+func (x *MyCompletion) GetRetakePercent() int32 {
+	if x != nil && x.RetakePercent != nil {
+		return *x.RetakePercent
+	}
+	return 0
+}
+
+func (x *MyCompletion) GetGoals() []*GoalRating {
+	if x != nil {
+		return x.Goals
+	}
+	return nil
+}
+
+func (x *MyCompletion) GetRecordedByName() string {
+	if x != nil {
+		return x.RecordedByName
+	}
+	return ""
+}
+
+func (x *MyCompletion) GetRecordedOn() *v1.LocalDate {
+	if x != nil {
+		return x.RecordedOn
 	}
 	return nil
 }
@@ -4320,7 +4375,7 @@ const file_schulkern_epochs_v1_completions_proto_rawDesc = "" +
 	"\x0fenrolled_tenths\x18\x01 \x01(\x05R\x0eenrolledTenths\x12)\n" +
 	"\x10completed_tenths\x18\x02 \x01(\x05R\x0fcompletedTenths\x12\x18\n" +
 	"\amodules\x18\x03 \x01(\x05R\amodules\x12+\n" +
-	"\x11completed_modules\x18\x04 \x01(\x05R\x10completedModules\"\xd2\x03\n" +
+	"\x11completed_modules\x18\x04 \x01(\x05R\x10completedModules\"\xb9\x06\n" +
 	"\fMyCompletion\x12!\n" +
 	"\fenrolment_id\x18\x01 \x01(\tR\venrolmentId\x12$\n" +
 	"\x0eself_module_id\x18\x02 \x01(\tR\fselfModuleId\x12\x14\n" +
@@ -4332,9 +4387,19 @@ const file_schulkern_epochs_v1_completions_proto_rawDesc = "" +
 	"\rtests_percent\x18\b \x01(\x05H\x00R\ftestsPercent\x88\x01\x01\x124\n" +
 	"\x13assignments_percent\x18\t \x01(\x05H\x01R\x12assignmentsPercent\x88\x01\x01\x12;\n" +
 	"\tretake_on\x18\n" +
-	" \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bretakeOnB\x10\n" +
+	" \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bretakeOn\x12?\n" +
+	"\vassessed_on\x18\v \x01(\v2\x1e.schulkern.common.v1.LocalDateR\n" +
+	"assessedOn\x12.\n" +
+	"\x10required_percent\x18\f \x01(\x05H\x02R\x0frequiredPercent\x88\x01\x01\x12*\n" +
+	"\x0eretake_percent\x18\r \x01(\x05H\x03R\rretakePercent\x88\x01\x01\x125\n" +
+	"\x05goals\x18\x0e \x03(\v2\x1f.schulkern.epochs.v1.GoalRatingR\x05goals\x12(\n" +
+	"\x10recorded_by_name\x18\x0f \x01(\tR\x0erecordedByName\x12?\n" +
+	"\vrecorded_on\x18\x10 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\n" +
+	"recordedOnB\x10\n" +
 	"\x0e_tests_percentB\x16\n" +
-	"\x14_assignments_percent\"\xbc\x01\n" +
+	"\x14_assignments_percentB\x13\n" +
+	"\x11_required_percentB\x11\n" +
+	"\x0f_retake_percent\"\xbc\x01\n" +
 	"\x12MyEpochCompletions\x120\n" +
 	"\x05epoch\x18\x01 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x125\n" +
 	"\x04rows\x18\x02 \x03(\v2!.schulkern.epochs.v1.MyCompletionR\x04rows\x12=\n" +
@@ -4663,84 +4728,87 @@ var file_schulkern_epochs_v1_completions_proto_depIdxs = []int32{
 	16, // 22: schulkern.epochs.v1.RecordSelfModuleCompletionResponse.completion:type_name -> schulkern.epochs.v1.SelfModuleCompletion
 	0,  // 23: schulkern.epochs.v1.MyCompletion.status:type_name -> schulkern.epochs.v1.CompletionStatus
 	59, // 24: schulkern.epochs.v1.MyCompletion.retake_on:type_name -> schulkern.common.v1.LocalDate
-	60, // 25: schulkern.epochs.v1.MyEpochCompletions.epoch:type_name -> schulkern.epochs.v1.Epoch
-	22, // 26: schulkern.epochs.v1.MyEpochCompletions.rows:type_name -> schulkern.epochs.v1.MyCompletion
-	21, // 27: schulkern.epochs.v1.MyEpochCompletions.totals:type_name -> schulkern.epochs.v1.CompletionTotals
-	23, // 28: schulkern.epochs.v1.GetMyCompletionsResponse.epochs:type_name -> schulkern.epochs.v1.MyEpochCompletions
-	21, // 29: schulkern.epochs.v1.GetMyCompletionsResponse.year:type_name -> schulkern.epochs.v1.CompletionTotals
-	59, // 30: schulkern.epochs.v1.GetMyCompletionsResponse.year_first:type_name -> schulkern.common.v1.LocalDate
-	59, // 31: schulkern.epochs.v1.GetMyCompletionsResponse.year_last:type_name -> schulkern.common.v1.LocalDate
-	1,  // 32: schulkern.epochs.v1.StoredSelfReflection.levels:type_name -> schulkern.epochs.v1.GoalLevel
-	2,  // 33: schulkern.epochs.v1.StoredSelfReflection.estimate_right:type_name -> schulkern.epochs.v1.YesNo
-	2,  // 34: schulkern.epochs.v1.StoredSelfReflection.preparation_good:type_name -> schulkern.epochs.v1.YesNo
-	2,  // 35: schulkern.epochs.v1.ReflectionReview.estimate_right:type_name -> schulkern.epochs.v1.YesNo
-	2,  // 36: schulkern.epochs.v1.ReflectionReview.preparation_good:type_name -> schulkern.epochs.v1.YesNo
-	1,  // 37: schulkern.epochs.v1.ReflectionGoal.self_level:type_name -> schulkern.epochs.v1.GoalLevel
-	1,  // 38: schulkern.epochs.v1.ReflectionGoal.teacher_level:type_name -> schulkern.epochs.v1.GoalLevel
-	59, // 39: schulkern.epochs.v1.SelfReflection.assessed_on:type_name -> schulkern.common.v1.LocalDate
-	27, // 40: schulkern.epochs.v1.SelfReflection.goals:type_name -> schulkern.epochs.v1.ReflectionGoal
-	26, // 41: schulkern.epochs.v1.SelfReflection.review:type_name -> schulkern.epochs.v1.ReflectionReview
-	29, // 42: schulkern.epochs.v1.GetSelfReflectionResponse.reflection:type_name -> schulkern.epochs.v1.SelfReflection
-	1,  // 43: schulkern.epochs.v1.SaveSelfReflectionRequest.goal_levels:type_name -> schulkern.epochs.v1.GoalLevel
-	26, // 44: schulkern.epochs.v1.SaveSelfReflectionRequest.review:type_name -> schulkern.epochs.v1.ReflectionReview
-	29, // 45: schulkern.epochs.v1.SaveSelfReflectionResponse.reflection:type_name -> schulkern.epochs.v1.SelfReflection
-	59, // 46: schulkern.epochs.v1.ReflectionWeek.week_start:type_name -> schulkern.common.v1.LocalDate
-	59, // 47: schulkern.epochs.v1.ReflectionWeek.week_end:type_name -> schulkern.common.v1.LocalDate
-	59, // 48: schulkern.epochs.v1.PlanReflections.first_day:type_name -> schulkern.common.v1.LocalDate
-	59, // 49: schulkern.epochs.v1.PlanReflections.last_day:type_name -> schulkern.common.v1.LocalDate
-	35, // 50: schulkern.epochs.v1.PlanReflections.weeks:type_name -> schulkern.epochs.v1.ReflectionWeek
-	36, // 51: schulkern.epochs.v1.PlanReflections.epochs:type_name -> schulkern.epochs.v1.ReflectionEpoch
-	37, // 52: schulkern.epochs.v1.GetPlanReflectionsResponse.reflections:type_name -> schulkern.epochs.v1.PlanReflections
-	59, // 53: schulkern.epochs.v1.SavePlanReflectionRequest.week_start:type_name -> schulkern.common.v1.LocalDate
-	37, // 54: schulkern.epochs.v1.SavePlanReflectionResponse.reflections:type_name -> schulkern.epochs.v1.PlanReflections
-	42, // 55: schulkern.epochs.v1.GetMyGoalResponse.goal:type_name -> schulkern.epochs.v1.MyGoal
-	42, // 56: schulkern.epochs.v1.SaveMyGoalResponse.goal:type_name -> schulkern.epochs.v1.MyGoal
-	59, // 57: schulkern.epochs.v1.TimeEntry.worked_on:type_name -> schulkern.common.v1.LocalDate
-	47, // 58: schulkern.epochs.v1.TimeLog.entries:type_name -> schulkern.epochs.v1.TimeEntry
-	59, // 59: schulkern.epochs.v1.TimeLog.first_day:type_name -> schulkern.common.v1.LocalDate
-	59, // 60: schulkern.epochs.v1.TimeLog.last_day:type_name -> schulkern.common.v1.LocalDate
-	48, // 61: schulkern.epochs.v1.GetTimeLogResponse.log:type_name -> schulkern.epochs.v1.TimeLog
-	59, // 62: schulkern.epochs.v1.SaveTimeEntryRequest.worked_on:type_name -> schulkern.common.v1.LocalDate
-	48, // 63: schulkern.epochs.v1.SaveTimeEntryResponse.log:type_name -> schulkern.epochs.v1.TimeLog
-	48, // 64: schulkern.epochs.v1.DeleteTimeEntryResponse.log:type_name -> schulkern.epochs.v1.TimeLog
-	4,  // 65: schulkern.epochs.v1.SetIndividualGoalsResponse.row:type_name -> schulkern.epochs.v1.CompletionRow
-	3,  // 66: schulkern.epochs.v1.CompletionService.GetCompletions:input_type -> schulkern.epochs.v1.GetCompletionsRequest
-	9,  // 67: schulkern.epochs.v1.CompletionService.RecordCompletions:input_type -> schulkern.epochs.v1.RecordCompletionsRequest
-	13, // 68: schulkern.epochs.v1.CompletionService.GetCompletionSheet:input_type -> schulkern.epochs.v1.GetCompletionSheetRequest
-	15, // 69: schulkern.epochs.v1.CompletionService.GetSelfModuleCompletion:input_type -> schulkern.epochs.v1.GetSelfModuleCompletionRequest
-	17, // 70: schulkern.epochs.v1.CompletionService.RecordSelfModuleCompletion:input_type -> schulkern.epochs.v1.RecordSelfModuleCompletionRequest
-	20, // 71: schulkern.epochs.v1.CompletionService.GetMyCompletions:input_type -> schulkern.epochs.v1.GetMyCompletionsRequest
-	28, // 72: schulkern.epochs.v1.CompletionService.GetSelfReflection:input_type -> schulkern.epochs.v1.GetSelfReflectionRequest
-	31, // 73: schulkern.epochs.v1.CompletionService.SaveSelfReflection:input_type -> schulkern.epochs.v1.SaveSelfReflectionRequest
-	57, // 74: schulkern.epochs.v1.CompletionService.SetIndividualGoals:input_type -> schulkern.epochs.v1.SetIndividualGoalsRequest
-	34, // 75: schulkern.epochs.v1.CompletionService.GetPlanReflections:input_type -> schulkern.epochs.v1.GetPlanReflectionsRequest
-	39, // 76: schulkern.epochs.v1.CompletionService.SavePlanReflection:input_type -> schulkern.epochs.v1.SavePlanReflectionRequest
-	41, // 77: schulkern.epochs.v1.CompletionService.GetMyGoal:input_type -> schulkern.epochs.v1.GetMyGoalRequest
-	44, // 78: schulkern.epochs.v1.CompletionService.SaveMyGoal:input_type -> schulkern.epochs.v1.SaveMyGoalRequest
-	46, // 79: schulkern.epochs.v1.CompletionService.GetTimeLog:input_type -> schulkern.epochs.v1.GetTimeLogRequest
-	50, // 80: schulkern.epochs.v1.CompletionService.SaveTimeEntry:input_type -> schulkern.epochs.v1.SaveTimeEntryRequest
-	52, // 81: schulkern.epochs.v1.CompletionService.DeleteTimeEntry:input_type -> schulkern.epochs.v1.DeleteTimeEntryRequest
-	7,  // 82: schulkern.epochs.v1.CompletionService.GetCompletions:output_type -> schulkern.epochs.v1.GetCompletionsResponse
-	11, // 83: schulkern.epochs.v1.CompletionService.RecordCompletions:output_type -> schulkern.epochs.v1.RecordCompletionsResponse
-	14, // 84: schulkern.epochs.v1.CompletionService.GetCompletionSheet:output_type -> schulkern.epochs.v1.GetCompletionSheetResponse
-	18, // 85: schulkern.epochs.v1.CompletionService.GetSelfModuleCompletion:output_type -> schulkern.epochs.v1.GetSelfModuleCompletionResponse
-	19, // 86: schulkern.epochs.v1.CompletionService.RecordSelfModuleCompletion:output_type -> schulkern.epochs.v1.RecordSelfModuleCompletionResponse
-	24, // 87: schulkern.epochs.v1.CompletionService.GetMyCompletions:output_type -> schulkern.epochs.v1.GetMyCompletionsResponse
-	30, // 88: schulkern.epochs.v1.CompletionService.GetSelfReflection:output_type -> schulkern.epochs.v1.GetSelfReflectionResponse
-	32, // 89: schulkern.epochs.v1.CompletionService.SaveSelfReflection:output_type -> schulkern.epochs.v1.SaveSelfReflectionResponse
-	58, // 90: schulkern.epochs.v1.CompletionService.SetIndividualGoals:output_type -> schulkern.epochs.v1.SetIndividualGoalsResponse
-	38, // 91: schulkern.epochs.v1.CompletionService.GetPlanReflections:output_type -> schulkern.epochs.v1.GetPlanReflectionsResponse
-	40, // 92: schulkern.epochs.v1.CompletionService.SavePlanReflection:output_type -> schulkern.epochs.v1.SavePlanReflectionResponse
-	43, // 93: schulkern.epochs.v1.CompletionService.GetMyGoal:output_type -> schulkern.epochs.v1.GetMyGoalResponse
-	45, // 94: schulkern.epochs.v1.CompletionService.SaveMyGoal:output_type -> schulkern.epochs.v1.SaveMyGoalResponse
-	49, // 95: schulkern.epochs.v1.CompletionService.GetTimeLog:output_type -> schulkern.epochs.v1.GetTimeLogResponse
-	51, // 96: schulkern.epochs.v1.CompletionService.SaveTimeEntry:output_type -> schulkern.epochs.v1.SaveTimeEntryResponse
-	53, // 97: schulkern.epochs.v1.CompletionService.DeleteTimeEntry:output_type -> schulkern.epochs.v1.DeleteTimeEntryResponse
-	82, // [82:98] is the sub-list for method output_type
-	66, // [66:82] is the sub-list for method input_type
-	66, // [66:66] is the sub-list for extension type_name
-	66, // [66:66] is the sub-list for extension extendee
-	0,  // [0:66] is the sub-list for field type_name
+	59, // 25: schulkern.epochs.v1.MyCompletion.assessed_on:type_name -> schulkern.common.v1.LocalDate
+	5,  // 26: schulkern.epochs.v1.MyCompletion.goals:type_name -> schulkern.epochs.v1.GoalRating
+	59, // 27: schulkern.epochs.v1.MyCompletion.recorded_on:type_name -> schulkern.common.v1.LocalDate
+	60, // 28: schulkern.epochs.v1.MyEpochCompletions.epoch:type_name -> schulkern.epochs.v1.Epoch
+	22, // 29: schulkern.epochs.v1.MyEpochCompletions.rows:type_name -> schulkern.epochs.v1.MyCompletion
+	21, // 30: schulkern.epochs.v1.MyEpochCompletions.totals:type_name -> schulkern.epochs.v1.CompletionTotals
+	23, // 31: schulkern.epochs.v1.GetMyCompletionsResponse.epochs:type_name -> schulkern.epochs.v1.MyEpochCompletions
+	21, // 32: schulkern.epochs.v1.GetMyCompletionsResponse.year:type_name -> schulkern.epochs.v1.CompletionTotals
+	59, // 33: schulkern.epochs.v1.GetMyCompletionsResponse.year_first:type_name -> schulkern.common.v1.LocalDate
+	59, // 34: schulkern.epochs.v1.GetMyCompletionsResponse.year_last:type_name -> schulkern.common.v1.LocalDate
+	1,  // 35: schulkern.epochs.v1.StoredSelfReflection.levels:type_name -> schulkern.epochs.v1.GoalLevel
+	2,  // 36: schulkern.epochs.v1.StoredSelfReflection.estimate_right:type_name -> schulkern.epochs.v1.YesNo
+	2,  // 37: schulkern.epochs.v1.StoredSelfReflection.preparation_good:type_name -> schulkern.epochs.v1.YesNo
+	2,  // 38: schulkern.epochs.v1.ReflectionReview.estimate_right:type_name -> schulkern.epochs.v1.YesNo
+	2,  // 39: schulkern.epochs.v1.ReflectionReview.preparation_good:type_name -> schulkern.epochs.v1.YesNo
+	1,  // 40: schulkern.epochs.v1.ReflectionGoal.self_level:type_name -> schulkern.epochs.v1.GoalLevel
+	1,  // 41: schulkern.epochs.v1.ReflectionGoal.teacher_level:type_name -> schulkern.epochs.v1.GoalLevel
+	59, // 42: schulkern.epochs.v1.SelfReflection.assessed_on:type_name -> schulkern.common.v1.LocalDate
+	27, // 43: schulkern.epochs.v1.SelfReflection.goals:type_name -> schulkern.epochs.v1.ReflectionGoal
+	26, // 44: schulkern.epochs.v1.SelfReflection.review:type_name -> schulkern.epochs.v1.ReflectionReview
+	29, // 45: schulkern.epochs.v1.GetSelfReflectionResponse.reflection:type_name -> schulkern.epochs.v1.SelfReflection
+	1,  // 46: schulkern.epochs.v1.SaveSelfReflectionRequest.goal_levels:type_name -> schulkern.epochs.v1.GoalLevel
+	26, // 47: schulkern.epochs.v1.SaveSelfReflectionRequest.review:type_name -> schulkern.epochs.v1.ReflectionReview
+	29, // 48: schulkern.epochs.v1.SaveSelfReflectionResponse.reflection:type_name -> schulkern.epochs.v1.SelfReflection
+	59, // 49: schulkern.epochs.v1.ReflectionWeek.week_start:type_name -> schulkern.common.v1.LocalDate
+	59, // 50: schulkern.epochs.v1.ReflectionWeek.week_end:type_name -> schulkern.common.v1.LocalDate
+	59, // 51: schulkern.epochs.v1.PlanReflections.first_day:type_name -> schulkern.common.v1.LocalDate
+	59, // 52: schulkern.epochs.v1.PlanReflections.last_day:type_name -> schulkern.common.v1.LocalDate
+	35, // 53: schulkern.epochs.v1.PlanReflections.weeks:type_name -> schulkern.epochs.v1.ReflectionWeek
+	36, // 54: schulkern.epochs.v1.PlanReflections.epochs:type_name -> schulkern.epochs.v1.ReflectionEpoch
+	37, // 55: schulkern.epochs.v1.GetPlanReflectionsResponse.reflections:type_name -> schulkern.epochs.v1.PlanReflections
+	59, // 56: schulkern.epochs.v1.SavePlanReflectionRequest.week_start:type_name -> schulkern.common.v1.LocalDate
+	37, // 57: schulkern.epochs.v1.SavePlanReflectionResponse.reflections:type_name -> schulkern.epochs.v1.PlanReflections
+	42, // 58: schulkern.epochs.v1.GetMyGoalResponse.goal:type_name -> schulkern.epochs.v1.MyGoal
+	42, // 59: schulkern.epochs.v1.SaveMyGoalResponse.goal:type_name -> schulkern.epochs.v1.MyGoal
+	59, // 60: schulkern.epochs.v1.TimeEntry.worked_on:type_name -> schulkern.common.v1.LocalDate
+	47, // 61: schulkern.epochs.v1.TimeLog.entries:type_name -> schulkern.epochs.v1.TimeEntry
+	59, // 62: schulkern.epochs.v1.TimeLog.first_day:type_name -> schulkern.common.v1.LocalDate
+	59, // 63: schulkern.epochs.v1.TimeLog.last_day:type_name -> schulkern.common.v1.LocalDate
+	48, // 64: schulkern.epochs.v1.GetTimeLogResponse.log:type_name -> schulkern.epochs.v1.TimeLog
+	59, // 65: schulkern.epochs.v1.SaveTimeEntryRequest.worked_on:type_name -> schulkern.common.v1.LocalDate
+	48, // 66: schulkern.epochs.v1.SaveTimeEntryResponse.log:type_name -> schulkern.epochs.v1.TimeLog
+	48, // 67: schulkern.epochs.v1.DeleteTimeEntryResponse.log:type_name -> schulkern.epochs.v1.TimeLog
+	4,  // 68: schulkern.epochs.v1.SetIndividualGoalsResponse.row:type_name -> schulkern.epochs.v1.CompletionRow
+	3,  // 69: schulkern.epochs.v1.CompletionService.GetCompletions:input_type -> schulkern.epochs.v1.GetCompletionsRequest
+	9,  // 70: schulkern.epochs.v1.CompletionService.RecordCompletions:input_type -> schulkern.epochs.v1.RecordCompletionsRequest
+	13, // 71: schulkern.epochs.v1.CompletionService.GetCompletionSheet:input_type -> schulkern.epochs.v1.GetCompletionSheetRequest
+	15, // 72: schulkern.epochs.v1.CompletionService.GetSelfModuleCompletion:input_type -> schulkern.epochs.v1.GetSelfModuleCompletionRequest
+	17, // 73: schulkern.epochs.v1.CompletionService.RecordSelfModuleCompletion:input_type -> schulkern.epochs.v1.RecordSelfModuleCompletionRequest
+	20, // 74: schulkern.epochs.v1.CompletionService.GetMyCompletions:input_type -> schulkern.epochs.v1.GetMyCompletionsRequest
+	28, // 75: schulkern.epochs.v1.CompletionService.GetSelfReflection:input_type -> schulkern.epochs.v1.GetSelfReflectionRequest
+	31, // 76: schulkern.epochs.v1.CompletionService.SaveSelfReflection:input_type -> schulkern.epochs.v1.SaveSelfReflectionRequest
+	57, // 77: schulkern.epochs.v1.CompletionService.SetIndividualGoals:input_type -> schulkern.epochs.v1.SetIndividualGoalsRequest
+	34, // 78: schulkern.epochs.v1.CompletionService.GetPlanReflections:input_type -> schulkern.epochs.v1.GetPlanReflectionsRequest
+	39, // 79: schulkern.epochs.v1.CompletionService.SavePlanReflection:input_type -> schulkern.epochs.v1.SavePlanReflectionRequest
+	41, // 80: schulkern.epochs.v1.CompletionService.GetMyGoal:input_type -> schulkern.epochs.v1.GetMyGoalRequest
+	44, // 81: schulkern.epochs.v1.CompletionService.SaveMyGoal:input_type -> schulkern.epochs.v1.SaveMyGoalRequest
+	46, // 82: schulkern.epochs.v1.CompletionService.GetTimeLog:input_type -> schulkern.epochs.v1.GetTimeLogRequest
+	50, // 83: schulkern.epochs.v1.CompletionService.SaveTimeEntry:input_type -> schulkern.epochs.v1.SaveTimeEntryRequest
+	52, // 84: schulkern.epochs.v1.CompletionService.DeleteTimeEntry:input_type -> schulkern.epochs.v1.DeleteTimeEntryRequest
+	7,  // 85: schulkern.epochs.v1.CompletionService.GetCompletions:output_type -> schulkern.epochs.v1.GetCompletionsResponse
+	11, // 86: schulkern.epochs.v1.CompletionService.RecordCompletions:output_type -> schulkern.epochs.v1.RecordCompletionsResponse
+	14, // 87: schulkern.epochs.v1.CompletionService.GetCompletionSheet:output_type -> schulkern.epochs.v1.GetCompletionSheetResponse
+	18, // 88: schulkern.epochs.v1.CompletionService.GetSelfModuleCompletion:output_type -> schulkern.epochs.v1.GetSelfModuleCompletionResponse
+	19, // 89: schulkern.epochs.v1.CompletionService.RecordSelfModuleCompletion:output_type -> schulkern.epochs.v1.RecordSelfModuleCompletionResponse
+	24, // 90: schulkern.epochs.v1.CompletionService.GetMyCompletions:output_type -> schulkern.epochs.v1.GetMyCompletionsResponse
+	30, // 91: schulkern.epochs.v1.CompletionService.GetSelfReflection:output_type -> schulkern.epochs.v1.GetSelfReflectionResponse
+	32, // 92: schulkern.epochs.v1.CompletionService.SaveSelfReflection:output_type -> schulkern.epochs.v1.SaveSelfReflectionResponse
+	58, // 93: schulkern.epochs.v1.CompletionService.SetIndividualGoals:output_type -> schulkern.epochs.v1.SetIndividualGoalsResponse
+	38, // 94: schulkern.epochs.v1.CompletionService.GetPlanReflections:output_type -> schulkern.epochs.v1.GetPlanReflectionsResponse
+	40, // 95: schulkern.epochs.v1.CompletionService.SavePlanReflection:output_type -> schulkern.epochs.v1.SavePlanReflectionResponse
+	43, // 96: schulkern.epochs.v1.CompletionService.GetMyGoal:output_type -> schulkern.epochs.v1.GetMyGoalResponse
+	45, // 97: schulkern.epochs.v1.CompletionService.SaveMyGoal:output_type -> schulkern.epochs.v1.SaveMyGoalResponse
+	49, // 98: schulkern.epochs.v1.CompletionService.GetTimeLog:output_type -> schulkern.epochs.v1.GetTimeLogResponse
+	51, // 99: schulkern.epochs.v1.CompletionService.SaveTimeEntry:output_type -> schulkern.epochs.v1.SaveTimeEntryResponse
+	53, // 100: schulkern.epochs.v1.CompletionService.DeleteTimeEntry:output_type -> schulkern.epochs.v1.DeleteTimeEntryResponse
+	85, // [85:101] is the sub-list for method output_type
+	69, // [69:85] is the sub-list for method input_type
+	69, // [69:69] is the sub-list for extension type_name
+	69, // [69:69] is the sub-list for extension extendee
+	0,  // [0:69] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_completions_proto_init() }

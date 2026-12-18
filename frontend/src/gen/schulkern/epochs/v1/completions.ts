@@ -483,7 +483,30 @@ export interface MyCompletion {
     | number
     | undefined;
   /** The date of the second attempt through which a COMPLETED completion was reached; unset for none. */
-  retakeOn: LocalDate | undefined;
+  retakeOn:
+    | LocalDate
+    | undefined;
+  /** Lernkontrolle am*; unset for none (slice 2F.7, the read-only sheet *Ansehen*). */
+  assessedOn:
+    | LocalDate
+    | undefined;
+  /** Verlangt*: the percent required of this student, the offering's pass mark while the teacher set none; unset for none. Shown, never enforced. */
+  requiredPercent?:
+    | number
+    | undefined;
+  /** The percent reached in the second attempt; unset for none. */
+  retakePercent?:
+    | number
+    | undefined;
+  /**
+   * The learning goals in the module's order with the teacher's rating (set once the completion is recorded) and the student's own
+   * (`self_level`); none for a module without goals and for a self module.
+   */
+  goals: GoalRating[];
+  /** The display name of the person who recorded the completion last; empty while nothing is recorded. */
+  recordedByName: string;
+  /** The day it was recorded or changed last; unset while nothing is recorded. */
+  recordedOn: LocalDate | undefined;
 }
 
 /** One epoch with its modules and tiles. */
@@ -3434,6 +3457,12 @@ function createBaseMyCompletion(): MyCompletion {
     testsPercent: undefined,
     assignmentsPercent: undefined,
     retakeOn: undefined,
+    assessedOn: undefined,
+    requiredPercent: undefined,
+    retakePercent: undefined,
+    goals: [],
+    recordedByName: "",
+    recordedOn: undefined,
   };
 }
 
@@ -3468,6 +3497,24 @@ export const MyCompletion: MessageFns<MyCompletion> = {
     }
     if (message.retakeOn !== undefined) {
       LocalDate.encode(message.retakeOn, writer.uint32(82).fork()).join();
+    }
+    if (message.assessedOn !== undefined) {
+      LocalDate.encode(message.assessedOn, writer.uint32(90).fork()).join();
+    }
+    if (message.requiredPercent !== undefined) {
+      writer.uint32(96).int32(message.requiredPercent);
+    }
+    if (message.retakePercent !== undefined) {
+      writer.uint32(104).int32(message.retakePercent);
+    }
+    for (const v of message.goals) {
+      GoalRating.encode(v!, writer.uint32(114).fork()).join();
+    }
+    if (message.recordedByName !== "") {
+      writer.uint32(122).string(message.recordedByName);
+    }
+    if (message.recordedOn !== undefined) {
+      LocalDate.encode(message.recordedOn, writer.uint32(130).fork()).join();
     }
     return writer;
   },
@@ -3565,6 +3612,54 @@ export const MyCompletion: MessageFns<MyCompletion> = {
             message.retakeOn = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.assessedOn = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 12: {
+            if (tag !== 96) {
+              break;
+            }
+
+            message.requiredPercent = reader.int32();
+            continue;
+          }
+          case 13: {
+            if (tag !== 104) {
+              break;
+            }
+
+            message.retakePercent = reader.int32();
+            continue;
+          }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.goals.push(GoalRating.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 15: {
+            if (tag !== 122) {
+              break;
+            }
+
+            message.recordedByName = reader.string();
+            continue;
+          }
+          case 16: {
+            if (tag !== 130) {
+              break;
+            }
+
+            message.recordedOn = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3613,6 +3708,34 @@ export const MyCompletion: MessageFns<MyCompletion> = {
         : isSet(object.retake_on)
         ? LocalDate.fromJSON(object.retake_on)
         : undefined,
+      assessedOn: isSet(object.assessedOn)
+        ? LocalDate.fromJSON(object.assessedOn)
+        : isSet(object.assessed_on)
+        ? LocalDate.fromJSON(object.assessed_on)
+        : undefined,
+      requiredPercent: isSet(object.requiredPercent)
+        ? globalThis.Number(object.requiredPercent)
+        : isSet(object.required_percent)
+        ? globalThis.Number(object.required_percent)
+        : undefined,
+      retakePercent: isSet(object.retakePercent)
+        ? globalThis.Number(object.retakePercent)
+        : isSet(object.retake_percent)
+        ? globalThis.Number(object.retake_percent)
+        : undefined,
+      goals: globalThis.Array.isArray(object?.goals)
+        ? object.goals.map((e: any) => GoalRating.fromJSON(e))
+        : [],
+      recordedByName: isSet(object.recordedByName)
+        ? globalThis.String(object.recordedByName)
+        : isSet(object.recorded_by_name)
+        ? globalThis.String(object.recorded_by_name)
+        : "",
+      recordedOn: isSet(object.recordedOn)
+        ? LocalDate.fromJSON(object.recordedOn)
+        : isSet(object.recorded_on)
+        ? LocalDate.fromJSON(object.recorded_on)
+        : undefined,
     };
   },
 
@@ -3648,6 +3771,24 @@ export const MyCompletion: MessageFns<MyCompletion> = {
     if (message.retakeOn !== undefined) {
       obj.retakeOn = LocalDate.toJSON(message.retakeOn);
     }
+    if (message.assessedOn !== undefined) {
+      obj.assessedOn = LocalDate.toJSON(message.assessedOn);
+    }
+    if (message.requiredPercent !== undefined) {
+      obj.requiredPercent = Math.round(message.requiredPercent);
+    }
+    if (message.retakePercent !== undefined) {
+      obj.retakePercent = Math.round(message.retakePercent);
+    }
+    if (message.goals?.length) {
+      obj.goals = message.goals.map((e) => GoalRating.toJSON(e));
+    }
+    if (message.recordedByName !== "") {
+      obj.recordedByName = message.recordedByName;
+    }
+    if (message.recordedOn !== undefined) {
+      obj.recordedOn = LocalDate.toJSON(message.recordedOn);
+    }
     return obj;
   },
 
@@ -3667,6 +3808,16 @@ export const MyCompletion: MessageFns<MyCompletion> = {
     message.assignmentsPercent = object.assignmentsPercent ?? undefined;
     message.retakeOn = (object.retakeOn !== undefined && object.retakeOn !== null)
       ? LocalDate.fromPartial(object.retakeOn)
+      : undefined;
+    message.assessedOn = (object.assessedOn !== undefined && object.assessedOn !== null)
+      ? LocalDate.fromPartial(object.assessedOn)
+      : undefined;
+    message.requiredPercent = object.requiredPercent ?? undefined;
+    message.retakePercent = object.retakePercent ?? undefined;
+    message.goals = object.goals?.map((e) => GoalRating.fromPartial(e)) || [];
+    message.recordedByName = object.recordedByName ?? "";
+    message.recordedOn = (object.recordedOn !== undefined && object.recordedOn !== null)
+      ? LocalDate.fromPartial(object.recordedOn)
       : undefined;
     return message;
   },
@@ -8074,7 +8225,7 @@ export const CompletionServiceDefinition = {
      * The completions of one student per epoch of the school year with the tiles of WS and modules (slice 2F.3; board Completions;
      * UJ-15.S20, UJ-02.S7): the student herself and a guardian with custody or academic view who is not information only read it
      * (student_id empty: the caller's own record). Per epoch that has started: every confirmed, non-trial enrolment and every
-     * approved self module with teacher, WS, the completion (or *offen*), the percents and the comment; the tiles count WS enrolled
+     * approved self module with teacher, WS, the completion (or *offen*), the percents, the comment and, for the read-only sheet *Ansehen* (slice 2F.7), the assessment date, the required percent, the second attempt, the learning goals with both ratings and who recorded it; the tiles count WS enrolled
      * and WS completed, modules and modules completed (a module without WS, *Lernzeit*, is listed and not counted); the year tile
      * is the sum of the epochs. A *Nicht abgeschlossen* completion counts as enrolled, not as completed. Errors: INVALID_ARGUMENT
      * "student_id" for a malformed ID; PERMISSION_DENIED "student" for anyone else, also an information-only guardian, another

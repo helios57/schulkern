@@ -122,12 +122,16 @@ func epochRows(ctx context.Context, db catalog.DB, student, epoch string) ([]*ep
 		       coalesce((SELECT string_agg(u.first_name || ' ' || u.last_name, ', ' ORDER BY u.last_name, u.first_name)
 		                 FROM module_offering_teachers t JOIN users u ON u.user_id = t.user_id WHERE t.offering_id = o.offering_id), ''),
 		       coalesce((o.workload_ws * 10)::integer, 0), coalesce(mc.status, ''), coalesce(mc.comment, ''), mc.tests_percent, mc.tasks_percent,
-		       mc.retake_on
+		       mc.retake_on, mc.assessed_on, coalesce(mc.required_percent, o.pass_percent), mc.retake_percent, mc.goal_ratings,
+		       coalesce(en.individual_goals, m.learning_goals), sr.payload,
+		       coalesce(ru.first_name || ' ' || ru.last_name, ''), mc.recorded_at
 		FROM epoch_plans pl
 		JOIN enrolments en ON en.plan_id = pl.plan_id
 		JOIN module_offerings o ON o.offering_id = en.offering_id
 		JOIN modules m ON m.module_id = o.module_id
 		LEFT JOIN module_completions mc ON mc.enrolment_id = en.enrolment_id
+		LEFT JOIN self_reflections sr ON sr.enrolment_id = en.enrolment_id
+		LEFT JOIN users ru ON ru.user_id = mc.recorded_by
 		WHERE pl.student_id = $1::uuid AND pl.epoch_id = $2::uuid AND en.status = 'CONFIRMED' AND NOT en.trial
 		ORDER BY o.weekday NULLS LAST, o.first_window, m.title COLLATE "und-x-icu", o.group_label, en.enrolment_id`, student, epoch)
 	if err != nil {
@@ -136,11 +140,30 @@ func epochRows(ctx context.Context, db catalog.DB, student, epoch string) ([]*ep
 	rows, err := pgx.CollectRows(found, func(r pgx.CollectableRow) (*epochsv1.MyCompletion, error) {
 		var row epochsv1.MyCompletion
 		var st string
-		var tests, tasks *int16
-		var retake *time.Time
-		if err := r.Scan(&row.EnrolmentId, &row.Title, &row.Teachers, &row.WorkloadTenths, &st, &row.Comment, &tests, &tasks, &retake); err != nil {
+		var tests, tasks, required, retakePct *int16
+		var retake, assessed, at *time.Time
+		var stored, reflected []byte
+		var current []string
+		if err := r.Scan(&row.EnrolmentId, &row.Title, &row.Teachers, &row.WorkloadTenths, &st, &row.Comment, &tests, &tasks, &retake,
+			&assessed, &required, &retakePct, &stored, &current, &reflected, &row.RecordedByName, &at); err != nil {
 			return nil, err
 		}
+		if assessed != nil {
+			row.AssessedOn = localDate(*assessed)
+		}
+		if required != nil {
+			v := int32(*required)
+			row.RequiredPercent = &v
+		}
+		if retakePct != nil {
+			v := int32(*retakePct)
+			row.RetakePercent = &v
+		}
+		if at != nil {
+			row.RecordedOn = localDate(catalog.Day(*at))
+		}
+		row.Goals = goalsOf(stored, current)
+		applySelf(row.Goals, reflected)
 		row.Status = statusOf(st)
 		if tests != nil {
 			v := int32(*tests)
@@ -161,8 +184,10 @@ func epochRows(ctx context.Context, db catalog.DB, student, epoch string) ([]*ep
 	selves, err := db.Query(ctx, `
 		SELECT sm.self_module_id::text, sm.title,
 		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = sm.decided_by), ''),
-		       coalesce((sm.workload_ws * 10)::integer, 0), coalesce(c.status, ''), coalesce(c.comment, '')
+		       coalesce((sm.workload_ws * 10)::integer, 0), coalesce(c.status, ''), coalesce(c.comment, ''),
+		       coalesce(ru.first_name || ' ' || ru.last_name, ''), c.recorded_at
 		FROM self_modules sm LEFT JOIN self_module_completions c ON c.self_module_id = sm.self_module_id
+		LEFT JOIN users ru ON ru.user_id = c.recorded_by
 		WHERE sm.student_id = $1::uuid AND sm.epoch_id = $2::uuid AND sm.state = 'APPROVED'
 		ORDER BY sm.title COLLATE "und-x-icu", sm.self_module_id`, student, epoch)
 	if err != nil {
@@ -171,8 +196,12 @@ func epochRows(ctx context.Context, db catalog.DB, student, epoch string) ([]*ep
 	more, err := pgx.CollectRows(selves, func(r pgx.CollectableRow) (*epochsv1.MyCompletion, error) {
 		var row epochsv1.MyCompletion
 		var st string
-		if err := r.Scan(&row.SelfModuleId, &row.Title, &row.Teachers, &row.WorkloadTenths, &st, &row.Comment); err != nil {
+		var at *time.Time
+		if err := r.Scan(&row.SelfModuleId, &row.Title, &row.Teachers, &row.WorkloadTenths, &st, &row.Comment, &row.RecordedByName, &at); err != nil {
 			return nil, err
+		}
+		if at != nil {
+			row.RecordedOn = localDate(catalog.Day(*at))
 		}
 		row.Status = statusOf(st)
 		return &row, nil
