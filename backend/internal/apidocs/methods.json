@@ -1733,6 +1733,7 @@
      "STUDENT_OS",
      "TEACHER",
      "SECRETARY",
+     "CARE_STAFF",
      "SCHOOL_ADMIN"
     ],
     "readOnly": true,
@@ -1829,6 +1830,7 @@
      "STUDENT_OS",
      "TEACHER",
      "SECRETARY",
+     "CARE_STAFF",
      "SCHOOL_ADMIN"
     ],
     "readOnly": true,
@@ -1920,6 +1922,7 @@
      "STUDENT_OS",
      "TEACHER",
      "SECRETARY",
+     "CARE_STAFF",
      "SCHOOL_ADMIN"
     ],
     "readOnly": true,
@@ -1971,6 +1974,7 @@
      "STUDENT_OS",
      "TEACHER",
      "SECRETARY",
+     "CARE_STAFF",
      "SCHOOL_ADMIN"
     ],
     "readOnly": true,

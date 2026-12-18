@@ -305,10 +305,10 @@ var offeringReaders = map[string]bool{
 }
 
 // choreReaders is the row of the chore lists' reads: UP-01 (guardian), UP-03 (student), UP-04
-// (teacher), UP-12 (secretary) and UP-09 (school admin).
+// (teacher), UP-07 (care, owner 2026-12-18), UP-12 (secretary) and UP-09 (school admin).
 var choreReaders = map[string]bool{
 	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false, "UP-06": false,
-	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
+	"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // choreWriters is the row of the chore lists' changes: UP-04 (class teacher) and UP-09 (school admin).

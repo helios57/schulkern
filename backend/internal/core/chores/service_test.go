@@ -93,6 +93,7 @@ func TestChores(t *testing.T) {
 	lukas, karin, andrea, mirjam := s.as(seed.Lukas), s.as(seed.Karin), s.as(seed.Andrea), s.as(seed.Mirjam)
 	daniel := s.as(seed.TeacherNamed("Ryser").Person())
 	elena := s.as(seed.Elena)
+	claudia := s.as(seed.Claudia)
 	c34, c56 := s.class("3./4. Klasse"), s.class("5./6. Klasse")
 	leo, mael, simon := s.student("Leo", "Keller"), s.student("Mael", "Wyss"), s.student("Simon", "Eggenberger")
 
@@ -307,6 +308,13 @@ func TestChores(t *testing.T) {
 	// ADR-27: every teacher reads every class, read-only; a stranger of the family does not.
 	if v, err := view(daniel); err != nil || v.Editable || len(v.Students) != 9 {
 		t.Fatalf("Daniel reads the other class: %v %v", v, err)
+	}
+	// Owner, 2026-12-18: a care person reads every class too (read-only); a stranger of the family does not.
+	if v, err := view(claudia); err != nil || v.Editable || len(v.Students) != 9 {
+		t.Fatalf("Claudia (care) reads the class: %v %v", v, err)
+	}
+	if list, err := s.svc.ListChoreClasses(claudia, &corev1.ListChoreClassesRequest{}); err != nil || len(list.Classes) < 2 || list.Classes[0].Editable {
+		t.Fatalf("Claudia's classes: %v %v", list, err)
 	}
 	for _, ctx := range []context.Context{mirjam, elena} {
 		if _, err := view(ctx); code(err) != codes.PermissionDenied {

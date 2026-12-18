@@ -14048,7 +14048,7 @@
     },
     "/api/v1/schulkern.core.v1.ChoreService/ExportChoreGrid": {
       "post": {
-        "description": "The weekly grid of a class as an A4 portrait PDF: the students in rows, the weeks in columns, each cell the chores with their check. INVALID_ARGUMENT \"weeks\" for a date that is no Monday, a last_week before first_week or more than 6 weeks, \"class_id\" (no UUID); NOT_FOUND \"class\" for a class that is unknown or not of the current school year; PERMISSION_DENIED \"class\" for any role that may not read the class.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Chore lists (Ämtli): keep chores, assign, check\" of PROFILES §3); a read-only key may call it.",
+        "description": "The weekly grid of a class as an A4 portrait PDF: the students in rows, the weeks in columns, each cell the chores with their check. INVALID_ARGUMENT \"weeks\" for a date that is no Monday, a last_week before first_week or more than 6 weeks, \"class_id\" (no UUID); NOT_FOUND \"class\" for a class that is unknown or not of the current school year; PERMISSION_DENIED \"class\" for any role that may not read the class.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Chore lists (Ämtli): keep chores, assign, check\" of PROFILES §3); a read-only key may call it.",
         "operationId": "ChoreService_ExportChoreGrid",
         "requestBody": {
           "content": {
@@ -14124,6 +14124,7 @@
           "STUDENT_OS",
           "TEACHER",
           "SECRETARY",
+          "CARE_STAFF",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -14133,7 +14134,7 @@
     },
     "/api/v1/schulkern.core.v1.ChoreService/GetClassChores": {
       "post": {
-        "description": "The class view: the active chores and, per student of the class, the assignments of the school year (archived chores included) with their checks and the count of nicht erledigt. Read by the school admin, every teacher and the secretary. INVALID_ARGUMENT \"class_id\" for an ID that is no UUID; NOT_FOUND \"class\" for a class that is unknown or not of the current school year; PERMISSION_DENIED \"class\" for any other role (the RPC rule normally stops these first).\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Chore lists (Ämtli): keep chores, assign, check\" of PROFILES §3); a read-only key may call it.",
+        "description": "The class view: the active chores and, per student of the class, the assignments of the school year (archived chores included) with their checks and the count of nicht erledigt. Read by the school admin, every teacher and the secretary. INVALID_ARGUMENT \"class_id\" for an ID that is no UUID; NOT_FOUND \"class\" for a class that is unknown or not of the current school year; PERMISSION_DENIED \"class\" for any other role (the RPC rule normally stops these first).\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Chore lists (Ämtli): keep chores, assign, check\" of PROFILES §3); a read-only key may call it.",
         "operationId": "ChoreService_GetClassChores",
         "requestBody": {
           "content": {
@@ -14198,6 +14199,7 @@
           "STUDENT_OS",
           "TEACHER",
           "SECRETARY",
+          "CARE_STAFF",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -14207,7 +14209,7 @@
     },
     "/api/v1/schulkern.core.v1.ChoreService/ListChoreClasses": {
       "post": {
-        "description": "The active classes of the current school year whose chores the caller may read: every class for any teacher and the office, none for a student or a guardian. editable is set where she may change them: every class for the school admin, the own class for its class teacher.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Chore lists (Ämtli): keep chores, assign, check\" of PROFILES §3); a read-only key may call it.",
+        "description": "The active classes of the current school year whose chores the caller may read: every class for any teacher and the office, none for a student or a guardian. editable is set where she may change them: every class for the school admin, the own class for its class teacher.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Chore lists (Ämtli): keep chores, assign, check\" of PROFILES §3); a read-only key may call it.",
         "operationId": "ChoreService_ListChoreClasses",
         "requestBody": {
           "content": {
@@ -14263,6 +14265,7 @@
           "STUDENT_OS",
           "TEACHER",
           "SECRETARY",
+          "CARE_STAFF",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -14272,7 +14275,7 @@
     },
     "/api/v1/schulkern.core.v1.ChoreService/ListFamilyChores": {
       "post": {
-        "description": "The family view: the caller's own chores (a student) and those of her children (custody or academic view, not information only) in the current school year, children by first name. It has no error of its own beyond authorization: a caller without children or chores gets an empty list.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Chore lists (Ämtli): keep chores, assign, check\" of PROFILES §3); a read-only key may call it.",
+        "description": "The family view: the caller's own chores (a student) and those of her children (custody or academic view, not information only) in the current school year, children by first name. It has no error of its own beyond authorization: a caller without children or chores gets an empty list.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Chore lists (Ämtli): keep chores, assign, check\" of PROFILES §3); a read-only key may call it.",
         "operationId": "ChoreService_ListFamilyChores",
         "requestBody": {
           "content": {
@@ -14328,6 +14331,7 @@
           "STUDENT_OS",
           "TEACHER",
           "SECRETARY",
+          "CARE_STAFF",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
