@@ -55,6 +55,7 @@ test.describe('UJ-15 the time log of a self module', () => {
     await log('2026-11-10', '45', 'Sensor gelötet');
     await expect(nora.getByTestId('tl.entry')).toHaveCount(1);
     await log('2026-11-11', '60', 'Gehäuse gebaut');
+    await expect(nora.getByTestId('tl.entry')).toHaveCount(2);
     await log('2026-11-13', '30', 'Messwerte notiert');
     await expect(nora.getByTestId('tl.entry')).toHaveCount(3);
     // The form is empty again after a save, ready for the next entry.
