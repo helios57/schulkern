@@ -4,7 +4,14 @@
   @for (line of lines(); track $index) {
     <div class="sk-ge-line" data-e2e="ge.line">
       <sk-field [label]="i18n.t('epochs.ge.goal', { n: $index + 1 })" [error]="lineError($index)">
-        <input skInput type="text" autocomplete="off" [value]="line" (input)="type($index, $event)" data-e2e="ge.input" />
+        <input
+          skInput
+          type="text"
+          autocomplete="off"
+          [value]="line"
+          (input)="type($index, $event)"
+          data-e2e="ge.input"
+        />
       </sk-field>
       <button
         type="button"
