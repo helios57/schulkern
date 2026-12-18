@@ -1280,10 +1280,11 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 		if low {
 			held = append(held, WarnWorkloadLow)
 		}
-		// The coach (also her deputy) removes from a plan she confirmed at once, without a reason: a workload below the minimum
-		// is a hint in the answer, never a second round-trip (owner, 2026-12-18). The school admin keeps the reason.
+		// Inside the window the coach (also her deputy) removes from a plan she confirmed at once, without a reason: a workload below
+		// the minimum is a hint in the answer, never a second round-trip (owner, 2026-12-18). The school admin keeps the reason, and
+		// after the window the coach needs hers too (ADR-23; the closed window is the warning that asks for it).
 		coach := false
-		if confirmed && (closed || low) {
+		if confirmed && low && !closed {
 			if coach, err = asCoach(ctx, tx, now, student, p.UserID); err != nil {
 				return err
 			}

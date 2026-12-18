@@ -328,7 +328,8 @@ test.describe('UJ-16 the trial and the removal after the confirmation', () => {
     await takeBack(w.nora, server, w.world.offerings['theater']!);
     await submit(w.nora, server);
     await confirm(w.lukas, server, w.studentIds.nora);
-    await server.clock.set('2026-11-09T09:00:00+01:00');
+    // Inside the window (the journey's day): the coach's removal below the minimum needs no reason. The notice of the
+    // confirmation is mailed first, so it is no new mail for the sign-in links.
     await server.quiesce();
     // Signed in before the removal: its notices would add mails to the sign-in links.
     const [nora, daniel] = await Promise.all([newPage(), newPage()]);

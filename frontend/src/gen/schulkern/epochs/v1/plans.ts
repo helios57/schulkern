@@ -8248,7 +8248,7 @@ export const PlanServiceDefinition = {
      * student's coach or the school admin. A plan the coach confirmed is changed only by the student's coach (also her
      * deputy) and the school admin: PERMISSION_DENIED "plan_confirmed" for the offering's teachers and the secretary,
      * FAILED_PRECONDITION "plan_confirmed" for the student or a guardian, as for Enrol (slice 2F.8). A removal that leaves
-     * a confirmed plan below the minimum workload is removed at once by the student's coach (also her deputy) and
+     * a confirmed plan below the minimum workload is removed at once, inside the enrolment window, by the student's coach (also her deputy) and
      * answers the warning WORKLOAD_LOW with the new total as a hint; the school admin gets the warning and nothing is removed
      * until override_reason is sent. The removal of a trial (cancel_reason REMOVED) is also decided by
      * the offering's teachers while the plan is not confirmed and never asks for a window, a request or a workload
