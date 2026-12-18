@@ -609,3 +609,51 @@ func TestAPIKey_forgetCommandRemovesTheStoredAnswer(t *testing.T) {
 		t.Fatal("another command's key is gone")
 	}
 }
+
+// A command key that cannot be removed is an error of the caller's to log, not a silent success.
+func TestAPIKey_forgetCommandReportsADatabaseThatIsGone(t *testing.T) {
+	f := setup(t)
+	f.pool.Close()
+	if err := f.svc.ForgetCommand(context.Background(), "0194a000-0000-7000-8000-0000000000a3"); err == nil {
+		t.Fatal("a closed database removed a key")
+	}
+}
+
+// The transport checks the form of a key before any limit: a key of the right prefix, length and alphabet has it, the rest does not.
+func TestAPIKey_wellFormedIsTheFormOfAKey(t *testing.T) {
+	made := strings.Repeat("A", auth.APIKeyLength-len(auth.APIKeyPrefix))
+	if !auth.WellFormedAPIKey(auth.APIKeyPrefix + made) {
+		t.Fatalf("a key of the right prefix and length is not well formed: %q", auth.APIKeyPrefix+made)
+	}
+	for name, key := range map[string]string{
+		"empty": "", "no prefix": made, "short": auth.APIKeyPrefix + made[1:], "long": auth.APIKeyPrefix + made + "A",
+		"not base64": auth.APIKeyPrefix + strings.Repeat("!", len(made)),
+	} {
+		if auth.WellFormedAPIKey(key) {
+			t.Errorf("%s: %q is well formed", name, key)
+		}
+	}
+}
+
+// The MCP tool whoami names the school year of a day, and ok is false for a day no school year holds.
+func TestSchoolYearOn(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	var name string
+	var first, last time.Time
+	if err := f.pool.QueryRow(ctx, `SELECT name, lower(period), upper(period) - 1 FROM academic_years WHERE period @> $1::date`, f.clock.Now().Format(time.DateOnly)).
+		Scan(&name, &first, &last); err != nil {
+		t.Fatal(err)
+	}
+	got, from, to, ok, err := f.svc.SchoolYearOn(ctx, f.clock.Now())
+	if err != nil || !ok || got != name || !from.Equal(first) || !to.Equal(last) {
+		t.Fatalf("the school year of today: %q %v %v %v %v", got, from, to, ok, err)
+	}
+	if _, _, _, ok, err := f.svc.SchoolYearOn(ctx, first.AddDate(-10, 0, 0)); err != nil || ok {
+		t.Fatalf("a day of no school year: ok %v, %v", ok, err)
+	}
+	f.pool.Close()
+	if _, _, _, _, err := f.svc.SchoolYearOn(ctx, f.clock.Now()); err == nil {
+		t.Fatal("a closed database named a school year")
+	}
+}
