@@ -550,3 +550,123 @@ func TestTimeEntryWaitsForTheCompletion(t *testing.T) {
 		t.Fatalf("no entry committed after the completion: %s", n)
 	}
 }
+
+// UJ-15.E21: a guardian writes the goal of a child without a login who has no plan; saving makes one draft plan that holds only the goal
+// (no enrolment, no notice); the child's coach, a teacher and the school admin read it, another student, an information-only guardian
+// and the secretary are denied; a teacher and the coach cannot write it.
+func TestMyGoalForAChildWithoutAPlan(t *testing.T) {
+	s := newSite(t)
+	ben, tim := s.student("Ben", "Kaufmann"), s.student("Tim", "Aebi")
+	s.at(2026, 11, 2)
+	epoch := s.epoch2()
+	p := s.people(ben, tim, false)
+	notices := s.count(`SELECT count(*) FROM notifications`)
+	if n := s.count(`SELECT count(*) FROM epoch_plans WHERE student_id = $1::uuid`, ben); n != "0" {
+		t.Fatalf("the child starts without a plan: %s", n)
+	}
+	read := func(ctx context.Context) (*epochsv1.MyGoal, error) {
+		r, err := s.svc.GetMyGoal(ctx, &epochsv1.GetMyGoalRequest{StudentId: ben, EpochId: epoch})
+		return r.GetGoal(), err
+	}
+	if got, err := read(p.writer); err != nil || got.Goal != "" || !got.CanEdit {
+		t.Fatalf("a guardian reads the empty goal: %v %v", got, err)
+	}
+	if n := s.count(`SELECT count(*) FROM epoch_plans WHERE student_id = $1::uuid`, ben); n != "0" {
+		t.Fatalf("reading makes no plan: %s", n)
+	}
+	save := func(ctx context.Context, goal string) error {
+		_, err := s.svc.SaveMyGoal(ctx, &epochsv1.SaveMyGoalRequest{IdempotencyKey: key(), StudentId: ben, EpochId: epoch, Goal: goal})
+		return err
+	}
+	if err := save(p.writer, "Jeden Tag ein Buch anschauen."); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.count(`SELECT count(*) || ':' || min(state) || ':' || min(my_goal) FROM epoch_plans WHERE student_id = $1::uuid AND epoch_id = $2::uuid`, ben, epoch); got != "1:DRAFT:Jeden Tag ein Buch anschauen." {
+		t.Fatalf("one draft plan with the goal: %s", got)
+	}
+	if n := s.count(`SELECT count(*) FROM enrolments e JOIN epoch_plans p ON p.plan_id = e.plan_id WHERE p.student_id = $1::uuid`, ben); n != "0" {
+		t.Fatalf("the plan holds only the goal: %s enrolments", n)
+	}
+	// A second save changes the goal and makes no second plan.
+	if err := save(p.writer, "Jeden Tag zwei Bücher anschauen."); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.count(`SELECT count(*) FROM epoch_plans WHERE student_id = $1::uuid`, ben); n != "1" {
+		t.Fatalf("still one plan: %s", n)
+	}
+	for name, ctx := range p.reads {
+		got, err := read(ctx)
+		if err != nil || got.Goal != "Jeden Tag zwei Bücher anschauen." || got.CanEdit != (name == "her guardian") {
+			t.Errorf("%s reads: %v %v", name, got, err)
+		}
+		if name != "her guardian" {
+			if err := save(ctx, "Fremd."); code(err) != codes.PermissionDenied {
+				t.Errorf("%s writes: %v", name, err)
+			}
+		}
+	}
+	for name, ctx := range p.denies {
+		if _, err := read(ctx); code(err) != codes.PermissionDenied {
+			t.Errorf("%s reads: %v", name, err)
+		}
+		if err := save(ctx, "Fremd."); code(err) != codes.PermissionDenied {
+			t.Errorf("%s writes: %v", name, err)
+		}
+	}
+	if n := s.count(`SELECT count(*) FROM epoch_plans WHERE student_id = $1::uuid`, ben); n != "1" {
+		t.Fatalf("a denied call made no plan: %s", n)
+	}
+	if n := s.count(`SELECT count(*) FROM notifications`); n != notices {
+		t.Fatalf("saving tells nobody: %s", n)
+	}
+}
+
+// The draft plan of a goal is made once however many calls make it at the same time: two guardians save the goal while the school admin
+// enrols the child, who has no plan yet; the calls all succeed, there is one plan with one enrolment and one of the goals.
+func TestMyGoalMakesTheDraftPlanOnce(t *testing.T) {
+	s := newSite(t)
+	ben := s.student("Ben", "Kaufmann")
+	s.at(2026, 11, 2)
+	epoch := s.epoch2()
+	g := s.guardians(ben, false)
+	if len(g) < 2 {
+		t.Fatalf("Ben has two guardians: %d", len(g))
+	}
+	off := s.offering("Holzwerkstatt III", 4, 1, 2)
+	admin := s.staff(authz.RoleSchoolAdmin)
+	start := make(chan struct{})
+	calls := []func() error{}
+	for i, who := range []string{g[0], g[1], g[0], g[1]} {
+		ctx, goal := s.as(who), "Ziel "+string(rune('A'+i))
+		calls = append(calls, func() error {
+			_, err := s.svc.SaveMyGoal(ctx, &epochsv1.SaveMyGoalRequest{IdempotencyKey: key(), StudentId: ben, EpochId: epoch, Goal: goal})
+			return err
+		})
+	}
+	calls = append(calls, func() error {
+		_, err := s.plans.Enrol(admin, &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: ben, OfferingId: off})
+		return err
+	})
+	errs := make(chan error, len(calls))
+	for _, call := range calls {
+		go func() {
+			<-start
+			errs <- call()
+		}()
+	}
+	close(start)
+	for range calls {
+		if err := <-errs; err != nil {
+			t.Errorf("a call of the race: %v", err)
+		}
+	}
+	if got := s.count(`SELECT count(*) FROM epoch_plans WHERE student_id = $1::uuid AND epoch_id = $2::uuid`, ben, epoch); got != "1" {
+		t.Fatalf("one plan: %s", got)
+	}
+	if got := s.count(`SELECT count(*) FROM enrolments e JOIN epoch_plans p ON p.plan_id = e.plan_id WHERE p.student_id = $1::uuid`, ben); got != "1" {
+		t.Fatalf("the enrolment is in it: %s", got)
+	}
+	if got := s.count(`SELECT my_goal FROM epoch_plans WHERE student_id = $1::uuid`, ben); !strings.HasPrefix(got, "Ziel ") {
+		t.Fatalf("one of the goals: %q", got)
+	}
+}
