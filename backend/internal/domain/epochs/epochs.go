@@ -88,6 +88,12 @@ func Feature() feature.Feature {
 			r.Job(catalog.JobTrialReminder, planner.TrialReminderJob)
 			r.Job(catalog.JobPlanReminder, planner.PlanReminderJob)
 			r.Job(catalog.JobRemindersBackfill, planner.RemindersBackfillJob)
+			// The reminders of the epochs that exist already, queued once (the key makes later starts no-ops).
+			if r.Pool != nil {
+				if err := catalog.EnqueueRemindersBackfill(context.Background(), r.Pool, r.Clock.Now()); err != nil {
+					return err
+				}
+			}
 			// The notice that enrolment for the whole school year opened, at the date the school admin set (slice 2D.21).
 			r.Job(catalog.JobYearPlanningOpen, catalogSvc.YearOpenJob)
 			plans.RegisterTopic()
