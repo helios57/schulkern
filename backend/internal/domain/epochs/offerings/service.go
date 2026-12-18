@@ -719,13 +719,14 @@ func lockSeriesOf(ctx context.Context, tx pgx.Tx, id string) error {
 	var locked string
 	for attempt := 0; attempt < 2; attempt++ {
 		var now string
-		if err := tx.QueryRow(ctx, series, id).Scan(&now); err != nil && !errors.Is(err, pgx.ErrNoRows) {
-			return err
-		}
-		if attempt > 0 && now == locked {
+		err := tx.QueryRow(ctx, series, id).Scan(&now)
+		if err == nil && attempt > 0 && now == locked {
 			return nil
 		}
-		if _, err := tx.Exec(ctx, lock, id, nullUUID(now)); err != nil {
+		if err == nil {
+			_, err = tx.Exec(ctx, lock, id, nullUUID(now))
+		}
+		if err != nil {
 			return err
 		}
 		locked = now
@@ -757,11 +758,12 @@ func lockFor(ctx context.Context, tx pgx.Tx, p session.Principal, id string) (ro
 	if !r.offering.Editable {
 		return r, status.Error(codes.PermissionDenied, "not_teacher")
 	}
-	if err := lockSeriesOf(ctx, tx, id); err != nil {
-		return row{}, err
+	err = lockSeriesOf(ctx, tx, id)
+	if err == nil {
+		// Read again under the lock: the offering may have been cancelled or moved meanwhile.
+		r, err = one(ctx, tx, p, id)
 	}
-	// Read again under the lock: the offering may have been cancelled or moved meanwhile.
-	if r, err = one(ctx, tx, p, id); err != nil {
+	if err != nil {
 		return r, err
 	}
 	if !r.offering.Editable {

@@ -16,6 +16,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/series"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
 // The series of offerings (slice 2D.22; REQ-CUST-ACAD-046; UJ-14.S28, E26): linking, changing and dissolving, the rules, who may,
@@ -403,5 +404,56 @@ func TestLockFor_theRightComesBeforeTheLock(t *testing.T) {
 	}
 	if n := s.count(`SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`); n != 0 {
 		t.Fatalf("%d transactions wait for a lock after the refusal", n)
+	}
+}
+
+// A change of an offering that waits for its lock while the offering joins a series reads the series again under the lock and
+// locks its members too: the change then runs with the whole series held.
+func TestLockFor_aSeriesThatFormedWhileWaitingIsLockedWithItsMembers(t *testing.T) {
+	s := newSeriesSite(t)
+	e2, e3 := s.offer("Holzwerkstatt I", 2, 4, "", true), s.offer("Holzwerkstatt I", 3, 4, "", true)
+	bg := context.Background()
+	got, err := s.svc.GetOffering(s.lukas, &epochsv1.GetOfferingRequest{OfferingId: e2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	holder, err := s.pool.Begin(bg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = holder.Rollback(bg) }()
+	if _, err := holder.Exec(bg, `SELECT 1 FROM module_offerings WHERE offering_id = $1::uuid FOR UPDATE`, e2); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := s.svc.UpdateOffering(s.lukas, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: e2, Fields: got.Offering.Fields})
+		done <- err
+	}()
+	testfx.Eventually(t, "the change waits for the offering", func() bool {
+		return s.count(`SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`) == 1
+	})
+	if _, err := holder.Exec(bg, `
+		WITH made AS (INSERT INTO offering_series (module_id, academic_year_id, created_at, updated_at)
+		              SELECT module_id, (SELECT academic_year_id FROM epochs WHERE epoch_id = o.epoch_id), now(), now()
+		              FROM module_offerings o WHERE o.offering_id = $1::uuid RETURNING series_id)
+		UPDATE module_offerings SET series_id = (SELECT series_id FROM made) WHERE offering_id IN ($1::uuid, $2::uuid)`, e2, e3); err != nil {
+		t.Fatal(err)
+	}
+	if err := holder.Commit(bg); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil {
+		t.Fatalf("the change after the series formed: %v", err)
+	}
+}
+
+// A cancel and a decision on a cancel request name an offering by a UUID: anything else is INVALID_ARGUMENT before a lock is taken.
+func TestCancelOffering_noUUIDLocksNothing(t *testing.T) {
+	s := newSeriesSite(t)
+	for _, preview := range []bool{false, true} {
+		if _, err := s.svc.CancelOffering(s.karin, &epochsv1.CancelOfferingRequest{IdempotencyKey: key(), OfferingId: "no-uuid", Preview: preview}); code(err) != codes.InvalidArgument {
+			t.Errorf("no UUID (preview %v): %v", preview, err)
+		}
 	}
 }
