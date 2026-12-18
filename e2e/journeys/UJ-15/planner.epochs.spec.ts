@@ -105,6 +105,22 @@ test.describe('UJ-15 week planner', () => {
     await expect(page.getByTestId('plan.ws')).toHaveText('19');
     await expect(page.getByTestId('plan.state')).toHaveText('Entwurf · gespeichert');
     await shot('UJ-15.S1', 'Planner');
+
+    // On the phone exactly the chosen weekday shows (issue #156): its cells,
+    // no other day's cell and no stacked day headings; a tap on another tab switches the list.
+    if (await page.getByTestId('plan.day').first().isVisible()) {
+      const shown = (weekday: number) => page.locator(`[data-e2e="plan.cell"][data-day="${weekday}"]:visible`);
+      for (const weekday of [5, 1]) {
+        await page
+          .getByTestId('plan.day')
+          .nth(weekday - 1)
+          .click();
+        await expect(page.getByTestId('plan.day').nth(weekday - 1)).toHaveAttribute('aria-pressed', 'true');
+        await expect(shown(weekday).first()).toBeVisible();
+        for (const other of [1, 2, 3, 4, 5].filter((d) => d !== weekday)) await expect(shown(other)).toHaveCount(0);
+        await expect(page.locator('[data-e2e="plan.grid"] .sk-pl-head:visible')).toHaveCount(0);
+      }
+    }
   });
 
   test('a long offering replaces the choice and covers the second window; the meter reads 19,5 WS @UJ-15.S3 @phone', async ({

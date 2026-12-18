@@ -68,6 +68,11 @@
   min-width: 0;
 }
 
+/* Below 900 px only the chosen weekday shows: this rule has to beat the display of .sk-pl-cell above. */
+.sk-pl-cell.sk-only-wide {
+  display: none;
+}
+
 .sk-pl-head {
   text-align: center;
   font-size: var(--sk-fs-sm);
