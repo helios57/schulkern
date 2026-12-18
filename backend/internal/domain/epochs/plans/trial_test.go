@@ -258,7 +258,8 @@ func TestTrial_withoutFixedTimeCountsNothing(t *testing.T) {
 	}
 	epoch, _ := s.closes()
 	plan, err := s.svc.GetPlan(nora, &epochsv1.GetPlanRequest{EpochId: epoch})
-	if err != nil || plan.Plan.TotalTenths != 0 || plan.Plan.TrialTenths == 0 {
+	// The trial is the plan's only enrolment and carries the flag the planner leaves out of the module count.
+	if err != nil || plan.Plan.TotalTenths != 0 || plan.Plan.TrialTenths == 0 || len(plan.Plan.Enrolments) != 1 || !plan.Plan.Enrolments[0].Trial {
 		t.Fatalf("the plan: %v %v", plan, err)
 	}
 }

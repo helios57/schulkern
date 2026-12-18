@@ -448,3 +448,39 @@ func TestModules_touchOfferings(t *testing.T) {
 	}
 	check("after the refusals", "4", "3")
 }
+
+// UJ-14.S11: the participants links of Alle Module carry the weekday and the start time of a window offering, of an offering
+// with an own time, and none for an offering without a fixed time.
+func TestListAllModules_offeringLinksCarryWeekdayAndStart(t *testing.T) {
+	s := newSite(t)
+	lukas := s.as(s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Holzwerkstatt II'`))
+	id := s.id(`SELECT module_id::text FROM modules WHERE title = 'Holzwerkstatt II'`)
+	epoch := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
+	add := func(cols, vals string) string {
+		return s.id(`INSERT INTO module_offerings (module_id, epoch_id, status, released_at, `+cols+`, created_at, updated_at)
+			VALUES ($1::uuid, $2::uuid, 'RELEASED', '2026-10-06T10:00:00Z', `+vals+`, '2026-10-06T10:00:00Z', '2026-10-06T10:00:00Z')
+			RETURNING offering_id::text`, id, epoch)
+	}
+	window := add(`weekday, first_window, last_window, group_label`, `4, 4, 5, 'G1'`)
+	own := add(`weekday, starts_at, ends_at, group_label`, `2, '10:15', '11:00', 'G2'`)
+	none := add(`group_label`, `'G3'`)
+	wantWindow := s.id(`SELECT to_char(w.starts_at, 'HH24:MI') FROM module_offerings o JOIN time_windows w
+		ON w.grid_id = o.grid_id AND w.weekday = o.weekday AND w.position = o.first_window WHERE o.offering_id = $1::uuid`, window)
+	got, err := s.svc.ListAllModules(lukas, &epochsv1.ListAllModulesRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	links := map[string]*epochsv1.OfferingLink{}
+	for _, l := range got.Offerings {
+		links[l.OfferingId] = l
+	}
+	if l := links[window]; l == nil || l.Weekday != 4 || l.StartsAt != wantWindow || wantWindow == "" {
+		t.Errorf("a window offering: %v, want Thursday at %q", l, wantWindow)
+	}
+	if l := links[own]; l == nil || l.Weekday != 2 || l.StartsAt != "10:15" {
+		t.Errorf("an own time: %v", l)
+	}
+	if l := links[none]; l == nil || l.Weekday != 0 || l.StartsAt != "" {
+		t.Errorf("no fixed time: %v", l)
+	}
+}
