@@ -51,6 +51,10 @@ export class TimeLogCard {
   /** The field errors of the last attempt, by field. */
   protected readonly errors = signal<Readonly<Record<string, string>>>({});
 
+  protected readonly dayError = computed(() => this.errors()['day']);
+  protected readonly minutesError = computed(() => this.errors()['minutes']);
+  protected readonly noteError = computed(() => this.errors()['note']);
+  protected readonly formError = computed(() => this.errors()['form']);
   protected readonly canEdit = computed(() => !!this.data()?.canEdit);
   protected readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
   protected readonly summary = computed(() => {

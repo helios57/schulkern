@@ -51,6 +51,7 @@ export class ReflectionsPage {
   private readonly saves = new Map<string, Autosave>();
   private readonly saveStates = signal(0);
 
+  protected readonly epochKey = epochKey;
   protected readonly weekQuestions = WEEK_QUESTIONS;
   protected readonly epochQuestions = EPOCH_QUESTIONS;
   protected readonly canEdit = computed(() => !!this.data()?.canEdit);

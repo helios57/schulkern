@@ -13,10 +13,10 @@
 
     @if (canEdit()) {
       <form class="sk-form" (submit)="$event.preventDefault(); submit()" novalidate data-e2e="tl.form">
-        <sk-field [label]="i18n.t('plan.tl.field.day')" [error]="errors()['day']">
+        <sk-field [label]="i18n.t('plan.tl.field.day')" [error]="dayError()">
           <input skInput type="date" [value]="day()" (input)="day.set(value($event))" data-e2e="tl.day" />
         </sk-field>
-        <sk-field [label]="i18n.t('plan.tl.field.minutes')" [error]="errors()['minutes']">
+        <sk-field [label]="i18n.t('plan.tl.field.minutes')" [error]="minutesError()">
           <input
             skInput
             type="number"
@@ -26,11 +26,11 @@
             data-e2e="tl.minutes"
           />
         </sk-field>
-        <sk-field [label]="i18n.t('plan.tl.field.note')" [error]="errors()['note']">
+        <sk-field [label]="i18n.t('plan.tl.field.note')" [error]="noteError()">
           <input skInput type="text" [value]="note()" (input)="note.set(value($event))" data-e2e="tl.note" />
         </sk-field>
-        @if (errors()['form']) {
-          <p class="sk-error" role="alert" data-e2e="tl.form.error"><sk-icon name="alert" />{{ errors()['form'] }}</p>
+        @if (formError()) {
+          <p class="sk-error" role="alert" data-e2e="tl.form.error"><sk-icon name="alert" />{{ formError() }}</p>
         }
         <div class="sk-actions">
           <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="tl.save">

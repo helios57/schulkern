@@ -47,7 +47,10 @@ async function setup(api: object, component: unknown) {
       { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
     ],
   });
-  TestBed.overrideComponent(component as never, { set: { providers: [{ provide: PlanNotesApi, useValue: api }] } });
+  const providers = { set: { providers: [{ provide: PlanNotesApi, useValue: api }] } };
+  TestBed.overrideComponent(component as never, providers);
+  // The reflection page holds the field *Mein Ziel*, which reads the goal through the same API.
+  TestBed.overrideComponent(MyGoalField, providers);
   const i18n = TestBed.inject(I18n);
   await i18n.use('de-CH');
   await i18n.register('plan', planDictionary);
@@ -80,6 +83,7 @@ describe('the weekly reflection: a save that fails', () => {
     const outcome: { fail: unknown } = { fail: undefined };
     const api = {
       changes,
+      goal: () => Promise.resolve(MyGoal.fromPartial({ canEdit: true })),
       reflections: () => {
         calls.reads += 1;
         return Promise.resolve(server());
