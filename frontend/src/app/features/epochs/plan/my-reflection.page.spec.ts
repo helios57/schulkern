@@ -26,18 +26,18 @@ describe('the self-reflection page: a save that fails', () => {
   async function render(server: (saves: string[][]) => SelfReflection) {
     const changes = signal(0);
     const calls = { reads: 0, saves: [] as string[][] };
-    const outcome: { fail: unknown } = { fail: undefined };
+    const outcome: { fail: unknown; gate?: Promise<void> } = { fail: undefined };
     const api = {
       changes,
       reflection: () => {
         calls.reads += 1;
         return Promise.resolve(server(calls.saves));
       },
-      save: (_id: string, _levels: unknown, answers: string[]) => {
+      save: async (_id: string, _levels: unknown, answers: string[]) => {
         calls.saves.push([...answers]);
-        return outcome.fail === undefined
-          ? Promise.resolve(reflection({ answers }))
-          : Promise.reject(outcome.fail as Error);
+        await outcome.gate;
+        if (outcome.fail !== undefined) throw outcome.fail as Error;
+        return reflection({ answers });
       },
     };
     TestBed.configureTestingModule({
@@ -87,7 +87,8 @@ describe('the self-reflection page: a save that fails', () => {
   }
 
   it('keeps what is typed and says Nicht gespeichert, without a reload, and saves it again on the next snapshot', async () => {
-    const page = await render(() => reflection({}));
+    // What the server holds follows the saves that went through.
+    const page = await render((saves) => reflection({ answers: saves.at(-1) ?? ['', '', ''] }));
     expect(page.calls.reads).toBe(1);
     page.outcome.fail = new Error('connection closed');
     await page.type('Das Anreissen.');
@@ -141,5 +142,20 @@ describe('the self-reflection page: a save that fails', () => {
     release!();
     await page.settle();
     expect(page.at<HTMLTextAreaElement>('rf.answer.1')!.value).toBe('Neu.');
+  });
+
+  it("shows another person's change that arrived while a save was in flight, once the save has finished", async () => {
+    let theirs = '';
+    const page = await render((saves) => reflection({ answers: [saves.at(-1)?.[0] ?? '', '', theirs] }));
+    let release!: () => void;
+    page.outcome.gate = new Promise<void>((r) => (release = r));
+    await page.type('Meins.');
+    // A guardian wrote the third answer meanwhile; the event reloads the page while the save is still running.
+    theirs = 'Von der Mutter.';
+    await page.reload();
+    release();
+    await page.settle();
+    expect(page.at<HTMLTextAreaElement>('rf.answer.1')!.value).toBe('Meins.');
+    expect(page.at<HTMLTextAreaElement>('rf.answer.3')!.value).toBe('Von der Mutter.');
   });
 });

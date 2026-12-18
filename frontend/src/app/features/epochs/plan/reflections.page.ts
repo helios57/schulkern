@@ -138,6 +138,7 @@ export class ReflectionsPage {
         },
         ['epoch_over'],
         () => this.reloadAfterLock(),
+        () => void this.load(),
       );
       this.saves.set(key, s);
       // The status line reads the state of the field on the screen: it looks again now that the field has one.
@@ -163,12 +164,20 @@ export class ReflectionsPage {
     try {
       await this.plan.ensureChildren();
       const seen = this.versions();
+      const epoch = this.picked();
       const r = await this.api.reflections(this.plan.child(), this.picked());
       // A change or a save finished meanwhile: this answer is older than the screen.
-      if (seen !== this.versions()) return;
+      // Another epoch was picked meanwhile: its own load answers.
+      if (epoch !== this.picked()) return;
+      if (seen !== this.versions()) {
+        for (const s of this.saves.values()) s.wantReload();
+        return;
+      }
       this.denied.set(false);
       this.data.set(r);
       this.fill(r);
+      // An entry that is typed or in flight was not filled in: it is read again once its save has finished.
+      for (const s of this.saves.values()) if (s.pending) s.wantReload();
       if (!this.week()) this.week.set(initialWeek(r.weeks, this.session.me()?.today));
       for (const s of this.saves.values()) if (s.pending && !s.running) void s.flush();
       this.failed.set(false);

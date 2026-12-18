@@ -45,6 +45,7 @@ export class MyGoalField {
     },
     ['epoch_over'],
     () => this.load(),
+    () => void this.load(),
   );
   protected readonly status = computed(() => {
     if (!this.canEdit()) return this.i18n.t(this.data()?.over ? 'plan.goal.status.over' : 'plan.goal.status.read');
@@ -81,12 +82,19 @@ export class MyGoalField {
       const seen = this.save.version;
       const g = await this.api.goal(this.studentId(), this.epochId());
       // A change or a save finished meanwhile: this answer is older than the screen.
-      if (seen !== this.save.version) return;
+      if (seen !== this.save.version) {
+        this.save.wantReload();
+        return;
+      }
       this.hidden.set(false);
       this.data.set(g);
       // What is typed or in flight is not overwritten by the server's older state.
       if (!this.save.pending && !this.tooLong()) this.text.set(g.goal);
-      else if (!this.save.running && !this.tooLong()) void this.save.flush();
+      else {
+        // Not filled in: it may hold another person's change, so it is read again once nothing is pending.
+        if (!this.tooLong()) this.save.wantReload();
+        if (!this.save.running && !this.tooLong()) void this.save.flush();
+      }
     } catch (e) {
       console.warn('the goal did not load', e);
       this.hidden.set(e instanceof GrpcError && e.code === GrpcStatus.PERMISSION_DENIED);
