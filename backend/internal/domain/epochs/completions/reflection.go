@@ -126,7 +126,7 @@ func normal(s *epochsv1.StoredSelfReflection) *epochsv1.StoredSelfReflection {
 // firstPartSame tells whether two self-reflections agree on the ratings and the answers, the part that is read-only once the
 // completion is recorded.
 func firstPartSame(a, b *epochsv1.StoredSelfReflection) bool {
-	if len(a.Levels) != len(b.Levels) {
+	if len(a.Levels) != len(b.Levels) || len(a.Answers) != len(b.Answers) {
 		return false
 	}
 	for i := range a.Levels {
@@ -140,6 +140,16 @@ func firstPartSame(a, b *epochsv1.StoredSelfReflection) bool {
 		}
 	}
 	return true
+}
+
+// cut keeps the ratings of the first n goals: a goal the module lost before the completion was recorded has no place on the sheet, so
+// its rating is no part of what is read-only.
+func cut(s *epochsv1.StoredSelfReflection, n int) *epochsv1.StoredSelfReflection {
+	c := proto.Clone(s).(*epochsv1.StoredSelfReflection)
+	if len(c.Levels) > n {
+		c.Levels = c.Levels[:n]
+	}
+	return normal(c)
 }
 
 // reflectionView is the self-reflection with the goals as they are shown: the sheet's goals with the teacher's rating once the
@@ -270,7 +280,7 @@ func (s *Service) SaveSelfReflection(ctx context.Context, req *epochsv1.SaveSelf
 		if err != nil {
 			return err
 		}
-		if r.recorded && !firstPartSame(cur, next) {
+		if r.recorded && !firstPartSame(cut(cur, shown), cut(next, shown)) {
 			return status.Error(codes.FailedPrecondition, "reflection_locked")
 		}
 		raw, err := proto.MarshalOptions{Deterministic: true}.Marshal(next)
