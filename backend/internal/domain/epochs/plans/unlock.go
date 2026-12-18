@@ -56,6 +56,19 @@ func inCurrentYear(ctx context.Context, db catalog.DB, now time.Time, e catalog.
 	return ok && year.ID == e.YearID, err
 }
 
+// currentYearOnly refuses staff the actions on a plan of an earlier school year (REQ-CUST-ACAD-040: earlier years are read-only):
+// FAILED_PRECONDITION year_over.
+func currentYearOnly(ctx context.Context, db catalog.DB, now time.Time, e catalog.Epoch) error {
+	current, err := inCurrentYear(ctx, db, now, e)
+	if err != nil {
+		return err
+	}
+	if !current {
+		return status.Error(codes.FailedPrecondition, "year_over")
+	}
+	return nil
+}
+
 // gridUnlocksOf lists the grids unlocked for the student in the school year of the epoch (only those that count: the
 // grid covers her class's site and is not her own grid) and, with canUnlock, the grids to choose from.
 func gridUnlocksOf(ctx context.Context, db catalog.DB, now time.Time, student string, e catalog.Epoch, canUnlock bool) (*epochsv1.GridUnlocks, error) {
