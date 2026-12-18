@@ -50,15 +50,15 @@ func (s *Service) CancelOffering(ctx context.Context, req *epochsv1.CancelOfferi
 		// "Locks"). Only the school admin cancels an offering with enrolments, so only she takes them; a preview writes
 		// nothing and holds no lock, so it never blocks a plan command.
 		// The order of series.go (changeSeries): the series of the module first, then the plans, then the offerings.
+		var err error
 		if !req.GetPreview() {
-			if err := lockSeriesCommand(ctx, tx, req.GetOfferingId()); err != nil {
-				return err
-			}
+			err = lockSeriesCommand(ctx, tx, req.GetOfferingId())
 		}
-		if s.Places != nil && !req.GetPreview() && p.Roles.Has(authz.RoleSchoolAdmin) && isUUID(req.GetOfferingId()) {
-			if err := s.Places.LockPlans(ctx, tx, req.GetOfferingId(), false); err != nil {
-				return err
-			}
+		if err == nil && s.Places != nil && !req.GetPreview() && p.Roles.Has(authz.RoleSchoolAdmin) && isUUID(req.GetOfferingId()) {
+			err = s.Places.LockPlans(ctx, tx, req.GetOfferingId(), false)
+		}
+		if err != nil {
+			return err
 		}
 		return s.cancelIn(ctx, tx, now, p, req, reason, message, nil, out)
 	})
