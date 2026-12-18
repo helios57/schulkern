@@ -47,6 +47,7 @@ func TestUnlockSeveral_yearOverAndBadInput(t *testing.T) {
 		FROM academic_years WHERE name = '2025/26' RETURNING epoch_id::text`)
 	earlier := w
 	earlier.epoch = old
+	earlier.year = s.id(`SELECT academic_year_id::text FROM academic_years WHERE name = '2025/26'`)
 	for _, preview := range []bool{false, true} {
 		if _, err := s.unlockMany(coach, earlier, w.upper, preview, own...); code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "year_over") {
 			t.Errorf("an earlier year (preview %v): %v", preview, err)

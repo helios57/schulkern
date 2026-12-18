@@ -49,6 +49,10 @@ func TestDraw_failedDrawLeavesNothingAndRetries(t *testing.T) {
 	if s.count(`SELECT count(*) FROM draw_runs`) != 1 || s.count(`SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED'`, limited) != 1 {
 		t.Fatal("the retry draws once")
 	}
+	// The two who lost the place in Töpfern land in the alternative they named, once.
+	if n := s.count(`SELECT count(*) FROM enrolments WHERE offering_id = $1::uuid AND status = 'CONFIRMED'`, alt); n != 2 {
+		t.Errorf("%d students in the alternative, want the two losers", n)
+	}
 	if st, _ := s.status(people[3], fits); st != "CONFIRMED" {
 		t.Errorf("the offering that fits everyone: %q", st)
 	}
