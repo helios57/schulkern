@@ -19,11 +19,10 @@ import (
 func day(y, m, d int32) *commonv1.LocalDate { return &commonv1.LocalDate{Year: y, Month: m, Day: d} }
 
 const (
-	veryGood  = epochsv1.GoalLevel_GOAL_LEVEL_VERY_GOOD
-	good      = epochsv1.GoalLevel_GOAL_LEVEL_GOOD
-	practise  = epochsv1.GoalLevel_GOAL_LEVEL_PRACTISING
-	unrated   = epochsv1.GoalLevel_GOAL_LEVEL_UNSPECIFIED
-	retakeKey = "retake_on"
+	veryGood = epochsv1.GoalLevel_GOAL_LEVEL_VERY_GOOD
+	good     = epochsv1.GoalLevel_GOAL_LEVEL_GOOD
+	practise = epochsv1.GoalLevel_GOAL_LEVEL_PRACTISING
+	unrated  = epochsv1.GoalLevel_GOAL_LEVEL_UNSPECIFIED
 )
 
 func sheet(student string, st epochsv1.CompletionStatus) *epochsv1.CompletionEntry {
@@ -39,8 +38,8 @@ func (s *site) row(ctx context.Context, off, student string) *epochsv1.GetComple
 	return got
 }
 
-// UJ-16.E11: a second attempt before the assessment and a percent without a date are field errors, the other rows are saved; the sheet
-// keeps its fields; the pass mark is shown and never enforced.
+// UJ-16.E11: an upgrade before the assessment and one outside 0-100 are field errors with their position, the other values and rows are
+// saved; the sheet keeps its fields; the pass mark is shown and never enforced.
 func TestCompletionSheetFields(t *testing.T) {
 	s := newSite(t)
 	lara, ben, tim := s.student("Lara", "Wenger"), s.student("Ben", "Kaufmann"), s.student("Tim", "Aebi")
@@ -57,44 +56,49 @@ func TestCompletionSheetFields(t *testing.T) {
 	// The full sheet of Lara: against the pass mark, with 45 % below the required 60 %, the status is still the teacher's call.
 	full := sheet(lara, not)
 	full.AssessedOn, full.RequiredPercent, full.TestsPercent, full.AssignmentsPercent = day(2026, 12, 15), pct(60), pct(45), pct(60)
-	full.RetakeOn, full.RetakePercent, full.Comment = day(2026, 12, 17), pct(70), "Zweiter Versuch"
+	full.Upgrades, full.Comment = []*epochsv1.Upgrade{{On: day(2026, 12, 17), Percent: pct(70)}}, "Zweiter Versuch"
 	badDate := sheet(ben, done)
-	badDate.AssessedOn, badDate.RetakeOn = day(2026, 12, 15), day(2026, 12, 10)
+	badDate.AssessedOn, badDate.Upgrades = day(2026, 12, 15), []*epochsv1.Upgrade{{On: day(2026, 12, 10)}}
 	noDate := sheet(tim, done)
-	noDate.RetakePercent = pct(70)
-	out, err := s.record(lukas, off, "", full, badDate, noDate)
-	if err != nil || out.Saved != 1 || len(out.Errors) != 2 {
+	noDate.Upgrades = []*epochsv1.Upgrade{{Percent: pct(70)}}
+	out, err := s.record(lukas, off, full, badDate, noDate)
+	if err != nil || out.Saved != 3 || len(out.Errors) != 1 {
 		t.Fatalf("record: %v %v", out, err)
 	}
-	for _, e := range out.Errors {
-		switch {
-		case e.StudentId == ben && e.Field == retakeKey && e.Code == "before_assessment":
-		case e.StudentId == tim && e.Field == retakeKey && e.Code == "missing":
-		default:
-			t.Errorf("error: %v", e)
-		}
+	if e := out.Errors[0]; e.StudentId != ben || e.Field != "upgrade_on" || e.Code != "before_assessment" || e.Index != 0 {
+		t.Errorf("error: %v", e)
 	}
 	r := s.row(lukas, off, lara).Row
-	if r.Status != not || r.AssessedOn.Day != 15 || *r.RequiredPercent != 60 || *r.TestsPercent != 45 || r.RetakeOn.Day != 17 || *r.RetakePercent != 70 {
+	if r.Status != not || r.AssessedOn.Day != 15 || *r.RequiredPercent != 60 || *r.TestsPercent != 45 || len(r.Upgrades) != 1 || r.Upgrades[0].On.Day != 17 || *r.Upgrades[0].Percent != 70 {
 		t.Fatalf("sheet: %v", r)
 	}
-	if s.row(lukas, off, ben).Row.Status != 0 || s.row(lukas, off, tim).Row.Status != 0 {
-		t.Fatal("a row with a field error was saved")
+	// Ben's status is saved, the upgrade before his assessment is not; Tim's upgrade has a percent and no date, which is fine.
+	if r := s.row(lukas, off, ben).Row; r.Status != done || len(r.Upgrades) != 0 || r.AssessedOn.Day != 15 {
+		t.Fatalf("ben: %v", r)
 	}
-	// A date that does not exist, a percent outside 0-100 in the new fields.
+	if r := s.row(lukas, off, tim).Row; r.Status != done || len(r.Upgrades) != 1 || r.Upgrades[0].On != nil || *r.Upgrades[0].Percent != 70 {
+		t.Fatalf("tim: %v", r)
+	}
+	// A date that does not exist, a percent outside 0-100 in the new fields: the other values of the entry are saved.
 	odd := sheet(ben, done)
-	odd.AssessedOn, odd.RequiredPercent, odd.RetakePercent, odd.RetakeOn = day(2026, 2, 30), pct(101), pct(-1), day(2026, 12, 17)
-	if out, err = s.record(lukas, off, "", odd); err != nil || out.Saved != 0 || len(out.Errors) != 3 {
+	odd.AssessedOn, odd.RequiredPercent, odd.Comment, odd.Upgrades = day(2026, 2, 30), pct(101), "Neu", []*epochsv1.Upgrade{{Percent: pct(-1), On: day(2026, 12, 17)}}
+	if out, err = s.record(lukas, off, odd); err != nil || out.Saved != 1 || len(out.Errors) != 3 {
 		t.Fatalf("odd: %v %v", out, err)
 	}
-	// Only the status is required; the same sheet again changes nothing; a retake on the day of the assessment is fine.
-	if same, err := s.record(lukas, off, "", full); err != nil || same.Saved != 0 {
+	if r := s.row(lukas, off, ben).Row; r.Comment != "Neu" || r.AssessedOn.Day != 15 || r.RequiredPercent != nil || len(r.Upgrades) != 0 {
+		t.Fatalf("ben keeps the valid values only: %v", r)
+	}
+	// The same sheet again changes nothing; an upgrade on the day of the assessment is fine.
+	if same, err := s.record(lukas, off, full); err != nil || same.Saved != 0 {
 		t.Fatalf("same: %v %v", same, err)
 	}
 	day0 := sheet(ben, done)
-	day0.AssessedOn, day0.RetakeOn = day(2026, 12, 15), day(2026, 12, 15)
-	if out, err = s.record(lukas, off, "", day0, sheet(tim, done)); err != nil || out.Saved != 2 {
+	day0.AssessedOn, day0.Upgrades = day(2026, 12, 15), []*epochsv1.Upgrade{{On: day(2026, 12, 15)}}
+	if out, err = s.record(lukas, off, day0, sheet(tim, done)); err != nil || out.Saved != 2 || len(out.Errors) != 0 {
 		t.Fatalf("minimal: %v %v", out, err)
+	}
+	if r := s.row(lukas, off, tim).Row; len(r.Upgrades) != 0 {
+		t.Fatalf("a list without upgrades takes them away: %v", r)
 	}
 }
 
@@ -120,7 +124,7 @@ func TestCompletionSheetGoals(t *testing.T) {
 	}
 	rated := sheet(lara, done)
 	rated.GoalLevels = []epochsv1.GoalLevel{veryGood, good}
-	if out, err := s.record(lukas, off, "", rated); err != nil || out.Saved != 1 {
+	if out, err := s.record(lukas, off, rated); err != nil || out.Saved != 1 {
 		t.Fatalf("rated: %v %v", out, err)
 	}
 	// The module is reworded and shortened: Lara's saved sheet keeps its goals and ratings, Ben's open sheet shows the new ones.
@@ -135,14 +139,14 @@ func TestCompletionSheetGoals(t *testing.T) {
 	// A save without levels keeps the ratings; new levels replace them but keep the copied text.
 	keep := sheet(lara, done)
 	keep.Comment = "Gut"
-	if _, err := s.record(lukas, off, "", keep); err != nil {
+	if _, err := s.record(lukas, off, keep); err != nil {
 		t.Fatal(err)
 	}
 	if got := s.row(lukas, off, lara).Row.Goals; got[0].Level != veryGood {
 		t.Fatalf("kept: %v", got)
 	}
 	keep.GoalLevels = []epochsv1.GoalLevel{practise, unrated, good}
-	if _, err := s.record(lukas, off, "", keep); err != nil {
+	if _, err := s.record(lukas, off, keep); err != nil {
 		t.Fatal(err)
 	}
 	if got := s.row(lukas, off, lara).Row.Goals; got[0].Text != "Sägen" || got[0].Level != practise || got[1].Level != unrated || got[2].Level != good {
@@ -151,10 +155,10 @@ func TestCompletionSheetGoals(t *testing.T) {
 	// Ben is saved with the new goals; four ratings for two goals are an error.
 	over := sheet(ben, done)
 	over.GoalLevels = []epochsv1.GoalLevel{good, good, good, good}
-	if out, err := s.record(lukas, off, "", over); err != nil || out.Saved != 0 || len(out.Errors) != 1 || out.Errors[0].Field != "goal_levels" {
+	if out, err := s.record(lukas, off, over); err != nil || out.Saved != 1 || len(out.Errors) != 1 || out.Errors[0].Field != "goal_levels" {
 		t.Fatalf("over: %v %v", out, err)
 	}
-	if _, err := s.record(lukas, off, "", sheet(ben, not)); err != nil {
+	if _, err := s.record(lukas, off, sheet(ben, not)); err != nil {
 		t.Fatal(err)
 	}
 	setGoals("Etwas ganz anderes")
@@ -345,13 +349,13 @@ func TestCompletionsToRecordOnTheWeek(t *testing.T) {
 	if got := week(s.user("Simon", "Hunziker")); len(got) != 0 {
 		t.Fatalf("not hers: %v", got)
 	}
-	if _, err := s.record(lukas, off, "", sheet(lara, done)); err != nil {
+	if _, err := s.record(lukas, off, sheet(lara, done)); err != nil {
 		t.Fatal(err)
 	}
 	if got := week(lukas); len(got) != 1 || got[0].Open != 1 {
 		t.Fatalf("one recorded: %v", got)
 	}
-	if _, err := s.record(lukas, off, "", sheet(ben, not)); err != nil {
+	if _, err := s.record(lukas, off, sheet(ben, not)); err != nil {
 		t.Fatal(err)
 	}
 	if got := week(lukas); len(got) != 0 {
@@ -397,12 +401,12 @@ func TestGetMyCompletionsSheet(t *testing.T) {
 	e := sheet(tim, done)
 	e.AssessedOn, e.TestsPercent, e.AssignmentsPercent, e.Comment = day(2026, 12, 15), pct(85), pct(90), "Sauber."
 	e.GoalLevels = []epochsv1.GoalLevel{veryGood, good}
-	if out, err := s.record(lukas, off, "", e); err != nil || out.Saved != 1 {
+	if out, err := s.record(lukas, off, e); err != nil || out.Saved != 1 {
 		t.Fatalf("record: %v %v", out, err)
 	}
 	r = rowOf(tim)
 	if r.AssessedOn.Day != 15 || *r.TestsPercent != 85 || *r.AssignmentsPercent != 90 || *r.RequiredPercent != 60 || r.Comment != "Sauber." ||
-		r.RecordedByName != "Lukas Meier" || r.RecordedOn.Day != 15 || r.RetakePercent != nil {
+		r.RecordedByName != "Lukas Meier" || r.RecordedOn.Day != 15 || len(r.Upgrades) != 0 {
 		t.Fatalf("sheet: %v", r)
 	}
 	if g := r.Goals; len(g) != 3 || g[0].Level != veryGood || g[0].SelfLevel != good || g[1].Level != good || g[1].SelfLevel != veryGood ||
@@ -411,7 +415,7 @@ func TestGetMyCompletionsSheet(t *testing.T) {
 	}
 	// The pass mark is changed for Tim only: Lara keeps the offering's.
 	e.RequiredPercent = pct(70)
-	if _, err := s.record(lukas, off, "", e); err != nil {
+	if _, err := s.record(lukas, off, e); err != nil {
 		t.Fatal(err)
 	}
 	if got := *rowOf(tim).RequiredPercent; got != 70 {

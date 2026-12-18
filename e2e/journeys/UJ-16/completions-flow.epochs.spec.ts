@@ -1,7 +1,17 @@
 import { GoalLevel } from '../../../frontend/src/gen/schulkern/epochs/v1/completions';
 import { expect, test } from '../../fixtures';
 import { NORA, coachWorld } from '../../fixtures/coach';
-import { DONE, closingWeek, enrolmentOf, entry, record } from '../../fixtures/completions';
+import {
+  ATTENDED,
+  DONE,
+  NOT_DONE,
+  chooseStatus,
+  closingWeek,
+  enrolmentOf,
+  enter,
+  entry,
+  record,
+} from '../../fixtures/completions';
 import { holzWorld } from '../../fixtures/exports';
 import { signIn, signInByLink } from '../../fixtures/login';
 import { goalsAndPass } from '../../fixtures/sheet';
@@ -39,27 +49,35 @@ test.describe('UJ-16 completions of an offering', () => {
     const rows = w.lukas.getByTestId('cmp.row');
     await expect(rows).toHaveCount(11);
 
-    // Eight Abgeschlossen, one Nicht abgeschlossen with a comment; the last two stay open.
-    const names: string[] = [];
-    for (let i = 0; i < 8; i++) {
-      names.push((await rows.nth(i).getByTestId('cmp.name').textContent())!.trim());
-      await rows.nth(i).getByTestId('cmp.yes').click();
+    // The choice offers the six statuses. Seven Abgeschlossen, one Besucht, one Nicht abgeschlossen with a comment; the last two stay
+    // open. Each value is saved as it is entered: the row says *Gespeichert*, and there is no save button.
+    await expect(rows.nth(0).getByTestId('cmp.select').locator('option')).toHaveText([
+      'Status wählen',
+      'Abgeschlossen',
+      'Abgeschlossen mit Upgrade',
+      'Nicht abgeschlossen',
+      'Besucht',
+      'LK oder Produkt fehlt',
+      'Bitte abmelden',
+    ]);
+    await expect(w.lukas.getByTestId('cmp.save')).toHaveCount(0);
+    for (let i = 0; i < 7; i++) {
+      await chooseStatus(rows.nth(i), DONE);
+      await expect(rows.nth(i).getByTestId('cmp.row.saved')).toBeVisible();
     }
-    names.push((await rows.nth(8).getByTestId('cmp.name').textContent())!.trim());
-    await rows.nth(8).getByTestId('cmp.no').click();
+    await chooseStatus(rows.nth(7), ATTENDED);
+    await chooseStatus(rows.nth(8), NOT_DONE);
     await rows.nth(8).getByTestId('cmp.sheet').click();
-    await rows.nth(8).getByTestId('cmp.comment').fill('Drei Aufträge fehlen.');
-    await expect(w.lukas.getByTestId('cmp.status')).toHaveText('Änderungen noch nicht gespeichert.');
+    await enter(rows.nth(8).getByTestId('cmp.comment'), 'Drei Aufträge fehlen.');
+    await expect(rows.nth(8).getByTestId('cmp.row.saved')).toBeVisible();
     await shot('UJ-16.S11', 'TeacherModule', w.lukas);
-    await w.lukas.getByTestId('cmp.save').click();
     await expect(w.lukas.getByTestId('cmp.progress')).toHaveText('9 von 11 eingetragen');
-    await expect(w.lukas.getByTestId('cmp.status')).toHaveText('Gespeichert.');
     await expect(w.lukas.getByTestId('cmp.state').filter({ hasText: 'Offen' })).toHaveCount(2);
+    await expect(rows.nth(7).getByTestId('cmp.state')).toHaveText('Besucht');
     await expect(rows.nth(8).getByTestId('cmp.state')).toHaveText('Nicht abgeschlossen');
+    // No single entry sends a notice (the one notice per epoch is slice 2F.10).
     await server.quiesce();
-    const hers = names.filter((n) => seed.roster.students.find((s) => s.name === n)?.coach === 'Miriam Hofer').length;
-    expect(hers).toBeGreaterThan(0);
-    expect(await noticeCount(miriam, server)).toBe(before + hers);
+    expect(await noticeCount(miriam, server)).toBe(before);
 
     // The to-do counts down to the two that are open, and is gone when all are recorded.
     await w.lukas.goto('/');
@@ -69,15 +87,14 @@ test.describe('UJ-16 completions of an offering', () => {
     await w.lukas.getByTestId('week.todo.completions').click();
     const open = rows.filter({ has: w.lukas.getByTestId('cmp.state').filter({ hasText: 'Offen' }) });
     await expect(open).toHaveCount(2);
-    for (const i of [1, 0]) await open.nth(i).getByTestId('cmp.yes').click();
-    await w.lukas.getByTestId('cmp.save').click();
+    for (const i of [1, 0]) await chooseStatus(open.nth(i), DONE);
     await expect(w.lukas.getByTestId('cmp.progress')).toHaveText('11 von 11 eingetragen');
     await w.lukas.goto('/');
     await expect(w.lukas.getByTestId('week.todos')).toBeVisible();
     await expect(w.lukas.getByTestId('week.todo.completions')).toHaveCount(0);
   });
 
-  test('Nicht abgeschlossen with 45 % tests, 60 % assignments and a comment: Nora, her mother and her coach are told @UJ-16.S12', async ({
+  test('Nicht abgeschlossen with 45 % tests, 60 % assignments and a comment: the sheet keeps them and nobody is told @UJ-16.S12', async ({
     server,
     mail,
     newPage,
@@ -95,15 +112,14 @@ test.describe('UJ-16 completions of an offering', () => {
 
     await petra.goto(`/modules/offering/${w.world.offerings['recht']}?tab=completion`);
     const row = petra.getByTestId('cmp.row').filter({ hasText: NORA.name });
-    await row.getByTestId('cmp.no').click();
+    await chooseStatus(row, NOT_DONE);
     await row.getByTestId('cmp.sheet').click();
-    await row.getByTestId('cmp.tests').fill('45');
-    await row.getByTestId('cmp.tasks').fill('60');
-    await row.getByTestId('cmp.comment').fill('Drei Aufträge fehlen.');
+    await enter(row.getByTestId('cmp.tests'), '45');
+    await enter(row.getByTestId('cmp.tasks'), '60');
+    await enter(row.getByTestId('cmp.comment'), 'Drei Aufträge fehlen.');
     await shot('UJ-16.S12', 'TeacherModule', petra);
-    await petra.getByTestId('cmp.save').click();
     await expect(row.getByTestId('cmp.state')).toHaveText('Nicht abgeschlossen');
-    await expect(petra.getByTestId('cmp.status')).toHaveText('Gespeichert.');
+    await expect(row.getByTestId('cmp.row.saved')).toBeVisible();
     await petra.reload();
     const saved = petra.getByTestId('cmp.row').filter({ hasText: NORA.name });
     await saved.getByTestId('cmp.sheet').click();
@@ -111,16 +127,12 @@ test.describe('UJ-16 completions of an offering', () => {
     await expect(saved.getByTestId('cmp.tasks')).toHaveValue('60');
     await expect(saved.getByTestId('cmp.comment')).toHaveValue('Drei Aufträge fehlen.');
 
-    // Nora, her mother and her coach are told once; Petra, who recorded it, is not.
+    // Nobody is told for the entry: not Nora, her mother, her coach nor Petra.
     await server.quiesce();
-    expect(await noticeCount(w.nora, server)).toBe(before.nora + 1);
-    expect(await noticeCount(w.mirjam!, server)).toBe(before.mirjam + 1);
-    expect(await noticeCount(w.lukas, server)).toBe(before.lukas + 1);
+    expect(await noticeCount(w.nora, server)).toBe(before.nora);
+    expect(await noticeCount(w.mirjam!, server)).toBe(before.mirjam);
+    expect(await noticeCount(w.lukas, server)).toBe(before.lukas);
     expect(await noticeCount(petra, server)).toBe(before.petra);
-    await w.mirjam!.goto('/notifications');
-    await expect(w.mirjam!.getByTestId('notifications.entry.what').first()).toHaveText(
-      'Abschluss eingetragen: Norah in «Deutsch: Rechtschreibung»: Nicht abgeschlossen.',
-    );
   });
 
   test('Lukas rewords the second goal of Holzwerkstatt II and deletes the third: Nora’s saved sheet keeps the three goals with their ratings, Jonas’ open sheet shows the new ones @UJ-16.E12', async ({

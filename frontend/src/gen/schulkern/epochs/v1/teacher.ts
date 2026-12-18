@@ -102,6 +102,20 @@ export interface CompletionToRecord {
   open: number;
 }
 
+/** A coachee's enrolment that a teacher marked *Bitte abmelden* and the coach has not taken out yet (slice 2F.9; UJ-16.S50). */
+export interface RemovalToDo {
+  /** The ID of the student (UUID). */
+  studentId: string;
+  /** The student's display name. */
+  name: string;
+  /** The title of the module with its group. */
+  title: string;
+  /** The ID of the enrolment (UUID). */
+  enrolmentId: string;
+  /** The ID of the epoch of the plan (UUID): the to-do leads to the coachee's plan of this epoch. */
+  epochId: string;
+}
+
 /** The teacher's week: her offerings by time window, her coachees and what waits for her. */
 export interface GetTeacherWeekResponse {
   /** The epoch the week belongs to. */
@@ -145,6 +159,11 @@ export interface GetTeacherWeekResponse {
    * epoch whose closing week has begun count, not only the epoch drawn.
    */
   completionsToRecord: CompletionToRecord[];
+  /**
+   * The enrolments of her coachees (also those of a coach she stands in for today) that a teacher marked *Bitte abmelden* and that
+   * are still held, by student and title: the to-do *Abmelden (n)* (slice 2F.9). The coach's *Abmelden* takes one out.
+   */
+  removalsToDo: RemovalToDo[];
 }
 
 /** Asks for one offering with its participants. */
@@ -908,6 +927,151 @@ export const CompletionToRecord: MessageFns<CompletionToRecord> = {
   },
 };
 
+function createBaseRemovalToDo(): RemovalToDo {
+  return { studentId: "", name: "", title: "", enrolmentId: "", epochId: "" };
+}
+
+export const RemovalToDo: MessageFns<RemovalToDo> = {
+  encode(message: RemovalToDo, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.title !== "") {
+      writer.uint32(26).string(message.title);
+    }
+    if (message.enrolmentId !== "") {
+      writer.uint32(34).string(message.enrolmentId);
+    }
+    if (message.epochId !== "") {
+      writer.uint32(42).string(message.epochId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RemovalToDo {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRemovalToDo();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.enrolmentId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.epochId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RemovalToDo {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      enrolmentId: isSet(object.enrolmentId)
+        ? globalThis.String(object.enrolmentId)
+        : isSet(object.enrolment_id)
+        ? globalThis.String(object.enrolment_id)
+        : "",
+      epochId: isSet(object.epochId)
+        ? globalThis.String(object.epochId)
+        : isSet(object.epoch_id)
+        ? globalThis.String(object.epoch_id)
+        : "",
+    };
+  },
+
+  toJSON(message: RemovalToDo): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.enrolmentId !== "") {
+      obj.enrolmentId = message.enrolmentId;
+    }
+    if (message.epochId !== "") {
+      obj.epochId = message.epochId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RemovalToDo>): RemovalToDo {
+    return RemovalToDo.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RemovalToDo>): RemovalToDo {
+    const message = createBaseRemovalToDo();
+    message.studentId = object.studentId ?? "";
+    message.name = object.name ?? "";
+    message.title = object.title ?? "";
+    message.enrolmentId = object.enrolmentId ?? "";
+    message.epochId = object.epochId ?? "";
+    return message;
+  },
+};
+
 function createBaseGetTeacherWeekResponse(): GetTeacherWeekResponse {
   return {
     epoch: undefined,
@@ -920,6 +1084,7 @@ function createBaseGetTeacherWeekResponse(): GetTeacherWeekResponse {
     gridId: "",
     grids: [],
     completionsToRecord: [],
+    removalsToDo: [],
   };
 }
 
@@ -954,6 +1119,9 @@ export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
     }
     for (const v of message.completionsToRecord) {
       CompletionToRecord.encode(v!, writer.uint32(82).fork()).join();
+    }
+    for (const v of message.removalsToDo) {
+      RemovalToDo.encode(v!, writer.uint32(90).fork()).join();
     }
     return writer;
   },
@@ -1051,6 +1219,14 @@ export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
             message.completionsToRecord.push(CompletionToRecord.decode(reader, reader.uint32()));
             continue;
           }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.removalsToDo.push(RemovalToDo.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1097,6 +1273,11 @@ export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
         : globalThis.Array.isArray(object?.completions_to_record)
         ? object.completions_to_record.map((e: any) => CompletionToRecord.fromJSON(e))
         : [],
+      removalsToDo: globalThis.Array.isArray(object?.removalsToDo)
+        ? object.removalsToDo.map((e: any) => RemovalToDo.fromJSON(e))
+        : globalThis.Array.isArray(object?.removals_to_do)
+        ? object.removals_to_do.map((e: any) => RemovalToDo.fromJSON(e))
+        : [],
     };
   },
 
@@ -1132,6 +1313,9 @@ export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
     if (message.completionsToRecord?.length) {
       obj.completionsToRecord = message.completionsToRecord.map((e) => CompletionToRecord.toJSON(e));
     }
+    if (message.removalsToDo?.length) {
+      obj.removalsToDo = message.removalsToDo.map((e) => RemovalToDo.toJSON(e));
+    }
     return obj;
   },
 
@@ -1150,6 +1334,7 @@ export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
     message.gridId = object.gridId ?? "";
     message.grids = object.grids?.map((e) => GridOption.fromPartial(e)) || [];
     message.completionsToRecord = object.completionsToRecord?.map((e) => CompletionToRecord.fromPartial(e)) || [];
+    message.removalsToDo = object.removalsToDo?.map((e) => RemovalToDo.fromPartial(e)) || [];
     return message;
   },
 };

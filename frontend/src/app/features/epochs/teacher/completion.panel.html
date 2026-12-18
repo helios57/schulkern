@@ -33,32 +33,34 @@
             data-e2e="cmp.state"
             >{{ stateText(r) }}</span
           >
-          @if (r.lateReason) {
-            <span skChip tone="warn" data-e2e="cmp.late" [attr.title]="r.lateReason"
-              ><sk-icon name="alert" />{{ i18n.t('epochs.od.exception') }}</span
-            >
+          @if (savedRows().has(r.studentId)) {
+            <span class="sk-xs sk-muted" role="status" data-e2e="cmp.row.saved">{{ i18n.t('epochs.cmp.saved') }}</span>
           }
         </div>
-        <div class="sk-seg sk-cmp-yesno" role="group" [attr.aria-label]="i18n.t('epochs.cmp.group', { name: r.name })">
-          <button
-            type="button"
-            [attr.aria-pressed]="d.status === st.COMPLETION_STATUS_COMPLETED"
+        <div class="sk-cmp-state">
+          <select
+            class="sk-input"
+            [attr.aria-label]="i18n.t('epochs.cmp.group', { name: r.name })"
             [disabled]="!canRecord()"
-            (click)="setStatus(r.studentId, st.COMPLETION_STATUS_COMPLETED)"
-            data-e2e="cmp.yes"
+            (change)="chooseStatus(r.studentId, $event)"
+            data-e2e="cmp.select"
           >
-            <sk-icon name="check" />{{ i18n.t('epochs.cmp.yes') }}
-          </button>
-          <button
-            type="button"
-            [attr.aria-pressed]="d.status === st.COMPLETION_STATUS_NOT_COMPLETED"
-            [disabled]="!canRecord()"
-            (click)="setStatus(r.studentId, st.COMPLETION_STATUS_NOT_COMPLETED)"
-            data-e2e="cmp.no"
-          >
-            <sk-icon name="close" />{{ i18n.t('epochs.cmp.no') }}
-          </button>
+            <option
+              [value]="st.COMPLETION_STATUS_UNSPECIFIED"
+              [selected]="d.status === st.COMPLETION_STATUS_UNSPECIFIED"
+            >
+              {{ i18n.t('epochs.cmp.choose') }}
+            </option>
+            @for (c of choices; track c.status) {
+              <option [value]="c.status" [selected]="d.status === c.status">{{ i18n.t(c.key) }}</option>
+            }
+          </select>
         </div>
+        @if (d.status === st.COMPLETION_STATUS_REMOVAL_REQUESTED) {
+          <p class="sk-xs sk-muted sk-m0 sk-cmp-wide" data-e2e="cmp.removal.hint">
+            {{ i18n.t(holding().has(r.studentId) ? 'epochs.cmp.removal.holding' : 'epochs.cmp.removal.hint') }}
+          </p>
+        }
         <button
           type="button"
           class="sk-btn sk-btn--ghost"
@@ -71,17 +73,17 @@
         </button>
         @if (d.sheet) {
           <div class="sk-cmp-sheet" data-e2e="cmp.sheet.body">
-            <sk-field [label]="i18n.t('epochs.cmp.assessed')" [error]="assessedError(r.studentId)">
+            <sk-field [label]="i18n.t('epochs.cmp.assessed')" [error]="fieldError(r.studentId, 'assessed_on')">
               <input
                 skInput
                 type="date"
                 [value]="d.assessed"
-                [disabled]="!canRecord()"
+                [disabled]="!canRecord() || d.status === 0"
                 (change)="typed(r.studentId, 'assessed', $event)"
                 data-e2e="cmp.assessed"
               />
             </sk-field>
-            <sk-field [label]="i18n.t('epochs.cmp.tests')" [error]="testsError(r.studentId)">
+            <sk-field [label]="i18n.t('epochs.cmp.tests')" [error]="fieldError(r.studentId, 'tests_percent')">
               <input
                 skInput
                 class="sk-num"
@@ -89,12 +91,12 @@
                 inputmode="numeric"
                 autocomplete="off"
                 [value]="d.tests"
-                [disabled]="!canRecord()"
-                (input)="typed(r.studentId, 'tests', $event)"
+                [disabled]="!canRecord() || d.status === 0"
+                (change)="typed(r.studentId, 'tests', $event)"
                 data-e2e="cmp.tests"
               />
             </sk-field>
-            <sk-field [label]="i18n.t('epochs.cmp.tasks')" [error]="tasksError(r.studentId)">
+            <sk-field [label]="i18n.t('epochs.cmp.tasks')" [error]="fieldError(r.studentId, 'assignments_percent')">
               <input
                 skInput
                 class="sk-num"
@@ -102,12 +104,12 @@
                 inputmode="numeric"
                 autocomplete="off"
                 [value]="d.tasks"
-                [disabled]="!canRecord()"
-                (input)="typed(r.studentId, 'tasks', $event)"
+                [disabled]="!canRecord() || d.status === 0"
+                (change)="typed(r.studentId, 'tasks', $event)"
                 data-e2e="cmp.tasks"
               />
             </sk-field>
-            <sk-field [label]="i18n.t('epochs.cmp.required')" [error]="requiredError(r.studentId)">
+            <sk-field [label]="i18n.t('epochs.cmp.required')" [error]="fieldError(r.studentId, 'required_percent')">
               <input
                 skInput
                 class="sk-num"
@@ -115,8 +117,8 @@
                 inputmode="numeric"
                 autocomplete="off"
                 [value]="d.required"
-                [disabled]="!canRecord()"
-                (input)="typed(r.studentId, 'required', $event)"
+                [disabled]="!canRecord() || d.status === 0"
+                (change)="typed(r.studentId, 'required', $event)"
                 data-e2e="cmp.required"
               />
             </sk-field>
@@ -125,29 +127,66 @@
                 {{ i18n.t('epochs.cmp.pass', { n: pass }) }}
               </p>
             }
-            <sk-field [label]="i18n.t('epochs.cmp.retakeOn')" [error]="retakeOnError(r.studentId)">
-              <input
-                skInput
-                type="date"
-                [value]="d.retakeOn"
-                [disabled]="!canRecord()"
-                (change)="typed(r.studentId, 'retakeOn', $event)"
-                data-e2e="cmp.retake.on"
-              />
-            </sk-field>
-            <sk-field [label]="i18n.t('epochs.cmp.retakePct')" [error]="retakePctError(r.studentId)">
-              <input
-                skInput
-                class="sk-num"
-                type="text"
-                inputmode="numeric"
-                autocomplete="off"
-                [value]="d.retakePct"
-                [disabled]="!canRecord()"
-                (input)="typed(r.studentId, 'retakePct', $event)"
-                data-e2e="cmp.retake.pct"
-              />
-            </sk-field>
+            <div class="sk-vstack sk-cmp-wide" data-e2e="cmp.upgrades">
+              @for (u of d.upgrades; track $index; let ui = $index) {
+                <div class="sk-cmp-upgrade" data-e2e="cmp.upgrade">
+                  <sk-field
+                    [label]="i18n.t('epochs.cmp.upgrade.on', { n: ui + 1 })"
+                    [error]="upgradeError(r.studentId, ui, 'upgrade_on')"
+                  >
+                    <input
+                      skInput
+                      type="date"
+                      [value]="u.on"
+                      [disabled]="!canRecord()"
+                      (change)="typedUpgrade(r.studentId, ui, 'on', $event)"
+                      data-e2e="cmp.upgrade.on"
+                    />
+                  </sk-field>
+                  <sk-field
+                    [label]="i18n.t('epochs.cmp.upgrade.pct', { n: ui + 1 })"
+                    [error]="upgradeError(r.studentId, ui, 'upgrade_percent')"
+                  >
+                    <input
+                      skInput
+                      class="sk-num"
+                      type="text"
+                      inputmode="numeric"
+                      autocomplete="off"
+                      [value]="u.pct"
+                      [disabled]="!canRecord()"
+                      (change)="typedUpgrade(r.studentId, ui, 'pct', $event)"
+                      data-e2e="cmp.upgrade.pct"
+                    />
+                  </sk-field>
+                  @if (canRecord()) {
+                    <button
+                      type="button"
+                      class="sk-btn sk-btn--ghost"
+                      [attr.aria-label]="i18n.t('epochs.cmp.upgrade.remove', { n: ui + 1 })"
+                      (click)="removeUpgrade(r.studentId, ui)"
+                      data-e2e="cmp.upgrade.remove"
+                    >
+                      <sk-icon name="close" />
+                    </button>
+                  }
+                </div>
+              }
+              @if (hasError(r.studentId, 'upgrades')) {
+                <p class="sk-error sk-m0" role="alert">{{ fieldError(r.studentId, 'upgrades') }}</p>
+              }
+              @if (canRecord()) {
+                <button
+                  type="button"
+                  class="sk-btn sk-self-start"
+                  [disabled]="d.status === 0"
+                  (click)="addUpgrade(r.studentId)"
+                  data-e2e="cmp.upgrade.add"
+                >
+                  <sk-icon name="plus" />{{ i18n.t('epochs.cmp.upgrade.add') }}
+                </button>
+              }
+            </div>
             @if (r.individual || (canRecord() && r.goalsOpen)) {
               <div class="sk-vstack sk-cmp-wide" data-e2e="cmp.goals.bar">
                 <div class="sk-cluster">
@@ -192,7 +231,7 @@
                         <button
                           type="button"
                           [attr.aria-pressed]="level(r.studentId, gi) === l"
-                          [disabled]="!canRecord()"
+                          [disabled]="!canRecord() || d.status === 0"
                           (click)="rate(r.studentId, gi, l)"
                           [attr.data-e2e]="`cmp.level.${l}`"
                         >
@@ -204,22 +243,18 @@
                 }
               </div>
             }
-            <sk-field [label]="i18n.t('epochs.cmp.comment')" [error]="commentError(r.studentId)">
+            <sk-field [label]="i18n.t('epochs.cmp.comment')" [error]="fieldError(r.studentId, 'comment')">
               <textarea
                 skInput
                 rows="2"
                 [value]="d.comment"
-                [disabled]="!canRecord()"
-                (input)="typed(r.studentId, 'comment', $event)"
+                [disabled]="!canRecord() || d.status === 0"
+                (change)="typed(r.studentId, 'comment', $event)"
+                (blur)="left(r.studentId)"
                 data-e2e="cmp.comment"
               ></textarea>
             </sk-field>
           </div>
-        }
-        @if (hasError(r.studentId, 'status')) {
-          <p class="sk-error sk-cmp-error" role="alert" data-e2e="cmp.error.status">
-            <sk-icon name="alert" />{{ i18n.t('epochs.cmp.error.status') }}
-          </p>
         }
       </li>
     } @empty {
@@ -229,39 +264,8 @@
   <p class="sk-xs sk-muted sk-m0">{{ i18n.t('epochs.cmp.trial') }}</p>
 
   @if (canRecord()) {
-    @if (data()?.closingPassed) {
-      <div class="sk-banner" data-e2e="cmp.banner">
-        <sk-icon name="alert" />
-        <div class="sk-vstack">
-          <span
-            ><span class="sk-strong">{{ i18n.t('epochs.cmp.late', { dates: closing() }) }}</span>
-            {{ i18n.t('epochs.cmp.late.help') }}</span
-          >
-          <sk-field
-            [label]="i18n.t('epochs.cmp.reason')"
-            [error]="reasonMissing() ? i18n.t('epochs.cmp.reason.missing') : ''"
-          >
-            <input
-              skInput
-              type="text"
-              autocomplete="off"
-              [placeholder]="i18n.t('epochs.cmp.reason.example')"
-              [value]="reason()"
-              (input)="typedReason($event)"
-              data-e2e="cmp.reason"
-            />
-          </sk-field>
-        </div>
-      </div>
-    }
-    <div class="sk-pin-bottom sk-cmp-bar">
+    <div class="sk-cmp-bar">
       <sk-effect-line>{{ i18n.t('epochs.cmp.effect') }}</sk-effect-line>
-      <div class="sk-cluster">
-        <span class="sk-sm sk-muted sk-num sk-cmp-status" role="status" data-e2e="cmp.status">{{ status() }}</span>
-        <button type="button" class="sk-btn sk-btn--primary" [disabled]="saving()" (click)="save()" data-e2e="cmp.save">
-          {{ i18n.t('epochs.cmp.save') }}
-        </button>
-      </div>
     </div>
   }
 </section>

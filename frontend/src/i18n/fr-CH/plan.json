@@ -360,7 +360,6 @@
   "cp.col.comment": "Retour de l’enseignant",
   "cp.col.reflection": "Autoréflexion",
   "cp.state.done": "Terminé",
-  "cp.state.retake": "Terminé (2e essai)",
   "cp.state.not": "Non terminé",
   "cp.state.open": "En attente",
   "cp.none": "Cette époque ne compte pas encore de modules.",
@@ -378,7 +377,6 @@
   "cp.sheet.noassessment": "pas de contrôle",
   "cp.sheet.tests": "Tests",
   "cp.sheet.of": "{percent} % sur {required} % requis",
-  "cp.sheet.retake": "2e tentative",
   "cp.sheet.tasks": "Travaux",
   "cp.sheet.comment": "Retour",
   "cp.sheet.by": "Saisi par",
@@ -491,5 +489,9 @@
   "cn.epoch.label": "Réflexion de l’époque",
   "cn.show": "Afficher les entrées",
   "rf.individual": "individuel",
-  "rf.rerate": "Nouveaux objectifs : évalue-toi à nouveau, s’il te plaît."
+  "rf.rerate": "Nouveaux objectifs : évalue-toi à nouveau, s’il te plaît.",
+  "cp.state.upgrade": "Terminé avec upgrade",
+  "cp.state.attended": "Fréquenté",
+  "cp.state.missing": "Évaluation ou produit manquant",
+  "cp.sheet.upgrade": "Upgrade {n}"
 }

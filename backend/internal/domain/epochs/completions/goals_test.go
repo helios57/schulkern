@@ -264,7 +264,7 @@ func TestIndividualGoalsDenied(t *testing.T) {
 	}
 	rated := sheet(tim, done)
 	rated.GoalLevels = []epochsv1.GoalLevel{veryGood}
-	if out, err := s.record(lukas, off, "", rated); err != nil || out.Saved != 1 {
+	if out, err := s.record(lukas, off, rated); err != nil || out.Saved != 1 {
 		t.Fatalf("record: %v %v", out, err)
 	}
 	notices := s.total()
@@ -295,7 +295,7 @@ func TestIndividualGoalsOnTheSheet(t *testing.T) {
 	a, b := sheet(tim, done), sheet(ben, done)
 	a.GoalLevels = []epochsv1.GoalLevel{good, veryGood}
 	b.GoalLevels = []epochsv1.GoalLevel{practise, good, veryGood}
-	if out, err := s.record(lukas, off, "", a, b); err != nil || out.Saved != 2 {
+	if out, err := s.record(lukas, off, a, b); err != nil || out.Saved != 2 {
 		t.Fatalf("record: %v %v", out, err)
 	}
 	rt, rb := s.row(lukas, off, tim).Row, s.row(lukas, off, ben).Row
@@ -308,7 +308,7 @@ func TestIndividualGoalsOnTheSheet(t *testing.T) {
 	// More ratings than her goals are a field error.
 	c := sheet(tim, done)
 	c.GoalLevels = []epochsv1.GoalLevel{good, good, good}
-	if out, err := s.record(lukas, off, "", c); err != nil || len(out.Errors) != 1 || out.Errors[0].Field != "goal_levels" {
+	if out, err := s.record(lukas, off, c); err != nil || len(out.Errors) != 1 || out.Errors[0].Field != "goal_levels" {
 		t.Errorf("three ratings for two goals: %v %v", out, err)
 	}
 }

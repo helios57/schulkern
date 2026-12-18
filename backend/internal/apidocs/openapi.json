@@ -5801,21 +5801,16 @@
             "format": "int32",
             "type": "integer"
           },
-          "retakeOn": {
-            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
-            "description": "The date of the second attempt; must not lie before assessed_on; unset for none."
-          },
-          "retakePercent": {
-            "description": "The percent of the second attempt, 0–100; needs retake_on (a percent without a date is an error); unset for none.",
-            "format": "int32",
-            "type": "integer"
-          },
           "status": {
-            "description": "COMPLETED or NOT_COMPLETED.",
+            "description": "One of the six statuses; UNSPECIFIED is refused.",
             "enum": [
               "COMPLETION_STATUS_UNSPECIFIED",
               "COMPLETION_STATUS_COMPLETED",
-              "COMPLETION_STATUS_NOT_COMPLETED"
+              "COMPLETION_STATUS_NOT_COMPLETED",
+              "COMPLETION_STATUS_COMPLETED_UPGRADE",
+              "COMPLETION_STATUS_ATTENDED",
+              "COMPLETION_STATUS_WORK_MISSING",
+              "COMPLETION_STATUS_REMOVAL_REQUESTED"
             ],
             "type": "string"
           },
@@ -5827,20 +5822,32 @@
             "description": "The percent reached in the tests, 0–100; unset for none.",
             "format": "int32",
             "type": "integer"
+          },
+          "upgrades": {
+            "description": "The upgrades in their order: any number, each with an optional date (not before assessed_on) and an optional percent 0–100. The list replaces the saved one; an upgrade with an error is left out and comes back in `errors` with its index.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.Upgrade"
+            },
+            "type": "array"
           }
         },
         "type": "object"
       },
       "schulkern.epochs.v1.CompletionEntryError": {
-        "description": "An entry that was not saved.",
+        "description": "A value of an entry that was not saved (slice 2F.9: only that value; the other values of the entry are saved).",
         "properties": {
           "code": {
-            "description": "\"range\" for a percent outside 0–100, \"too_long\" for a comment over 500 characters, \"not_participant\" for a student who is not a confirmed, non-trial participant, \"before_assessment\" for a second attempt dated before the assessment (field \"retake_on\") and \"missing\" for a second-attempt percent without a date (field \"retake_on\"); \"invalid\" for a date that does not exist (fields \"assessed_on\" and \"retake_on\"); \"range\" also for goal_levels with more entries than the module has goals (field \"goal_levels\").",
+            "description": "\"range\" for a percent outside 0–100 (fields \"tests_percent\", \"assignments_percent\", \"required_percent\" and \"upgrade_percent\"), \"too_long\" for a comment over 500 characters, \"not_participant\" for a student who is not a confirmed, non-trial participant (the whole entry is not saved), \"before_assessment\" for an upgrade dated before the assessment (field \"upgrade_on\"), \"invalid\" for a date that does not exist (fields \"assessed_on\" and \"upgrade_on\"), \"range\" also for goal_levels with more entries than the module has goals (field \"goal_levels\") and \"too_many\" for more than 50 upgrades (field \"upgrades\").",
             "type": "string"
           },
           "field": {
-            "description": "The field: \"tests_percent\", \"assignments_percent\", \"required_percent\", \"retake_percent\", \"retake_on\", \"assessed_on\", \"goal_levels\", \"comment\" or \"student\" (not a participant of the offering).",
+            "description": "The field: \"tests_percent\", \"assignments_percent\", \"required_percent\", \"assessed_on\", \"goal_levels\", \"comment\", \"upgrade_on\", \"upgrade_percent\", \"upgrades\" or \"student\" (not a participant of the offering).",
             "type": "string"
+          },
+          "index": {
+            "description": "The position (from 0) of the upgrade in the entry's list for the fields \"upgrade_on\" and \"upgrade_percent\"; 0 otherwise.",
+            "format": "int32",
+            "type": "integer"
           },
           "studentId": {
             "description": "The ID of the student (UUID) of the entry.",
@@ -5888,10 +5895,6 @@
             "description": "True when the goals are the participant's own (*individuell*) and not the module's.",
             "type": "boolean"
           },
-          "lateReason": {
-            "description": "The reason given when the completion was recorded or changed after the closing week (the *Ausnahme* badge); empty otherwise.",
-            "type": "string"
-          },
           "name": {
             "description": "The student's display name.",
             "type": "string"
@@ -5909,21 +5912,16 @@
             "format": "int32",
             "type": "integer"
           },
-          "retakeOn": {
-            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
-            "description": "The date of the second attempt; unset for none."
-          },
-          "retakePercent": {
-            "description": "The percent reached in the second attempt; unset for none.",
-            "format": "int32",
-            "type": "integer"
-          },
           "status": {
             "description": "UNSPECIFIED while nothing is recorded (*Offen*).",
             "enum": [
               "COMPLETION_STATUS_UNSPECIFIED",
               "COMPLETION_STATUS_COMPLETED",
-              "COMPLETION_STATUS_NOT_COMPLETED"
+              "COMPLETION_STATUS_NOT_COMPLETED",
+              "COMPLETION_STATUS_COMPLETED_UPGRADE",
+              "COMPLETION_STATUS_ATTENDED",
+              "COMPLETION_STATUS_WORK_MISSING",
+              "COMPLETION_STATUS_REMOVAL_REQUESTED"
             ],
             "type": "string"
           },
@@ -5935,6 +5933,13 @@
             "description": "The percent reached in the tests, 0–100; unset for none.",
             "format": "int32",
             "type": "integer"
+          },
+          "upgrades": {
+            "description": "The upgrades in the order they were entered. A sheet saved before slice 2F.9 shows its second attempt as the first upgrade, and a COMPLETED one with a second attempt as COMPLETED_UPGRADE.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.Upgrade"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -7248,6 +7253,13 @@
             "description": "The plan takes no action: an epoch of an earlier school year, or the read of a teacher who is not the coach (TeacherService.GetStudentWeekPlan).",
             "type": "boolean"
           },
+          "removalRequests": {
+            "description": "The enrolments of the plan that a teacher marked *Bitte abmelden* and that are still held: the coach sees the comment beside the cell and takes the student out with *Abmelden*. Never shown to the student or her guardians.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.RemovalRequest"
+            },
+            "type": "array"
+          },
           "studentId": {
             "description": "UUID of the student.",
             "type": "string"
@@ -7311,10 +7323,6 @@
         "properties": {
           "canRecord": {
             "description": "True when the caller may record: a teacher of the offering and the school admin.",
-            "type": "boolean"
-          },
-          "closingPassed": {
-            "description": "Today lies after the last day of the closing week: a change needs a reason.",
             "type": "boolean"
           },
           "epoch": {
@@ -8260,6 +8268,13 @@
             "description": "The coachees whose plan of this epoch is SUBMITTED, waiting for her confirmation, also those of a coach she stands in for today (deputy_for set).",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.PlanToConfirm"
+            },
+            "type": "array"
+          },
+          "removalsToDo": {
+            "description": "The enrolments of her coachees (also those of a coach she stands in for today) that a teacher marked *Bitte abmelden* and that are still held, by student and title: the to-do *Abmelden (n)*. The coach's *Abmelden* takes one out.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.RemovalToDo"
             },
             "type": "array"
           },
@@ -9297,25 +9312,20 @@
             "format": "int32",
             "type": "integer"
           },
-          "retakeOn": {
-            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
-            "description": "The date of the second attempt through which a COMPLETED completion was reached; unset for none."
-          },
-          "retakePercent": {
-            "description": "The percent reached in the second attempt; unset for none.",
-            "format": "int32",
-            "type": "integer"
-          },
           "selfModuleId": {
             "description": "The approved self module; empty for an offering.",
             "type": "string"
           },
           "status": {
-            "description": "COMPLETED or NOT_COMPLETED; UNSPECIFIED while nothing is recorded (*offen*).",
+            "description": "The status of the sheet; UNSPECIFIED while nothing is recorded and for *Bitte abmelden* (*offen*; the family does not see it).",
             "enum": [
               "COMPLETION_STATUS_UNSPECIFIED",
               "COMPLETION_STATUS_COMPLETED",
-              "COMPLETION_STATUS_NOT_COMPLETED"
+              "COMPLETION_STATUS_NOT_COMPLETED",
+              "COMPLETION_STATUS_COMPLETED_UPGRADE",
+              "COMPLETION_STATUS_ATTENDED",
+              "COMPLETION_STATUS_WORK_MISSING",
+              "COMPLETION_STATUS_REMOVAL_REQUESTED"
             ],
             "type": "string"
           },
@@ -9331,6 +9341,13 @@
           "title": {
             "description": "The title, with the group of the offering.",
             "type": "string"
+          },
+          "upgrades": {
+            "description": "The upgrades of the sheet in their order; none for a self module.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.Upgrade"
+            },
+            "type": "array"
           },
           "workloadTenths": {
             "description": "The weekly hours in tenths of a WS; 0 for a module without WS (*Lernzeit*).",
@@ -10394,10 +10411,6 @@
           "offeringId": {
             "description": "The ID of the offering (UUID).",
             "type": "string"
-          },
-          "reason": {
-            "description": "The reason for recording after the closing week, at most 500 characters after trimming spaces; required then, ignored inside the closing week or before it.",
-            "type": "string"
           }
         },
         "type": "object"
@@ -10417,7 +10430,7 @@
             "type": "array"
           },
           "saved": {
-            "description": "How many completions were saved as new or changed (an entry equal to the saved one is not counted).",
+            "description": "How many completions were saved as new or changed (an entry equal to the saved one is not counted; an entry some of whose values had an error counts when its other values changed the sheet).",
             "format": "int32",
             "type": "integer"
           }
@@ -10444,7 +10457,11 @@
             "enum": [
               "COMPLETION_STATUS_UNSPECIFIED",
               "COMPLETION_STATUS_COMPLETED",
-              "COMPLETION_STATUS_NOT_COMPLETED"
+              "COMPLETION_STATUS_NOT_COMPLETED",
+              "COMPLETION_STATUS_COMPLETED_UPGRADE",
+              "COMPLETION_STATUS_ATTENDED",
+              "COMPLETION_STATUS_WORK_MISSING",
+              "COMPLETION_STATUS_REMOVAL_REQUESTED"
             ],
             "type": "string"
           }
@@ -10608,6 +10625,50 @@
               "type": "string"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.RemovalRequest": {
+        "description": "A teacher's request to take a student out of a module: *Bitte abmelden* on the completion sheet.",
+        "properties": {
+          "comment": {
+            "description": "The comment of the sheet, at most 500 characters; empty for none.",
+            "type": "string"
+          },
+          "enrolmentId": {
+            "description": "The ID of the enrolment (UUID).",
+            "type": "string"
+          },
+          "teacherName": {
+            "description": "The display name of the teacher who asked (the person who saved the sheet).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.RemovalToDo": {
+        "description": "A coachee's enrolment that a teacher marked *Bitte abmelden* and the coach has not taken out yet.",
+        "properties": {
+          "enrolmentId": {
+            "description": "The ID of the enrolment (UUID).",
+            "type": "string"
+          },
+          "epochId": {
+            "description": "The ID of the epoch of the plan (UUID): the to-do leads to the coachee's plan of this epoch.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The student's display name.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The ID of the student (UUID).",
+            "type": "string"
+          },
+          "title": {
+            "description": "The title of the module with its group.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -11438,7 +11499,11 @@
             "enum": [
               "COMPLETION_STATUS_UNSPECIFIED",
               "COMPLETION_STATUS_COMPLETED",
-              "COMPLETION_STATUS_NOT_COMPLETED"
+              "COMPLETION_STATUS_NOT_COMPLETED",
+              "COMPLETION_STATUS_COMPLETED_UPGRADE",
+              "COMPLETION_STATUS_ATTENDED",
+              "COMPLETION_STATUS_WORK_MISSING",
+              "COMPLETION_STATUS_REMOVAL_REQUESTED"
             ],
             "type": "string"
           }
@@ -12277,6 +12342,21 @@
               "type": "string"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.Upgrade": {
+        "description": "One upgrade of a completion sheet: a further attempt, also to improve a passed result. Both parts are optional.",
+        "properties": {
+          "on": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day of the upgrade; unset for none. It does not lie before the assessment date of the sheet."
+          },
+          "percent": {
+            "description": "The percent reached, 0–100; unset for none.",
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -21165,7 +21245,7 @@
     },
     "/api/v1/schulkern.epochs.v1.CompletionService/GetCompletions": {
       "post": {
-        "description": "The completions of one released offering: its epoch (with the closing week), one row per confirmed participant (trial enrolments take no completion) by class and name, with the saved completion or none (*Offen*), whether the closing week has passed and whether the caller records. A teacher who does not teach the offering reads it with read_only set; no PERMISSION_DENIED of its own. Errors: INVALID_ARGUMENT \"offering_id\" for a malformed ID; NOT_FOUND \"offering\" for an offering that does not exist or is not RELEASED (a draft or cancelled one).\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Plan of any student, read-only, in any epoch\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "The completions of one released offering: its epoch (with the closing week), one row per confirmed participant (trial enrolments take no completion) by class and name, with the saved completion or none (*Offen*) and whether the caller records. A teacher who does not teach the offering reads it with read_only set; no PERMISSION_DENIED of its own. Errors: INVALID_ARGUMENT \"offering_id\" for a malformed ID; NOT_FOUND \"offering\" for an offering that does not exist or is not RELEASED (a draft or cancelled one).\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Plan of any student, read-only, in any epoch\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CompletionService_GetCompletions",
         "requestBody": {
           "content": {
@@ -21207,7 +21287,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "The completions of one released offering: its epoch (with the closing week), one row per confirmed participant (trial enrolments take no completion) by class and name, with the saved completion or none (*Offen*), whether the closing week has passed and whether the caller records.",
+        "summary": "The completions of one released offering: its epoch (with the closing week), one row per confirmed participant (trial enrolments take no completion) by class and name, with the saved completion or none (*Offen*) and whether the caller records.",
         "tags": [
           "CompletionService"
         ],
@@ -21684,7 +21764,7 @@
     },
     "/api/v1/schulkern.epochs.v1.CompletionService/RecordCompletions": {
       "post": {
-        "description": "Records the completions of some participants of an offering in one transaction (once per idempotency key): each entry sets the status, the comment and the percents of one participant and replaces what was saved; an entry equal to the saved completion changes nothing and tells nobody. An entry with a value that does not fit is not saved and comes back in `errors` with the field; the other entries are saved. After the closing week of the epoch the call needs a reason that is stored with each completion it saves and written to the audit trail as an override; it is never blocked. Each completion saved tells its student, her guardians and her coach (never the caller) in the same transaction. Errors: PERMISSION_DENIED \"offering\" for a teacher who does not teach the offering (the school admin passes) and PERMISSION_DENIED \"permission denied\" for every other role; NOT_FOUND \"offering\"; INVALID_ARGUMENT \"idempotency_key\" (no UUID, or a key used before by another person or for another call), \"offering_id\", \"entries\" (none, more than 200 or a student twice), \"status\" (neither COMPLETED nor NOT_COMPLETED) or \"reason\" (more than 500 characters after trimming spaces); FAILED_PRECONDITION \"closing_week_passed\" when the closing week is over, an entry would be saved and the reason is empty.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Module completion\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Records the completions of some participants of an offering in one transaction (once per idempotency key): each entry sets the status, the comment, the percents and the upgrades of one participant and replaces what was saved; an entry equal to the saved completion changes nothing. The sheet saves each value as it is entered, from the first day of the epoch and also after its closing week, with no reason and no warning. A value that does not fit is not saved and comes back in `errors` with its field; the other values of the entry and the other entries are saved. Saving tells nobody; only a change to REMOVAL_REQUESTED sends one notice to the student's coach (and her deputy during her period), the to-do *Abmelden* follows from the state. Errors: PERMISSION_DENIED \"offering\" for a teacher who does not teach the offering (the school admin passes) and PERMISSION_DENIED \"permission denied\" for every other role; NOT_FOUND \"offering\"; INVALID_ARGUMENT \"idempotency_key\" (no UUID, or a key used before by another person or for another call), \"offering_id\", \"entries\" (none, more than 200 or a student twice) or \"status\" (UNSPECIFIED or unknown).\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Module completion\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CompletionService_RecordCompletions",
         "parameters": [
           {
@@ -21706,7 +21786,7 @@
                 "entries": [
                   {
                     "studentId": "\u003cid from a List... answer\u003e",
-                    "status": "\u003cone of: COMPLETION_STATUS_COMPLETED, COMPLETION_STATUS_NOT_COMPLETED\u003e",
+                    "status": "\u003cone of: COMPLETION_STATUS_COMPLETED, COMPLETION_STATUS_NOT_COMPLETED, COMPLETION_STATUS_COMPLETED_UPGRADE, COMPLETION_STATUS_ATTENDED, COMPLETION_STATUS_WORK_MISSING, COMPLETION_STATUS_REMOVAL_REQUESTED\u003e",
                     "comment": "\u003cfree text from the person\u003e",
                     "testsPercent": "\u003cnumber\u003e",
                     "assignmentsPercent": "\u003cnumber\u003e",
@@ -21716,18 +21796,16 @@
                       "day": "\u003cnumber\u003e"
                     },
                     "requiredPercent": "\u003cnumber\u003e",
-                    "retakeOn": {
-                      "year": "\u003cnumber\u003e",
-                      "month": "\u003cnumber\u003e",
-                      "day": "\u003cnumber\u003e"
-                    },
-                    "retakePercent": "\u003cnumber\u003e",
                     "goalLevels": [
                       "\u003cone of: GOAL_LEVEL_PRACTISING, GOAL_LEVEL_GOOD, GOAL_LEVEL_VERY_GOOD\u003e"
+                    ],
+                    "upgrades": [
+                      {
+                        "percent": "\u003cnumber\u003e"
+                      }
                     ]
                   }
-                ],
-                "reason": "\u003cfree text from the person\u003e"
+                ]
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.RecordCompletionsRequest"
@@ -21763,7 +21841,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Records the completions of some participants of an offering in one transaction (once per idempotency key): each entry sets the status, the comment and the percents of one participant and replaces what was saved; an entry equal to the saved completion changes nothing and tells nobody.",
+        "summary": "Records the completions of some participants of an offering in one transaction (once per idempotency key): each entry sets the status, the comment, the percents and the upgrades of one participant and replaces what was saved; an entry equal to the saved completion changes nothing.",
         "tags": [
           "CompletionService"
         ],
@@ -21772,8 +21850,7 @@
         "x-schulkern-codes": [
           "PERMISSION_DENIED",
           "NOT_FOUND",
-          "INVALID_ARGUMENT",
-          "FAILED_PRECONDITION"
+          "INVALID_ARGUMENT"
         ],
         "x-schulkern-command": true,
         "x-schulkern-feature": "epochs",
@@ -21784,9 +21861,7 @@
           "idempotency_key",
           "offering_id",
           "entries",
-          "status",
-          "reason",
-          "closing_week_passed"
+          "status"
         ],
         "x-schulkern-roles": [
           "TEACHER",
@@ -21818,7 +21893,7 @@
             "application/json": {
               "example": {
                 "selfModuleId": "\u003cid from a List... answer\u003e",
-                "status": "\u003cone of: COMPLETION_STATUS_COMPLETED, COMPLETION_STATUS_NOT_COMPLETED\u003e",
+                "status": "\u003cone of: COMPLETION_STATUS_COMPLETED, COMPLETION_STATUS_NOT_COMPLETED, COMPLETION_STATUS_COMPLETED_UPGRADE, COMPLETION_STATUS_ATTENDED, COMPLETION_STATUS_WORK_MISSING, COMPLETION_STATUS_REMOVAL_REQUESTED\u003e",
                 "comment": "\u003cfree text from the person\u003e"
               },
               "schema": {

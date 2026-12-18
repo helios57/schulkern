@@ -463,6 +463,16 @@
                                 i18n.t('epochs.coach.cell.trial')
                               }}</span>
                             }
+                            @if (askedOf(h.enrolment.id); as asked) {
+                              <span skChip tone="warn" class="sk-xs" data-e2e="coach.cell.asked"
+                                ><sk-icon name="alert" />{{
+                                  i18n.t(asked.comment ? 'epochs.coach.cell.asked' : 'epochs.coach.cell.asked.plain', {
+                                    teacher: asked.teacherName,
+                                    comment: asked.comment,
+                                  })
+                                }}</span
+                              >
+                            }
                             @if (
                               !readOnly() && (h.enrolment.trial || (canRemoveCells() && !h.offering.series?.wholeYear))
                             ) {
@@ -507,7 +517,13 @@
                                   [attr.data-e2e]="h.enrolment.trial ? 'coach.trial.remove' : 'coach.cell.remove'"
                                 >
                                   {{
-                                    i18n.t(h.enrolment.trial ? 'epochs.coach.trial.remove' : 'epochs.coach.cell.remove')
+                                    i18n.t(
+                                      h.enrolment.trial
+                                        ? 'epochs.coach.trial.remove'
+                                        : askedOf(h.enrolment.id)
+                                          ? 'epochs.coach.cell.removeAsked'
+                                          : 'epochs.coach.cell.remove'
+                                    )
                                   }}
                                 </button>
                               }

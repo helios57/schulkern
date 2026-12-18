@@ -1,10 +1,34 @@
 import { LocalDate } from '../../../../gen/schulkern/common/v1/types';
 import {
+  CompletionEntry,
   CompletionRow,
   CompletionStatus,
   GoalLevel,
   GoalRating,
+  Upgrade,
 } from '../../../../gen/schulkern/epochs/v1/completions';
+import type { I18nKey } from '../../../core/i18n/keys';
+
+/** The six statuses of a completion sheet in the order of the choice (slice 2F.9), each with the key of its word. */
+export const STATUS_CHOICES: readonly { status: CompletionStatus; key: I18nKey }[] = [
+  { status: CompletionStatus.COMPLETION_STATUS_COMPLETED, key: 'epochs.cmp.state.done' },
+  { status: CompletionStatus.COMPLETION_STATUS_COMPLETED_UPGRADE, key: 'epochs.cmp.state.upgrade' },
+  { status: CompletionStatus.COMPLETION_STATUS_NOT_COMPLETED, key: 'epochs.cmp.state.not' },
+  { status: CompletionStatus.COMPLETION_STATUS_ATTENDED, key: 'epochs.cmp.state.attended' },
+  { status: CompletionStatus.COMPLETION_STATUS_WORK_MISSING, key: 'epochs.cmp.state.missing' },
+  { status: CompletionStatus.COMPLETION_STATUS_REMOVAL_REQUESTED, key: 'epochs.cmp.state.removal' },
+];
+
+/** The word of a saved status, *Offen* for none. */
+export function stateKeyOf(status: CompletionStatus): I18nKey {
+  return STATUS_CHOICES.find((c) => c.status === status)?.key ?? 'epochs.cmp.state.open';
+}
+
+/** One upgrade as typed: the day as an ISO text and the percent as text, both empty for none. */
+export interface UpgradeDraft {
+  on: string;
+  pct: string;
+}
 
 /** What the teacher has typed for one participant: the same fields as the saved sheet, the percents as text, the dates as ISO days. */
 export interface Draft {
@@ -16,13 +40,14 @@ export interface Draft {
   assessed: string;
   /** *Verlangt* in percent; the offering's pass mark while the sheet is not saved. */
   required: string;
-  /** The second attempt: the day and the percent. */
-  retakeOn: string;
-  retakePct: string;
+  /** The upgrades in their order, also those with an error that the server did not save. */
+  upgrades: UpgradeDraft[];
   /** The rating of each learning goal in the module's order. */
   levels: GoalLevel[];
-  /** Typed since the last save: it is sent with the next save. */
+  /** Typed and not confirmed by the server yet, or an error is outstanding: a live reload does not replace the typed values. */
   dirty: boolean;
+  /** Counts the changes made on the screen, so an answer to an older save does not replace what was typed since. */
+  rev: number;
   sheet: boolean;
 }
 
@@ -50,10 +75,10 @@ export function draftOf(row: CompletionRow, sheet = false, pass?: number): Draft
     tasks: row.assignmentsPercent === undefined ? '' : String(row.assignmentsPercent),
     assessed: isoOf(row.assessedOn),
     required: required === undefined ? '' : String(required),
-    retakeOn: isoOf(row.retakeOn),
-    retakePct: row.retakePercent === undefined ? '' : String(row.retakePercent),
+    upgrades: row.upgrades.map((u) => ({ on: isoOf(u.on), pct: u.percent === undefined ? '' : String(u.percent) })),
     levels: row.goals.map((g: GoalRating) => g.level),
     dirty: false,
+    rev: 0,
     sheet,
   };
 }
@@ -100,4 +125,40 @@ export function carryLevels(levels: readonly GoalLevel[], was: readonly string[]
     used.add(at);
     return levels[at] ?? GoalLevel.GOAL_LEVEL_UNSPECIFIED;
   });
+}
+
+/** The entry the screen sends for a row: what is typed, with a percent that is not a number replaced by the saved one (it is shown as an error, nothing is cleared). */
+export function entryOf(
+  studentId: string,
+  d: Draft,
+  saved: CompletionRow | undefined,
+): { entry: CompletionEntry; bad: string[] } {
+  const bad: string[] = [];
+  const pick = (text: string, field: string, was: number | undefined): number | undefined => {
+    const v = percentOf(text);
+    if (v !== undefined && Number.isNaN(v)) {
+      bad.push(field);
+      return was;
+    }
+    return v;
+  };
+  const upgrades: Upgrade[] = d.upgrades.map((u, i) => {
+    const v = percentOf(u.pct);
+    if (v !== undefined && Number.isNaN(v)) bad.push(`upgrade_percent:${i}:range`);
+    return { on: dayOf(u.on), percent: v !== undefined && Number.isNaN(v) ? saved?.upgrades[i]?.percent : v };
+  });
+  return {
+    bad,
+    entry: {
+      studentId,
+      status: d.status,
+      comment: d.comment,
+      testsPercent: pick(d.tests, 'tests_percent', saved?.testsPercent),
+      assignmentsPercent: pick(d.tasks, 'assignments_percent', saved?.assignmentsPercent),
+      assessedOn: dayOf(d.assessed),
+      requiredPercent: pick(d.required, 'required_percent', saved?.requiredPercent),
+      goalLevels: d.levels,
+      upgrades,
+    },
+  };
 }

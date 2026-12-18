@@ -20,7 +20,16 @@ import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { date } from '../teacher/offering-labels';
 import { MyCompletionsApi } from './my-completions.api';
-import { againstRequired, levelKey, percentText, stateKey, tileOf } from './my-completions';
+import {
+  againstRequired,
+  countsAsDone,
+  levelKey,
+  percentText,
+  stateKey,
+  stateTone,
+  tileOf,
+  upgradeText,
+} from './my-completions';
 import { PlanApi } from './plan.api';
 
 /**
@@ -129,13 +138,13 @@ export class MyCompletionsPage {
           value: againstRequired(r.testsPercent, r.requiredPercent, of),
         },
       );
-      if (r.retakeOn) {
+      r.upgrades.forEach((u, i) =>
         kv.push({
-          key: 'retake',
-          label: t('plan.cp.sheet.retake'),
-          value: `${date(r.retakeOn, true)} · ${againstRequired(r.retakePercent, r.requiredPercent, of)}`,
-        });
-      }
+          key: `upgrade-${i + 1}`,
+          label: t('plan.cp.sheet.upgrade', { n: i + 1 }),
+          value: upgradeText(u, (d) => date(d, true)),
+        }),
+      );
       kv.push({
         key: 'tasks',
         label: t('plan.cp.sheet.tasks'),
@@ -154,7 +163,8 @@ export class MyCompletionsPage {
     return {
       row: r,
       title: r.selfModuleId ? t('plan.cp.self', { title: r.title }) : r.title,
-      done: r.status === CompletionStatus.COMPLETION_STATUS_COMPLETED,
+      tone: stateTone(r.status),
+      done: countsAsDone(r.status),
       not: r.status === CompletionStatus.COMPLETION_STATUS_NOT_COMPLETED,
       state: t(stateKey(r)),
       kv,
@@ -173,7 +183,8 @@ export class MyCompletionsPage {
       title: r.selfModuleId ? this.i18n.t('plan.cp.self', { title: r.title }) : r.title,
       ws: r.workloadTenths > 0 ? String(r.workloadTenths / 10).replace('.', this.decimal()) : '–',
       state: this.i18n.t(stateKey(r)),
-      done: r.status === CompletionStatus.COMPLETION_STATUS_COMPLETED,
+      tone: stateTone(r.status),
+      done: countsAsDone(r.status),
       not: r.status === CompletionStatus.COMPLETION_STATUS_NOT_COMPLETED,
       percent: percentText(r.testsPercent, r.assignmentsPercent),
       comment: r.comment || '–',

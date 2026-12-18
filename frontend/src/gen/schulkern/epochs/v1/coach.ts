@@ -196,7 +196,24 @@ export interface GetCoacheePlanResponse {
    * The grids unlocked for the student in the school year of the epoch, and for the coach and the school admin the grids
    * to choose from (slice 2D.13; REQ-CUST-ACAD-042); can_unlock is false when read_only. Always set.
    */
-  gridUnlocks: GridUnlocks | undefined;
+  gridUnlocks:
+    | GridUnlocks
+    | undefined;
+  /**
+   * The enrolments of the plan that a teacher marked *Bitte abmelden* and that are still held (slice 2F.9; UJ-16.S50): the coach
+   * sees the comment beside the cell and takes the student out with *Abmelden*. Never shown to the student or her guardians.
+   */
+  removalRequests: RemovalRequest[];
+}
+
+/** A teacher's request to take a student out of a module: *Bitte abmelden* on the completion sheet (slice 2F.9). */
+export interface RemovalRequest {
+  /** The ID of the enrolment (UUID). */
+  enrolmentId: string;
+  /** The display name of the teacher who asked (the person who saved the sheet). */
+  teacherName: string;
+  /** The comment of the sheet, at most 500 characters; empty for none. */
+  comment: string;
 }
 
 /** Asks to confirm a submitted epoch plan. */
@@ -1360,6 +1377,7 @@ function createBaseGetCoacheePlanResponse(): GetCoacheePlanResponse {
     readOnly: false,
     level: undefined,
     gridUnlocks: undefined,
+    removalRequests: [],
   };
 }
 
@@ -1406,6 +1424,9 @@ export const GetCoacheePlanResponse: MessageFns<GetCoacheePlanResponse> = {
     }
     if (message.gridUnlocks !== undefined) {
       GridUnlocks.encode(message.gridUnlocks, writer.uint32(114).fork()).join();
+    }
+    for (const v of message.removalRequests) {
+      RemovalRequest.encode(v!, writer.uint32(122).fork()).join();
     }
     return writer;
   },
@@ -1535,6 +1556,14 @@ export const GetCoacheePlanResponse: MessageFns<GetCoacheePlanResponse> = {
             message.gridUnlocks = GridUnlocks.decode(reader, reader.uint32());
             continue;
           }
+          case 15: {
+            if (tag !== 122) {
+              break;
+            }
+
+            message.removalRequests.push(RemovalRequest.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1597,6 +1626,11 @@ export const GetCoacheePlanResponse: MessageFns<GetCoacheePlanResponse> = {
         : isSet(object.grid_unlocks)
         ? GridUnlocks.fromJSON(object.grid_unlocks)
         : undefined,
+      removalRequests: globalThis.Array.isArray(object?.removalRequests)
+        ? object.removalRequests.map((e: any) => RemovalRequest.fromJSON(e))
+        : globalThis.Array.isArray(object?.removal_requests)
+        ? object.removal_requests.map((e: any) => RemovalRequest.fromJSON(e))
+        : [],
     };
   },
 
@@ -1644,6 +1678,9 @@ export const GetCoacheePlanResponse: MessageFns<GetCoacheePlanResponse> = {
     if (message.gridUnlocks !== undefined) {
       obj.gridUnlocks = GridUnlocks.toJSON(message.gridUnlocks);
     }
+    if (message.removalRequests?.length) {
+      obj.removalRequests = message.removalRequests.map((e) => RemovalRequest.toJSON(e));
+    }
     return obj;
   },
 
@@ -1672,6 +1709,116 @@ export const GetCoacheePlanResponse: MessageFns<GetCoacheePlanResponse> = {
     message.gridUnlocks = (object.gridUnlocks !== undefined && object.gridUnlocks !== null)
       ? GridUnlocks.fromPartial(object.gridUnlocks)
       : undefined;
+    message.removalRequests = object.removalRequests?.map((e) => RemovalRequest.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseRemovalRequest(): RemovalRequest {
+  return { enrolmentId: "", teacherName: "", comment: "" };
+}
+
+export const RemovalRequest: MessageFns<RemovalRequest> = {
+  encode(message: RemovalRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.enrolmentId !== "") {
+      writer.uint32(10).string(message.enrolmentId);
+    }
+    if (message.teacherName !== "") {
+      writer.uint32(18).string(message.teacherName);
+    }
+    if (message.comment !== "") {
+      writer.uint32(26).string(message.comment);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RemovalRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRemovalRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.enrolmentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.teacherName = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.comment = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RemovalRequest {
+    return {
+      enrolmentId: isSet(object.enrolmentId)
+        ? globalThis.String(object.enrolmentId)
+        : isSet(object.enrolment_id)
+        ? globalThis.String(object.enrolment_id)
+        : "",
+      teacherName: isSet(object.teacherName)
+        ? globalThis.String(object.teacherName)
+        : isSet(object.teacher_name)
+        ? globalThis.String(object.teacher_name)
+        : "",
+      comment: isSet(object.comment) ? globalThis.String(object.comment) : "",
+    };
+  },
+
+  toJSON(message: RemovalRequest): unknown {
+    const obj: any = {};
+    if (message.enrolmentId !== "") {
+      obj.enrolmentId = message.enrolmentId;
+    }
+    if (message.teacherName !== "") {
+      obj.teacherName = message.teacherName;
+    }
+    if (message.comment !== "") {
+      obj.comment = message.comment;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RemovalRequest>): RemovalRequest {
+    return RemovalRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RemovalRequest>): RemovalRequest {
+    const message = createBaseRemovalRequest();
+    message.enrolmentId = object.enrolmentId ?? "";
+    message.teacherName = object.teacherName ?? "";
+    message.comment = object.comment ?? "";
     return message;
   },
 };

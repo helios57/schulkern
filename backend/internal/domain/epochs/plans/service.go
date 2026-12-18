@@ -1346,6 +1346,13 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 	cause := "REMOVED"
 	if !trial && !catalog.Day(now).Before(e.First) {
 		cause = "WITHDRAWN"
+		// *Bitte abmelden* of a teacher says the enrolment was a mistake: the removal leaves no trace in the reports, also while the
+		// epoch runs (slice 2F.9; REQ-CUST-ACAD-018).
+		if asked, err := removalAsked(ctx, tx, req.GetEnrolmentId()); err != nil {
+			return err
+		} else if asked {
+			cause = "REMOVED"
+		}
 	}
 	if _, err := tx.Exec(ctx, `
 		UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = $3, updated_at = $2,

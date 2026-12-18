@@ -646,9 +646,12 @@ type GetCoacheePlanResponse struct {
 	Level *v1.StudentLevel `protobuf:"bytes,13,opt,name=level,proto3" json:"level,omitempty"`
 	// The grids unlocked for the student in the school year of the epoch, and for the coach and the school admin the grids
 	// to choose from (slice 2D.13; REQ-CUST-ACAD-042); can_unlock is false when read_only. Always set.
-	GridUnlocks   *GridUnlocks `protobuf:"bytes,14,opt,name=grid_unlocks,json=gridUnlocks,proto3" json:"grid_unlocks,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	GridUnlocks *GridUnlocks `protobuf:"bytes,14,opt,name=grid_unlocks,json=gridUnlocks,proto3" json:"grid_unlocks,omitempty"`
+	// The enrolments of the plan that a teacher marked *Bitte abmelden* and that are still held (slice 2F.9; UJ-16.S50): the coach
+	// sees the comment beside the cell and takes the student out with *Abmelden*. Never shown to the student or her guardians.
+	RemovalRequests []*RemovalRequest `protobuf:"bytes,15,rep,name=removal_requests,json=removalRequests,proto3" json:"removal_requests,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *GetCoacheePlanResponse) Reset() {
@@ -779,6 +782,77 @@ func (x *GetCoacheePlanResponse) GetGridUnlocks() *GridUnlocks {
 	return nil
 }
 
+func (x *GetCoacheePlanResponse) GetRemovalRequests() []*RemovalRequest {
+	if x != nil {
+		return x.RemovalRequests
+	}
+	return nil
+}
+
+// A teacher's request to take a student out of a module: *Bitte abmelden* on the completion sheet (slice 2F.9).
+type RemovalRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the enrolment (UUID).
+	EnrolmentId string `protobuf:"bytes,1,opt,name=enrolment_id,json=enrolmentId,proto3" json:"enrolment_id,omitempty"`
+	// The display name of the teacher who asked (the person who saved the sheet).
+	TeacherName string `protobuf:"bytes,2,opt,name=teacher_name,json=teacherName,proto3" json:"teacher_name,omitempty"`
+	// The comment of the sheet, at most 500 characters; empty for none.
+	Comment       string `protobuf:"bytes,3,opt,name=comment,proto3" json:"comment,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RemovalRequest) Reset() {
+	*x = RemovalRequest{}
+	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemovalRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemovalRequest) ProtoMessage() {}
+
+func (x *RemovalRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemovalRequest.ProtoReflect.Descriptor instead.
+func (*RemovalRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_coach_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *RemovalRequest) GetEnrolmentId() string {
+	if x != nil {
+		return x.EnrolmentId
+	}
+	return ""
+}
+
+func (x *RemovalRequest) GetTeacherName() string {
+	if x != nil {
+		return x.TeacherName
+	}
+	return ""
+}
+
+func (x *RemovalRequest) GetComment() string {
+	if x != nil {
+		return x.Comment
+	}
+	return ""
+}
+
 // Asks to confirm a submitted epoch plan.
 type ConfirmPlanRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -800,7 +874,7 @@ type ConfirmPlanRequest struct {
 
 func (x *ConfirmPlanRequest) Reset() {
 	*x = ConfirmPlanRequest{}
-	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[8]
+	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -812,7 +886,7 @@ func (x *ConfirmPlanRequest) String() string {
 func (*ConfirmPlanRequest) ProtoMessage() {}
 
 func (x *ConfirmPlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[8]
+	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -825,7 +899,7 @@ func (x *ConfirmPlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfirmPlanRequest.ProtoReflect.Descriptor instead.
 func (*ConfirmPlanRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_coach_proto_rawDescGZIP(), []int{8}
+	return file_schulkern_epochs_v1_coach_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ConfirmPlanRequest) GetIdempotencyKey() string {
@@ -874,7 +948,7 @@ type ConfirmPlanResponse struct {
 
 func (x *ConfirmPlanResponse) Reset() {
 	*x = ConfirmPlanResponse{}
-	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[9]
+	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -886,7 +960,7 @@ func (x *ConfirmPlanResponse) String() string {
 func (*ConfirmPlanResponse) ProtoMessage() {}
 
 func (x *ConfirmPlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[9]
+	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -899,7 +973,7 @@ func (x *ConfirmPlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfirmPlanResponse.ProtoReflect.Descriptor instead.
 func (*ConfirmPlanResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_coach_proto_rawDescGZIP(), []int{9}
+	return file_schulkern_epochs_v1_coach_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ConfirmPlanResponse) GetPlan() *Plan {
@@ -927,7 +1001,7 @@ type ReturnPlanRequest struct {
 
 func (x *ReturnPlanRequest) Reset() {
 	*x = ReturnPlanRequest{}
-	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[10]
+	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -939,7 +1013,7 @@ func (x *ReturnPlanRequest) String() string {
 func (*ReturnPlanRequest) ProtoMessage() {}
 
 func (x *ReturnPlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[10]
+	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -952,7 +1026,7 @@ func (x *ReturnPlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReturnPlanRequest.ProtoReflect.Descriptor instead.
 func (*ReturnPlanRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_coach_proto_rawDescGZIP(), []int{10}
+	return file_schulkern_epochs_v1_coach_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ReturnPlanRequest) GetIdempotencyKey() string {
@@ -994,7 +1068,7 @@ type ReturnPlanResponse struct {
 
 func (x *ReturnPlanResponse) Reset() {
 	*x = ReturnPlanResponse{}
-	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[11]
+	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1006,7 +1080,7 @@ func (x *ReturnPlanResponse) String() string {
 func (*ReturnPlanResponse) ProtoMessage() {}
 
 func (x *ReturnPlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[11]
+	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1019,7 +1093,7 @@ func (x *ReturnPlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReturnPlanResponse.ProtoReflect.Descriptor instead.
 func (*ReturnPlanResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_coach_proto_rawDescGZIP(), []int{11}
+	return file_schulkern_epochs_v1_coach_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ReturnPlanResponse) GetPlan() *Plan {
@@ -1051,7 +1125,7 @@ type SetTargetBandRequest struct {
 
 func (x *SetTargetBandRequest) Reset() {
 	*x = SetTargetBandRequest{}
-	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[12]
+	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1063,7 +1137,7 @@ func (x *SetTargetBandRequest) String() string {
 func (*SetTargetBandRequest) ProtoMessage() {}
 
 func (x *SetTargetBandRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[12]
+	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1076,7 +1150,7 @@ func (x *SetTargetBandRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetTargetBandRequest.ProtoReflect.Descriptor instead.
 func (*SetTargetBandRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_coach_proto_rawDescGZIP(), []int{12}
+	return file_schulkern_epochs_v1_coach_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *SetTargetBandRequest) GetIdempotencyKey() string {
@@ -1127,7 +1201,7 @@ type TargetRange struct {
 
 func (x *TargetRange) Reset() {
 	*x = TargetRange{}
-	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[13]
+	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1139,7 +1213,7 @@ func (x *TargetRange) String() string {
 func (*TargetRange) ProtoMessage() {}
 
 func (x *TargetRange) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[13]
+	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1152,7 +1226,7 @@ func (x *TargetRange) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TargetRange.ProtoReflect.Descriptor instead.
 func (*TargetRange) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_coach_proto_rawDescGZIP(), []int{13}
+	return file_schulkern_epochs_v1_coach_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *TargetRange) GetFromTenths() int32 {
@@ -1180,7 +1254,7 @@ type SetTargetBandResponse struct {
 
 func (x *SetTargetBandResponse) Reset() {
 	*x = SetTargetBandResponse{}
-	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[14]
+	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1192,7 +1266,7 @@ func (x *SetTargetBandResponse) String() string {
 func (*SetTargetBandResponse) ProtoMessage() {}
 
 func (x *SetTargetBandResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[14]
+	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1205,7 +1279,7 @@ func (x *SetTargetBandResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetTargetBandResponse.ProtoReflect.Descriptor instead.
 func (*SetTargetBandResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_coach_proto_rawDescGZIP(), []int{14}
+	return file_schulkern_epochs_v1_coach_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *SetTargetBandResponse) GetPlan() *Plan {
@@ -1228,7 +1302,7 @@ type GetWeekOverviewPdfRequest struct {
 
 func (x *GetWeekOverviewPdfRequest) Reset() {
 	*x = GetWeekOverviewPdfRequest{}
-	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[15]
+	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1240,7 +1314,7 @@ func (x *GetWeekOverviewPdfRequest) String() string {
 func (*GetWeekOverviewPdfRequest) ProtoMessage() {}
 
 func (x *GetWeekOverviewPdfRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[15]
+	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1253,7 +1327,7 @@ func (x *GetWeekOverviewPdfRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWeekOverviewPdfRequest.ProtoReflect.Descriptor instead.
 func (*GetWeekOverviewPdfRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_coach_proto_rawDescGZIP(), []int{15}
+	return file_schulkern_epochs_v1_coach_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetWeekOverviewPdfRequest) GetCoachUserId() string {
@@ -1281,7 +1355,7 @@ type GetWeekOverviewPdfResponse struct {
 
 func (x *GetWeekOverviewPdfResponse) Reset() {
 	*x = GetWeekOverviewPdfResponse{}
-	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[16]
+	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1293,7 +1367,7 @@ func (x *GetWeekOverviewPdfResponse) String() string {
 func (*GetWeekOverviewPdfResponse) ProtoMessage() {}
 
 func (x *GetWeekOverviewPdfResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[16]
+	mi := &file_schulkern_epochs_v1_coach_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1306,7 +1380,7 @@ func (x *GetWeekOverviewPdfResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWeekOverviewPdfResponse.ProtoReflect.Descriptor instead.
 func (*GetWeekOverviewPdfResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_coach_proto_rawDescGZIP(), []int{16}
+	return file_schulkern_epochs_v1_coach_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GetWeekOverviewPdfResponse) GetFile() *ExportFile {
@@ -1370,7 +1444,7 @@ const file_schulkern_epochs_v1_coach_proto_rawDesc = "" +
 	"\x15GetCoacheePlanRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x19\n" +
-	"\bepoch_id\x18\x02 \x01(\tR\aepochId\"\xb7\x04\n" +
+	"\bepoch_id\x18\x02 \x01(\tR\aepochId\"\x87\x05\n" +
 	"\x16GetCoacheePlanResponse\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +
@@ -1390,7 +1464,12 @@ const file_schulkern_epochs_v1_coach_proto_rawDesc = "" +
 	"coach_name\x18\v \x01(\tR\tcoachName\x12\x1b\n" +
 	"\tread_only\x18\f \x01(\bR\breadOnly\x127\n" +
 	"\x05level\x18\r \x01(\v2!.schulkern.common.v1.StudentLevelR\x05level\x12C\n" +
-	"\fgrid_unlocks\x18\x0e \x01(\v2 .schulkern.epochs.v1.GridUnlocksR\vgridUnlocks\"\xb4\x01\n" +
+	"\fgrid_unlocks\x18\x0e \x01(\v2 .schulkern.epochs.v1.GridUnlocksR\vgridUnlocks\x12N\n" +
+	"\x10removal_requests\x18\x0f \x03(\v2#.schulkern.epochs.v1.RemovalRequestR\x0fremovalRequests\"p\n" +
+	"\x0eRemovalRequest\x12!\n" +
+	"\fenrolment_id\x18\x01 \x01(\tR\venrolmentId\x12!\n" +
+	"\fteacher_name\x18\x02 \x01(\tR\vteacherName\x12\x18\n" +
+	"\acomment\x18\x03 \x01(\tR\acomment\"\xb4\x01\n" +
 	"\x12ConfirmPlanRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
@@ -1447,7 +1526,7 @@ func file_schulkern_epochs_v1_coach_proto_rawDescGZIP() []byte {
 	return file_schulkern_epochs_v1_coach_proto_rawDescData
 }
 
-var file_schulkern_epochs_v1_coach_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_schulkern_epochs_v1_coach_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_schulkern_epochs_v1_coach_proto_goTypes = []any{
 	(*Band)(nil),                       // 0: schulkern.epochs.v1.Band
 	(*Coachee)(nil),                    // 1: schulkern.epochs.v1.Coachee
@@ -1457,64 +1536,66 @@ var file_schulkern_epochs_v1_coach_proto_goTypes = []any{
 	(*EpochChoice)(nil),                // 5: schulkern.epochs.v1.EpochChoice
 	(*GetCoacheePlanRequest)(nil),      // 6: schulkern.epochs.v1.GetCoacheePlanRequest
 	(*GetCoacheePlanResponse)(nil),     // 7: schulkern.epochs.v1.GetCoacheePlanResponse
-	(*ConfirmPlanRequest)(nil),         // 8: schulkern.epochs.v1.ConfirmPlanRequest
-	(*ConfirmPlanResponse)(nil),        // 9: schulkern.epochs.v1.ConfirmPlanResponse
-	(*ReturnPlanRequest)(nil),          // 10: schulkern.epochs.v1.ReturnPlanRequest
-	(*ReturnPlanResponse)(nil),         // 11: schulkern.epochs.v1.ReturnPlanResponse
-	(*SetTargetBandRequest)(nil),       // 12: schulkern.epochs.v1.SetTargetBandRequest
-	(*TargetRange)(nil),                // 13: schulkern.epochs.v1.TargetRange
-	(*SetTargetBandResponse)(nil),      // 14: schulkern.epochs.v1.SetTargetBandResponse
-	(*GetWeekOverviewPdfRequest)(nil),  // 15: schulkern.epochs.v1.GetWeekOverviewPdfRequest
-	(*GetWeekOverviewPdfResponse)(nil), // 16: schulkern.epochs.v1.GetWeekOverviewPdfResponse
-	(PlanState)(0),                     // 17: schulkern.epochs.v1.PlanState
-	(*Epoch)(nil),                      // 18: schulkern.epochs.v1.Epoch
-	(*v1.LocalDate)(nil),               // 19: schulkern.common.v1.LocalDate
-	(*GetWeekGridResponse)(nil),        // 20: schulkern.epochs.v1.GetWeekGridResponse
-	(*Plan)(nil),                       // 21: schulkern.epochs.v1.Plan
-	(*v1.StudentLevel)(nil),            // 22: schulkern.common.v1.StudentLevel
-	(*GridUnlocks)(nil),                // 23: schulkern.epochs.v1.GridUnlocks
-	(*ExportFile)(nil),                 // 24: schulkern.epochs.v1.ExportFile
+	(*RemovalRequest)(nil),             // 8: schulkern.epochs.v1.RemovalRequest
+	(*ConfirmPlanRequest)(nil),         // 9: schulkern.epochs.v1.ConfirmPlanRequest
+	(*ConfirmPlanResponse)(nil),        // 10: schulkern.epochs.v1.ConfirmPlanResponse
+	(*ReturnPlanRequest)(nil),          // 11: schulkern.epochs.v1.ReturnPlanRequest
+	(*ReturnPlanResponse)(nil),         // 12: schulkern.epochs.v1.ReturnPlanResponse
+	(*SetTargetBandRequest)(nil),       // 13: schulkern.epochs.v1.SetTargetBandRequest
+	(*TargetRange)(nil),                // 14: schulkern.epochs.v1.TargetRange
+	(*SetTargetBandResponse)(nil),      // 15: schulkern.epochs.v1.SetTargetBandResponse
+	(*GetWeekOverviewPdfRequest)(nil),  // 16: schulkern.epochs.v1.GetWeekOverviewPdfRequest
+	(*GetWeekOverviewPdfResponse)(nil), // 17: schulkern.epochs.v1.GetWeekOverviewPdfResponse
+	(PlanState)(0),                     // 18: schulkern.epochs.v1.PlanState
+	(*Epoch)(nil),                      // 19: schulkern.epochs.v1.Epoch
+	(*v1.LocalDate)(nil),               // 20: schulkern.common.v1.LocalDate
+	(*GetWeekGridResponse)(nil),        // 21: schulkern.epochs.v1.GetWeekGridResponse
+	(*Plan)(nil),                       // 22: schulkern.epochs.v1.Plan
+	(*v1.StudentLevel)(nil),            // 23: schulkern.common.v1.StudentLevel
+	(*GridUnlocks)(nil),                // 24: schulkern.epochs.v1.GridUnlocks
+	(*ExportFile)(nil),                 // 25: schulkern.epochs.v1.ExportFile
 }
 var file_schulkern_epochs_v1_coach_proto_depIdxs = []int32{
-	17, // 0: schulkern.epochs.v1.Coachee.state:type_name -> schulkern.epochs.v1.PlanState
+	18, // 0: schulkern.epochs.v1.Coachee.state:type_name -> schulkern.epochs.v1.PlanState
 	0,  // 1: schulkern.epochs.v1.Coachee.bands:type_name -> schulkern.epochs.v1.Band
-	18, // 2: schulkern.epochs.v1.ListCoacheesResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
+	19, // 2: schulkern.epochs.v1.ListCoacheesResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
 	0,  // 3: schulkern.epochs.v1.ListCoacheesResponse.bands:type_name -> schulkern.epochs.v1.Band
 	1,  // 4: schulkern.epochs.v1.ListCoacheesResponse.coachees:type_name -> schulkern.epochs.v1.Coachee
 	5,  // 5: schulkern.epochs.v1.ListCoacheesResponse.epochs:type_name -> schulkern.epochs.v1.EpochChoice
 	4,  // 6: schulkern.epochs.v1.ListCoacheesResponse.deputy_for:type_name -> schulkern.epochs.v1.DeputyCoachees
-	19, // 7: schulkern.epochs.v1.DeputyCoachees.last_day:type_name -> schulkern.common.v1.LocalDate
+	20, // 7: schulkern.epochs.v1.DeputyCoachees.last_day:type_name -> schulkern.common.v1.LocalDate
 	1,  // 8: schulkern.epochs.v1.DeputyCoachees.coachees:type_name -> schulkern.epochs.v1.Coachee
-	18, // 9: schulkern.epochs.v1.EpochChoice.epoch:type_name -> schulkern.epochs.v1.Epoch
-	19, // 10: schulkern.epochs.v1.EpochChoice.year_first_day:type_name -> schulkern.common.v1.LocalDate
-	19, // 11: schulkern.epochs.v1.EpochChoice.year_last_day:type_name -> schulkern.common.v1.LocalDate
-	20, // 12: schulkern.epochs.v1.GetCoacheePlanResponse.grid:type_name -> schulkern.epochs.v1.GetWeekGridResponse
-	21, // 13: schulkern.epochs.v1.GetCoacheePlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	19, // 9: schulkern.epochs.v1.EpochChoice.epoch:type_name -> schulkern.epochs.v1.Epoch
+	20, // 10: schulkern.epochs.v1.EpochChoice.year_first_day:type_name -> schulkern.common.v1.LocalDate
+	20, // 11: schulkern.epochs.v1.EpochChoice.year_last_day:type_name -> schulkern.common.v1.LocalDate
+	21, // 12: schulkern.epochs.v1.GetCoacheePlanResponse.grid:type_name -> schulkern.epochs.v1.GetWeekGridResponse
+	22, // 13: schulkern.epochs.v1.GetCoacheePlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
 	0,  // 14: schulkern.epochs.v1.GetCoacheePlanResponse.bands:type_name -> schulkern.epochs.v1.Band
-	22, // 15: schulkern.epochs.v1.GetCoacheePlanResponse.level:type_name -> schulkern.common.v1.StudentLevel
-	23, // 16: schulkern.epochs.v1.GetCoacheePlanResponse.grid_unlocks:type_name -> schulkern.epochs.v1.GridUnlocks
-	21, // 17: schulkern.epochs.v1.ConfirmPlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	21, // 18: schulkern.epochs.v1.ReturnPlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	13, // 19: schulkern.epochs.v1.SetTargetBandRequest.target:type_name -> schulkern.epochs.v1.TargetRange
-	21, // 20: schulkern.epochs.v1.SetTargetBandResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	24, // 21: schulkern.epochs.v1.GetWeekOverviewPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
-	2,  // 22: schulkern.epochs.v1.CoachService.ListCoachees:input_type -> schulkern.epochs.v1.ListCoacheesRequest
-	6,  // 23: schulkern.epochs.v1.CoachService.GetCoacheePlan:input_type -> schulkern.epochs.v1.GetCoacheePlanRequest
-	8,  // 24: schulkern.epochs.v1.CoachService.ConfirmPlan:input_type -> schulkern.epochs.v1.ConfirmPlanRequest
-	10, // 25: schulkern.epochs.v1.CoachService.ReturnPlan:input_type -> schulkern.epochs.v1.ReturnPlanRequest
-	12, // 26: schulkern.epochs.v1.CoachService.SetTargetBand:input_type -> schulkern.epochs.v1.SetTargetBandRequest
-	15, // 27: schulkern.epochs.v1.CoachService.GetWeekOverviewPdf:input_type -> schulkern.epochs.v1.GetWeekOverviewPdfRequest
-	3,  // 28: schulkern.epochs.v1.CoachService.ListCoachees:output_type -> schulkern.epochs.v1.ListCoacheesResponse
-	7,  // 29: schulkern.epochs.v1.CoachService.GetCoacheePlan:output_type -> schulkern.epochs.v1.GetCoacheePlanResponse
-	9,  // 30: schulkern.epochs.v1.CoachService.ConfirmPlan:output_type -> schulkern.epochs.v1.ConfirmPlanResponse
-	11, // 31: schulkern.epochs.v1.CoachService.ReturnPlan:output_type -> schulkern.epochs.v1.ReturnPlanResponse
-	14, // 32: schulkern.epochs.v1.CoachService.SetTargetBand:output_type -> schulkern.epochs.v1.SetTargetBandResponse
-	16, // 33: schulkern.epochs.v1.CoachService.GetWeekOverviewPdf:output_type -> schulkern.epochs.v1.GetWeekOverviewPdfResponse
-	28, // [28:34] is the sub-list for method output_type
-	22, // [22:28] is the sub-list for method input_type
-	22, // [22:22] is the sub-list for extension type_name
-	22, // [22:22] is the sub-list for extension extendee
-	0,  // [0:22] is the sub-list for field type_name
+	23, // 15: schulkern.epochs.v1.GetCoacheePlanResponse.level:type_name -> schulkern.common.v1.StudentLevel
+	24, // 16: schulkern.epochs.v1.GetCoacheePlanResponse.grid_unlocks:type_name -> schulkern.epochs.v1.GridUnlocks
+	8,  // 17: schulkern.epochs.v1.GetCoacheePlanResponse.removal_requests:type_name -> schulkern.epochs.v1.RemovalRequest
+	22, // 18: schulkern.epochs.v1.ConfirmPlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	22, // 19: schulkern.epochs.v1.ReturnPlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	14, // 20: schulkern.epochs.v1.SetTargetBandRequest.target:type_name -> schulkern.epochs.v1.TargetRange
+	22, // 21: schulkern.epochs.v1.SetTargetBandResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	25, // 22: schulkern.epochs.v1.GetWeekOverviewPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
+	2,  // 23: schulkern.epochs.v1.CoachService.ListCoachees:input_type -> schulkern.epochs.v1.ListCoacheesRequest
+	6,  // 24: schulkern.epochs.v1.CoachService.GetCoacheePlan:input_type -> schulkern.epochs.v1.GetCoacheePlanRequest
+	9,  // 25: schulkern.epochs.v1.CoachService.ConfirmPlan:input_type -> schulkern.epochs.v1.ConfirmPlanRequest
+	11, // 26: schulkern.epochs.v1.CoachService.ReturnPlan:input_type -> schulkern.epochs.v1.ReturnPlanRequest
+	13, // 27: schulkern.epochs.v1.CoachService.SetTargetBand:input_type -> schulkern.epochs.v1.SetTargetBandRequest
+	16, // 28: schulkern.epochs.v1.CoachService.GetWeekOverviewPdf:input_type -> schulkern.epochs.v1.GetWeekOverviewPdfRequest
+	3,  // 29: schulkern.epochs.v1.CoachService.ListCoachees:output_type -> schulkern.epochs.v1.ListCoacheesResponse
+	7,  // 30: schulkern.epochs.v1.CoachService.GetCoacheePlan:output_type -> schulkern.epochs.v1.GetCoacheePlanResponse
+	10, // 31: schulkern.epochs.v1.CoachService.ConfirmPlan:output_type -> schulkern.epochs.v1.ConfirmPlanResponse
+	12, // 32: schulkern.epochs.v1.CoachService.ReturnPlan:output_type -> schulkern.epochs.v1.ReturnPlanResponse
+	15, // 33: schulkern.epochs.v1.CoachService.SetTargetBand:output_type -> schulkern.epochs.v1.SetTargetBandResponse
+	17, // 34: schulkern.epochs.v1.CoachService.GetWeekOverviewPdf:output_type -> schulkern.epochs.v1.GetWeekOverviewPdfResponse
+	29, // [29:35] is the sub-list for method output_type
+	23, // [23:29] is the sub-list for method input_type
+	23, // [23:23] is the sub-list for extension type_name
+	23, // [23:23] is the sub-list for extension extendee
+	0,  // [0:23] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_coach_proto_init() }
@@ -1531,7 +1612,7 @@ func file_schulkern_epochs_v1_coach_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_epochs_v1_coach_proto_rawDesc), len(file_schulkern_epochs_v1_coach_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   17,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

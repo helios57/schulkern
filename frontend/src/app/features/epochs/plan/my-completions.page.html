@@ -101,7 +101,7 @@
               </td>
               <td [attr.data-label]="i18n.t('plan.cp.col.ws')" class="sk-num" data-e2e="cp.row.ws">{{ r.ws }}</td>
               <td [attr.data-label]="i18n.t('plan.cp.col.state')">
-                <span skChip [tone]="r.done ? 'ok' : r.not ? 'danger' : 'neutral'" data-e2e="cp.row.state">
+                <span skChip [tone]="r.tone" data-e2e="cp.row.state">
                   @if (r.done) {
                     <sk-icon name="check" />
                   } @else if (r.not) {
@@ -156,7 +156,7 @@
                           <div class="sk-over">{{ i18n.t('plan.cp.sheet.over') }}</div>
                           <h2 class="sk-h2" id="cp-sheet" data-e2e="cp.sheet.title">{{ s.title }}</h2>
                         </div>
-                        <span skChip [tone]="s.done ? 'ok' : s.not ? 'danger' : 'neutral'" data-e2e="cp.sheet.state">
+                        <span skChip [tone]="s.tone" data-e2e="cp.sheet.state">
                           @if (s.done) {
                             <sk-icon name="check" />
                           } @else if (s.not) {

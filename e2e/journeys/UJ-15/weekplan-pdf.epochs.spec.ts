@@ -1,6 +1,7 @@
 import { firstValueFrom } from 'rxjs';
 import { PlanServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { expect, test } from '../../fixtures';
+import { DONE, chooseStatus } from '../../fixtures/completions';
 import { bytesOf, downloadOf, pdfLines, pdfPages } from '../../fixtures/exports';
 import { NORA } from '../../fixtures/coach';
 import { signIn, useSession } from '../../fixtures/login';
@@ -58,10 +59,9 @@ test.describe('UJ-15 week plan as PDF', () => {
     await lukas.goto(`/modules/offering/${world.offerings['mathe']}`);
     await lukas.getByTestId('tm.tab.completion').click();
     const row = lukas.getByTestId('cmp.row').filter({ hasText: 'Norah Keller' });
-    await row.getByTestId('cmp.yes').click();
-    await lukas.getByTestId('cmp.reason').fill('Abschluss nach der Epoche eingetragen');
-    await lukas.getByTestId('cmp.save').click();
+    await chooseStatus(row, DONE);
     await expect(row.getByTestId('cmp.state')).toHaveText('Abgeschlossen');
+    await expect(row.getByTestId('cmp.row.saved')).toBeVisible();
 
     // Her week plan of Epoche 2 now shows the completion of that module and *Offen* for the others she holds.
     // The notice of the completion has gone out to her before she signs in.

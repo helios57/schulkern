@@ -8706,6 +8706,12 @@
       "json": "gridUnlocks",
       "type": "GridUnlocks",
       "description": "The grids unlocked for the student in the school year of the epoch, and for the coach and the school admin the grids to choose from; can_unlock is false when read_only. Always set."
+     },
+     {
+      "name": "removal_requests",
+      "json": "removalRequests",
+      "type": "RemovalRequest[]",
+      "description": "The enrolments of the plan that a teacher marked *Bitte abmelden* and that are still held: the coach sees the comment beside the cell and takes the student out with *Abmelden*. Never shown to the student or her guardians."
      }
     ]
    },
@@ -9265,8 +9271,8 @@
    "name": "GetCompletions",
    "path": "/api/v1/schulkern.epochs.v1.CompletionService/GetCompletions",
    "feature": "epochs",
-   "summary": "The completions of one released offering: its epoch (with the closing week), one row per confirmed participant (trial enrolments take no completion) by class and name, with the saved completion or none (*Offen*), whether the closing week has passed and whether the caller records.",
-   "description": "The completions of one released offering: its epoch (with the closing week), one row per confirmed participant (trial enrolments take no completion) by class and name, with the saved completion or none (*Offen*), whether the closing week has passed and whether the caller records. A teacher who does not teach the offering reads it with read_only set; no PERMISSION_DENIED of its own. Errors: INVALID_ARGUMENT \"offering_id\" for a malformed ID; NOT_FOUND \"offering\" for an offering that does not exist or is not RELEASED (a draft or cancelled one).",
+   "summary": "The completions of one released offering: its epoch (with the closing week), one row per confirmed participant (trial enrolments take no completion) by class and name, with the saved completion or none (*Offen*) and whether the caller records.",
+   "description": "The completions of one released offering: its epoch (with the closing week), one row per confirmed participant (trial enrolments take no completion) by class and name, with the saved completion or none (*Offen*) and whether the caller records. A teacher who does not teach the offering reads it with read_only set; no PERMISSION_DENIED of its own. Errors: INVALID_ARGUMENT \"offering_id\" for a malformed ID; NOT_FOUND \"offering\" for an offering that does not exist or is not RELEASED (a draft or cancelled one).",
    "command": false,
    "template": false,
    "notes": [],
@@ -9322,12 +9328,6 @@
       "json": "epoch",
       "type": "Epoch",
       "description": "The offering's epoch with its closing week (dates.closing_first_day, dates.closing_last_day)."
-     },
-     {
-      "name": "closing_passed",
-      "json": "closingPassed",
-      "type": "bool",
-      "description": "Today lies after the last day of the closing week: a change needs a reason."
      },
      {
       "name": "can_record",
@@ -9825,13 +9825,13 @@
    "name": "RecordCompletions",
    "path": "/api/v1/schulkern.epochs.v1.CompletionService/RecordCompletions",
    "feature": "epochs",
-   "summary": "Records the completions of some participants of an offering in one transaction (once per idempotency key): each entry sets the status, the comment and the percents of one participant and replaces what was saved; an entry equal to the saved completion changes nothing and tells nobody.",
-   "description": "Records the completions of some participants of an offering in one transaction (once per idempotency key): each entry sets the status, the comment and the percents of one participant and replaces what was saved; an entry equal to the saved completion changes nothing and tells nobody. An entry with a value that does not fit is not saved and comes back in `errors` with the field; the other entries are saved. After the closing week of the epoch the call needs a reason that is stored with each completion it saves and written to the audit trail as an override; it is never blocked. Each completion saved tells its student, her guardians and her coach (never the caller) in the same transaction. Errors: PERMISSION_DENIED \"offering\" for a teacher who does not teach the offering (the school admin passes) and PERMISSION_DENIED \"permission denied\" for every other role; NOT_FOUND \"offering\"; INVALID_ARGUMENT \"idempotency_key\" (no UUID, or a key used before by another person or for another call), \"offering_id\", \"entries\" (none, more than 200 or a student twice), \"status\" (neither COMPLETED nor NOT_COMPLETED) or \"reason\" (more than 500 characters after trimming spaces); FAILED_PRECONDITION \"closing_week_passed\" when the closing week is over, an entry would be saved and the reason is empty.",
+   "summary": "Records the completions of some participants of an offering in one transaction (once per idempotency key): each entry sets the status, the comment, the percents and the upgrades of one participant and replaces what was saved; an entry equal to the saved completion changes nothing.",
+   "description": "Records the completions of some participants of an offering in one transaction (once per idempotency key): each entry sets the status, the comment, the percents and the upgrades of one participant and replaces what was saved; an entry equal to the saved completion changes nothing. The sheet saves each value as it is entered, from the first day of the epoch and also after its closing week, with no reason and no warning. A value that does not fit is not saved and comes back in `errors` with its field; the other values of the entry and the other entries are saved. Saving tells nobody; only a change to REMOVAL_REQUESTED sends one notice to the student's coach (and her deputy during her period), the to-do *Abmelden* follows from the state. Errors: PERMISSION_DENIED \"offering\" for a teacher who does not teach the offering (the school admin passes) and PERMISSION_DENIED \"permission denied\" for every other role; NOT_FOUND \"offering\"; INVALID_ARGUMENT \"idempotency_key\" (no UUID, or a key used before by another person or for another call), \"offering_id\", \"entries\" (none, more than 200 or a student twice) or \"status\" (UNSPECIFIED or unknown).",
    "command": true,
    "template": true,
    "notes": [],
    "overridable": false,
-   "warnings": false,
+   "warnings": true,
    "rights": {
     "action": "epochs.completions.record",
     "row": "Module completion",
@@ -9846,17 +9846,14 @@
    "codes": [
     "PERMISSION_DENIED",
     "NOT_FOUND",
-    "INVALID_ARGUMENT",
-    "FAILED_PRECONDITION"
+    "INVALID_ARGUMENT"
    ],
    "reasons": [
     "offering",
     "idempotency_key",
     "offering_id",
     "entries",
-    "status",
-    "reason",
-    "closing_week_passed"
+    "status"
    ],
    "warningCodes": [],
    "request": {
@@ -9881,12 +9878,6 @@
       "json": "entries",
       "type": "CompletionEntry[]",
       "description": "One to 200 entries, each student once."
-     },
-     {
-      "name": "reason",
-      "json": "reason",
-      "type": "string",
-      "description": "The reason for recording after the closing week, at most 500 characters after trimming spaces; required then, ignored inside the closing week or before it."
      }
     ]
    },
@@ -9911,7 +9902,7 @@
       "name": "saved",
       "json": "saved",
       "type": "int32",
-      "description": "How many completions were saved as new or changed (an entry equal to the saved one is not counted)."
+      "description": "How many completions were saved as new or changed (an entry equal to the saved one is not counted; an entry some of whose values had an error counts when its other values changed the sheet)."
      }
     ]
    },
@@ -9921,7 +9912,7 @@
     "entries": [
      {
       "studentId": "\u003cid from a List... answer\u003e",
-      "status": "\u003cone of: COMPLETION_STATUS_COMPLETED, COMPLETION_STATUS_NOT_COMPLETED\u003e",
+      "status": "\u003cone of: COMPLETION_STATUS_COMPLETED, COMPLETION_STATUS_NOT_COMPLETED, COMPLETION_STATUS_COMPLETED_UPGRADE, COMPLETION_STATUS_ATTENDED, COMPLETION_STATUS_WORK_MISSING, COMPLETION_STATUS_REMOVAL_REQUESTED\u003e",
       "comment": "\u003cfree text from the person\u003e",
       "testsPercent": "\u003cnumber\u003e",
       "assignmentsPercent": "\u003cnumber\u003e",
@@ -9931,20 +9922,18 @@
        "day": "\u003cnumber\u003e"
       },
       "requiredPercent": "\u003cnumber\u003e",
-      "retakeOn": {
-       "year": "\u003cnumber\u003e",
-       "month": "\u003cnumber\u003e",
-       "day": "\u003cnumber\u003e"
-      },
-      "retakePercent": "\u003cnumber\u003e",
       "goalLevels": [
        "\u003cone of: GOAL_LEVEL_PRACTISING, GOAL_LEVEL_GOOD, GOAL_LEVEL_VERY_GOOD\u003e"
+      ],
+      "upgrades": [
+       {
+        "percent": "\u003cnumber\u003e"
+       }
       ]
      }
-    ],
-    "reason": "\u003cfree text from the person\u003e"
+    ]
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"\u003cid from a List... answer\u003e\",\"entries\":[{\"studentId\":\"\u003cid from a List... answer\u003e\",\"status\":\"\u003cone of: COMPLETION_STATUS_COMPLETED, COMPLETION_STATUS_NOT_COMPLETED\u003e\",\"comment\":\"\u003cfree text from the person\u003e\",\"testsPercent\":\"\u003cnumber\u003e\",\"assignmentsPercent\":\"\u003cnumber\u003e\",\"assessedOn\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"requiredPercent\":\"\u003cnumber\u003e\",\"retakeOn\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"retakePercent\":\"\u003cnumber\u003e\",\"goalLevels\":[\"\u003cone of: GOAL_LEVEL_PRACTISING, GOAL_LEVEL_GOOD, GOAL_LEVEL_VERY_GOOD\u003e\"]}],\"reason\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/RecordCompletions"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"\u003cid from a List... answer\u003e\",\"entries\":[{\"studentId\":\"\u003cid from a List... answer\u003e\",\"status\":\"\u003cone of: COMPLETION_STATUS_COMPLETED, COMPLETION_STATUS_NOT_COMPLETED, COMPLETION_STATUS_COMPLETED_UPGRADE, COMPLETION_STATUS_ATTENDED, COMPLETION_STATUS_WORK_MISSING, COMPLETION_STATUS_REMOVAL_REQUESTED\u003e\",\"comment\":\"\u003cfree text from the person\u003e\",\"testsPercent\":\"\u003cnumber\u003e\",\"assignmentsPercent\":\"\u003cnumber\u003e\",\"assessedOn\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"requiredPercent\":\"\u003cnumber\u003e\",\"goalLevels\":[\"\u003cone of: GOAL_LEVEL_PRACTISING, GOAL_LEVEL_GOOD, GOAL_LEVEL_VERY_GOOD\u003e\"],\"upgrades\":[{\"percent\":\"\u003cnumber\u003e\"}]}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/RecordCompletions"
   },
   {
    "service": "CompletionService",
@@ -10008,7 +9997,11 @@
       "values": [
        "COMPLETION_STATUS_UNSPECIFIED",
        "COMPLETION_STATUS_COMPLETED",
-       "COMPLETION_STATUS_NOT_COMPLETED"
+       "COMPLETION_STATUS_NOT_COMPLETED",
+       "COMPLETION_STATUS_COMPLETED_UPGRADE",
+       "COMPLETION_STATUS_ATTENDED",
+       "COMPLETION_STATUS_WORK_MISSING",
+       "COMPLETION_STATUS_REMOVAL_REQUESTED"
       ]
      },
      {
@@ -10035,10 +10028,10 @@
    "example": {
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "selfModuleId": "\u003cid from a List... answer\u003e",
-    "status": "\u003cone of: COMPLETION_STATUS_COMPLETED, COMPLETION_STATUS_NOT_COMPLETED\u003e",
+    "status": "\u003cone of: COMPLETION_STATUS_COMPLETED, COMPLETION_STATUS_NOT_COMPLETED, COMPLETION_STATUS_COMPLETED_UPGRADE, COMPLETION_STATUS_ATTENDED, COMPLETION_STATUS_WORK_MISSING, COMPLETION_STATUS_REMOVAL_REQUESTED\u003e",
     "comment": "\u003cfree text from the person\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"selfModuleId\":\"\u003cid from a List... answer\u003e\",\"status\":\"\u003cone of: COMPLETION_STATUS_COMPLETED, COMPLETION_STATUS_NOT_COMPLETED\u003e\",\"comment\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/RecordSelfModuleCompletion"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"selfModuleId\":\"\u003cid from a List... answer\u003e\",\"status\":\"\u003cone of: COMPLETION_STATUS_COMPLETED, COMPLETION_STATUS_NOT_COMPLETED, COMPLETION_STATUS_COMPLETED_UPGRADE, COMPLETION_STATUS_ATTENDED, COMPLETION_STATUS_WORK_MISSING, COMPLETION_STATUS_REMOVAL_REQUESTED\u003e\",\"comment\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/RecordSelfModuleCompletion"
   },
   {
    "service": "CompletionService",
@@ -15646,6 +15639,12 @@
       "json": "completionsToRecord",
       "type": "CompletionToRecord[]",
       "description": "The offerings she teaches (the school admin: also only hers) whose closing week has begun (or is over) and that still have confirmed participants without a completion, by epoch and title; *Abschlüsse eintragen*. Offerings of every epoch whose closing week has begun count, not only the epoch drawn."
+     },
+     {
+      "name": "removals_to_do",
+      "json": "removalsToDo",
+      "type": "RemovalToDo[]",
+      "description": "The enrolments of her coachees (also those of a coach she stands in for today) that a teacher marked *Bitte abmelden* and that are still held, by student and title: the to-do *Abmelden (n)*. The coach's *Abmelden* takes one out."
      }
     ]
    },

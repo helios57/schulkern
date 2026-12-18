@@ -335,6 +335,12 @@ func (s *Service) endSeries(ctx context.Context, tx pgx.Tx, now time.Time, p ses
 		cause := "REMOVED"
 		if h.started {
 			cause = "WITHDRAWN"
+			// The epoch a teacher reported with *Bitte abmelden* ends as removed (slice 2F.9); the later epochs follow the rule.
+			if asked, err := removalAsked(ctx, tx, h.enrolment); err != nil {
+				return err
+			} else if asked {
+				cause = "REMOVED"
+			}
 		}
 		if _, err := tx.Exec(ctx, `
 			UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = $3, draw_position = NULL, alternative_offering_id = NULL,

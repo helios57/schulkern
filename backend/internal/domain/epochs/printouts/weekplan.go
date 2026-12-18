@@ -168,9 +168,16 @@ func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
 			switch c.Completions[en.Id] {
 			case "COMPLETED":
 				status = c.t(i18n.CompletionStateCompleted, nil)
+			case "COMPLETED_UPGRADE":
+				status = c.t(i18n.CompletionStateUpgrade, nil)
+			case "ATTENDED":
+				status = c.t(i18n.CompletionStateAttended, nil)
 			case "NOT_COMPLETED":
 				status = c.t(i18n.CompletionStateNotCompleted, nil)
+			case "WORK_MISSING":
+				status = c.t(i18n.CompletionStateWorkMissing, nil)
 			default:
+				// Also *Bitte abmelden*: between the teacher and the coach, the family reads the module as open.
 				status = c.t(i18n.PrintCompletionOpen, nil)
 			}
 		}

@@ -1,7 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { GrpcError, GrpcStatus } from 'nggorpc';
 import {
-  CompletionEntry,
   CompletionEntryError,
   CompletionRow,
   CompletionStatus,
@@ -16,13 +14,15 @@ import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { date } from './offering-labels';
 import { CompletionApi } from './completion.api';
-import { Draft, LEVELS, carryLevels, dayOf, draftOf, percentOf, recorded } from './completion';
+import { Draft, LEVELS, STATUS_CHOICES, carryLevels, draftOf, entryOf, recorded, stateKeyOf } from './completion';
 import { GoalsEditor } from './goals-editor';
 
 /**
- * The tab *Abschluss* of an offering (board TeacherModule, slice 2F.1; UJ-16.E6, E7): per participant *Ja* or *Nein*, and behind
- * *Abschlussblatt* the comment and the percents of the tests and the assignments. Saved rows come back live; what is typed stays until
- * it is saved. After the closing week the reason field shows and is required, never blocking.
+ * The tab *Abschluss* of an offering (board TeacherModule, slices 2F.1, 2F.9; UJ-16.S11, S21, S50, S51, E7, E11, E40): per participant
+ * one of six statuses and, behind *Abschlussblatt*, the dates, percents, upgrades, ratings and the comment. Every value is saved as it
+ * is entered, without a save button, and the row says *Gespeichert*; a value outside its limits shows its field error and is not
+ * saved, while the other values stay saved. Saving tells nobody. *Bitte abmelden* waits for the comment and is saved when the comment
+ * field is left, because it asks the coach. Saved rows come back live; what is typed and not confirmed stays.
  */
 @Component({
   selector: 'sk-completion-panel',
@@ -41,15 +41,20 @@ export class CompletionPanel {
   protected readonly failed = signal(false);
   protected readonly drafts = signal<Record<string, Draft>>({});
   protected readonly errors = signal<Record<string, readonly string[]>>({});
-  protected readonly reason = signal('');
-  protected readonly reasonMissing = signal(false);
-  protected readonly saving = signal(false);
+  /** The participants whose last value is saved and nothing was typed since: the row says *Gespeichert*. */
+  protected readonly savedRows = signal<ReadonlySet<string>>(new Set());
+  /** *Bitte abmelden* chosen and not saved yet: it is saved when the comment field is left. */
+  protected readonly holding = signal<ReadonlySet<string>>(new Set());
   /** The participant whose individual learning goals are being edited (slice 2F.5); empty for none. */
   protected readonly editing = signal('');
-  protected readonly savedNote = signal(false);
   protected readonly st = CompletionStatus;
+  protected readonly choices = STATUS_CHOICES;
   protected readonly levels = LEVELS;
   protected readonly passMark = computed(() => this.data()?.passPercent);
+  /** The saves of each participant run one after the other, so a value typed during a save is sent after it. */
+  private readonly queue = new Map<string, Promise<void>>();
+  /** Counts the saves that were answered: a read that started before the last one is older than what the screen shows. */
+  private saves = 0;
 
   protected readonly rows = computed(() => this.data()?.rows ?? []);
   protected readonly canRecord = computed(() => this.data()?.canRecord ?? false);
@@ -60,10 +65,6 @@ export class CompletionPanel {
     const d = this.data()?.epoch?.dates;
     return d ? `${date(d.closingFirstDay, false)}–${date(d.closingLastDay, true)}` : '';
   });
-  protected readonly unsaved = computed(() => Object.values(this.drafts()).some((d) => d.dirty));
-  protected readonly status = computed(() =>
-    this.unsaved() ? this.i18n.t('epochs.cmp.unsaved') : this.savedNote() ? this.i18n.t('epochs.cmp.saved') : '',
-  );
 
   constructor() {
     effect(() => {
@@ -74,8 +75,11 @@ export class CompletionPanel {
   }
 
   private async load(): Promise<void> {
+    const mine = this.saves;
     try {
       const d = await this.api.get(this.offeringId());
+      // A save that answered while this read was on its way is newer than the read: read again, never show older values.
+      if (mine !== this.saves) return this.load();
       this.data.set(d);
       this.merge(d.rows);
       this.failed.set(false);
@@ -84,7 +88,7 @@ export class CompletionPanel {
     }
   }
 
-  /** The saved rows replace the drafts that were not typed since; what is typed stays. */
+  /** The saved rows replace the drafts that were not typed since; what is typed and not confirmed stays. */
   private merge(rows: readonly CompletionRow[]): void {
     const now = this.drafts();
     const next: Record<string, Draft> = {};
@@ -104,32 +108,73 @@ export class CompletionPanel {
         tasks: '',
         assessed: '',
         required: '',
-        retakeOn: '',
-        retakePct: '',
+        upgrades: [],
         levels: [],
         dirty: false,
+        rev: 0,
         sheet: false,
       }
     );
   }
 
-  private patch(id: string, p: Partial<Draft>): void {
-    this.drafts.update((all) => ({ ...all, [id]: { ...this.draft(id), ...p } }));
-    this.savedNote.set(false);
+  /** Changes a draft; a change of a value (`edit`) marks it as typed and takes the *Gespeichert* of the row away. */
+  private patch(id: string, p: Partial<Draft>, edit = true): void {
+    const d = this.draft(id);
+    this.drafts.update((all) => ({
+      ...all,
+      [id]: { ...d, ...p, rev: edit ? d.rev + 1 : d.rev, dirty: edit || d.dirty },
+    }));
+    if (edit) this.savedRows.update((s) => new Set([...s].filter((x) => x !== id)));
   }
 
-  protected setStatus(id: string, status: CompletionStatus): void {
-    this.patch(id, { status, dirty: true });
-    this.clear(id);
+  private saved(id: string): CompletionRow | undefined {
+    return this.data()?.rows.find((r) => r.studentId === id);
   }
 
-  protected typed(
-    id: string,
-    field: 'comment' | 'tests' | 'tasks' | 'assessed' | 'required' | 'retakeOn' | 'retakePct',
-    ev: Event,
-  ): void {
-    this.patch(id, { [field]: (ev.target as HTMLInputElement).value, dirty: true });
+  /** The choice of a status: saved at once, except *Bitte abmelden* without a comment, which waits for the comment. */
+  protected chooseStatus(id: string, ev: Event): void {
+    const status = Number((ev.target as HTMLSelectElement).value) as CompletionStatus;
+    const removal = status === CompletionStatus.COMPLETION_STATUS_REMOVAL_REQUESTED;
+    this.patch(id, { status, sheet: this.draft(id).sheet || removal });
     this.clear(id);
+    if (status === CompletionStatus.COMPLETION_STATUS_UNSPECIFIED) return;
+    const asking = this.saved(id)?.status !== status && this.draft(id).comment.trim() === '';
+    if (removal && asking) this.holding.update((h) => new Set(h).add(id));
+    else void this.save(id);
+  }
+
+  /** A value of the sheet was entered (`change`: the field was left or its choice made): it is saved. */
+  protected typed(id: string, field: 'comment' | 'tests' | 'tasks' | 'assessed' | 'required', ev: Event): void {
+    this.patch(id, { [field]: (ev.target as HTMLInputElement).value });
+    this.clear(id);
+    this.holding.update((h) => new Set([...h].filter((x) => x !== id)));
+    void this.save(id);
+  }
+
+  /** The comment field was left without a change while *Bitte abmelden* waits: it is saved now. */
+  protected left(id: string): void {
+    if (!this.holding().has(id)) return;
+    this.holding.update((h) => new Set([...h].filter((x) => x !== id)));
+    void this.save(id);
+  }
+
+  protected addUpgrade(id: string): void {
+    this.patch(id, { upgrades: [...this.draft(id).upgrades, { on: '', pct: '' }] });
+    this.clear(id);
+    void this.save(id);
+  }
+
+  protected removeUpgrade(id: string, i: number): void {
+    this.patch(id, { upgrades: this.draft(id).upgrades.filter((_, k) => k !== i) });
+    this.clear(id);
+    void this.save(id);
+  }
+
+  protected typedUpgrade(id: string, i: number, field: 'on' | 'pct', ev: Event): void {
+    const value = (ev.target as HTMLInputElement).value;
+    this.patch(id, { upgrades: this.draft(id).upgrades.map((u, k) => (k === i ? { ...u, [field]: value } : u)) });
+    this.clear(id);
+    void this.save(id);
   }
 
   /** The goals of a participant were saved: the row and the sheet show them, and the ratings typed for a goal worded the same stay. */
@@ -153,16 +198,11 @@ export class CompletionPanel {
   }
 
   protected toggle(id: string): void {
-    this.patch(id, { sheet: !this.draft(id).sheet });
+    this.patch(id, { sheet: !this.draft(id).sheet }, false);
   }
 
   private clear(id: string): void {
     this.errors.update((all) => Object.fromEntries(Object.entries(all).filter(([k]) => k !== id)));
-  }
-
-  protected typedReason(ev: Event): void {
-    this.reason.set((ev.target as HTMLInputElement).value);
-    this.reasonMissing.set(false);
   }
 
   protected levelKey(l: GoalLevel): I18nKey {
@@ -173,141 +213,102 @@ export class CompletionPanel {
         : 'epochs.cmp.level.practising';
   }
 
-  /** Rates a goal; choosing the level again clears it (a goal may stay unrated). */
+  /** Rates a goal; choosing the level again clears it (a goal may stay unrated). The rating is saved at once. */
   protected rate(id: string, goal: number, level: GoalLevel): void {
     const levels = [...this.draft(id).levels];
     while (levels.length <= goal) levels.push(GoalLevel.GOAL_LEVEL_UNSPECIFIED);
     levels[goal] = levels[goal] === level ? GoalLevel.GOAL_LEVEL_UNSPECIFIED : level;
-    this.patch(id, { levels, dirty: true });
+    this.patch(id, { levels });
     this.clear(id);
+    void this.save(id);
   }
 
   protected level(id: string, goal: number): GoalLevel {
     return this.draft(id).levels[goal] ?? GoalLevel.GOAL_LEVEL_UNSPECIFIED;
   }
 
-  /** The label of a row's state: *Offen*, *Abgeschlossen* or *Nicht abgeschlossen*, from what is saved. */
+  /** The word of a row's saved state: *Offen* for none. */
   protected stateText(r: CompletionRow): string {
-    if (r.status === CompletionStatus.COMPLETION_STATUS_COMPLETED) return this.i18n.t('epochs.cmp.state.done');
-    if (r.status === CompletionStatus.COMPLETION_STATUS_NOT_COMPLETED) return this.i18n.t('epochs.cmp.state.not');
-    return this.i18n.t('epochs.cmp.state.open');
+    return this.i18n.t(stateKeyOf(r.status));
   }
 
-  /** The text of one field's error of a row, empty for none; an error is `field` or `field:code`. */
+  /** The text of one field's error of a row, empty for none; an error is `field`, `field:code` or, for an upgrade, `field:index:code`. */
   protected fieldError(id: string, field: string): string {
     const found = (this.errors()[id] ?? []).find((e) => e === field || e.startsWith(`${field}:`));
-    return found ? this.i18n.t(ERROR_KEYS[found] ?? ERROR_KEYS[field] ?? 'epochs.cmp.error.student') : '';
+    if (!found) return '';
+    const key = ERROR_KEYS[found] ?? ERROR_KEYS[field] ?? 'epochs.cmp.error.student';
+    return this.i18n.t(key);
   }
 
-  protected testsError(id: string): string {
-    return this.fieldError(id, 'tests_percent');
-  }
-
-  protected tasksError(id: string): string {
-    return this.fieldError(id, 'assignments_percent');
-  }
-
-  protected requiredError(id: string): string {
-    return this.fieldError(id, 'required_percent');
-  }
-
-  protected retakePctError(id: string): string {
-    return this.fieldError(id, 'retake_percent');
-  }
-
-  protected retakeOnError(id: string): string {
-    return this.fieldError(id, 'retake_on');
-  }
-
-  protected assessedError(id: string): string {
-    return this.fieldError(id, 'assessed_on');
-  }
-
-  protected commentError(id: string): string {
-    return this.fieldError(id, 'comment');
+  /** The error of the upgrade at a position, for its date or its percent. */
+  protected upgradeError(id: string, i: number, field: 'upgrade_on' | 'upgrade_percent'): string {
+    const found = (this.errors()[id] ?? []).find((e) => e.startsWith(`${field}:${i}:`));
+    if (!found) return '';
+    const code = found.split(':')[2];
+    return this.i18n.t(UPGRADE_ERRORS[`${field}:${code}`] ?? 'epochs.cmp.error.upgrade_on');
   }
 
   protected hasError(id: string, field: string): boolean {
-    return (this.errors()[id] ?? []).includes(field);
+    return (this.errors()[id] ?? []).some((e) => e === field);
   }
 
-  protected async save(): Promise<void> {
-    if (this.saving()) return;
-    const entries: CompletionEntry[] = [];
-    const local: Record<string, string[]> = {};
-    for (const [id, d] of Object.entries(this.drafts())) {
-      if (!d.dirty) continue;
-      const tests = percentOf(d.tests);
-      const tasks = percentOf(d.tasks);
-      const required = percentOf(d.required);
-      const retakePct = percentOf(d.retakePct);
-      const bad: string[] = [];
-      if (required !== undefined && Number.isNaN(required)) bad.push('required_percent');
-      if (retakePct !== undefined && Number.isNaN(retakePct)) bad.push('retake_percent');
-      if (d.status === CompletionStatus.COMPLETION_STATUS_UNSPECIFIED) bad.push('status');
-      if (tests !== undefined && Number.isNaN(tests)) bad.push('tests_percent');
-      if (tasks !== undefined && Number.isNaN(tasks)) bad.push('assignments_percent');
-      if (bad.length > 0) {
-        local[id] = bad;
-        continue;
-      }
-      entries.push({
-        studentId: id,
-        status: d.status,
-        comment: d.comment,
-        testsPercent: tests,
-        assignmentsPercent: tasks,
-        assessedOn: dayOf(d.assessed),
-        requiredPercent: required,
-        retakeOn: dayOf(d.retakeOn),
-        retakePercent: retakePct,
-        goalLevels: d.levels,
-      });
-    }
-    this.errors.set(local);
-    if (entries.length === 0) return;
-    this.saving.set(true);
+  /** The row sends its values; the saves of one participant run in turn, and the answer replaces the draft only when nothing was typed meanwhile. */
+  private save(id: string): Promise<void> {
+    const next = (this.queue.get(id) ?? Promise.resolve()).then(() => this.send(id));
+    this.queue.set(id, next);
+    return next;
+  }
+
+  private async send(id: string): Promise<void> {
+    const d = this.draft(id);
+    if (d.status === CompletionStatus.COMPLETION_STATUS_UNSPECIFIED) return;
+    const { entry, bad } = entryOf(id, d, this.saved(id));
     try {
-      const out = await this.api.record(this.offeringId(), entries, this.reason());
+      const out = await this.api.record(this.offeringId(), [entry]);
+      this.saves++;
       this.data.set(out.completions);
-      const failed = new Map<string, string[]>();
-      for (const e of out.errors) failed.set(e.studentId, [...(failed.get(e.studentId) ?? []), field(e)]);
-      for (const e of entries) {
-        if (!failed.has(e.studentId)) this.patch(e.studentId, { dirty: false });
+      const problems = [...bad, ...out.errors.filter((e) => e.studentId === id).map(errorKey)];
+      this.errors.update((all) => {
+        const rest = Object.fromEntries(Object.entries(all).filter(([k]) => k !== id));
+        return problems.length > 0 ? { ...rest, [id]: problems } : rest;
+      });
+      const row = out.completions?.rows.find((r) => r.studentId === id);
+      const unchanged = this.draft(id).rev === d.rev;
+      if (problems.length === 0 && unchanged && row) {
+        this.drafts.update((all) => ({ ...all, [id]: draftOf(row, this.draft(id).sheet, this.data()?.passPercent) }));
+        this.savedRows.update((s) => new Set(s).add(id));
+      } else if (problems.length > 0) {
+        // The row keeps what was typed and opens its sheet, so the error is in view; the other values are saved.
+        this.patch(id, { sheet: true }, false);
       }
       this.merge(out.completions?.rows ?? []);
-      // A row with a field error opens its sheet, so the error is in view.
-      for (const id of failed.keys()) this.patch(id, { sheet: true });
-      this.errors.set({ ...local, ...Object.fromEntries(failed) });
-      this.reasonMissing.set(false);
-      this.savedNote.set(failed.size === 0);
       this.failed.set(false);
-    } catch (e) {
-      if (e instanceof GrpcError && e.code === GrpcStatus.FAILED_PRECONDITION) this.reasonMissing.set(true);
-      else this.failed.set(true);
-    } finally {
-      this.saving.set(false);
+    } catch {
+      this.failed.set(true);
     }
   }
 }
 
 /** The text of the field error of an entry, by the field the server or the screen names. */
 const ERROR_KEYS: Record<string, I18nKey> = {
-  status: 'epochs.cmp.error.status',
   tests_percent: 'epochs.cmp.error.tests_percent',
   assignments_percent: 'epochs.cmp.error.assignments_percent',
   required_percent: 'epochs.cmp.error.required_percent',
-  retake_percent: 'epochs.cmp.error.retake_percent',
   assessed_on: 'epochs.cmp.error.assessed_on',
-  retake_on: 'epochs.cmp.error.retake_on',
-  'retake_on:before_assessment': 'epochs.cmp.error.retake_before',
-  'retake_on:missing': 'epochs.cmp.error.retake_missing',
   goal_levels: 'epochs.cmp.error.goal_levels',
   comment: 'epochs.cmp.error.comment',
   student: 'epochs.cmp.error.student',
+  upgrades: 'epochs.cmp.error.upgrades',
 };
 
-/** The key of the field error of an entry. */
-function field(e: CompletionEntryError): string {
-  return e.field === 'retake_on' ? `retake_on:${e.code}` : e.field;
+/** The text of an upgrade's error by field and code. */
+const UPGRADE_ERRORS: Record<string, I18nKey> = {
+  'upgrade_on:before_assessment': 'epochs.cmp.error.upgrade_before',
+  'upgrade_on:invalid': 'epochs.cmp.error.upgrade_on',
+  'upgrade_percent:range': 'epochs.cmp.error.upgrade_percent',
+};
+
+/** The key of the error of an entry: the field, and for an upgrade the field, its position and the code. */
+function errorKey(e: CompletionEntryError): string {
+  return e.field === 'upgrade_on' || e.field === 'upgrade_percent' ? `${e.field}:${e.index}:${e.code}` : e.field;
 }

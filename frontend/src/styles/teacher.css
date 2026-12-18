@@ -132,10 +132,27 @@
   flex: 1 1 100%;
 }
 
-.sk-cmp-yesno {
+.sk-cmp-state {
   flex: 1 1 200px;
   min-width: 0;
   display: flex;
+}
+
+.sk-cmp-state > select {
+  width: 100%;
+}
+
+/* An upgrade: date and percent side by side, the remove button below (it must fit 320 px). */
+.sk-cmp-upgrade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px 12px;
+}
+
+.sk-cmp-upgrade > .sk-btn {
+  grid-column: 1 / -1;
+  justify-self: start;
 }
 
 .sk-cmp-sheet {
@@ -168,20 +185,11 @@
   margin: 0;
 }
 
-/* The save bar stays in the flow, as on the plan: it never floats over the rows below. */
-.sk-cmp-bar.sk-pin-bottom {
-  position: static;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  box-shadow: none;
+/* The note under the rows: every value is saved as it is entered. */
+.sk-cmp-bar {
   display: flex;
   flex-direction: column;
   gap: 6px;
-}
-
-.sk-cmp-status {
-  flex: 1 1 160px;
 }
 
 .sk-tm-tabs {

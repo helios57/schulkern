@@ -236,6 +236,14 @@ func (c *CoachService) GetCoacheePlan(ctx context.Context, req *epochsv1.GetCoac
 			return nil, c.s.done("reading the grid unlocks", err)
 		}
 	}
+	// What a teacher asked with *Bitte abmelden* in this plan, for the coach's *Abmelden* (slice 2F.9); never part of what the family reads.
+	removals, err := removalsOf(ctx, c.s.pool, []string{req.GetStudentId()}, "1900-01-01")
+	if err != nil {
+		return nil, c.s.done("reading the removal requests", err)
+	}
+	for _, r := range removals {
+		out.RemovalRequests = append(out.RemovalRequests, &epochsv1.RemovalRequest{EnrolmentId: r.enrolment, TeacherName: r.teacher, Comment: r.comment})
+	}
 	return out, nil
 }
 

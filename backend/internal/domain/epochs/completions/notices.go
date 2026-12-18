@@ -8,11 +8,16 @@ import (
 )
 
 // The notices of a completion recorded or changed (subject the student; Params.Before the offering's title, After the new status
-// COMPLETED or NOT_COMPLETED, Message the status before for KindChanged).
+// COMPLETED or NOT_COMPLETED, Message the status before for KindChanged). Since slice 2F.9 only the completion of a self module sends
+// them; the sheets of an offering tell nobody.
 const (
 	KindRecorded = "epochs.completion_recorded"
 	KindChanged  = "epochs.completion_changed"
 )
+
+// KindRemovalRequested is the notice to the coach (and her deputy) that a teacher set a student to *Bitte abmelden* (slice 2F.9;
+// subject the student, related the offering; Params.Before the offering's title, Subject the teacher's name, Message her comment).
+const KindRemovalRequested = "epochs.removal_requested"
 
 // The notices of the individual learning goals of a participant (slice 2F.5; subject the student, related the offering;
 // Params.Before the offering's title, Params.Subject the name of the person who made the change).
@@ -25,6 +30,7 @@ const (
 func RegisterTopics() {
 	notify.RegisterTopic(KindRecorded, i18n.NoticeTopicCompletion)
 	notify.RegisterTopic(KindChanged, i18n.NoticeTopicCompletion)
+	notify.RegisterTopic(KindRemovalRequested, i18n.NoticeTopicCompletion)
 	notify.RegisterTopic(KindGoalsSet, i18n.NoticeTopicGoals)
 	notify.RegisterTopic(KindGoalsReset, i18n.NoticeTopicGoals)
 }
@@ -78,9 +84,24 @@ func Renderers() map[string]notify.Renderer {
 			return t
 		}}
 	}
+	// Read by the coach (and her deputy): the link leads to the coachee's plan, where *Abmelden* is.
+	removal := notify.Renderer{AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+		t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicCompletion, nil), Link: "/coachees"}
+		if v.Student == nil {
+			return t
+		}
+		t.Link = "/coachees?student=" + v.Student.ID
+		key := i18n.NoticeRemovalRequested
+		if v.Params.Message != "" {
+			key = i18n.NoticeRemovalRequestedWith
+		}
+		t.What = i18n.T(l, key, map[string]string{"teacher": v.Params.Subject, "student": v.Student.Name(), "module": v.Params.Before, "comment": v.Params.Message})
+		return t
+	}}
 	return map[string]notify.Renderer{KindRecorded: text(i18n.NoticeCompletionRecorded), KindChanged: text(i18n.NoticeCompletionChanged),
-		KindGoalsSet:   goals(i18n.NoticeGoalsSetOwn, i18n.NoticeGoalsSetOther),
-		KindGoalsReset: goals(i18n.NoticeGoalsResetOwn, i18n.NoticeGoalsResetOther)}
+		KindRemovalRequested: removal,
+		KindGoalsSet:         goals(i18n.NoticeGoalsSetOwn, i18n.NoticeGoalsSetOther),
+		KindGoalsReset:       goals(i18n.NoticeGoalsResetOwn, i18n.NoticeGoalsResetOther)}
 }
 
 // possessive is a first name in the genitive of the language: Yaras, Max', Yara's, James'; French and Italian name her after "de".

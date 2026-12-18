@@ -54,12 +54,10 @@ test.describe('UJ-02 completions of another offering', () => {
                 assignmentsPercent: undefined,
                 assessedOn: undefined,
                 requiredPercent: undefined,
-                retakeOn: undefined,
-                retakePercent: undefined,
                 goalLevels: [],
+                upgrades: [],
               },
             ],
-            reason: '',
           }),
         ),
       );

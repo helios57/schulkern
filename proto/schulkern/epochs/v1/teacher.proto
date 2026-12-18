@@ -111,6 +111,20 @@ message CompletionToRecord {
   int32 open = 3;
 }
 
+// A coachee's enrolment that a teacher marked *Bitte abmelden* and the coach has not taken out yet (slice 2F.9; UJ-16.S50).
+message RemovalToDo {
+  // The ID of the student (UUID).
+  string student_id = 1;
+  // The student's display name.
+  string name = 2;
+  // The title of the module with its group.
+  string title = 3;
+  // The ID of the enrolment (UUID).
+  string enrolment_id = 4;
+  // The ID of the epoch of the plan (UUID): the to-do leads to the coachee's plan of this epoch.
+  string epoch_id = 5;
+}
+
 // The teacher's week: her offerings by time window, her coachees and what waits for her.
 message GetTeacherWeekResponse {
   // The epoch the week belongs to.
@@ -140,6 +154,9 @@ message GetTeacherWeekResponse {
   // confirmed participants without a completion, by epoch and title; *Abschlüsse eintragen* (slice 2F.2). Offerings of every
   // epoch whose closing week has begun count, not only the epoch drawn.
   repeated CompletionToRecord completions_to_record = 10;
+  // The enrolments of her coachees (also those of a coach she stands in for today) that a teacher marked *Bitte abmelden* and that
+  // are still held, by student and title: the to-do *Abmelden (n)* (slice 2F.9). The coach's *Abmelden* takes one out.
+  repeated RemovalToDo removals_to_do = 11;
 }
 
 // Asks for one offering with its participants.

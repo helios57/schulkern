@@ -17,28 +17,26 @@ option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulker
 // The completions of an offering. Authorization rows (PROFILES §3): "Module completion (with a participant's individual learning
 // goals): record / view" ◐ a teacher records for the offerings she teaches, ✓ the school admin for every offering, and R every
 // teacher reads every completion (ADR-27, *Every teacher reads every student's school data*). Students, guardians, the secretary
-// and the other roles are PERMISSION_DENIED "permission denied"; a call without a session is UNAUTHENTICATED "no session". A
-// completion that is recorded or changed tells the student, her guardians and her coach, never the person who recorded it, and
-// reaches their open screens live (PROFILES §3, *Changes and who is informed*).
+// and the other roles are PERMISSION_DENIED "permission denied"; a call without a session is UNAUTHENTICATED "no session". Saving a
+// sheet tells nobody (the one notice per epoch and the notice of *Bitte abmelden* to the coach aside, PROFILES §3, *Changes and who
+// is informed*) and reaches the open screens live.
 service CompletionService {
   // The completions of one released offering: its epoch (with the closing week), one row per confirmed participant (trial
-  // enrolments take no completion) by class and name, with the saved completion or none (*Offen*), whether the closing week has
-  // passed and whether the caller records. A teacher who does not teach the offering reads it with read_only set; no
-  // PERMISSION_DENIED of its own. Errors: INVALID_ARGUMENT "offering_id" for a malformed ID; NOT_FOUND "offering" for an offering
-  // that does not exist or is not RELEASED (a draft or cancelled one).
+  // enrolments take no completion) by class and name, with the saved completion or none (*Offen*) and whether the caller
+  // records. A teacher who does not teach the offering reads it with read_only set; no PERMISSION_DENIED of its own. Errors:
+  // INVALID_ARGUMENT "offering_id" for a malformed ID; NOT_FOUND "offering" for an offering that does not exist or is not RELEASED
+  // (a draft or cancelled one).
   rpc GetCompletions(GetCompletionsRequest) returns (GetCompletionsResponse);
   // Records the completions of some participants of an offering in one transaction (once per idempotency key): each entry sets
-  // the status, the comment and the percents of one participant and replaces what was saved; an entry equal to the saved
-  // completion changes nothing and tells nobody. An entry with a value that does not fit is not saved and comes back in `errors`
-  // with the field; the other entries are saved (UJ-16.E7). After the closing week of the epoch (REQ-CUST-GOV-021, ADR-23) the
-  // call needs a reason that is stored with each completion it saves and written to the audit trail as an override; it is
-  // never blocked. Each completion saved tells its student, her guardians and her coach (never the caller) in the same
-  // transaction. Errors: PERMISSION_DENIED "offering" for a teacher who does not teach the offering (the school admin passes) and
-  // PERMISSION_DENIED "permission denied" for every other role; NOT_FOUND "offering"; INVALID_ARGUMENT "idempotency_key" (no
-  // UUID, or a key used before by another person or for another call), "offering_id", "entries" (none, more than 200 or a
-  // student twice), "status" (neither COMPLETED nor NOT_COMPLETED) or "reason" (more than 500 characters after trimming
-  // spaces); FAILED_PRECONDITION "closing_week_passed" when the closing week is over, an entry would be saved and the reason is
-  // empty.
+  // the status, the comment, the percents and the upgrades of one participant and replaces what was saved; an entry equal to the
+  // saved completion changes nothing. The sheet saves each value as it is entered, from the first day of the epoch and also after
+  // its closing week, with no reason and no warning. A value that does not fit is not saved and comes back in `errors` with its
+  // field; the other values of the entry and the other entries are saved (UJ-16.E7, E11). Saving tells nobody; only a change to
+  // REMOVAL_REQUESTED sends one notice to the student's coach (and her deputy during her period), the to-do *Abmelden* follows from
+  // the state (UJ-16.S50). Errors: PERMISSION_DENIED "offering" for a teacher who does not teach the offering (the school admin
+  // passes) and PERMISSION_DENIED "permission denied" for every other role; NOT_FOUND "offering"; INVALID_ARGUMENT
+  // "idempotency_key" (no UUID, or a key used before by another person or for another call), "offering_id", "entries" (none, more
+  // than 200 or a student twice) or "status" (UNSPECIFIED or unknown).
   rpc RecordCompletions(RecordCompletionsRequest) returns (RecordCompletionsResponse);
   // The completion sheet of one participant of an offering (slice 2F.2): her row with the sheet fields, the pass mark of the
   // offering and the learning goals (the saved ones, or the module's current ones while nothing is recorded). Same rights as
@@ -144,14 +142,37 @@ service CompletionService {
   rpc DeleteTimeEntry(DeleteTimeEntryRequest) returns (DeleteTimeEntryResponse);
 }
 
-// The state of a participant's completion.
+// The state of a participant's completion (slice 2F.9): the six statuses of a completion sheet.
 enum CompletionStatus {
   // *Offen*: nothing is recorded yet. Never sent in an entry.
   COMPLETION_STATUS_UNSPECIFIED = 0;
-  // *Abgeschlossen*.
+  // *Abgeschlossen*: its WS count as completed.
   COMPLETION_STATUS_COMPLETED = 1;
   // *Nicht abgeschlossen*.
   COMPLETION_STATUS_NOT_COMPLETED = 2;
+  // *Abgeschlossen mit Upgrade*: its WS count as completed; it needs no upgrade entry.
+  COMPLETION_STATUS_COMPLETED_UPGRADE = 3;
+  // *Besucht*: its WS count as completed.
+  COMPLETION_STATUS_ATTENDED = 4;
+  // *LK oder Produkt fehlt*: the assessment or the product is still missing; its WS count as not completed.
+  COMPLETION_STATUS_WORK_MISSING = 5;
+  // *Bitte abmelden*: the enrolment is a mistake; the student's coach is asked to take her out. The module counts as open and
+  // the student and her guardians see it as *Offen*. Not a status of a self module.
+  COMPLETION_STATUS_REMOVAL_REQUESTED = 6;
+}
+
+// One upgrade of a completion sheet: a further attempt, also to improve a passed result. Both parts are optional.
+message Upgrade {
+  // The day of the upgrade; unset for none. It does not lie before the assessment date of the sheet.
+  schulkern.common.v1.LocalDate on = 1;
+  // The percent reached, 0–100; unset for none.
+  optional int32 percent = 2;
+}
+
+// What the database keeps of the upgrades of a sheet (module_completions.upgrades), in the order they were entered.
+message StoredUpgrades {
+  // The upgrades.
+  repeated Upgrade upgrades = 1;
 }
 
 // Asks for the completions of one offering.
@@ -176,9 +197,7 @@ message CompletionRow {
   optional int32 tests_percent = 6;
   // The percent reached in the assignments, 0–100; unset for none.
   optional int32 assignments_percent = 7;
-  // The reason given when the completion was recorded or changed after the closing week (the *Ausnahme* badge); empty
-  // otherwise.
-  string late_reason = 8;
+  reserved 8;
   // The display name of the person who recorded it last; empty while nothing is recorded.
   string recorded_by_name = 9;
   // The day it was recorded or changed last; unset while nothing is recorded.
@@ -187,10 +206,7 @@ message CompletionRow {
   schulkern.common.v1.LocalDate assessed_on = 11;
   // *Verlangt*: the percent required for this student; unset until the teacher sets it (the screen shows the offering's pass mark).
   optional int32 required_percent = 12;
-  // The date of the second attempt; unset for none.
-  schulkern.common.v1.LocalDate retake_on = 13;
-  // The percent reached in the second attempt; unset for none.
-  optional int32 retake_percent = 14;
+  reserved 13, 14;
   // The learning goals as copied when the sheet was saved, with their rating; empty while nothing is recorded or when the module
   // had no goals then.
   repeated GoalRating goals = 15;
@@ -200,6 +216,9 @@ message CompletionRow {
   bool individual = 17;
   // True while the sheet may still take other goals: the completion is not recorded (slice 2F.5).
   bool goals_open = 18;
+  // The upgrades in the order they were entered (slice 2F.9). A sheet saved before slice 2F.9 shows its second attempt as the first
+  // upgrade, and a COMPLETED one with a second attempt as COMPLETED_UPGRADE.
+  repeated Upgrade upgrades = 19;
 }
 
 // The rating of a learning goal on three levels.
@@ -238,8 +257,7 @@ message GetCompletionsResponse {
   string offering_id = 1;
   // The offering's epoch with its closing week (dates.closing_first_day, dates.closing_last_day).
   Epoch epoch = 2;
-  // Today lies after the last day of the closing week: a change needs a reason.
-  bool closing_passed = 3;
+  reserved 3;
   // True when the caller may record: a teacher of the offering and the school admin.
   bool can_record = 4;
   // True for an offering the caller does not teach and is no school admin of: every teacher reads it.
@@ -254,7 +272,7 @@ message GetCompletionsResponse {
 message CompletionEntry {
   // The ID of the student (UUID); she must be a confirmed, non-trial participant of the offering.
   string student_id = 1;
-  // COMPLETED or NOT_COMPLETED.
+  // One of the six statuses; UNSPECIFIED is refused.
   CompletionStatus status = 2;
   // The comment, at most 500 characters after trimming spaces; empty for none.
   string comment = 3;
@@ -266,13 +284,13 @@ message CompletionEntry {
   schulkern.common.v1.LocalDate assessed_on = 6;
   // *Verlangt*, 0–100; unset for none.
   optional int32 required_percent = 7;
-  // The date of the second attempt; must not lie before assessed_on; unset for none.
-  schulkern.common.v1.LocalDate retake_on = 8;
-  // The percent of the second attempt, 0–100; needs retake_on (a percent without a date is an error); unset for none.
-  optional int32 retake_percent = 9;
+  reserved 8, 9;
   // The rating of each learning goal in the module's order (at most 15), for the goals the teacher rated; shorter than the module's
   // goals is fine, an unrated goal stays unrated. Empty leaves the ratings of a saved sheet as they are.
   repeated GoalLevel goal_levels = 10;
+  // The upgrades in their order (slice 2F.9): any number, each with an optional date (not before assessed_on) and an optional
+  // percent 0–100. The list replaces the saved one; an upgrade with an error is left out and comes back in `errors` with its index.
+  repeated Upgrade upgrades = 11;
 }
 
 // Asks to record the completions of some participants.
@@ -283,24 +301,24 @@ message RecordCompletionsRequest {
   string offering_id = 2;
   // One to 200 entries, each student once.
   repeated CompletionEntry entries = 3;
-  // The reason for recording after the closing week, at most 500 characters after trimming spaces; required then, ignored
-  // inside the closing week or before it.
-  string reason = 4;
+  reserved 4;
 }
 
-// An entry that was not saved.
+// A value of an entry that was not saved (slice 2F.9: only that value; the other values of the entry are saved).
 message CompletionEntryError {
   // The ID of the student (UUID) of the entry.
   string student_id = 1;
-  // The field: "tests_percent", "assignments_percent", "required_percent", "retake_percent", "retake_on", "assessed_on", "goal_levels", "comment" or
-  // "student" (not a participant of the offering).
+  // The field: "tests_percent", "assignments_percent", "required_percent", "assessed_on", "goal_levels", "comment", "upgrade_on",
+  // "upgrade_percent", "upgrades" or "student" (not a participant of the offering).
   string field = 2;
-  // "range" for a percent outside 0–100, "too_long" for a comment over 500 characters, "not_participant" for a student who is
-  // not a confirmed, non-trial participant, "before_assessment" for a second attempt dated before the assessment (field
-  // "retake_on") and "missing" for a second-attempt percent without a date (field "retake_on"); "invalid" for a date that does
-  // not exist (fields "assessed_on" and "retake_on"); "range" also for goal_levels with more entries than the module has goals
-  // (field "goal_levels").
+  // "range" for a percent outside 0–100 (fields "tests_percent", "assignments_percent", "required_percent" and "upgrade_percent"),
+  // "too_long" for a comment over 500 characters, "not_participant" for a student who is not a confirmed, non-trial participant
+  // (the whole entry is not saved), "before_assessment" for an upgrade dated before the assessment (field "upgrade_on"), "invalid"
+  // for a date that does not exist (fields "assessed_on" and "upgrade_on"), "range" also for goal_levels with more entries than
+  // the module has goals (field "goal_levels") and "too_many" for more than 50 upgrades (field "upgrades").
   string code = 3;
+  // The position (from 0) of the upgrade in the entry's list for the fields "upgrade_on" and "upgrade_percent"; 0 otherwise.
+  int32 index = 4;
 }
 
 // The completions after the call.
@@ -309,7 +327,8 @@ message RecordCompletionsResponse {
   GetCompletionsResponse completions = 1;
   // The entries that were not saved, with the field; the others are saved.
   repeated CompletionEntryError errors = 2;
-  // How many completions were saved as new or changed (an entry equal to the saved one is not counted).
+  // How many completions were saved as new or changed (an entry equal to the saved one is not counted; an entry some of whose
+  // values had an error counts when its other values changed the sheet).
   int32 saved = 3;
 }
 
@@ -421,7 +440,7 @@ message MyCompletion {
   string teachers = 4;
   // The weekly hours in tenths of a WS; 0 for a module without WS (*Lernzeit*).
   int32 workload_tenths = 5;
-  // COMPLETED or NOT_COMPLETED; UNSPECIFIED while nothing is recorded (*offen*).
+  // The status of the sheet; UNSPECIFIED while nothing is recorded and for *Bitte abmelden* (*offen*; the family does not see it).
   CompletionStatus status = 6;
   // The comment of the teacher; empty for none.
   string comment = 7;
@@ -429,14 +448,12 @@ message MyCompletion {
   optional int32 tests_percent = 8;
   // The percent for the assignments; unset for none.
   optional int32 assignments_percent = 9;
-  // The date of the second attempt through which a COMPLETED completion was reached; unset for none.
-  schulkern.common.v1.LocalDate retake_on = 10;
+  reserved 10;
   // *Lernkontrolle am*; unset for none (slice 2F.7, the read-only sheet *Ansehen*).
   schulkern.common.v1.LocalDate assessed_on = 11;
   // *Verlangt*: the percent required of this student, the offering's pass mark while the teacher set none; unset for none. Shown, never enforced.
   optional int32 required_percent = 12;
-  // The percent reached in the second attempt; unset for none.
-  optional int32 retake_percent = 13;
+  reserved 13;
   // The learning goals in the module's order with the teacher's rating (set once the completion is recorded) and the student's own
   // (`self_level`); none for a module without goals and for a self module.
   repeated GoalRating goals = 14;
@@ -444,6 +461,8 @@ message MyCompletion {
   string recorded_by_name = 15;
   // The day it was recorded or changed last; unset while nothing is recorded.
   schulkern.common.v1.LocalDate recorded_on = 16;
+  // The upgrades of the sheet in their order (slice 2F.9); none for a self module.
+  repeated Upgrade upgrades = 17;
 }
 
 // One epoch with its modules and tiles.

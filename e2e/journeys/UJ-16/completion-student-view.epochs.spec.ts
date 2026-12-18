@@ -5,7 +5,7 @@ import { CompletionServiceDefinition } from '../../../frontend/src/gen/schulkern
 import { expect, test } from '../../fixtures';
 import { coachWorld } from '../../fixtures/coach';
 import type { CoachWorld } from '../../fixtures/coach';
-import { closingWeek, enrolmentOf } from '../../fixtures/completions';
+import { DONE, chooseStatus, closingWeek, enrolmentOf, enter } from '../../fixtures/completions';
 import type { Server } from '../../fixtures/harness';
 import { signIn, useSession } from '../../fixtures/login';
 import { rawRpc } from '../../fixtures/rpc';
@@ -84,14 +84,13 @@ test.describe('UJ-16 the completion sheet seen by the student', () => {
 
     // Lukas rates the first two goals and leaves the third unrated.
     const row = lukas.getByTestId('cmp.row').filter({ hasText: 'Nora' });
-    await row.getByTestId('cmp.yes').click();
+    await chooseStatus(row, DONE);
     await row.getByTestId('cmp.sheet').click();
     const goals = row.getByTestId('cmp.goal');
     await expect(goals).toHaveCount(3);
     await goals.nth(0).getByRole('button', { name: 'sehr gut' }).click();
     await goals.nth(1).getByRole('button', { name: 'gut', exact: true }).click();
-    await lukas.getByTestId('cmp.save').click();
-    await expect(lukas.getByTestId('cmp.status')).toHaveText('Gespeichert.');
+    await expect(row.getByTestId('cmp.row.saved')).toBeVisible();
 
     // Nora and her mother see the ratings without a reload; she reads her own as "Du", her mother as "Norah".
     for (const page of [nora, mirjam]) {
@@ -118,15 +117,14 @@ test.describe('UJ-16 the completion sheet seen by the student', () => {
     const { nora, mirjam, lukas } = await world(server, mail, newPage, GOALS);
 
     const row = lukas.getByTestId('cmp.row').filter({ hasText: 'Nora' });
-    await row.getByTestId('cmp.yes').click();
+    await chooseStatus(row, DONE);
     await row.getByTestId('cmp.sheet').click();
     await expect(row.getByTestId('cmp.required')).toHaveValue('60');
-    await row.getByTestId('cmp.assessed').fill('2026-12-15');
-    await row.getByTestId('cmp.tests').fill('85');
-    await row.getByTestId('cmp.tasks').fill('90');
-    await row.getByTestId('cmp.comment').fill('Saubere Zapfenverbindung.');
-    await lukas.getByTestId('cmp.save').click();
-    await expect(lukas.getByTestId('cmp.status')).toHaveText('Gespeichert.');
+    await enter(row.getByTestId('cmp.assessed'), '2026-12-15');
+    await enter(row.getByTestId('cmp.tests'), '85');
+    await enter(row.getByTestId('cmp.tasks'), '90');
+    await enter(row.getByTestId('cmp.comment'), 'Saubere Zapfenverbindung.');
+    await expect(row.getByTestId('cmp.row.saved')).toBeVisible();
 
     // Read-only: values only, no field and no save.
     for (const page of [nora, mirjam]) {
@@ -158,9 +156,8 @@ test.describe('UJ-16 the completion sheet seen by the student', () => {
     await shot('UJ-16.S21', 'Completions', nora);
 
     // The pass mark is changeable for this student: 70 % required, and the open sheets follow.
-    await row.getByTestId('cmp.required').fill('70');
-    await lukas.getByTestId('cmp.save').click();
-    await expect(lukas.getByTestId('cmp.status')).toHaveText('Gespeichert.');
+    await enter(row.getByTestId('cmp.required'), '70');
+    await expect(row.getByTestId('cmp.row.saved')).toBeVisible();
     for (const page of [nora, mirjam]) {
       await expect(page.getByTestId('cp.sheet.tests')).toHaveText('85 % von verlangten 70 %');
     }

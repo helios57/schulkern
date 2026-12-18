@@ -97,6 +97,7 @@ a{color:inherit}
               <td data-label="Abschluss">
                 <sc-if value="{{r.ok}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{r.okLabel}}</span></sc-if>
                 <sc-if value="{{r.not}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Nicht abgeschlossen</span></sc-if>
+                <sc-if value="{{r.warn}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>LK oder Produkt fehlt</span></sc-if>
               </td>
               <td data-label="Tests · Aufträge" class="sk-num" style="white-space: nowrap">{{r.percent}}</td>
               <td data-label="Rückmeldung"><span style="flex: 1; min-width: 0; text-align: left">{{r.comment}}</span></td>
@@ -117,6 +118,7 @@ a{color:inherit}
           </div>
           <sc-if value="{{sheetOk}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{sheetOkLabel}}</span></sc-if>
           <sc-if value="{{sheetNot}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Nicht abgeschlossen</span></sc-if>
+          <sc-if value="{{sheetWarn}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>LK oder Produkt fehlt</span></sc-if>
         </div>
         <dl class="sk-kv">
           <sc-for list="{{sheetRows}}" as="k" hint-placeholder-count="5">
@@ -184,13 +186,13 @@ class Component extends DCLogic {
           ['Mathematik: Prozentrechnen', 'Lukas Meier', 1.5, true, 70, 80, ''],
           ['Französisch B1', 'Daniel Ryser', 1.5, true, 65, 75, ''],
           ['Geografie: Alpen · G1', 'Petra Lang', 1.5, true, 90, 85, ''],
-          ['Holzwerkstatt II', 'Lukas Meier', 2, true, 85, 90, 'Sorgfältig gearbeitet, die Zinken sitzen sauber.'],
+          ['Holzwerkstatt II', 'Lukas Meier', 2, true, 85, 90, 'Sorgfältig gearbeitet, die Zinken sitzen sauber.', 'upgrade'],
           ['Deutsch: Erzählen', 'Petra Lang', 1.5, true, null, 95, 'Eine starke Kurzgeschichte.'],
           ['Chor', 'Miriam Hofer', 1, true, null, null, ''],
-          ['Naturlehre: Wasser · G1', 'Simon Hunziker', 1.5, true, 80, 70, ''],
+          ['Naturlehre: Wasser · G1', 'Simon Hunziker', 1.5, true, 80, 70, '', 'attended'],
           ['Geometrie: Dreiecke', 'Lukas Meier', 1, true, 75, 80, ''],
           ['Theater', 'Daniel Ryser', 2, true, null, null, 'Trägt ihre Rolle mit viel Einsatz.'],
-          ['Deutsch: Rechtschreibung', 'Petra Lang', 1.5, false, 45, 60, 'Drei Aufträge fehlen, der Abschlusstest liegt unter dem Ziel.'],
+          ['Deutsch: Rechtschreibung', 'Petra Lang', 1.5, false, 45, 60, 'Drei Aufträge fehlen, der Abschlusstest liegt unter dem Ziel.', 'missing'],
           ['Klassenrat', 'Lukas Meier', 1, true, null, null, ''],
           ['Selbstmodul «Solar-Wetterstation»', 'Lukas Meier', 1.5, true, null, null, 'Die Station läuft, die Messreihe ist vollständig.']
         ]
@@ -222,16 +224,17 @@ class Component extends DCLogic {
     const sheets = {
       'Holzwerkstatt II': { date: '15.12.2026', need: 60, goals: [
         ['Ich kann eine Holzverbindung herstellen.', 'sehr gut', 'gut'], ['Ich kann genau messen und anreissen.', 'gut', 'sehr gut'],
-        ['Ich kann sicher sägen und feilen.', 'noch am Üben', 'noch am Üben']] },
+        ['Ich kann sicher sägen und feilen.', 'noch am Üben', 'noch am Üben']], ups: ['08.01.2027', '80 %'] },
       'Französisch B1': { date: '15.12.2026', need: 60, first: 55, d2: '17.12.2026', p2: 65 }
     };
     const sheetOf = (r) => Object.assign({ date: st.epoch === 'e1' ? '06.10.2026' : '15.12.2026', need: 60, goals: [] }, sheets[r[0]] || {});
     const cur = kid[st.epoch].find((r) => r[0] === st.sheet) || null;
     const cs = cur ? sheetOf(cur) : null;
+    const label = (r) => (r[7] === 'upgrade' ? 'Abgeschlossen mit Upgrade' : (r[7] === 'attended' ? 'Besucht' : 'Abgeschlossen'));
     const rows = kid[st.epoch].map((r) => ({
-      okLabel: r[3] && sheetOf(r).d2 ? 'Abgeschlossen (2. Versuch)' : 'Abgeschlossen',
+      okLabel: label(r),
       on: st.sheet === r[0], openLabel: 'Abschlussblatt von ' + r[0] + ' ansehen', open: () => this.setState({ sheet: st.sheet === r[0] ? '' : r[0] }),
-      title: r[0], teacher: r[1], ws: fmt(r[2]), ok: r[3], not: !r[3],
+      title: r[0], teacher: r[1], ws: fmt(r[2]), ok: r[3], not: !r[3] && r[7] !== 'missing', warn: r[7] === 'missing',
       percent: [pct('Tests', r[4]), pct('Aufträge', r[5])].filter((x) => x).join(' · ') || '–',
       comment: r[6] || '–'
     }));
@@ -240,13 +243,13 @@ class Component extends DCLogic {
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1980px',
-      hasSheet: !!cur, sheetTitle: cur ? cur[0] : '', sheetOk: !!cur && cur[3], sheetNot: !!cur && !cur[3],
-      sheetOkLabel: cs && cs.d2 ? 'Abgeschlossen (2. Versuch)' : 'Abgeschlossen',
+      hasSheet: !!cur, sheetTitle: cur ? cur[0] : '', sheetOk: !!cur && cur[3], sheetNot: !!cur && !cur[3] && cur[7] !== 'missing', sheetWarn: !!cur && cur[7] === 'missing',
+      sheetOkLabel: cur ? label(cur) : '',
       sheetRows: cur ? [
         { k: 'Lehrperson', v: cur[1] },
         { k: 'Lernkontrolle am', v: cur[4] === null ? 'keine Lernkontrolle' : cs.date },
         { k: 'Tests', v: cur[4] === null ? '–' : (cs.d2 ? cs.first : cur[4]) + ' % von verlangten ' + cs.need + ' %' }
-      ].concat(cs.d2 ? [{ k: '2. Versuch', v: cs.d2 + ' · ' + cs.p2 + ' % von verlangten ' + cs.need + ' %' }] : []).concat([
+      ].concat((cs.ups || []).map((u, i) => ({ k: 'Upgrade ' + (i + 1), v: u }))).concat(cs.d2 ? [{ k: '2. Versuch', v: cs.d2 + ' · ' + cs.p2 + ' % von verlangten ' + cs.need + ' %' }] : []).concat([
         { k: 'Aufträge', v: cur[5] === null ? '–' : cur[5] + ' %' },
         { k: 'Rückmeldung', v: cur[6] || '–' }
       ]) : [],
