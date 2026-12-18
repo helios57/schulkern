@@ -65,7 +65,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Marking *nicht da* (per child, day and window) | – | – | – | ◐ own offerings' participants and own coachees | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | Subject colours (settings) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | *Mein Ziel* of an epoch plan: write / view | ◐ write (children without login: every guardian with `custody` or `academic_view`, in every household); R others with `custody` or `academic_view` | – | ◐ own | R every student | – | – | – | – | – | – | ✓ | – | – | – |
-| Module completion (with a participant's individual learning goals): record / view | R own children | – | R own | ◐ record own offerings and the self modules of own coachees; *Abmelden* after *Bitte abmelden* for own coachees; R every student | – | – | – | – | – | – | ✓ | – | – | – |
+| Module completion (with a participant's individual learning goals): record / view | R own children | – | R own | ◐ record own offerings and the self modules of own coachees; *Abmelden* after *Bitte abmelden* and *Eltern benachrichtigen* for own coachees; R every student | – | – | – | – | – | – | ✓ | – | – | – |
 | Offering feedback (*Rückmeldung*) and year summary (`REQ-CUST-ACAD-051`, `-052`): write / view | – | – | – | ◐ write own offerings (whoever runs an offering, care staff included, does so as one of its teachers with the teacher role and writes its feedback; the year summary: a teacher of the module's offerings that school year; the coach also changes her coachees' summaries); R every student | – | – | – | – | – | – | ✓ | – | – | – |
 | Evaluation per level (`REQ-CUST-ACAD-051`): set | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Self-reflection: fill in / view | ◐ fill in (children without login: every guardian with `custody` or `academic_view`, in every household); R others | – | ◐ own | R every student | – | – | – | – | – | – | ✓ | – | – | – |
@@ -203,9 +203,11 @@ Every change, decision, cancellation or override that affects other people write
 | Self module proposed or resubmitted by staff on a student's behalf | Family and coach |
 | Self module approved or sent back for revision | Family; the coach when the school admin or the coach's deputy decided |
 | Completion recorded or changed (any status, an upgrade, a late entry) | Live only; the one notice per epoch below |
-| Every module of a student's epoch has a status, at the latest the first day of the next epoch (`REQ-CUST-ACAD-018`; a job, once per epoch) | Family and the coach: one notice with the state then; never the person whose entry completed the set |
+| Every module of a student's epoch has a status (`REQ-CUST-ACAD-018`) | The student and her coach: one notice; never the person whose entry completed the set |
+| The coach (or her deputy) clicks *Eltern benachrichtigen* for a coachee | The guardians with `custody` or `academic_view`, at most once per epoch |
+| First day of the next epoch (a job, once per epoch) | Whoever of the student, her coach and her guardians has not been told of that epoch's completions yet, with the state then |
 | *Bitte abmelden* recorded on a completion sheet | The student's coach, and her deputy during her period (a notice and the to-do *Abmelden*); the family only when the coach removes the enrolment |
-| Completions or feedback still open 7 days after the closing week, 14 days after that and 7 days before the next epoch (`REQ-CUST-ACAD-018`; a job each, once per epoch) | Each offering's teacher with open entries; nobody else |
+| Completions or feedback still open 7 days after the closing week, 14 days after that and 7 days before the next epoch (`REQ-CUST-ACAD-018`; a job each, once per epoch) | Each offering's teacher with open entries, and the coach for an open self-module completion; nobody else |
 | Offering feedback (*Rückmeldung*) saved | Live only (the coach and every teacher read it; never the family) |
 | Year summary (*Jahreszusammenfassung*) changed by another person than its last writer | Its last writer; never the family |
 | Evaluation of a level changed (*Abschlussblatt*, *Rückmeldung*, *Rückmeldung, im Jahresbericht*) | Nobody (audit row; open views follow live) |
