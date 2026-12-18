@@ -12,7 +12,6 @@ import {
 import type { I18n } from '../../../core/i18n/i18n';
 import {
   PlanModel,
-  countModules,
   alternativeRefused,
   bound,
   choosable,
@@ -116,23 +115,8 @@ const grid = GetWeekGridResponse.fromPartial({
   ],
 });
 
-const plan = (enrolments: ReturnType<typeof enrolment>[], total = 0) =>
-  Plan.fromPartial({ targetMinTenths: 220, targetMaxTenths: 240, totalTenths: total, enrolments });
-
-describe('countModules', () => {
-  it('leaves a trial, a cancelled enrolment and an unapproved self module out, in the search list and the planner alike', () => {
-    const p = Plan.fromPartial({
-      enrolments: [
-        enrolment('e1', 'geo'),
-        { ...enrolment('e2', 'holz'), trial: true },
-        enrolment('e3', 'math', EnrolmentStatus.ENROLMENT_STATUS_CANCELLED),
-      ],
-    });
-    expect(countModules(p)).toBe(1);
-    expect(countModules(p, () => ModuleKind.MODULE_KIND_GUIDED)).toBe(1);
-    expect(new PlanModel(grid, p).modules).toBe(1);
-  });
-});
+const plan = (enrolments: ReturnType<typeof enrolment>[], total = 0, moduleCount = 0) =>
+  Plan.fromPartial({ targetMinTenths: 220, targetMaxTenths: 240, totalTenths: total, enrolments, moduleCount });
 
 describe('the planner model', () => {
   it('lists the windows of a day with their options and the fixed block', () => {
@@ -182,6 +166,7 @@ describe('the planner model', () => {
           enrolment('e3', 'holz', EnrolmentStatus.ENROLMENT_STATUS_REQUESTED),
         ],
         190,
+        2,
       ),
     );
     expect(m.modules).toBe(2);
@@ -213,8 +198,11 @@ describe('a trial', () => {
     });
   });
 
-  it('is no module of the plan', () => {
-    const m = new PlanModel(grid, plan([enrolment('e1', 'math'), trial(EnrolmentStatus.ENROLMENT_STATUS_PENDING)]));
+  it('shows the module count of the server, which leaves out a trial and Lernzeit', () => {
+    const m = new PlanModel(
+      grid,
+      plan([enrolment('e1', 'math'), enrolment('e2', 'lern'), trial(EnrolmentStatus.ENROLMENT_STATUS_PENDING)], 0, 1),
+    );
     expect(m.modules).toBe(1);
   });
 });

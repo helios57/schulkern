@@ -85,11 +85,6 @@ describe('self module in the plan', () => {
     expect(m.selfOutside.map((s) => s.id)).toEqual(['b', 'c', 'd']);
   });
 
-  it('counts an approved self module as a module', () => {
-    expect(model(list).modules).toBe(2);
-    expect(model([]).modules).toBe(0);
-  });
-
   it('says the state in a word', () => {
     expect(stateKey(list[0]!)).toBe('plan.self.step.approved');
     expect(stateKey(list[2]!)).toBe('plan.self.chip.proposed');
