@@ -123,6 +123,7 @@
                   [attr.aria-label]="i18n.t('plan.cp.open.label', { title: r.title })"
                   (click)="toggle(r.row)"
                   data-e2e="cp.row.open"
+                  [attr.data-key]="r.row.enrolmentId || r.row.selfModuleId"
                 >
                   {{ i18n.t('plan.cp.open') }}
                 </button>
@@ -176,7 +177,7 @@
                           <ol class="sk-vstack" data-e2e="cp.sheet.goals">
                             @for (g of s.goals; track g.n) {
                               <li data-e2e="cp.sheet.goal">
-                                <span class="sk-sm" data-e2e="cp.sheet.goal.text">{{ g.n }}. {{ g.text }}</span>
+                                <span class="sk-sm sk-block" data-e2e="cp.sheet.goal.text">{{ g.text }}</span>
                                 <span class="sk-sm">
                                   <span class="sk-muted">{{ i18n.t('plan.cp.sheet.teacher') }}:</span>
                                   <span class="sk-strong" data-e2e="cp.sheet.goal.teacher">{{ g.teacher }}</span> ·

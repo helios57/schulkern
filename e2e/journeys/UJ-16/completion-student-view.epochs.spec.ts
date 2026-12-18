@@ -77,7 +77,7 @@ test.describe('UJ-16 the completion sheet seen by the student', () => {
       await holz(page).getByTestId('cp.row.open').click();
       await expect(page.getByTestId('cp.sheet.title')).toHaveText('Holzwerkstatt II');
       await expect(page.getByTestId('cp.sheet.goal')).toHaveCount(3);
-      await expect(page.getByTestId('cp.sheet.goal.text')).toHaveText(GOALS.map((g, i) => `${i + 1}. ${g}`));
+      await expect(page.getByTestId('cp.sheet.goal.text')).toHaveText(GOALS);
       await expect(page.getByTestId('cp.sheet.goal.teacher')).toHaveText(['–', '–', '–']);
       await expect(page.getByTestId('cp.sheet.goal.self')).toHaveText(['gut', 'sehr gut', '–']);
     }
@@ -144,6 +144,10 @@ test.describe('UJ-16 the completion sheet seen by the student', () => {
       const open = holz(page).getByTestId('cp.row.open');
       await expect(open).toHaveAttribute('aria-expanded', 'true');
       await expect(open).toHaveAttribute('aria-controls', 'cp-sheet-region');
+      await expect(below.getByTestId('cp.sheet.comment')).toHaveCSS('font-weight', '400');
+      await below.getByTestId('cp.sheet.close').click();
+      await expect(open).toBeFocused();
+      await open.click();
       await open.click();
       await expect(page.getByTestId('cp.sheet')).toHaveCount(0);
       await expect(open).toHaveAttribute('aria-expanded', 'false');

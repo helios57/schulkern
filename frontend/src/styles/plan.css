@@ -751,10 +751,19 @@
 }
 
 /* The sheet of *Meine Abschlüsse* stands in the table right below its module row (UJ-16.S21). */
-.sk-cp-sheet-row td {
+.sk-table--cards .sk-cp-sheet-row > td {
+  color: var(--sk-text);
   font-weight: 400;
   font-size: inherit;
   text-align: left;
+}
+@media (max-width: 699px) {
+  /* The phone's compact table makes cells muted inline boxes: the sheet cell takes the whole row. */
+  .sk-table--cards .sk-cp-sheet-row > td {
+    display: block;
+    flex: 1 1 100%;
+    width: 100%;
+  }
 }
 .sk-cp-sheet-row .sk-grow {
   flex: 1 1 12rem;

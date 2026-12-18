@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   CompletionStatus,
@@ -31,6 +40,7 @@ export class MyCompletionsPage {
   private readonly api = inject(MyCompletionsApi);
   protected readonly plan = inject(PlanApi);
   private readonly route = inject(ActivatedRoute);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly data = signal<GetMyCompletionsResponse | undefined>(undefined);
   protected readonly failed = signal(false);
@@ -195,8 +205,11 @@ export class MyCompletionsPage {
     this.opened.set(this.opened() === key ? '' : key);
   }
 
+  /** *Schliessen*: the sheet goes and the focus returns to the *Ansehen* of its row. */
   protected close(): void {
+    const key = this.opened();
     this.opened.set('');
+    this.host.nativeElement.querySelector<HTMLElement>(`[data-e2e="cp.row.open"][data-key="${key}"]`)?.focus();
   }
 
   protected selectChild(studentId: string): void {
