@@ -11,6 +11,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/completions"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
 // The weekly and epoch reflection, the goal of an epoch and the time log of a self module (slice 2F.4; REQ-CUST-ACAD-024, -025, -037;
@@ -60,6 +61,7 @@ func TestPlanReflections(t *testing.T) {
 	tim, lara := s.student("Tim", "Aebi"), s.student("Lara", "Wenger")
 	s.at(2026, 11, 13)
 	me := s.studentCtx(tim)
+	notices := s.count(`SELECT count(*) FROM notifications`)
 	got, err := s.reflections(me, "")
 	if err != nil || len(got.Weeks) != 8 || got.EpochNumber != 2 || !got.CanEdit || got.Over || got.FirstName != "Tim" || len(got.EpochAnswers) != 3 || len(got.Epochs) != 2 ||
 		got.Weeks[2].WeekStart.Day != 9 || got.Weeks[2].WeekEnd.Day != 13 || got.Weeks[2].Filled || len(got.Weeks[2].Answers) != 3 {
@@ -82,7 +84,7 @@ func TestPlanReflections(t *testing.T) {
 	if got, err = s.saveWeek(me, "", nil, "Gut.", "Mittel.", "Mehr Zeit."); err != nil || got.EpochAnswers[1] != "Mittel." || !got.CanEdit {
 		t.Fatalf("the epoch: %v %v", got, err)
 	}
-	if n := s.count(`SELECT count(*) FROM notifications WHERE kind LIKE '%reflection%'`); n != "0" {
+	if n := s.count(`SELECT count(*) FROM notifications`); n != notices {
 		t.Fatalf("saving tells nobody: %s", n)
 	}
 
@@ -196,6 +198,7 @@ func TestMyGoal(t *testing.T) {
 	tim, lara := s.student("Tim", "Aebi"), s.student("Lara", "Wenger")
 	s.at(2026, 11, 2)
 	me, epoch := s.studentCtx(tim), s.epoch2()
+	notices := s.count(`SELECT count(*) FROM notifications`)
 	save := func(ctx context.Context, student, goal string) (*epochsv1.MyGoal, error) {
 		r, err := s.svc.SaveMyGoal(ctx, &epochsv1.SaveMyGoalRequest{IdempotencyKey: key(), StudentId: student, EpochId: epoch, Goal: goal})
 		return r.GetGoal(), err
@@ -232,7 +235,7 @@ func TestMyGoal(t *testing.T) {
 	if n := s.count(`SELECT count(*) FROM domain_events WHERE type = $1`, completions.NotesEventType); n != "2" {
 		t.Fatalf("live events: %s, want 2", n)
 	}
-	if n := s.count(`SELECT count(*) FROM notifications WHERE kind LIKE '%goal%'`); n != "0" {
+	if n := s.count(`SELECT count(*) FROM notifications`); n != notices {
 		t.Fatalf("saving tells nobody: %s", n)
 	}
 	// E19: 200 characters pass, 201 do not, and the earlier goal stays.
@@ -306,6 +309,7 @@ func TestTimeLog(t *testing.T) {
 	tim, lara := s.student("Tim", "Aebi"), s.student("Lara", "Wenger")
 	s.at(2026, 11, 13)
 	sm, me := s.selfModule(tim, "APPROVED"), s.studentCtx(tim)
+	notices := s.count(`SELECT count(*) FROM notifications`)
 	got, err := s.timeLog(me, sm)
 	if err != nil || len(got.Entries) != 0 || !got.CanEdit || got.PlannedTenths != 15 || got.Title != "Solar-Wetterstation" || got.FirstDay.Day != 26 {
 		t.Fatalf("empty: %v %v", got, err)
@@ -345,7 +349,7 @@ func TestTimeLog(t *testing.T) {
 	if n := s.count(`SELECT count(*) FROM domain_events WHERE type = $1`, completions.TimeLogEventType); n != events || events != "6" {
 		t.Fatalf("live events: %s then %s, want 6", events, n)
 	}
-	if n := s.count(`SELECT count(*) FROM notifications WHERE kind LIKE '%time%'`); n != "0" {
+	if n := s.count(`SELECT count(*) FROM notifications`); n != notices {
 		t.Fatalf("saving tells nobody: %s", n)
 	}
 	// An entry of an earlier week counts in total only.
@@ -501,5 +505,48 @@ func TestNotesFailingReads(t *testing.T) {
 		if !passed {
 			t.Errorf("%s never passed", name)
 		}
+	}
+}
+
+// An entry never commits after the completion of its self module: the completion's transaction holds the lock of
+// RecordSelfModuleCompletion while an entry waits for it, and the entry is then refused (the shared lock key of timelog.go).
+func TestTimeEntryWaitsForTheCompletion(t *testing.T) {
+	s := newSite(t)
+	tim := s.student("Tim", "Aebi")
+	s.at(2026, 11, 13)
+	sm, me := s.selfModule(tim, "APPROVED"), s.studentCtx(tim)
+	ctx := context.Background()
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('completions:' || $1))`, sm); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := s.entry(me, sm, "", ld(2026, 11, 13), 30, "Zu spät")
+		done <- err
+	}()
+	testfx.Eventually(t, "the entry waits for the lock of the completion", func() bool {
+		var waiting int
+		if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted`).Scan(&waiting); err != nil {
+			t.Fatal(err)
+		}
+		return waiting > 0
+	})
+	if _, err := tx.Exec(ctx, `INSERT INTO self_module_completions (self_module_id, status, comment, recorded_by, recorded_at)
+		SELECT $1::uuid, 'COMPLETED', '', user_id, $2 FROM users LIMIT 1`, sm, s.clock.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "time_log_locked") {
+		t.Fatalf("an entry after the completion: %v", err)
+	}
+	if n := s.count(`SELECT count(*) FROM self_module_time_entries`); n != "0" {
+		t.Fatalf("no entry committed after the completion: %s", n)
 	}
 }

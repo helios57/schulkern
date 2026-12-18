@@ -83,7 +83,7 @@ export class MyGoalField {
       this.data.set(g);
       // What is typed or in flight is not overwritten by the server's older state.
       if (!this.save.pending && !this.tooLong()) this.text.set(g.goal);
-      else if (!this.save.running) void this.save.flush();
+      else if (!this.save.running && !this.tooLong()) void this.save.flush();
     } catch (e) {
       console.warn('the goal did not load', e);
       this.hidden.set(e instanceof GrpcError && e.code === GrpcStatus.PERMISSION_DENIED);

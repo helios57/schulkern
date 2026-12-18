@@ -138,7 +138,8 @@ func (s *Service) change(ctx context.Context, p session.Principal, key, method, 
 		if !sg.edit {
 			return status.Error(codes.PermissionDenied, "self_module")
 		}
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('timelog:' || $1))`, id); err != nil {
+		// The lock of RecordSelfModuleCompletion: an entry never commits after the completion.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('completions:' || $1))`, id); err != nil {
 			return err
 		}
 		// The completion may have been recorded while the lock was awaited.
