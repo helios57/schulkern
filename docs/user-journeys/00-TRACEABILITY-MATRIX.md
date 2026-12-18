@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)` or is one of the raw-RPC denials named here (`UJ-17.E31`, `UJ-19.E5`, `E9` and `E10`), otherwise a Go integration test on the real binary or a CI check (all of UJ-12, every other raw-RPC denial, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The journeys of later features (UJ-03…UJ-10, UJ-18, UJ-19) get their boards and `(screens: …)` before their phase starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**251 requirements (215 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 823 steps · 15 personas**
+**251 requirements (215 MUST · 31 SHOULD · 5 COULD) · 19 journeys · 825 steps · 15 personas**
 
 ## Journeys
 
@@ -49,7 +49,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-015` | SHOULD | OS transition (*Übertritt*) | `UP-03`, `UP-01` | `UJ-09.E8` |
 | `REQ-CUST-ACAD-016` | SHOULD | Special needs (*Förderplanung*) | `UP-04`, `UP-01`, `UP-05`, `UP-08` | `UJ-02.S6`, `UJ-02.E8` |
 | `REQ-CUST-ACAD-017` | COULD | Rooms | `UP-09` | `UJ-02.E7` |
-| `REQ-CUST-ACAD-018` | MUST | Module completion & workload statistics | `UP-04`, `UP-03`, `UP-01` | `UJ-02.S7`, `UJ-15.S20`, `UJ-16.S11`, `UJ-16.S12`, `UJ-16.S13`, `UJ-02.E9`, `UJ-16.E6`, `UJ-16.E7`, `UJ-14.S21`, `UJ-16.S21`, `UJ-16.S22`, `UJ-16.S23`, `UJ-16.E11`, `UJ-16.E12`, `UJ-16.S50`, `UJ-16.S51`, `UJ-16.S52`, `UJ-16.E40`, `UJ-16.E41`, `UJ-15.S46`, `UJ-15.E32` |
+| `REQ-CUST-ACAD-018` | MUST | Module completion & workload statistics | `UP-04`, `UP-03`, `UP-01` | `UJ-02.S7`, `UJ-15.S20`, `UJ-16.S11`, `UJ-16.S12`, `UJ-16.S13`, `UJ-02.E9`, `UJ-16.E6`, `UJ-16.E7`, `UJ-14.S21`, `UJ-16.S21`, `UJ-16.S22`, `UJ-16.S23`, `UJ-16.E11`, `UJ-16.E12`, `UJ-16.S50`, `UJ-16.S51`, `UJ-16.S52`, `UJ-16.E40`, `UJ-16.E41`, `UJ-15.S46`, `UJ-15.E32`, `UJ-16.S55`, `UJ-16.E45` |
 | `REQ-CUST-ACAD-019` | MUST | Epoch & year reports (PDF) | `UP-03`, `UP-01`, `UP-04` | `UJ-02.S8`, `UJ-02.S11`, `UJ-02.S12`, `UJ-16.S15`, `UJ-16.S16`, `UJ-16.S17`, `UJ-16.S18`, `UJ-16.S19`, `UJ-16.S20`, `UJ-02.E10`, `UJ-02.E12`, `UJ-02.E13`, `UJ-02.E15`, `UJ-16.E9`, `UJ-15.E11`, `UJ-16.S22` |
 | `REQ-CUST-ACAD-020` | MUST | Self-reflection (*Selbstreflexion*) | `UP-03`, `UP-04` | `UJ-15.S27`, `UJ-15.E12`, `UJ-15.E15`, `UJ-15.E16`, `UJ-16.E17` |
 | `REQ-CUST-ACAD-021` | MUST | Trial participation (*Schnuppern*) | `UP-03`, `UP-04` | `UJ-15.S28`, `UJ-15.S29`, `UJ-15.E13`, `UJ-16.S46`, `UJ-16.S47`, `UJ-16.E38`, `UJ-16.E39` |
