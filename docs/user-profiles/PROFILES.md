@@ -83,7 +83,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Announcements | R | R | R | ◐ send | ◐ urgent | ✓ send | – | ◐ delay notice | ◐ care | – | ✓ | – | – | – |
 | Serial letters: write, preview, send, print | – | – | – | ◐ class teacher: guardians and students of the own class | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | Serial letters: read the letters received (portal) | R own household | R only when included | R own | R staff letters; a class teacher also every letter sent to the own class | R staff letters | R | R staff letters | R staff letters | R staff letters | R staff letters | R | R staff letters | – | – |
-| Chore lists (*Ämtli*): keep chores, assign, check | R own children | – | R own | ◐ own class; R every class | – | R | – | – | – | – | ✓ | – | – | – |
+| Chore lists (*Ämtli*): keep chores, assign, check | R own children | – | R own | ◐ keep, assign and check: the class teacher of the own class (a school without class teachers, as the partner school, has none); R every class, every teacher and care person (owner, 2026-12-18) | – | R | – | – | – | – | ✓ | – | – | – |
 | Transport pass lists: enter and view | ◐ own children (`custody`) | – | ◐ own | R every student | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | School doctor and dentist checks: plan, mark, list (state only, no findings) | ◐ own children: view, excuse (`custody`) | – | – | R every class | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | 1:1 threads | ◐ | – | ◐ (OS) | ◐ | ◐ delegated | ◐ admin topics | – | ◐ on duty | ◐ on duty | ◐ finance topics | ✓ | – | – | – |
