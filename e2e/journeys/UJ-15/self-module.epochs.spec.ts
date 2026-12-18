@@ -310,7 +310,7 @@ test.describe('UJ-15 the self module of a student', () => {
     await expect(nora.getByTestId('week.summary')).toHaveText('14 Module · 20,5 WS');
 
     // The grid by time window: Holzwerkstatt II (orange) and Theater (neutral) over two windows, Mathematik blue,
-    // the Coaching block on Wednesday and Friday, Handarbeit waiting, the rest free.
+    // the Coaching block on Wednesday and Friday, Handarbeit as a trial, the rest free.
     await expect(weekCell(nora, 2, 4).getByTestId('week.cell.title')).toHaveText('Holzwerkstatt II');
     await expect(weekCell(nora, 2, 4).getByTestId('week.cell.slot')).toHaveAttribute('data-colour', '2');
     await expect(weekCell(nora, 2, 4).getByTestId('week.cell.meta')).toContainText('Thema: Vogelhaus');
@@ -323,7 +323,7 @@ test.describe('UJ-15 the self module of a student', () => {
       await expect(weekCell(nora, day, 3).getByTestId('week.cell.time')).toContainText('11:00–11:45');
     }
     await expect(weekCell(nora, 2, 3).getByTestId('week.cell.title')).toHaveText('Handarbeit');
-    await expect(weekCell(nora, 2, 3).getByTestId('week.cell.state')).toContainText('wartet auf Entscheid');
+    await expect(weekCell(nora, 2, 3).getByTestId('week.cell.state')).toContainText('Schnuppern');
     await expect(weekCell(nora, 1, 5).getByTestId('week.cell.free')).toHaveText('Frei');
 
     // The self module has no fixed time: it is listed under Ohne feste Zeit and holds no window.
@@ -331,8 +331,12 @@ test.describe('UJ-15 the self module of a student', () => {
     await expect(nora.getByTestId('week.cell.self')).toHaveCount(0);
 
     // Als Nächstes: today's modules with time, room and teacher; the closing week is announced.
-    await expect(nora.getByTestId('week.next.title')).toHaveText(['Geografie: Alpen · G1', 'Holzwerkstatt II']);
-    await expect(nora.getByTestId('week.next.time')).toHaveText(['09:45', '13:30']);
+    await expect(nora.getByTestId('week.next.title')).toHaveText([
+      'Geografie: Alpen · G1',
+      'Handarbeit',
+      'Holzwerkstatt II',
+    ]);
+    await expect(nora.getByTestId('week.next.time')).toHaveText(['09:45', '11:00', '13:30']);
     await expect(nora.getByTestId('week.next.meta').first()).toContainText('Zimmer 4 · Petra Lang');
     await expect(nora.getByTestId('week.next.meta').last()).toHaveText(
       'Thema: Vogelhaus · bis 15:45 · Werkraum · Lukas Meier',

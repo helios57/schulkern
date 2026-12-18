@@ -3,7 +3,6 @@ import { GrpcError, GrpcStatus } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { DaySheetServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/daysheet';
 import { ModuleKind } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
-import { PlanServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { expect, test } from '../../fixtures';
 import {
   FIXED_GREY,
@@ -36,7 +35,6 @@ import { createModule, moduleId, moveWindow, offer, setRules } from '../../fixtu
 // PDF sets is read from its pages column by column, as a reader of the printed sheet would see it.
 
 const service = DaySheetServiceDefinition;
-const plans = PlanServiceDefinition;
 
 const row = (page: Page, name: string) => page.getByTestId('ds.row').filter({ hasText: name });
 
@@ -468,29 +466,8 @@ test.describe('UJ-17 Blockzeiten', () => {
       await enrolFor(admin, id('Tim Aebi'), birds);
       // Elin enrols herself in Schulgarten, which she does not meet the rule of: her enrolment waits for a decision.
       await enrolAll(elin, server, [gardenOffering]);
-      // Tim asks for a trial himself (staff cannot enrol on trial); Lukas accepts it, so it is CONFIRMED.
+      // Tim asks for a trial himself (staff cannot enrol on trial); it takes effect at once, so it is CONFIRMED.
       await trialIn(server, tim, wood);
-      const lukasRpc = await rawRpc(lukas.request, server.url);
-      try {
-        const waiting = await firstValueFrom(
-          lukasRpc.transport.request(plans, plans.methods.listPendingEnrolments, {
-            offeringId: wood,
-            studentId: '',
-            epochId: '',
-          }),
-        );
-        expect(waiting.items).toHaveLength(1);
-        await firstValueFrom(
-          lukasRpc.transport.request(plans, plans.methods.decideEnrolment, {
-            idempotencyKey: crypto.randomUUID(),
-            enrolmentId: waiting.items[0]!.enrolmentId,
-            accept: true,
-            comment: '',
-          }),
-        );
-      } finally {
-        lukasRpc.close();
-      }
     } finally {
       admin.close();
     }
