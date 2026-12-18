@@ -1,0 +1,15 @@
+@if (data() && !hidden()) {
+  <section class="sk-card sk-vstack" aria-labelledby="mw-goal" data-e2e="goal">
+    <h2 class="sk-h3" id="mw-goal">{{ heading() }}</h2>
+    @if (canEdit()) {
+      <sk-field [label]="i18n.t('plan.goal.field')" [help]="i18n.t('plan.goal.help')" [error]="error()">
+        <textarea skInput rows="2" [value]="text()" (input)="type(value($event))" data-e2e="goal.input"></textarea>
+      </sk-field>
+    } @else {
+      <p class="sk-sm sk-rf-shown" data-e2e="goal.text">{{ text() || i18n.t('plan.goal.none') }}</p>
+    }
+    <div class="sk-xs sk-muted sk-status-line" role="status" data-e2e="goal.status">
+      <sk-icon name="check" />{{ status() }}
+    </div>
+  </section>
+}

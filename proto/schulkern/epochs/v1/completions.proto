@@ -85,6 +85,49 @@ service CompletionService {
   // (a text of more than 500 characters); FAILED_PRECONDITION "reflection_locked" when the completion is recorded and the call
   // changes the first part.
   rpc SaveSelfReflection(SaveSelfReflectionRequest) returns (SaveSelfReflectionResponse);
+
+  // The weekly and epoch reflections of one student for one epoch (slice 2F.4; board SelfReflection, CoachPlans; REQ-CUST-ACAD-024;
+  // UJ-15.S32, E17). The student, a guardian with custody or academic view who is not information only, her coach, every teacher
+  // and the school admin read; can_edit is set for the student and for a guardian of a child without a login, until the epoch is
+  // over (over). student_id empty: the caller's own record; epoch_id empty: the epoch that runs today, else the latest one that
+  // has started. One row per school week of the epoch (its Monday), filled or empty, and the epoch reflection; three answers
+  // each. Errors: INVALID_ARGUMENT "student_id" or "epoch_id" for a malformed ID; NOT_FOUND "epoch" when no epoch has started;
+  // PERMISSION_DENIED "student" for anyone else, also another student and an information-only guardian (and for a student that does
+  // not exist, unless the caller is a teacher or the school admin: NOT_FOUND "student").
+  rpc GetPlanReflections(GetPlanReflectionsRequest) returns (GetPlanReflectionsResponse);
+  // Saves the three answers of one week, or of the epoch (week_start unset), as a whole (once per idempotency key; the screen saves as
+  // the student types). Any week of the epoch can be written, also an earlier one that is still empty; nothing is required. Once the
+  // epoch is over every entry is read-only. Tells nobody; the open screens of the student's circle, every teacher and the office follow
+  // live. Errors: PERMISSION_DENIED "student" for anyone who may not fill it in (a teacher, the school admin, a guardian of a child
+  // with a login, an information-only guardian, another student); INVALID_ARGUMENT "idempotency_key", "student_id", "epoch_id",
+  // "week_start" (not a Monday of the epoch), "answers" (more than three, or one of more than 500 characters); NOT_FOUND "epoch";
+  // FAILED_PRECONDITION "epoch_over".
+  rpc SavePlanReflection(SavePlanReflectionRequest) returns (SavePlanReflectionResponse);
+  // The goal of one student for one epoch (*Mein Ziel*, slice 2F.4; board MyWeek, CoachPlans; REQ-CUST-ACAD-037; UJ-15.S35, E19). Read
+  // by the same people as GetPlanReflections; can_edit as there. A student without a plan for the epoch reads an empty goal.
+  // Errors as GetPlanReflections, with a required epoch_id: INVALID_ARGUMENT "epoch_id" for an empty or malformed one.
+  rpc GetMyGoal(GetMyGoalRequest) returns (GetMyGoalResponse);
+  // Saves the goal (once per idempotency key; saved as it is typed): at most 200 characters, the earlier goal stays on an error. A
+  // draft plan is made when the student has none for the epoch; a plan's state is never changed. Tells nobody; the circle, every
+  // teacher and the office follow live. Errors as SavePlanReflection, with INVALID_ARGUMENT "goal" for a goal of more than 200
+  // characters.
+  rpc SaveMyGoal(SaveMyGoalRequest) returns (SaveMyGoalResponse);
+  // The time log of an approved self module (slice 2F.4; boards SelfModule, SelfModuleReview; REQ-CUST-ACAD-025; UJ-15.S33). Read by
+  // the student, a guardian with custody or academic view who is not information only, her coach, every teacher and the school
+  // admin; can_edit is set for the student and for a guardian of a child without a login until the completion is recorded
+  // (recorded). Entries newest first, with the minutes of this week and in total. Errors: INVALID_ARGUMENT "self_module_id";
+  // PERMISSION_DENIED "self_module" for anyone else and for a self module that does not exist or is not approved (unless the caller is a
+  // teacher or the school admin: NOT_FOUND "self_module").
+  rpc GetTimeLog(GetTimeLogRequest) returns (GetTimeLogResponse);
+  // Adds an entry, or changes one (entry_id set) (once per idempotency key): a date inside the epoch and not after today, 5 to 600
+  // minutes and a note of at most 200 characters. Tells nobody and checks no minimum; the circle, every teacher and the office follow
+  // live. Errors: PERMISSION_DENIED "self_module" as GetTimeLog and for anyone who may not write; INVALID_ARGUMENT "idempotency_key",
+  // "self_module_id", "entry_id", "minutes" (outside 5 to 600), "date_future", "date_outside_epoch", "note" (more than 200 characters);
+  // NOT_FOUND "entry"; FAILED_PRECONDITION "time_log_locked" once the completion is recorded. Nothing is saved on an error.
+  rpc SaveTimeEntry(SaveTimeEntryRequest) returns (SaveTimeEntryResponse);
+  // Deletes an entry (once per idempotency key); the same rights as SaveTimeEntry, and its errors PERMISSION_DENIED "self_module",
+  // INVALID_ARGUMENT "entry_id" and FAILED_PRECONDITION "time_log_locked". Deleting an entry that is gone is not an error.
+  rpc DeleteTimeEntry(DeleteTimeEntryRequest) returns (DeleteTimeEntryResponse);
 }
 
 // The state of a participant's completion.
@@ -512,4 +555,238 @@ message SaveSelfReflectionResponse {
 message SelfReflectionChanged {
   // The enrolment.
   string enrolment_id = 1;
+}
+
+// Asks for the weekly and epoch reflections of a student.
+message GetPlanReflectionsRequest {
+  // The student; empty for the caller's own record.
+  string student_id = 1;
+  // The epoch; empty for the one that runs today, else the latest that has started.
+  string epoch_id = 2;
+}
+
+// One school week of an epoch.
+message ReflectionWeek {
+  // The Monday of the week.
+  schulkern.common.v1.LocalDate week_start = 1;
+  // The Friday of the week.
+  schulkern.common.v1.LocalDate week_end = 2;
+  // The three answers: what I did, what was hard, what I plan for next week; always three.
+  repeated string answers = 3;
+  // Whether any answer is filled in (*ausgefüllt*).
+  bool filled = 4;
+}
+
+// An epoch that has started, for the choice on the screen.
+message ReflectionEpoch {
+  // The epoch.
+  string epoch_id = 1;
+  // Its number in the school year.
+  int32 number = 2;
+}
+
+// The weekly and epoch reflections of a student for one epoch.
+message PlanReflections {
+  // The student.
+  string student_id = 1;
+  // Her first name.
+  string first_name = 2;
+  // The epoch.
+  string epoch_id = 3;
+  // Its number in the school year.
+  int32 epoch_number = 4;
+  // Its first day.
+  schulkern.common.v1.LocalDate first_day = 5;
+  // Its last day.
+  schulkern.common.v1.LocalDate last_day = 6;
+  // The school weeks of the epoch, the first one first.
+  repeated ReflectionWeek weeks = 7;
+  // The three answers of the epoch: what went well, how the workload felt, what I change next epoch; always three.
+  repeated string epoch_answers = 8;
+  // Whether the caller writes: the student or a guardian of a child without a login, while the epoch is not over.
+  bool can_edit = 9;
+  // Whether the epoch is over (its last day has passed): every entry is read-only.
+  bool over = 10;
+  // The epochs that have started, the latest first.
+  repeated ReflectionEpoch epochs = 11;
+}
+
+// The answer of GetPlanReflections.
+message GetPlanReflectionsResponse {
+  // The reflections.
+  PlanReflections reflections = 1;
+}
+
+// The request of SavePlanReflection.
+message SavePlanReflectionRequest {
+  // A UUID chosen by the caller; once per key.
+  string idempotency_key = 1;
+  // The student; empty for the caller's own record.
+  string student_id = 2;
+  // The epoch; required.
+  string epoch_id = 3;
+  // The Monday of the week; unset for the epoch reflection.
+  schulkern.common.v1.LocalDate week_start = 4;
+  // The three answers; fewer leave the last ones empty.
+  repeated string answers = 5;
+}
+
+// The answer of SavePlanReflection.
+message SavePlanReflectionResponse {
+  // The reflections as saved.
+  PlanReflections reflections = 1;
+}
+
+// Asks for the goal of a student for an epoch.
+message GetMyGoalRequest {
+  // The student; empty for the caller's own record.
+  string student_id = 1;
+  // The epoch; required.
+  string epoch_id = 2;
+}
+
+// The goal of a student for an epoch.
+message MyGoal {
+  // The student.
+  string student_id = 1;
+  // The epoch.
+  string epoch_id = 2;
+  // The goal; empty for none.
+  string goal = 3;
+  // Whether the caller writes: the student or a guardian of a child without a login, while the epoch is not over.
+  bool can_edit = 4;
+  // Whether the epoch is over.
+  bool over = 5;
+}
+
+// The answer of GetMyGoal.
+message GetMyGoalResponse {
+  // The goal.
+  MyGoal goal = 1;
+}
+
+// The request of SaveMyGoal.
+message SaveMyGoalRequest {
+  // A UUID chosen by the caller; once per key.
+  string idempotency_key = 1;
+  // The student; empty for the caller's own record.
+  string student_id = 2;
+  // The epoch; required.
+  string epoch_id = 3;
+  // The goal, at most 200 characters; empty clears it.
+  string goal = 4;
+}
+
+// The answer of SaveMyGoal.
+message SaveMyGoalResponse {
+  // The goal as saved.
+  MyGoal goal = 1;
+}
+
+// Asks for the time log of a self module.
+message GetTimeLogRequest {
+  // The self module.
+  string self_module_id = 1;
+}
+
+// One entry of a time log.
+message TimeEntry {
+  // The entry.
+  string id = 1;
+  // The day worked.
+  schulkern.common.v1.LocalDate worked_on = 2;
+  // The minutes, 5 to 600.
+  int32 minutes = 3;
+  // What was done; empty for none.
+  string note = 4;
+}
+
+// The time log of an approved self module.
+message TimeLog {
+  // The self module.
+  string self_module_id = 1;
+  // The student.
+  string student_id = 2;
+  // The title of the self module.
+  string title = 3;
+  // The planned weekly hours in tenths of a WS (15 for 1.5 WS).
+  int32 planned_tenths = 4;
+  // The entries, newest day first.
+  repeated TimeEntry entries = 5;
+  // The minutes logged on the days of the current school week (Monday to Sunday of today).
+  int32 week_minutes = 6;
+  // The minutes logged in total.
+  int32 total_minutes = 7;
+  // The first day of the epoch.
+  schulkern.common.v1.LocalDate first_day = 8;
+  // The last day of the epoch.
+  schulkern.common.v1.LocalDate last_day = 9;
+  // Whether the caller writes: the student or a guardian of a child without a login, until the completion is recorded.
+  bool can_edit = 10;
+  // Whether the completion of the self module is recorded: the log is read-only.
+  bool recorded = 11;
+}
+
+// The answer of GetTimeLog.
+message GetTimeLogResponse {
+  // The log.
+  TimeLog log = 1;
+}
+
+// The request of SaveTimeEntry.
+message SaveTimeEntryRequest {
+  // A UUID chosen by the caller; once per key.
+  string idempotency_key = 1;
+  // The self module.
+  string self_module_id = 2;
+  // The entry to change; empty adds a new one.
+  string entry_id = 3;
+  // The day worked.
+  schulkern.common.v1.LocalDate worked_on = 4;
+  // The minutes, 5 to 600.
+  int32 minutes = 5;
+  // What was done, at most 200 characters.
+  string note = 6;
+}
+
+// The answer of SaveTimeEntry.
+message SaveTimeEntryResponse {
+  // The log as saved.
+  TimeLog log = 1;
+}
+
+// The request of DeleteTimeEntry.
+message DeleteTimeEntryRequest {
+  // A UUID chosen by the caller; once per key.
+  string idempotency_key = 1;
+  // The self module.
+  string self_module_id = 2;
+  // The entry to delete.
+  string entry_id = 3;
+}
+
+// The answer of DeleteTimeEntry.
+message DeleteTimeEntryResponse {
+  // The log after the deletion.
+  TimeLog log = 1;
+}
+
+// The live event of a weekly or epoch reflection or a goal saved (scopes: the office, every teacher and the circle of the student).
+message PlanNotesChanged {
+  // The student.
+  string student_id = 1;
+  // The epoch.
+  string epoch_id = 2;
+}
+
+// The live event of a time entry saved or deleted (scopes as PlanNotesChanged).
+message TimeLogChanged {
+  // The self module.
+  string self_module_id = 1;
+}
+
+// What the database keeps of a weekly or epoch reflection (plan_reflections.payload).
+message StoredPlanReflection {
+  // The three answers.
+  repeated string answers = 1;
 }

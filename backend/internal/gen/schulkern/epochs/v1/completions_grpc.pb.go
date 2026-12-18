@@ -35,6 +35,13 @@ const (
 	CompletionService_GetMyCompletions_FullMethodName           = "/schulkern.epochs.v1.CompletionService/GetMyCompletions"
 	CompletionService_GetSelfReflection_FullMethodName          = "/schulkern.epochs.v1.CompletionService/GetSelfReflection"
 	CompletionService_SaveSelfReflection_FullMethodName         = "/schulkern.epochs.v1.CompletionService/SaveSelfReflection"
+	CompletionService_GetPlanReflections_FullMethodName         = "/schulkern.epochs.v1.CompletionService/GetPlanReflections"
+	CompletionService_SavePlanReflection_FullMethodName         = "/schulkern.epochs.v1.CompletionService/SavePlanReflection"
+	CompletionService_GetMyGoal_FullMethodName                  = "/schulkern.epochs.v1.CompletionService/GetMyGoal"
+	CompletionService_SaveMyGoal_FullMethodName                 = "/schulkern.epochs.v1.CompletionService/SaveMyGoal"
+	CompletionService_GetTimeLog_FullMethodName                 = "/schulkern.epochs.v1.CompletionService/GetTimeLog"
+	CompletionService_SaveTimeEntry_FullMethodName              = "/schulkern.epochs.v1.CompletionService/SaveTimeEntry"
+	CompletionService_DeleteTimeEntry_FullMethodName            = "/schulkern.epochs.v1.CompletionService/DeleteTimeEntry"
 )
 
 // CompletionServiceClient is the client API for CompletionService service.
@@ -112,6 +119,48 @@ type CompletionServiceClient interface {
 	// (a text of more than 500 characters); FAILED_PRECONDITION "reflection_locked" when the completion is recorded and the call
 	// changes the first part.
 	SaveSelfReflection(ctx context.Context, in *SaveSelfReflectionRequest, opts ...grpc.CallOption) (*SaveSelfReflectionResponse, error)
+	// The weekly and epoch reflections of one student for one epoch (slice 2F.4; board SelfReflection, CoachPlans; REQ-CUST-ACAD-024;
+	// UJ-15.S32, E17). The student, a guardian with custody or academic view who is not information only, her coach, every teacher
+	// and the school admin read; can_edit is set for the student and for a guardian of a child without a login, until the epoch is
+	// over (over). student_id empty: the caller's own record; epoch_id empty: the epoch that runs today, else the latest one that
+	// has started. One row per school week of the epoch (its Monday), filled or empty, and the epoch reflection; three answers
+	// each. Errors: INVALID_ARGUMENT "student_id" or "epoch_id" for a malformed ID; NOT_FOUND "epoch" when no epoch has started;
+	// PERMISSION_DENIED "student" for anyone else, also another student and an information-only guardian (and for a student that does
+	// not exist, unless the caller is a teacher or the school admin: NOT_FOUND "student").
+	GetPlanReflections(ctx context.Context, in *GetPlanReflectionsRequest, opts ...grpc.CallOption) (*GetPlanReflectionsResponse, error)
+	// Saves the three answers of one week, or of the epoch (week_start unset), as a whole (once per idempotency key; the screen saves as
+	// the student types). Any week of the epoch can be written, also an earlier one that is still empty; nothing is required. Once the
+	// epoch is over every entry is read-only. Tells nobody; the open screens of the student's circle, every teacher and the office follow
+	// live. Errors: PERMISSION_DENIED "student" for anyone who may not fill it in (a teacher, the school admin, a guardian of a child
+	// with a login, an information-only guardian, another student); INVALID_ARGUMENT "idempotency_key", "student_id", "epoch_id",
+	// "week_start" (not a Monday of the epoch), "answers" (more than three, or one of more than 500 characters); NOT_FOUND "epoch";
+	// FAILED_PRECONDITION "epoch_over".
+	SavePlanReflection(ctx context.Context, in *SavePlanReflectionRequest, opts ...grpc.CallOption) (*SavePlanReflectionResponse, error)
+	// The goal of one student for one epoch (*Mein Ziel*, slice 2F.4; board MyWeek, CoachPlans; REQ-CUST-ACAD-037; UJ-15.S35, E19). Read
+	// by the same people as GetPlanReflections; can_edit as there. A student without a plan for the epoch reads an empty goal.
+	// Errors as GetPlanReflections, with a required epoch_id: INVALID_ARGUMENT "epoch_id" for an empty or malformed one.
+	GetMyGoal(ctx context.Context, in *GetMyGoalRequest, opts ...grpc.CallOption) (*GetMyGoalResponse, error)
+	// Saves the goal (once per idempotency key; saved as it is typed): at most 200 characters, the earlier goal stays on an error. A
+	// draft plan is made when the student has none for the epoch; a plan's state is never changed. Tells nobody; the circle, every
+	// teacher and the office follow live. Errors as SavePlanReflection, with INVALID_ARGUMENT "goal" for a goal of more than 200
+	// characters.
+	SaveMyGoal(ctx context.Context, in *SaveMyGoalRequest, opts ...grpc.CallOption) (*SaveMyGoalResponse, error)
+	// The time log of an approved self module (slice 2F.4; boards SelfModule, SelfModuleReview; REQ-CUST-ACAD-025; UJ-15.S33). Read by
+	// the student, a guardian with custody or academic view who is not information only, her coach, every teacher and the school
+	// admin; can_edit is set for the student and for a guardian of a child without a login until the completion is recorded
+	// (recorded). Entries newest first, with the minutes of this week and in total. Errors: INVALID_ARGUMENT "self_module_id";
+	// PERMISSION_DENIED "self_module" for anyone else and for a self module that does not exist or is not approved (unless the caller is a
+	// teacher or the school admin: NOT_FOUND "self_module").
+	GetTimeLog(ctx context.Context, in *GetTimeLogRequest, opts ...grpc.CallOption) (*GetTimeLogResponse, error)
+	// Adds an entry, or changes one (entry_id set) (once per idempotency key): a date inside the epoch and not after today, 5 to 600
+	// minutes and a note of at most 200 characters. Tells nobody and checks no minimum; the circle, every teacher and the office follow
+	// live. Errors: PERMISSION_DENIED "self_module" as GetTimeLog and for anyone who may not write; INVALID_ARGUMENT "idempotency_key",
+	// "self_module_id", "entry_id", "minutes" (outside 5 to 600), "date_future", "date_outside_epoch", "note" (more than 200 characters);
+	// NOT_FOUND "entry"; FAILED_PRECONDITION "time_log_locked" once the completion is recorded. Nothing is saved on an error.
+	SaveTimeEntry(ctx context.Context, in *SaveTimeEntryRequest, opts ...grpc.CallOption) (*SaveTimeEntryResponse, error)
+	// Deletes an entry (once per idempotency key); the same rights as SaveTimeEntry, and its errors PERMISSION_DENIED "self_module",
+	// INVALID_ARGUMENT "entry_id" and FAILED_PRECONDITION "time_log_locked". Deleting an entry that is gone is not an error.
+	DeleteTimeEntry(ctx context.Context, in *DeleteTimeEntryRequest, opts ...grpc.CallOption) (*DeleteTimeEntryResponse, error)
 }
 
 type completionServiceClient struct {
@@ -202,6 +251,76 @@ func (c *completionServiceClient) SaveSelfReflection(ctx context.Context, in *Sa
 	return out, nil
 }
 
+func (c *completionServiceClient) GetPlanReflections(ctx context.Context, in *GetPlanReflectionsRequest, opts ...grpc.CallOption) (*GetPlanReflectionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetPlanReflectionsResponse)
+	err := c.cc.Invoke(ctx, CompletionService_GetPlanReflections_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *completionServiceClient) SavePlanReflection(ctx context.Context, in *SavePlanReflectionRequest, opts ...grpc.CallOption) (*SavePlanReflectionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SavePlanReflectionResponse)
+	err := c.cc.Invoke(ctx, CompletionService_SavePlanReflection_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *completionServiceClient) GetMyGoal(ctx context.Context, in *GetMyGoalRequest, opts ...grpc.CallOption) (*GetMyGoalResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetMyGoalResponse)
+	err := c.cc.Invoke(ctx, CompletionService_GetMyGoal_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *completionServiceClient) SaveMyGoal(ctx context.Context, in *SaveMyGoalRequest, opts ...grpc.CallOption) (*SaveMyGoalResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SaveMyGoalResponse)
+	err := c.cc.Invoke(ctx, CompletionService_SaveMyGoal_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *completionServiceClient) GetTimeLog(ctx context.Context, in *GetTimeLogRequest, opts ...grpc.CallOption) (*GetTimeLogResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetTimeLogResponse)
+	err := c.cc.Invoke(ctx, CompletionService_GetTimeLog_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *completionServiceClient) SaveTimeEntry(ctx context.Context, in *SaveTimeEntryRequest, opts ...grpc.CallOption) (*SaveTimeEntryResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SaveTimeEntryResponse)
+	err := c.cc.Invoke(ctx, CompletionService_SaveTimeEntry_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *completionServiceClient) DeleteTimeEntry(ctx context.Context, in *DeleteTimeEntryRequest, opts ...grpc.CallOption) (*DeleteTimeEntryResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteTimeEntryResponse)
+	err := c.cc.Invoke(ctx, CompletionService_DeleteTimeEntry_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CompletionServiceServer is the server API for CompletionService service.
 // All implementations must embed UnimplementedCompletionServiceServer
 // for forward compatibility.
@@ -277,6 +396,48 @@ type CompletionServiceServer interface {
 	// (a text of more than 500 characters); FAILED_PRECONDITION "reflection_locked" when the completion is recorded and the call
 	// changes the first part.
 	SaveSelfReflection(context.Context, *SaveSelfReflectionRequest) (*SaveSelfReflectionResponse, error)
+	// The weekly and epoch reflections of one student for one epoch (slice 2F.4; board SelfReflection, CoachPlans; REQ-CUST-ACAD-024;
+	// UJ-15.S32, E17). The student, a guardian with custody or academic view who is not information only, her coach, every teacher
+	// and the school admin read; can_edit is set for the student and for a guardian of a child without a login, until the epoch is
+	// over (over). student_id empty: the caller's own record; epoch_id empty: the epoch that runs today, else the latest one that
+	// has started. One row per school week of the epoch (its Monday), filled or empty, and the epoch reflection; three answers
+	// each. Errors: INVALID_ARGUMENT "student_id" or "epoch_id" for a malformed ID; NOT_FOUND "epoch" when no epoch has started;
+	// PERMISSION_DENIED "student" for anyone else, also another student and an information-only guardian (and for a student that does
+	// not exist, unless the caller is a teacher or the school admin: NOT_FOUND "student").
+	GetPlanReflections(context.Context, *GetPlanReflectionsRequest) (*GetPlanReflectionsResponse, error)
+	// Saves the three answers of one week, or of the epoch (week_start unset), as a whole (once per idempotency key; the screen saves as
+	// the student types). Any week of the epoch can be written, also an earlier one that is still empty; nothing is required. Once the
+	// epoch is over every entry is read-only. Tells nobody; the open screens of the student's circle, every teacher and the office follow
+	// live. Errors: PERMISSION_DENIED "student" for anyone who may not fill it in (a teacher, the school admin, a guardian of a child
+	// with a login, an information-only guardian, another student); INVALID_ARGUMENT "idempotency_key", "student_id", "epoch_id",
+	// "week_start" (not a Monday of the epoch), "answers" (more than three, or one of more than 500 characters); NOT_FOUND "epoch";
+	// FAILED_PRECONDITION "epoch_over".
+	SavePlanReflection(context.Context, *SavePlanReflectionRequest) (*SavePlanReflectionResponse, error)
+	// The goal of one student for one epoch (*Mein Ziel*, slice 2F.4; board MyWeek, CoachPlans; REQ-CUST-ACAD-037; UJ-15.S35, E19). Read
+	// by the same people as GetPlanReflections; can_edit as there. A student without a plan for the epoch reads an empty goal.
+	// Errors as GetPlanReflections, with a required epoch_id: INVALID_ARGUMENT "epoch_id" for an empty or malformed one.
+	GetMyGoal(context.Context, *GetMyGoalRequest) (*GetMyGoalResponse, error)
+	// Saves the goal (once per idempotency key; saved as it is typed): at most 200 characters, the earlier goal stays on an error. A
+	// draft plan is made when the student has none for the epoch; a plan's state is never changed. Tells nobody; the circle, every
+	// teacher and the office follow live. Errors as SavePlanReflection, with INVALID_ARGUMENT "goal" for a goal of more than 200
+	// characters.
+	SaveMyGoal(context.Context, *SaveMyGoalRequest) (*SaveMyGoalResponse, error)
+	// The time log of an approved self module (slice 2F.4; boards SelfModule, SelfModuleReview; REQ-CUST-ACAD-025; UJ-15.S33). Read by
+	// the student, a guardian with custody or academic view who is not information only, her coach, every teacher and the school
+	// admin; can_edit is set for the student and for a guardian of a child without a login until the completion is recorded
+	// (recorded). Entries newest first, with the minutes of this week and in total. Errors: INVALID_ARGUMENT "self_module_id";
+	// PERMISSION_DENIED "self_module" for anyone else and for a self module that does not exist or is not approved (unless the caller is a
+	// teacher or the school admin: NOT_FOUND "self_module").
+	GetTimeLog(context.Context, *GetTimeLogRequest) (*GetTimeLogResponse, error)
+	// Adds an entry, or changes one (entry_id set) (once per idempotency key): a date inside the epoch and not after today, 5 to 600
+	// minutes and a note of at most 200 characters. Tells nobody and checks no minimum; the circle, every teacher and the office follow
+	// live. Errors: PERMISSION_DENIED "self_module" as GetTimeLog and for anyone who may not write; INVALID_ARGUMENT "idempotency_key",
+	// "self_module_id", "entry_id", "minutes" (outside 5 to 600), "date_future", "date_outside_epoch", "note" (more than 200 characters);
+	// NOT_FOUND "entry"; FAILED_PRECONDITION "time_log_locked" once the completion is recorded. Nothing is saved on an error.
+	SaveTimeEntry(context.Context, *SaveTimeEntryRequest) (*SaveTimeEntryResponse, error)
+	// Deletes an entry (once per idempotency key); the same rights as SaveTimeEntry, and its errors PERMISSION_DENIED "self_module",
+	// INVALID_ARGUMENT "entry_id" and FAILED_PRECONDITION "time_log_locked". Deleting an entry that is gone is not an error.
+	DeleteTimeEntry(context.Context, *DeleteTimeEntryRequest) (*DeleteTimeEntryResponse, error)
 	mustEmbedUnimplementedCompletionServiceServer()
 }
 
@@ -310,6 +471,27 @@ func (UnimplementedCompletionServiceServer) GetSelfReflection(context.Context, *
 }
 func (UnimplementedCompletionServiceServer) SaveSelfReflection(context.Context, *SaveSelfReflectionRequest) (*SaveSelfReflectionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveSelfReflection not implemented")
+}
+func (UnimplementedCompletionServiceServer) GetPlanReflections(context.Context, *GetPlanReflectionsRequest) (*GetPlanReflectionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetPlanReflections not implemented")
+}
+func (UnimplementedCompletionServiceServer) SavePlanReflection(context.Context, *SavePlanReflectionRequest) (*SavePlanReflectionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SavePlanReflection not implemented")
+}
+func (UnimplementedCompletionServiceServer) GetMyGoal(context.Context, *GetMyGoalRequest) (*GetMyGoalResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetMyGoal not implemented")
+}
+func (UnimplementedCompletionServiceServer) SaveMyGoal(context.Context, *SaveMyGoalRequest) (*SaveMyGoalResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveMyGoal not implemented")
+}
+func (UnimplementedCompletionServiceServer) GetTimeLog(context.Context, *GetTimeLogRequest) (*GetTimeLogResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetTimeLog not implemented")
+}
+func (UnimplementedCompletionServiceServer) SaveTimeEntry(context.Context, *SaveTimeEntryRequest) (*SaveTimeEntryResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveTimeEntry not implemented")
+}
+func (UnimplementedCompletionServiceServer) DeleteTimeEntry(context.Context, *DeleteTimeEntryRequest) (*DeleteTimeEntryResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteTimeEntry not implemented")
 }
 func (UnimplementedCompletionServiceServer) mustEmbedUnimplementedCompletionServiceServer() {}
 func (UnimplementedCompletionServiceServer) testEmbeddedByValue()                           {}
@@ -476,6 +658,132 @@ func _CompletionService_SaveSelfReflection_Handler(srv interface{}, ctx context.
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CompletionService_GetPlanReflections_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPlanReflectionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CompletionServiceServer).GetPlanReflections(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CompletionService_GetPlanReflections_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CompletionServiceServer).GetPlanReflections(ctx, req.(*GetPlanReflectionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CompletionService_SavePlanReflection_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SavePlanReflectionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CompletionServiceServer).SavePlanReflection(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CompletionService_SavePlanReflection_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CompletionServiceServer).SavePlanReflection(ctx, req.(*SavePlanReflectionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CompletionService_GetMyGoal_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetMyGoalRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CompletionServiceServer).GetMyGoal(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CompletionService_GetMyGoal_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CompletionServiceServer).GetMyGoal(ctx, req.(*GetMyGoalRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CompletionService_SaveMyGoal_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveMyGoalRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CompletionServiceServer).SaveMyGoal(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CompletionService_SaveMyGoal_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CompletionServiceServer).SaveMyGoal(ctx, req.(*SaveMyGoalRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CompletionService_GetTimeLog_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetTimeLogRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CompletionServiceServer).GetTimeLog(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CompletionService_GetTimeLog_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CompletionServiceServer).GetTimeLog(ctx, req.(*GetTimeLogRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CompletionService_SaveTimeEntry_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveTimeEntryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CompletionServiceServer).SaveTimeEntry(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CompletionService_SaveTimeEntry_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CompletionServiceServer).SaveTimeEntry(ctx, req.(*SaveTimeEntryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CompletionService_DeleteTimeEntry_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteTimeEntryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CompletionServiceServer).DeleteTimeEntry(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CompletionService_DeleteTimeEntry_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CompletionServiceServer).DeleteTimeEntry(ctx, req.(*DeleteTimeEntryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CompletionService_ServiceDesc is the grpc.ServiceDesc for CompletionService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -514,6 +822,34 @@ var CompletionService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SaveSelfReflection",
 			Handler:    _CompletionService_SaveSelfReflection_Handler,
+		},
+		{
+			MethodName: "GetPlanReflections",
+			Handler:    _CompletionService_GetPlanReflections_Handler,
+		},
+		{
+			MethodName: "SavePlanReflection",
+			Handler:    _CompletionService_SavePlanReflection_Handler,
+		},
+		{
+			MethodName: "GetMyGoal",
+			Handler:    _CompletionService_GetMyGoal_Handler,
+		},
+		{
+			MethodName: "SaveMyGoal",
+			Handler:    _CompletionService_SaveMyGoal_Handler,
+		},
+		{
+			MethodName: "GetTimeLog",
+			Handler:    _CompletionService_GetTimeLog_Handler,
+		},
+		{
+			MethodName: "SaveTimeEntry",
+			Handler:    _CompletionService_SaveTimeEntry_Handler,
+		},
+		{
+			MethodName: "DeleteTimeEntry",
+			Handler:    _CompletionService_DeleteTimeEntry_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

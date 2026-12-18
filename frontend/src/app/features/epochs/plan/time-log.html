@@ -1,0 +1,77 @@
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="tl.failed"><sk-icon name="alert" />{{ i18n.t('plan.tl.failed') }}</p>
+}
+@if (data(); as d) {
+  <section class="sk-card sk-vstack" aria-labelledby="tl-title" data-e2e="tl">
+    <h2 class="sk-h3" id="tl-title">{{ i18n.t('plan.tl.title') }}</h2>
+    <div class="sk-sm sk-num" data-e2e="tl.summary">{{ summary() }}</div>
+    @if (d.recorded) {
+      <div class="sk-notice-line" role="status" data-e2e="tl.locked">
+        <sk-icon name="lock" /><span>{{ i18n.t('plan.tl.locked') }}</span>
+      </div>
+    }
+
+    @if (canEdit()) {
+      <form class="sk-form" (submit)="$event.preventDefault(); submit()" novalidate data-e2e="tl.form">
+        <sk-field [label]="i18n.t('plan.tl.field.day')" [error]="errors()['day']">
+          <input skInput type="date" [value]="day()" (input)="day.set(value($event))" data-e2e="tl.day" />
+        </sk-field>
+        <sk-field [label]="i18n.t('plan.tl.field.minutes')" [error]="errors()['minutes']">
+          <input
+            skInput
+            type="number"
+            inputmode="numeric"
+            [value]="minutes()"
+            (input)="minutes.set(value($event))"
+            data-e2e="tl.minutes"
+          />
+        </sk-field>
+        <sk-field [label]="i18n.t('plan.tl.field.note')" [error]="errors()['note']">
+          <input skInput type="text" [value]="note()" (input)="note.set(value($event))" data-e2e="tl.note" />
+        </sk-field>
+        @if (errors()['form']) {
+          <p class="sk-error" role="alert" data-e2e="tl.form.error"><sk-icon name="alert" />{{ errors()['form'] }}</p>
+        }
+        <div class="sk-actions">
+          <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="tl.save">
+            {{ i18n.t(editing() ? 'plan.tl.save.change' : 'plan.tl.save') }}
+          </button>
+          @if (editing()) {
+            <button skButton variant="ghost" type="button" (click)="cancel()" data-e2e="tl.cancel">
+              {{ i18n.t('plan.tl.cancel') }}
+            </button>
+          }
+        </div>
+      </form>
+    }
+
+    @if (d.entries.length === 0) {
+      <p class="sk-sm sk-muted sk-m0" data-e2e="tl.empty">{{ i18n.t('plan.tl.empty') }}</p>
+    } @else {
+      <ul class="sk-tl-list" data-e2e="tl.list">
+        @for (e of d.entries; track e.id) {
+          <li class="sk-tl-entry" data-e2e="tl.entry">
+            <span class="sk-num" data-e2e="tl.entry.day">{{ when(e) }}</span>
+            <span class="sk-num" data-e2e="tl.entry.minutes">{{ length(e) }}</span>
+            <span class="sk-grow sk-min0" data-e2e="tl.entry.note">{{ e.note }}</span>
+            @if (canEdit()) {
+              <button skButton variant="ghost" type="button" (click)="edit(e)" data-e2e="tl.entry.edit">
+                {{ i18n.t('plan.tl.edit') }}
+              </button>
+              <button
+                skButton
+                variant="ghost"
+                type="button"
+                [disabled]="busy()"
+                (click)="remove(e)"
+                data-e2e="tl.entry.delete"
+              >
+                {{ i18n.t('plan.tl.delete') }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}

@@ -624,6 +624,258 @@ export interface SelfReflectionChanged {
   enrolmentId: string;
 }
 
+/** Asks for the weekly and epoch reflections of a student. */
+export interface GetPlanReflectionsRequest {
+  /** The student; empty for the caller's own record. */
+  studentId: string;
+  /** The epoch; empty for the one that runs today, else the latest that has started. */
+  epochId: string;
+}
+
+/** One school week of an epoch. */
+export interface ReflectionWeek {
+  /** The Monday of the week. */
+  weekStart:
+    | LocalDate
+    | undefined;
+  /** The Friday of the week. */
+  weekEnd:
+    | LocalDate
+    | undefined;
+  /** The three answers: what I did, what was hard, what I plan for next week; always three. */
+  answers: string[];
+  /** Whether any answer is filled in (*ausgefüllt*). */
+  filled: boolean;
+}
+
+/** An epoch that has started, for the choice on the screen. */
+export interface ReflectionEpoch {
+  /** The epoch. */
+  epochId: string;
+  /** Its number in the school year. */
+  number: number;
+}
+
+/** The weekly and epoch reflections of a student for one epoch. */
+export interface PlanReflections {
+  /** The student. */
+  studentId: string;
+  /** Her first name. */
+  firstName: string;
+  /** The epoch. */
+  epochId: string;
+  /** Its number in the school year. */
+  epochNumber: number;
+  /** Its first day. */
+  firstDay:
+    | LocalDate
+    | undefined;
+  /** Its last day. */
+  lastDay:
+    | LocalDate
+    | undefined;
+  /** The school weeks of the epoch, the first one first. */
+  weeks: ReflectionWeek[];
+  /** The three answers of the epoch: what went well, how the workload felt, what I change next epoch; always three. */
+  epochAnswers: string[];
+  /** Whether the caller writes: the student or a guardian of a child without a login, while the epoch is not over. */
+  canEdit: boolean;
+  /** Whether the epoch is over (its last day has passed): every entry is read-only. */
+  over: boolean;
+  /** The epochs that have started, the latest first. */
+  epochs: ReflectionEpoch[];
+}
+
+/** The answer of GetPlanReflections. */
+export interface GetPlanReflectionsResponse {
+  /** The reflections. */
+  reflections: PlanReflections | undefined;
+}
+
+/** The request of SavePlanReflection. */
+export interface SavePlanReflectionRequest {
+  /** A UUID chosen by the caller; once per key. */
+  idempotencyKey: string;
+  /** The student; empty for the caller's own record. */
+  studentId: string;
+  /** The epoch; required. */
+  epochId: string;
+  /** The Monday of the week; unset for the epoch reflection. */
+  weekStart:
+    | LocalDate
+    | undefined;
+  /** The three answers; fewer leave the last ones empty. */
+  answers: string[];
+}
+
+/** The answer of SavePlanReflection. */
+export interface SavePlanReflectionResponse {
+  /** The reflections as saved. */
+  reflections: PlanReflections | undefined;
+}
+
+/** Asks for the goal of a student for an epoch. */
+export interface GetMyGoalRequest {
+  /** The student; empty for the caller's own record. */
+  studentId: string;
+  /** The epoch; required. */
+  epochId: string;
+}
+
+/** The goal of a student for an epoch. */
+export interface MyGoal {
+  /** The student. */
+  studentId: string;
+  /** The epoch. */
+  epochId: string;
+  /** The goal; empty for none. */
+  goal: string;
+  /** Whether the caller writes: the student or a guardian of a child without a login, while the epoch is not over. */
+  canEdit: boolean;
+  /** Whether the epoch is over. */
+  over: boolean;
+}
+
+/** The answer of GetMyGoal. */
+export interface GetMyGoalResponse {
+  /** The goal. */
+  goal: MyGoal | undefined;
+}
+
+/** The request of SaveMyGoal. */
+export interface SaveMyGoalRequest {
+  /** A UUID chosen by the caller; once per key. */
+  idempotencyKey: string;
+  /** The student; empty for the caller's own record. */
+  studentId: string;
+  /** The epoch; required. */
+  epochId: string;
+  /** The goal, at most 200 characters; empty clears it. */
+  goal: string;
+}
+
+/** The answer of SaveMyGoal. */
+export interface SaveMyGoalResponse {
+  /** The goal as saved. */
+  goal: MyGoal | undefined;
+}
+
+/** Asks for the time log of a self module. */
+export interface GetTimeLogRequest {
+  /** The self module. */
+  selfModuleId: string;
+}
+
+/** One entry of a time log. */
+export interface TimeEntry {
+  /** The entry. */
+  id: string;
+  /** The day worked. */
+  workedOn:
+    | LocalDate
+    | undefined;
+  /** The minutes, 5 to 600. */
+  minutes: number;
+  /** What was done; empty for none. */
+  note: string;
+}
+
+/** The time log of an approved self module. */
+export interface TimeLog {
+  /** The self module. */
+  selfModuleId: string;
+  /** The student. */
+  studentId: string;
+  /** The title of the self module. */
+  title: string;
+  /** The planned weekly hours in tenths of a WS (15 for 1.5 WS). */
+  plannedTenths: number;
+  /** The entries, newest day first. */
+  entries: TimeEntry[];
+  /** The minutes logged on the days of the current school week (Monday to Sunday of today). */
+  weekMinutes: number;
+  /** The minutes logged in total. */
+  totalMinutes: number;
+  /** The first day of the epoch. */
+  firstDay:
+    | LocalDate
+    | undefined;
+  /** The last day of the epoch. */
+  lastDay:
+    | LocalDate
+    | undefined;
+  /** Whether the caller writes: the student or a guardian of a child without a login, until the completion is recorded. */
+  canEdit: boolean;
+  /** Whether the completion of the self module is recorded: the log is read-only. */
+  recorded: boolean;
+}
+
+/** The answer of GetTimeLog. */
+export interface GetTimeLogResponse {
+  /** The log. */
+  log: TimeLog | undefined;
+}
+
+/** The request of SaveTimeEntry. */
+export interface SaveTimeEntryRequest {
+  /** A UUID chosen by the caller; once per key. */
+  idempotencyKey: string;
+  /** The self module. */
+  selfModuleId: string;
+  /** The entry to change; empty adds a new one. */
+  entryId: string;
+  /** The day worked. */
+  workedOn:
+    | LocalDate
+    | undefined;
+  /** The minutes, 5 to 600. */
+  minutes: number;
+  /** What was done, at most 200 characters. */
+  note: string;
+}
+
+/** The answer of SaveTimeEntry. */
+export interface SaveTimeEntryResponse {
+  /** The log as saved. */
+  log: TimeLog | undefined;
+}
+
+/** The request of DeleteTimeEntry. */
+export interface DeleteTimeEntryRequest {
+  /** A UUID chosen by the caller; once per key. */
+  idempotencyKey: string;
+  /** The self module. */
+  selfModuleId: string;
+  /** The entry to delete. */
+  entryId: string;
+}
+
+/** The answer of DeleteTimeEntry. */
+export interface DeleteTimeEntryResponse {
+  /** The log after the deletion. */
+  log: TimeLog | undefined;
+}
+
+/** The live event of a weekly or epoch reflection or a goal saved (scopes: the office, every teacher and the circle of the student). */
+export interface PlanNotesChanged {
+  /** The student. */
+  studentId: string;
+  /** The epoch. */
+  epochId: string;
+}
+
+/** The live event of a time entry saved or deleted (scopes as PlanNotesChanged). */
+export interface TimeLogChanged {
+  /** The self module. */
+  selfModuleId: string;
+}
+
+/** What the database keeps of a weekly or epoch reflection (plan_reflections.payload). */
+export interface StoredPlanReflection {
+  /** The three answers. */
+  answers: string[];
+}
+
 function createBaseGetCompletionsRequest(): GetCompletionsRequest {
   return { offeringId: "" };
 }
@@ -4799,6 +5051,2579 @@ export const SelfReflectionChanged: MessageFns<SelfReflectionChanged> = {
   },
 };
 
+function createBaseGetPlanReflectionsRequest(): GetPlanReflectionsRequest {
+  return { studentId: "", epochId: "" };
+}
+
+export const GetPlanReflectionsRequest: MessageFns<GetPlanReflectionsRequest> = {
+  encode(message: GetPlanReflectionsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.epochId !== "") {
+      writer.uint32(18).string(message.epochId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetPlanReflectionsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetPlanReflectionsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.epochId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetPlanReflectionsRequest {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      epochId: isSet(object.epochId)
+        ? globalThis.String(object.epochId)
+        : isSet(object.epoch_id)
+        ? globalThis.String(object.epoch_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetPlanReflectionsRequest): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.epochId !== "") {
+      obj.epochId = message.epochId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetPlanReflectionsRequest>): GetPlanReflectionsRequest {
+    return GetPlanReflectionsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetPlanReflectionsRequest>): GetPlanReflectionsRequest {
+    const message = createBaseGetPlanReflectionsRequest();
+    message.studentId = object.studentId ?? "";
+    message.epochId = object.epochId ?? "";
+    return message;
+  },
+};
+
+function createBaseReflectionWeek(): ReflectionWeek {
+  return { weekStart: undefined, weekEnd: undefined, answers: [], filled: false };
+}
+
+export const ReflectionWeek: MessageFns<ReflectionWeek> = {
+  encode(message: ReflectionWeek, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.weekStart !== undefined) {
+      LocalDate.encode(message.weekStart, writer.uint32(10).fork()).join();
+    }
+    if (message.weekEnd !== undefined) {
+      LocalDate.encode(message.weekEnd, writer.uint32(18).fork()).join();
+    }
+    for (const v of message.answers) {
+      writer.uint32(26).string(v!);
+    }
+    if (message.filled !== false) {
+      writer.uint32(32).bool(message.filled);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ReflectionWeek {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseReflectionWeek();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.weekStart = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.weekEnd = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.answers.push(reader.string());
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.filled = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ReflectionWeek {
+    return {
+      weekStart: isSet(object.weekStart)
+        ? LocalDate.fromJSON(object.weekStart)
+        : isSet(object.week_start)
+        ? LocalDate.fromJSON(object.week_start)
+        : undefined,
+      weekEnd: isSet(object.weekEnd)
+        ? LocalDate.fromJSON(object.weekEnd)
+        : isSet(object.week_end)
+        ? LocalDate.fromJSON(object.week_end)
+        : undefined,
+      answers: globalThis.Array.isArray(object?.answers) ? object.answers.map((e: any) => globalThis.String(e)) : [],
+      filled: isSet(object.filled) ? globalThis.Boolean(object.filled) : false,
+    };
+  },
+
+  toJSON(message: ReflectionWeek): unknown {
+    const obj: any = {};
+    if (message.weekStart !== undefined) {
+      obj.weekStart = LocalDate.toJSON(message.weekStart);
+    }
+    if (message.weekEnd !== undefined) {
+      obj.weekEnd = LocalDate.toJSON(message.weekEnd);
+    }
+    if (message.answers?.length) {
+      obj.answers = message.answers;
+    }
+    if (message.filled !== false) {
+      obj.filled = message.filled;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ReflectionWeek>): ReflectionWeek {
+    return ReflectionWeek.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ReflectionWeek>): ReflectionWeek {
+    const message = createBaseReflectionWeek();
+    message.weekStart = (object.weekStart !== undefined && object.weekStart !== null)
+      ? LocalDate.fromPartial(object.weekStart)
+      : undefined;
+    message.weekEnd = (object.weekEnd !== undefined && object.weekEnd !== null)
+      ? LocalDate.fromPartial(object.weekEnd)
+      : undefined;
+    message.answers = object.answers?.map((e) => e) || [];
+    message.filled = object.filled ?? false;
+    return message;
+  },
+};
+
+function createBaseReflectionEpoch(): ReflectionEpoch {
+  return { epochId: "", number: 0 };
+}
+
+export const ReflectionEpoch: MessageFns<ReflectionEpoch> = {
+  encode(message: ReflectionEpoch, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.epochId !== "") {
+      writer.uint32(10).string(message.epochId);
+    }
+    if (message.number !== 0) {
+      writer.uint32(16).int32(message.number);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ReflectionEpoch {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseReflectionEpoch();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.epochId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.number = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ReflectionEpoch {
+    return {
+      epochId: isSet(object.epochId)
+        ? globalThis.String(object.epochId)
+        : isSet(object.epoch_id)
+        ? globalThis.String(object.epoch_id)
+        : "",
+      number: isSet(object.number) ? globalThis.Number(object.number) : 0,
+    };
+  },
+
+  toJSON(message: ReflectionEpoch): unknown {
+    const obj: any = {};
+    if (message.epochId !== "") {
+      obj.epochId = message.epochId;
+    }
+    if (message.number !== 0) {
+      obj.number = Math.round(message.number);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ReflectionEpoch>): ReflectionEpoch {
+    return ReflectionEpoch.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ReflectionEpoch>): ReflectionEpoch {
+    const message = createBaseReflectionEpoch();
+    message.epochId = object.epochId ?? "";
+    message.number = object.number ?? 0;
+    return message;
+  },
+};
+
+function createBasePlanReflections(): PlanReflections {
+  return {
+    studentId: "",
+    firstName: "",
+    epochId: "",
+    epochNumber: 0,
+    firstDay: undefined,
+    lastDay: undefined,
+    weeks: [],
+    epochAnswers: [],
+    canEdit: false,
+    over: false,
+    epochs: [],
+  };
+}
+
+export const PlanReflections: MessageFns<PlanReflections> = {
+  encode(message: PlanReflections, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.firstName !== "") {
+      writer.uint32(18).string(message.firstName);
+    }
+    if (message.epochId !== "") {
+      writer.uint32(26).string(message.epochId);
+    }
+    if (message.epochNumber !== 0) {
+      writer.uint32(32).int32(message.epochNumber);
+    }
+    if (message.firstDay !== undefined) {
+      LocalDate.encode(message.firstDay, writer.uint32(42).fork()).join();
+    }
+    if (message.lastDay !== undefined) {
+      LocalDate.encode(message.lastDay, writer.uint32(50).fork()).join();
+    }
+    for (const v of message.weeks) {
+      ReflectionWeek.encode(v!, writer.uint32(58).fork()).join();
+    }
+    for (const v of message.epochAnswers) {
+      writer.uint32(66).string(v!);
+    }
+    if (message.canEdit !== false) {
+      writer.uint32(72).bool(message.canEdit);
+    }
+    if (message.over !== false) {
+      writer.uint32(80).bool(message.over);
+    }
+    for (const v of message.epochs) {
+      ReflectionEpoch.encode(v!, writer.uint32(90).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PlanReflections {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePlanReflections();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.firstName = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.epochId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.epochNumber = reader.int32();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.firstDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.lastDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.weeks.push(ReflectionWeek.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.epochAnswers.push(reader.string());
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.canEdit = reader.bool();
+            continue;
+          }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.over = reader.bool();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.epochs.push(ReflectionEpoch.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PlanReflections {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      firstName: isSet(object.firstName)
+        ? globalThis.String(object.firstName)
+        : isSet(object.first_name)
+        ? globalThis.String(object.first_name)
+        : "",
+      epochId: isSet(object.epochId)
+        ? globalThis.String(object.epochId)
+        : isSet(object.epoch_id)
+        ? globalThis.String(object.epoch_id)
+        : "",
+      epochNumber: isSet(object.epochNumber)
+        ? globalThis.Number(object.epochNumber)
+        : isSet(object.epoch_number)
+        ? globalThis.Number(object.epoch_number)
+        : 0,
+      firstDay: isSet(object.firstDay)
+        ? LocalDate.fromJSON(object.firstDay)
+        : isSet(object.first_day)
+        ? LocalDate.fromJSON(object.first_day)
+        : undefined,
+      lastDay: isSet(object.lastDay)
+        ? LocalDate.fromJSON(object.lastDay)
+        : isSet(object.last_day)
+        ? LocalDate.fromJSON(object.last_day)
+        : undefined,
+      weeks: globalThis.Array.isArray(object?.weeks)
+        ? object.weeks.map((e: any) => ReflectionWeek.fromJSON(e))
+        : [],
+      epochAnswers: globalThis.Array.isArray(object?.epochAnswers)
+        ? object.epochAnswers.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.epoch_answers)
+        ? object.epoch_answers.map((e: any) => globalThis.String(e))
+        : [],
+      canEdit: isSet(object.canEdit)
+        ? globalThis.Boolean(object.canEdit)
+        : isSet(object.can_edit)
+        ? globalThis.Boolean(object.can_edit)
+        : false,
+      over: isSet(object.over) ? globalThis.Boolean(object.over) : false,
+      epochs: globalThis.Array.isArray(object?.epochs)
+        ? object.epochs.map((e: any) => ReflectionEpoch.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: PlanReflections): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.firstName !== "") {
+      obj.firstName = message.firstName;
+    }
+    if (message.epochId !== "") {
+      obj.epochId = message.epochId;
+    }
+    if (message.epochNumber !== 0) {
+      obj.epochNumber = Math.round(message.epochNumber);
+    }
+    if (message.firstDay !== undefined) {
+      obj.firstDay = LocalDate.toJSON(message.firstDay);
+    }
+    if (message.lastDay !== undefined) {
+      obj.lastDay = LocalDate.toJSON(message.lastDay);
+    }
+    if (message.weeks?.length) {
+      obj.weeks = message.weeks.map((e) => ReflectionWeek.toJSON(e));
+    }
+    if (message.epochAnswers?.length) {
+      obj.epochAnswers = message.epochAnswers;
+    }
+    if (message.canEdit !== false) {
+      obj.canEdit = message.canEdit;
+    }
+    if (message.over !== false) {
+      obj.over = message.over;
+    }
+    if (message.epochs?.length) {
+      obj.epochs = message.epochs.map((e) => ReflectionEpoch.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<PlanReflections>): PlanReflections {
+    return PlanReflections.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<PlanReflections>): PlanReflections {
+    const message = createBasePlanReflections();
+    message.studentId = object.studentId ?? "";
+    message.firstName = object.firstName ?? "";
+    message.epochId = object.epochId ?? "";
+    message.epochNumber = object.epochNumber ?? 0;
+    message.firstDay = (object.firstDay !== undefined && object.firstDay !== null)
+      ? LocalDate.fromPartial(object.firstDay)
+      : undefined;
+    message.lastDay = (object.lastDay !== undefined && object.lastDay !== null)
+      ? LocalDate.fromPartial(object.lastDay)
+      : undefined;
+    message.weeks = object.weeks?.map((e) => ReflectionWeek.fromPartial(e)) || [];
+    message.epochAnswers = object.epochAnswers?.map((e) => e) || [];
+    message.canEdit = object.canEdit ?? false;
+    message.over = object.over ?? false;
+    message.epochs = object.epochs?.map((e) => ReflectionEpoch.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseGetPlanReflectionsResponse(): GetPlanReflectionsResponse {
+  return { reflections: undefined };
+}
+
+export const GetPlanReflectionsResponse: MessageFns<GetPlanReflectionsResponse> = {
+  encode(message: GetPlanReflectionsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.reflections !== undefined) {
+      PlanReflections.encode(message.reflections, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetPlanReflectionsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetPlanReflectionsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.reflections = PlanReflections.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetPlanReflectionsResponse {
+    return { reflections: isSet(object.reflections) ? PlanReflections.fromJSON(object.reflections) : undefined };
+  },
+
+  toJSON(message: GetPlanReflectionsResponse): unknown {
+    const obj: any = {};
+    if (message.reflections !== undefined) {
+      obj.reflections = PlanReflections.toJSON(message.reflections);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetPlanReflectionsResponse>): GetPlanReflectionsResponse {
+    return GetPlanReflectionsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetPlanReflectionsResponse>): GetPlanReflectionsResponse {
+    const message = createBaseGetPlanReflectionsResponse();
+    message.reflections = (object.reflections !== undefined && object.reflections !== null)
+      ? PlanReflections.fromPartial(object.reflections)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseSavePlanReflectionRequest(): SavePlanReflectionRequest {
+  return { idempotencyKey: "", studentId: "", epochId: "", weekStart: undefined, answers: [] };
+}
+
+export const SavePlanReflectionRequest: MessageFns<SavePlanReflectionRequest> = {
+  encode(message: SavePlanReflectionRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    if (message.epochId !== "") {
+      writer.uint32(26).string(message.epochId);
+    }
+    if (message.weekStart !== undefined) {
+      LocalDate.encode(message.weekStart, writer.uint32(34).fork()).join();
+    }
+    for (const v of message.answers) {
+      writer.uint32(42).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SavePlanReflectionRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSavePlanReflectionRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.epochId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.weekStart = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.answers.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SavePlanReflectionRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      epochId: isSet(object.epochId)
+        ? globalThis.String(object.epochId)
+        : isSet(object.epoch_id)
+        ? globalThis.String(object.epoch_id)
+        : "",
+      weekStart: isSet(object.weekStart)
+        ? LocalDate.fromJSON(object.weekStart)
+        : isSet(object.week_start)
+        ? LocalDate.fromJSON(object.week_start)
+        : undefined,
+      answers: globalThis.Array.isArray(object?.answers)
+        ? object.answers.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: SavePlanReflectionRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.epochId !== "") {
+      obj.epochId = message.epochId;
+    }
+    if (message.weekStart !== undefined) {
+      obj.weekStart = LocalDate.toJSON(message.weekStart);
+    }
+    if (message.answers?.length) {
+      obj.answers = message.answers;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SavePlanReflectionRequest>): SavePlanReflectionRequest {
+    return SavePlanReflectionRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SavePlanReflectionRequest>): SavePlanReflectionRequest {
+    const message = createBaseSavePlanReflectionRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.studentId = object.studentId ?? "";
+    message.epochId = object.epochId ?? "";
+    message.weekStart = (object.weekStart !== undefined && object.weekStart !== null)
+      ? LocalDate.fromPartial(object.weekStart)
+      : undefined;
+    message.answers = object.answers?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseSavePlanReflectionResponse(): SavePlanReflectionResponse {
+  return { reflections: undefined };
+}
+
+export const SavePlanReflectionResponse: MessageFns<SavePlanReflectionResponse> = {
+  encode(message: SavePlanReflectionResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.reflections !== undefined) {
+      PlanReflections.encode(message.reflections, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SavePlanReflectionResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSavePlanReflectionResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.reflections = PlanReflections.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SavePlanReflectionResponse {
+    return { reflections: isSet(object.reflections) ? PlanReflections.fromJSON(object.reflections) : undefined };
+  },
+
+  toJSON(message: SavePlanReflectionResponse): unknown {
+    const obj: any = {};
+    if (message.reflections !== undefined) {
+      obj.reflections = PlanReflections.toJSON(message.reflections);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SavePlanReflectionResponse>): SavePlanReflectionResponse {
+    return SavePlanReflectionResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SavePlanReflectionResponse>): SavePlanReflectionResponse {
+    const message = createBaseSavePlanReflectionResponse();
+    message.reflections = (object.reflections !== undefined && object.reflections !== null)
+      ? PlanReflections.fromPartial(object.reflections)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseGetMyGoalRequest(): GetMyGoalRequest {
+  return { studentId: "", epochId: "" };
+}
+
+export const GetMyGoalRequest: MessageFns<GetMyGoalRequest> = {
+  encode(message: GetMyGoalRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.epochId !== "") {
+      writer.uint32(18).string(message.epochId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetMyGoalRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetMyGoalRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.epochId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetMyGoalRequest {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      epochId: isSet(object.epochId)
+        ? globalThis.String(object.epochId)
+        : isSet(object.epoch_id)
+        ? globalThis.String(object.epoch_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetMyGoalRequest): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.epochId !== "") {
+      obj.epochId = message.epochId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetMyGoalRequest>): GetMyGoalRequest {
+    return GetMyGoalRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetMyGoalRequest>): GetMyGoalRequest {
+    const message = createBaseGetMyGoalRequest();
+    message.studentId = object.studentId ?? "";
+    message.epochId = object.epochId ?? "";
+    return message;
+  },
+};
+
+function createBaseMyGoal(): MyGoal {
+  return { studentId: "", epochId: "", goal: "", canEdit: false, over: false };
+}
+
+export const MyGoal: MessageFns<MyGoal> = {
+  encode(message: MyGoal, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.epochId !== "") {
+      writer.uint32(18).string(message.epochId);
+    }
+    if (message.goal !== "") {
+      writer.uint32(26).string(message.goal);
+    }
+    if (message.canEdit !== false) {
+      writer.uint32(32).bool(message.canEdit);
+    }
+    if (message.over !== false) {
+      writer.uint32(40).bool(message.over);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MyGoal {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseMyGoal();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.epochId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.goal = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.canEdit = reader.bool();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.over = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): MyGoal {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      epochId: isSet(object.epochId)
+        ? globalThis.String(object.epochId)
+        : isSet(object.epoch_id)
+        ? globalThis.String(object.epoch_id)
+        : "",
+      goal: isSet(object.goal) ? globalThis.String(object.goal) : "",
+      canEdit: isSet(object.canEdit)
+        ? globalThis.Boolean(object.canEdit)
+        : isSet(object.can_edit)
+        ? globalThis.Boolean(object.can_edit)
+        : false,
+      over: isSet(object.over) ? globalThis.Boolean(object.over) : false,
+    };
+  },
+
+  toJSON(message: MyGoal): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.epochId !== "") {
+      obj.epochId = message.epochId;
+    }
+    if (message.goal !== "") {
+      obj.goal = message.goal;
+    }
+    if (message.canEdit !== false) {
+      obj.canEdit = message.canEdit;
+    }
+    if (message.over !== false) {
+      obj.over = message.over;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<MyGoal>): MyGoal {
+    return MyGoal.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<MyGoal>): MyGoal {
+    const message = createBaseMyGoal();
+    message.studentId = object.studentId ?? "";
+    message.epochId = object.epochId ?? "";
+    message.goal = object.goal ?? "";
+    message.canEdit = object.canEdit ?? false;
+    message.over = object.over ?? false;
+    return message;
+  },
+};
+
+function createBaseGetMyGoalResponse(): GetMyGoalResponse {
+  return { goal: undefined };
+}
+
+export const GetMyGoalResponse: MessageFns<GetMyGoalResponse> = {
+  encode(message: GetMyGoalResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.goal !== undefined) {
+      MyGoal.encode(message.goal, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetMyGoalResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetMyGoalResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.goal = MyGoal.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetMyGoalResponse {
+    return { goal: isSet(object.goal) ? MyGoal.fromJSON(object.goal) : undefined };
+  },
+
+  toJSON(message: GetMyGoalResponse): unknown {
+    const obj: any = {};
+    if (message.goal !== undefined) {
+      obj.goal = MyGoal.toJSON(message.goal);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetMyGoalResponse>): GetMyGoalResponse {
+    return GetMyGoalResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetMyGoalResponse>): GetMyGoalResponse {
+    const message = createBaseGetMyGoalResponse();
+    message.goal = (object.goal !== undefined && object.goal !== null) ? MyGoal.fromPartial(object.goal) : undefined;
+    return message;
+  },
+};
+
+function createBaseSaveMyGoalRequest(): SaveMyGoalRequest {
+  return { idempotencyKey: "", studentId: "", epochId: "", goal: "" };
+}
+
+export const SaveMyGoalRequest: MessageFns<SaveMyGoalRequest> = {
+  encode(message: SaveMyGoalRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    if (message.epochId !== "") {
+      writer.uint32(26).string(message.epochId);
+    }
+    if (message.goal !== "") {
+      writer.uint32(34).string(message.goal);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveMyGoalRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveMyGoalRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.epochId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.goal = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveMyGoalRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      epochId: isSet(object.epochId)
+        ? globalThis.String(object.epochId)
+        : isSet(object.epoch_id)
+        ? globalThis.String(object.epoch_id)
+        : "",
+      goal: isSet(object.goal) ? globalThis.String(object.goal) : "",
+    };
+  },
+
+  toJSON(message: SaveMyGoalRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.epochId !== "") {
+      obj.epochId = message.epochId;
+    }
+    if (message.goal !== "") {
+      obj.goal = message.goal;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveMyGoalRequest>): SaveMyGoalRequest {
+    return SaveMyGoalRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveMyGoalRequest>): SaveMyGoalRequest {
+    const message = createBaseSaveMyGoalRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.studentId = object.studentId ?? "";
+    message.epochId = object.epochId ?? "";
+    message.goal = object.goal ?? "";
+    return message;
+  },
+};
+
+function createBaseSaveMyGoalResponse(): SaveMyGoalResponse {
+  return { goal: undefined };
+}
+
+export const SaveMyGoalResponse: MessageFns<SaveMyGoalResponse> = {
+  encode(message: SaveMyGoalResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.goal !== undefined) {
+      MyGoal.encode(message.goal, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveMyGoalResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveMyGoalResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.goal = MyGoal.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveMyGoalResponse {
+    return { goal: isSet(object.goal) ? MyGoal.fromJSON(object.goal) : undefined };
+  },
+
+  toJSON(message: SaveMyGoalResponse): unknown {
+    const obj: any = {};
+    if (message.goal !== undefined) {
+      obj.goal = MyGoal.toJSON(message.goal);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveMyGoalResponse>): SaveMyGoalResponse {
+    return SaveMyGoalResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveMyGoalResponse>): SaveMyGoalResponse {
+    const message = createBaseSaveMyGoalResponse();
+    message.goal = (object.goal !== undefined && object.goal !== null) ? MyGoal.fromPartial(object.goal) : undefined;
+    return message;
+  },
+};
+
+function createBaseGetTimeLogRequest(): GetTimeLogRequest {
+  return { selfModuleId: "" };
+}
+
+export const GetTimeLogRequest: MessageFns<GetTimeLogRequest> = {
+  encode(message: GetTimeLogRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.selfModuleId !== "") {
+      writer.uint32(10).string(message.selfModuleId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetTimeLogRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetTimeLogRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.selfModuleId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetTimeLogRequest {
+    return {
+      selfModuleId: isSet(object.selfModuleId)
+        ? globalThis.String(object.selfModuleId)
+        : isSet(object.self_module_id)
+        ? globalThis.String(object.self_module_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetTimeLogRequest): unknown {
+    const obj: any = {};
+    if (message.selfModuleId !== "") {
+      obj.selfModuleId = message.selfModuleId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetTimeLogRequest>): GetTimeLogRequest {
+    return GetTimeLogRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetTimeLogRequest>): GetTimeLogRequest {
+    const message = createBaseGetTimeLogRequest();
+    message.selfModuleId = object.selfModuleId ?? "";
+    return message;
+  },
+};
+
+function createBaseTimeEntry(): TimeEntry {
+  return { id: "", workedOn: undefined, minutes: 0, note: "" };
+}
+
+export const TimeEntry: MessageFns<TimeEntry> = {
+  encode(message: TimeEntry, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.workedOn !== undefined) {
+      LocalDate.encode(message.workedOn, writer.uint32(18).fork()).join();
+    }
+    if (message.minutes !== 0) {
+      writer.uint32(24).int32(message.minutes);
+    }
+    if (message.note !== "") {
+      writer.uint32(34).string(message.note);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): TimeEntry {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseTimeEntry();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.workedOn = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.minutes = reader.int32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.note = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): TimeEntry {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      workedOn: isSet(object.workedOn)
+        ? LocalDate.fromJSON(object.workedOn)
+        : isSet(object.worked_on)
+        ? LocalDate.fromJSON(object.worked_on)
+        : undefined,
+      minutes: isSet(object.minutes) ? globalThis.Number(object.minutes) : 0,
+      note: isSet(object.note) ? globalThis.String(object.note) : "",
+    };
+  },
+
+  toJSON(message: TimeEntry): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.workedOn !== undefined) {
+      obj.workedOn = LocalDate.toJSON(message.workedOn);
+    }
+    if (message.minutes !== 0) {
+      obj.minutes = Math.round(message.minutes);
+    }
+    if (message.note !== "") {
+      obj.note = message.note;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<TimeEntry>): TimeEntry {
+    return TimeEntry.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<TimeEntry>): TimeEntry {
+    const message = createBaseTimeEntry();
+    message.id = object.id ?? "";
+    message.workedOn = (object.workedOn !== undefined && object.workedOn !== null)
+      ? LocalDate.fromPartial(object.workedOn)
+      : undefined;
+    message.minutes = object.minutes ?? 0;
+    message.note = object.note ?? "";
+    return message;
+  },
+};
+
+function createBaseTimeLog(): TimeLog {
+  return {
+    selfModuleId: "",
+    studentId: "",
+    title: "",
+    plannedTenths: 0,
+    entries: [],
+    weekMinutes: 0,
+    totalMinutes: 0,
+    firstDay: undefined,
+    lastDay: undefined,
+    canEdit: false,
+    recorded: false,
+  };
+}
+
+export const TimeLog: MessageFns<TimeLog> = {
+  encode(message: TimeLog, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.selfModuleId !== "") {
+      writer.uint32(10).string(message.selfModuleId);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    if (message.title !== "") {
+      writer.uint32(26).string(message.title);
+    }
+    if (message.plannedTenths !== 0) {
+      writer.uint32(32).int32(message.plannedTenths);
+    }
+    for (const v of message.entries) {
+      TimeEntry.encode(v!, writer.uint32(42).fork()).join();
+    }
+    if (message.weekMinutes !== 0) {
+      writer.uint32(48).int32(message.weekMinutes);
+    }
+    if (message.totalMinutes !== 0) {
+      writer.uint32(56).int32(message.totalMinutes);
+    }
+    if (message.firstDay !== undefined) {
+      LocalDate.encode(message.firstDay, writer.uint32(66).fork()).join();
+    }
+    if (message.lastDay !== undefined) {
+      LocalDate.encode(message.lastDay, writer.uint32(74).fork()).join();
+    }
+    if (message.canEdit !== false) {
+      writer.uint32(80).bool(message.canEdit);
+    }
+    if (message.recorded !== false) {
+      writer.uint32(88).bool(message.recorded);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): TimeLog {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseTimeLog();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.selfModuleId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.plannedTenths = reader.int32();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.entries.push(TimeEntry.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.weekMinutes = reader.int32();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.totalMinutes = reader.int32();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.firstDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.lastDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.canEdit = reader.bool();
+            continue;
+          }
+          case 11: {
+            if (tag !== 88) {
+              break;
+            }
+
+            message.recorded = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): TimeLog {
+    return {
+      selfModuleId: isSet(object.selfModuleId)
+        ? globalThis.String(object.selfModuleId)
+        : isSet(object.self_module_id)
+        ? globalThis.String(object.self_module_id)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      plannedTenths: isSet(object.plannedTenths)
+        ? globalThis.Number(object.plannedTenths)
+        : isSet(object.planned_tenths)
+        ? globalThis.Number(object.planned_tenths)
+        : 0,
+      entries: globalThis.Array.isArray(object?.entries) ? object.entries.map((e: any) => TimeEntry.fromJSON(e)) : [],
+      weekMinutes: isSet(object.weekMinutes)
+        ? globalThis.Number(object.weekMinutes)
+        : isSet(object.week_minutes)
+        ? globalThis.Number(object.week_minutes)
+        : 0,
+      totalMinutes: isSet(object.totalMinutes)
+        ? globalThis.Number(object.totalMinutes)
+        : isSet(object.total_minutes)
+        ? globalThis.Number(object.total_minutes)
+        : 0,
+      firstDay: isSet(object.firstDay)
+        ? LocalDate.fromJSON(object.firstDay)
+        : isSet(object.first_day)
+        ? LocalDate.fromJSON(object.first_day)
+        : undefined,
+      lastDay: isSet(object.lastDay)
+        ? LocalDate.fromJSON(object.lastDay)
+        : isSet(object.last_day)
+        ? LocalDate.fromJSON(object.last_day)
+        : undefined,
+      canEdit: isSet(object.canEdit)
+        ? globalThis.Boolean(object.canEdit)
+        : isSet(object.can_edit)
+        ? globalThis.Boolean(object.can_edit)
+        : false,
+      recorded: isSet(object.recorded) ? globalThis.Boolean(object.recorded) : false,
+    };
+  },
+
+  toJSON(message: TimeLog): unknown {
+    const obj: any = {};
+    if (message.selfModuleId !== "") {
+      obj.selfModuleId = message.selfModuleId;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.plannedTenths !== 0) {
+      obj.plannedTenths = Math.round(message.plannedTenths);
+    }
+    if (message.entries?.length) {
+      obj.entries = message.entries.map((e) => TimeEntry.toJSON(e));
+    }
+    if (message.weekMinutes !== 0) {
+      obj.weekMinutes = Math.round(message.weekMinutes);
+    }
+    if (message.totalMinutes !== 0) {
+      obj.totalMinutes = Math.round(message.totalMinutes);
+    }
+    if (message.firstDay !== undefined) {
+      obj.firstDay = LocalDate.toJSON(message.firstDay);
+    }
+    if (message.lastDay !== undefined) {
+      obj.lastDay = LocalDate.toJSON(message.lastDay);
+    }
+    if (message.canEdit !== false) {
+      obj.canEdit = message.canEdit;
+    }
+    if (message.recorded !== false) {
+      obj.recorded = message.recorded;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<TimeLog>): TimeLog {
+    return TimeLog.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<TimeLog>): TimeLog {
+    const message = createBaseTimeLog();
+    message.selfModuleId = object.selfModuleId ?? "";
+    message.studentId = object.studentId ?? "";
+    message.title = object.title ?? "";
+    message.plannedTenths = object.plannedTenths ?? 0;
+    message.entries = object.entries?.map((e) => TimeEntry.fromPartial(e)) || [];
+    message.weekMinutes = object.weekMinutes ?? 0;
+    message.totalMinutes = object.totalMinutes ?? 0;
+    message.firstDay = (object.firstDay !== undefined && object.firstDay !== null)
+      ? LocalDate.fromPartial(object.firstDay)
+      : undefined;
+    message.lastDay = (object.lastDay !== undefined && object.lastDay !== null)
+      ? LocalDate.fromPartial(object.lastDay)
+      : undefined;
+    message.canEdit = object.canEdit ?? false;
+    message.recorded = object.recorded ?? false;
+    return message;
+  },
+};
+
+function createBaseGetTimeLogResponse(): GetTimeLogResponse {
+  return { log: undefined };
+}
+
+export const GetTimeLogResponse: MessageFns<GetTimeLogResponse> = {
+  encode(message: GetTimeLogResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.log !== undefined) {
+      TimeLog.encode(message.log, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetTimeLogResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetTimeLogResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.log = TimeLog.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetTimeLogResponse {
+    return { log: isSet(object.log) ? TimeLog.fromJSON(object.log) : undefined };
+  },
+
+  toJSON(message: GetTimeLogResponse): unknown {
+    const obj: any = {};
+    if (message.log !== undefined) {
+      obj.log = TimeLog.toJSON(message.log);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetTimeLogResponse>): GetTimeLogResponse {
+    return GetTimeLogResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetTimeLogResponse>): GetTimeLogResponse {
+    const message = createBaseGetTimeLogResponse();
+    message.log = (object.log !== undefined && object.log !== null) ? TimeLog.fromPartial(object.log) : undefined;
+    return message;
+  },
+};
+
+function createBaseSaveTimeEntryRequest(): SaveTimeEntryRequest {
+  return { idempotencyKey: "", selfModuleId: "", entryId: "", workedOn: undefined, minutes: 0, note: "" };
+}
+
+export const SaveTimeEntryRequest: MessageFns<SaveTimeEntryRequest> = {
+  encode(message: SaveTimeEntryRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.selfModuleId !== "") {
+      writer.uint32(18).string(message.selfModuleId);
+    }
+    if (message.entryId !== "") {
+      writer.uint32(26).string(message.entryId);
+    }
+    if (message.workedOn !== undefined) {
+      LocalDate.encode(message.workedOn, writer.uint32(34).fork()).join();
+    }
+    if (message.minutes !== 0) {
+      writer.uint32(40).int32(message.minutes);
+    }
+    if (message.note !== "") {
+      writer.uint32(50).string(message.note);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveTimeEntryRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveTimeEntryRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.selfModuleId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.entryId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.workedOn = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.minutes = reader.int32();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.note = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveTimeEntryRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      selfModuleId: isSet(object.selfModuleId)
+        ? globalThis.String(object.selfModuleId)
+        : isSet(object.self_module_id)
+        ? globalThis.String(object.self_module_id)
+        : "",
+      entryId: isSet(object.entryId)
+        ? globalThis.String(object.entryId)
+        : isSet(object.entry_id)
+        ? globalThis.String(object.entry_id)
+        : "",
+      workedOn: isSet(object.workedOn)
+        ? LocalDate.fromJSON(object.workedOn)
+        : isSet(object.worked_on)
+        ? LocalDate.fromJSON(object.worked_on)
+        : undefined,
+      minutes: isSet(object.minutes) ? globalThis.Number(object.minutes) : 0,
+      note: isSet(object.note) ? globalThis.String(object.note) : "",
+    };
+  },
+
+  toJSON(message: SaveTimeEntryRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.selfModuleId !== "") {
+      obj.selfModuleId = message.selfModuleId;
+    }
+    if (message.entryId !== "") {
+      obj.entryId = message.entryId;
+    }
+    if (message.workedOn !== undefined) {
+      obj.workedOn = LocalDate.toJSON(message.workedOn);
+    }
+    if (message.minutes !== 0) {
+      obj.minutes = Math.round(message.minutes);
+    }
+    if (message.note !== "") {
+      obj.note = message.note;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveTimeEntryRequest>): SaveTimeEntryRequest {
+    return SaveTimeEntryRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveTimeEntryRequest>): SaveTimeEntryRequest {
+    const message = createBaseSaveTimeEntryRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.selfModuleId = object.selfModuleId ?? "";
+    message.entryId = object.entryId ?? "";
+    message.workedOn = (object.workedOn !== undefined && object.workedOn !== null)
+      ? LocalDate.fromPartial(object.workedOn)
+      : undefined;
+    message.minutes = object.minutes ?? 0;
+    message.note = object.note ?? "";
+    return message;
+  },
+};
+
+function createBaseSaveTimeEntryResponse(): SaveTimeEntryResponse {
+  return { log: undefined };
+}
+
+export const SaveTimeEntryResponse: MessageFns<SaveTimeEntryResponse> = {
+  encode(message: SaveTimeEntryResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.log !== undefined) {
+      TimeLog.encode(message.log, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveTimeEntryResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveTimeEntryResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.log = TimeLog.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveTimeEntryResponse {
+    return { log: isSet(object.log) ? TimeLog.fromJSON(object.log) : undefined };
+  },
+
+  toJSON(message: SaveTimeEntryResponse): unknown {
+    const obj: any = {};
+    if (message.log !== undefined) {
+      obj.log = TimeLog.toJSON(message.log);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveTimeEntryResponse>): SaveTimeEntryResponse {
+    return SaveTimeEntryResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveTimeEntryResponse>): SaveTimeEntryResponse {
+    const message = createBaseSaveTimeEntryResponse();
+    message.log = (object.log !== undefined && object.log !== null) ? TimeLog.fromPartial(object.log) : undefined;
+    return message;
+  },
+};
+
+function createBaseDeleteTimeEntryRequest(): DeleteTimeEntryRequest {
+  return { idempotencyKey: "", selfModuleId: "", entryId: "" };
+}
+
+export const DeleteTimeEntryRequest: MessageFns<DeleteTimeEntryRequest> = {
+  encode(message: DeleteTimeEntryRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.selfModuleId !== "") {
+      writer.uint32(18).string(message.selfModuleId);
+    }
+    if (message.entryId !== "") {
+      writer.uint32(26).string(message.entryId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteTimeEntryRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteTimeEntryRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.selfModuleId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.entryId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteTimeEntryRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      selfModuleId: isSet(object.selfModuleId)
+        ? globalThis.String(object.selfModuleId)
+        : isSet(object.self_module_id)
+        ? globalThis.String(object.self_module_id)
+        : "",
+      entryId: isSet(object.entryId)
+        ? globalThis.String(object.entryId)
+        : isSet(object.entry_id)
+        ? globalThis.String(object.entry_id)
+        : "",
+    };
+  },
+
+  toJSON(message: DeleteTimeEntryRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.selfModuleId !== "") {
+      obj.selfModuleId = message.selfModuleId;
+    }
+    if (message.entryId !== "") {
+      obj.entryId = message.entryId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<DeleteTimeEntryRequest>): DeleteTimeEntryRequest {
+    return DeleteTimeEntryRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<DeleteTimeEntryRequest>): DeleteTimeEntryRequest {
+    const message = createBaseDeleteTimeEntryRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.selfModuleId = object.selfModuleId ?? "";
+    message.entryId = object.entryId ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteTimeEntryResponse(): DeleteTimeEntryResponse {
+  return { log: undefined };
+}
+
+export const DeleteTimeEntryResponse: MessageFns<DeleteTimeEntryResponse> = {
+  encode(message: DeleteTimeEntryResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.log !== undefined) {
+      TimeLog.encode(message.log, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteTimeEntryResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteTimeEntryResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.log = TimeLog.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteTimeEntryResponse {
+    return { log: isSet(object.log) ? TimeLog.fromJSON(object.log) : undefined };
+  },
+
+  toJSON(message: DeleteTimeEntryResponse): unknown {
+    const obj: any = {};
+    if (message.log !== undefined) {
+      obj.log = TimeLog.toJSON(message.log);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<DeleteTimeEntryResponse>): DeleteTimeEntryResponse {
+    return DeleteTimeEntryResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<DeleteTimeEntryResponse>): DeleteTimeEntryResponse {
+    const message = createBaseDeleteTimeEntryResponse();
+    message.log = (object.log !== undefined && object.log !== null) ? TimeLog.fromPartial(object.log) : undefined;
+    return message;
+  },
+};
+
+function createBasePlanNotesChanged(): PlanNotesChanged {
+  return { studentId: "", epochId: "" };
+}
+
+export const PlanNotesChanged: MessageFns<PlanNotesChanged> = {
+  encode(message: PlanNotesChanged, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.epochId !== "") {
+      writer.uint32(18).string(message.epochId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PlanNotesChanged {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePlanNotesChanged();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.epochId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PlanNotesChanged {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      epochId: isSet(object.epochId)
+        ? globalThis.String(object.epochId)
+        : isSet(object.epoch_id)
+        ? globalThis.String(object.epoch_id)
+        : "",
+    };
+  },
+
+  toJSON(message: PlanNotesChanged): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.epochId !== "") {
+      obj.epochId = message.epochId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<PlanNotesChanged>): PlanNotesChanged {
+    return PlanNotesChanged.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<PlanNotesChanged>): PlanNotesChanged {
+    const message = createBasePlanNotesChanged();
+    message.studentId = object.studentId ?? "";
+    message.epochId = object.epochId ?? "";
+    return message;
+  },
+};
+
+function createBaseTimeLogChanged(): TimeLogChanged {
+  return { selfModuleId: "" };
+}
+
+export const TimeLogChanged: MessageFns<TimeLogChanged> = {
+  encode(message: TimeLogChanged, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.selfModuleId !== "") {
+      writer.uint32(10).string(message.selfModuleId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): TimeLogChanged {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseTimeLogChanged();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.selfModuleId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): TimeLogChanged {
+    return {
+      selfModuleId: isSet(object.selfModuleId)
+        ? globalThis.String(object.selfModuleId)
+        : isSet(object.self_module_id)
+        ? globalThis.String(object.self_module_id)
+        : "",
+    };
+  },
+
+  toJSON(message: TimeLogChanged): unknown {
+    const obj: any = {};
+    if (message.selfModuleId !== "") {
+      obj.selfModuleId = message.selfModuleId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<TimeLogChanged>): TimeLogChanged {
+    return TimeLogChanged.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<TimeLogChanged>): TimeLogChanged {
+    const message = createBaseTimeLogChanged();
+    message.selfModuleId = object.selfModuleId ?? "";
+    return message;
+  },
+};
+
+function createBaseStoredPlanReflection(): StoredPlanReflection {
+  return { answers: [] };
+}
+
+export const StoredPlanReflection: MessageFns<StoredPlanReflection> = {
+  encode(message: StoredPlanReflection, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.answers) {
+      writer.uint32(10).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): StoredPlanReflection {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseStoredPlanReflection();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.answers.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): StoredPlanReflection {
+    return {
+      answers: globalThis.Array.isArray(object?.answers) ? object.answers.map((e: any) => globalThis.String(e)) : [],
+    };
+  },
+
+  toJSON(message: StoredPlanReflection): unknown {
+    const obj: any = {};
+    if (message.answers?.length) {
+      obj.answers = message.answers;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<StoredPlanReflection>): StoredPlanReflection {
+    return StoredPlanReflection.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<StoredPlanReflection>): StoredPlanReflection {
+    const message = createBaseStoredPlanReflection();
+    message.answers = object.answers?.map((e) => e) || [];
+    return message;
+  },
+};
+
 /**
  * The completions of an offering. Authorization rows (PROFILES §3): "Module completion (with a participant's individual learning
  * goals): record / view" ◐ a teacher records for the offerings she teaches, ✓ the school admin for every offering, and R every
@@ -4945,6 +7770,111 @@ export const CompletionServiceDefinition = {
       requestType: SaveSelfReflectionRequest as typeof SaveSelfReflectionRequest,
       requestStream: false,
       responseType: SaveSelfReflectionResponse as typeof SaveSelfReflectionResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The weekly and epoch reflections of one student for one epoch (slice 2F.4; board SelfReflection, CoachPlans; REQ-CUST-ACAD-024;
+     * UJ-15.S32, E17). The student, a guardian with custody or academic view who is not information only, her coach, every teacher
+     * and the school admin read; can_edit is set for the student and for a guardian of a child without a login, until the epoch is
+     * over (over). student_id empty: the caller's own record; epoch_id empty: the epoch that runs today, else the latest one that
+     * has started. One row per school week of the epoch (its Monday), filled or empty, and the epoch reflection; three answers
+     * each. Errors: INVALID_ARGUMENT "student_id" or "epoch_id" for a malformed ID; NOT_FOUND "epoch" when no epoch has started;
+     * PERMISSION_DENIED "student" for anyone else, also another student and an information-only guardian (and for a student that does
+     * not exist, unless the caller is a teacher or the school admin: NOT_FOUND "student").
+     */
+    getPlanReflections: {
+      name: "GetPlanReflections",
+      requestType: GetPlanReflectionsRequest as typeof GetPlanReflectionsRequest,
+      requestStream: false,
+      responseType: GetPlanReflectionsResponse as typeof GetPlanReflectionsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Saves the three answers of one week, or of the epoch (week_start unset), as a whole (once per idempotency key; the screen saves as
+     * the student types). Any week of the epoch can be written, also an earlier one that is still empty; nothing is required. Once the
+     * epoch is over every entry is read-only. Tells nobody; the open screens of the student's circle, every teacher and the office follow
+     * live. Errors: PERMISSION_DENIED "student" for anyone who may not fill it in (a teacher, the school admin, a guardian of a child
+     * with a login, an information-only guardian, another student); INVALID_ARGUMENT "idempotency_key", "student_id", "epoch_id",
+     * "week_start" (not a Monday of the epoch), "answers" (more than three, or one of more than 500 characters); NOT_FOUND "epoch";
+     * FAILED_PRECONDITION "epoch_over".
+     */
+    savePlanReflection: {
+      name: "SavePlanReflection",
+      requestType: SavePlanReflectionRequest as typeof SavePlanReflectionRequest,
+      requestStream: false,
+      responseType: SavePlanReflectionResponse as typeof SavePlanReflectionResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The goal of one student for one epoch (*Mein Ziel*, slice 2F.4; board MyWeek, CoachPlans; REQ-CUST-ACAD-037; UJ-15.S35, E19). Read
+     * by the same people as GetPlanReflections; can_edit as there. A student without a plan for the epoch reads an empty goal.
+     * Errors as GetPlanReflections, with a required epoch_id: INVALID_ARGUMENT "epoch_id" for an empty or malformed one.
+     */
+    getMyGoal: {
+      name: "GetMyGoal",
+      requestType: GetMyGoalRequest as typeof GetMyGoalRequest,
+      requestStream: false,
+      responseType: GetMyGoalResponse as typeof GetMyGoalResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Saves the goal (once per idempotency key; saved as it is typed): at most 200 characters, the earlier goal stays on an error. A
+     * draft plan is made when the student has none for the epoch; a plan's state is never changed. Tells nobody; the circle, every
+     * teacher and the office follow live. Errors as SavePlanReflection, with INVALID_ARGUMENT "goal" for a goal of more than 200
+     * characters.
+     */
+    saveMyGoal: {
+      name: "SaveMyGoal",
+      requestType: SaveMyGoalRequest as typeof SaveMyGoalRequest,
+      requestStream: false,
+      responseType: SaveMyGoalResponse as typeof SaveMyGoalResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The time log of an approved self module (slice 2F.4; boards SelfModule, SelfModuleReview; REQ-CUST-ACAD-025; UJ-15.S33). Read by
+     * the student, a guardian with custody or academic view who is not information only, her coach, every teacher and the school
+     * admin; can_edit is set for the student and for a guardian of a child without a login until the completion is recorded
+     * (recorded). Entries newest first, with the minutes of this week and in total. Errors: INVALID_ARGUMENT "self_module_id";
+     * PERMISSION_DENIED "self_module" for anyone else and for a self module that does not exist or is not approved (unless the caller is a
+     * teacher or the school admin: NOT_FOUND "self_module").
+     */
+    getTimeLog: {
+      name: "GetTimeLog",
+      requestType: GetTimeLogRequest as typeof GetTimeLogRequest,
+      requestStream: false,
+      responseType: GetTimeLogResponse as typeof GetTimeLogResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Adds an entry, or changes one (entry_id set) (once per idempotency key): a date inside the epoch and not after today, 5 to 600
+     * minutes and a note of at most 200 characters. Tells nobody and checks no minimum; the circle, every teacher and the office follow
+     * live. Errors: PERMISSION_DENIED "self_module" as GetTimeLog and for anyone who may not write; INVALID_ARGUMENT "idempotency_key",
+     * "self_module_id", "entry_id", "minutes" (outside 5 to 600), "date_future", "date_outside_epoch", "note" (more than 200 characters);
+     * NOT_FOUND "entry"; FAILED_PRECONDITION "time_log_locked" once the completion is recorded. Nothing is saved on an error.
+     */
+    saveTimeEntry: {
+      name: "SaveTimeEntry",
+      requestType: SaveTimeEntryRequest as typeof SaveTimeEntryRequest,
+      requestStream: false,
+      responseType: SaveTimeEntryResponse as typeof SaveTimeEntryResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Deletes an entry (once per idempotency key); the same rights as SaveTimeEntry, and its errors PERMISSION_DENIED "self_module",
+     * INVALID_ARGUMENT "entry_id" and FAILED_PRECONDITION "time_log_locked". Deleting an entry that is gone is not an error.
+     */
+    deleteTimeEntry: {
+      name: "DeleteTimeEntry",
+      requestType: DeleteTimeEntryRequest as typeof DeleteTimeEntryRequest,
+      requestStream: false,
+      responseType: DeleteTimeEntryResponse as typeof DeleteTimeEntryResponse,
       responseStream: false,
       options: {},
     },

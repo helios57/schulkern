@@ -170,6 +170,7 @@
 
       @if (stage() === 'approved') {
         <sk-self-completion [selfModuleId]="s.id" />
+        <sk-time-log [selfModuleId]="s.id" data-e2e="review.timelog" />
       }
     </aside>
   </div>

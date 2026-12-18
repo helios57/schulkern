@@ -4,7 +4,9 @@ import { ModuleKind, ModuleServiceDefinition, RuleKind } from '../../frontend/sr
 import { OfferingFields } from '../../frontend/src/gen/schulkern/epochs/v1/offerings';
 import { PlanServiceDefinition } from '../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { SettingsServiceDefinition } from '../../frontend/src/gen/schulkern/core/v1/settings';
-import type { RawRpc } from './rpc';
+import type { Page } from '@playwright/test';
+import type { Server } from './harness';
+import { type RawRpc, rawRpc } from './rpc';
 
 /**
  * Writes for the journeys of milestone 2B.4 (warnings wait for a decision), as the school admin through
@@ -149,4 +151,14 @@ export async function studentId(rpc: RawRpc, name: string): Promise<string> {
 export async function myPlan(rpc: RawRpc, epochId = '') {
   const plans = PlanServiceDefinition;
   return (await firstValueFrom(rpc.transport.request(plans, plans.methods.getPlan, { studentId: '', epochId }))).plan!;
+}
+
+/** The ID of the epoch with this number, read by the person of the page. */
+export async function epochIdOf(page: Page, server: Server, number: number): Promise<string> {
+  const rpc = await rawRpc(page.request, server.url);
+  try {
+    return (await epochOf(rpc, number)).id;
+  } finally {
+    rpc.close();
+  }
 }

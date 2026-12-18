@@ -2514,6 +2514,1496 @@ func (x *SelfReflectionChanged) GetEnrolmentId() string {
 	return ""
 }
 
+// Asks for the weekly and epoch reflections of a student.
+type GetPlanReflectionsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The student; empty for the caller's own record.
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The epoch; empty for the one that runs today, else the latest that has started.
+	EpochId       string `protobuf:"bytes,2,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPlanReflectionsRequest) Reset() {
+	*x = GetPlanReflectionsRequest{}
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPlanReflectionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPlanReflectionsRequest) ProtoMessage() {}
+
+func (x *GetPlanReflectionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPlanReflectionsRequest.ProtoReflect.Descriptor instead.
+func (*GetPlanReflectionsRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_completions_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *GetPlanReflectionsRequest) GetStudentId() string {
+	if x != nil {
+		return x.StudentId
+	}
+	return ""
+}
+
+func (x *GetPlanReflectionsRequest) GetEpochId() string {
+	if x != nil {
+		return x.EpochId
+	}
+	return ""
+}
+
+// One school week of an epoch.
+type ReflectionWeek struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The Monday of the week.
+	WeekStart *v1.LocalDate `protobuf:"bytes,1,opt,name=week_start,json=weekStart,proto3" json:"week_start,omitempty"`
+	// The Friday of the week.
+	WeekEnd *v1.LocalDate `protobuf:"bytes,2,opt,name=week_end,json=weekEnd,proto3" json:"week_end,omitempty"`
+	// The three answers: what I did, what was hard, what I plan for next week; always three.
+	Answers []string `protobuf:"bytes,3,rep,name=answers,proto3" json:"answers,omitempty"`
+	// Whether any answer is filled in (*ausgefüllt*).
+	Filled        bool `protobuf:"varint,4,opt,name=filled,proto3" json:"filled,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReflectionWeek) Reset() {
+	*x = ReflectionWeek{}
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReflectionWeek) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReflectionWeek) ProtoMessage() {}
+
+func (x *ReflectionWeek) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReflectionWeek.ProtoReflect.Descriptor instead.
+func (*ReflectionWeek) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_completions_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *ReflectionWeek) GetWeekStart() *v1.LocalDate {
+	if x != nil {
+		return x.WeekStart
+	}
+	return nil
+}
+
+func (x *ReflectionWeek) GetWeekEnd() *v1.LocalDate {
+	if x != nil {
+		return x.WeekEnd
+	}
+	return nil
+}
+
+func (x *ReflectionWeek) GetAnswers() []string {
+	if x != nil {
+		return x.Answers
+	}
+	return nil
+}
+
+func (x *ReflectionWeek) GetFilled() bool {
+	if x != nil {
+		return x.Filled
+	}
+	return false
+}
+
+// An epoch that has started, for the choice on the screen.
+type ReflectionEpoch struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The epoch.
+	EpochId string `protobuf:"bytes,1,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	// Its number in the school year.
+	Number        int32 `protobuf:"varint,2,opt,name=number,proto3" json:"number,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReflectionEpoch) Reset() {
+	*x = ReflectionEpoch{}
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReflectionEpoch) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReflectionEpoch) ProtoMessage() {}
+
+func (x *ReflectionEpoch) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReflectionEpoch.ProtoReflect.Descriptor instead.
+func (*ReflectionEpoch) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_completions_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *ReflectionEpoch) GetEpochId() string {
+	if x != nil {
+		return x.EpochId
+	}
+	return ""
+}
+
+func (x *ReflectionEpoch) GetNumber() int32 {
+	if x != nil {
+		return x.Number
+	}
+	return 0
+}
+
+// The weekly and epoch reflections of a student for one epoch.
+type PlanReflections struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The student.
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// Her first name.
+	FirstName string `protobuf:"bytes,2,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
+	// The epoch.
+	EpochId string `protobuf:"bytes,3,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	// Its number in the school year.
+	EpochNumber int32 `protobuf:"varint,4,opt,name=epoch_number,json=epochNumber,proto3" json:"epoch_number,omitempty"`
+	// Its first day.
+	FirstDay *v1.LocalDate `protobuf:"bytes,5,opt,name=first_day,json=firstDay,proto3" json:"first_day,omitempty"`
+	// Its last day.
+	LastDay *v1.LocalDate `protobuf:"bytes,6,opt,name=last_day,json=lastDay,proto3" json:"last_day,omitempty"`
+	// The school weeks of the epoch, the first one first.
+	Weeks []*ReflectionWeek `protobuf:"bytes,7,rep,name=weeks,proto3" json:"weeks,omitempty"`
+	// The three answers of the epoch: what went well, how the workload felt, what I change next epoch; always three.
+	EpochAnswers []string `protobuf:"bytes,8,rep,name=epoch_answers,json=epochAnswers,proto3" json:"epoch_answers,omitempty"`
+	// Whether the caller writes: the student or a guardian of a child without a login, while the epoch is not over.
+	CanEdit bool `protobuf:"varint,9,opt,name=can_edit,json=canEdit,proto3" json:"can_edit,omitempty"`
+	// Whether the epoch is over (its last day has passed): every entry is read-only.
+	Over bool `protobuf:"varint,10,opt,name=over,proto3" json:"over,omitempty"`
+	// The epochs that have started, the latest first.
+	Epochs        []*ReflectionEpoch `protobuf:"bytes,11,rep,name=epochs,proto3" json:"epochs,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlanReflections) Reset() {
+	*x = PlanReflections{}
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlanReflections) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlanReflections) ProtoMessage() {}
+
+func (x *PlanReflections) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlanReflections.ProtoReflect.Descriptor instead.
+func (*PlanReflections) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_completions_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *PlanReflections) GetStudentId() string {
+	if x != nil {
+		return x.StudentId
+	}
+	return ""
+}
+
+func (x *PlanReflections) GetFirstName() string {
+	if x != nil {
+		return x.FirstName
+	}
+	return ""
+}
+
+func (x *PlanReflections) GetEpochId() string {
+	if x != nil {
+		return x.EpochId
+	}
+	return ""
+}
+
+func (x *PlanReflections) GetEpochNumber() int32 {
+	if x != nil {
+		return x.EpochNumber
+	}
+	return 0
+}
+
+func (x *PlanReflections) GetFirstDay() *v1.LocalDate {
+	if x != nil {
+		return x.FirstDay
+	}
+	return nil
+}
+
+func (x *PlanReflections) GetLastDay() *v1.LocalDate {
+	if x != nil {
+		return x.LastDay
+	}
+	return nil
+}
+
+func (x *PlanReflections) GetWeeks() []*ReflectionWeek {
+	if x != nil {
+		return x.Weeks
+	}
+	return nil
+}
+
+func (x *PlanReflections) GetEpochAnswers() []string {
+	if x != nil {
+		return x.EpochAnswers
+	}
+	return nil
+}
+
+func (x *PlanReflections) GetCanEdit() bool {
+	if x != nil {
+		return x.CanEdit
+	}
+	return false
+}
+
+func (x *PlanReflections) GetOver() bool {
+	if x != nil {
+		return x.Over
+	}
+	return false
+}
+
+func (x *PlanReflections) GetEpochs() []*ReflectionEpoch {
+	if x != nil {
+		return x.Epochs
+	}
+	return nil
+}
+
+// The answer of GetPlanReflections.
+type GetPlanReflectionsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The reflections.
+	Reflections   *PlanReflections `protobuf:"bytes,1,opt,name=reflections,proto3" json:"reflections,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPlanReflectionsResponse) Reset() {
+	*x = GetPlanReflectionsResponse{}
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPlanReflectionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPlanReflectionsResponse) ProtoMessage() {}
+
+func (x *GetPlanReflectionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPlanReflectionsResponse.ProtoReflect.Descriptor instead.
+func (*GetPlanReflectionsResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_completions_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *GetPlanReflectionsResponse) GetReflections() *PlanReflections {
+	if x != nil {
+		return x.Reflections
+	}
+	return nil
+}
+
+// The request of SavePlanReflection.
+type SavePlanReflectionRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID chosen by the caller; once per key.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The student; empty for the caller's own record.
+	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The epoch; required.
+	EpochId string `protobuf:"bytes,3,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	// The Monday of the week; unset for the epoch reflection.
+	WeekStart *v1.LocalDate `protobuf:"bytes,4,opt,name=week_start,json=weekStart,proto3" json:"week_start,omitempty"`
+	// The three answers; fewer leave the last ones empty.
+	Answers       []string `protobuf:"bytes,5,rep,name=answers,proto3" json:"answers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SavePlanReflectionRequest) Reset() {
+	*x = SavePlanReflectionRequest{}
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SavePlanReflectionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SavePlanReflectionRequest) ProtoMessage() {}
+
+func (x *SavePlanReflectionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SavePlanReflectionRequest.ProtoReflect.Descriptor instead.
+func (*SavePlanReflectionRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_completions_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *SavePlanReflectionRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *SavePlanReflectionRequest) GetStudentId() string {
+	if x != nil {
+		return x.StudentId
+	}
+	return ""
+}
+
+func (x *SavePlanReflectionRequest) GetEpochId() string {
+	if x != nil {
+		return x.EpochId
+	}
+	return ""
+}
+
+func (x *SavePlanReflectionRequest) GetWeekStart() *v1.LocalDate {
+	if x != nil {
+		return x.WeekStart
+	}
+	return nil
+}
+
+func (x *SavePlanReflectionRequest) GetAnswers() []string {
+	if x != nil {
+		return x.Answers
+	}
+	return nil
+}
+
+// The answer of SavePlanReflection.
+type SavePlanReflectionResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The reflections as saved.
+	Reflections   *PlanReflections `protobuf:"bytes,1,opt,name=reflections,proto3" json:"reflections,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SavePlanReflectionResponse) Reset() {
+	*x = SavePlanReflectionResponse{}
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SavePlanReflectionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SavePlanReflectionResponse) ProtoMessage() {}
+
+func (x *SavePlanReflectionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SavePlanReflectionResponse.ProtoReflect.Descriptor instead.
+func (*SavePlanReflectionResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_completions_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *SavePlanReflectionResponse) GetReflections() *PlanReflections {
+	if x != nil {
+		return x.Reflections
+	}
+	return nil
+}
+
+// Asks for the goal of a student for an epoch.
+type GetMyGoalRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The student; empty for the caller's own record.
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The epoch; required.
+	EpochId       string `protobuf:"bytes,2,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMyGoalRequest) Reset() {
+	*x = GetMyGoalRequest{}
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMyGoalRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMyGoalRequest) ProtoMessage() {}
+
+func (x *GetMyGoalRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMyGoalRequest.ProtoReflect.Descriptor instead.
+func (*GetMyGoalRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_completions_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *GetMyGoalRequest) GetStudentId() string {
+	if x != nil {
+		return x.StudentId
+	}
+	return ""
+}
+
+func (x *GetMyGoalRequest) GetEpochId() string {
+	if x != nil {
+		return x.EpochId
+	}
+	return ""
+}
+
+// The goal of a student for an epoch.
+type MyGoal struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The student.
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The epoch.
+	EpochId string `protobuf:"bytes,2,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	// The goal; empty for none.
+	Goal string `protobuf:"bytes,3,opt,name=goal,proto3" json:"goal,omitempty"`
+	// Whether the caller writes: the student or a guardian of a child without a login, while the epoch is not over.
+	CanEdit bool `protobuf:"varint,4,opt,name=can_edit,json=canEdit,proto3" json:"can_edit,omitempty"`
+	// Whether the epoch is over.
+	Over          bool `protobuf:"varint,5,opt,name=over,proto3" json:"over,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MyGoal) Reset() {
+	*x = MyGoal{}
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MyGoal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MyGoal) ProtoMessage() {}
+
+func (x *MyGoal) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MyGoal.ProtoReflect.Descriptor instead.
+func (*MyGoal) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_completions_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *MyGoal) GetStudentId() string {
+	if x != nil {
+		return x.StudentId
+	}
+	return ""
+}
+
+func (x *MyGoal) GetEpochId() string {
+	if x != nil {
+		return x.EpochId
+	}
+	return ""
+}
+
+func (x *MyGoal) GetGoal() string {
+	if x != nil {
+		return x.Goal
+	}
+	return ""
+}
+
+func (x *MyGoal) GetCanEdit() bool {
+	if x != nil {
+		return x.CanEdit
+	}
+	return false
+}
+
+func (x *MyGoal) GetOver() bool {
+	if x != nil {
+		return x.Over
+	}
+	return false
+}
+
+// The answer of GetMyGoal.
+type GetMyGoalResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The goal.
+	Goal          *MyGoal `protobuf:"bytes,1,opt,name=goal,proto3" json:"goal,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMyGoalResponse) Reset() {
+	*x = GetMyGoalResponse{}
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMyGoalResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMyGoalResponse) ProtoMessage() {}
+
+func (x *GetMyGoalResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMyGoalResponse.ProtoReflect.Descriptor instead.
+func (*GetMyGoalResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_completions_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *GetMyGoalResponse) GetGoal() *MyGoal {
+	if x != nil {
+		return x.Goal
+	}
+	return nil
+}
+
+// The request of SaveMyGoal.
+type SaveMyGoalRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID chosen by the caller; once per key.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The student; empty for the caller's own record.
+	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The epoch; required.
+	EpochId string `protobuf:"bytes,3,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	// The goal, at most 200 characters; empty clears it.
+	Goal          string `protobuf:"bytes,4,opt,name=goal,proto3" json:"goal,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveMyGoalRequest) Reset() {
+	*x = SaveMyGoalRequest{}
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveMyGoalRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveMyGoalRequest) ProtoMessage() {}
+
+func (x *SaveMyGoalRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveMyGoalRequest.ProtoReflect.Descriptor instead.
+func (*SaveMyGoalRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_completions_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *SaveMyGoalRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *SaveMyGoalRequest) GetStudentId() string {
+	if x != nil {
+		return x.StudentId
+	}
+	return ""
+}
+
+func (x *SaveMyGoalRequest) GetEpochId() string {
+	if x != nil {
+		return x.EpochId
+	}
+	return ""
+}
+
+func (x *SaveMyGoalRequest) GetGoal() string {
+	if x != nil {
+		return x.Goal
+	}
+	return ""
+}
+
+// The answer of SaveMyGoal.
+type SaveMyGoalResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The goal as saved.
+	Goal          *MyGoal `protobuf:"bytes,1,opt,name=goal,proto3" json:"goal,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveMyGoalResponse) Reset() {
+	*x = SaveMyGoalResponse{}
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveMyGoalResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveMyGoalResponse) ProtoMessage() {}
+
+func (x *SaveMyGoalResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveMyGoalResponse.ProtoReflect.Descriptor instead.
+func (*SaveMyGoalResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_completions_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *SaveMyGoalResponse) GetGoal() *MyGoal {
+	if x != nil {
+		return x.Goal
+	}
+	return nil
+}
+
+// Asks for the time log of a self module.
+type GetTimeLogRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The self module.
+	SelfModuleId  string `protobuf:"bytes,1,opt,name=self_module_id,json=selfModuleId,proto3" json:"self_module_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTimeLogRequest) Reset() {
+	*x = GetTimeLogRequest{}
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTimeLogRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTimeLogRequest) ProtoMessage() {}
+
+func (x *GetTimeLogRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTimeLogRequest.ProtoReflect.Descriptor instead.
+func (*GetTimeLogRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_completions_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *GetTimeLogRequest) GetSelfModuleId() string {
+	if x != nil {
+		return x.SelfModuleId
+	}
+	return ""
+}
+
+// One entry of a time log.
+type TimeEntry struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The entry.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The day worked.
+	WorkedOn *v1.LocalDate `protobuf:"bytes,2,opt,name=worked_on,json=workedOn,proto3" json:"worked_on,omitempty"`
+	// The minutes, 5 to 600.
+	Minutes int32 `protobuf:"varint,3,opt,name=minutes,proto3" json:"minutes,omitempty"`
+	// What was done; empty for none.
+	Note          string `protobuf:"bytes,4,opt,name=note,proto3" json:"note,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TimeEntry) Reset() {
+	*x = TimeEntry{}
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TimeEntry) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TimeEntry) ProtoMessage() {}
+
+func (x *TimeEntry) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TimeEntry.ProtoReflect.Descriptor instead.
+func (*TimeEntry) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_completions_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *TimeEntry) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *TimeEntry) GetWorkedOn() *v1.LocalDate {
+	if x != nil {
+		return x.WorkedOn
+	}
+	return nil
+}
+
+func (x *TimeEntry) GetMinutes() int32 {
+	if x != nil {
+		return x.Minutes
+	}
+	return 0
+}
+
+func (x *TimeEntry) GetNote() string {
+	if x != nil {
+		return x.Note
+	}
+	return ""
+}
+
+// The time log of an approved self module.
+type TimeLog struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The self module.
+	SelfModuleId string `protobuf:"bytes,1,opt,name=self_module_id,json=selfModuleId,proto3" json:"self_module_id,omitempty"`
+	// The student.
+	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The title of the self module.
+	Title string `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
+	// The planned weekly hours in tenths of a WS (15 for 1.5 WS).
+	PlannedTenths int32 `protobuf:"varint,4,opt,name=planned_tenths,json=plannedTenths,proto3" json:"planned_tenths,omitempty"`
+	// The entries, newest day first.
+	Entries []*TimeEntry `protobuf:"bytes,5,rep,name=entries,proto3" json:"entries,omitempty"`
+	// The minutes logged on the days of the current school week (Monday to Sunday of today).
+	WeekMinutes int32 `protobuf:"varint,6,opt,name=week_minutes,json=weekMinutes,proto3" json:"week_minutes,omitempty"`
+	// The minutes logged in total.
+	TotalMinutes int32 `protobuf:"varint,7,opt,name=total_minutes,json=totalMinutes,proto3" json:"total_minutes,omitempty"`
+	// The first day of the epoch.
+	FirstDay *v1.LocalDate `protobuf:"bytes,8,opt,name=first_day,json=firstDay,proto3" json:"first_day,omitempty"`
+	// The last day of the epoch.
+	LastDay *v1.LocalDate `protobuf:"bytes,9,opt,name=last_day,json=lastDay,proto3" json:"last_day,omitempty"`
+	// Whether the caller writes: the student or a guardian of a child without a login, until the completion is recorded.
+	CanEdit bool `protobuf:"varint,10,opt,name=can_edit,json=canEdit,proto3" json:"can_edit,omitempty"`
+	// Whether the completion of the self module is recorded: the log is read-only.
+	Recorded      bool `protobuf:"varint,11,opt,name=recorded,proto3" json:"recorded,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TimeLog) Reset() {
+	*x = TimeLog{}
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TimeLog) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TimeLog) ProtoMessage() {}
+
+func (x *TimeLog) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TimeLog.ProtoReflect.Descriptor instead.
+func (*TimeLog) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_completions_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *TimeLog) GetSelfModuleId() string {
+	if x != nil {
+		return x.SelfModuleId
+	}
+	return ""
+}
+
+func (x *TimeLog) GetStudentId() string {
+	if x != nil {
+		return x.StudentId
+	}
+	return ""
+}
+
+func (x *TimeLog) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *TimeLog) GetPlannedTenths() int32 {
+	if x != nil {
+		return x.PlannedTenths
+	}
+	return 0
+}
+
+func (x *TimeLog) GetEntries() []*TimeEntry {
+	if x != nil {
+		return x.Entries
+	}
+	return nil
+}
+
+func (x *TimeLog) GetWeekMinutes() int32 {
+	if x != nil {
+		return x.WeekMinutes
+	}
+	return 0
+}
+
+func (x *TimeLog) GetTotalMinutes() int32 {
+	if x != nil {
+		return x.TotalMinutes
+	}
+	return 0
+}
+
+func (x *TimeLog) GetFirstDay() *v1.LocalDate {
+	if x != nil {
+		return x.FirstDay
+	}
+	return nil
+}
+
+func (x *TimeLog) GetLastDay() *v1.LocalDate {
+	if x != nil {
+		return x.LastDay
+	}
+	return nil
+}
+
+func (x *TimeLog) GetCanEdit() bool {
+	if x != nil {
+		return x.CanEdit
+	}
+	return false
+}
+
+func (x *TimeLog) GetRecorded() bool {
+	if x != nil {
+		return x.Recorded
+	}
+	return false
+}
+
+// The answer of GetTimeLog.
+type GetTimeLogResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The log.
+	Log           *TimeLog `protobuf:"bytes,1,opt,name=log,proto3" json:"log,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTimeLogResponse) Reset() {
+	*x = GetTimeLogResponse{}
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTimeLogResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTimeLogResponse) ProtoMessage() {}
+
+func (x *GetTimeLogResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTimeLogResponse.ProtoReflect.Descriptor instead.
+func (*GetTimeLogResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_completions_proto_rawDescGZIP(), []int{46}
+}
+
+func (x *GetTimeLogResponse) GetLog() *TimeLog {
+	if x != nil {
+		return x.Log
+	}
+	return nil
+}
+
+// The request of SaveTimeEntry.
+type SaveTimeEntryRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID chosen by the caller; once per key.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The self module.
+	SelfModuleId string `protobuf:"bytes,2,opt,name=self_module_id,json=selfModuleId,proto3" json:"self_module_id,omitempty"`
+	// The entry to change; empty adds a new one.
+	EntryId string `protobuf:"bytes,3,opt,name=entry_id,json=entryId,proto3" json:"entry_id,omitempty"`
+	// The day worked.
+	WorkedOn *v1.LocalDate `protobuf:"bytes,4,opt,name=worked_on,json=workedOn,proto3" json:"worked_on,omitempty"`
+	// The minutes, 5 to 600.
+	Minutes int32 `protobuf:"varint,5,opt,name=minutes,proto3" json:"minutes,omitempty"`
+	// What was done, at most 200 characters.
+	Note          string `protobuf:"bytes,6,opt,name=note,proto3" json:"note,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveTimeEntryRequest) Reset() {
+	*x = SaveTimeEntryRequest{}
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[47]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveTimeEntryRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveTimeEntryRequest) ProtoMessage() {}
+
+func (x *SaveTimeEntryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[47]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveTimeEntryRequest.ProtoReflect.Descriptor instead.
+func (*SaveTimeEntryRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_completions_proto_rawDescGZIP(), []int{47}
+}
+
+func (x *SaveTimeEntryRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *SaveTimeEntryRequest) GetSelfModuleId() string {
+	if x != nil {
+		return x.SelfModuleId
+	}
+	return ""
+}
+
+func (x *SaveTimeEntryRequest) GetEntryId() string {
+	if x != nil {
+		return x.EntryId
+	}
+	return ""
+}
+
+func (x *SaveTimeEntryRequest) GetWorkedOn() *v1.LocalDate {
+	if x != nil {
+		return x.WorkedOn
+	}
+	return nil
+}
+
+func (x *SaveTimeEntryRequest) GetMinutes() int32 {
+	if x != nil {
+		return x.Minutes
+	}
+	return 0
+}
+
+func (x *SaveTimeEntryRequest) GetNote() string {
+	if x != nil {
+		return x.Note
+	}
+	return ""
+}
+
+// The answer of SaveTimeEntry.
+type SaveTimeEntryResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The log as saved.
+	Log           *TimeLog `protobuf:"bytes,1,opt,name=log,proto3" json:"log,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveTimeEntryResponse) Reset() {
+	*x = SaveTimeEntryResponse{}
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[48]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveTimeEntryResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveTimeEntryResponse) ProtoMessage() {}
+
+func (x *SaveTimeEntryResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[48]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveTimeEntryResponse.ProtoReflect.Descriptor instead.
+func (*SaveTimeEntryResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_completions_proto_rawDescGZIP(), []int{48}
+}
+
+func (x *SaveTimeEntryResponse) GetLog() *TimeLog {
+	if x != nil {
+		return x.Log
+	}
+	return nil
+}
+
+// The request of DeleteTimeEntry.
+type DeleteTimeEntryRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID chosen by the caller; once per key.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The self module.
+	SelfModuleId string `protobuf:"bytes,2,opt,name=self_module_id,json=selfModuleId,proto3" json:"self_module_id,omitempty"`
+	// The entry to delete.
+	EntryId       string `protobuf:"bytes,3,opt,name=entry_id,json=entryId,proto3" json:"entry_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteTimeEntryRequest) Reset() {
+	*x = DeleteTimeEntryRequest{}
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[49]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteTimeEntryRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteTimeEntryRequest) ProtoMessage() {}
+
+func (x *DeleteTimeEntryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[49]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteTimeEntryRequest.ProtoReflect.Descriptor instead.
+func (*DeleteTimeEntryRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_completions_proto_rawDescGZIP(), []int{49}
+}
+
+func (x *DeleteTimeEntryRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *DeleteTimeEntryRequest) GetSelfModuleId() string {
+	if x != nil {
+		return x.SelfModuleId
+	}
+	return ""
+}
+
+func (x *DeleteTimeEntryRequest) GetEntryId() string {
+	if x != nil {
+		return x.EntryId
+	}
+	return ""
+}
+
+// The answer of DeleteTimeEntry.
+type DeleteTimeEntryResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The log after the deletion.
+	Log           *TimeLog `protobuf:"bytes,1,opt,name=log,proto3" json:"log,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteTimeEntryResponse) Reset() {
+	*x = DeleteTimeEntryResponse{}
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[50]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteTimeEntryResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteTimeEntryResponse) ProtoMessage() {}
+
+func (x *DeleteTimeEntryResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[50]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteTimeEntryResponse.ProtoReflect.Descriptor instead.
+func (*DeleteTimeEntryResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_completions_proto_rawDescGZIP(), []int{50}
+}
+
+func (x *DeleteTimeEntryResponse) GetLog() *TimeLog {
+	if x != nil {
+		return x.Log
+	}
+	return nil
+}
+
+// The live event of a weekly or epoch reflection or a goal saved (scopes: the office, every teacher and the circle of the student).
+type PlanNotesChanged struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The student.
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The epoch.
+	EpochId       string `protobuf:"bytes,2,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlanNotesChanged) Reset() {
+	*x = PlanNotesChanged{}
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[51]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlanNotesChanged) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlanNotesChanged) ProtoMessage() {}
+
+func (x *PlanNotesChanged) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[51]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlanNotesChanged.ProtoReflect.Descriptor instead.
+func (*PlanNotesChanged) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_completions_proto_rawDescGZIP(), []int{51}
+}
+
+func (x *PlanNotesChanged) GetStudentId() string {
+	if x != nil {
+		return x.StudentId
+	}
+	return ""
+}
+
+func (x *PlanNotesChanged) GetEpochId() string {
+	if x != nil {
+		return x.EpochId
+	}
+	return ""
+}
+
+// The live event of a time entry saved or deleted (scopes as PlanNotesChanged).
+type TimeLogChanged struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The self module.
+	SelfModuleId  string `protobuf:"bytes,1,opt,name=self_module_id,json=selfModuleId,proto3" json:"self_module_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TimeLogChanged) Reset() {
+	*x = TimeLogChanged{}
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[52]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TimeLogChanged) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TimeLogChanged) ProtoMessage() {}
+
+func (x *TimeLogChanged) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[52]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TimeLogChanged.ProtoReflect.Descriptor instead.
+func (*TimeLogChanged) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_completions_proto_rawDescGZIP(), []int{52}
+}
+
+func (x *TimeLogChanged) GetSelfModuleId() string {
+	if x != nil {
+		return x.SelfModuleId
+	}
+	return ""
+}
+
+// What the database keeps of a weekly or epoch reflection (plan_reflections.payload).
+type StoredPlanReflection struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The three answers.
+	Answers       []string `protobuf:"bytes,1,rep,name=answers,proto3" json:"answers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StoredPlanReflection) Reset() {
+	*x = StoredPlanReflection{}
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[53]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StoredPlanReflection) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StoredPlanReflection) ProtoMessage() {}
+
+func (x *StoredPlanReflection) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_completions_proto_msgTypes[53]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StoredPlanReflection.ProtoReflect.Descriptor instead.
+func (*StoredPlanReflection) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_completions_proto_rawDescGZIP(), []int{53}
+}
+
+func (x *StoredPlanReflection) GetAnswers() []string {
+	if x != nil {
+		return x.Answers
+	}
+	return nil
+}
+
 var File_schulkern_epochs_v1_completions_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_completions_proto_rawDesc = "" +
@@ -2736,7 +4226,114 @@ const file_schulkern_epochs_v1_completions_proto_rawDesc = "" +
 	"reflection\x18\x01 \x01(\v2#.schulkern.epochs.v1.SelfReflectionR\n" +
 	"reflection\":\n" +
 	"\x15SelfReflectionChanged\x12!\n" +
-	"\fenrolment_id\x18\x01 \x01(\tR\venrolmentId*{\n" +
+	"\fenrolment_id\x18\x01 \x01(\tR\venrolmentId\"U\n" +
+	"\x19GetPlanReflectionsRequest\x12\x1d\n" +
+	"\n" +
+	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x19\n" +
+	"\bepoch_id\x18\x02 \x01(\tR\aepochId\"\xbc\x01\n" +
+	"\x0eReflectionWeek\x12=\n" +
+	"\n" +
+	"week_start\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\tweekStart\x129\n" +
+	"\bweek_end\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\aweekEnd\x12\x18\n" +
+	"\aanswers\x18\x03 \x03(\tR\aanswers\x12\x16\n" +
+	"\x06filled\x18\x04 \x01(\bR\x06filled\"D\n" +
+	"\x0fReflectionEpoch\x12\x19\n" +
+	"\bepoch_id\x18\x01 \x01(\tR\aepochId\x12\x16\n" +
+	"\x06number\x18\x02 \x01(\x05R\x06number\"\xd2\x03\n" +
+	"\x0fPlanReflections\x12\x1d\n" +
+	"\n" +
+	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1d\n" +
+	"\n" +
+	"first_name\x18\x02 \x01(\tR\tfirstName\x12\x19\n" +
+	"\bepoch_id\x18\x03 \x01(\tR\aepochId\x12!\n" +
+	"\fepoch_number\x18\x04 \x01(\x05R\vepochNumber\x12;\n" +
+	"\tfirst_day\x18\x05 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bfirstDay\x129\n" +
+	"\blast_day\x18\x06 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\alastDay\x129\n" +
+	"\x05weeks\x18\a \x03(\v2#.schulkern.epochs.v1.ReflectionWeekR\x05weeks\x12#\n" +
+	"\repoch_answers\x18\b \x03(\tR\fepochAnswers\x12\x19\n" +
+	"\bcan_edit\x18\t \x01(\bR\acanEdit\x12\x12\n" +
+	"\x04over\x18\n" +
+	" \x01(\bR\x04over\x12<\n" +
+	"\x06epochs\x18\v \x03(\v2$.schulkern.epochs.v1.ReflectionEpochR\x06epochs\"d\n" +
+	"\x1aGetPlanReflectionsResponse\x12F\n" +
+	"\vreflections\x18\x01 \x01(\v2$.schulkern.epochs.v1.PlanReflectionsR\vreflections\"\xd7\x01\n" +
+	"\x19SavePlanReflectionRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
+	"\n" +
+	"student_id\x18\x02 \x01(\tR\tstudentId\x12\x19\n" +
+	"\bepoch_id\x18\x03 \x01(\tR\aepochId\x12=\n" +
+	"\n" +
+	"week_start\x18\x04 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\tweekStart\x12\x18\n" +
+	"\aanswers\x18\x05 \x03(\tR\aanswers\"d\n" +
+	"\x1aSavePlanReflectionResponse\x12F\n" +
+	"\vreflections\x18\x01 \x01(\v2$.schulkern.epochs.v1.PlanReflectionsR\vreflections\"L\n" +
+	"\x10GetMyGoalRequest\x12\x1d\n" +
+	"\n" +
+	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x19\n" +
+	"\bepoch_id\x18\x02 \x01(\tR\aepochId\"\x85\x01\n" +
+	"\x06MyGoal\x12\x1d\n" +
+	"\n" +
+	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x19\n" +
+	"\bepoch_id\x18\x02 \x01(\tR\aepochId\x12\x12\n" +
+	"\x04goal\x18\x03 \x01(\tR\x04goal\x12\x19\n" +
+	"\bcan_edit\x18\x04 \x01(\bR\acanEdit\x12\x12\n" +
+	"\x04over\x18\x05 \x01(\bR\x04over\"D\n" +
+	"\x11GetMyGoalResponse\x12/\n" +
+	"\x04goal\x18\x01 \x01(\v2\x1b.schulkern.epochs.v1.MyGoalR\x04goal\"\x8a\x01\n" +
+	"\x11SaveMyGoalRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
+	"\n" +
+	"student_id\x18\x02 \x01(\tR\tstudentId\x12\x19\n" +
+	"\bepoch_id\x18\x03 \x01(\tR\aepochId\x12\x12\n" +
+	"\x04goal\x18\x04 \x01(\tR\x04goal\"E\n" +
+	"\x12SaveMyGoalResponse\x12/\n" +
+	"\x04goal\x18\x01 \x01(\v2\x1b.schulkern.epochs.v1.MyGoalR\x04goal\"9\n" +
+	"\x11GetTimeLogRequest\x12$\n" +
+	"\x0eself_module_id\x18\x01 \x01(\tR\fselfModuleId\"\x86\x01\n" +
+	"\tTimeEntry\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12;\n" +
+	"\tworked_on\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bworkedOn\x12\x18\n" +
+	"\aminutes\x18\x03 \x01(\x05R\aminutes\x12\x12\n" +
+	"\x04note\x18\x04 \x01(\tR\x04note\"\xbc\x03\n" +
+	"\aTimeLog\x12$\n" +
+	"\x0eself_module_id\x18\x01 \x01(\tR\fselfModuleId\x12\x1d\n" +
+	"\n" +
+	"student_id\x18\x02 \x01(\tR\tstudentId\x12\x14\n" +
+	"\x05title\x18\x03 \x01(\tR\x05title\x12%\n" +
+	"\x0eplanned_tenths\x18\x04 \x01(\x05R\rplannedTenths\x128\n" +
+	"\aentries\x18\x05 \x03(\v2\x1e.schulkern.epochs.v1.TimeEntryR\aentries\x12!\n" +
+	"\fweek_minutes\x18\x06 \x01(\x05R\vweekMinutes\x12#\n" +
+	"\rtotal_minutes\x18\a \x01(\x05R\ftotalMinutes\x12;\n" +
+	"\tfirst_day\x18\b \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bfirstDay\x129\n" +
+	"\blast_day\x18\t \x01(\v2\x1e.schulkern.common.v1.LocalDateR\alastDay\x12\x19\n" +
+	"\bcan_edit\x18\n" +
+	" \x01(\bR\acanEdit\x12\x1a\n" +
+	"\brecorded\x18\v \x01(\bR\brecorded\"D\n" +
+	"\x12GetTimeLogResponse\x12.\n" +
+	"\x03log\x18\x01 \x01(\v2\x1c.schulkern.epochs.v1.TimeLogR\x03log\"\xeb\x01\n" +
+	"\x14SaveTimeEntryRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12$\n" +
+	"\x0eself_module_id\x18\x02 \x01(\tR\fselfModuleId\x12\x19\n" +
+	"\bentry_id\x18\x03 \x01(\tR\aentryId\x12;\n" +
+	"\tworked_on\x18\x04 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bworkedOn\x12\x18\n" +
+	"\aminutes\x18\x05 \x01(\x05R\aminutes\x12\x12\n" +
+	"\x04note\x18\x06 \x01(\tR\x04note\"G\n" +
+	"\x15SaveTimeEntryResponse\x12.\n" +
+	"\x03log\x18\x01 \x01(\v2\x1c.schulkern.epochs.v1.TimeLogR\x03log\"\x82\x01\n" +
+	"\x16DeleteTimeEntryRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12$\n" +
+	"\x0eself_module_id\x18\x02 \x01(\tR\fselfModuleId\x12\x19\n" +
+	"\bentry_id\x18\x03 \x01(\tR\aentryId\"I\n" +
+	"\x17DeleteTimeEntryResponse\x12.\n" +
+	"\x03log\x18\x01 \x01(\v2\x1c.schulkern.epochs.v1.TimeLogR\x03log\"L\n" +
+	"\x10PlanNotesChanged\x12\x1d\n" +
+	"\n" +
+	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x19\n" +
+	"\bepoch_id\x18\x02 \x01(\tR\aepochId\"6\n" +
+	"\x0eTimeLogChanged\x12$\n" +
+	"\x0eself_module_id\x18\x01 \x01(\tR\fselfModuleId\"0\n" +
+	"\x14StoredPlanReflection\x12\x18\n" +
+	"\aanswers\x18\x01 \x03(\tR\aanswers*{\n" +
 	"\x10CompletionStatus\x12!\n" +
 	"\x1dCOMPLETION_STATUS_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bCOMPLETION_STATUS_COMPLETED\x10\x01\x12#\n" +
@@ -2750,7 +4347,7 @@ const file_schulkern_epochs_v1_completions_proto_rawDesc = "" +
 	"\x12YES_NO_UNSPECIFIED\x10\x00\x12\x0e\n" +
 	"\n" +
 	"YES_NO_YES\x10\x01\x12\r\n" +
-	"\tYES_NO_NO\x10\x022\xdc\a\n" +
+	"\tYES_NO_NO\x10\x022\xba\r\n" +
 	"\x11CompletionService\x12i\n" +
 	"\x0eGetCompletions\x12*.schulkern.epochs.v1.GetCompletionsRequest\x1a+.schulkern.epochs.v1.GetCompletionsResponse\x12r\n" +
 	"\x11RecordCompletions\x12-.schulkern.epochs.v1.RecordCompletionsRequest\x1a..schulkern.epochs.v1.RecordCompletionsResponse\x12u\n" +
@@ -2759,7 +4356,16 @@ const file_schulkern_epochs_v1_completions_proto_rawDesc = "" +
 	"\x1aRecordSelfModuleCompletion\x126.schulkern.epochs.v1.RecordSelfModuleCompletionRequest\x1a7.schulkern.epochs.v1.RecordSelfModuleCompletionResponse\x12o\n" +
 	"\x10GetMyCompletions\x12,.schulkern.epochs.v1.GetMyCompletionsRequest\x1a-.schulkern.epochs.v1.GetMyCompletionsResponse\x12r\n" +
 	"\x11GetSelfReflection\x12-.schulkern.epochs.v1.GetSelfReflectionRequest\x1a..schulkern.epochs.v1.GetSelfReflectionResponse\x12u\n" +
-	"\x12SaveSelfReflection\x12..schulkern.epochs.v1.SaveSelfReflectionRequest\x1a/.schulkern.epochs.v1.SaveSelfReflectionResponseBQZOgithub.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1b\x06proto3"
+	"\x12SaveSelfReflection\x12..schulkern.epochs.v1.SaveSelfReflectionRequest\x1a/.schulkern.epochs.v1.SaveSelfReflectionResponse\x12u\n" +
+	"\x12GetPlanReflections\x12..schulkern.epochs.v1.GetPlanReflectionsRequest\x1a/.schulkern.epochs.v1.GetPlanReflectionsResponse\x12u\n" +
+	"\x12SavePlanReflection\x12..schulkern.epochs.v1.SavePlanReflectionRequest\x1a/.schulkern.epochs.v1.SavePlanReflectionResponse\x12Z\n" +
+	"\tGetMyGoal\x12%.schulkern.epochs.v1.GetMyGoalRequest\x1a&.schulkern.epochs.v1.GetMyGoalResponse\x12]\n" +
+	"\n" +
+	"SaveMyGoal\x12&.schulkern.epochs.v1.SaveMyGoalRequest\x1a'.schulkern.epochs.v1.SaveMyGoalResponse\x12]\n" +
+	"\n" +
+	"GetTimeLog\x12&.schulkern.epochs.v1.GetTimeLogRequest\x1a'.schulkern.epochs.v1.GetTimeLogResponse\x12f\n" +
+	"\rSaveTimeEntry\x12).schulkern.epochs.v1.SaveTimeEntryRequest\x1a*.schulkern.epochs.v1.SaveTimeEntryResponse\x12l\n" +
+	"\x0fDeleteTimeEntry\x12+.schulkern.epochs.v1.DeleteTimeEntryRequest\x1a,.schulkern.epochs.v1.DeleteTimeEntryResponseBQZOgithub.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1b\x06proto3"
 
 var (
 	file_schulkern_epochs_v1_completions_proto_rawDescOnce sync.Once
@@ -2774,7 +4380,7 @@ func file_schulkern_epochs_v1_completions_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_epochs_v1_completions_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_schulkern_epochs_v1_completions_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
+var file_schulkern_epochs_v1_completions_proto_msgTypes = make([]protoimpl.MessageInfo, 54)
 var file_schulkern_epochs_v1_completions_proto_goTypes = []any{
 	(CompletionStatus)(0),                      // 0: schulkern.epochs.v1.CompletionStatus
 	(GoalLevel)(0),                             // 1: schulkern.epochs.v1.GoalLevel
@@ -2810,42 +4416,65 @@ var file_schulkern_epochs_v1_completions_proto_goTypes = []any{
 	(*SaveSelfReflectionRequest)(nil),          // 31: schulkern.epochs.v1.SaveSelfReflectionRequest
 	(*SaveSelfReflectionResponse)(nil),         // 32: schulkern.epochs.v1.SaveSelfReflectionResponse
 	(*SelfReflectionChanged)(nil),              // 33: schulkern.epochs.v1.SelfReflectionChanged
-	(*v1.LocalDate)(nil),                       // 34: schulkern.common.v1.LocalDate
-	(*Epoch)(nil),                              // 35: schulkern.epochs.v1.Epoch
+	(*GetPlanReflectionsRequest)(nil),          // 34: schulkern.epochs.v1.GetPlanReflectionsRequest
+	(*ReflectionWeek)(nil),                     // 35: schulkern.epochs.v1.ReflectionWeek
+	(*ReflectionEpoch)(nil),                    // 36: schulkern.epochs.v1.ReflectionEpoch
+	(*PlanReflections)(nil),                    // 37: schulkern.epochs.v1.PlanReflections
+	(*GetPlanReflectionsResponse)(nil),         // 38: schulkern.epochs.v1.GetPlanReflectionsResponse
+	(*SavePlanReflectionRequest)(nil),          // 39: schulkern.epochs.v1.SavePlanReflectionRequest
+	(*SavePlanReflectionResponse)(nil),         // 40: schulkern.epochs.v1.SavePlanReflectionResponse
+	(*GetMyGoalRequest)(nil),                   // 41: schulkern.epochs.v1.GetMyGoalRequest
+	(*MyGoal)(nil),                             // 42: schulkern.epochs.v1.MyGoal
+	(*GetMyGoalResponse)(nil),                  // 43: schulkern.epochs.v1.GetMyGoalResponse
+	(*SaveMyGoalRequest)(nil),                  // 44: schulkern.epochs.v1.SaveMyGoalRequest
+	(*SaveMyGoalResponse)(nil),                 // 45: schulkern.epochs.v1.SaveMyGoalResponse
+	(*GetTimeLogRequest)(nil),                  // 46: schulkern.epochs.v1.GetTimeLogRequest
+	(*TimeEntry)(nil),                          // 47: schulkern.epochs.v1.TimeEntry
+	(*TimeLog)(nil),                            // 48: schulkern.epochs.v1.TimeLog
+	(*GetTimeLogResponse)(nil),                 // 49: schulkern.epochs.v1.GetTimeLogResponse
+	(*SaveTimeEntryRequest)(nil),               // 50: schulkern.epochs.v1.SaveTimeEntryRequest
+	(*SaveTimeEntryResponse)(nil),              // 51: schulkern.epochs.v1.SaveTimeEntryResponse
+	(*DeleteTimeEntryRequest)(nil),             // 52: schulkern.epochs.v1.DeleteTimeEntryRequest
+	(*DeleteTimeEntryResponse)(nil),            // 53: schulkern.epochs.v1.DeleteTimeEntryResponse
+	(*PlanNotesChanged)(nil),                   // 54: schulkern.epochs.v1.PlanNotesChanged
+	(*TimeLogChanged)(nil),                     // 55: schulkern.epochs.v1.TimeLogChanged
+	(*StoredPlanReflection)(nil),               // 56: schulkern.epochs.v1.StoredPlanReflection
+	(*v1.LocalDate)(nil),                       // 57: schulkern.common.v1.LocalDate
+	(*Epoch)(nil),                              // 58: schulkern.epochs.v1.Epoch
 }
 var file_schulkern_epochs_v1_completions_proto_depIdxs = []int32{
 	0,  // 0: schulkern.epochs.v1.CompletionRow.status:type_name -> schulkern.epochs.v1.CompletionStatus
-	34, // 1: schulkern.epochs.v1.CompletionRow.recorded_on:type_name -> schulkern.common.v1.LocalDate
-	34, // 2: schulkern.epochs.v1.CompletionRow.assessed_on:type_name -> schulkern.common.v1.LocalDate
-	34, // 3: schulkern.epochs.v1.CompletionRow.retake_on:type_name -> schulkern.common.v1.LocalDate
+	57, // 1: schulkern.epochs.v1.CompletionRow.recorded_on:type_name -> schulkern.common.v1.LocalDate
+	57, // 2: schulkern.epochs.v1.CompletionRow.assessed_on:type_name -> schulkern.common.v1.LocalDate
+	57, // 3: schulkern.epochs.v1.CompletionRow.retake_on:type_name -> schulkern.common.v1.LocalDate
 	5,  // 4: schulkern.epochs.v1.CompletionRow.goals:type_name -> schulkern.epochs.v1.GoalRating
 	1,  // 5: schulkern.epochs.v1.GoalRating.level:type_name -> schulkern.epochs.v1.GoalLevel
 	1,  // 6: schulkern.epochs.v1.GoalRating.self_level:type_name -> schulkern.epochs.v1.GoalLevel
 	5,  // 7: schulkern.epochs.v1.StoredGoalRatings.goals:type_name -> schulkern.epochs.v1.GoalRating
-	35, // 8: schulkern.epochs.v1.GetCompletionsResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
+	58, // 8: schulkern.epochs.v1.GetCompletionsResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
 	4,  // 9: schulkern.epochs.v1.GetCompletionsResponse.rows:type_name -> schulkern.epochs.v1.CompletionRow
 	0,  // 10: schulkern.epochs.v1.CompletionEntry.status:type_name -> schulkern.epochs.v1.CompletionStatus
-	34, // 11: schulkern.epochs.v1.CompletionEntry.assessed_on:type_name -> schulkern.common.v1.LocalDate
-	34, // 12: schulkern.epochs.v1.CompletionEntry.retake_on:type_name -> schulkern.common.v1.LocalDate
+	57, // 11: schulkern.epochs.v1.CompletionEntry.assessed_on:type_name -> schulkern.common.v1.LocalDate
+	57, // 12: schulkern.epochs.v1.CompletionEntry.retake_on:type_name -> schulkern.common.v1.LocalDate
 	1,  // 13: schulkern.epochs.v1.CompletionEntry.goal_levels:type_name -> schulkern.epochs.v1.GoalLevel
 	8,  // 14: schulkern.epochs.v1.RecordCompletionsRequest.entries:type_name -> schulkern.epochs.v1.CompletionEntry
 	7,  // 15: schulkern.epochs.v1.RecordCompletionsResponse.completions:type_name -> schulkern.epochs.v1.GetCompletionsResponse
 	10, // 16: schulkern.epochs.v1.RecordCompletionsResponse.errors:type_name -> schulkern.epochs.v1.CompletionEntryError
 	4,  // 17: schulkern.epochs.v1.GetCompletionSheetResponse.row:type_name -> schulkern.epochs.v1.CompletionRow
 	0,  // 18: schulkern.epochs.v1.SelfModuleCompletion.status:type_name -> schulkern.epochs.v1.CompletionStatus
-	34, // 19: schulkern.epochs.v1.SelfModuleCompletion.recorded_on:type_name -> schulkern.common.v1.LocalDate
+	57, // 19: schulkern.epochs.v1.SelfModuleCompletion.recorded_on:type_name -> schulkern.common.v1.LocalDate
 	0,  // 20: schulkern.epochs.v1.RecordSelfModuleCompletionRequest.status:type_name -> schulkern.epochs.v1.CompletionStatus
 	16, // 21: schulkern.epochs.v1.GetSelfModuleCompletionResponse.completion:type_name -> schulkern.epochs.v1.SelfModuleCompletion
 	16, // 22: schulkern.epochs.v1.RecordSelfModuleCompletionResponse.completion:type_name -> schulkern.epochs.v1.SelfModuleCompletion
 	0,  // 23: schulkern.epochs.v1.MyCompletion.status:type_name -> schulkern.epochs.v1.CompletionStatus
-	34, // 24: schulkern.epochs.v1.MyCompletion.retake_on:type_name -> schulkern.common.v1.LocalDate
-	35, // 25: schulkern.epochs.v1.MyEpochCompletions.epoch:type_name -> schulkern.epochs.v1.Epoch
+	57, // 24: schulkern.epochs.v1.MyCompletion.retake_on:type_name -> schulkern.common.v1.LocalDate
+	58, // 25: schulkern.epochs.v1.MyEpochCompletions.epoch:type_name -> schulkern.epochs.v1.Epoch
 	22, // 26: schulkern.epochs.v1.MyEpochCompletions.rows:type_name -> schulkern.epochs.v1.MyCompletion
 	21, // 27: schulkern.epochs.v1.MyEpochCompletions.totals:type_name -> schulkern.epochs.v1.CompletionTotals
 	23, // 28: schulkern.epochs.v1.GetMyCompletionsResponse.epochs:type_name -> schulkern.epochs.v1.MyEpochCompletions
 	21, // 29: schulkern.epochs.v1.GetMyCompletionsResponse.year:type_name -> schulkern.epochs.v1.CompletionTotals
-	34, // 30: schulkern.epochs.v1.GetMyCompletionsResponse.year_first:type_name -> schulkern.common.v1.LocalDate
-	34, // 31: schulkern.epochs.v1.GetMyCompletionsResponse.year_last:type_name -> schulkern.common.v1.LocalDate
+	57, // 30: schulkern.epochs.v1.GetMyCompletionsResponse.year_first:type_name -> schulkern.common.v1.LocalDate
+	57, // 31: schulkern.epochs.v1.GetMyCompletionsResponse.year_last:type_name -> schulkern.common.v1.LocalDate
 	1,  // 32: schulkern.epochs.v1.StoredSelfReflection.levels:type_name -> schulkern.epochs.v1.GoalLevel
 	2,  // 33: schulkern.epochs.v1.StoredSelfReflection.estimate_right:type_name -> schulkern.epochs.v1.YesNo
 	2,  // 34: schulkern.epochs.v1.StoredSelfReflection.preparation_good:type_name -> schulkern.epochs.v1.YesNo
@@ -2853,34 +4482,67 @@ var file_schulkern_epochs_v1_completions_proto_depIdxs = []int32{
 	2,  // 36: schulkern.epochs.v1.ReflectionReview.preparation_good:type_name -> schulkern.epochs.v1.YesNo
 	1,  // 37: schulkern.epochs.v1.ReflectionGoal.self_level:type_name -> schulkern.epochs.v1.GoalLevel
 	1,  // 38: schulkern.epochs.v1.ReflectionGoal.teacher_level:type_name -> schulkern.epochs.v1.GoalLevel
-	34, // 39: schulkern.epochs.v1.SelfReflection.assessed_on:type_name -> schulkern.common.v1.LocalDate
+	57, // 39: schulkern.epochs.v1.SelfReflection.assessed_on:type_name -> schulkern.common.v1.LocalDate
 	27, // 40: schulkern.epochs.v1.SelfReflection.goals:type_name -> schulkern.epochs.v1.ReflectionGoal
 	26, // 41: schulkern.epochs.v1.SelfReflection.review:type_name -> schulkern.epochs.v1.ReflectionReview
 	29, // 42: schulkern.epochs.v1.GetSelfReflectionResponse.reflection:type_name -> schulkern.epochs.v1.SelfReflection
 	1,  // 43: schulkern.epochs.v1.SaveSelfReflectionRequest.goal_levels:type_name -> schulkern.epochs.v1.GoalLevel
 	26, // 44: schulkern.epochs.v1.SaveSelfReflectionRequest.review:type_name -> schulkern.epochs.v1.ReflectionReview
 	29, // 45: schulkern.epochs.v1.SaveSelfReflectionResponse.reflection:type_name -> schulkern.epochs.v1.SelfReflection
-	3,  // 46: schulkern.epochs.v1.CompletionService.GetCompletions:input_type -> schulkern.epochs.v1.GetCompletionsRequest
-	9,  // 47: schulkern.epochs.v1.CompletionService.RecordCompletions:input_type -> schulkern.epochs.v1.RecordCompletionsRequest
-	13, // 48: schulkern.epochs.v1.CompletionService.GetCompletionSheet:input_type -> schulkern.epochs.v1.GetCompletionSheetRequest
-	15, // 49: schulkern.epochs.v1.CompletionService.GetSelfModuleCompletion:input_type -> schulkern.epochs.v1.GetSelfModuleCompletionRequest
-	17, // 50: schulkern.epochs.v1.CompletionService.RecordSelfModuleCompletion:input_type -> schulkern.epochs.v1.RecordSelfModuleCompletionRequest
-	20, // 51: schulkern.epochs.v1.CompletionService.GetMyCompletions:input_type -> schulkern.epochs.v1.GetMyCompletionsRequest
-	28, // 52: schulkern.epochs.v1.CompletionService.GetSelfReflection:input_type -> schulkern.epochs.v1.GetSelfReflectionRequest
-	31, // 53: schulkern.epochs.v1.CompletionService.SaveSelfReflection:input_type -> schulkern.epochs.v1.SaveSelfReflectionRequest
-	7,  // 54: schulkern.epochs.v1.CompletionService.GetCompletions:output_type -> schulkern.epochs.v1.GetCompletionsResponse
-	11, // 55: schulkern.epochs.v1.CompletionService.RecordCompletions:output_type -> schulkern.epochs.v1.RecordCompletionsResponse
-	14, // 56: schulkern.epochs.v1.CompletionService.GetCompletionSheet:output_type -> schulkern.epochs.v1.GetCompletionSheetResponse
-	18, // 57: schulkern.epochs.v1.CompletionService.GetSelfModuleCompletion:output_type -> schulkern.epochs.v1.GetSelfModuleCompletionResponse
-	19, // 58: schulkern.epochs.v1.CompletionService.RecordSelfModuleCompletion:output_type -> schulkern.epochs.v1.RecordSelfModuleCompletionResponse
-	24, // 59: schulkern.epochs.v1.CompletionService.GetMyCompletions:output_type -> schulkern.epochs.v1.GetMyCompletionsResponse
-	30, // 60: schulkern.epochs.v1.CompletionService.GetSelfReflection:output_type -> schulkern.epochs.v1.GetSelfReflectionResponse
-	32, // 61: schulkern.epochs.v1.CompletionService.SaveSelfReflection:output_type -> schulkern.epochs.v1.SaveSelfReflectionResponse
-	54, // [54:62] is the sub-list for method output_type
-	46, // [46:54] is the sub-list for method input_type
-	46, // [46:46] is the sub-list for extension type_name
-	46, // [46:46] is the sub-list for extension extendee
-	0,  // [0:46] is the sub-list for field type_name
+	57, // 46: schulkern.epochs.v1.ReflectionWeek.week_start:type_name -> schulkern.common.v1.LocalDate
+	57, // 47: schulkern.epochs.v1.ReflectionWeek.week_end:type_name -> schulkern.common.v1.LocalDate
+	57, // 48: schulkern.epochs.v1.PlanReflections.first_day:type_name -> schulkern.common.v1.LocalDate
+	57, // 49: schulkern.epochs.v1.PlanReflections.last_day:type_name -> schulkern.common.v1.LocalDate
+	35, // 50: schulkern.epochs.v1.PlanReflections.weeks:type_name -> schulkern.epochs.v1.ReflectionWeek
+	36, // 51: schulkern.epochs.v1.PlanReflections.epochs:type_name -> schulkern.epochs.v1.ReflectionEpoch
+	37, // 52: schulkern.epochs.v1.GetPlanReflectionsResponse.reflections:type_name -> schulkern.epochs.v1.PlanReflections
+	57, // 53: schulkern.epochs.v1.SavePlanReflectionRequest.week_start:type_name -> schulkern.common.v1.LocalDate
+	37, // 54: schulkern.epochs.v1.SavePlanReflectionResponse.reflections:type_name -> schulkern.epochs.v1.PlanReflections
+	42, // 55: schulkern.epochs.v1.GetMyGoalResponse.goal:type_name -> schulkern.epochs.v1.MyGoal
+	42, // 56: schulkern.epochs.v1.SaveMyGoalResponse.goal:type_name -> schulkern.epochs.v1.MyGoal
+	57, // 57: schulkern.epochs.v1.TimeEntry.worked_on:type_name -> schulkern.common.v1.LocalDate
+	47, // 58: schulkern.epochs.v1.TimeLog.entries:type_name -> schulkern.epochs.v1.TimeEntry
+	57, // 59: schulkern.epochs.v1.TimeLog.first_day:type_name -> schulkern.common.v1.LocalDate
+	57, // 60: schulkern.epochs.v1.TimeLog.last_day:type_name -> schulkern.common.v1.LocalDate
+	48, // 61: schulkern.epochs.v1.GetTimeLogResponse.log:type_name -> schulkern.epochs.v1.TimeLog
+	57, // 62: schulkern.epochs.v1.SaveTimeEntryRequest.worked_on:type_name -> schulkern.common.v1.LocalDate
+	48, // 63: schulkern.epochs.v1.SaveTimeEntryResponse.log:type_name -> schulkern.epochs.v1.TimeLog
+	48, // 64: schulkern.epochs.v1.DeleteTimeEntryResponse.log:type_name -> schulkern.epochs.v1.TimeLog
+	3,  // 65: schulkern.epochs.v1.CompletionService.GetCompletions:input_type -> schulkern.epochs.v1.GetCompletionsRequest
+	9,  // 66: schulkern.epochs.v1.CompletionService.RecordCompletions:input_type -> schulkern.epochs.v1.RecordCompletionsRequest
+	13, // 67: schulkern.epochs.v1.CompletionService.GetCompletionSheet:input_type -> schulkern.epochs.v1.GetCompletionSheetRequest
+	15, // 68: schulkern.epochs.v1.CompletionService.GetSelfModuleCompletion:input_type -> schulkern.epochs.v1.GetSelfModuleCompletionRequest
+	17, // 69: schulkern.epochs.v1.CompletionService.RecordSelfModuleCompletion:input_type -> schulkern.epochs.v1.RecordSelfModuleCompletionRequest
+	20, // 70: schulkern.epochs.v1.CompletionService.GetMyCompletions:input_type -> schulkern.epochs.v1.GetMyCompletionsRequest
+	28, // 71: schulkern.epochs.v1.CompletionService.GetSelfReflection:input_type -> schulkern.epochs.v1.GetSelfReflectionRequest
+	31, // 72: schulkern.epochs.v1.CompletionService.SaveSelfReflection:input_type -> schulkern.epochs.v1.SaveSelfReflectionRequest
+	34, // 73: schulkern.epochs.v1.CompletionService.GetPlanReflections:input_type -> schulkern.epochs.v1.GetPlanReflectionsRequest
+	39, // 74: schulkern.epochs.v1.CompletionService.SavePlanReflection:input_type -> schulkern.epochs.v1.SavePlanReflectionRequest
+	41, // 75: schulkern.epochs.v1.CompletionService.GetMyGoal:input_type -> schulkern.epochs.v1.GetMyGoalRequest
+	44, // 76: schulkern.epochs.v1.CompletionService.SaveMyGoal:input_type -> schulkern.epochs.v1.SaveMyGoalRequest
+	46, // 77: schulkern.epochs.v1.CompletionService.GetTimeLog:input_type -> schulkern.epochs.v1.GetTimeLogRequest
+	50, // 78: schulkern.epochs.v1.CompletionService.SaveTimeEntry:input_type -> schulkern.epochs.v1.SaveTimeEntryRequest
+	52, // 79: schulkern.epochs.v1.CompletionService.DeleteTimeEntry:input_type -> schulkern.epochs.v1.DeleteTimeEntryRequest
+	7,  // 80: schulkern.epochs.v1.CompletionService.GetCompletions:output_type -> schulkern.epochs.v1.GetCompletionsResponse
+	11, // 81: schulkern.epochs.v1.CompletionService.RecordCompletions:output_type -> schulkern.epochs.v1.RecordCompletionsResponse
+	14, // 82: schulkern.epochs.v1.CompletionService.GetCompletionSheet:output_type -> schulkern.epochs.v1.GetCompletionSheetResponse
+	18, // 83: schulkern.epochs.v1.CompletionService.GetSelfModuleCompletion:output_type -> schulkern.epochs.v1.GetSelfModuleCompletionResponse
+	19, // 84: schulkern.epochs.v1.CompletionService.RecordSelfModuleCompletion:output_type -> schulkern.epochs.v1.RecordSelfModuleCompletionResponse
+	24, // 85: schulkern.epochs.v1.CompletionService.GetMyCompletions:output_type -> schulkern.epochs.v1.GetMyCompletionsResponse
+	30, // 86: schulkern.epochs.v1.CompletionService.GetSelfReflection:output_type -> schulkern.epochs.v1.GetSelfReflectionResponse
+	32, // 87: schulkern.epochs.v1.CompletionService.SaveSelfReflection:output_type -> schulkern.epochs.v1.SaveSelfReflectionResponse
+	38, // 88: schulkern.epochs.v1.CompletionService.GetPlanReflections:output_type -> schulkern.epochs.v1.GetPlanReflectionsResponse
+	40, // 89: schulkern.epochs.v1.CompletionService.SavePlanReflection:output_type -> schulkern.epochs.v1.SavePlanReflectionResponse
+	43, // 90: schulkern.epochs.v1.CompletionService.GetMyGoal:output_type -> schulkern.epochs.v1.GetMyGoalResponse
+	45, // 91: schulkern.epochs.v1.CompletionService.SaveMyGoal:output_type -> schulkern.epochs.v1.SaveMyGoalResponse
+	49, // 92: schulkern.epochs.v1.CompletionService.GetTimeLog:output_type -> schulkern.epochs.v1.GetTimeLogResponse
+	51, // 93: schulkern.epochs.v1.CompletionService.SaveTimeEntry:output_type -> schulkern.epochs.v1.SaveTimeEntryResponse
+	53, // 94: schulkern.epochs.v1.CompletionService.DeleteTimeEntry:output_type -> schulkern.epochs.v1.DeleteTimeEntryResponse
+	80, // [80:95] is the sub-list for method output_type
+	65, // [65:80] is the sub-list for method input_type
+	65, // [65:65] is the sub-list for extension type_name
+	65, // [65:65] is the sub-list for extension extendee
+	0,  // [0:65] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_completions_proto_init() }
@@ -2900,7 +4562,7 @@ func file_schulkern_epochs_v1_completions_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_epochs_v1_completions_proto_rawDesc), len(file_schulkern_epochs_v1_completions_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   31,
+			NumMessages:   54,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

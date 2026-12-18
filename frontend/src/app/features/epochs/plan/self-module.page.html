@@ -239,6 +239,9 @@
   </div>
 
   <aside class="sk-sm-aside">
+    @if (stage() === 'approved' && sm(); as approved) {
+      <sk-time-log [selfModuleId]="approved.id" data-e2e="self.timelog" />
+    }
     <section class="sk-card sk-vstack" [attr.aria-label]="i18n.t('plan.self.hours')" data-e2e="self.hours">
       <div class="sk-sm-hours">
         <span class="sk-num sk-sm-hours-num" data-e2e="self.hours.total">{{ totalText() }}</span>

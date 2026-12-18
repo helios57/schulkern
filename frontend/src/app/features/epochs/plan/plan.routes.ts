@@ -33,6 +33,8 @@ export const planRoutes: Routes = [
       { path: 'self-module/:id', loadComponent: () => import('./self-module.page').then((m) => m.SelfModulePage) },
       // The completions of the student (slice 2F.3, board Completions) and the self-reflection of one enrolment (board SelfReflection).
       { path: 'completions', loadComponent: () => import('./my-completions.page').then((m) => m.MyCompletionsPage) },
+      // The weekly and epoch reflection (slice 2F.4, board SelfReflection).
+      { path: 'reflections', loadComponent: () => import('./reflections.page').then((m) => m.ReflectionsPage) },
       {
         path: 'reflection/:enrolment',
         loadComponent: () => import('./my-reflection.page').then((m) => m.MyReflectionPage),

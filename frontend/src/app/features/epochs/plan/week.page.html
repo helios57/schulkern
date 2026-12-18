@@ -69,7 +69,19 @@
         data-e2e="week.tab.completions"
         >{{ i18n.t('plan.week.tab.completions') }}</a
       >
+      <a
+        routerLink="/plan/reflections"
+        [queryParams]="{ student: api.child() || null }"
+        data-e2e="week.tab.reflections"
+        >{{ i18n.t('plan.week.tab.reflections') }}</a
+      >
     </nav>
+    <sk-my-goal
+      [studentId]="api.child()"
+      [epochId]="epoch()?.id ?? ''"
+      [name]="child()?.firstName ?? ''"
+      data-e2e="week.goal"
+    />
   } @else {
     <div class="sk-notice-line" role="status" data-e2e="week.readonly">
       <sk-icon name="info" /><span>{{ i18n.t('plan.readonly.info', { name: child()?.firstName ?? '' }) }}</span>
