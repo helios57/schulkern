@@ -205,7 +205,7 @@ Every change, decision, cancellation or override that affects other people write
 | Completion recorded or changed (any status, an upgrade, a late entry) | Live only; the one notice per epoch below |
 | Every module of a student's epoch has a status (`REQ-CUST-ACAD-018`) | The student and her coach: one notice; never the person whose entry completed the set |
 | The coach (or her deputy) clicks *Eltern benachrichtigen* for a coachee | The guardians with `custody` or `academic_view`, at most once per epoch |
-| First day of the next epoch, for the last epoch of a school year the first epoch of the next school year once it is saved (a job, once per epoch) | Whoever of the student, her coach and her guardians has not been told of that epoch's completions yet, with the state then |
+| First day of the next epoch, for the last epoch of a school year the first epoch of the next school year once it is saved (a job, once per epoch) | Whoever of the student, her coach and her guardians has not been told of that epoch's completions yet, with the state then; a student on a feedback level gets no completion notices |
 | *Bitte abmelden* recorded on a completion sheet | The student's coach, and her deputy during her period (a notice and the to-do *Abmelden*); the family only when the coach removes the enrolment |
 | Completions or feedback still open 7 days after the closing week, 14 days after that and 7 days before the next epoch (`REQ-CUST-ACAD-018`; a job each, once per epoch) | Each offering's teacher with open entries, and the coach for an open self-module completion; nobody else |
 | Offering feedback (*Rückmeldung*) saved | Live only (the coach and every teacher read it; never the family) |
