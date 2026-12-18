@@ -518,8 +518,8 @@ func planOf(ctx context.Context, db interface {
 		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.entered_by), ''),
 		       EXISTS (SELECT 1 FROM override_requests q WHERE q.status = 'PENDING' AND q.kind = '`+KindWithdrawRequest+`'
 		               AND q.student_id = $3::uuid AND q.target_id = en.offering_id),
-		       (SELECT m.kind = 'STUDY_TIME' FROM modules m WHERE m.module_id = o.module_id)
-		FROM enrolments en JOIN module_offerings o ON o.offering_id = en.offering_id
+		       m.kind = 'STUDY_TIME'
+		FROM enrolments en JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id
 		LEFT JOIN draw_runs dr ON dr.draw_run_id = en.draw_run_id
 		WHERE en.plan_id = $1::uuid AND en.status <> 'CANCELLED'
 		ORDER BY en.created_at, en.enrolment_id`, plan.Id, now, studentID)

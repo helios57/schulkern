@@ -267,7 +267,7 @@ func nora() *epochsv1.GetCoacheePlanResponse {
 		Fields: &epochsv1.OfferingFields{Weekday: 3, FirstWindow: 1, LastWindow: 1}}
 	return &epochsv1.GetCoacheePlanResponse{Name: "Nora Keller", ClassName: "OS 8", CoachName: "Lukas Meier",
 		Grid: &epochsv1.GetWeekGridResponse{Windows: grid(), Offerings: []*epochsv1.Offering{holzw, mathe, hand, lauf, over, free, wait, req, trial, study}},
-		Plan: &epochsv1.Plan{TargetMinTenths: 220, TargetMaxTenths: 240, TotalTenths: 205, Enrolments: []*epochsv1.Enrolment{
+		Plan: &epochsv1.Plan{TargetMinTenths: 220, TargetMaxTenths: 240, TotalTenths: 205, ModuleCount: 11, Enrolments: []*epochsv1.Enrolment{
 			enrol("o1", epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED, false), enrol("o2", epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED, false),
 			enrol("o3", epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING, false), enrol("o4", epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED, false),
 			enrol("o5", epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED, false), enrol("o6", epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED, false),
@@ -297,7 +297,7 @@ func TestWeekPlan(t *testing.T) {
 		t.Fatalf("%d pages", pageCount(got))
 	}
 	has(t, all, "Wochenplan Nora Keller", "Schüler/in", "Nora Keller", "OS 8", "Lukas Meier", "Epoche 2 (26.10.2026 – 18.12.2026)",
-		// 11 modules: eight offerings, study time and the trial count none; two approved self modules with a window, one without, count; the proposed one not
+		// 11 modules (the server counts them, ModuleCount): eight offerings, study time and the trial count none; two approved self modules with a window, one without, count; the proposed one not
 		"11 Module · 20,5 WS · Ziel 22–24",
 		"Mo", "Di", "Mi", "Do", "Fr", "W1", "W5", "08:15–09:45", "11:00–11:45", "Coaching", "Holzwerkstatt II", "Treffpunkt · 2 WS", "Werkraum · Lukas Meier",
 		"Handarbeit", "Werkstatt · 1,5 WS", "wartet auf Entscheid", "Platz angefragt", "Warteliste", "Lernzeit", "Ohne feste Zeit", "Schreibtisch")
