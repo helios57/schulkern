@@ -16,6 +16,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
 // placesWorld is the whole-year series *Zeichnen* over Epochs 2-5 with the maximum 2 (set on one offering, written on all), and five
@@ -354,6 +355,33 @@ func TestSeriesPlaces(t *testing.T) {
 	_ = authz.RoleTeacher
 }
 
+// holdSeries locks every offering of the series, as the first step of a series command does, and gives the locks back with release:
+// the commands started meanwhile wait for them, and the test sees them wait (waitingCommands), so the order is decided by the locks
+// and never by the scheduler or the time.
+func (w *placesWorld) holdSeries() (release func()) {
+	w.t.Helper()
+	tx, err := w.pool.Begin(context.Background())
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	if _, err := tx.Exec(context.Background(), `SELECT 1 FROM module_offerings WHERE offering_id = ANY($1::uuid[]) ORDER BY offering_id FOR UPDATE`, w.offs); err != nil {
+		w.t.Fatal(err)
+	}
+	return func() {
+		if err := tx.Commit(context.Background()); err != nil {
+			w.t.Fatal(err)
+		}
+	}
+}
+
+// waitingCommands waits until n transactions wait for a lock.
+func (w *placesWorld) waitingCommands(n int) {
+	w.t.Helper()
+	testfx.Eventually(w.t, "the commands wait for the series", func() bool {
+		return w.count(`SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`) == n
+	})
+}
+
 // seriesInvariant fails when a student holds different states in the offerings of the series, or an offering holds more confirmed
 // students than its maximum.
 func (w *placesWorld) seriesInvariant(max int) {
@@ -406,12 +434,16 @@ func TestSeriesPlaces_concurrent(t *testing.T) {
 				WHERE s.user_id = $1::uuid AND en.offering_id = $2::uuid AND en.status = 'PENDING'`, u, w.offs[0]))
 		}
 		errs := make(chan error, len(ids))
+		release := w.holdSeries()
 		for _, id := range ids {
 			go func() {
 				_, err := w.svc.DecideEnrolment(teacher, &epochsv1.DecideEnrolmentRequest{IdempotencyKey: key(), EnrolmentId: id, Accept: true})
 				errs <- err
 			}()
 		}
+		// Both accepts wait for the series, then run against each other: the one place goes to one of them.
+		w.waitingCommands(len(ids))
+		release()
 		for range ids {
 			if err := <-errs; err != nil {
 				t.Fatal(err)
@@ -450,10 +482,13 @@ func TestSeriesPlaces_concurrent(t *testing.T) {
 		_, closes := e.Window()
 		w.clock.Set(closes)
 		errs := make(chan error, 2)
+		release := w.holdSeries()
 		go func() {
 			errs <- w.svc.DrawJob(context.Background(), jobs.Job{Payload: jobPayload(w.t, w.site, epoch, closes)})
 		}()
 		go func() { errs <- w.setMax(w.offs[2], 3) }()
+		w.waitingCommands(2)
+		release()
 		for range 2 {
 			if err := <-errs; err != nil {
 				t.Fatal(err)

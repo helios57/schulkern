@@ -709,6 +709,39 @@ func notArchived(ctx context.Context, tx pgx.Tx, moduleID string) error {
 	return nil
 }
 
+// lockSeriesOf locks the offering and, when it is in a series, every offering of it, in offering_id order: the one lock order of
+// the series commands and of the draw job (setSeriesMax, drawOneSeries), so a change of the maximum and the draw never wait for
+// each other in a cycle. The series is read before the lock and again after it: once the offering's own row is locked its series
+// cannot change any more, so a series that changed while the lock waited is locked again with its members.
+func lockSeriesOf(ctx context.Context, tx pgx.Tx, id string) error {
+	const lock = `SELECT 1 FROM module_offerings WHERE offering_id = $1::uuid OR (series_id IS NOT NULL AND series_id = $2::uuid) ORDER BY offering_id FOR UPDATE`
+	const series = `SELECT coalesce(series_id::text, '') FROM module_offerings WHERE offering_id = $1::uuid`
+	var locked string
+	for attempt := 0; attempt < 2; attempt++ {
+		var now string
+		if err := tx.QueryRow(ctx, series, id).Scan(&now); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if attempt > 0 && now == locked {
+			return nil
+		}
+		if _, err := tx.Exec(ctx, lock, id, nullUUID(now)); err != nil {
+			return err
+		}
+		locked = now
+	}
+	// The second pass held the offering's own row: its series is the one just read.
+	return nil
+}
+
+// nullUUID is the argument of a uuid parameter that is NULL for an empty text.
+func nullUUID(s string) any {
+	if s == "" {
+		return nil
+	}
+	return s
+}
+
 // lockFor reads an offering for a change by the caller: NOT_FOUND as for GetOffering,
 // PERMISSION_DENIED for someone who neither teaches it nor is the school admin, FAILED_PRECONDITION
 // "cancelled" for a cancelled one.
@@ -716,14 +749,19 @@ func lockFor(ctx context.Context, tx pgx.Tx, p session.Principal, id string) (ro
 	if !isUUID(id) {
 		return row{}, status.Error(codes.InvalidArgument, "offering_id")
 	}
-	// The offering and, when it is in a series, every offering of it, in offering_id order: the one lock order of the series commands and of
-	// the draw job (setSeriesMax, drawOneSeries), so a change of the maximum and the draw never wait for each other in a cycle.
-	if _, err := tx.Exec(ctx, `SELECT 1 FROM module_offerings WHERE offering_id = $1::uuid
-		OR (series_id IS NOT NULL AND series_id = (SELECT series_id FROM module_offerings WHERE offering_id = $1::uuid)) ORDER BY offering_id FOR UPDATE`, id); err != nil {
-		return row{}, err
-	}
+	// The right comes first, from a plain read: someone who may not change the offering locks nothing (neither it nor its series).
 	r, err := one(ctx, tx, p, id)
 	if err != nil {
+		return r, err
+	}
+	if !r.offering.Editable {
+		return r, status.Error(codes.PermissionDenied, "not_teacher")
+	}
+	if err := lockSeriesOf(ctx, tx, id); err != nil {
+		return row{}, err
+	}
+	// Read again under the lock: the offering may have been cancelled or moved meanwhile.
+	if r, err = one(ctx, tx, p, id); err != nil {
 		return r, err
 	}
 	if !r.offering.Editable {
