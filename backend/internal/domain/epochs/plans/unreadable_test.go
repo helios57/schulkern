@@ -1,11 +1,11 @@
 package plans_test
 
 import (
-	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"testing"
 
 	"google.golang.org/grpc/codes"
 
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
@@ -177,6 +177,7 @@ func TestEnrolAndSubmit_unreadableTables(t *testing.T) {
 			if _, err := s.svc.SubmitPlan(ctx, &epochsv1.SubmitPlanRequest{IdempotencyKey: key()}); code(err) != codes.Internal {
 				t.Errorf("submit without %s: %v", table, err)
 			}
+			s.mustExec(`ALTER TABLE gone_` + table + ` RENAME TO ` + table)
 		})
 	}
 }

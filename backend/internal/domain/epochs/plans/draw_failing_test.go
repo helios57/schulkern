@@ -36,8 +36,7 @@ func TestDraw_failedDrawLeavesNothingAndRetries(t *testing.T) {
 		undo := s.plant(c.table, c.op)
 		err := s.draw(closes)
 		undo()
-		// The planted write is on the way of this draw only when the table is written by it; INSERT of enrolments is not.
-		if err == nil && !(c.table == "enrolments" && c.op == "INSERT") {
+		if err == nil {
 			t.Errorf("a draw with %s %s failing succeeded", c.table, c.op)
 		}
 		if s.count(`SELECT count(*) FROM draw_runs`) != 0 || s.count(`SELECT count(*) FROM enrolments WHERE status IN ('CONFIRMED', 'WAITLISTED')`) != 0 {
