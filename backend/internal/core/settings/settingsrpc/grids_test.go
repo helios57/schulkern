@@ -2,6 +2,8 @@ package settingsrpc_test
 
 import (
 	"context"
+	"strings"
+	"sync"
 	"testing"
 
 	"google.golang.org/grpc/codes"
@@ -104,5 +106,41 @@ func TestTimeGrids_createRefuseAndRemove(t *testing.T) {
 	s.noNotices(quiet)
 	if revised != 4 {
 		t.Errorf("revised %d times", revised)
+	}
+}
+
+// Two saves of a grid for the same site and level at once are serialised by the lock of the settings row: one is saved, the
+// other is stale (ABORTED) or, with the fresh version, grid_overlap; never grid_duplicate and never INTERNAL.
+func TestTimeGrids_twoSavesForTheSameScopeAtOnce(t *testing.T) {
+	s := newSite(t, "")
+	ctx := s.as(seed.Karin.Persona)
+	if _, err := s.save(ctx, sites([]*corev1.Site{{Name: "Spielhausen"}}, nil, nil)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.save(ctx, levelsReq([]*corev1.Level{lv("Mittelstufe", 5, 8)})); err != nil {
+		t.Fatal(err)
+	}
+	got := s.get()
+	site, level := got.GetSites()[0].GetId(), got.GetLevels()[0].GetId()
+	version := s.version()
+	errs := make([]error, 2)
+	var wg sync.WaitGroup
+	for i, name := range []string{"Mittelstufe A", "Mittelstufe B"} {
+		wg.Go(func() {
+			_, errs[i] = s.svc.SaveTimeGrid(ctx, &corev1.SaveTimeGridRequest{IdempotencyKey: keys(), ExpectedVersion: version, Name: name, SiteId: site, LevelId: level})
+		})
+	}
+	wg.Wait()
+	saved := 0
+	for _, err := range errs {
+		switch {
+		case err == nil:
+			saved++
+		case status.Code(err) == codes.Internal || strings.Contains(err.Error(), "grid_duplicate"):
+			t.Errorf("the loser: %v", err)
+		}
+	}
+	if saved != 1 {
+		t.Fatalf("%d saves went through: %v", saved, errs)
 	}
 }

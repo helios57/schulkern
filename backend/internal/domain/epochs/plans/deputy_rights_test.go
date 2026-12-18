@@ -271,7 +271,7 @@ func TestCoachDeputy_yearOver(t *testing.T) {
 }
 
 // Earlier years are read-only (REQ-CUST-ACAD-040): deciding on an enrolment of an epoch of an earlier school year is year_over;
-// removing, submitting, confirming and returning cannot even name such an epoch (NotFound epoch).
+// removing, submitting, confirming and sending back cannot even name such an epoch (NotFound epoch).
 func TestStaffActionsInAnEarlierYear_yearOver(t *testing.T) {
 	w := decideSite(t, 0)
 	id := w.pending(w.studentUser)
@@ -290,5 +290,11 @@ func TestStaffActionsInAnEarlierYear_yearOver(t *testing.T) {
 	coach := plans.NewCoachService(w.svc)
 	if _, err := coach.ConfirmPlan(w.as(w.coach), &epochsv1.ConfirmPlanRequest{IdempotencyKey: key(), StudentId: w.student, EpochId: old}); code(err) != codes.NotFound {
 		t.Errorf("confirming in an earlier year: %v", err)
+	}
+	if _, err := w.svc.SubmitPlan(w.as(w.coach), &epochsv1.SubmitPlanRequest{IdempotencyKey: key(), StudentId: w.student, EpochId: old}); code(err) != codes.NotFound {
+		t.Errorf("submitting in an earlier year: %v", err)
+	}
+	if _, err := coach.ReturnPlan(w.as(w.coach), &epochsv1.ReturnPlanRequest{IdempotencyKey: key(), StudentId: w.student, EpochId: old, Note: "Bitte"}); code(err) != codes.NotFound {
+		t.Errorf("sending back in an earlier year: %v", err)
 	}
 }

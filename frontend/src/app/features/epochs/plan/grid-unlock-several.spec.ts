@@ -1,6 +1,7 @@
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { describe, expect, it } from 'vitest';
-import { unlockManyFailure } from './grid-unlock-several';
+import { Role } from '../../../../gen/schulkern/core/v1/session';
+import { actsAsOffice, unlockManyFailure } from './grid-unlock-several';
 
 describe('the refusals of an unlock for several students', () => {
   it('says that a student who is not a coachee refuses the whole call', () => {
@@ -22,5 +23,14 @@ describe('the refusals of an unlock for several students', () => {
 
   it('says that it did not work for anything else', () => {
     expect(unlockManyFailure(new Error('network'))).toBe('epochs.unlockMany.failed');
+  });
+});
+
+describe('who acts as the office in an unlock', () => {
+  it('follows the roles, not the chosen view', () => {
+    expect(actsAsOffice([Role.ROLE_SECRETARY])).toBe(true);
+    expect(actsAsOffice([Role.ROLE_TEACHER, Role.ROLE_SCHOOL_ADMIN])).toBe(true);
+    expect(actsAsOffice([Role.ROLE_TEACHER])).toBe(false);
+    expect(actsAsOffice([])).toBe(false);
   });
 });
