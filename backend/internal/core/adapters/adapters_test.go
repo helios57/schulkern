@@ -305,6 +305,20 @@ func TestRoster_dryRunAndCommit(t *testing.T) {
 	}
 }
 
+// A commit on an installation that has lost its field keys is FAILED_PRECONDITION "no_field_keys" like a dry run, never
+// INTERNAL: the files of the run are sealed with them.
+func TestRoster_applyWithoutFieldKeys(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	students, staff := seed.RosterFiles()
+	run := s.dryRun(ctx, students, staff)
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	bare := adapters.NewService(s.pool, s.clock, log, "")
+	if _, err := bare.ApplyRoster(ctx, &corev1.ApplyRosterRequest{RunId: run.GetId()}); status.Code(err) != codes.FailedPrecondition || status.Convert(err).Message() != "no_field_keys" {
+		t.Fatalf("apply without keys: %v", err)
+	}
+}
+
 // UJ-17.E2 (Go): both files are needed; a file without a required column is named and nothing can
 // be committed.
 func TestRoster_filesAndHeaders(t *testing.T) {

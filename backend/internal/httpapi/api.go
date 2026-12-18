@@ -246,6 +246,7 @@ var nextSteps = map[string]string{
 	"idempotency_key":  "Send a UUID as the header Idempotency-Key or as idempotency_key in the body.",
 	"rate_limited":     "Wait retry_after seconds, then retry.",
 	"body_too_large":   "Send a smaller request: at most 512 KiB of JSON and 256 KiB as Protobuf.",
+	"answer_too_large": "Ask for less: narrow the request (a shorter period, one class or one student, a smaller page) and call again.",
 }
 
 // reasonPattern is the form of a reason the API answers: a key and at most a count ("plan_confirmed",
@@ -309,6 +310,12 @@ func writeAPIStatus(w http.ResponseWriter, httpCode int, c codes.Code, msg strin
 	writeJSON(w, httpCode, e)
 }
 
+// writeAnswerTooLarge answers a call whose answer is larger than APIMaxAnswer: not INTERNAL (the call went through and
+// may have changed something), but RESOURCE_EXHAUSTED "answer_too_large" with the way forward.
+func writeAnswerTooLarge(w http.ResponseWriter) {
+	writeAPIStatus(w, http.StatusUnprocessableEntity, codes.ResourceExhausted, "answer_too_large", 0)
+}
+
 // errDecode is the error of a body that is not the request as JSON.
 var errDecode = status.Error(codes.InvalidArgument, "body")
 
@@ -324,6 +331,8 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 			// Nothing written, or an answer larger than APIMaxAnswer: never a half answer.
 			if out.overflow {
 				a.log.Error("api: an answer is too large", "method", fullMethod, "class", "size")
+				writeAnswerTooLarge(w)
+				return
 			}
 			writeAPIStatus(w, http.StatusInternalServerError, codes.Internal, "internal", 0)
 			return
@@ -376,8 +385,7 @@ func (a *API) begin(w http.ResponseWriter, r *http.Request, channel string, hand
 		writeAPIStatus(w, http.StatusTooManyRequests, codes.ResourceExhausted, "busy", 1)
 		return
 	}
-	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, APIMaxBody))
-	a.bodyReads.leave(person)
+	body, err := a.readBody(w, r, person)
 	var tooLarge *http.MaxBytesError
 	switch {
 	case errors.As(err, &tooLarge):
@@ -398,6 +406,18 @@ func (a *API) begin(w http.ResponseWriter, r *http.Request, channel string, hand
 		return
 	}
 	handle(ctx, id, hash, body)
+}
+
+// readBody reads the body within a slot of the person, which is left when the function returns, a panic included.
+func (a *API) readBody(w http.ResponseWriter, r *http.Request, person [32]byte) ([]byte, error) {
+	defer a.bodyReads.leave(person)
+	return io.ReadAll(http.MaxBytesReader(w, r.Body, APIMaxBody))
+}
+
+// lookupKey looks the key up within a lookup slot, which is left when the function returns, a panic included.
+func (a *API) lookupKey(ctx context.Context, secret, channel string) (auth.APIIdentity, error) {
+	defer a.lookups.leave(lookupSlot)
+	return a.keys.AuthenticateAPIKey(ctx, secret, channel)
 }
 
 // authenticateKey is what every call with a key does before it reads anything: the access off, the length announced (a
@@ -446,8 +466,7 @@ func (a *API) authenticateKey(ctx context.Context, w http.ResponseWriter, r *htt
 		writeAPIStatus(w, http.StatusTooManyRequests, codes.ResourceExhausted, "busy", 1)
 		return auth.APIIdentity{}, [32]byte{}, false
 	}
-	id, err := a.keys.AuthenticateAPIKey(ctx, secret, channel)
-	a.lookups.leave(lookupSlot)
+	id, err := a.lookupKey(ctx, secret, channel)
 	if !known && !errors.Is(err, auth.ErrAPIKeyInvalid) {
 		a.unknownKeys.refund(unknownBucket, now)
 	}
@@ -887,7 +906,7 @@ const (
 	APIPersonBodyReads = 2
 	// APILookups is how many keys are looked up in the database at once (with the 6 calls, at most 10 of 16 connections).
 	APILookups = 4
-	// APIMaxAnswer is the largest answer the API buffers; a larger one is INTERNAL (logged).
+	// APIMaxAnswer is the largest answer the API buffers; a larger one is RESOURCE_EXHAUSTED `answer_too_large` (logged).
 	APIMaxAnswer = 1 << 20
 	// recordTimeout is the time limit of writing the row of a call into the trail.
 	recordTimeout = 5 * time.Second

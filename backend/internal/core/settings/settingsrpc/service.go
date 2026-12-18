@@ -154,6 +154,9 @@ func (s *Service) SaveTimeWindows(ctx context.Context, req *corev1.SaveTimeWindo
 	if !ok {
 		return nil, status.Error(codes.Unauthenticated, "no session")
 	}
+	if _, err := uuid.Parse(req.GetGridId()); req.GetGridId() != "" && err != nil {
+		return nil, status.Error(codes.InvalidArgument, "grid_id")
+	}
 	windows := make([]settings.TimeWindow, 0, len(req.GetTimeWindows()))
 	for _, w := range req.GetTimeWindows() {
 		if _, err := uuid.Parse(w.GetId()); w.GetId() != "" && err != nil {

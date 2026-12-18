@@ -837,3 +837,16 @@ func TestBufferedResponse(t *testing.T) {
 		t.Fatal("a second status")
 	}
 }
+
+// An answer past APIMaxAnswer is RESOURCE_EXHAUSTED "answer_too_large" with a way forward, never INTERNAL.
+func TestAnswerTooLargeIsNotInternal(t *testing.T) {
+	rec := httptest.NewRecorder()
+	writeAnswerTooLarge(rec)
+	var e apiError
+	if err := json.Unmarshal(rec.Body.Bytes(), &e); err != nil {
+		t.Fatal(err)
+	}
+	if rec.Code != http.StatusUnprocessableEntity || e.Code != "RESOURCE_EXHAUSTED" || e.Reason != "answer_too_large" || e.NextStep == "" {
+		t.Fatalf("answer too large: %d %+v", rec.Code, e)
+	}
+}

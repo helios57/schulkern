@@ -499,6 +499,9 @@ func (c *mcpCall) run(fullMethod string, input []byte, idempotencyKey string, dr
 	if out.status == 0 || out.overflow {
 		if out.overflow {
 			c.a.log.Error("mcp: an answer is too large", "method", fullMethod, "class", "size")
+			w := &bufferedResponse{header: http.Header{}}
+			writeAnswerTooLarge(w)
+			return http.StatusUnprocessableEntity, w.body.Bytes()
 		}
 		w := &bufferedResponse{header: http.Header{}}
 		writeAPIStatus(w, http.StatusInternalServerError, codes.Internal, "internal", 0)

@@ -192,6 +192,8 @@ func (s *Service) ApplyRoster(ctx context.Context, req *corev1.ApplyRosterReques
 		return nil, status.Error(codes.Unauthenticated, "no session")
 	case errors.Is(err, errNotFound):
 		return nil, status.Error(codes.NotFound, "no such run")
+	case errors.Is(err, people.ErrNoFieldKeys):
+		return nil, status.Error(codes.FailedPrecondition, "no_field_keys")
 	case errors.Is(err, errNotCommittable):
 		return nil, status.Error(codes.FailedPrecondition, "not_committable")
 	case errors.Is(err, people.ErrConflict):
