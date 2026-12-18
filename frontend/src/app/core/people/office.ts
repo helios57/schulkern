@@ -28,6 +28,16 @@ export const officeOrTeacher: CanMatchFn = async () => {
   return officeView(session.view()) || session.view() === Role.ROLE_TEACHER;
 };
 
+/**
+ * A match guard for what a teacher and the school admin use, the secretary not (slice 2F.5: the sheet of an offering): the chosen view
+ * is the school admin's or a teacher's.
+ */
+export const teacherOrAdmin: CanMatchFn = async () => {
+  const session = inject(SessionStore);
+  if (session.me() === null) await session.start();
+  return session.view() === Role.ROLE_SCHOOL_ADMIN || session.view() === Role.ROLE_TEACHER;
+};
+
 /** The view that reads the audit trail (slice 1B.3): the school admin's or the DPO's (PROFILES §3). */
 export function auditView(role: Role): boolean {
   return role === Role.ROLE_SCHOOL_ADMIN || role === Role.ROLE_DPO_AUDITOR;
