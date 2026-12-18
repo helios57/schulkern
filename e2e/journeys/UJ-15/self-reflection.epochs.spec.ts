@@ -131,6 +131,7 @@ test.describe('UJ-15 the self-reflection', () => {
     await nora.getByTestId('rf.prepared.no').click();
     await nora.getByTestId('rf.next').fill('Früher mit dem Üben anfangen.');
     await expect(nora.getByTestId('rf.status')).toHaveText('Gespeichert.');
+    await expect(nora.getByTestId('rf.answer.2')).toHaveText('Gerade sägen, ohne dass die Säge verläuft.');
     await shot('UJ-15.S27', 'SelfReflection', nora);
 
     // Her mother reads it, read-only: the answers, the ratings and the review.

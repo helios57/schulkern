@@ -58,6 +58,8 @@ export class MyReflectionPage {
   private again = false;
   /** Changed on the screen and not saved yet: the server's state never overwrites it. */
   private dirty = false;
+  /** Moves with every change on the screen and every finished save: a load that began before it holds an older state. */
+  private version = 0;
 
   protected readonly canEdit = computed(() => !!this.data()?.canEdit);
   protected readonly recorded = computed(() => !!this.data()?.recorded);
@@ -150,6 +152,7 @@ export class MyReflectionPage {
 
   private touch(): void {
     this.dirty = true;
+    this.version++;
     void this.flush();
   }
 
@@ -170,6 +173,7 @@ export class MyReflectionPage {
             preparationGood: this.prepared(),
             next: this.next(),
           });
+          this.version++;
           if (!this.again) {
             this.dirty = false;
             this.data.set(saved);
@@ -201,7 +205,11 @@ export class MyReflectionPage {
   private async load(): Promise<void> {
     try {
       await this.plan.ensureChildren();
+      const seen = this.version;
       const r = await this.api.reflection(this.id());
+      // A change or a save finished while the call ran: the answer is older than the screen, and filling it in would drop typed
+      // text (and the next save would write the old state back). The save's own answer, or the next event, carries the newer state.
+      if (seen !== this.version) return;
       this.data.set(r);
       // A change that is typed or in flight is not overwritten by the server's older state.
       if (!this.saving && !this.dirty) this.fill(r);

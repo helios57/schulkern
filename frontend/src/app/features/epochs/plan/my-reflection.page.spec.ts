@@ -23,7 +23,7 @@ describe('the self-reflection page: a save that fails', () => {
       ...p,
     });
 
-  async function render(server: () => SelfReflection) {
+  async function render(server: (saves: string[][]) => SelfReflection) {
     const changes = signal(0);
     const calls = { reads: 0, saves: [] as string[][] };
     const outcome: { fail: unknown } = { fail: undefined };
@@ -31,7 +31,7 @@ describe('the self-reflection page: a save that fails', () => {
       changes,
       reflection: () => {
         calls.reads += 1;
-        return Promise.resolve(server());
+        return Promise.resolve(server(calls.saves));
       },
       save: (_id: string, _levels: unknown, answers: string[]) => {
         calls.saves.push([...answers]);
@@ -83,7 +83,7 @@ describe('the self-reflection page: a save that fails', () => {
       changes.update((n) => n + 1);
       await settle();
     };
-    return { at, type, reload, calls, outcome };
+    return { at, type, reload, settle, calls, outcome };
   }
 
   it('keeps what is typed and says Nicht gespeichert, without a reload, and saves it again on the next snapshot', async () => {
@@ -122,5 +122,24 @@ describe('the self-reflection page: a save that fails', () => {
     expect(page.at('rf.answer.1')!.tagName).not.toBe('TEXTAREA');
     expect(page.at('rf.answer.1')!.textContent).toContain('Vom Server.');
     expect(page.at('rf.status')!.textContent).not.toContain('Nicht gespeichert');
+  });
+
+  it('does not let a load that began before a save overwrite the saved text', async () => {
+    let release: (() => void) | undefined;
+    const page = await render((saves) => reflection({ answers: saves.at(-1) ?? ['', '', ''] }));
+    // The next read is held (it carries the state before the save) and answered only after the save finished.
+    const held = new Promise<void>((r) => (release = r));
+    const real = TestBed.inject(MyCompletionsApi);
+    const read = real.reflection.bind(real);
+    real.reflection = async (id: string) => {
+      const old = await read(id);
+      await held;
+      return old;
+    };
+    await page.reload();
+    await page.type('Neu.');
+    release!();
+    await page.settle();
+    expect(page.at<HTMLTextAreaElement>('rf.answer.1')!.value).toBe('Neu.');
   });
 });
