@@ -150,7 +150,7 @@ flowchart LR
 - **Write 100 lines instead of importing 50,000.** Auth (ported from `lernja`), QR-bill PDFs, ISO 20022, iCal, Web Push and the Graph client are small standard-library Go.
 - **Zero mocks.** Tests run against real PostgreSQL, real browsers and real SMTP (Mailpit).
 - **Built by Claude Code, steered by users.** Every green build lands on a test instance with demo data and a screenshot gallery; users leave feedback with one button ([ADR-25](docs/DECISIONS.md)).
-- **Decided on facts.** 28 architecture decisions in [`DECISIONS.md`](docs/DECISIONS.md), each citing its sources.
+- **Decided on facts.** 29 architecture decisions in [`DECISIONS.md`](docs/DECISIONS.md), each citing its sources.
 
 ---
 
@@ -279,7 +279,7 @@ Every GitHub release comes with how-to videos of the user journeys, recorded fro
 | 📋 [Board](https://github.com/users/helios57/projects/2) | The order of the work: every slice released for building is a story issue (label `slice`) with its acceptance criteria, tests and definition of done; the topmost *Bereit* card is next |
 | 🇨🇭 [`docs/STAND.md`](docs/STAND.md) | Plain-language status in German for testers and the school: what works today, what comes next |
 | ❓ [Open questions](https://github.com/helios57/schulkern/issues?q=is%3Aissue+is%3Aopen+label%3Afrage) | All open questions as GitHub issues in German (label `frage`), each with a yes-proposal and the default until the answer |
-| ⚖️ [`docs/DECISIONS.md`](docs/DECISIONS.md) | 28 fact-based architecture decisions |
+| ⚖️ [`docs/DECISIONS.md`](docs/DECISIONS.md) | 29 fact-based architecture decisions |
 | 🎨 [`design/`](design/README.md) | Design system: tokens, components, adjustable theme, all screens of the first version with the journey steps that test them |
 | 🏗️ [`docs/architecture/`](docs/architecture/OVERVIEW.md) | Overview, transport, auth, data model, contracts, frontend, operations |
 | 📋 [`docs/requirements/`](docs/requirements/README.md) | 251 requirements in 14 areas, conventions, definition of done, non-goals |
