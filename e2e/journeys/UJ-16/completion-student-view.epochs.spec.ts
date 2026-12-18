@@ -141,9 +141,14 @@ test.describe('UJ-16 the completion sheet seen by the student', () => {
       const below = holz(page).locator('xpath=following-sibling::*[1]');
       await expect(below.getByTestId('cp.sheet')).toBeVisible();
       await expect(below.getByTestId('cp.sheet')).toBeInViewport();
-      await holz(page).getByTestId('cp.row.open').click();
+      const open = holz(page).getByTestId('cp.row.open');
+      await expect(open).toHaveAttribute('aria-expanded', 'true');
+      await expect(open).toHaveAttribute('aria-controls', 'cp-sheet-region');
+      await open.click();
       await expect(page.getByTestId('cp.sheet')).toHaveCount(0);
-      await holz(page).getByTestId('cp.row.open').click();
+      await expect(open).toHaveAttribute('aria-expanded', 'false');
+      await expect(open).not.toHaveAttribute('aria-controls');
+      await open.click();
       await expect(below.getByTestId('cp.sheet.title')).toHaveText('Holzwerkstatt II');
     }
     await shot('UJ-16.S21', 'Completions', nora);

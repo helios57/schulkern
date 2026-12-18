@@ -756,3 +756,8 @@
   font-size: inherit;
   text-align: left;
 }
+.sk-cp-sheet-row .sk-grow {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
