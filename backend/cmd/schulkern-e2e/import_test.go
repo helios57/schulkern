@@ -56,6 +56,7 @@ func TestImport_limitsOfTheDryRunAndTheImport(t *testing.T) {
 	for name, args := range map[string]map[string]any{
 		"unknown_kind": {"kind": "catalog", "files": files},
 		"files":        {"kind": "roster", "files": map[string]any{"students.csv": "x"}},
+		"unknown_file": {"kind": "roster", "files": map[string]any{"students.csv": "x", "staff.csv": "y", "teachers.csv": "z"}},
 	} {
 		r := h.mcpTool(writeKey, "import_file", args)
 		out, _ = r.Result["structuredContent"].(map[string]any)

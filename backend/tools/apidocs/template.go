@@ -8,7 +8,7 @@ import (
 )
 
 // The example of a command is a template, not a call: copied literally it is refused and changes nothing. Every ID is
-// a placeholder ("<id from a List... answer>", no UUID, so the server answers 400), every switch except preview asks the
+// a placeholder ("<id from a List... answer>", no UUID, so a service that parses it answers 400 and one that looks it up 404; either way nothing changes), every switch except preview asks the
 // person ("<true or false: ask the person>", which protojson does not read as a bool), free text, numbers, times and
 // enums are placeholders too, and what changes or removes data when it is set (replace_*, personal_for_*, a list that is
 // saved whole) is left out. A reader replaces each placeholder with a value she has checked.

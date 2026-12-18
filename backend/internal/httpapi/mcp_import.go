@@ -77,6 +77,11 @@ func (c *mcpCall) importFile(args map[string]json.RawMessage) (int, *rpcResponse
 		return c.apply(runID)
 	}
 	students, staff := files[studentsFile], files[staffFile]
+	for name := range files {
+		if name != studentsFile && name != staffFile {
+			return c.failResult(codes.InvalidArgument, "unknown_file", map[string]any{"fields": []string{"files"}})
+		}
+	}
 	if len(files) != 2 || students == "" || staff == "" {
 		return c.failResult(codes.InvalidArgument, "files", map[string]any{"fields": []string{"files"}})
 	}

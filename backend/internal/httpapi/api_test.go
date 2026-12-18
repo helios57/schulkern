@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
@@ -44,14 +45,15 @@ type apiSite struct {
 	clock   *clocktest.FakeClock
 	api     *API
 	handler http.Handler
+	logs    bytes.Buffer // what the API and the MCP endpoint logged
 }
 
 // newAPISite registers the session, account, chore and event services with the API; off names methods of a
 // disabled feature.
 func newAPISite(t *testing.T, off func(string) bool) *apiSite {
 	t.Helper()
-	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	s := &apiSite{t: t, pool: testfx.NewPool(t), clock: clocktest.NewFakeClock(testfx.FixtureStart())}
+	log := slog.New(slog.NewTextHandler(&s.logs, nil))
 	sessions := auth.New(auth.Options{Pool: s.pool, Clock: s.clock, Log: log, FieldKeys: testKeys(t)})
 	s.api = NewAPI(sessions, s.clock, log, off)
 	ws := NewRPCServer(nil, sessions.Tickets(), off)

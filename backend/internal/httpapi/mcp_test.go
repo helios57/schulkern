@@ -340,6 +340,10 @@ func TestMCP_findAndCallAreTheAPIForEveryPersona(t *testing.T) {
 		key := s.key(p, auth.APIModeRead, p.Roles)
 		found, _ := s.tool(key, "find_methods", map[string]any{"query": ""})
 		listed := map[string]bool{}
+		// find_methods lists at most mcpFindMax methods: a longer list would count the missing ones as refused below.
+		if found["total"].(float64) != float64(len(found["methods"].([]any))) || len(found["methods"].([]any)) >= mcpFindMax {
+			t.Fatalf("find_methods lists %d of %v methods: ask per service before the matrix grows past %d", len(found["methods"].([]any)), found["total"], mcpFindMax)
+		}
 		for _, m := range found["methods"].([]any) {
 			listed[m.(map[string]any)["method"].(string)] = true
 		}
@@ -397,5 +401,23 @@ func TestMCP_helpers(t *testing.T) {
 	a := NewAPI(nil, nil, nil, nil)
 	if a.buildID() != "dev" {
 		t.Fatal("the default build")
+	}
+}
+
+// The log lines of the MCP endpoint never hold a key, a body, a name or a reason of a person.
+func TestMCP_logLinesHoldNoSecrets(t *testing.T) {
+	s := newAPISite(t, nil)
+	s.access(auth.APIAccessAll)
+	key := s.key(seed.Karin, auth.APIModeWrite, seed.Karin.Roles)
+	s.tool(key, "call", map[string]any{"method": "schulkern.core.v1.ChoreService/AddChore", "input": map[string]any{"title": "Geheimer Titel Nora Keller", "reason": "Grund Lukas"}})
+	s.tool(key, "find_methods", map[string]any{"query": "Geheimer Suchtext"})
+	out := s.logs.String()
+	if !strings.Contains(out, "mcp: request") {
+		t.Fatalf("no request line: %q", out)
+	}
+	for _, secret := range []string{key, "Geheimer", "Nora", "Keller", "Lukas", "Authorization", "Bearer"} {
+		if strings.Contains(out, secret) {
+			t.Fatalf("the log holds %q:\n%s", secret, out)
+		}
 	}
 }
