@@ -737,3 +737,26 @@ func TestPersonalOffering(t *testing.T) {
 		t.Errorf("picker: %v %v", got, err)
 	}
 }
+
+// UJ-15.S3: a pick that stood alone in the second window of a two-window offering goes with it only on the same grid; a choice of
+// another grid at the same time stays and the pick is the warning CLASH.
+func TestPlanner_theSubsumedPickIsOfTheSameGrid(t *testing.T) {
+	s := newSite(t)
+	nora := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
+	alone := s.offer("Naturlehre: Wasser", 1, 5, 5, 0, true)
+	picked, err := s.enrol(nora, alone, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	other := s.id(`INSERT INTO time_grids (name, level_id) VALUES ('Zweitraster', (SELECT level_id FROM school_levels ORDER BY grade_from LIMIT 1)) RETURNING time_grid_id::text`)
+	s.mustExec(`INSERT INTO time_windows (grid_id, weekday, position, starts_at, ends_at, kind)
+		SELECT $1::uuid, weekday, position, starts_at, ends_at, kind FROM time_windows WHERE grid_id = (SELECT time_grid_id FROM time_grids WHERE is_default)`, other)
+	s.mustExec(`UPDATE module_offerings SET grid_id = $2::uuid WHERE offering_id = $1::uuid`, alone, other)
+	long, err := s.enrol(nora, s.offer("Theater", 1, 4, 5, 0, true), "")
+	if err != nil || long.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING || len(long.Enrolment.Warnings) != 1 || long.Enrolment.Warnings[0] != plans.WarnClash {
+		t.Fatalf("the long offering over a pick of another grid: %v %v", long, err)
+	}
+	if s.count(`SELECT count(*) FROM enrolments WHERE enrolment_id = $1::uuid AND status = 'CONFIRMED'`, picked.Enrolment.Id) != 1 {
+		t.Fatal("the pick of the other grid was removed")
+	}
+}
