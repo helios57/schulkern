@@ -392,3 +392,43 @@ func TestCoachReminders_onlyWhereSomethingIsOpen(t *testing.T) {
 		t.Fatal("only the coach of the student is told of her trial")
 	}
 }
+
+// After the window the coach needs a reason to remove from a confirmed plan, with or without a workload warning: the closed window is the
+// warning that asks for it (ADR-23); the removal is audited as an override.
+func TestWithdraw_coachAfterTheWindowNeedsAReason(t *testing.T) {
+	w := decideSite(t, 0)
+	student := w.as(w.studentUser)
+	first, err := w.enrol(student, w.offering, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := w.enrol(student, w.offer("Geschichte: Entdeckungen", 0, 0, 0, 0, true), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.mustExec(`UPDATE epoch_plans SET target_min_ws = 0.1, target_individual = true WHERE student_id = $1::uuid`, w.student)
+	w.confirmPlan(w.studentUser)
+	_, closes := w.closes()
+	w.clock.Set(closes.Add(time.Hour))
+
+	// Above the minimum: only the closed window warns, and nothing is removed without a reason.
+	got, err := w.withdraw(w.coach, first.Enrolment.Id, nil)
+	if err != nil || len(got.Warnings) != 1 || got.Warnings[0] != plans.WarnWindowClosed || len(got.Plan.Enrolments) != 2 {
+		t.Fatalf("the coach after the window: %v %v", got, err)
+	}
+	if w.cancelReason(first.Enrolment.Id) != "" {
+		t.Fatal("removed without a reason")
+	}
+	got, err = w.withdraw(w.coach, first.Enrolment.Id, func(r *epochsv1.WithdrawRequest) { r.OverrideReason = "Im Gespräch vereinbart" })
+	if err != nil || len(got.Warnings) != 0 || len(got.Plan.Enrolments) != 1 {
+		t.Fatalf("with a reason: %v %v", got, err)
+	}
+	if w.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'REMOVED_ON_BEHALF' AND override AND reason = 'Im Gespräch vereinbart'`) != 1 {
+		t.Fatal("the override audit row")
+	}
+	// Below the minimum too: both warnings, the reason still needed, the hint is no bypass.
+	got, err = w.withdraw(w.coach, second.Enrolment.Id, nil)
+	if err != nil || len(got.Warnings) != 2 || len(got.Plan.Enrolments) != 1 || w.cancelReason(second.Enrolment.Id) != "" {
+		t.Fatalf("below the minimum after the window: %v %v", got, err)
+	}
+}
