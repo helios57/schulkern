@@ -10,7 +10,7 @@ import { noticeCount } from '../../fixtures/weekplans';
 // REQ-CUST-ACAD-018). Norah proposed *Solar-Wetterstation*; her coach Lukas Meier approved it and now records it as Abgeschlossen.
 
 test.describe('UJ-16 the coach records a self module', () => {
-  test('Abgeschlossen with a comment shows as recorded by Lukas Meier; Nora and her mother are told and see it in Meine Abschlüsse with 1.5 WS @UJ-16.S13', async ({
+  test('Abgeschlossen with a comment shows as recorded by Lukas Meier; nobody is told and Nora and her mother see it in Meine Abschlüsse with 1.5 WS @UJ-16.S13', async ({
     server,
     mail,
     newPage,
@@ -37,8 +37,8 @@ test.describe('UJ-16 the coach records a self module', () => {
     await expect(w.lukas.getByTestId('selfcmp.status')).toHaveText('Gespeichert.');
 
     await server.quiesce();
-    expect(await noticeCount(w.nora, server)).toBe(before.nora + 1);
-    expect(await noticeCount(w.mirjam!, server)).toBe(before.mirjam + 1);
+    expect(await noticeCount(w.nora, server)).toBe(before.nora);
+    expect(await noticeCount(w.mirjam!, server)).toBe(before.mirjam);
     expect(await noticeCount(w.lukas, server)).toBe(before.lukas);
 
     // In the closing week Nora and her mother find it in Meine Abschlüsse: 1.5 WS completed, by Lukas Meier.

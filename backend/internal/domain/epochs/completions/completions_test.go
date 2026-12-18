@@ -135,13 +135,9 @@ func (s *site) record(ctx context.Context, offering string, entries ...*epochsv1
 	return s.svc.RecordCompletions(ctx, &epochsv1.RecordCompletionsRequest{IdempotencyKey: key(), OfferingId: offering, Entries: entries})
 }
 
-func (s *site) notices(kind string) string {
-	return s.count(`SELECT count(*) FROM notifications WHERE kind = $1`, kind)
-}
-
-// sheetNotices counts the notices a sheet can send: the old two of a completion and the request of *Bitte abmelden*.
+// sheetNotices counts the notices a sheet can send: only the request of *Bitte abmelden*.
 func (s *site) sheetNotices() string {
-	return s.count(`SELECT count(*) FROM notifications WHERE kind IN ($1, $2, $3)`, completions.KindRecorded, completions.KindChanged, completions.KindRemovalRequested)
+	return s.count(`SELECT count(*) FROM notifications WHERE kind = $1`, completions.KindRemovalRequested)
 }
 
 // UJ-16.S11, E7: recording, the live event, the open rows; a percent outside 0-100 is not saved while the other values and rows are;
@@ -526,26 +522,6 @@ func TestGetCompletionsFailures(t *testing.T) {
 		if code(err) != codes.Internal {
 			t.Fatalf("call %d: %v", n, err)
 		}
-	}
-}
-
-// The notices read in the language of the reader, with the first name for the family and the full name for the coach.
-func TestRenderers(t *testing.T) {
-	completions.RegisterTopics()
-	r := completions.Renderers()
-	st := func(own bool) *notify.Student {
-		return &notify.Student{ID: "s1", FirstName: "Lara", LastName: "Wenger", Sight: authz.StudentSight{Own: own}}
-	}
-	got := r[completions.KindRecorded].Render(i18n.DeCH, notify.View{Student: st(true), Params: notify.Params{Before: "Holzwerkstatt III", After: "COMPLETED"}})
-	if got.What != "Abschluss eingetragen: Lara in «Holzwerkstatt III»: Abgeschlossen." || got.Link != "/plan" || got.Topic != "Abschluss" {
-		t.Errorf("recorded: %+v", got)
-	}
-	got = r[completions.KindChanged].Render(i18n.En, notify.View{Student: st(false), Params: notify.Params{Before: "Wood", After: "COMPLETED", Message: "NOT_COMPLETED"}})
-	if got.What != "Completion changed: Lara Wenger in “Wood”: Not completed → Completed." || got.Link != "/coachees?student=s1" {
-		t.Errorf("changed: %+v", got)
-	}
-	if got = r[completions.KindRecorded].Render(i18n.DeCH, notify.View{}); got.What != "" || got.Link != "/plan" {
-		t.Errorf("no student: %+v", got)
 	}
 }
 
