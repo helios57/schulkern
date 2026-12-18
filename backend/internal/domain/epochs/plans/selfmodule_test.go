@@ -662,3 +662,31 @@ func TestSelfModule_theClashOfSeveralNamesIt(t *testing.T) {
 		t.Fatalf("the clash with the self module: %v %v", got, err)
 	}
 }
+
+// UJ-02.S3: an approved self module is a module of the plan, a proposed one is not yet (REQ-CUST-ACAD-021).
+func TestSelfModule_moduleCountCountsOnlyApproved(t *testing.T) {
+	w := newSelfWorld(t)
+	count := func() int32 {
+		got, err := w.svc.GetPlan(w.noraCtx, &epochsv1.GetPlanRequest{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got.Plan.ModuleCount
+	}
+	approved, err := w.propose(w.noraCtx, "", fields("Solar-Wetterstation", 15, 0, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.propose(w.noraCtx, "", fields("Podcast", 10, 0, 0)); err != nil {
+		t.Fatal(err)
+	}
+	if n := count(); n != 0 {
+		t.Fatalf("two proposals count no module: %d", n)
+	}
+	if _, err := w.decide(w.lukasCtx, approved.Id, true, ""); err != nil {
+		t.Fatal(err)
+	}
+	if n := count(); n != 1 {
+		t.Fatalf("the approved one counts, the proposed one does not: %d", n)
+	}
+}
