@@ -87,6 +87,9 @@ func TestTimeGrids_createRefuseAndRemove(t *testing.T) {
 	if _, err := s.svc.DeleteTimeGrid(ctx, &corev1.DeleteTimeGridRequest{IdempotencyKey: keys(), ExpectedVersion: s.version(), GridId: "nope"}); status.Code(err) != codes.InvalidArgument {
 		t.Errorf("a bad grid ID: %v", err)
 	}
+	if _, err := s.svc.SaveTimeWindows(ctx, &corev1.SaveTimeWindowsRequest{IdempotencyKey: keys(), ExpectedVersion: s.version(), GridId: "nope"}); status.Code(err) != codes.InvalidArgument || status.Convert(err).Message() != "grid_id" {
+		t.Errorf("SaveTimeWindows with a bad grid ID: %v", err)
+	}
 	// E50: a level that a grid names stays.
 	if _, err := s.save(ctx, levelsReq(nil)); status.Convert(err).Message() != "level_in_use:Mittelstufe:1:0" {
 		t.Errorf("level in use: %v", err)
