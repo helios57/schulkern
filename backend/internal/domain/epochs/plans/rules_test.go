@@ -3,8 +3,8 @@ package plans_test
 import (
 	"context"
 	"slices"
+	"strconv"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -32,12 +32,9 @@ func (s *site) saveRules(ctx context.Context, grid string, rules ...*epochsv1.Gr
 func TestGridRules_showAGridToAGrade(t *testing.T) {
 	s := newSite(t)
 	w := s.unlockWorld()
-	var mu sync.Mutex
 	var facts []string
 	s.svc.OnFactsChanged(func(_ context.Context, ids []string) {
-		mu.Lock()
 		facts = append(facts, ids...)
-		mu.Unlock()
 	})
 	grade := int32(s.count(`SELECT grade::integer FROM student_enrollments WHERE student_id = $1::uuid LIMIT 1`, w.student))
 	admin, coach := s.as(w.admin), s.as(w.coach)
@@ -270,12 +267,9 @@ func TestGridRules_noticeTexts(t *testing.T) {
 func TestGridRules_reachTheNextYearInTheBreak(t *testing.T) {
 	s := newSite(t)
 	w := s.unlockWorld()
-	var mu sync.Mutex
 	var facts []string
 	s.svc.OnFactsChanged(func(_ context.Context, ids []string) {
-		mu.Lock()
 		facts = append(facts, ids...)
-		mu.Unlock()
 	})
 	grade := int32(s.count(`SELECT grade::integer FROM student_enrollments WHERE student_id = $1::uuid LIMIT 1`, w.student))
 	year := s.id(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)') RETURNING academic_year_id::text`)
@@ -292,8 +286,13 @@ func TestGridRules_reachTheNextYearInTheBreak(t *testing.T) {
 		t.Fatalf("%d enrolments today: not a break", got)
 	}
 
-	if _, err := s.saveRules(s.as(w.admin), w.upper, &epochsv1.GridGradeRule{Grade: grade}); err != nil {
+	saved, err := s.saveRules(s.as(w.admin), w.upper, &epochsv1.GridGradeRule{Grade: grade})
+	if err != nil {
 		t.Fatal(err)
+	}
+	// The count and the names of the settings read the students of the next year in the break, not 0 of today.
+	if r := saved.GetRules()[0]; r.GetStudentCount() == 0 || len(r.GetStudents()) != int(r.GetStudentCount()) {
+		t.Errorf("the rule reaches %d students in the break: %v", r.GetStudentCount(), r.GetStudents())
 	}
 	family := slices.DeleteFunc(s.concerned(w.coach, []string{w.user}, nil), func(u string) bool { return u == w.coach })
 	for _, u := range family {
@@ -333,17 +332,14 @@ func TestGridRules_aRemovedUnlockUnderARuleTellsNobody(t *testing.T) {
 }
 
 // REQ-CUST-ACAD-043: a rule change that hides the grid in one school year and shows it in another is a change. A student in grade g
-// now and g+1 next year, with the rule moving from g to g+1, is told once (the notice follows the first year that flipped) and her
+// now and g+1 next year, with the rule moving from g to g+1, is told once per year that flipped and her
 // streams follow, although she sees the grid before and after in one of the two years.
 func TestGridRules_aChangeInOneYearAndTheOtherIsAChange(t *testing.T) {
 	s := newSite(t)
 	w := s.unlockWorld()
-	var mu sync.Mutex
 	var facts []string
 	s.svc.OnFactsChanged(func(_ context.Context, ids []string) {
-		mu.Lock()
 		facts = append(facts, ids...)
-		mu.Unlock()
 	})
 	grade := int32(s.count(`SELECT grade::integer FROM student_enrollments WHERE student_id = $1::uuid LIMIT 1`, w.student))
 	year := s.id(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)') RETURNING academic_year_id::text`)
@@ -373,8 +369,34 @@ func TestGridRules_aChangeInOneYearAndTheOtherIsAChange(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, u := range family {
-		if s.noticesAbout(u, plans.KindGridRule, w.student) != 2 {
-			t.Errorf("a second notice for %s", u)
+		// One notice per changed year, each with the outcome and the grade of that year: hidden for grade g, shown for g+1.
+		if n := s.noticesAbout(u, plans.KindGridRule, w.student); n != 3 {
+			t.Errorf("%d notices for %s, want the first and one per changed year", n, u)
+		}
+		rows, err := s.pool.Query(context.Background(), `SELECT payload FROM notifications WHERE user_id = $1::uuid AND kind = $2 AND subject_id = $3::uuid ORDER BY notification_id`, u, plans.KindGridRule, w.student)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for rows.Next() {
+			var raw []byte
+			if err := rows.Scan(&raw); err != nil {
+				t.Fatal(err)
+			}
+			p, err := notify.ParseParams(raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got = append(got, p.Before+" "+p.Subject)
+		}
+		rows.Close()
+		g := strconv.Itoa(int(grade))
+		g1 := strconv.Itoa(int(grade) + 1)
+		slices.Sort(got)
+		want := []string{"rule_hidden " + g, "rule_shown " + g, "rule_shown " + g1}
+		slices.Sort(want)
+		if !slices.Equal(got, want) {
+			t.Errorf("the notices of %s: %v, want %v", u, got, want)
 		}
 		if !slices.Contains(facts, u) {
 			t.Errorf("the streams of %s follow: %v", u, facts)
