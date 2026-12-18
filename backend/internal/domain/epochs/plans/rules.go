@@ -90,9 +90,27 @@ func rulesOf(ctx context.Context, db catalog.DB, grid string) ([]ruleRow, error)
 	})
 }
 
-// reached lists the names of the students a rule reaches today: enrolled in its grade at its site (the grid's site for a
-// rule of every site) and not on the grid as their own, by first name, then last name.
+// reachDay is the day the students a rule reaches are counted on: today, or in the break the first day of the next epoch
+// that is not over (the day of sightOf), so the list does not show 0 in the holidays.
+func reachDay(ctx context.Context, db catalog.DB, now time.Time) (string, error) {
+	today := catalog.Day(now).Format(time.DateOnly)
+	var day string
+	err := db.QueryRow(ctx, `
+		SELECT least(greatest($1::date, lower(e.active_period)), upper(e.active_period) - 1)::text
+		FROM epochs e WHERE upper(e.active_period) > $1::date ORDER BY lower(e.active_period) LIMIT 1`, today).Scan(&day)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return today, nil
+	}
+	return day, err
+}
+
+// reached lists the names of the students a rule reaches on the day of reachDay: enrolled in its grade at its site (the
+// grid's site for a rule of every site) and not on the grid as their own, by first name, then last name.
 func reached(ctx context.Context, db catalog.DB, now time.Time, grid string, r ruleRow) ([]string, error) {
+	day, err := reachDay(ctx, db, now)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := db.Query(ctx, `
 		SELECT s.first_name || ' ' || s.last_name
 		FROM student_enrollments se JOIN students s ON s.student_id = se.student_id
@@ -101,7 +119,7 @@ func reached(ctx context.Context, db catalog.DB, now time.Time, grid string, r r
 		  AND (SELECT g.site_id IS NULL OR g.site_id = student_site_id(se.student_id, $1::date) FROM time_grids g WHERE g.time_grid_id = $4::uuid)
 		  AND student_grid_id(se.student_id, $1::date) <> $4::uuid
 		ORDER BY s.first_name COLLATE "und-x-icu", s.last_name COLLATE "und-x-icu", s.student_id`,
-		catalog.Day(now).Format(time.DateOnly), r.grade, r.site, grid)
+		day, r.grade, r.site, grid)
 	if err != nil {
 		return nil, err
 	}
@@ -343,24 +361,23 @@ func (s *Service) toldRules(ctx context.Context, tx pgx.Tx, p session.Principal,
 		Before: string(was0), After: string(is0)}); err != nil {
 		return nil, err
 	}
-	// A student is changed when she sees the grid in a school year that she did not see it in before, or the other way round; the
-	// notice follows the first such year (by its day). The streams follow every change, whichever year it is in.
+	// A student is changed when she sees the grid in a school year that she did not see it in before, or the other way round;
+	// she is told once per such year (by its day), with the outcome and the grade of that year. The streams follow every
+	// change, whichever year it is in.
 	type flip struct {
 		sees bool
 		day  string
 	}
-	flips := map[string]flip{}
+	flips := map[string][]flip{}
 	var changed []string
 	for id, years := range is {
 		for y, now2 := range years {
-			if was[id][y].sees == now2.sees {
-				continue
-			}
-			if cur, ok := flips[id]; !ok || now2.day < cur.day {
-				flips[id] = flip{sees: now2.sees, day: now2.day}
+			if was[id][y].sees != now2.sees {
+				flips[id] = append(flips[id], flip{sees: now2.sees, day: now2.day})
 			}
 		}
-		if _, ok := flips[id]; ok {
+		if len(flips[id]) > 0 {
+			sort.Slice(flips[id], func(i, j int) bool { return flips[id][i].day < flips[id][j].day })
 			changed = append(changed, id)
 		}
 	}
@@ -368,29 +385,31 @@ func (s *Service) toldRules(ctx context.Context, tx pgx.Tx, p session.Principal,
 	b := notify.NewBatch(p.UserID, now)
 	var accounts []string
 	for _, id := range changed {
-		var grade int
-		var own *string
-		if err := tx.QueryRow(ctx, `
-			SELECT se.grade::int, (SELECT label FROM grade_labels gl WHERE gl.grade = se.grade)
-			FROM student_enrollments se WHERE se.student_id = $1::uuid AND se.active_period @> $2::date`,
-			id, flips[id].day).Scan(&grade, &own); err != nil {
-			return nil, err
-		}
-		subject := strconv.Itoa(grade)
-		if own != nil && *own != "" {
-			subject += ":" + *own
-		}
-		outcome := outcomeRuleHidden
-		if flips[id].sees {
-			outcome = outcomeRuleShown
-		}
 		family, err := s.family(ctx, tx, now, id)
 		if err != nil {
 			return nil, err
 		}
-		if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindGridRule, SubjectKind: notify.SubjectStudent, SubjectID: id, RelatedID: grid,
-			Params: notify.Params{Before: outcome, After: name, Subject: subject}}, family...); err != nil {
-			return nil, err
+		for _, f := range flips[id] {
+			var grade int
+			var own *string
+			if err := tx.QueryRow(ctx, `
+				SELECT se.grade::int, (SELECT label FROM grade_labels gl WHERE gl.grade = se.grade)
+				FROM student_enrollments se WHERE se.student_id = $1::uuid AND se.active_period @> $2::date`,
+				id, f.day).Scan(&grade, &own); err != nil {
+				return nil, err
+			}
+			subject := strconv.Itoa(grade)
+			if own != nil && *own != "" {
+				subject += ":" + *own
+			}
+			outcome := outcomeRuleHidden
+			if f.sees {
+				outcome = outcomeRuleShown
+			}
+			if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindGridRule, SubjectKind: notify.SubjectStudent, SubjectID: id, RelatedID: grid,
+				Params: notify.Params{Before: outcome, After: name, Subject: subject}}, family...); err != nil {
+				return nil, err
+			}
 		}
 		accounts = append(accounts, family...)
 		circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), id)
