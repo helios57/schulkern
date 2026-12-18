@@ -247,21 +247,25 @@ func TestSelfModuleCompletion(t *testing.T) {
 	if err != nil || got.Status != 0 || !got.CanRecord || got.RecordedOn != nil {
 		t.Fatalf("open: %v %v", got, err)
 	}
+	quiet := s.count(`SELECT count(*) FROM notifications`)
 	if got, err = rec(coach, done, "  Mit Freude gebaut. "); err != nil || got.Status != done || got.Comment != "Mit Freude gebaut." || got.RecordedByName == "" || got.RecordedOn.Day != 15 {
 		t.Fatalf("record: %v %v", got, err)
 	}
-	told := s.notices(completions.KindRecorded)
-	if told == "0" || s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, completions.KindRecorded, coachID) != "0" {
-		t.Fatalf("notices: %s", told)
+	// Saving tells nobody: the notices of the student, her guardians and her coach stay as they were.
+	if n := s.count(`SELECT count(*) FROM notifications`); n != quiet {
+		t.Fatalf("notices after the first save: %s, before %s", n, quiet)
 	}
 	if n := s.count(`SELECT count(*) FROM domain_events WHERE type = $1 AND entity_id::text = $2`, completions.EventType, sm); n != "1" {
 		t.Fatalf("live events: %s", n)
 	}
-	if got, err = rec(coach, done, "Mit Freude gebaut."); err != nil || s.notices(completions.KindRecorded) != told || s.notices(completions.KindChanged) != "0" {
+	if got, err = rec(coach, done, "Mit Freude gebaut."); err != nil || got.Status != done {
 		t.Fatalf("same: %v %v", got, err)
 	}
-	if got, err = rec(coach, not, "Doch nicht."); err != nil || got.Status != not || s.notices(completions.KindChanged) == "0" {
+	if got, err = rec(coach, not, "Doch nicht."); err != nil || got.Status != not {
 		t.Fatalf("change: %v %v", got, err)
+	}
+	if n := s.count(`SELECT count(*) FROM notifications`); n != quiet {
+		t.Fatalf("notices after the change: %s, before %s", n, quiet)
 	}
 	// The school admin records too; every teacher reads read-only.
 	if got, err = rec(s.staff(authz.RoleSchoolAdmin), done, ""); err != nil || got.Status != done {

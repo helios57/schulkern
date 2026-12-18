@@ -4,9 +4,6 @@ package i18n
 const (
 	// NoticeTopicCompletion is the topic of the neutral email of the notices of a completion.
 	NoticeTopicCompletion Key = "notice.topic.completion"
-	// NoticeCompletionRecorded takes {student}, {module} and {status}; NoticeCompletionChanged the same and {was} (the status before).
-	NoticeCompletionRecorded Key = "notice.completion_recorded"
-	NoticeCompletionChanged  Key = "notice.completion_changed"
 	// NoticeRemovalRequested takes {teacher}, {student} and {module}; NoticeRemovalRequestedWith the same and {comment}: a teacher set a
 	// student to *Bitte abmelden* (slice 2F.9; UJ-16.S50).
 	NoticeRemovalRequested     Key = "notice.removal_requested"
@@ -33,8 +30,6 @@ func init() {
 var completionCatalogs = map[Locale]map[Key]string{
 	DeCH: {
 		NoticeTopicCompletion:       "Abschluss",
-		NoticeCompletionRecorded:    "Abschluss eingetragen: {student} in «{module}»: {status}.",
-		NoticeCompletionChanged:     "Abschluss geändert: {student} in «{module}»: {was} → {status}.",
 		CompletionStateCompleted:    "Abgeschlossen",
 		CompletionStateNotCompleted: "Nicht abgeschlossen",
 		NoticeRemovalRequested:      "{teacher} bittet, {student} aus «{module}» abzumelden.",
@@ -46,8 +41,6 @@ var completionCatalogs = map[Locale]map[Key]string{
 	},
 	FrCH: {
 		NoticeTopicCompletion:       "Validation",
-		NoticeCompletionRecorded:    "Validation enregistrée : {student} dans « {module} » : {status}.",
-		NoticeCompletionChanged:     "Validation modifiée : {student} dans « {module} » : {was} → {status}.",
 		CompletionStateCompleted:    "Validé",
 		CompletionStateNotCompleted: "Non validé",
 		NoticeRemovalRequested:      "{teacher} demande de désinscrire {student} de « {module} ».",
@@ -59,8 +52,6 @@ var completionCatalogs = map[Locale]map[Key]string{
 	},
 	ItCH: {
 		NoticeTopicCompletion:       "Conclusione",
-		NoticeCompletionRecorded:    "Conclusione registrata: {student} in «{module}»: {status}.",
-		NoticeCompletionChanged:     "Conclusione modificata: {student} in «{module}»: {was} → {status}.",
 		CompletionStateCompleted:    "Concluso",
 		CompletionStateNotCompleted: "Non concluso",
 		NoticeRemovalRequested:      "{teacher} chiede di cancellare {student} da «{module}».",
@@ -72,8 +63,6 @@ var completionCatalogs = map[Locale]map[Key]string{
 	},
 	En: {
 		NoticeTopicCompletion:       "Completion",
-		NoticeCompletionRecorded:    "Completion recorded: {student} in “{module}”: {status}.",
-		NoticeCompletionChanged:     "Completion changed: {student} in “{module}”: {was} → {status}.",
 		CompletionStateCompleted:    "Completed",
 		CompletionStateNotCompleted: "Not completed",
 		NoticeRemovalRequested:      "{teacher} asks to unenrol {student} from “{module}”.",

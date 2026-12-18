@@ -14,7 +14,6 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
-	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -147,18 +146,6 @@ func (s *Service) RecordSelfModuleCompletion(ctx context.Context, req *epochsv1.
 		}
 		circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), f.student)
 		if err != nil {
-			return err
-		}
-		kind := KindRecorded
-		if was != "" {
-			kind = KindChanged
-		}
-		batch := notify.NewBatch(p.UserID, now)
-		if _, err := batch.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectStudent, SubjectID: f.student, RelatedID: id,
-			Params: notify.Params{Before: f.title, After: next, Message: was}}, circle...); err != nil {
-			return err
-		}
-		if err := batch.Close(ctx, tx); err != nil {
 			return err
 		}
 		scopes := []string{events.ScopeOffice, events.ScopeTeachers}
