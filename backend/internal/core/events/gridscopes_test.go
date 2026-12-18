@@ -185,3 +185,75 @@ func TestScopesOf_gridSourcesOfFeatures(t *testing.T) {
 		t.Fatalf("%v, want %v", got, want)
 	}
 }
+
+// UJ-14.S26, REQ-CUST-ACAD-038, REALTIME §3: a class that moves to a site with a grid of its own revises the streams of
+// its students and guardians (AuthzFactsChanged): the stream of the student that held the old grid scope ends, a
+// guardian's stream that still holds a grid of another child keeps running and gets the new grid's events, and a
+// teacher's stream, not named, is untouched; a fresh subscription gets the new grid's events and not the old one's.
+func TestFactsChanged_aClassChangeFollowsOnAllStreams(t *testing.T) {
+	ctx := context.Background()
+	pool := testfx.NewPool(t)
+	hub := events.NewHub()
+	svc := events.NewService(pool, hub).WithClock(clocktest.NewFakeClock(testfx.FixtureStart()))
+	open := func(email string) (session.Principal, *events.Subscriber) {
+		var p session.Principal
+		if err := pool.QueryRow(ctx, `SELECT user_id::text, roles FROM users WHERE lower(email::text) = lower($1)`, email).Scan(&p.UserID, &p.Roles); err != nil {
+			t.Fatal(err)
+		}
+		if err := pool.QueryRow(ctx, `
+			INSERT INTO auth_sessions (user_id, session_hash, session_expires_at, refresh_hash, refresh_expires_at, generation, method, created_at, last_seen_at)
+			VALUES ($1::uuid, gen_random_uuid()::text::bytea, '2099-01-01', gen_random_uuid()::text::bytea, '2099-01-01', 1, 'MAGIC_LINK', $2, $2)
+			RETURNING session_id::text`, p.UserID, testfx.FixtureStart()).Scan(&p.SessionID); err != nil {
+			t.Fatal(err)
+		}
+		sub, _ := hub.SubscribeAs(events.Owner{UserID: p.UserID, SessionID: p.SessionID}, svc.ScopesOf(ctx, p))
+		return p, sub
+	}
+	nora, noraSub := open(seed.Nora.Email)
+	mirjam, mirjamSub := open(seed.Mirjam.Email)
+	_, lukasSub := open(seed.Lukas.Email)
+
+	var def, year, grid string
+	if err := pool.QueryRow(ctx, `
+		WITH b AS (INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id),
+		     g AS (INSERT INTO time_grids (name, site_id) SELECT 'Spielhausen', site_id FROM b RETURNING time_grid_id),
+		     c AS (UPDATE classes SET site_id = (SELECT site_id FROM b) WHERE class_id IN
+		           (SELECT se.class_id FROM student_enrollments se JOIN students st ON st.student_id = se.student_id WHERE st.user_id = $1::uuid) RETURNING 1)
+		SELECT default_time_grid_id()::text, (SELECT academic_year_id::text FROM academic_years ORDER BY lower(period) LIMIT 1), time_grid_id::text FROM g`,
+		nora.UserID).Scan(&def, &year, &grid); err != nil {
+		t.Fatal(err)
+	}
+	svc.FactsChanged(ctx, []string{nora.UserID, mirjam.UserID})
+	if !hub.Revoked(noraSub) {
+		t.Fatal("the stream of the student that held the old grid scope is still open")
+	}
+	if hub.Revoked(lukasSub) {
+		t.Fatal("a teacher's stream, not named, was revised")
+	}
+	stays := slices.Contains(svc.ScopesOf(ctx, mirjam), events.GridScope(def, year))
+	if hub.Revoked(mirjamSub) == stays {
+		t.Fatalf("the guardian's stream ended %v, though her scopes still hold the old grid: %v", hub.Revoked(mirjamSub), stays)
+	}
+	// A fresh subscription of the student has the new grid and not the old one.
+	fresh, _ := hub.SubscribeAs(events.Owner{UserID: nora.UserID, SessionID: nora.SessionID}, svc.ScopesOf(ctx, nora))
+	hub.Publish([]events.Event{
+		{Seq: 1, Scopes: []string{events.GridScope(def, year)}, EntityID: "old"},
+		{Seq: 2, Scopes: []string{events.GridScope(grid, year)}, EntityID: "new"},
+	})
+	if e := <-fresh.Events(); e.EntityID != "new" {
+		t.Fatalf("the student's fresh stream got %q first", e.EntityID)
+	}
+	select {
+	case e := <-fresh.Events():
+		t.Fatalf("the student's stream got a second event %q", e.EntityID)
+	default:
+	}
+	if stays {
+		// She still has a child on the old grid and now one on the new: both reach her running stream.
+		got := []string{(<-mirjamSub.Events()).EntityID, (<-mirjamSub.Events()).EntityID}
+		slices.Sort(got)
+		if !slices.Equal(got, []string{"new", "old"}) {
+			t.Fatalf("the guardian's stream got %v", got)
+		}
+	}
+}

@@ -1069,6 +1069,43 @@ func TestRoster_keepsTheRenamedClassAndItsTeacher(t *testing.T) {
 	}
 }
 
+// The class teacher the school set stands, and the file now names a person who is new in it: the dry run lists the kept
+// correction, the commit creates her and the correction learns her as the source's value.
+func TestRoster_keptClassTeacherLearnsANewPerson(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	students, staff := seed.RosterFiles()
+	os89 := s.str(`SELECT class_id::text FROM classes WHERE name = 'OS 8/9'`)
+	simon := s.str(`SELECT user_id::text FROM users WHERE first_name = 'Simon' AND last_name = 'Hunziker'`)
+	petra := s.str(`SELECT user_id::text FROM users WHERE first_name = 'Petra' AND last_name = 'Lang'`)
+	s.saveClass(people.ClassSave{ID: os89, Name: "OS 8/9", TeacherID: simon})
+	s.saveClass(people.ClassSave{ID: os89, Name: "OS 8/9", TeacherID: petra})
+	lines := strings.Split(strings.TrimRight(string(staff), "
+"), "
+")
+	for i, l := range lines {
+		if strings.Contains(l, ";Hunziker;") {
+			lines[i] = strings.TrimSuffix(l, "OS 8/9")
+		}
+	}
+	lines = append(lines, "T-9001;Nina;Neu;nina.neu@example.ch;teacher;OS 8/9")
+	staff = []byte(strings.Join(lines, "
+") + "
+")
+	dry := s.dryRun(ctx, students, staff)
+	if c := change(dry, "OS 8/9", "class_teacher"); c == nil || c.GetResult() != corev1.RosterResult_ROSTER_RESULT_KEEP_OVERRIDE || c.GetAfter() != "Nina Neu" {
+		t.Fatalf("the kept class teacher: %v", c)
+	}
+	s.apply(ctx, dry.GetId())
+	nina := s.str(`SELECT user_id::text FROM users WHERE email = 'nina.neu@example.ch'`)
+	if s.str(`SELECT class_teacher_user_id::text FROM classes WHERE class_id = $1::uuid`, os89) != petra {
+		t.Fatal("the commit changed the class teacher")
+	}
+	if got := s.str(`SELECT source_value FROM field_overrides WHERE entity = 'CLASS' AND entity_id = $1::uuid AND field = 'class_teacher'`, os89); got != nina {
+		t.Fatalf("the correction's source value is %q, want the new person %q", got, nina)
+	}
+}
+
 // UJ-17.S73 (Go): the files bring a new class under the name the school gave another class: that row is a sync issue,
 // the commit is not lost and the other rows go through.
 func TestRoster_newClassUnderALocalNameIsAnIssue(t *testing.T) {
