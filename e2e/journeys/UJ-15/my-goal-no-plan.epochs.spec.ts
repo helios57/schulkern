@@ -22,7 +22,7 @@ import { PETRA, codeOf, noticeCount } from '../../fixtures/weekplans';
 
 // UJ-15.E21, E24, E25 (slice 2F.6, feature epochs, boards MyWeek, SelfReflection and SelfModule; REQ-CUST-ACAD-037, -024, -025): a
 // guardian writes the goal, the answers of a week and the time of a self module for a child without a login. The goal makes the draft
-// plan of a child who has none; the coach, the school admin and (read-only) every teacher see all three, and nobody gets a notice.
+// plan of a child who has none; the coach, the school admin and (read-only) every teacher see all three; every guardian writes, and nobody gets a notice.
 
 const completions = CompletionServiceDefinition;
 const plans = PlanServiceDefinition;
@@ -172,7 +172,7 @@ test.describe('UJ-15 the goal, the reflections and the time log of a child witho
     expect(await Promise.all(people.map((p) => noticeCount(p, server)))).toEqual(before);
   });
 
-  test('Reto answers the three questions of the week for Mael: saved as he types, Sandra sees them live and read-only, the office reads them, nobody is told @UJ-15.E24', async ({
+  test('Reto answers the three questions of the week for Mael: saved as he types, Sandra writes one too and Reto sees it live, the office reads them, nobody is told @UJ-15.E24', async ({
     page,
     server,
     mail,
@@ -207,23 +207,28 @@ test.describe('UJ-15 the goal, the reflections and the time log of a child witho
     await expect(retoPage.getByTestId('nt.status')).toHaveText('Gespeichert.');
     await shot('UJ-15.E24', 'SelfReflection', retoPage);
 
-    // Sandra, a guardian of the child in the other household, sees the answers live; the school admin and Petra Lang (a teacher) read
-    // them without being able to write.
+    // Sandra, a guardian of the child in the other household, sees the answers live and rewrites the second one; Reto sees it live.
     await expect(sandra.getByTestId('nt.answer.1')).toHaveValue('Das Vogelhaus ausgemessen.');
     await expect(sandra.getByTestId('nt.answer.3')).toHaveValue('Die Teile verleimen.');
+    await expect(sandra.getByTestId('nt.status')).toHaveText('Jede Änderung wird sofort gespeichert.');
+    await sandra.getByTestId('nt.answer.2').fill('Das Sägen und Schleifen.');
+    await expect(sandra.getByTestId('nt.status')).toHaveText('Gespeichert.');
     await shot('UJ-15.E24', 'SelfReflection', sandra);
+    await expect(retoPage.getByTestId('nt.answer.2')).toHaveValue('Das Sägen und Schleifen.');
+
+    // The school admin and Petra Lang (a teacher) read the answers without being able to write.
     for (const reader of [page, petra]) {
       const read = await reflectionsOf(reader, server, mael);
       expect(read.canEdit).toBe(false);
       const week = read.weeks.find((w) => w.filled)!;
-      expect(week.answers).toEqual(['Das Vogelhaus ausgemessen.', 'Das Sägen.', 'Die Teile verleimen.']);
+      expect(week.answers).toEqual(['Das Vogelhaus ausgemessen.', 'Das Sägen und Schleifen.', 'Die Teile verleimen.']);
     }
 
     await server.quiesce();
     expect(await Promise.all(people.map((p) => noticeCount(p, server)))).toEqual(before);
   });
 
-  test('Reto logs 30 minutes for Mael’s approved Vogelhaus bauen: Sandra, the office and Petra Lang read it, nobody is told @UJ-15.E25', async ({
+  test('Reto logs 30 minutes for Mael’s approved Vogelhaus bauen: Sandra logs time too and Reto sees it live, the office and Petra Lang read it, nobody is told @UJ-15.E25', async ({
     page,
     server,
     mail,
@@ -263,13 +268,22 @@ test.describe('UJ-15 the goal, the reflections and the time log of a child witho
     await expect(retoPage.getByTestId('tl.summary')).toContainText('Diese Woche 30 min');
     await shot('UJ-15.E25', 'SelfModule', retoPage);
 
-    // Sandra sees the entry live; the office, Mael's coach and Petra Lang (not his coach) read it, read-only.
+    // Sandra sees the entry live and logs 20 minutes herself; Reto sees hers live.
     await expect(sandra.getByTestId('tl.entry.note')).toHaveText(['Nistkasten gesägt']);
     await expect(sandra.getByTestId('tl.summary')).toContainText('Diese Woche 30 min');
+    await sandra.getByTestId('tl.day').fill('2026-11-12');
+    await sandra.getByTestId('tl.minutes').fill('20');
+    await sandra.getByTestId('tl.note').fill('Dach gedeckt');
+    await sandra.getByTestId('tl.save').click();
+    await expect(sandra.getByTestId('tl.entry')).toHaveCount(2);
     await shot('UJ-15.E25', 'SelfModule', sandra);
+    await expect(retoPage.getByTestId('tl.entry')).toHaveCount(2);
+    await expect(retoPage.getByTestId('tl.summary')).toContainText('Diese Woche 50 min');
+
+    // The office, Mael's coach and Petra Lang (not his coach) read the log, read-only.
     for (const reader of [page, lukas, petra]) {
       const log = await logOf(reader, server, id);
-      expect(log.entries.map((e) => `${e.minutes}:${e.note}`)).toEqual(['30:Nistkasten gesägt']);
+      expect(log.entries.map((e) => `${e.minutes}:${e.note}`)).toEqual(['30:Nistkasten gesägt', '20:Dach gedeckt']);
       expect(log.canEdit).toBe(false);
     }
 
