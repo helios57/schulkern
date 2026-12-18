@@ -16,6 +16,7 @@ func TestRenderLevel(t *testing.T) {
 	own.Sight = authz.StudentSight{Own: true}
 	set := Params{Before: "Unterstufe", After: "Mittelstufe", Subject: "2026/27"}
 	reset := Params{Before: "Mittelstufe", After: "Unterstufe"}
+	none := Params{Before: "Mittelstufe"}
 	for _, c := range []struct {
 		l      i18n.Locale
 		s      *Student
@@ -30,6 +31,9 @@ func TestRenderLevel(t *testing.T) {
 		{i18n.FrCH, &family, reset, "Timo est de nouveau au niveau Unterstufe."},
 		{i18n.ItCH, &family, set, "Timo è ora nel livello Mittelstufe (fino alla fine dell'anno scolastico 2026/27)."},
 		{i18n.En, &family, reset, "Timo is back at level Unterstufe."},
+		{i18n.DeCH, &family, none, "Timo hat keine eigene Stufe mehr; die Klassenstufe hat keine Stufe."},
+		{i18n.DeCH, &own, none, "Du hast keine eigene Stufe mehr; deine Klassenstufe hat keine Stufe."},
+		{i18n.En, &family, none, "Timo no longer has a level of their own; the grade has no level."},
 	} {
 		got := renderLevel(c.l, View{Params: c.params, Student: c.s, Reader: authz.Subject{UserID: "x", Roles: authz.RoleGuardian}})
 		if got.What != c.want || got.Topic == "" {

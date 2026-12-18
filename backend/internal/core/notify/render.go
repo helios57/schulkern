@@ -169,6 +169,10 @@ func renderLevel(l i18n.Locale, v View) Text {
 	name := v.Student.FirstName // a level is told by the first name to everyone, as the journeys read it
 	key := i18n.NoticeLevel
 	switch {
+	case v.Params.Subject == "" && v.Params.After == "" && own:
+		key = i18n.NoticeLevelNoneOwn
+	case v.Params.Subject == "" && v.Params.After == "":
+		key = i18n.NoticeLevelNone
 	case v.Params.Subject == "" && own:
 		key = i18n.NoticeLevelResetOwn
 	case v.Params.Subject == "":
