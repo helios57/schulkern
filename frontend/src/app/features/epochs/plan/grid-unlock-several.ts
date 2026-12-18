@@ -52,6 +52,11 @@ export class GridUnlockSeveralApi {
   }
 }
 
+/** Whether the roles hold the office (the secretary or the school admin), as the server decides, whatever view is chosen. */
+export function actsAsOffice(roles: readonly Role[]): boolean {
+  return roles.some((r) => r === Role.ROLE_SECRETARY || r === Role.ROLE_SCHOOL_ADMIN);
+}
+
 /** The key of what a refused unlock says. */
 export function unlockManyFailure(error: unknown, office = false): I18nKey {
   if (error instanceof GrpcError) {
@@ -201,8 +206,7 @@ export class GridUnlockSeveralPanel {
   private readonly api = inject(GridUnlockSeveralApi);
   private readonly session = inject(SessionStore);
   /** The office acts (her roles hold the secretary or the school admin, as the server decides); a coach acts for her own coachees. */
-  private readonly office = () =>
-    this.session.roles().some((r) => r === Role.ROLE_SECRETARY || r === Role.ROLE_SCHOOL_ADMIN);
+  private readonly office = () => actsAsOffice(this.session.roles());
 
   /** The students the unlock is for. */
   readonly students = input<readonly UnlockStudent[]>([]);

@@ -18,8 +18,10 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/wrapperspb"
 
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/account"
@@ -850,5 +852,35 @@ func TestAnswerTooLargeIsNotInternal(t *testing.T) {
 	}
 	if rec.Code != http.StatusUnprocessableEntity || e.Code != "RESOURCE_EXHAUSTED" || e.Reason != "answer_too_large" || e.NextStep == "" {
 		t.Fatalf("answer too large: %d %+v", rec.Code, e)
+	}
+}
+
+// bigAnswer replaces WhoAmI with a method whose answer is larger than APIMaxAnswer.
+func (s *apiSite) bigAnswer() string {
+	s.t.Helper()
+	const full = "/schulkern.core.v1.SessionService/WhoAmI"
+	s.api.mu.Lock()
+	m := s.api.methods[full]
+	s.api.methods[full] = apiMethod{srv: m.srv, desc: &grpc.MethodDesc{MethodName: "WhoAmI", Handler: func(any, context.Context, func(any) error, grpc.UnaryServerInterceptor) (any, error) {
+		return wrapperspb.String(strings.Repeat("x", APIMaxAnswer+1)), nil
+	}}}
+	s.api.mu.Unlock()
+	return strings.TrimPrefix(full, "/")
+}
+
+// The overflow branch of the API: an answer over 1 MiB is 422 RESOURCE_EXHAUSTED answer_too_large with a next step, never
+// INTERNAL, through /api/v1 and through the MCP tool call.
+func TestAPI_anAnswerOverTheLimitIsNotInternal(t *testing.T) {
+	s := newAPISite(t, nil)
+	key := s.key(seed.Karin, auth.APIModeRead, authz.RoleSchoolAdmin)
+	s.access(auth.APIAccessAll)
+	name := s.bigAnswer()
+	res, e, _ := s.call(name, key, "{}")
+	if res.StatusCode != http.StatusUnprocessableEntity || e.Code != "RESOURCE_EXHAUSTED" || e.Reason != "answer_too_large" || e.NextStep == "" {
+		t.Fatalf("/api/v1: %d %+v", res.StatusCode, e)
+	}
+	out, isErr := s.tool(key, "call", map[string]any{"method": name})
+	if !isErr || out["code"] != "RESOURCE_EXHAUSTED" || out["reason"] != "answer_too_large" {
+		t.Fatalf("MCP: %v %v", out, isErr)
 	}
 }

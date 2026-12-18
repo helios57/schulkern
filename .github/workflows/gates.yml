@@ -107,7 +107,8 @@ jobs:
         with:
           name: gallery-${{ matrix.shard }}
           path: e2e/gallery/*.png
-          if-no-files-found: error
+          # A part may hold no screenshot (a part of Go-only steps); the report upload above is the one that must exist.
+          if-no-files-found: warn
           retention-days: 1
       - name: Keep the Playwright report and traces
         if: failure()
