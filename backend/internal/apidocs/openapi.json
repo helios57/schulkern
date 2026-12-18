@@ -13726,8 +13726,8 @@
           "content": {
             "application/json": {
               "example": {
-                "studentsCsv": "\u003cbase64 of the file\u003e",
-                "staffCsv": "\u003cbase64 of the file\u003e"
+                "studentsCsv": "",
+                "staffCsv": ""
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.DryRunRosterRequest"

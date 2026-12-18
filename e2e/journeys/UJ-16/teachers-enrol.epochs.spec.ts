@@ -483,7 +483,7 @@ test.describe('UJ-16 teachers enrol several students', () => {
     await shot('UJ-16.E34', 'TeacherModule', lukas);
     await lukas.getByTestId('severalStudents.submit').click();
     await expect(lukas.getByTestId('severalStudents.note')).toHaveText(
-      '1 angefragt, die Ziehung entscheidet. Alle Betroffenen sind informiert.',
+      '1 angefragt, 3 übersprungen, die Ziehung entscheidet. Alle Betroffenen sind informiert.',
     );
     await expect(lukas.getByTestId('tm.asking')).toHaveCount(4);
     await expect(lukas.getByTestId('tm.participant')).toHaveCount(0);

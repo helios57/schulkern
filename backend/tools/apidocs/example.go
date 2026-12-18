@@ -145,8 +145,8 @@ func exampleScalar(fd protoreflect.FieldDescriptor, depth int) (any, bool) {
 		// Only a preview is switched on: it writes nothing; every other switch stays off.
 		return string(fd.Name()) == "preview", true
 	case protoreflect.BytesKind:
-		// A file: a placeholder that is no Base64, so a copied example is refused (400) and sends no empty file.
-		return "<base64 of the file>", true
+		// An empty file: the example of a read must decode, and a service refuses it with a reason of its own.
+		return "", true
 	case protoreflect.DoubleKind, protoreflect.FloatKind:
 		return 1.5, true
 	case protoreflect.Int64Kind, protoreflect.Sint64Kind, protoreflect.Sfixed64Kind, protoreflect.Uint64Kind, protoreflect.Fixed64Kind:
