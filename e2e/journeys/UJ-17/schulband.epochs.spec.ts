@@ -8,6 +8,7 @@ import { seed } from '../../fixtures/seed';
 import { withRpc } from '../../fixtures/catalog';
 import { createModule, epochOf, moveWindow, myPlan, offer } from '../../fixtures/warnings';
 import { enrolAllFor, studentIds } from '../../fixtures/week';
+import { clickIfNarrow } from '../../fixtures/viewport';
 
 // UJ-17.E17: a full offering without alternatives (slice 2C.10, feature epochs, boards Enrolments and
 // CoachPlans). Schulband (Miriam Hofer, Thu W1, max. 9) has 10 requests and no alternative; the window closes
@@ -71,7 +72,7 @@ test.describe('UJ-17 a full offering without alternatives', () => {
     await own.goto('/plan');
     const cellOf = own.locator('[data-e2e="plan.cell"][data-day="4"][data-window="1"]');
     const day = own.getByTestId('plan.day').nth(3);
-    if (await day.isVisible()) await day.click();
+    await clickIfNarrow(day);
     await expect(
       cellOf.getByTestId('plan.option').filter({ hasText: 'Schulband' }).getByTestId('plan.option.chip'),
     ).toHaveText('Warteliste');

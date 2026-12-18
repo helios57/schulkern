@@ -25,6 +25,7 @@ import {
 } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
 import { moduleId, offer, setRules } from '../../fixtures/warnings';
+import { clickIfNarrow } from '../../fixtures/viewport';
 
 // UJ-15.S11, S25, S36: a student removes an enrolment while the window is open and brings it back with
 // Rückgängig (slice 2B.3, feature epochs, boards Browse and Planner; a choice without a fixed time in the
@@ -119,7 +120,7 @@ test.describe('UJ-15 remove and undo', () => {
     await page.getByTestId('browse.nav.week').click();
     await expect(page.getByTestId('plan.grid')).toBeVisible();
     const day = page.getByTestId('plan.day').nth(3);
-    if (await day.isVisible()) await day.click();
+    await clickIfNarrow(day);
     for (const window of [4, 5]) {
       await expect(cell(page, 4, window).getByTestId('plan.free')).toHaveAttribute('aria-checked', 'true');
     }
@@ -169,7 +170,7 @@ test.describe('UJ-15 remove and undo', () => {
     await page.getByTestId('browse.nav.week').click();
     await expect(page.getByTestId('plan.grid')).toBeVisible();
     const day = page.getByTestId('plan.day').nth(0);
-    if (await day.isVisible()) await day.click();
+    await clickIfNarrow(day);
     const w2 = cell(page, 1, 2);
     await w2.getByTestId('plan.option').filter({ hasText: 'Geschichte: Entdeckungen' }).click();
     await expect(w2.getByTestId('plan.free')).toHaveAttribute('aria-checked', 'true');

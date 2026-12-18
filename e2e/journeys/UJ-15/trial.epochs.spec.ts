@@ -9,6 +9,7 @@ import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 import { epochOf, moduleId, moveWindow, offer, setRules } from '../../fixtures/warnings';
 import { enrolAllFor, studentIds } from '../../fixtures/week';
+import { clickIfNarrow } from '../../fixtures/viewport';
 
 // UJ-15.S29, S22, S28: trial participation (slices 2B.8 and 2C.9, feature epochs, boards OfferingInfo, Planner,
 // CoachPlans and TeacherModule) and a prerequisite met by an earlier epoch. The offerings are written through the domain services by the
@@ -26,7 +27,7 @@ const option = (c: Locator, title: string) =>
 /** Shows a weekday: below 900 px through its tab, from there the whole week is visible. */
 async function showDay(page: Page, weekday: number): Promise<void> {
   const tab = page.getByTestId('plan.day').nth(weekday - 1);
-  if (await tab.isVisible()) await tab.click();
+  await clickIfNarrow(tab);
 }
 
 test.describe('UJ-15 trial participation', () => {

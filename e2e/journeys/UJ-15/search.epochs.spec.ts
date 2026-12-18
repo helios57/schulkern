@@ -3,6 +3,7 @@ import { expect, test } from '../../fixtures';
 import { useSession } from '../../fixtures/login';
 import { JOURNEY_DAY, keysOn, noraWithHerPlan, requestPlaces, searchWorld } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
+import { clickIfNarrow } from '../../fixtures/viewport';
 
 // UJ-15.S5, S6, S7, S8, S44, E8: the search list of a student (slice 2B.2, feature epochs, board Browse).
 // Nora (UP-03) holds the plan of UJ-02's fixture table, 13 picks and 19 WS; her free windows are Mon W5,
@@ -186,7 +187,7 @@ test.describe('UJ-15 search list', () => {
     await page.getByTestId('browse.nav.week').click();
     await expect(page).toHaveURL(/\/plan(\?|$)/);
     const tabs = page.getByTestId('plan.day');
-    if (await tabs.first().isVisible()) {
+    if ((page.viewportSize()?.width ?? 1280) < 900) {
       await expect(tabs).toHaveText([/^\s*Mo /, /^\s*Di /, /^\s*Mi /, /^\s*Do /, /^\s*Fr /]);
       await tabs.nth(1).click();
     }
@@ -195,7 +196,7 @@ test.describe('UJ-15 search list', () => {
       .filter({ hasText: 'Holzwerkstatt II' });
     await expect(holzRow.getByTestId('plan.option.when')).toHaveText('Di 13:30–15:45');
     const wednesdayTab = tabs.nth(WEDNESDAY - 1);
-    if (await wednesdayTab.isVisible()) await wednesdayTab.click();
+    await clickIfNarrow(wednesdayTab);
     const wednesday = page.locator(`[data-e2e="plan.cell"][data-day="${WEDNESDAY}"]`);
     const optionWhens = wednesday.getByTestId('plan.option.when');
     await expect(optionWhens).toHaveCount(world.length);

@@ -10,6 +10,7 @@ import { loginStudents, windowCloses } from '../../fixtures/enrol-admin';
 import { signIn, signInByLink, useSession } from '../../fixtures/login';
 import { JOURNEY_DAY, plannerWorld } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
+import { clickIfNarrow } from '../../fixtures/viewport';
 import { seed } from '../../fixtures/seed';
 import { moveWindow } from '../../fixtures/warnings';
 import { enrolAllFor, enrolFor, studentIds } from '../../fixtures/week';
@@ -343,6 +344,7 @@ test.describe('UJ-14 a released offering is changed', () => {
     const childPage = await newPage();
     await signIn(childPage, server, mail, child.email);
     await childPage.goto('/plan');
+    await clickIfNarrow(childPage.getByTestId('plan.day').nth(1));
     const tuesday = childPage.locator('[data-e2e="plan.cell"][data-day="2"][data-window="4"]');
     await expect(tuesday).toBeVisible();
     await expect(tuesday.getByTestId('plan.option').filter({ hasText: 'Holzwerkstatt II' })).toHaveCount(0);

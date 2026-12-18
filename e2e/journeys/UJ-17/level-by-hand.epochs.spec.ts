@@ -16,6 +16,7 @@ import type { Mail } from '../../fixtures/mail';
 import { type RawRpc, rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 import { createModule, moduleId, moveWindow, offer } from '../../fixtures/warnings';
+import { clickIfNarrow } from '../../fixtures/viewport';
 
 // UJ-17.S76, E54: a child moves to the next level during the year (slice 2D.15, feature epochs, boards PersonDetail,
 // PersonEdit, CoachPlans and Planner; REQ-CUST-GOV-028, REQ-CUST-ACAD-038, ADR-24). The levels are those of UJ-17.S71,
@@ -188,7 +189,7 @@ test.describe('UJ-17 a child moves to the next level during the year', () => {
     await expect(claire.getByTestId('planner.grid')).toHaveText(`Zeitraster: ${spielhausen.name}`);
     await expect(claire.getByTestId('plan.grid')).not.toContainText('Coaching');
     const thursday = claire.getByTestId('plan.day').nth(3);
-    if (await thursday.isVisible()) await thursday.click();
+    await clickIfNarrow(thursday);
     for (const [i, w] of spielhausen.windows.entries()) {
       await expect(claire.locator(`[data-e2e="plan.cell"][data-day="4"][data-window="${i + 1}"]`)).toContainText(
         `${w.start}–${w.end}`,

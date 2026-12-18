@@ -9,6 +9,7 @@ import type { Mail } from './mail';
 import { type RawRpc, rawRpc } from './rpc';
 import { type RosterStudent, seed } from './seed';
 import { createModule, epochOf, offer, setRules, studentId } from './warnings';
+import { clickIfNarrow } from './viewport';
 
 /**
  * The preconditions of the journeys of enrolling on a student's behalf (milestone 2C.3) as a test writes
@@ -119,5 +120,5 @@ export const option = (page: Page, weekday: number, position: number, title: str
 /** Shows a weekday: below 900 px through its tab. */
 export async function showDay(page: Page, weekday: number): Promise<void> {
   const tab = page.getByTestId('plan.day').nth(weekday - 1);
-  if (await tab.isVisible()) await tab.click();
+  await clickIfNarrow(tab);
 }

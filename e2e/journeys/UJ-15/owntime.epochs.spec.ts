@@ -6,6 +6,7 @@ import { noraAccepts } from '../../fixtures/planner';
 import { type RawRpc, rawRpc } from '../../fixtures/rpc';
 import { createModule, moduleId, moveWindow, offer } from '../../fixtures/warnings';
 import type { Server } from '../../fixtures/harness';
+import { clickIfNarrow } from '../../fixtures/viewport';
 
 // UJ-15.E20, E22: offerings with their own start and end time in the plan (slice 2B.9, feature epochs,
 // boards Planner, OfferingInfo and Browse). The Epoch 3 offerings of the journey are written through
@@ -24,7 +25,7 @@ const option = (c: Locator, title: string) =>
 /** Shows Thursday: below 900 px through its tab, from there the whole week is visible. */
 async function showThursday(page: Page): Promise<void> {
   const tab = page.getByTestId('plan.day').nth(3);
-  if (await tab.isVisible()) await tab.click();
+  await clickIfNarrow(tab);
 }
 
 /** Writes the Epoch 3 offerings as the school admin and returns their IDs by title. */
