@@ -8,7 +8,6 @@ import {
 } from '../../../../gen/schulkern/epochs/v1/plans';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
-import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { SelfModule, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import type { I18n } from '../../../core/i18n/i18n';
@@ -145,9 +144,9 @@ export class PlanModel {
     return `${cells.filter((c) => c.chosen).length}/${cells.length}`;
   }
 
-  /** The modules of the plan that count: not *Lernzeit*; an approved self module counts as one. */
+  /** The modules of the plan that count, as the server counts them (not a trial, not *Lernzeit*; an approved self module is one). */
   get modules(): number {
-    return countModules(this.plan, (id) => this.byId.get(id)?.moduleKind);
+    return this.plan.moduleCount;
   }
 
   /** Places asked for in limited offerings, which wait for the draw. */
@@ -176,23 +175,6 @@ export class PlanModel {
 }
 
 /** Tenths of a WS as written: "19", "19,5" ("19.5" in English). */
-/**
- * The modules of a plan that count (REQ-CUST-ACAD-021): an enrolment that is not a trial (*Schnuppern*), not
- * cancelled and not *Lernzeit*, and every approved self module. `kindOf` tells the kind of an offering; with no
- * answer for an offering the planner leaves it out, while a caller that cannot know it passes none and counts it.
- */
-export function countModules(plan: Plan, kindOf?: (offeringId: string) => ModuleKind | undefined): number {
-  const enrolments = plan.enrolments.filter((e) => {
-    if (e.trial || e.status === EnrolmentStatus.ENROLMENT_STATUS_CANCELLED) return false;
-    if (!kindOf) return true;
-    const kind = kindOf(e.offeringId);
-    return kind !== undefined && kind !== ModuleKind.MODULE_KIND_STUDY_TIME;
-  });
-  return (
-    enrolments.length + plan.selfModules.filter((m) => m.state === SelfModuleState.SELF_MODULE_STATE_APPROVED).length
-  );
-}
-
 export function tenths(value: number, decimal: string): string {
   const text = String(value / 10);
   return decimal === '.' ? text : text.replace('.', decimal);

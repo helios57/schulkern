@@ -352,6 +352,11 @@ export interface Plan {
    * (slice 2F.8; REQ-CUST-ACAD-021).
    */
   trialTenths: number;
+  /**
+   * The modules of the plan that count (REQ-CUST-ACAD-021): an enrolment that is no trial and no *Lernzeit*, and
+   * every approved self module. The planner and the search list show this number.
+   */
+  moduleCount: number;
 }
 
 /** Asks for the epoch plan of a student. */
@@ -2148,6 +2153,7 @@ function createBasePlan(): Plan {
     confirmedByName: "",
     targetIndividual: false,
     trialTenths: 0,
+    moduleCount: 0,
   };
 }
 
@@ -2209,6 +2215,9 @@ export const Plan: MessageFns<Plan> = {
     }
     if (message.trialTenths !== 0) {
       writer.uint32(152).int32(message.trialTenths);
+    }
+    if (message.moduleCount !== 0) {
+      writer.uint32(160).int32(message.moduleCount);
     }
     return writer;
   },
@@ -2378,6 +2387,14 @@ export const Plan: MessageFns<Plan> = {
             message.trialTenths = reader.int32();
             continue;
           }
+          case 20: {
+            if (tag !== 160) {
+              break;
+            }
+
+            message.moduleCount = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2467,6 +2484,11 @@ export const Plan: MessageFns<Plan> = {
         : isSet(object.trial_tenths)
         ? globalThis.Number(object.trial_tenths)
         : 0,
+      moduleCount: isSet(object.moduleCount)
+        ? globalThis.Number(object.moduleCount)
+        : isSet(object.module_count)
+        ? globalThis.Number(object.module_count)
+        : 0,
     };
   },
 
@@ -2529,6 +2551,9 @@ export const Plan: MessageFns<Plan> = {
     if (message.trialTenths !== 0) {
       obj.trialTenths = Math.round(message.trialTenths);
     }
+    if (message.moduleCount !== 0) {
+      obj.moduleCount = Math.round(message.moduleCount);
+    }
     return obj;
   },
 
@@ -2558,6 +2583,7 @@ export const Plan: MessageFns<Plan> = {
     message.confirmedByName = object.confirmedByName ?? "";
     message.targetIndividual = object.targetIndividual ?? false;
     message.trialTenths = object.trialTenths ?? 0;
+    message.moduleCount = object.moduleCount ?? 0;
     return message;
   },
 };

@@ -263,3 +263,27 @@ func TestTrial_withoutFixedTimeCountsNothing(t *testing.T) {
 		t.Fatalf("the plan: %v %v", plan, err)
 	}
 }
+
+// UJ-15.S28: the module count of the plan leaves out a trial and Lernzeit and counts the other enrolments, so the
+// planner and the search list read the same number (REQ-CUST-ACAD-021).
+func TestPlan_moduleCountLeavesOutTrialAndStudyTime(t *testing.T) {
+	s := newSite(t)
+	nora := s.as(s.students(1)[0])
+	s.mustExec(`UPDATE modules SET kind = 'STUDY_TIME', workload_ws = NULL WHERE title = 'Theater'`)
+	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
+	lern := s.offer("Theater", 2, 2, 2, 0, true)
+	free := s.offer("Geschichte: Entdeckungen", 0, 0, 0, 0, true)
+	for _, id := range []string{math, lern} {
+		if _, err := s.enrol(nora, id, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := s.trial(nora, free, ""); err != nil {
+		t.Fatal(err)
+	}
+	epoch, _ := s.closes()
+	got, err := s.svc.GetPlan(nora, &epochsv1.GetPlanRequest{EpochId: epoch})
+	if err != nil || len(got.Plan.Enrolments) != 3 || got.Plan.ModuleCount != 1 {
+		t.Fatalf("module count: %v %v", got, err)
+	}
+}

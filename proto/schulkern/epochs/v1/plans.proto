@@ -402,6 +402,9 @@ message Plan {
   // The weekly hours of the trial enrolments in tenths of a WS: shown next to the total, never part of it
   // (slice 2F.8; REQ-CUST-ACAD-021).
   int32 trial_tenths = 19;
+  // The modules of the plan that count (REQ-CUST-ACAD-021): an enrolment that is no trial and no *Lernzeit*, and
+  // every approved self module. The planner and the search list show this number.
+  int32 module_count = 20;
 }
 
 // Asks for the epoch plan of a student.

@@ -147,6 +147,7 @@ func withSelfModules(ctx context.Context, db interface {
 	for _, m := range list {
 		if m.State == epochsv1.SelfModuleState_SELF_MODULE_STATE_APPROVED {
 			plan.TotalTenths += m.Fields.WorkloadTenths
+			plan.ModuleCount++
 		}
 	}
 	return nil

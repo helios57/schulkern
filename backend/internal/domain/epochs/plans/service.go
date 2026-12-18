@@ -517,7 +517,8 @@ func planOf(ctx context.Context, db interface {
 		       coalesce(en.decision_comment, ''), coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.decided_by), ''),
 		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.entered_by), ''),
 		       EXISTS (SELECT 1 FROM override_requests q WHERE q.status = 'PENDING' AND q.kind = '`+KindWithdrawRequest+`'
-		               AND q.student_id = $3::uuid AND q.target_id = en.offering_id)
+		               AND q.student_id = $3::uuid AND q.target_id = en.offering_id),
+		       (SELECT m.kind = 'STUDY_TIME' FROM modules m WHERE m.module_id = o.module_id)
 		FROM enrolments en JOIN module_offerings o ON o.offering_id = en.offering_id
 		LEFT JOIN draw_runs dr ON dr.draw_run_id = en.draw_run_id
 		WHERE en.plan_id = $1::uuid AND en.status <> 'CANCELLED'
@@ -532,8 +533,9 @@ func planOf(ctx context.Context, db interface {
 		var st string
 		var ws int
 		var drawn, moved *bool
+		var studyTime bool
 		if err := r.Scan(&en.Id, &en.OfferingId, &st, &en.Warnings, &en.StudentNote, &ws, &en.AlternativeOfferingId, &drawn, &moved,
-			&en.Trial, &en.WaitlistPosition, &en.DecisionComment, &en.DecidedByName, &en.EnteredByName, &en.RemovalRequested); err != nil {
+			&en.Trial, &en.WaitlistPosition, &en.DecisionComment, &en.DecidedByName, &en.EnteredByName, &en.RemovalRequested, &studyTime); err != nil {
 			return nil, err
 		}
 		en.Status = enrolmentStatuses[st]
@@ -545,6 +547,9 @@ func planOf(ctx context.Context, db interface {
 		}
 		if (st == Requested || st == Confirmed) && !en.Trial {
 			tenths = append(tenths, ws)
+		}
+		if !en.Trial && !studyTime {
+			plan.ModuleCount++
 		}
 		if st == Confirmed && en.Trial {
 			plan.TrialTenths += int32(ws)

@@ -844,7 +844,10 @@ type Plan struct {
 	TargetIndividual bool `protobuf:"varint,18,opt,name=target_individual,json=targetIndividual,proto3" json:"target_individual,omitempty"`
 	// The weekly hours of the trial enrolments in tenths of a WS: shown next to the total, never part of it
 	// (slice 2F.8; REQ-CUST-ACAD-021).
-	TrialTenths   int32 `protobuf:"varint,19,opt,name=trial_tenths,json=trialTenths,proto3" json:"trial_tenths,omitempty"`
+	TrialTenths int32 `protobuf:"varint,19,opt,name=trial_tenths,json=trialTenths,proto3" json:"trial_tenths,omitempty"`
+	// The modules of the plan that count (REQ-CUST-ACAD-021): an enrolment that is no trial and no *Lernzeit*, and
+	// every approved self module. The planner and the search list show this number.
+	ModuleCount   int32 `protobuf:"varint,20,opt,name=module_count,json=moduleCount,proto3" json:"module_count,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1008,6 +1011,13 @@ func (x *Plan) GetTargetIndividual() bool {
 func (x *Plan) GetTrialTenths() int32 {
 	if x != nil {
 		return x.TrialTenths
+	}
+	return 0
+}
+
+func (x *Plan) GetModuleCount() int32 {
+	if x != nil {
+		return x.ModuleCount
 	}
 	return 0
 }
@@ -4215,7 +4225,7 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\x10decision_comment\x18\v \x01(\tR\x0fdecisionComment\x12&\n" +
 	"\x0fdecided_by_name\x18\f \x01(\tR\rdecidedByName\x12&\n" +
 	"\x0fentered_by_name\x18\r \x01(\tR\renteredByName\x12+\n" +
-	"\x11removal_requested\x18\x0e \x01(\bR\x10removalRequested\"\xa4\x06\n" +
+	"\x11removal_requested\x18\x0e \x01(\bR\x10removalRequested\"\xc7\x06\n" +
 	"\x04Plan\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
@@ -4240,7 +4250,8 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\fself_modules\x18\x10 \x03(\v2\x1f.schulkern.epochs.v1.SelfModuleR\vselfModules\x12*\n" +
 	"\x11confirmed_by_name\x18\x11 \x01(\tR\x0fconfirmedByName\x12+\n" +
 	"\x11target_individual\x18\x12 \x01(\bR\x10targetIndividual\x12!\n" +
-	"\ftrial_tenths\x18\x13 \x01(\x05R\vtrialTenths\"J\n" +
+	"\ftrial_tenths\x18\x13 \x01(\x05R\vtrialTenths\x12!\n" +
+	"\fmodule_count\x18\x14 \x01(\x05R\vmoduleCount\"J\n" +
 	"\x0eGetPlanRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x19\n" +

@@ -10128,6 +10128,11 @@
             "description": "Empty while no enrolment was ever saved.",
             "type": "string"
           },
+          "moduleCount": {
+            "description": "The modules of the plan that count: an enrolment that is no trial and no *Lernzeit*, and every approved self module. The planner and the search list show this number.",
+            "format": "int32",
+            "type": "integer"
+          },
           "override": {
             "description": "Confirmed although the workload was below the minimum (the *Ausnahme* chip).",
             "type": "boolean"
