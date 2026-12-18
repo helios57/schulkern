@@ -71,6 +71,7 @@ type reflection struct {
 	student, firstName, offering, title, topic, teachers string
 	epochNumber                                          int
 	goals                                                []string
+	individual                                           bool
 	recorded                                             bool
 	assessed                                             *time.Time
 	sheet                                                []byte
@@ -83,7 +84,7 @@ func reflectionOf(ctx context.Context, db catalog.DB, enrolment string) (reflect
 	var r reflection
 	err := db.QueryRow(ctx, `
 		SELECT pl.student_id::text, st.first_name, o.offering_id::text, m.title || coalesce(' · ' || o.group_label, ''), coalesce(o.topic, ''),
-		       ep.number, m.learning_goals, mc.enrolment_id IS NOT NULL, mc.assessed_on, mc.goal_ratings, sr.payload,
+		       ep.number, coalesce(en.individual_goals, m.learning_goals), en.individual_goals IS NOT NULL, mc.enrolment_id IS NOT NULL, mc.assessed_on, mc.goal_ratings, sr.payload,
 		       coalesce((SELECT string_agg(u.first_name || ' ' || u.last_name, ', ' ORDER BY u.last_name, u.first_name)
 		                 FROM module_offering_teachers t JOIN users u ON u.user_id = t.user_id WHERE t.offering_id = o.offering_id), '')
 		FROM enrolments en
@@ -95,7 +96,7 @@ func reflectionOf(ctx context.Context, db catalog.DB, enrolment string) (reflect
 		LEFT JOIN module_completions mc ON mc.enrolment_id = en.enrolment_id
 		LEFT JOIN self_reflections sr ON sr.enrolment_id = en.enrolment_id
 		WHERE en.enrolment_id = $1::uuid AND en.status = 'CONFIRMED' AND NOT en.trial`, enrolment).
-		Scan(&r.student, &r.firstName, &r.offering, &r.title, &r.topic, &r.epochNumber, &r.goals, &r.recorded, &r.assessed, &r.sheet, &r.stored, &r.teachers)
+		Scan(&r.student, &r.firstName, &r.offering, &r.title, &r.topic, &r.epochNumber, &r.goals, &r.individual, &r.recorded, &r.assessed, &r.sheet, &r.stored, &r.teachers)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return r, status.Error(codes.NotFound, "enrolment")
 	}
@@ -175,6 +176,12 @@ func reflectionView(enrolment string, r reflection, can bool) (*epochsv1.SelfRef
 	for i, l := range st.Levels {
 		if i < len(out.Goals) {
 			out.Goals[i].SelfLevel = l
+		}
+	}
+	out.Individual = r.individual
+	for _, at := range st.Rerate {
+		if int(at) < len(out.Goals) && out.Goals[at].SelfLevel == epochsv1.GoalLevel_GOAL_LEVEL_UNSPECIFIED {
+			out.Goals[at].Rerate = true
 		}
 	}
 	return out, nil
@@ -283,6 +290,7 @@ func (s *Service) SaveSelfReflection(ctx context.Context, req *epochsv1.SaveSelf
 		if r.recorded && !firstPartSame(cut(cur, shown), cut(next, shown)) {
 			return status.Error(codes.FailedPrecondition, "reflection_locked")
 		}
+		next.Rerate = cur.Rerate
 		raw, err := proto.MarshalOptions{Deterministic: true}.Marshal(next)
 		if err != nil {
 			return err

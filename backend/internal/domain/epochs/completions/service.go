@@ -138,7 +138,8 @@ func view(ctx context.Context, db catalog.DB, p session.Principal, now time.Time
 		out.PassPercent = &v
 	}
 	found, err := db.Query(ctx, `
-		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''), coalesce(mc.status, ''), coalesce(mc.comment, ''),
+		SELECT en.enrolment_id::text, en.individual_goals, mc.enrolment_id IS NOT NULL,
+		       st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''), coalesce(mc.status, ''), coalesce(mc.comment, ''),
 		       mc.tests_percent, mc.tasks_percent, coalesce(mc.late_reason, ''),
 		       coalesce(u.first_name || ' ' || u.last_name, ''), mc.recorded_at,
 		       mc.assessed_on, mc.required_percent, mc.retake_on, mc.retake_percent, mc.goal_ratings, sr.payload
@@ -162,7 +163,9 @@ func view(ctx context.Context, db catalog.DB, p session.Principal, now time.Time
 		var tests, tasks, required, retakePct *int16
 		var at, assessed, retake *time.Time
 		var stored, reflected []byte
-		if err := r.Scan(&row.StudentId, &row.Name, &row.ClassName, &st, &row.Comment, &tests, &tasks, &row.LateReason, &row.RecordedByName, &at,
+		var own []string
+		var recorded bool
+		if err := r.Scan(&row.EnrolmentId, &own, &recorded, &row.StudentId, &row.Name, &row.ClassName, &st, &row.Comment, &tests, &tasks, &row.LateReason, &row.RecordedByName, &at,
 			&assessed, &required, &retake, &retakePct, &stored, &reflected); err != nil {
 			return nil, err
 		}
@@ -180,7 +183,12 @@ func view(ctx context.Context, db catalog.DB, p session.Principal, now time.Time
 		if retake != nil {
 			row.RetakeOn = localDate(*retake)
 		}
-		row.Goals = goalsOf(stored, f.goals)
+		goals := f.goals
+		if own != nil {
+			goals = own
+		}
+		row.Individual, row.GoalsOpen = own != nil, !recorded
+		row.Goals = goalsOf(stored, goals)
 		applySelf(row.Goals, reflected)
 		row.Status = statusOf(st)
 		if tests != nil {
@@ -388,14 +396,16 @@ func (s *Service) RecordCompletions(ctx context.Context, req *epochsv1.RecordCom
 		late := catalog.Day(now).After(e.ClosingLast)
 		type participant struct {
 			enrolment string
+			goals     []string
 			current   *saved
 		}
 		people := map[string]participant{}
 		found, err := tx.Query(ctx, `
 			SELECT pl.student_id::text, en.enrolment_id::text, coalesce(mc.status, ''), coalesce(mc.comment, ''), mc.tests_percent, mc.tasks_percent,
 			       coalesce(mc.late_reason, ''), coalesce(mc.assessed_on::text, ''), mc.required_percent, coalesce(mc.retake_on::text, ''),
-			       mc.retake_percent, mc.goal_ratings
+			       mc.retake_percent, mc.goal_ratings, coalesce(en.individual_goals, m.learning_goals)
 			FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+			JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id
 			LEFT JOIN module_completions mc ON mc.enrolment_id = en.enrolment_id
 			WHERE en.offering_id = $1::uuid AND en.status = 'CONFIRMED' AND NOT en.trial`, offering)
 		if err != nil {
@@ -404,9 +414,10 @@ func (s *Service) RecordCompletions(ctx context.Context, req *epochsv1.RecordCom
 		for found.Next() {
 			var student, enrolment string
 			var cur saved
+			var goals []string
 			var tests, tasks, required, retakeP *int16
 			if err := found.Scan(&student, &enrolment, &cur.status, &cur.comment, &tests, &tasks, &cur.late, &cur.assessed, &required, &cur.retake,
-				&retakeP, &cur.ratings); err != nil {
+				&retakeP, &cur.ratings, &goals); err != nil {
 				found.Close()
 				return err
 			}
@@ -426,7 +437,7 @@ func (s *Service) RecordCompletions(ctx context.Context, req *epochsv1.RecordCom
 				v := int32(*retakeP)
 				cur.retakeP = &v
 			}
-			pt := participant{enrolment: enrolment}
+			pt := participant{enrolment: enrolment, goals: goals}
 			if cur.status != "" {
 				pt.current = &cur
 			}
@@ -490,7 +501,7 @@ func (s *Service) RecordCompletions(ctx context.Context, req *epochsv1.RecordCom
 			}
 			next := saved{status: Completed, comment: comment, tests: en.TestsPercent, tasks: en.AssignmentsPercent,
 				assessed: assessed, retake: retake, required: en.RequiredPercent, retakeP: en.RetakePercent}
-			switch ratings, err := ratingsOf(pt.current, f.goals, en.GoalLevels); {
+			switch ratings, err := ratingsOf(pt.current, pt.goals, en.GoalLevels); {
 			case errors.Is(err, errTooManyLevels):
 				bad("goal_levels", "range")
 				valid = false

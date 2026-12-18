@@ -475,5 +475,7 @@
   "cn.weeks": "{n} settimane su {total}",
   "cn.weeks.label": "Riflessione settimanale",
   "cn.epoch.label": "Riflessione dell’epoca",
-  "cn.show": "Mostra le voci"
+  "cn.show": "Mostra le voci",
+  "rf.individual": "individuale",
+  "rf.rerate": "Nuovi obiettivi: valutati di nuovo, per favore."
 }

@@ -217,6 +217,12 @@ export interface CompletionRow {
    * had no goals then.
    */
   goals: GoalRating[];
+  /** The enrolment of the participant, the ID SetIndividualGoals takes (slice 2F.5). */
+  enrolmentId: string;
+  /** True when the goals are the participant's own (*individuell*) and not the module's (slice 2F.5). */
+  individual: boolean;
+  /** True while the sheet may still take other goals: the completion is not recorded (slice 2F.5). */
+  goalsOpen: boolean;
 }
 
 /** One learning goal with its rating. */
@@ -528,6 +534,11 @@ export interface StoredSelfReflection {
   preparationGood: YesNo;
   /** The review: what I do differently in the next epoch. */
   next: string;
+  /**
+   * The positions of the goals whose rating was dropped because the goal was reworded (slice 2F.5); the screen asks for a new
+   * rating while the goal is unrated.
+   */
+  rerate: number[];
 }
 
 /** The review after the assessment. */
@@ -548,6 +559,8 @@ export interface ReflectionGoal {
   selfLevel: GoalLevel;
   /** The teacher's rating; set only once the completion is recorded. */
   teacherLevel: GoalLevel;
+  /** True for an unrated goal whose earlier rating was dropped: *Neue Lernziele: bitte neu einschätzen.* (slice 2F.5). */
+  rerate: boolean;
 }
 
 /** The request of GetSelfReflection. */
@@ -590,6 +603,8 @@ export interface SelfReflection {
   recorded: boolean;
   /** Whether the caller fills it in (the student, a guardian of a child without a login). */
   canEdit: boolean;
+  /** True when the goals are this student's own (*individuell*, slice 2F.5). */
+  individual: boolean;
 }
 
 /** The answer of GetSelfReflection. */
@@ -876,6 +891,24 @@ export interface StoredPlanReflection {
   answers: string[];
 }
 
+/** Asks to set or reset the learning goals of one participant. */
+export interface SetIndividualGoalsRequest {
+  /** A UUID chosen by the caller; once per key. */
+  idempotencyKey: string;
+  /** The enrolment of the participant (a confirmed, non-trial one). */
+  enrolmentId: string;
+  /** The goals, in order; ignored when to_module is set. */
+  goals: string[];
+  /** True (to_module) removes the individual goals: the participant uses the module's again. */
+  toModule: boolean;
+}
+
+/** The goals after the call. */
+export interface SetIndividualGoalsResponse {
+  /** The participant's row as the sheet shows it (its goals, individual and goals_open). */
+  row: CompletionRow | undefined;
+}
+
 function createBaseGetCompletionsRequest(): GetCompletionsRequest {
   return { offeringId: "" };
 }
@@ -966,6 +999,9 @@ function createBaseCompletionRow(): CompletionRow {
     retakeOn: undefined,
     retakePercent: undefined,
     goals: [],
+    enrolmentId: "",
+    individual: false,
+    goalsOpen: false,
   };
 }
 
@@ -1015,6 +1051,15 @@ export const CompletionRow: MessageFns<CompletionRow> = {
     }
     for (const v of message.goals) {
       GoalRating.encode(v!, writer.uint32(122).fork()).join();
+    }
+    if (message.enrolmentId !== "") {
+      writer.uint32(130).string(message.enrolmentId);
+    }
+    if (message.individual !== false) {
+      writer.uint32(136).bool(message.individual);
+    }
+    if (message.goalsOpen !== false) {
+      writer.uint32(144).bool(message.goalsOpen);
     }
     return writer;
   },
@@ -1152,6 +1197,30 @@ export const CompletionRow: MessageFns<CompletionRow> = {
             message.goals.push(GoalRating.decode(reader, reader.uint32()));
             continue;
           }
+          case 16: {
+            if (tag !== 130) {
+              break;
+            }
+
+            message.enrolmentId = reader.string();
+            continue;
+          }
+          case 17: {
+            if (tag !== 136) {
+              break;
+            }
+
+            message.individual = reader.bool();
+            continue;
+          }
+          case 18: {
+            if (tag !== 144) {
+              break;
+            }
+
+            message.goalsOpen = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1227,6 +1296,17 @@ export const CompletionRow: MessageFns<CompletionRow> = {
       goals: globalThis.Array.isArray(object?.goals)
         ? object.goals.map((e: any) => GoalRating.fromJSON(e))
         : [],
+      enrolmentId: isSet(object.enrolmentId)
+        ? globalThis.String(object.enrolmentId)
+        : isSet(object.enrolment_id)
+        ? globalThis.String(object.enrolment_id)
+        : "",
+      individual: isSet(object.individual) ? globalThis.Boolean(object.individual) : false,
+      goalsOpen: isSet(object.goalsOpen)
+        ? globalThis.Boolean(object.goalsOpen)
+        : isSet(object.goals_open)
+        ? globalThis.Boolean(object.goals_open)
+        : false,
     };
   },
 
@@ -1277,6 +1357,15 @@ export const CompletionRow: MessageFns<CompletionRow> = {
     if (message.goals?.length) {
       obj.goals = message.goals.map((e) => GoalRating.toJSON(e));
     }
+    if (message.enrolmentId !== "") {
+      obj.enrolmentId = message.enrolmentId;
+    }
+    if (message.individual !== false) {
+      obj.individual = message.individual;
+    }
+    if (message.goalsOpen !== false) {
+      obj.goalsOpen = message.goalsOpen;
+    }
     return obj;
   },
 
@@ -1306,6 +1395,9 @@ export const CompletionRow: MessageFns<CompletionRow> = {
       : undefined;
     message.retakePercent = object.retakePercent ?? undefined;
     message.goals = object.goals?.map((e) => GoalRating.fromPartial(e)) || [];
+    message.enrolmentId = object.enrolmentId ?? "";
+    message.individual = object.individual ?? false;
+    message.goalsOpen = object.goalsOpen ?? false;
     return message;
   },
 };
@@ -3906,7 +3998,7 @@ export const GetMyCompletionsResponse: MessageFns<GetMyCompletionsResponse> = {
 };
 
 function createBaseStoredSelfReflection(): StoredSelfReflection {
-  return { levels: [], answers: [], estimateRight: 0, preparationGood: 0, next: "" };
+  return { levels: [], answers: [], estimateRight: 0, preparationGood: 0, next: "", rerate: [] };
 }
 
 export const StoredSelfReflection: MessageFns<StoredSelfReflection> = {
@@ -3929,6 +4021,13 @@ export const StoredSelfReflection: MessageFns<StoredSelfReflection> = {
     }
     if (message.next !== "") {
       writer.uint32(42).string(message.next);
+    }
+    if (message.rerate.length !== 0) {
+      writer.uint32(50).fork();
+      for (const v of message.rerate) {
+        writer.int32(v);
+      }
+      writer.join();
     }
     return writer;
   },
@@ -3996,6 +4095,24 @@ export const StoredSelfReflection: MessageFns<StoredSelfReflection> = {
             message.next = reader.string();
             continue;
           }
+          case 6: {
+            if (tag === 48) {
+              message.rerate.push(reader.int32());
+
+              continue;
+            }
+
+            if (tag === 50) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.rerate.push(reader.int32());
+              }
+
+              continue;
+            }
+
+            break;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4023,6 +4140,7 @@ export const StoredSelfReflection: MessageFns<StoredSelfReflection> = {
         ? yesNoFromJSON(object.preparation_good)
         : 0,
       next: isSet(object.next) ? globalThis.String(object.next) : "",
+      rerate: globalThis.Array.isArray(object?.rerate) ? object.rerate.map((e: any) => globalThis.Number(e)) : [],
     };
   },
 
@@ -4043,6 +4161,9 @@ export const StoredSelfReflection: MessageFns<StoredSelfReflection> = {
     if (message.next !== "") {
       obj.next = message.next;
     }
+    if (message.rerate?.length) {
+      obj.rerate = message.rerate.map((e) => Math.round(e));
+    }
     return obj;
   },
 
@@ -4056,6 +4177,7 @@ export const StoredSelfReflection: MessageFns<StoredSelfReflection> = {
     message.estimateRight = object.estimateRight ?? 0;
     message.preparationGood = object.preparationGood ?? 0;
     message.next = object.next ?? "";
+    message.rerate = object.rerate?.map((e) => e) || [];
     return message;
   },
 };
@@ -4170,7 +4292,7 @@ export const ReflectionReview: MessageFns<ReflectionReview> = {
 };
 
 function createBaseReflectionGoal(): ReflectionGoal {
-  return { text: "", selfLevel: 0, teacherLevel: 0 };
+  return { text: "", selfLevel: 0, teacherLevel: 0, rerate: false };
 }
 
 export const ReflectionGoal: MessageFns<ReflectionGoal> = {
@@ -4183,6 +4305,9 @@ export const ReflectionGoal: MessageFns<ReflectionGoal> = {
     }
     if (message.teacherLevel !== 0) {
       writer.uint32(24).int32(message.teacherLevel);
+    }
+    if (message.rerate !== false) {
+      writer.uint32(32).bool(message.rerate);
     }
     return writer;
   },
@@ -4224,6 +4349,14 @@ export const ReflectionGoal: MessageFns<ReflectionGoal> = {
             message.teacherLevel = reader.int32() as any;
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.rerate = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4249,6 +4382,7 @@ export const ReflectionGoal: MessageFns<ReflectionGoal> = {
         : isSet(object.teacher_level)
         ? goalLevelFromJSON(object.teacher_level)
         : 0,
+      rerate: isSet(object.rerate) ? globalThis.Boolean(object.rerate) : false,
     };
   },
 
@@ -4263,6 +4397,9 @@ export const ReflectionGoal: MessageFns<ReflectionGoal> = {
     if (message.teacherLevel !== 0) {
       obj.teacherLevel = goalLevelToJSON(message.teacherLevel);
     }
+    if (message.rerate !== false) {
+      obj.rerate = message.rerate;
+    }
     return obj;
   },
 
@@ -4274,6 +4411,7 @@ export const ReflectionGoal: MessageFns<ReflectionGoal> = {
     message.text = object.text ?? "";
     message.selfLevel = object.selfLevel ?? 0;
     message.teacherLevel = object.teacherLevel ?? 0;
+    message.rerate = object.rerate ?? false;
     return message;
   },
 };
@@ -4367,6 +4505,7 @@ function createBaseSelfReflection(): SelfReflection {
     review: undefined,
     recorded: false,
     canEdit: false,
+    individual: false,
   };
 }
 
@@ -4413,6 +4552,9 @@ export const SelfReflection: MessageFns<SelfReflection> = {
     }
     if (message.canEdit !== false) {
       writer.uint32(112).bool(message.canEdit);
+    }
+    if (message.individual !== false) {
+      writer.uint32(120).bool(message.individual);
     }
     return writer;
   },
@@ -4542,6 +4684,14 @@ export const SelfReflection: MessageFns<SelfReflection> = {
             message.canEdit = reader.bool();
             continue;
           }
+          case 15: {
+            if (tag !== 120) {
+              break;
+            }
+
+            message.individual = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4602,6 +4752,7 @@ export const SelfReflection: MessageFns<SelfReflection> = {
         : isSet(object.can_edit)
         ? globalThis.Boolean(object.can_edit)
         : false,
+      individual: isSet(object.individual) ? globalThis.Boolean(object.individual) : false,
     };
   },
 
@@ -4649,6 +4800,9 @@ export const SelfReflection: MessageFns<SelfReflection> = {
     if (message.canEdit !== false) {
       obj.canEdit = message.canEdit;
     }
+    if (message.individual !== false) {
+      obj.individual = message.individual;
+    }
     return obj;
   },
 
@@ -4675,6 +4829,7 @@ export const SelfReflection: MessageFns<SelfReflection> = {
       : undefined;
     message.recorded = object.recorded ?? false;
     message.canEdit = object.canEdit ?? false;
+    message.individual = object.individual ?? false;
     return message;
   },
 };
@@ -7624,6 +7779,202 @@ export const StoredPlanReflection: MessageFns<StoredPlanReflection> = {
   },
 };
 
+function createBaseSetIndividualGoalsRequest(): SetIndividualGoalsRequest {
+  return { idempotencyKey: "", enrolmentId: "", goals: [], toModule: false };
+}
+
+export const SetIndividualGoalsRequest: MessageFns<SetIndividualGoalsRequest> = {
+  encode(message: SetIndividualGoalsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.enrolmentId !== "") {
+      writer.uint32(18).string(message.enrolmentId);
+    }
+    for (const v of message.goals) {
+      writer.uint32(26).string(v!);
+    }
+    if (message.toModule !== false) {
+      writer.uint32(32).bool(message.toModule);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetIndividualGoalsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetIndividualGoalsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.enrolmentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.goals.push(reader.string());
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.toModule = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetIndividualGoalsRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      enrolmentId: isSet(object.enrolmentId)
+        ? globalThis.String(object.enrolmentId)
+        : isSet(object.enrolment_id)
+        ? globalThis.String(object.enrolment_id)
+        : "",
+      goals: globalThis.Array.isArray(object?.goals) ? object.goals.map((e: any) => globalThis.String(e)) : [],
+      toModule: isSet(object.toModule)
+        ? globalThis.Boolean(object.toModule)
+        : isSet(object.to_module)
+        ? globalThis.Boolean(object.to_module)
+        : false,
+    };
+  },
+
+  toJSON(message: SetIndividualGoalsRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.enrolmentId !== "") {
+      obj.enrolmentId = message.enrolmentId;
+    }
+    if (message.goals?.length) {
+      obj.goals = message.goals;
+    }
+    if (message.toModule !== false) {
+      obj.toModule = message.toModule;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetIndividualGoalsRequest>): SetIndividualGoalsRequest {
+    return SetIndividualGoalsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetIndividualGoalsRequest>): SetIndividualGoalsRequest {
+    const message = createBaseSetIndividualGoalsRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.enrolmentId = object.enrolmentId ?? "";
+    message.goals = object.goals?.map((e) => e) || [];
+    message.toModule = object.toModule ?? false;
+    return message;
+  },
+};
+
+function createBaseSetIndividualGoalsResponse(): SetIndividualGoalsResponse {
+  return { row: undefined };
+}
+
+export const SetIndividualGoalsResponse: MessageFns<SetIndividualGoalsResponse> = {
+  encode(message: SetIndividualGoalsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.row !== undefined) {
+      CompletionRow.encode(message.row, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetIndividualGoalsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetIndividualGoalsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.row = CompletionRow.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetIndividualGoalsResponse {
+    return { row: isSet(object.row) ? CompletionRow.fromJSON(object.row) : undefined };
+  },
+
+  toJSON(message: SetIndividualGoalsResponse): unknown {
+    const obj: any = {};
+    if (message.row !== undefined) {
+      obj.row = CompletionRow.toJSON(message.row);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetIndividualGoalsResponse>): SetIndividualGoalsResponse {
+    return SetIndividualGoalsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetIndividualGoalsResponse>): SetIndividualGoalsResponse {
+    const message = createBaseSetIndividualGoalsResponse();
+    message.row = (object.row !== undefined && object.row !== null) ? CompletionRow.fromPartial(object.row) : undefined;
+    return message;
+  },
+};
+
 /**
  * The completions of an offering. Authorization rows (PROFILES §3): "Module completion (with a participant's individual learning
  * goals): record / view" ◐ a teacher records for the offerings she teaches, ✓ the school admin for every offering, and R every
@@ -7770,6 +8121,29 @@ export const CompletionServiceDefinition = {
       requestType: SaveSelfReflectionRequest as typeof SaveSelfReflectionRequest,
       requestStream: false,
       responseType: SaveSelfReflectionResponse as typeof SaveSelfReflectionResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Sets the learning goals of one participant, or resets them to the module's (slice 2F.5; board TeacherModule, SelfReflection;
+     * REQ-CUST-ACAD-031; UJ-16.S28, E15 to E19; once per idempotency key). The teachers of the offering and the school admin call it.
+     * goals replace the module's goals for this participant (blank lines are dropped, each line is trimmed; at most 15 lines of at
+     * most 200 characters, an empty list means no goals); to_module removes them. The student's self-ratings are kept for a goal whose text
+     * is unchanged and dropped for a reworded or removed one (the screen then asks her to rate again); the other participants of the
+     * offering and the module keep their goals. A call that changes nothing changes nothing and tells nobody. Otherwise the student,
+     * her guardians and her coach (never the caller) are told in the same transaction and the open screens of the circle, every
+     * teacher and the office follow live. Allowed only while the completion of the enrolment is not recorded. Errors:
+     * PERMISSION_DENIED "enrolment" for a teacher of another offering, a coach who does not teach it, a student, a guardian (also
+     * for an enrolment that does not exist, unless the caller is a teacher or the school admin: NOT_FOUND "enrolment") and
+     * "permission denied" for every other role; INVALID_ARGUMENT "idempotency_key", "enrolment_id", "goals_count" (more than 15 lines
+     * after the blank ones are dropped) or "goals_length" (a line of more than 200 characters); FAILED_PRECONDITION
+     * "completion_recorded" when the completion is recorded.
+     */
+    setIndividualGoals: {
+      name: "SetIndividualGoals",
+      requestType: SetIndividualGoalsRequest as typeof SetIndividualGoalsRequest,
+      requestStream: false,
+      responseType: SetIndividualGoalsResponse as typeof SetIndividualGoalsResponse,
       responseStream: false,
       options: {},
     },

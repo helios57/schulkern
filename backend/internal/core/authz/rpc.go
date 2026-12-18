@@ -256,6 +256,8 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.CompletionService/GetMyCompletions":   ActionPlanBuild,
 	"/schulkern.epochs.v1.CompletionService/GetSelfReflection":  ActionPlanBuild,
 	"/schulkern.epochs.v1.CompletionService/SaveSelfReflection": ActionPlanBuild,
+	// The individual learning goals of a participant (slice 2F.5): the teachers and the school admin call; the service lets only the offering's teachers and the school admin through.
+	"/schulkern.epochs.v1.CompletionService/SetIndividualGoals": ActionCompletionRecord,
 	// The weekly and epoch reflection, the goal of an epoch and the time log of a self module (slice 2F.4): the student, her guardians,
 	// every teacher and the school admin call; the service decides who reads and who writes (PROFILES §3, "Weekly and epoch reflection").
 	"/schulkern.epochs.v1.CompletionService/GetPlanReflections": ActionPlanBuild,

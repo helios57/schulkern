@@ -815,5 +815,21 @@
   "scmp.save": "Save completion",
   "scmp.readonly": "Read only: the student's coach and the school admin record it.",
   "scmp.effect": "Saving tells the student, her guardians and her coach.",
-  "cmp.self": "Self-rating: {level}"
+  "cmp.self": "Self-rating: {level}",
+  "cmp.individual": "individual",
+  "cmp.goals.edit": "Individual learning goals",
+  "cmp.goals.edit.label": "Individual learning goals of {name}",
+  "ge.title": "Individual learning goals",
+  "ge.help": "The module’s learning goals are the starting point. Goals can be reworded, removed and added to. The other participants keep the module’s goals.",
+  "ge.goal": "Goal {n}",
+  "ge.remove": "Remove goal {n}",
+  "ge.none": "No learning goals.",
+  "ge.add": "Add a goal",
+  "ge.error.count": "At most 15 learning goals.",
+  "ge.error.length": "At most 200 characters.",
+  "ge.failed": "The learning goals could not be saved. Please try again.",
+  "ge.effect": "On saving, the students, their parents and their coach are informed.",
+  "ge.save": "Save learning goals",
+  "ge.cancel": "Cancel",
+  "ge.reset": "Reset to the module’s goals"
 }

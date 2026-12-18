@@ -16,7 +16,8 @@ import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { date } from './offering-labels';
 import { CompletionApi } from './completion.api';
-import { Draft, LEVELS, dayOf, draftOf, percentOf, recorded } from './completion';
+import { Draft, LEVELS, carryLevels, dayOf, draftOf, percentOf, recorded } from './completion';
+import { GoalsEditor } from './goals-editor';
 
 /**
  * The tab *Abschluss* of an offering (board TeacherModule, slice 2F.1; UJ-16.E6, E7): per participant *Ja* or *Nein*, and behind
@@ -25,7 +26,7 @@ import { Draft, LEVELS, dayOf, draftOf, percentOf, recorded } from './completion
  */
 @Component({
   selector: 'sk-completion-panel',
-  imports: [Chip, EffectLine, Field, Icon, Input],
+  imports: [Chip, EffectLine, Field, GoalsEditor, Icon, Input],
   providers: [CompletionApi],
   templateUrl: './completion.panel.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,6 +44,8 @@ export class CompletionPanel {
   protected readonly reason = signal('');
   protected readonly reasonMissing = signal(false);
   protected readonly saving = signal(false);
+  /** The participant whose individual learning goals are being edited (slice 2F.5); empty for none. */
+  protected readonly editing = signal('');
   protected readonly savedNote = signal(false);
   protected readonly st = CompletionStatus;
   protected readonly levels = LEVELS;
@@ -127,6 +130,26 @@ export class CompletionPanel {
   ): void {
     this.patch(id, { [field]: (ev.target as HTMLInputElement).value, dirty: true });
     this.clear(id);
+  }
+
+  /** The goals of a participant were saved: the row and the sheet show them, and the ratings typed for a goal worded the same stay. */
+  protected goalsSaved(id: string, saved: CompletionRow): void {
+    const was = this.data()?.rows.find((r) => r.studentId === id);
+    this.data.update((d) => d && { ...d, rows: d.rows.map((r) => (r.studentId === id ? saved : r)) });
+    const draft = this.draft(id);
+    this.drafts.update((all) => ({
+      ...all,
+      [id]: draft.dirty
+        ? {
+            ...draft,
+            levels: carryLevels(
+              draft.levels,
+              (was?.goals ?? []).map((g) => g.text),
+              saved.goals.map((g) => g.text),
+            ),
+          }
+        : draftOf(saved, draft.sheet, this.data()?.passPercent),
+    }));
   }
 
   protected toggle(id: string): void {

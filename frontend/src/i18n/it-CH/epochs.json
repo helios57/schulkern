@@ -815,5 +815,21 @@
   "scmp.save": "Salva la conclusione",
   "scmp.readonly": "Sola lettura: la registrano il coach dell’allievo e la direzione.",
   "scmp.effect": "Il salvataggio informa l’allievo, i genitori e il coach.",
-  "cmp.self": "Autovalutazione: {level}"
+  "cmp.self": "Autovalutazione: {level}",
+  "cmp.individual": "individuale",
+  "cmp.goals.edit": "Obiettivi individuali",
+  "cmp.goals.edit.label": "Obiettivi individuali di {name}",
+  "ge.title": "Obiettivi di apprendimento individuali",
+  "ge.help": "Si parte dagli obiettivi del modulo. Gli obiettivi si possono riformulare, togliere e aggiungere. Gli altri partecipanti mantengono gli obiettivi del modulo.",
+  "ge.goal": "Obiettivo {n}",
+  "ge.remove": "Togli l’obiettivo {n}",
+  "ge.none": "Nessun obiettivo.",
+  "ge.add": "Aggiungi un obiettivo",
+  "ge.error.count": "Al massimo 15 obiettivi.",
+  "ge.error.length": "Al massimo 200 caratteri.",
+  "ge.failed": "Gli obiettivi non sono stati salvati. Riprova, per favore.",
+  "ge.effect": "Al salvataggio vengono informati gli allievi, i loro genitori e il loro coach.",
+  "ge.save": "Salva gli obiettivi",
+  "ge.cancel": "Annulla",
+  "ge.reset": "Ripristina gli obiettivi del modulo"
 }

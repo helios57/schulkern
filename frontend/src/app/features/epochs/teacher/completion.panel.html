@@ -148,6 +148,29 @@
                 data-e2e="cmp.retake.pct"
               />
             </sk-field>
+            @if (r.individual || (canRecord() && r.goalsOpen)) {
+              <div class="sk-vstack sk-cmp-wide" data-e2e="cmp.goals.bar">
+                <div class="sk-cluster">
+                  @if (r.individual) {
+                    <span skChip tone="primary" data-e2e="cmp.goals.badge">{{ i18n.t('epochs.cmp.individual') }}</span>
+                  }
+                  @if (canRecord() && r.goalsOpen && editing() !== r.studentId) {
+                    <button
+                      type="button"
+                      class="sk-btn sk-btn--ghost"
+                      [attr.aria-label]="i18n.t('epochs.cmp.goals.edit.label', { name: r.name })"
+                      (click)="editing.set(r.studentId)"
+                      data-e2e="cmp.goals.edit"
+                    >
+                      {{ i18n.t('epochs.cmp.goals.edit') }}
+                    </button>
+                  }
+                </div>
+                @if (editing() === r.studentId) {
+                  <sk-goals-editor [row]="r" (closed)="editing.set('')" (saved)="goalsSaved(r.studentId, $event)" />
+                }
+              </div>
+            }
             @if (r.goals.length > 0) {
               <div
                 class="sk-vstack sk-cmp-wide"

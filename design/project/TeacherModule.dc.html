@@ -265,6 +265,19 @@ a{color:inherit}
                       <div class="sk-error" style="flex: 1 1 100%"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>{{s.err2}}</div>
                     </sc-if>
                     <div class="sk-xs sk-muted" style="flex: 1 1 100%">Verlangt ist aus dem Angebot vorgeschlagen (60 %) und nur ein Hinweis: Den Abschluss entscheidet die Lehrperson. Der zweite Versuch ist freiwillig.</div>
+                    <div class="sk-vstack" style="flex: 1 1 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r)">
+                      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><strong class="sk-sm">Individuelle Lernziele</strong><span class="sk-chip">individuell</span></div>
+                      <div class="sk-xs sk-muted">Die Lernziele des Moduls sind der Anfang. Ziele lassen sich umformulieren, entfernen und ergänzen. Die anderen Teilnehmenden behalten die Modulziele.</div>
+                      <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px">
+                        <div class="sk-field"><label class="sk-label" for="tm-ge-1">Ziel 1</label><input class="sk-input" id="tm-ge-1" type="text" value="Ich kann mit einer Schablone anreissen."></div>
+                        <button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="Ziel 1 entfernen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+                        <div class="sk-field"><label class="sk-label" for="tm-ge-2">Ziel 2</label><input class="sk-input" id="tm-ge-2" type="text" value="Ich kann sicher sägen und feilen."></div>
+                        <button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="Ziel 2 entfernen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+                      </div>
+                      <div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Höchstens 15 Lernziele. Höchstens 200 Zeichen.</div>
+                      <div class="sk-notice-line" role="note"><span>Beim Speichern werden die Lernenden, ihre Eltern und ihr Coach informiert.</span></div>
+                      <div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="sk-btn sk-btn--ghost">Ziel hinzufügen</button><button type="button" class="sk-btn sk-btn--primary">Lernziele speichern</button><button type="button" class="sk-btn sk-btn--ghost">Abbrechen</button><button type="button" class="sk-btn sk-btn--ghost">Auf Modulziele zurücksetzen</button></div>
+                    </div>
                     <fieldset style="flex: 1 1 100%; min-width: 0; margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px">
                       <legend class="sk-label" style="padding: 0; margin-bottom: 6px">Lernziele einschätzen (freiwillig)</legend>
                       <sc-for list="{{s.goals}}" as="g" hint-placeholder-count="3">

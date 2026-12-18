@@ -1,0 +1,57 @@
+<section class="sk-vstack sk-ge" aria-labelledby="ge-title" data-e2e="ge.editor">
+  <h3 class="sk-strong sk-m0" id="ge-title">{{ i18n.t('epochs.ge.title') }}</h3>
+  <p class="sk-xs sk-muted sk-m0">{{ i18n.t('epochs.ge.help') }}</p>
+  @for (line of lines(); track $index) {
+    <div class="sk-ge-line" data-e2e="ge.line">
+      <sk-field [label]="i18n.t('epochs.ge.goal', { n: $index + 1 })" [error]="lineError($index)">
+        <input skInput type="text" autocomplete="off" [value]="line" (input)="type($index, $event)" data-e2e="ge.input" />
+      </sk-field>
+      <button
+        type="button"
+        class="sk-btn sk-btn--ghost sk-btn--icon"
+        [attr.aria-label]="i18n.t('epochs.ge.remove', { n: $index + 1 })"
+        (click)="remove($index)"
+        data-e2e="ge.remove"
+      >
+        <sk-icon name="close" />
+      </button>
+    </div>
+  } @empty {
+    <p class="sk-sm sk-muted sk-m0" data-e2e="ge.none">{{ i18n.t('epochs.ge.none') }}</p>
+  }
+  @if (countError()) {
+    <p class="sk-error sk-m0" role="alert" data-e2e="ge.error.count">
+      <sk-icon name="alert" />{{ i18n.t('epochs.ge.error.count') }}
+    </p>
+  }
+  @if (failed()) {
+    <p class="sk-error sk-m0" role="alert" data-e2e="ge.failed">
+      <sk-icon name="alert" />{{ i18n.t('epochs.ge.failed') }}
+    </p>
+  }
+  <div class="sk-cluster">
+    <button type="button" class="sk-btn sk-btn--ghost" (click)="add()" data-e2e="ge.add">
+      <sk-icon name="plus" />{{ i18n.t('epochs.ge.add') }}
+    </button>
+  </div>
+  <sk-effect-line>{{ i18n.t('epochs.ge.effect') }}</sk-effect-line>
+  <div class="sk-cluster">
+    <button type="button" class="sk-btn sk-btn--primary" [disabled]="saving()" (click)="save()" data-e2e="ge.save">
+      {{ i18n.t('epochs.ge.save') }}
+    </button>
+    <button
+      type="button"
+      class="sk-btn sk-btn--ghost"
+      [disabled]="saving()"
+      (click)="closed.emit()"
+      data-e2e="ge.cancel"
+    >
+      {{ i18n.t('epochs.ge.cancel') }}
+    </button>
+    @if (row().individual) {
+      <button type="button" class="sk-btn sk-btn--ghost" [disabled]="saving()" (click)="reset()" data-e2e="ge.reset">
+        {{ i18n.t('epochs.ge.reset') }}
+      </button>
+    }
+  </div>
+</section>

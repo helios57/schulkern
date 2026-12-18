@@ -35,6 +35,7 @@ const (
 	CompletionService_GetMyCompletions_FullMethodName           = "/schulkern.epochs.v1.CompletionService/GetMyCompletions"
 	CompletionService_GetSelfReflection_FullMethodName          = "/schulkern.epochs.v1.CompletionService/GetSelfReflection"
 	CompletionService_SaveSelfReflection_FullMethodName         = "/schulkern.epochs.v1.CompletionService/SaveSelfReflection"
+	CompletionService_SetIndividualGoals_FullMethodName         = "/schulkern.epochs.v1.CompletionService/SetIndividualGoals"
 	CompletionService_GetPlanReflections_FullMethodName         = "/schulkern.epochs.v1.CompletionService/GetPlanReflections"
 	CompletionService_SavePlanReflection_FullMethodName         = "/schulkern.epochs.v1.CompletionService/SavePlanReflection"
 	CompletionService_GetMyGoal_FullMethodName                  = "/schulkern.epochs.v1.CompletionService/GetMyGoal"
@@ -119,6 +120,20 @@ type CompletionServiceClient interface {
 	// (a text of more than 500 characters); FAILED_PRECONDITION "reflection_locked" when the completion is recorded and the call
 	// changes the first part.
 	SaveSelfReflection(ctx context.Context, in *SaveSelfReflectionRequest, opts ...grpc.CallOption) (*SaveSelfReflectionResponse, error)
+	// Sets the learning goals of one participant, or resets them to the module's (slice 2F.5; board TeacherModule, SelfReflection;
+	// REQ-CUST-ACAD-031; UJ-16.S28, E15 to E19; once per idempotency key). The teachers of the offering and the school admin call it.
+	// goals replace the module's goals for this participant (blank lines are dropped, each line is trimmed; at most 15 lines of at
+	// most 200 characters, an empty list means no goals); to_module removes them. The student's self-ratings are kept for a goal whose text
+	// is unchanged and dropped for a reworded or removed one (the screen then asks her to rate again); the other participants of the
+	// offering and the module keep their goals. A call that changes nothing changes nothing and tells nobody. Otherwise the student,
+	// her guardians and her coach (never the caller) are told in the same transaction and the open screens of the circle, every
+	// teacher and the office follow live. Allowed only while the completion of the enrolment is not recorded. Errors:
+	// PERMISSION_DENIED "enrolment" for a teacher of another offering, a coach who does not teach it, a student, a guardian (also
+	// for an enrolment that does not exist, unless the caller is a teacher or the school admin: NOT_FOUND "enrolment") and
+	// "permission denied" for every other role; INVALID_ARGUMENT "idempotency_key", "enrolment_id", "goals_count" (more than 15 lines
+	// after the blank ones are dropped) or "goals_length" (a line of more than 200 characters); FAILED_PRECONDITION
+	// "completion_recorded" when the completion is recorded.
+	SetIndividualGoals(ctx context.Context, in *SetIndividualGoalsRequest, opts ...grpc.CallOption) (*SetIndividualGoalsResponse, error)
 	// The weekly and epoch reflections of one student for one epoch (slice 2F.4; board SelfReflection, CoachPlans; REQ-CUST-ACAD-024;
 	// UJ-15.S32, E17). The student, a guardian with custody or academic view who is not information only, her coach, every teacher
 	// and the school admin read; can_edit is set for the student and for a guardian of a child without a login, until the epoch is
@@ -245,6 +260,16 @@ func (c *completionServiceClient) SaveSelfReflection(ctx context.Context, in *Sa
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SaveSelfReflectionResponse)
 	err := c.cc.Invoke(ctx, CompletionService_SaveSelfReflection_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *completionServiceClient) SetIndividualGoals(ctx context.Context, in *SetIndividualGoalsRequest, opts ...grpc.CallOption) (*SetIndividualGoalsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetIndividualGoalsResponse)
+	err := c.cc.Invoke(ctx, CompletionService_SetIndividualGoals_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -396,6 +421,20 @@ type CompletionServiceServer interface {
 	// (a text of more than 500 characters); FAILED_PRECONDITION "reflection_locked" when the completion is recorded and the call
 	// changes the first part.
 	SaveSelfReflection(context.Context, *SaveSelfReflectionRequest) (*SaveSelfReflectionResponse, error)
+	// Sets the learning goals of one participant, or resets them to the module's (slice 2F.5; board TeacherModule, SelfReflection;
+	// REQ-CUST-ACAD-031; UJ-16.S28, E15 to E19; once per idempotency key). The teachers of the offering and the school admin call it.
+	// goals replace the module's goals for this participant (blank lines are dropped, each line is trimmed; at most 15 lines of at
+	// most 200 characters, an empty list means no goals); to_module removes them. The student's self-ratings are kept for a goal whose text
+	// is unchanged and dropped for a reworded or removed one (the screen then asks her to rate again); the other participants of the
+	// offering and the module keep their goals. A call that changes nothing changes nothing and tells nobody. Otherwise the student,
+	// her guardians and her coach (never the caller) are told in the same transaction and the open screens of the circle, every
+	// teacher and the office follow live. Allowed only while the completion of the enrolment is not recorded. Errors:
+	// PERMISSION_DENIED "enrolment" for a teacher of another offering, a coach who does not teach it, a student, a guardian (also
+	// for an enrolment that does not exist, unless the caller is a teacher or the school admin: NOT_FOUND "enrolment") and
+	// "permission denied" for every other role; INVALID_ARGUMENT "idempotency_key", "enrolment_id", "goals_count" (more than 15 lines
+	// after the blank ones are dropped) or "goals_length" (a line of more than 200 characters); FAILED_PRECONDITION
+	// "completion_recorded" when the completion is recorded.
+	SetIndividualGoals(context.Context, *SetIndividualGoalsRequest) (*SetIndividualGoalsResponse, error)
 	// The weekly and epoch reflections of one student for one epoch (slice 2F.4; board SelfReflection, CoachPlans; REQ-CUST-ACAD-024;
 	// UJ-15.S32, E17). The student, a guardian with custody or academic view who is not information only, her coach, every teacher
 	// and the school admin read; can_edit is set for the student and for a guardian of a child without a login, until the epoch is
@@ -471,6 +510,9 @@ func (UnimplementedCompletionServiceServer) GetSelfReflection(context.Context, *
 }
 func (UnimplementedCompletionServiceServer) SaveSelfReflection(context.Context, *SaveSelfReflectionRequest) (*SaveSelfReflectionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveSelfReflection not implemented")
+}
+func (UnimplementedCompletionServiceServer) SetIndividualGoals(context.Context, *SetIndividualGoalsRequest) (*SetIndividualGoalsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetIndividualGoals not implemented")
 }
 func (UnimplementedCompletionServiceServer) GetPlanReflections(context.Context, *GetPlanReflectionsRequest) (*GetPlanReflectionsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetPlanReflections not implemented")
@@ -658,6 +700,24 @@ func _CompletionService_SaveSelfReflection_Handler(srv interface{}, ctx context.
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CompletionService_SetIndividualGoals_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetIndividualGoalsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CompletionServiceServer).SetIndividualGoals(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CompletionService_SetIndividualGoals_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CompletionServiceServer).SetIndividualGoals(ctx, req.(*SetIndividualGoalsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _CompletionService_GetPlanReflections_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetPlanReflectionsRequest)
 	if err := dec(in); err != nil {
@@ -822,6 +882,10 @@ var CompletionService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SaveSelfReflection",
 			Handler:    _CompletionService_SaveSelfReflection_Handler,
+		},
+		{
+			MethodName: "SetIndividualGoals",
+			Handler:    _CompletionService_SetIndividualGoals_Handler,
 		},
 		{
 			MethodName: "GetPlanReflections",

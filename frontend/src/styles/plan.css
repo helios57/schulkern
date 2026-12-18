@@ -736,3 +736,11 @@
   padding: 8px 0;
   border-top: 1px solid var(--sk-border);
 }
+
+/* The hint under a goal whose rating was dropped because the teacher reworded it (slice 2F.5). */
+.sk-rf-rerate {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--sk-accent-text);
+}

@@ -198,6 +198,7 @@
 - /api/v1/schulkern.epochs.v1.CompletionService/SavePlanReflection  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Saves the three answers of one week, or of the epoch (week_start unset), as a whole (once per idempotency key; the screen saves as the student types).
 - /api/v1/schulkern.epochs.v1.CompletionService/SaveSelfReflection  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Saves the self-reflection of one enrolment as a whole (once per idempotency key; the screen saves as the student types): the ratings by the position of the learning goals, the three answers and the review.
 - /api/v1/schulkern.epochs.v1.CompletionService/SaveTimeEntry  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Adds an entry, or changes one (entry_id set) (once per idempotency key): a date inside the epoch and not after today, 5 to 600 minutes and a note of at most 200 characters.
+- /api/v1/schulkern.epochs.v1.CompletionService/SetIndividualGoals  [roles TEACHER,SCHOOL_ADMIN]: Sets the learning goals of one participant, or resets them to the module's (board TeacherModule, SelfReflection; E15 to E19; once per idempotency key).
 
 ### DaySheetService
 
