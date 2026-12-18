@@ -131,6 +131,10 @@ func SetCoachDeputy(ctx context.Context, db TxDB, now, today time.Time, actor Ac
 	if old != nil && in.First.Before(today) && (!in.First.Equal(old.First) || old.First.After(today)) {
 		return DeputyChange{}, invalid("period")
 	}
+	// The same deputy on a period that has started keeps its first day: a later one would take the days that have passed away.
+	if old != nil && old.First.Before(today) && old.UserID == in.DeputyUserID && !in.First.Equal(old.First) {
+		return DeputyChange{}, invalid("period")
+	}
 	// One change per coach at a time, so the overlap is found here and named.
 	if _, err := db.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('coach_deputy:' || $1))`, in.CoachUserID); err != nil {
 		return DeputyChange{}, err
@@ -202,11 +206,19 @@ func SetCoachDeputy(ctx context.Context, db TxDB, now, today time.Time, actor Ac
 		// Another deputy: the old one is told that hers ended, or (a later switch on a started period) her new last day;
 		// everyone else learns of the new one.
 		ended := notify.Params{Subject: old.Name, Message: coachName}
+		unchanged := false
 		if started && first.After(today) {
-			ended.Before, ended.After = periodText(old.First, old.Last), periodText(old.First, first.AddDate(0, 0, -1))
+			if newLast := first.AddDate(0, 0, -1); newLast.Before(old.Last) {
+				ended.Before, ended.After = periodText(old.First, old.Last), periodText(old.First, newLast)
+			} else {
+				// The new deputy starts after the old one's last day: her days do not change, so she is told nothing.
+				unchanged = true
+			}
 		}
-		if err := tellDeputy(ctx, db, today, batch, d.CoachUserID, []string{old.UserID}, false, ended); err != nil {
-			return DeputyChange{}, err
+		if !unchanged {
+			if err := tellDeputy(ctx, db, today, batch, d.CoachUserID, []string{old.UserID}, false, ended); err != nil {
+				return DeputyChange{}, err
+			}
 		}
 	} else if old != nil {
 		params.Before = periodText(old.First, old.Last)

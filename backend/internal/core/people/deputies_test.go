@@ -391,6 +391,37 @@ func TestCoachDeputy_handOver(t *testing.T) {
 	}
 }
 
+// A running period handed to another teacher who starts after its last day changes nothing for the old deputy: nobody tells
+// her a new end. The same deputy keeps a started period's first day: a later one is refused (the passed days stay covered).
+func TestCoachDeputy_handOverAfterTheEndAndALaterFirstDay(t *testing.T) {
+	s := newSite(t)
+	s.clock.Set(time.Date(2026, 10, 30, 9, 0, 0, 0, clock.Zurich))
+	ctx := s.as("UP-12")
+	lukas, petra, simon := s.user("Lukas", "Meier"), s.user("Petra", "Lang"), s.user("Simon", "Hunziker")
+	got, err := s.setDeputy(ctx, 1, &corev1.SetCoachDeputyRequest{CoachUserId: lukas, DeputyUserId: petra, FirstDay: day(2026, 11, 2), LastDay: day(2026, 11, 13)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.clock.Set(time.Date(2026, 11, 5, 9, 0, 0, 0, clock.Zurich))
+	// The same deputy with a later first day: refused, the days 02.11. to 04.11. stay hers.
+	if _, err := s.setDeputy(ctx, 2, &corev1.SetCoachDeputyRequest{DeputyId: got.GetDeputy().GetId(), DeputyUserId: petra, FirstDay: day(2026, 11, 9), LastDay: day(2026, 11, 13)}); code(err) != codes.InvalidArgument {
+		t.Fatalf("a later first day of a started period: %v", err)
+	}
+	if !s.actsAs(lukas, petra, "2026-11-03") {
+		t.Fatal("the passed days lost their deputy")
+	}
+	before := s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, notify.KindCoachDeputy, petra)
+	if _, err := s.setDeputy(ctx, 3, &corev1.SetCoachDeputyRequest{DeputyId: got.GetDeputy().GetId(), DeputyUserId: simon, FirstDay: day(2026, 11, 16), LastDay: day(2026, 11, 20)}); err != nil {
+		t.Fatal(err)
+	}
+	if s.count(`SELECT count(*) FROM coach_deputies WHERE deputy_user_id = $1::uuid AND period = daterange('2026-11-02', '2026-11-13', '[]')`, petra) != 1 {
+		t.Fatal("the old period changed")
+	}
+	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, notify.KindCoachDeputy, petra); n != before {
+		t.Fatalf("the old deputy was told %d more times, her days did not change", n-before)
+	}
+}
+
 // The coach fact of authz (people.CoachRelations, authz.Relations.CoachOf) decides every coach check: the deputy holds it
 // only from her first to her last day, a coach of another student never holds it for this one, and a former coach and her
 // deputy lose it with the move.
