@@ -11,6 +11,9 @@ const (
 	NoticeLevelOwn      Key = "notice.level_own"
 	NoticeLevelReset    Key = "notice.level_reset"
 	NoticeLevelResetOwn Key = "notice.level_reset_own"
+	// NoticeLevelNone and NoticeLevelNoneOwn take {student}: the hand-set level ended and her grade has no level.
+	NoticeLevelNone    Key = "notice.level_none"
+	NoticeLevelNoneOwn Key = "notice.level_none_own"
 )
 
 func init() {
@@ -29,6 +32,8 @@ var levelCatalogs = map[Locale]map[Key]string{
 		NoticeLevelOwn:      "Du hast jetzt die Stufe {level} (bis Ende Schuljahr {year}).",
 		NoticeLevelReset:    "{student} hat wieder die Stufe {level}.",
 		NoticeLevelResetOwn: "Du hast wieder die Stufe {level}.",
+		NoticeLevelNone:     "{student} hat keine eigene Stufe mehr; die Klassenstufe hat keine Stufe.",
+		NoticeLevelNoneOwn:  "Du hast keine eigene Stufe mehr; deine Klassenstufe hat keine Stufe.",
 	},
 	FrCH: {
 		NoticeTopicLevel:    "Niveau",
@@ -36,6 +41,8 @@ var levelCatalogs = map[Locale]map[Key]string{
 		NoticeLevelOwn:      "Tu es maintenant au niveau {level} (jusqu'à la fin de l'année scolaire {year}).",
 		NoticeLevelReset:    "{student} est de nouveau au niveau {level}.",
 		NoticeLevelResetOwn: "Tu es de nouveau au niveau {level}.",
+		NoticeLevelNone:     "{student} n'a plus de niveau propre ; son degré n'a pas de niveau.",
+		NoticeLevelNoneOwn:  "Tu n'as plus de niveau propre ; ton degré n'a pas de niveau.",
 	},
 	ItCH: {
 		NoticeTopicLevel:    "Livello",
@@ -43,6 +50,8 @@ var levelCatalogs = map[Locale]map[Key]string{
 		NoticeLevelOwn:      "Ora sei nel livello {level} (fino alla fine dell'anno scolastico {year}).",
 		NoticeLevelReset:    "{student} è di nuovo nel livello {level}.",
 		NoticeLevelResetOwn: "Sei di nuovo nel livello {level}.",
+		NoticeLevelNone:     "{student} non ha più un livello proprio; il suo grado non ha un livello.",
+		NoticeLevelNoneOwn:  "Non hai più un livello proprio; il tuo grado non ha un livello.",
 	},
 	En: {
 		NoticeTopicLevel:    "Level",
@@ -50,5 +59,7 @@ var levelCatalogs = map[Locale]map[Key]string{
 		NoticeLevelOwn:      "You are now at level {level} (until the end of school year {year}).",
 		NoticeLevelReset:    "{student} is back at level {level}.",
 		NoticeLevelResetOwn: "You are back at level {level}.",
+		NoticeLevelNone:     "{student} no longer has a level of their own; the grade has no level.",
+		NoticeLevelNoneOwn:  "You no longer have a level of your own; your grade has no level.",
 	},
 }

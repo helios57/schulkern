@@ -271,8 +271,9 @@ func SaveGradeLabels(ctx context.Context, tx Querier, labels []GradeLabel) ([]Ch
 	return nil, nil
 }
 
-// GradesWithoutLevel counts the current students (enrolled on day) of each grade that no level holds;
-// grades without students are left out. It is the warning of a save, never a refusal.
+// GradesWithoutLevel counts the current students (enrolled on day) of each grade that no level holds, a student
+// whose level was set by hand for the school year of day left out; grades without students are left out. It is the
+// warning of a save, never a refusal.
 func GradesWithoutLevel(ctx context.Context, db Reader, day time.Time, levels []Level) ([]GradeCount, error) {
 	var open []int32
 	for g := 0; g < Grades; g++ {
@@ -284,8 +285,11 @@ func GradesWithoutLevel(ctx context.Context, db Reader, day time.Time, levels []
 		return nil, nil
 	}
 	rows, err := db.Query(ctx, `
-		SELECT grade::int, count(*)::int FROM student_enrollments
-		WHERE active_period @> $1::date AND grade::int = ANY($2::int[]) GROUP BY grade ORDER BY grade`,
+		SELECT se.grade::int, count(*)::int FROM student_enrollments se
+		WHERE se.active_period @> $1::date AND se.grade::int = ANY($2::int[])
+		  AND NOT EXISTS (SELECT 1 FROM student_levels sl JOIN academic_years y ON y.academic_year_id = sl.academic_year_id
+		                  WHERE sl.student_id = se.student_id AND y.period @> $1::date)
+		GROUP BY se.grade ORDER BY se.grade`,
 		day.Format(time.DateOnly), open)
 	if err != nil {
 		return nil, fmt.Errorf("settings: counting the grades without a level: %w", err)

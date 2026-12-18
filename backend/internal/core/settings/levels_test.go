@@ -153,7 +153,26 @@ func TestSaveLevels_andGradeLabels(t *testing.T) {
 	if got, err := settings.GradesWithoutLevel(ctx, pool, day, []settings.Level{{Name: "Alle", From: 0, To: 12}}); err != nil || got != nil {
 		t.Errorf("all covered: %v %v", got, err)
 	}
-	if _, err := settings.GradesWithoutLevel(ctx, pool, day, two); err != nil {
-		t.Errorf("open grades: %v", err)
+	open, err := settings.GradesWithoutLevel(ctx, pool, day, two)
+	if err != nil || len(open) == 0 {
+		t.Fatalf("open grades: %v %v", open, err)
+	}
+	// A student whose level was set by hand for the year has a level: she is not counted.
+	var student string
+	if err := pool.QueryRow(ctx, `SELECT student_id::text FROM student_enrollments WHERE active_period @> $1::date AND grade::int = $2 LIMIT 1`, day.Format(time.DateOnly), open[0].Grade).Scan(&student); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO student_levels (student_id, academic_year_id, level_id, set_at)
+		SELECT $1::uuid, y.academic_year_id, (SELECT level_id FROM school_levels LIMIT 1), $3 FROM academic_years y WHERE y.period @> $2::date`, student, day.Format(time.DateOnly), day); err != nil {
+		t.Fatal(err)
+	}
+	total := func(l []settings.GradeCount) (n int) {
+		for _, c := range l {
+			n += c.Students
+		}
+		return n
+	}
+	if after, err := settings.GradesWithoutLevel(ctx, pool, day, two); err != nil || total(after) != total(open)-1 {
+		t.Errorf("a student with a level by hand is counted: %v then %v (%v)", open, after, err)
 	}
 }
