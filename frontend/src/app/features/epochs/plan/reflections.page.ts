@@ -138,7 +138,7 @@ export class ReflectionsPage {
         },
         ['epoch_over'],
         () => this.reloadAfterLock(),
-        () => void this.load(),
+        () => this.reloadIfIdle(),
       );
       this.saves.set(key, s);
       // The status line reads the state of the field on the screen: it looks again now that the field has one.
@@ -156,6 +156,22 @@ export class ReflectionsPage {
     return [...this.saves.values()].reduce((n, s) => n + s.version, 0);
   }
 
+  /** One page-level flag: a load that was dropped or not filled in is read again once, when no entry is typed or in flight. */
+  private reloadWanted = false;
+
+  private wantReload(): void {
+    this.reloadWanted = true;
+    // Every pending entry reports when its save has finished; the page reads once, when the last one is idle.
+    for (const s of this.saves.values()) if (s.pending) s.wantReload();
+    this.reloadIfIdle();
+  }
+
+  private reloadIfIdle(): void {
+    if (!this.reloadWanted || this.pending()) return;
+    this.reloadWanted = false;
+    void this.load();
+  }
+
   private pending(): boolean {
     return [...this.saves.values()].some((s) => s.pending);
   }
@@ -170,14 +186,14 @@ export class ReflectionsPage {
       // Another epoch was picked meanwhile: its own load answers.
       if (epoch !== this.picked()) return;
       if (seen !== this.versions()) {
-        for (const s of this.saves.values()) s.wantReload();
+        this.wantReload();
         return;
       }
       this.denied.set(false);
       this.data.set(r);
       this.fill(r);
       // An entry that is typed or in flight was not filled in: it is read again once its save has finished.
-      for (const s of this.saves.values()) if (s.pending) s.wantReload();
+      if (this.pending()) this.wantReload();
       if (!this.week()) this.week.set(initialWeek(r.weeks, this.session.me()?.today));
       for (const s of this.saves.values()) if (s.pending && !s.running) void s.flush();
       this.failed.set(false);
