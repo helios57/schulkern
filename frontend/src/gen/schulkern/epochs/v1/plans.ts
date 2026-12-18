@@ -27,8 +27,8 @@ export const protobufFileName = "schulkern/epochs/v1/plans.proto";
  * the offering page (slice 2B.3; UJ-15.S11, S25, UJ-14.S2, S20, S21, S24; board OfferingInfo).
  * Places and the draw (slice 2B.5; UJ-15.S10, E4, UJ-02.S16): a place asked for in a limited offering
  * is REQUESTED with an optional alternative until the draw job at window close decides it (no RPC
- * starts, previews or repeats the draw). Trial participation (slice 2B.8; UJ-15.S29): a trial is a flag on
- * the enrolment, saved as PENDING with the warning TRIAL; ConvertTrial turns it into a regular one.
+ * starts, previews or repeats the draw). Trial participation (slices 2B.8 and 2F.8; UJ-15.S28, S29, UJ-16.S46): a trial is a flag on
+ * the enrolment, saved CONFIRMED at once without a decision; ConvertTrial turns it into a regular one and Withdraw removes it.
  * Submitting and guardians (slice 2B.7; UJ-15.E5, E7, UJ-13.S2): SubmitPlan sends a draft to the coach; a
  * change by the student or a guardian returns a submitted plan to DRAFT and tells the coach, and on a
  * confirmed plan it is refused with FAILED_PRECONDITION "plan_confirmed" (slice 2D.6);
@@ -258,7 +258,7 @@ export interface Enrolment {
   offeringId: string;
   /** The state of the enrolment. */
   status: EnrolmentStatus;
-  /** The warnings the enrolment was saved with, for example RULE_GRADE, CLASH or TRIAL; empty for none. */
+  /** The warnings the enrolment was saved with, for example RULE_GRADE or CLASH; empty for none. */
   warnings: string[];
   /** The note of the student on a pending enrolment (slice 2B.4); empty for none. */
   studentNote: string;
@@ -278,8 +278,8 @@ export interface Enrolment {
   /** The place on the waitlist, 1 for the first; 0 unless WAITLISTED. */
   waitlistPosition: number;
   /**
-   * A trial (*Schnuppern*, slice 2B.8): PENDING with the warning TRIAL until accepted, then CONFIRMED;
-   * it counts no WS, holds no place and takes no part in the draw.
+   * A trial (*Schnuppern*, slices 2B.8 and 2F.8): CONFIRMED at once, never PENDING; it counts no WS, holds no place
+   * and takes no part in the draw.
    */
   trial: boolean;
   /**
@@ -347,6 +347,11 @@ export interface Plan {
    * deputy or the school admin, and not one of the bands of the student's level.
    */
   targetIndividual: boolean;
+  /**
+   * The weekly hours of the trial enrolments in tenths of a WS: shown next to the total, never part of it
+   * (slice 2F.8; REQ-CUST-ACAD-021).
+   */
+  trialTenths: number;
 }
 
 /** Asks for the epoch plan of a student. */
@@ -400,7 +405,15 @@ export interface GetPlanResponse {
    */
   currentYear: boolean;
   /** The date *Einschreibung für das ganze Schuljahr ab* of the epoch's school year (slice 2D.21); unset without one. */
-  yearPlanningFrom: LocalDate | undefined;
+  yearPlanningFrom:
+    | LocalDate
+    | undefined;
+  /**
+   * The caller may decide the plan's trials (*Definitiv einschreiben*, *Ausschreiben*; slice 2F.8; REQ-CUST-ACAD-021):
+   * the student and a guardian of a child without a login while the plan is not confirmed, the student's coach (also her
+   * deputy) and the school admin always.
+   */
+  canDecideTrial: boolean;
 }
 
 /** A time grid to switch to or to unlock for a student. */
@@ -672,12 +685,22 @@ export interface WithdrawResponse {
   plan:
     | Plan
     | undefined;
-  /** The warnings the removal ran into and that nothing was removed for: "WINDOW_CLOSED". */
+  /**
+   * The warnings the removal ran into and that nothing was removed for: "WINDOW_CLOSED", or "WORKLOAD_LOW" (slice 2F.8); the
+   * coach's removal below the minimum is done and answers "WORKLOAD_LOW" as a hint (the plan no longer holds the enrolment).
+   */
   warnings: string[];
   /** The removal was stored as a request (request_id), which is open until the owner decides. */
   requested: boolean;
   /** The ID of the removal request; empty unless requested is true. */
   requestId: string;
+  /**
+   * With the warning WORKLOAD_LOW: the plan's total after the removal and the minimum of the student's target, both in
+   * tenths of a WS; 0 otherwise (slice 2F.8).
+   */
+  totalTenths: number;
+  /** The minimum the total falls below, in tenths of a WS; 0 unless WORKLOAD_LOW. */
+  minTenths: number;
 }
 
 /** Searches the released offerings of an epoch for a student by text and filters. */
@@ -2124,6 +2147,7 @@ function createBasePlan(): Plan {
     selfModules: [],
     confirmedByName: "",
     targetIndividual: false,
+    trialTenths: 0,
   };
 }
 
@@ -2182,6 +2206,9 @@ export const Plan: MessageFns<Plan> = {
     }
     if (message.targetIndividual !== false) {
       writer.uint32(144).bool(message.targetIndividual);
+    }
+    if (message.trialTenths !== 0) {
+      writer.uint32(152).int32(message.trialTenths);
     }
     return writer;
   },
@@ -2343,6 +2370,14 @@ export const Plan: MessageFns<Plan> = {
             message.targetIndividual = reader.bool();
             continue;
           }
+          case 19: {
+            if (tag !== 152) {
+              break;
+            }
+
+            message.trialTenths = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2427,6 +2462,11 @@ export const Plan: MessageFns<Plan> = {
         : isSet(object.target_individual)
         ? globalThis.Boolean(object.target_individual)
         : false,
+      trialTenths: isSet(object.trialTenths)
+        ? globalThis.Number(object.trialTenths)
+        : isSet(object.trial_tenths)
+        ? globalThis.Number(object.trial_tenths)
+        : 0,
     };
   },
 
@@ -2486,6 +2526,9 @@ export const Plan: MessageFns<Plan> = {
     if (message.targetIndividual !== false) {
       obj.targetIndividual = message.targetIndividual;
     }
+    if (message.trialTenths !== 0) {
+      obj.trialTenths = Math.round(message.trialTenths);
+    }
     return obj;
   },
 
@@ -2514,6 +2557,7 @@ export const Plan: MessageFns<Plan> = {
     message.selfModules = object.selfModules?.map((e) => SelfModule.fromPartial(e)) || [];
     message.confirmedByName = object.confirmedByName ?? "";
     message.targetIndividual = object.targetIndividual ?? false;
+    message.trialTenths = object.trialTenths ?? 0;
     return message;
   },
 };
@@ -2623,6 +2667,7 @@ function createBaseGetPlanResponse(): GetPlanResponse {
     gridUnlocks: undefined,
     currentYear: false,
     yearPlanningFrom: undefined,
+    canDecideTrial: false,
   };
 }
 
@@ -2657,6 +2702,9 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
     }
     if (message.yearPlanningFrom !== undefined) {
       LocalDate.encode(message.yearPlanningFrom, writer.uint32(82).fork()).join();
+    }
+    if (message.canDecideTrial !== false) {
+      writer.uint32(88).bool(message.canDecideTrial);
     }
     return writer;
   },
@@ -2754,6 +2802,14 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
             message.yearPlanningFrom = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 11: {
+            if (tag !== 88) {
+              break;
+            }
+
+            message.canDecideTrial = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2806,6 +2862,11 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
         : isSet(object.year_planning_from)
         ? LocalDate.fromJSON(object.year_planning_from)
         : undefined,
+      canDecideTrial: isSet(object.canDecideTrial)
+        ? globalThis.Boolean(object.canDecideTrial)
+        : isSet(object.can_decide_trial)
+        ? globalThis.Boolean(object.can_decide_trial)
+        : false,
     };
   },
 
@@ -2841,6 +2902,9 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
     if (message.yearPlanningFrom !== undefined) {
       obj.yearPlanningFrom = LocalDate.toJSON(message.yearPlanningFrom);
     }
+    if (message.canDecideTrial !== false) {
+      obj.canDecideTrial = message.canDecideTrial;
+    }
     return obj;
   },
 
@@ -2865,6 +2929,7 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
     message.yearPlanningFrom = (object.yearPlanningFrom !== undefined && object.yearPlanningFrom !== null)
       ? LocalDate.fromPartial(object.yearPlanningFrom)
       : undefined;
+    message.canDecideTrial = object.canDecideTrial ?? false;
     return message;
   },
 };
@@ -5100,7 +5165,7 @@ export const WithdrawRequest: MessageFns<WithdrawRequest> = {
 };
 
 function createBaseWithdrawResponse(): WithdrawResponse {
-  return { plan: undefined, warnings: [], requested: false, requestId: "" };
+  return { plan: undefined, warnings: [], requested: false, requestId: "", totalTenths: 0, minTenths: 0 };
 }
 
 export const WithdrawResponse: MessageFns<WithdrawResponse> = {
@@ -5116,6 +5181,12 @@ export const WithdrawResponse: MessageFns<WithdrawResponse> = {
     }
     if (message.requestId !== "") {
       writer.uint32(34).string(message.requestId);
+    }
+    if (message.totalTenths !== 0) {
+      writer.uint32(40).int32(message.totalTenths);
+    }
+    if (message.minTenths !== 0) {
+      writer.uint32(48).int32(message.minTenths);
     }
     return writer;
   },
@@ -5165,6 +5236,22 @@ export const WithdrawResponse: MessageFns<WithdrawResponse> = {
             message.requestId = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.totalTenths = reader.int32();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.minTenths = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5187,6 +5274,16 @@ export const WithdrawResponse: MessageFns<WithdrawResponse> = {
         : isSet(object.request_id)
         ? globalThis.String(object.request_id)
         : "",
+      totalTenths: isSet(object.totalTenths)
+        ? globalThis.Number(object.totalTenths)
+        : isSet(object.total_tenths)
+        ? globalThis.Number(object.total_tenths)
+        : 0,
+      minTenths: isSet(object.minTenths)
+        ? globalThis.Number(object.minTenths)
+        : isSet(object.min_tenths)
+        ? globalThis.Number(object.min_tenths)
+        : 0,
     };
   },
 
@@ -5204,6 +5301,12 @@ export const WithdrawResponse: MessageFns<WithdrawResponse> = {
     if (message.requestId !== "") {
       obj.requestId = message.requestId;
     }
+    if (message.totalTenths !== 0) {
+      obj.totalTenths = Math.round(message.totalTenths);
+    }
+    if (message.minTenths !== 0) {
+      obj.minTenths = Math.round(message.minTenths);
+    }
     return obj;
   },
 
@@ -5216,6 +5319,8 @@ export const WithdrawResponse: MessageFns<WithdrawResponse> = {
     message.warnings = object.warnings?.map((e) => e) || [];
     message.requested = object.requested ?? false;
     message.requestId = object.requestId ?? "";
+    message.totalTenths = object.totalTenths ?? 0;
+    message.minTenths = object.minTenths ?? 0;
     return message;
   },
 };
@@ -8140,8 +8245,14 @@ export const PlanServiceDefinition = {
      * "student_id", "request_reason" or "override_reason" (over 500 characters), "idempotency_key". NOT_FOUND
      * "enrolment" for one that is not in the student's plan or is cancelled, "epoch". PERMISSION_DENIED
      * "student" for a plan the caller may not change; "override" for an override_reason from anyone but the
-     * student's coach or the school admin. FAILED_PRECONDITION "plan_confirmed" for the student or a guardian
-     * on a confirmed plan, as for Enrol; "rejected" for a rejected enrolment (a rejection stands);
+     * student's coach or the school admin. A plan the coach confirmed is changed only by the student's coach (also her
+     * deputy) and the school admin: PERMISSION_DENIED "plan_confirmed" for the offering's teachers and the secretary,
+     * FAILED_PRECONDITION "plan_confirmed" for the student or a guardian, as for Enrol (slice 2F.8). A removal that leaves
+     * a confirmed plan below the minimum workload is removed at once by the student's coach (also her deputy) and
+     * answers the warning WORKLOAD_LOW with the new total as a hint; the school admin gets the warning and nothing is removed
+     * until override_reason is sent. The removal of a trial (cancel_reason REMOVED) is also decided by
+     * the offering's teachers while the plan is not confirmed and never asks for a window, a request or a workload
+     * warning. FAILED_PRECONDITION "rejected" for a rejected enrolment (a rejection stands);
      * "window_not_open" before the window opens; "series_whole_year" for an enrolment of a whole-year series (*Nur für
      * alle Epochen*, slice 2D.23; REQ-CUST-ACAD-047), for every caller: the family asks the coach or the offering's
      * teacher, who use RemoveFromSeries.
@@ -8273,14 +8384,17 @@ export const PlanServiceDefinition = {
       options: {},
     },
     /**
-     * Turns the student's trial enrolment (PENDING or CONFIRMED) into a regular one: the flag is cleared
-     * and the normal rules run again (warnings, places, the enrolment window), so the answer is
-     * REQUESTED, WAITLISTED or CONFIRMED without a warning, PENDING with one (after the window closed the warning is
-     * WINDOW_CLOSED). NOT_FOUND "enrolment" for one that is not hers, "epoch"; INVALID_ARGUMENT
-     * "enrolment_id", "alternative_offering_id" (not a UUID, or not one of the offering's alternatives),
-     * "student_id", "idempotency_key"; PERMISSION_DENIED "student" for a plan the caller may not change
-     * (staff on behalf may not convert); FAILED_PRECONDITION "not_trial" for a regular enrolment,
-     * "window_not_open" before the window and "plan_confirmed" on a plan the coach confirmed.
+     * Turns a trial enrolment (CONFIRMED) into a regular one (*Definitiv einschreiben*): the flag is cleared and the
+     * normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED, WAITLISTED or
+     * CONFIRMED without a warning, PENDING with one (after the window closed the warning is WINDOW_CLOSED); a decider's
+     * own warnings (the student's coach, the school admin) are accepted in the same call. The student, her guardians
+     * (a child without a login), the offering's teachers and her coach decide while the plan is not confirmed, then only
+     * her coach (also her deputy) and the school admin; the plan keeps its state when staff decide (slice 2F.8).
+     * NOT_FOUND "enrolment" for one that is not hers, "epoch"; INVALID_ARGUMENT "enrolment_id",
+     * "alternative_offering_id" (not a UUID, or not one of the offering's alternatives), "student_id", "idempotency_key";
+     * PERMISSION_DENIED "student" for a caller who may not decide, "plan_confirmed" for an offering's teacher or the
+     * secretary on a confirmed plan; FAILED_PRECONDITION "not_trial" for a regular enrolment, "window_not_open" before
+     * the window and "plan_confirmed" for the student or a guardian on a confirmed plan.
      */
     convertTrial: {
       name: "ConvertTrial",

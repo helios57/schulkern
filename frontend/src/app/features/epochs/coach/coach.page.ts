@@ -187,6 +187,44 @@ export class CoachPage {
   }
 
   protected readonly firstName = computed(() => this.detail()?.firstName ?? '');
+  /** The enrolment whose *Ausschreiben* waits for the confirmation (its ID). */
+  protected readonly removing = signal('');
+  /** The hint after a removal that left the plan below the minimum (WORKLOAD_LOW, slice 2F.8): the removal is done. */
+  protected readonly lowHint = signal('');
+  /** The coach removes from a plan she confirmed (slice 2F.8; REQ-CUST-ACAD-008): *Ausschreiben* on a cell. */
+  protected readonly canRemoveCells = computed(
+    () => !this.readOnly() && this.detail()?.plan?.state === PlanState.PLAN_STATE_CONFIRMED,
+  );
+
+  /** *Definitiv einschreiben* on a trial, or, after the confirmation, *Ausschreiben* of a trial or an enrolment (slice 2F.8). */
+  protected async decideEnrolment(enrolmentId: string, convert: boolean): Promise<void> {
+    const d = this.detail();
+    if (!d || this.busy() || this.readOnly()) return;
+    this.busy.set(true);
+    this.lowHint.set('');
+    try {
+      if (convert) await this.api.convertTrial(crypto.randomUUID(), d.studentId, enrolmentId);
+      else {
+        const got = await this.api.withdraw(crypto.randomUUID(), d.studentId, enrolmentId);
+        if (got.warnings.includes('WORKLOAD_LOW')) {
+          this.lowHint.set(
+            this.i18n.t('epochs.coach.low', {
+              name: d.firstName,
+              ws: tenths(got.totalTenths, this.decimal()),
+              min: tenths(got.minTenths, this.decimal()),
+            }),
+          );
+        }
+      }
+      this.error.set(false);
+      this.removing.set('');
+    } catch {
+      this.error.set(true);
+    } finally {
+      this.busy.set(false);
+    }
+    await this.load();
+  }
   protected readonly inState = computed(() => {
     const p = this.detail()?.plan;
     return {

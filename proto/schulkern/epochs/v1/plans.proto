@@ -7,8 +7,8 @@
 // the offering page (slice 2B.3; UJ-15.S11, S25, UJ-14.S2, S20, S21, S24; board OfferingInfo).
 // Places and the draw (slice 2B.5; UJ-15.S10, E4, UJ-02.S16): a place asked for in a limited offering
 // is REQUESTED with an optional alternative until the draw job at window close decides it (no RPC
-// starts, previews or repeats the draw). Trial participation (slice 2B.8; UJ-15.S29): a trial is a flag on
-// the enrolment, saved as PENDING with the warning TRIAL; ConvertTrial turns it into a regular one.
+// starts, previews or repeats the draw). Trial participation (slices 2B.8 and 2F.8; UJ-15.S28, S29, UJ-16.S46): a trial is a flag on
+// the enrolment, saved CONFIRMED at once without a decision; ConvertTrial turns it into a regular one and Withdraw removes it.
 // Submitting and guardians (slice 2B.7; UJ-15.E5, E7, UJ-13.S2): SubmitPlan sends a draft to the coach; a
 // change by the student or a guardian returns a submitted plan to DRAFT and tells the coach, and on a
 // confirmed plan it is refused with FAILED_PRECONDITION "plan_confirmed" (slice 2D.6);
@@ -81,8 +81,14 @@ service PlanService {
   // "student_id", "request_reason" or "override_reason" (over 500 characters), "idempotency_key". NOT_FOUND
   // "enrolment" for one that is not in the student's plan or is cancelled, "epoch". PERMISSION_DENIED
   // "student" for a plan the caller may not change; "override" for an override_reason from anyone but the
-  // student's coach or the school admin. FAILED_PRECONDITION "plan_confirmed" for the student or a guardian
-  // on a confirmed plan, as for Enrol; "rejected" for a rejected enrolment (a rejection stands);
+  // student's coach or the school admin. A plan the coach confirmed is changed only by the student's coach (also her
+  // deputy) and the school admin: PERMISSION_DENIED "plan_confirmed" for the offering's teachers and the secretary,
+  // FAILED_PRECONDITION "plan_confirmed" for the student or a guardian, as for Enrol (slice 2F.8). A removal that leaves
+  // a confirmed plan below the minimum workload is removed at once by the student's coach (also her deputy) and
+  // answers the warning WORKLOAD_LOW with the new total as a hint; the school admin gets the warning and nothing is removed
+  // until override_reason is sent. The removal of a trial (cancel_reason REMOVED) is also decided by
+  // the offering's teachers while the plan is not confirmed and never asks for a window, a request or a workload
+  // warning. FAILED_PRECONDITION "rejected" for a rejected enrolment (a rejection stands);
   // "window_not_open" before the window opens; "series_whole_year" for an enrolment of a whole-year series (*Nur für
   // alle Epochen*, slice 2D.23; REQ-CUST-ACAD-047), for every caller: the family asks the coach or the offering's
   // teacher, who use RemoveFromSeries.
@@ -142,14 +148,17 @@ service PlanService {
   // enrolment in any other state (also WAITLISTED), "window_not_open" and "window_closed" outside the
   // window, and "plan_confirmed" on a plan the coach confirmed.
   rpc SetAlternative(SetAlternativeRequest) returns (SetAlternativeResponse);
-  // Turns the student's trial enrolment (PENDING or CONFIRMED) into a regular one: the flag is cleared
-  // and the normal rules run again (warnings, places, the enrolment window), so the answer is
-  // REQUESTED, WAITLISTED or CONFIRMED without a warning, PENDING with one (after the window closed the warning is
-  // WINDOW_CLOSED). NOT_FOUND "enrolment" for one that is not hers, "epoch"; INVALID_ARGUMENT
-  // "enrolment_id", "alternative_offering_id" (not a UUID, or not one of the offering's alternatives),
-  // "student_id", "idempotency_key"; PERMISSION_DENIED "student" for a plan the caller may not change
-  // (staff on behalf may not convert); FAILED_PRECONDITION "not_trial" for a regular enrolment,
-  // "window_not_open" before the window and "plan_confirmed" on a plan the coach confirmed.
+  // Turns a trial enrolment (CONFIRMED) into a regular one (*Definitiv einschreiben*): the flag is cleared and the
+  // normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED, WAITLISTED or
+  // CONFIRMED without a warning, PENDING with one (after the window closed the warning is WINDOW_CLOSED); a decider's
+  // own warnings (the student's coach, the school admin) are accepted in the same call. The student, her guardians
+  // (a child without a login), the offering's teachers and her coach decide while the plan is not confirmed, then only
+  // her coach (also her deputy) and the school admin; the plan keeps its state when staff decide (slice 2F.8).
+  // NOT_FOUND "enrolment" for one that is not hers, "epoch"; INVALID_ARGUMENT "enrolment_id",
+  // "alternative_offering_id" (not a UUID, or not one of the offering's alternatives), "student_id", "idempotency_key";
+  // PERMISSION_DENIED "student" for a caller who may not decide, "plan_confirmed" for an offering's teacher or the
+  // secretary on a confirmed plan; FAILED_PRECONDITION "not_trial" for a regular enrolment, "window_not_open" before
+  // the window and "plan_confirmed" for the student or a guardian on a confirmed plan.
   rpc ConvertTrial(ConvertTrialRequest) returns (ConvertTrialResponse);
   // Submits a DRAFT plan to the coach (SUBMITTED, the coach is told). FAILED_PRECONDITION "empty_plan"
   // for a plan without an active enrolment and "not_draft" for a plan that is submitted or confirmed.
@@ -317,7 +326,7 @@ message Enrolment {
   string offering_id = 2;
   // The state of the enrolment.
   EnrolmentStatus status = 3;
-  // The warnings the enrolment was saved with, for example RULE_GRADE, CLASH or TRIAL; empty for none.
+  // The warnings the enrolment was saved with, for example RULE_GRADE or CLASH; empty for none.
   repeated string warnings = 4;
   // The note of the student on a pending enrolment (slice 2B.4); empty for none.
   string student_note = 5;
@@ -332,8 +341,8 @@ message Enrolment {
   bool moved_by_draw = 8;
   // The place on the waitlist, 1 for the first; 0 unless WAITLISTED.
   int32 waitlist_position = 9;
-  // A trial (*Schnuppern*, slice 2B.8): PENDING with the warning TRIAL until accepted, then CONFIRMED;
-  // it counts no WS, holds no place and takes no part in the draw.
+  // A trial (*Schnuppern*, slices 2B.8 and 2F.8): CONFIRMED at once, never PENDING; it counts no WS, holds no place
+  // and takes no part in the draw.
   bool trial = 10;
   // The decision on a pending enrolment that was accepted (slice 2C.2): the comment and who decided; empty
   // for an enrolment nobody decided.
@@ -388,6 +397,9 @@ message Plan {
   // The target is an individual one (*Eigene Vorgabe*, slice 2D.25; REQ-CUST-ACAD-048): set for this plan by the coach, her
   // deputy or the school admin, and not one of the bands of the student's level.
   bool target_individual = 18;
+  // The weekly hours of the trial enrolments in tenths of a WS: shown next to the total, never part of it
+  // (slice 2F.8; REQ-CUST-ACAD-021).
+  int32 trial_tenths = 19;
 }
 
 // Asks for the epoch plan of a student.
@@ -426,6 +438,10 @@ message GetPlanResponse {
   bool current_year = 9;
   // The date *Einschreibung für das ganze Schuljahr ab* of the epoch's school year (slice 2D.21); unset without one.
   schulkern.common.v1.LocalDate year_planning_from = 10;
+  // The caller may decide the plan's trials (*Definitiv einschreiben*, *Ausschreiben*; slice 2F.8; REQ-CUST-ACAD-021):
+  // the student and a guardian of a child without a login while the plan is not confirmed, the student's coach (also her
+  // deputy) and the school admin always.
+  bool can_decide_trial = 11;
 }
 
 // A time grid to switch to or to unlock for a student.
@@ -659,12 +675,18 @@ message WithdrawRequest {
 message WithdrawResponse {
   // The plan after the removal.
   Plan plan = 1;
-  // The warnings the removal ran into and that nothing was removed for: "WINDOW_CLOSED".
+  // The warnings the removal ran into and that nothing was removed for: "WINDOW_CLOSED", or "WORKLOAD_LOW" (slice 2F.8); the
+  // coach's removal below the minimum is done and answers "WORKLOAD_LOW" as a hint (the plan no longer holds the enrolment).
   repeated string warnings = 2;
   // The removal was stored as a request (request_id), which is open until the owner decides.
   bool requested = 3;
   // The ID of the removal request; empty unless requested is true.
   string request_id = 4;
+  // With the warning WORKLOAD_LOW: the plan's total after the removal and the minimum of the student's target, both in
+  // tenths of a WS; 0 otherwise (slice 2F.8).
+  int32 total_tenths = 5;
+  // The minimum the total falls below, in tenths of a WS; 0 unless WORKLOAD_LOW.
+  int32 min_tenths = 6;
 }
 
 // Searches the released offerings of an epoch for a student by text and filters.

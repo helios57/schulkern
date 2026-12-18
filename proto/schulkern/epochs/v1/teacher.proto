@@ -169,6 +169,14 @@ message OfferingParticipant {
   string entered_by_name = 7;
   // Her enrolment carries the exception: a warning was set aside with a reason.
   bool exception = 8;
+  // The id of her enrolment (UUID), for deciding a trial.
+  string enrolment_id = 9;
+  // The caller may decide this trial row (*Definitiv einschreiben*, *Ausschreiben*; slice 2F.8): a teacher of the
+  // offering while her plan is not confirmed, her coach (also her deputy) and the school admin always; false for a
+  // regular row.
+  bool can_decide_trial = 10;
+  // A trial row whose plan the coach confirmed: only the coach decides (the list shows the hint instead of actions).
+  bool plan_confirmed = 11;
 }
 
 // One offering with its participants and the enrolments waiting for a decision.

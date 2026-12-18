@@ -221,3 +221,27 @@ func TestWholeYearSeries_rejectEndsTheYear(t *testing.T) {
 		t.Errorf("the teacher who rejected was told %d times", n)
 	}
 }
+
+// UJ-16.E38 (Go side): the teacher of a whole-year series ends only epochs whose plan the coach has not confirmed; the coach ends them all.
+func TestWholeYearSeries_teacherEndsOnlyUnconfirmedEpochs(t *testing.T) {
+	w := newWholeWorld(t)
+	w.confirmEpochPlan(w.nora, w.noraID, 4)
+	remove := func(who context.Context, from int32) error {
+		_, err := w.svc.RemoveFromSeries(who, &epochsv1.RemoveFromSeriesRequest{IdempotencyKey: key(), StudentId: w.noraID, OfferingId: w.offerings[3],
+			FromEpochNumber: from, OnlyThisEpoch: true, Reason: "Wechsel"})
+		return err
+	}
+	teacher := w.as(w.teacherID)
+	if err := remove(teacher, 4); code(err) != codes.PermissionDenied || msg(err) != plans.ReasonPlanConfirmed {
+		t.Fatalf("the teacher, epoch 4 confirmed: %v", err)
+	}
+	if w.active() != 5 {
+		t.Fatal("a refusal removed an enrolment")
+	}
+	if err := remove(teacher, 3); err != nil {
+		t.Fatalf("the teacher, epoch 3 not confirmed: %v", err)
+	}
+	if err := remove(w.coach, 4); err != nil {
+		t.Fatalf("the coach, epoch 4 confirmed: %v", err)
+	}
+}

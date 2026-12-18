@@ -229,7 +229,8 @@ func (t *TeacherService) GetTeacherOffering(ctx context.Context, req *epochsv1.G
 	rows, err := s.pool.Query(ctx, `
 		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''),
 		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = coalesce(se.coach_user_id, c.class_teacher_user_id)), ''),
-		       en.status, en.trial, coalesce(eb.first_name || ' ' || eb.last_name, ''), en.override_reason IS NOT NULL
+		       en.status, en.trial, coalesce(eb.first_name || ' ' || eb.last_name, ''), en.override_reason IS NOT NULL,
+		       en.enrolment_id::text, pl.state = 'CONFIRMED'
 		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN students st ON st.student_id = pl.student_id
 		LEFT JOIN users eb ON eb.user_id = en.entered_by
 		LEFT JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $2::date
@@ -243,11 +244,24 @@ func (t *TeacherService) GetTeacherOffering(ctx context.Context, req *epochsv1.G
 	if out.Participants, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.OfferingParticipant, error) {
 		var x epochsv1.OfferingParticipant
 		var st string
-		err := r.Scan(&x.StudentId, &x.Name, &x.ClassName, &x.CoachName, &st, &x.Trial, &x.EnteredByName, &x.Exception)
+		err := r.Scan(&x.StudentId, &x.Name, &x.ClassName, &x.CoachName, &st, &x.Trial, &x.EnteredByName, &x.Exception, &x.EnrolmentId, &x.PlanConfirmed)
 		x.Status = enrolmentStatuses[st]
 		return &x, err
 	}); err != nil {
 		return nil, s.done("listing the participants", err)
+	}
+	// A trial row carries the actions *Definitiv einschreiben* and *Ausschreiben* for who decides it: the student's coach (also
+	// her deputy) and the school admin always, a teacher of the offering while the plan is not confirmed (slice 2F.8).
+	for _, x := range out.Participants {
+		if !x.Trial {
+			continue
+		}
+		if p.Roles.Has(authz.RoleSchoolAdmin) {
+			x.CanDecideTrial = true
+		} else if x.CanDecideTrial, err = asCoach(ctx, s.pool, now, x.StudentId, p.UserID); err != nil {
+			return nil, s.done("finding the coach", err)
+		}
+		x.CanDecideTrial = x.CanDecideTrial || (!readOnly && !x.PlanConfirmed)
 	}
 	if out.Pending, err = pendingItems(ctx, s.pool, p, now, []catalog.Epoch{e}, req.GetOfferingId(), "", "", true, readOnly); err != nil {
 		return nil, s.done("listing the pending enrolments", err)

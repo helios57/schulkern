@@ -406,6 +406,24 @@ func (s *Service) RemoveFromSeries(ctx context.Context, req *epochsv1.RemoveFrom
 		} else if !ok {
 			return status.Error(codes.PermissionDenied, "not_owner")
 		}
+		// A teacher of the offerings who is not the student's coach ends only epochs whose plan the coach has not confirmed
+		// (slice 2F.8; PROFILES §3): the plans are locked by seriesOwner.
+		if owner, err := ownsRemoval(ctx, tx, now, p, student); err != nil {
+			return err
+		} else if !owner {
+			ids := make([]string, len(ending))
+			for i, h := range ending {
+				ids[i] = h.enrolment
+			}
+			var confirmed bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+				WHERE en.enrolment_id = ANY($1::uuid[]) AND pl.state = 'CONFIRMED')`, ids).Scan(&confirmed); err != nil {
+				return err
+			}
+			if confirmed {
+				return status.Error(codes.PermissionDenied, ReasonPlanConfirmed)
+			}
+		}
 		return s.endSeries(ctx, tx, now, p, student, ending, reason, req.GetOnlyThisEpoch())
 	})
 	if err != nil {

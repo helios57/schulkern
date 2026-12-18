@@ -322,6 +322,12 @@
             </div>
           }
 
+          @if (lowHint()) {
+            <div class="sk-banner" role="status" data-e2e="coach.low">
+              <sk-icon name="alert" /><span>{{ lowHint() }}</span>
+            </div>
+          }
+
           @if (waitingList.items().length > 0) {
             <section class="sk-vstack" [attr.aria-label]="i18n.t('epochs.decide.list')" data-e2e="coach.decisions">
               @for (item of waitingList.items(); track item.enrolmentId) {
@@ -456,6 +462,55 @@
                               <span class="sk-xs" data-e2e="coach.cell.trial">{{
                                 i18n.t('epochs.coach.cell.trial')
                               }}</span>
+                            }
+                            @if (
+                              !readOnly() && (h.enrolment.trial || (canRemoveCells() && !h.offering.series?.wholeYear))
+                            ) {
+                              @if (removing() === h.enrolment.id) {
+                                <span class="sk-xs" data-e2e="coach.remove.ask">{{
+                                  i18n.t('epochs.coach.remove.ask', { title: title(h.offering), name: firstName() })
+                                }}</span>
+                                <button
+                                  type="button"
+                                  class="sk-btn"
+                                  [disabled]="busy()"
+                                  (click)="decideEnrolment(h.enrolment.id, false)"
+                                  data-e2e="coach.remove.confirm"
+                                >
+                                  {{ i18n.t('epochs.coach.remove.confirm') }}
+                                </button>
+                                <button
+                                  type="button"
+                                  class="sk-btn sk-btn--ghost"
+                                  (click)="removing.set('')"
+                                  data-e2e="coach.remove.cancel"
+                                >
+                                  {{ i18n.t('epochs.coach.remove.cancel') }}
+                                </button>
+                              } @else {
+                                @if (h.enrolment.trial) {
+                                  <button
+                                    type="button"
+                                    class="sk-btn sk-btn--primary"
+                                    [disabled]="busy()"
+                                    (click)="decideEnrolment(h.enrolment.id, true)"
+                                    data-e2e="coach.trial.convert"
+                                  >
+                                    {{ i18n.t('epochs.coach.trial.convert') }}
+                                  </button>
+                                }
+                                <button
+                                  type="button"
+                                  class="sk-btn"
+                                  [disabled]="busy()"
+                                  (click)="removing.set(h.enrolment.id)"
+                                  [attr.data-e2e]="h.enrolment.trial ? 'coach.trial.remove' : 'coach.cell.remove'"
+                                >
+                                  {{
+                                    i18n.t(h.enrolment.trial ? 'epochs.coach.trial.remove' : 'epochs.coach.cell.remove')
+                                  }}
+                                </button>
+                              }
                             }
                             @if ($count > 1) {
                               <span skChip tone="warn" class="sk-xs" data-e2e="coach.cell.doubled"

@@ -12843,8 +12843,8 @@
    "name": "ConvertTrial",
    "path": "/api/v1/schulkern.epochs.v1.PlanService/ConvertTrial",
    "feature": "epochs",
-   "summary": "Turns the student's trial enrolment (PENDING or CONFIRMED) into a regular one: the flag is cleared and the normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED, WAITLISTED or CONFIRMED without a warning, PENDING with one (after the window closed the warning is WINDOW_CLOSED).",
-   "description": "Turns the student's trial enrolment (PENDING or CONFIRMED) into a regular one: the flag is cleared and the normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED, WAITLISTED or CONFIRMED without a warning, PENDING with one (after the window closed the warning is WINDOW_CLOSED). NOT_FOUND \"enrolment\" for one that is not hers, \"epoch\"; INVALID_ARGUMENT \"enrolment_id\", \"alternative_offering_id\" (not a UUID, or not one of the offering's alternatives), \"student_id\", \"idempotency_key\"; PERMISSION_DENIED \"student\" for a plan the caller may not change (staff on behalf may not convert); FAILED_PRECONDITION \"not_trial\" for a regular enrolment, \"window_not_open\" before the window and \"plan_confirmed\" on a plan the coach confirmed.",
+   "summary": "Turns a trial enrolment (CONFIRMED) into a regular one (*Definitiv einschreiben*): the flag is cleared and the normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED, WAITLISTED or CONFIRMED without a warning, PENDING with one (after the window closed the warning is WINDOW_CLOSED); a decider's own warnings (the student's coach, the school admin) are accepted in the same call.",
+   "description": "Turns a trial enrolment (CONFIRMED) into a regular one (*Definitiv einschreiben*): the flag is cleared and the normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED, WAITLISTED or CONFIRMED without a warning, PENDING with one (after the window closed the warning is WINDOW_CLOSED); a decider's own warnings (the student's coach, the school admin) are accepted in the same call. The student, her guardians (a child without a login), the offering's teachers and her coach decide while the plan is not confirmed, then only her coach (also her deputy) and the school admin; the plan keeps its state when staff decide. NOT_FOUND \"enrolment\" for one that is not hers, \"epoch\"; INVALID_ARGUMENT \"enrolment_id\", \"alternative_offering_id\" (not a UUID, or not one of the offering's alternatives), \"student_id\", \"idempotency_key\"; PERMISSION_DENIED \"student\" for a caller who may not decide, \"plan_confirmed\" for an offering's teacher or the secretary on a confirmed plan; FAILED_PRECONDITION \"not_trial\" for a regular enrolment, \"window_not_open\" before the window and \"plan_confirmed\" for the student or a guardian on a confirmed plan.",
    "command": true,
    "template": true,
    "notes": [],
@@ -12878,9 +12878,9 @@
     "student_id",
     "idempotency_key",
     "student",
+    "plan_confirmed",
     "not_trial",
-    "window_not_open",
-    "plan_confirmed"
+    "window_not_open"
    ],
    "warningCodes": [
     "WINDOW_CLOSED"
@@ -13628,6 +13628,12 @@
       "json": "yearPlanningFrom",
       "type": "LocalDate",
       "description": "The date *Einschreibung für das ganze Schuljahr ab* of the epoch's school year; unset without one."
+     },
+     {
+      "name": "can_decide_trial",
+      "json": "canDecideTrial",
+      "type": "bool",
+      "description": "The caller may decide the plan's trials (*Definitiv einschreiben*, *Ausschreiben*): the student and a guardian of a child without a login while the plan is not confirmed, the student's coach (also her deputy) and the school admin always."
      }
     ]
    },
@@ -14695,7 +14701,7 @@
    "path": "/api/v1/schulkern.epochs.v1.PlanService/Withdraw",
    "feature": "epochs",
    "summary": "Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED); a PENDING one at any time.",
-   "description": "Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED); a PENDING one at any time. After the window the answer is the warning WINDOW_CLOSED and nothing is removed, unless send_request or override_reason is set (see WithdrawRequest). INVALID_ARGUMENT \"enrolment_id\", \"student_id\", \"request_reason\" or \"override_reason\" (over 500 characters), \"idempotency_key\". NOT_FOUND \"enrolment\" for one that is not in the student's plan or is cancelled, \"epoch\". PERMISSION_DENIED \"student\" for a plan the caller may not change; \"override\" for an override_reason from anyone but the student's coach or the school admin. FAILED_PRECONDITION \"plan_confirmed\" for the student or a guardian on a confirmed plan, as for Enrol; \"rejected\" for a rejected enrolment (a rejection stands); \"window_not_open\" before the window opens; \"series_whole_year\" for an enrolment of a whole-year series (*Nur für alle Epochen*), for every caller: the family asks the coach or the offering's teacher, who use RemoveFromSeries.",
+   "description": "Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED); a PENDING one at any time. After the window the answer is the warning WINDOW_CLOSED and nothing is removed, unless send_request or override_reason is set (see WithdrawRequest). INVALID_ARGUMENT \"enrolment_id\", \"student_id\", \"request_reason\" or \"override_reason\" (over 500 characters), \"idempotency_key\". NOT_FOUND \"enrolment\" for one that is not in the student's plan or is cancelled, \"epoch\". PERMISSION_DENIED \"student\" for a plan the caller may not change; \"override\" for an override_reason from anyone but the student's coach or the school admin. A plan the coach confirmed is changed only by the student's coach (also her deputy) and the school admin: PERMISSION_DENIED \"plan_confirmed\" for the offering's teachers and the secretary, FAILED_PRECONDITION \"plan_confirmed\" for the student or a guardian, as for Enrol. A removal that leaves a confirmed plan below the minimum workload is removed at once by the student's coach (also her deputy) and answers the warning WORKLOAD_LOW with the new total as a hint; the school admin gets the warning and nothing is removed until override_reason is sent. The removal of a trial (cancel_reason REMOVED) is also decided by the offering's teachers while the plan is not confirmed and never asks for a window, a request or a workload warning. FAILED_PRECONDITION \"rejected\" for a rejected enrolment (a rejection stands); \"window_not_open\" before the window opens; \"series_whole_year\" for an enrolment of a whole-year series (*Nur für alle Epochen*), for every caller: the family asks the coach or the offering's teacher, who use RemoveFromSeries.",
    "command": true,
    "template": true,
    "notes": [],
@@ -14737,7 +14743,8 @@
     "series_whole_year"
    ],
    "warningCodes": [
-    "WINDOW_CLOSED"
+    "WINDOW_CLOSED",
+    "WORKLOAD_LOW"
    ],
    "request": {
     "name": "WithdrawRequest",
@@ -14797,7 +14804,7 @@
       "name": "warnings",
       "json": "warnings",
       "type": "string[]",
-      "description": "The warnings the removal ran into and that nothing was removed for: \"WINDOW_CLOSED\"."
+      "description": "The warnings the removal ran into and that nothing was removed for: \"WINDOW_CLOSED\", or \"WORKLOAD_LOW\"; the coach's removal below the minimum is done and answers \"WORKLOAD_LOW\" as a hint (the plan no longer holds the enrolment)."
      },
      {
       "name": "requested",
@@ -14810,6 +14817,18 @@
       "json": "requestId",
       "type": "string",
       "description": "The ID of the removal request; empty unless requested is true."
+     },
+     {
+      "name": "total_tenths",
+      "json": "totalTenths",
+      "type": "int32",
+      "description": "With the warning WORKLOAD_LOW: the plan's total after the removal and the minimum of the student's target, both in tenths of a WS; 0 otherwise."
+     },
+     {
+      "name": "min_tenths",
+      "json": "minTenths",
+      "type": "int32",
+      "description": "The minimum the total falls below, in tenths of a WS; 0 unless WORKLOAD_LOW."
      }
     ]
    },

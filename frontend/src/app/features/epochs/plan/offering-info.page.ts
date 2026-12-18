@@ -79,8 +79,6 @@ export class OfferingInfoPage {
   protected readonly busy = signal(false);
   /** The sheet *Trotzdem einschreiben* is open. */
   protected readonly sheet = signal(false);
-  /** The sheet of the trial (*Schnuppern*) is open. */
-  protected readonly trialSheet = signal(false);
   /** The page took the student's own action: the line under the title. */
   protected readonly done = signal<'' | 'enrolled'>('');
   /** The title of the module just removed, for the toast. */
@@ -187,6 +185,7 @@ export class OfferingInfoPage {
     () =>
       !this.binding() &&
       !this.whole() &&
+      !this.trial() &&
       (this.windowOpen() || this.info()?.enrolment?.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING),
   );
   /** The coach confirmed the plan: the student and her guardians only read the offering (slice 2D.6; UJ-15.S37). */
@@ -433,19 +432,27 @@ export class OfferingInfoPage {
   }
 
   /** *Schnuppern*: the first tap opens the sheet, its button saves the trial with the note. */
-  protected async tryOut(note = ''): Promise<void> {
+  protected async tryOut(): Promise<void> {
     const i = this.info();
     if (!i || this.busy() || !this.canTrial()) return;
-    if (!this.trialSheet()) {
-      this.trialSheet.set(true);
-      return;
-    }
+    // A trial takes effect at once: no sheet, no note, nobody decides (slice 2F.8; REQ-CUST-ACAD-021).
     await this.change(async () => {
-      await this.api.enrol(crypto.randomUUID(), i.offering!.id, '', note, '', true);
+      await this.api.enrol(crypto.randomUUID(), i.offering!.id, '', '', '', true);
       this.done.set('');
       this.removed.set('');
     });
-    this.trialSheet.set(false);
+  }
+
+  /** *Ausschreiben* of a trial: it disappears from the plan entirely, with no undo (slice 2F.8). */
+  protected async removeTrial(): Promise<void> {
+    const i = this.info();
+    if (!i?.enrolment || this.busy() || !this.trial() || !this.canPick()) return;
+    const id = i.enrolment.id;
+    await this.change(async () => {
+      await this.api.withdraw(crypto.randomUUID(), id);
+      this.done.set('');
+      this.removed.set('');
+    });
   }
 
   /** *Regulär einschreiben*: the trial becomes a regular enrolment, the normal rules apply. */

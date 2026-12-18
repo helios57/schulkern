@@ -8,14 +8,13 @@ import (
 
 // The warnings of an enrolment (slice 2B.4; DATA-MODEL §4, "Enrolment warnings"; AGENTS.md §5). None
 // blocks: an enrolment with one is saved as PENDING and waits for the offering's teacher or the
-// student's coach. TRIAL marks a trial enrolment (slice 2B.8).
+// student's coach; a trial (slice 2F.8) stores the ones it meets and is CONFIRMED at once.
 const (
 	WarnGrade        = "RULE_GRADE"
 	WarnPrerequisite = "RULE_PREREQUISITE"
 	WarnAgreement    = "RULE_AGREEMENT"
 	WarnClash        = "CLASH"
 	WarnWindowClosed = "WINDOW_CLOSED"
-	WarnTrial        = "TRIAL"
 )
 
 // MaxNote is the longest student note.

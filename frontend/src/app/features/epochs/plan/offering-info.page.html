@@ -333,6 +333,15 @@
           >
             {{ i18n.t('plan.info.trial.regular') }}
           </button>
+          <button
+            type="button"
+            class="sk-btn sk-btn--block"
+            [disabled]="busy()"
+            (click)="removeTrial()"
+            data-e2e="info.trial.remove"
+          >
+            {{ i18n.t('plan.info.trial.remove') }}
+          </button>
         }
         @if (i.enrolment) {
           <div class="sk-actions">
@@ -357,17 +366,6 @@
   @if (!binding() && removed()) {
     <sk-undo-toast [title]="removed()" [busy]="busy()" (undone)="undo()" />
   }
-}
-
-@if (trialSheet()) {
-  <sk-enrol-sheet
-    [title]="title()"
-    [lines]="warnings()"
-    [trial]="true"
-    [busy]="busy()"
-    (confirmed)="tryOut($event)"
-    (cancelled)="trialSheet.set(false)"
-  />
 }
 
 @if (sheet()) {

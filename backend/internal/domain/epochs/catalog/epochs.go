@@ -512,6 +512,46 @@ func ScheduleOpen(ctx context.Context, db jobs.DB, now time.Time, epochID string
 		IdempotencyKey: JobEnrolmentOpen + ":" + epochID + ":" + strconv.FormatInt(opens.Unix(), 10)})
 }
 
+// The two reminders of the coach (slice 2F.8; REQ-CUST-ACAD-021, REQ-CUST-ACAD-012): JobTrialReminder at the start of the eighth
+// day of an epoch tells her of the trials of her coachees that nobody decided, JobPlanReminder at the start of the seventh day
+// before the epoch of the coachees without a confirmed plan. Their payload is that of JobEnrolmentOpen (the epoch ID and the
+// instant), so a job for dates that were moved since is recognised and skipped.
+const (
+	JobTrialReminder = "epochs.trial_reminder"
+	JobPlanReminder  = "epochs.plan_reminder"
+)
+
+// TrialReminderAt is the start (Europe/Zurich) of the eighth day of the epoch: the day after its first week.
+func TrialReminderAt(d Dates) time.Time {
+	return time.Date(d.First.Year(), d.First.Month(), d.First.Day()+7, 0, 0, 0, 0, clock.Zurich)
+}
+
+// PlanReminderAt is the start (Europe/Zurich) of the seventh day before the first day of the epoch.
+func PlanReminderAt(d Dates) time.Time {
+	return time.Date(d.First.Year(), d.First.Month(), d.First.Day()-7, 0, 0, 0, 0, clock.Zurich)
+}
+
+// ScheduleReminders queues the two reminders of the coach for the dates of the epoch, each due at its instant, once per epoch and
+// instant (a handler reminds once per epoch besides). An instant that has passed needs none. Saving an epoch again with other
+// dates queues them for the new instants; the earlier jobs find their instant moved and do nothing.
+func ScheduleReminders(ctx context.Context, db jobs.DB, now time.Time, epochID string, d Dates) error {
+	for _, r := range []struct {
+		kind string
+		at   time.Time
+	}{{JobTrialReminder, TrialReminderAt(d)}, {JobPlanReminder, PlanReminderAt(d)}} {
+		if !r.at.After(now) {
+			continue
+		}
+		payload := protowire.AppendString(protowire.AppendTag(nil, 1, protowire.BytesType), epochID)
+		payload = protowire.AppendVarint(protowire.AppendTag(payload, 2, protowire.VarintType), uint64(r.at.Unix()))
+		if err := jobs.Enqueue(ctx, db, now, jobs.New{Feature: "epochs", Kind: r.kind, Payload: payload, RunAt: r.at,
+			IdempotencyKey: r.kind + ":" + epochID + ":" + strconv.FormatInt(r.at.Unix(), 10)}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // JobDraw is the job that runs the draw of an epoch when its enrolment window closes (slice 2B.5,
 // UJ-15.S10, UJ-02.S16). Its payload is that of JobEnrolmentOpen: the epoch ID and the closing instant,
 // so a job for a window that was moved since is recognised and skipped.

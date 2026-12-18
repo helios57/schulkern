@@ -39,16 +39,15 @@ export function isWaiting(i: PendingEnrolment): boolean {
   return i.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING;
 }
 
-/** The lines of what the enrolment ran into: an unmet rule, *Nur nach Absprache*, a clash, a closed window, a trial. */
+/** The lines of what the enrolment ran into: an unmet rule, *Nur nach Absprache*, a clash, a closed window. */
 export function whyLines(i18n: I18n, i: PendingEnrolment): string[] {
   const lines = warningLines(
     i18n,
-    i.warnings.filter((w) => w !== 'CLASH' && w !== 'TRIAL'),
+    i.warnings.filter((w) => w !== 'CLASH'),
     i.rules,
     [],
   );
   if (i.warnings.includes('CLASH')) lines.push(i18n.t('epochs.decide.clash'));
-  if (i.warnings.includes('TRIAL')) lines.push(i18n.t('epochs.decide.trialLine'));
   return lines;
 }
 

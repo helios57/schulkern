@@ -2,6 +2,7 @@ package plans
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -132,13 +133,14 @@ func (s *Service) replayWithdraw(ctx context.Context, tx pgx.Tx, now time.Time, 
 // removedAfterWindow writes the audit row and the notices of an enrolment removed after the window with the owner's
 // reason (slice 2D.4; UJ-15.E2): the student herself, her guardians with custody or academic view, her coach and the
 // offering's teachers, never the actor and never `skip` (the requester, who gets the notice of the decision).
-func (s *Service) removedAfterWindow(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, offering, reason string, skip []string) error {
+func (s *Service) removedAfterWindow(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, offering, reason string, skip, warnings []string) error {
 	title, err := titleOf(ctx, tx, offering)
 	if err != nil {
 		return err
 	}
 	if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.RemovedOnBehalf,
-		SubjectKind: audit.KindStudent, SubjectID: student, RelatedID: offering, Field: "offering", Before: title, Reason: reason, Override: true}); err != nil {
+		SubjectKind: audit.KindStudent, SubjectID: student, RelatedID: offering, Field: "offering", Before: title, After: strings.Join(warnings, ","),
+		Reason: reason, Override: true}); err != nil {
 		return err
 	}
 	return s.tellCircle(ctx, tx, p, now, student, offering, KindPlanRemoved, notify.Params{After: title, Subject: reason}, skip)
