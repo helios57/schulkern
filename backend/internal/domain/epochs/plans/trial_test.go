@@ -246,3 +246,19 @@ func TestConvertTrial_failure(t *testing.T) {
 		t.Fatalf("converted after the failure: %v %v", got, err)
 	}
 }
+
+// UJ-15.S28: a trial in an offering without a fixed time counts neither a module nor a WS (REQ-CUST-ACAD-021).
+func TestTrial_withoutFixedTimeCountsNothing(t *testing.T) {
+	s := newSite(t)
+	nora := s.as(s.students(1)[0])
+	free := s.offer("Geschichte: Entdeckungen", 0, 0, 0, 0, true)
+	got, err := s.trial(nora, free, "")
+	if err != nil || !got.Enrolment.Trial || got.Plan.TotalTenths != 0 || got.Plan.TrialTenths == 0 {
+		t.Fatalf("the trial: %v %v", got, err)
+	}
+	epoch, _ := s.closes()
+	plan, err := s.svc.GetPlan(nora, &epochsv1.GetPlanRequest{EpochId: epoch})
+	if err != nil || plan.Plan.TotalTenths != 0 || plan.Plan.TrialTenths == 0 {
+		t.Fatalf("the plan: %v %v", plan, err)
+	}
+}

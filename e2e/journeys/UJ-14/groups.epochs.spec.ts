@@ -79,6 +79,19 @@ test.describe('UJ-14 parallel groups', () => {
     await page.getByTestId('offeringEdit.back').click();
     await expect(holz.getByTestId('modules.card.time')).toHaveText(['G1 · Do 13:30–15:45', 'G2 · Mo 09:45–10:45']);
 
+    // *Alle Module der Schule* names each offering by epoch, weekday, time and group, one link per line.
+    await page.getByTestId('modules.view.all').click();
+    const row = page
+      .getByTestId('modules.row')
+      .filter({ has: page.getByTestId('modules.row.title').getByText('Holzwerkstatt I', { exact: true }) });
+    const links = row.getByTestId('modules.row.people');
+    await expect(links).toContainText([
+      'Teilnehmende · Epoche 2 · Do 13:30 · Gruppe G1',
+      'Teilnehmende · Epoche 2 · Mo 09:45 · Gruppe G2',
+    ]);
+    const lines = await links.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+    expect(new Set(lines).size).toBe(lines.length);
+
     // Students see both groups in their windows.
     const student = await newPage();
     const office = await newPage();

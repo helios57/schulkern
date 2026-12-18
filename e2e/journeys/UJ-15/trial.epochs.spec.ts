@@ -100,6 +100,16 @@ test.describe('UJ-15 trial participation', () => {
     await shot('UJ-15.S28', 'Planner');
     await shot('UJ-15.S28', 'CoachPlans', lukas);
 
+    // A trial in an offering without a fixed time counts neither a module nor a WS either: it joins the note beside the total.
+    await expect(page.getByTestId('plan.target')).toContainText('13 Module');
+    await openOffering(page, world.offerings['lesetagebuch']!);
+    await page.getByTestId('info.trial').click();
+    await expect(page.getByTestId('info.state')).toHaveText('Schnuppern');
+    await page.getByTestId('info.toPlan').click();
+    await expect(page.getByTestId('plan.ws')).toHaveText('19');
+    await expect(page.getByTestId('plan.target')).toContainText('13 Module');
+    await expect(page.getByTestId('plan.trialWs')).toHaveText('+ 2 WS Schnuppern');
+
     await ruth.goto(`/modules/offering/${handarbeit}`);
     await expect(ruth.getByTestId('tm.participant.name')).toHaveText([NORA.name]);
     await expect(ruth.getByTestId('tm.participant.trial')).toHaveText('Schnuppern');

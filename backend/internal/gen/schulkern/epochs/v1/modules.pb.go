@@ -744,7 +744,11 @@ type OfferingLink struct {
 	// The number of its epoch in the school year.
 	EpochNumber int32 `protobuf:"varint,3,opt,name=epoch_number,json=epochNumber,proto3" json:"epoch_number,omitempty"`
 	// The group's label, "" for a single group.
-	GroupLabel    string `protobuf:"bytes,4,opt,name=group_label,json=groupLabel,proto3" json:"group_label,omitempty"`
+	GroupLabel string `protobuf:"bytes,4,opt,name=group_label,json=groupLabel,proto3" json:"group_label,omitempty"`
+	// Its weekday, 1 (Monday) to 5; 0 without a fixed time.
+	Weekday int32 `protobuf:"varint,5,opt,name=weekday,proto3" json:"weekday,omitempty"`
+	// "HH:MM" of its start (its first window or its own start time); empty without a fixed time.
+	StartsAt      string `protobuf:"bytes,6,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -803,6 +807,20 @@ func (x *OfferingLink) GetEpochNumber() int32 {
 func (x *OfferingLink) GetGroupLabel() string {
 	if x != nil {
 		return x.GroupLabel
+	}
+	return ""
+}
+
+func (x *OfferingLink) GetWeekday() int32 {
+	if x != nil {
+		return x.Weekday
+	}
+	return 0
+}
+
+func (x *OfferingLink) GetStartsAt() string {
+	if x != nil {
+		return x.StartsAt
 	}
 	return ""
 }
@@ -1694,14 +1712,16 @@ const file_schulkern_epochs_v1_modules_proto_rawDesc = "" +
 	"\fCatalogScope\x12\x19\n" +
 	"\blevel_id\x18\x01 \x01(\tR\alevelId\x12\x17\n" +
 	"\asite_id\x18\x02 \x01(\tR\x06siteId\x12\x16\n" +
-	"\x06chosen\x18\x03 \x01(\bR\x06chosen\"\x90\x01\n" +
+	"\x06chosen\x18\x03 \x01(\bR\x06chosen\"\xc7\x01\n" +
 	"\fOfferingLink\x12\x1f\n" +
 	"\voffering_id\x18\x01 \x01(\tR\n" +
 	"offeringId\x12\x1b\n" +
 	"\tmodule_id\x18\x02 \x01(\tR\bmoduleId\x12!\n" +
 	"\fepoch_number\x18\x03 \x01(\x05R\vepochNumber\x12\x1f\n" +
 	"\vgroup_label\x18\x04 \x01(\tR\n" +
-	"groupLabel\"/\n" +
+	"groupLabel\x12\x18\n" +
+	"\aweekday\x18\x05 \x01(\x05R\aweekday\x12\x1b\n" +
+	"\tstarts_at\x18\x06 \x01(\tR\bstartsAt\"/\n" +
 	"\x10GetModuleRequest\x12\x1b\n" +
 	"\tmodule_id\x18\x01 \x01(\tR\bmoduleId\"H\n" +
 	"\x11GetModuleResponse\x123\n" +

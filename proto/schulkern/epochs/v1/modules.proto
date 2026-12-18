@@ -214,6 +214,10 @@ message OfferingLink {
   int32 epoch_number = 3;
   // The group's label, "" for a single group.
   string group_label = 4;
+  // Its weekday, 1 (Monday) to 5; 0 without a fixed time.
+  int32 weekday = 5;
+  // "HH:MM" of its start (its first window or its own start time); empty without a fixed time.
+  string starts_at = 6;
 }
 
 // Asks for one module.

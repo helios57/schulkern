@@ -28,6 +28,7 @@
   "col.action": "Action",
   "rules.none": "aucune",
   "offered.never": "jamais",
+  "link.group": "Groupe {label}",
   "offered.one": "1 époque",
   "offered.other": "{n} époques",
   "other": "Module d’un autre enseignant",
