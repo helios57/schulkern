@@ -157,6 +157,14 @@ func (t *TeacherService) GetTeacherWeek(ctx context.Context, req *epochsv1.GetTe
 	if out.CompletionsToRecord, err = completionsToRecord(ctx, s.pool, p.UserID, now); err != nil {
 		return nil, s.done("listing the completions to record", err)
 	}
+	// The enrolments a teacher marked *Bitte abmelden* in the coachees of the caller (and of the coach she stands in for): *Abmelden (n)*.
+	removals, err := removalsOf(ctx, s.pool, coachees, catalog.Day(now).Format(time.DateOnly))
+	if err != nil {
+		return nil, s.done("listing the removals", err)
+	}
+	for _, r := range removals {
+		out.RemovalsToDo = append(out.RemovalsToDo, &epochsv1.RemovalToDo{StudentId: r.student, Name: r.name, Title: r.title, EnrolmentId: r.enrolment, EpochId: r.epoch})
+	}
 	return out, nil
 }
 

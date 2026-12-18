@@ -13,6 +13,9 @@ import { EventStream } from '../../../core/rpc/events';
 
 /** The live event of a completion recorded or changed (scopes: the office, every teacher and the circle of each student). */
 const EVENT = 'schulkern.epochs.v1.CompletionsChanged';
+/** The live events of a plan and of an offering that changed: a participant who is taken out of the module leaves the list (slice 2F.9). */
+const PLAN_EVENT = 'schulkern.epochs.v1.PlanChanged';
+const OFFERING_EVENT = 'schulkern.epochs.v1.OfferingChanged';
 
 /**
  * The completions of an offering (CompletionService, slice 2F.1; board TeacherModule, tab *Abschluss*). `changes` moves with every
@@ -27,7 +30,12 @@ export class CompletionApi {
   constructor() {
     const events = inject(EventStream, { optional: true });
     const bump = () => this.changes.update((n) => n + 1);
-    const subs = [events?.of(EVENT).subscribe(bump), events?.snapshots.subscribe(bump)];
+    const subs = [
+      events?.of(EVENT).subscribe(bump),
+      events?.of(PLAN_EVENT).subscribe(bump),
+      events?.of(OFFERING_EVENT).subscribe(bump),
+      events?.snapshots.subscribe(bump),
+    ];
     inject(DestroyRef).onDestroy(() => subs.forEach((s) => s?.unsubscribe()));
   }
 
@@ -53,13 +61,12 @@ export class CompletionApi {
     ).then((r) => r.completion!);
   }
 
-  record(offeringId: string, entries: CompletionEntry[], reason: string): Promise<RecordCompletionsResponse> {
+  record(offeringId: string, entries: CompletionEntry[]): Promise<RecordCompletionsResponse> {
     return firstValueFrom(
       this.transport.request(this.service, this.service.methods.recordCompletions, {
         idempotencyKey: crypto.randomUUID(),
         offeringId,
         entries,
-        reason,
       }),
     );
   }

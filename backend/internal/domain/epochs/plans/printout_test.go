@@ -196,6 +196,14 @@ func TestWeekPlanPdf(t *testing.T) {
 		SELECT en.enrolment_id, 'COMPLETED', $2 FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id WHERE pl.student_id = $1::uuid AND en.offering_id = $3::uuid`,
 		nora, s.clock.Now(), math)
 	wants(t, later(), "Abgeschlossen", "Offen", "wartet auf Entscheid")
+	// The six statuses (slice 2F.9): each reads in its words (a word of each; the cell wraps long ones); *Bitte abmelden* is between the teacher and the coach and reads as open.
+	for status, word := range map[string]string{"COMPLETED_UPGRADE": "Upgrade", "ATTENDED": "Besucht", "WORK_MISSING": "Produkt", "NOT_COMPLETED": "Nicht"} {
+		s.exec2(`UPDATE module_completions SET status = $1`, status)
+		wants(t, later(), word, "Offen")
+	}
+	s.exec2(`UPDATE module_completions SET status = 'REMOVAL_REQUESTED'`)
+	lacks(t, later(), "Bitte abmelden", "Abgeschlossen", "Besucht", "Produkt", "Nicht", "Upgrade")
+	wants(t, later(), "Offen")
 	s.clock.Set(time.Date(2026, 10, 6, 10, 0, 0, 0, clock.Zurich))
 	// The coach, a teacher who is none, the school admin and the secretary read the same plan; so does a guardian of a child.
 	for who, ctx := range map[string]context.Context{

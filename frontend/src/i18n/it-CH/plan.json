@@ -360,7 +360,6 @@
   "cp.col.comment": "Riscontro dell’insegnante",
   "cp.col.reflection": "Autoriflessione",
   "cp.state.done": "Concluso",
-  "cp.state.retake": "Concluso (2º tentativo)",
   "cp.state.not": "Non concluso",
   "cp.state.open": "Aperto",
   "cp.none": "In questa epoca non ci sono ancora moduli.",
@@ -378,7 +377,6 @@
   "cp.sheet.noassessment": "nessuna verifica",
   "cp.sheet.tests": "Test",
   "cp.sheet.of": "{percent} % su {required} % richiesti",
-  "cp.sheet.retake": "2º tentativo",
   "cp.sheet.tasks": "Compiti",
   "cp.sheet.comment": "Riscontro",
   "cp.sheet.by": "Registrato da",
@@ -491,5 +489,9 @@
   "cn.epoch.label": "Riflessione dell’epoca",
   "cn.show": "Mostra le voci",
   "rf.individual": "individuale",
-  "rf.rerate": "Nuovi obiettivi: valutati di nuovo, per favore."
+  "rf.rerate": "Nuovi obiettivi: valutati di nuovo, per favore.",
+  "cp.state.upgrade": "Concluso con upgrade",
+  "cp.state.attended": "Frequentato",
+  "cp.state.missing": "Verifica o prodotto mancante",
+  "cp.sheet.upgrade": "Upgrade {n}"
 }

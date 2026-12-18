@@ -360,7 +360,6 @@
   "cp.col.comment": "Rückmeldung der Lehrperson",
   "cp.col.reflection": "Selbstreflexion",
   "cp.state.done": "Abgeschlossen",
-  "cp.state.retake": "Abgeschlossen (2. Versuch)",
   "cp.state.not": "Nicht abgeschlossen",
   "cp.state.open": "Offen",
   "cp.none": "In dieser Epoche gibt es noch keine Module.",
@@ -378,7 +377,6 @@
   "cp.sheet.noassessment": "keine Lernkontrolle",
   "cp.sheet.tests": "Tests",
   "cp.sheet.of": "{percent} % von verlangten {required} %",
-  "cp.sheet.retake": "2. Versuch",
   "cp.sheet.tasks": "Aufträge",
   "cp.sheet.comment": "Rückmeldung",
   "cp.sheet.by": "Eingetragen von",
@@ -491,5 +489,9 @@
   "cn.epoch.label": "Epochenreflexion",
   "cn.show": "Einträge anzeigen",
   "rf.individual": "individuell",
-  "rf.rerate": "Neue Lernziele: bitte neu einschätzen."
+  "rf.rerate": "Neue Lernziele: bitte neu einschätzen.",
+  "cp.state.upgrade": "Abgeschlossen mit Upgrade",
+  "cp.state.attended": "Besucht",
+  "cp.state.missing": "LK oder Produkt fehlt",
+  "cp.sheet.upgrade": "Upgrade {n}"
 }

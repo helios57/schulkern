@@ -8,7 +8,7 @@ import {
 } from '../../../frontend/src/gen/schulkern/epochs/v1/completions';
 import { expect, test } from '../../fixtures';
 import { NORA, coachWorld } from '../../fixtures/coach';
-import { DONE, closingWeek, entry, enrolmentOf, record } from '../../fixtures/completions';
+import { DONE, chooseStatus, closingWeek, entry, enrolmentOf, record } from '../../fixtures/completions';
 import { signIn } from '../../fixtures/login';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
@@ -107,7 +107,7 @@ test.describe('UJ-15 the self-reflection', () => {
     // Lukas Meier sees her rating next to his own on the completion sheet, rates the goals himself and records the completion.
     await w.lukas.goto(`/modules/offering/${w.world.offerings['holz']}?tab=completion`);
     const row = w.lukas.getByTestId('cmp.row').filter({ hasText: NORA.name });
-    await row.getByTestId('cmp.yes').click();
+    await chooseStatus(row, DONE);
     await row.getByTestId('cmp.sheet').click();
     await expect(row.getByTestId('cmp.goal.self')).toHaveText([
       'Selbsteinschätzung: gut',
@@ -118,8 +118,7 @@ test.describe('UJ-15 the self-reflection', () => {
     for (const [i, level] of mine.entries())
       await row.getByTestId('cmp.goal').nth(i).getByTestId(`cmp.level.${level}`).click();
     await shot('UJ-15.S27', 'TeacherModule', w.lukas);
-    await w.lukas.getByTestId('cmp.save').click();
-    await expect(w.lukas.getByTestId('cmp.status')).toHaveText('Gespeichert.');
+    await expect(row.getByTestId('cmp.row.saved')).toBeVisible();
 
     // Without a reload the first part of Nora's page is read-only, with both ratings, and the review is open.
     await expect(nora.getByTestId('rf.chip')).toHaveText('Abschluss eingetragen');

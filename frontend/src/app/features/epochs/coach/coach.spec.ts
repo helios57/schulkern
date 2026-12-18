@@ -51,6 +51,7 @@ const detail = (total: number, min: number, minimum: number): GetCoacheePlanResp
   readOnly: false,
   level: undefined,
   gridUnlocks: undefined,
+  removalRequests: [],
 });
 
 describe('the coach list (UJ-16.S2)', () => {

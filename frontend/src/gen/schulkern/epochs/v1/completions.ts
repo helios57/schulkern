@@ -23,14 +23,25 @@ export const protobufFileName = "schulkern/epochs/v1/completions.proto";
  * UJ-02.S7) and the self-reflection of an enrolment (REQ-CUST-ACAD-020; UJ-15.S27, E12, E15, E16).
  */
 
-/** The state of a participant's completion. */
+/** The state of a participant's completion (slice 2F.9): the six statuses of a completion sheet. */
 export enum CompletionStatus {
   /** COMPLETION_STATUS_UNSPECIFIED - Offen*: nothing is recorded yet. Never sent in an entry. */
   COMPLETION_STATUS_UNSPECIFIED = 0,
-  /** COMPLETION_STATUS_COMPLETED - Abgeschlossen*. */
+  /** COMPLETION_STATUS_COMPLETED - Abgeschlossen*: its WS count as completed. */
   COMPLETION_STATUS_COMPLETED = 1,
   /** COMPLETION_STATUS_NOT_COMPLETED - Nicht abgeschlossen*. */
   COMPLETION_STATUS_NOT_COMPLETED = 2,
+  /** COMPLETION_STATUS_COMPLETED_UPGRADE - Abgeschlossen mit Upgrade*: its WS count as completed; it needs no upgrade entry. */
+  COMPLETION_STATUS_COMPLETED_UPGRADE = 3,
+  /** COMPLETION_STATUS_ATTENDED - Besucht*: its WS count as completed. */
+  COMPLETION_STATUS_ATTENDED = 4,
+  /** COMPLETION_STATUS_WORK_MISSING - LK oder Produkt fehlt*: the assessment or the product is still missing; its WS count as not completed. */
+  COMPLETION_STATUS_WORK_MISSING = 5,
+  /**
+   * COMPLETION_STATUS_REMOVAL_REQUESTED - Bitte abmelden*: the enrolment is a mistake; the student's coach is asked to take her out. The module counts as open and
+   * the student and her guardians see it as *Offen*. Not a status of a self module.
+   */
+  COMPLETION_STATUS_REMOVAL_REQUESTED = 6,
   UNRECOGNIZED = -1,
 }
 
@@ -45,6 +56,18 @@ export function completionStatusFromJSON(object: any): CompletionStatus {
     case 2:
     case "COMPLETION_STATUS_NOT_COMPLETED":
       return CompletionStatus.COMPLETION_STATUS_NOT_COMPLETED;
+    case 3:
+    case "COMPLETION_STATUS_COMPLETED_UPGRADE":
+      return CompletionStatus.COMPLETION_STATUS_COMPLETED_UPGRADE;
+    case 4:
+    case "COMPLETION_STATUS_ATTENDED":
+      return CompletionStatus.COMPLETION_STATUS_ATTENDED;
+    case 5:
+    case "COMPLETION_STATUS_WORK_MISSING":
+      return CompletionStatus.COMPLETION_STATUS_WORK_MISSING;
+    case 6:
+    case "COMPLETION_STATUS_REMOVAL_REQUESTED":
+      return CompletionStatus.COMPLETION_STATUS_REMOVAL_REQUESTED;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -60,6 +83,14 @@ export function completionStatusToJSON(object: CompletionStatus): string {
       return "COMPLETION_STATUS_COMPLETED";
     case CompletionStatus.COMPLETION_STATUS_NOT_COMPLETED:
       return "COMPLETION_STATUS_NOT_COMPLETED";
+    case CompletionStatus.COMPLETION_STATUS_COMPLETED_UPGRADE:
+      return "COMPLETION_STATUS_COMPLETED_UPGRADE";
+    case CompletionStatus.COMPLETION_STATUS_ATTENDED:
+      return "COMPLETION_STATUS_ATTENDED";
+    case CompletionStatus.COMPLETION_STATUS_WORK_MISSING:
+      return "COMPLETION_STATUS_WORK_MISSING";
+    case CompletionStatus.COMPLETION_STATUS_REMOVAL_REQUESTED:
+      return "COMPLETION_STATUS_REMOVAL_REQUESTED";
     case CompletionStatus.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
@@ -159,6 +190,22 @@ export function yesNoToJSON(object: YesNo): string {
   }
 }
 
+/** One upgrade of a completion sheet: a further attempt, also to improve a passed result. Both parts are optional. */
+export interface Upgrade {
+  /** The day of the upgrade; unset for none. It does not lie before the assessment date of the sheet. */
+  on:
+    | LocalDate
+    | undefined;
+  /** The percent reached, 0–100; unset for none. */
+  percent?: number | undefined;
+}
+
+/** What the database keeps of the upgrades of a sheet (module_completions.upgrades), in the order they were entered. */
+export interface StoredUpgrades {
+  /** The upgrades. */
+  upgrades: Upgrade[];
+}
+
 /** Asks for the completions of one offering. */
 export interface GetCompletionsRequest {
   /** The ID of the offering (UUID). */
@@ -185,11 +232,6 @@ export interface CompletionRow {
   assignmentsPercent?:
     | number
     | undefined;
-  /**
-   * The reason given when the completion was recorded or changed after the closing week (the *Ausnahme* badge); empty
-   * otherwise.
-   */
-  lateReason: string;
   /** The display name of the person who recorded it last; empty while nothing is recorded. */
   recordedByName: string;
   /** The day it was recorded or changed last; unset while nothing is recorded. */
@@ -204,14 +246,6 @@ export interface CompletionRow {
   requiredPercent?:
     | number
     | undefined;
-  /** The date of the second attempt; unset for none. */
-  retakeOn:
-    | LocalDate
-    | undefined;
-  /** The percent reached in the second attempt; unset for none. */
-  retakePercent?:
-    | number
-    | undefined;
   /**
    * The learning goals as copied when the sheet was saved, with their rating; empty while nothing is recorded or when the module
    * had no goals then.
@@ -223,6 +257,11 @@ export interface CompletionRow {
   individual: boolean;
   /** True while the sheet may still take other goals: the completion is not recorded (slice 2F.5). */
   goalsOpen: boolean;
+  /**
+   * The upgrades in the order they were entered (slice 2F.9). A sheet saved before slice 2F.9 shows its second attempt as the first
+   * upgrade, and a COMPLETED one with a second attempt as COMPLETED_UPGRADE.
+   */
+  upgrades: Upgrade[];
 }
 
 /** One learning goal with its rating. */
@@ -255,8 +294,6 @@ export interface GetCompletionsResponse {
   epoch:
     | Epoch
     | undefined;
-  /** Today lies after the last day of the closing week: a change needs a reason. */
-  closingPassed: boolean;
   /** True when the caller may record: a teacher of the offering and the school admin. */
   canRecord: boolean;
   /** True for an offering the caller does not teach and is no school admin of: every teacher reads it. */
@@ -271,7 +308,7 @@ export interface GetCompletionsResponse {
 export interface CompletionEntry {
   /** The ID of the student (UUID); she must be a confirmed, non-trial participant of the offering. */
   studentId: string;
-  /** COMPLETED or NOT_COMPLETED. */
+  /** One of the six statuses; UNSPECIFIED is refused. */
   status: CompletionStatus;
   /** The comment, at most 500 characters after trimming spaces; empty for none. */
   comment: string;
@@ -291,19 +328,16 @@ export interface CompletionEntry {
   requiredPercent?:
     | number
     | undefined;
-  /** The date of the second attempt; must not lie before assessed_on; unset for none. */
-  retakeOn:
-    | LocalDate
-    | undefined;
-  /** The percent of the second attempt, 0–100; needs retake_on (a percent without a date is an error); unset for none. */
-  retakePercent?:
-    | number
-    | undefined;
   /**
    * The rating of each learning goal in the module's order (at most 15), for the goals the teacher rated; shorter than the module's
    * goals is fine, an unrated goal stays unrated. Empty leaves the ratings of a saved sheet as they are.
    */
   goalLevels: GoalLevel[];
+  /**
+   * The upgrades in their order (slice 2F.9): any number, each with an optional date (not before assessed_on) and an optional
+   * percent 0–100. The list replaces the saved one; an upgrade with an error is left out and comes back in `errors` with its index.
+   */
+  upgrades: Upgrade[];
 }
 
 /** Asks to record the completions of some participants. */
@@ -314,30 +348,27 @@ export interface RecordCompletionsRequest {
   offeringId: string;
   /** One to 200 entries, each student once. */
   entries: CompletionEntry[];
-  /**
-   * The reason for recording after the closing week, at most 500 characters after trimming spaces; required then, ignored
-   * inside the closing week or before it.
-   */
-  reason: string;
 }
 
-/** An entry that was not saved. */
+/** A value of an entry that was not saved (slice 2F.9: only that value; the other values of the entry are saved). */
 export interface CompletionEntryError {
   /** The ID of the student (UUID) of the entry. */
   studentId: string;
   /**
-   * The field: "tests_percent", "assignments_percent", "required_percent", "retake_percent", "retake_on", "assessed_on", "goal_levels", "comment" or
-   * "student" (not a participant of the offering).
+   * The field: "tests_percent", "assignments_percent", "required_percent", "assessed_on", "goal_levels", "comment", "upgrade_on",
+   * "upgrade_percent", "upgrades" or "student" (not a participant of the offering).
    */
   field: string;
   /**
-   * "range" for a percent outside 0–100, "too_long" for a comment over 500 characters, "not_participant" for a student who is
-   * not a confirmed, non-trial participant, "before_assessment" for a second attempt dated before the assessment (field
-   * "retake_on") and "missing" for a second-attempt percent without a date (field "retake_on"); "invalid" for a date that does
-   * not exist (fields "assessed_on" and "retake_on"); "range" also for goal_levels with more entries than the module has goals
-   * (field "goal_levels").
+   * "range" for a percent outside 0–100 (fields "tests_percent", "assignments_percent", "required_percent" and "upgrade_percent"),
+   * "too_long" for a comment over 500 characters, "not_participant" for a student who is not a confirmed, non-trial participant
+   * (the whole entry is not saved), "before_assessment" for an upgrade dated before the assessment (field "upgrade_on"), "invalid"
+   * for a date that does not exist (fields "assessed_on" and "upgrade_on"), "range" also for goal_levels with more entries than
+   * the module has goals (field "goal_levels") and "too_many" for more than 50 upgrades (field "upgrades").
    */
   code: string;
+  /** The position (from 0) of the upgrade in the entry's list for the fields "upgrade_on" and "upgrade_percent"; 0 otherwise. */
+  index: number;
 }
 
 /** The completions after the call. */
@@ -348,7 +379,10 @@ export interface RecordCompletionsResponse {
     | undefined;
   /** The entries that were not saved, with the field; the others are saved. */
   errors: CompletionEntryError[];
-  /** How many completions were saved as new or changed (an entry equal to the saved one is not counted). */
+  /**
+   * How many completions were saved as new or changed (an entry equal to the saved one is not counted; an entry some of whose
+   * values had an error counts when its other values changed the sheet).
+   */
   saved: number;
 }
 
@@ -470,7 +504,7 @@ export interface MyCompletion {
   teachers: string;
   /** The weekly hours in tenths of a WS; 0 for a module without WS (*Lernzeit*). */
   workloadTenths: number;
-  /** COMPLETED or NOT_COMPLETED; UNSPECIFIED while nothing is recorded (*offen*). */
+  /** The status of the sheet; UNSPECIFIED while nothing is recorded and for *Bitte abmelden* (*offen*; the family does not see it). */
   status: CompletionStatus;
   /** The comment of the teacher; empty for none. */
   comment: string;
@@ -482,20 +516,12 @@ export interface MyCompletion {
   assignmentsPercent?:
     | number
     | undefined;
-  /** The date of the second attempt through which a COMPLETED completion was reached; unset for none. */
-  retakeOn:
-    | LocalDate
-    | undefined;
   /** Lernkontrolle am*; unset for none (slice 2F.7, the read-only sheet *Ansehen*). */
   assessedOn:
     | LocalDate
     | undefined;
   /** Verlangt*: the percent required of this student, the offering's pass mark while the teacher set none; unset for none. Shown, never enforced. */
   requiredPercent?:
-    | number
-    | undefined;
-  /** The percent reached in the second attempt; unset for none. */
-  retakePercent?:
     | number
     | undefined;
   /**
@@ -506,7 +532,11 @@ export interface MyCompletion {
   /** The display name of the person who recorded the completion last; empty while nothing is recorded. */
   recordedByName: string;
   /** The day it was recorded or changed last; unset while nothing is recorded. */
-  recordedOn: LocalDate | undefined;
+  recordedOn:
+    | LocalDate
+    | undefined;
+  /** The upgrades of the sheet in their order (slice 2F.9); none for a self module. */
+  upgrades: Upgrade[];
 }
 
 /** One epoch with its modules and tiles. */
@@ -932,6 +962,160 @@ export interface SetIndividualGoalsResponse {
   row: CompletionRow | undefined;
 }
 
+function createBaseUpgrade(): Upgrade {
+  return { on: undefined, percent: undefined };
+}
+
+export const Upgrade: MessageFns<Upgrade> = {
+  encode(message: Upgrade, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.on !== undefined) {
+      LocalDate.encode(message.on, writer.uint32(10).fork()).join();
+    }
+    if (message.percent !== undefined) {
+      writer.uint32(16).int32(message.percent);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): Upgrade {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpgrade();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.on = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.percent = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): Upgrade {
+    return {
+      on: isSet(object.on) ? LocalDate.fromJSON(object.on) : undefined,
+      percent: isSet(object.percent) ? globalThis.Number(object.percent) : undefined,
+    };
+  },
+
+  toJSON(message: Upgrade): unknown {
+    const obj: any = {};
+    if (message.on !== undefined) {
+      obj.on = LocalDate.toJSON(message.on);
+    }
+    if (message.percent !== undefined) {
+      obj.percent = Math.round(message.percent);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<Upgrade>): Upgrade {
+    return Upgrade.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<Upgrade>): Upgrade {
+    const message = createBaseUpgrade();
+    message.on = (object.on !== undefined && object.on !== null) ? LocalDate.fromPartial(object.on) : undefined;
+    message.percent = object.percent ?? undefined;
+    return message;
+  },
+};
+
+function createBaseStoredUpgrades(): StoredUpgrades {
+  return { upgrades: [] };
+}
+
+export const StoredUpgrades: MessageFns<StoredUpgrades> = {
+  encode(message: StoredUpgrades, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.upgrades) {
+      Upgrade.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): StoredUpgrades {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseStoredUpgrades();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.upgrades.push(Upgrade.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): StoredUpgrades {
+    return {
+      upgrades: globalThis.Array.isArray(object?.upgrades) ? object.upgrades.map((e: any) => Upgrade.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: StoredUpgrades): unknown {
+    const obj: any = {};
+    if (message.upgrades?.length) {
+      obj.upgrades = message.upgrades.map((e) => Upgrade.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<StoredUpgrades>): StoredUpgrades {
+    return StoredUpgrades.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<StoredUpgrades>): StoredUpgrades {
+    const message = createBaseStoredUpgrades();
+    message.upgrades = object.upgrades?.map((e) => Upgrade.fromPartial(e)) || [];
+    return message;
+  },
+};
+
 function createBaseGetCompletionsRequest(): GetCompletionsRequest {
   return { offeringId: "" };
 }
@@ -1014,17 +1198,15 @@ function createBaseCompletionRow(): CompletionRow {
     comment: "",
     testsPercent: undefined,
     assignmentsPercent: undefined,
-    lateReason: "",
     recordedByName: "",
     recordedOn: undefined,
     assessedOn: undefined,
     requiredPercent: undefined,
-    retakeOn: undefined,
-    retakePercent: undefined,
     goals: [],
     enrolmentId: "",
     individual: false,
     goalsOpen: false,
+    upgrades: [],
   };
 }
 
@@ -1051,9 +1233,6 @@ export const CompletionRow: MessageFns<CompletionRow> = {
     if (message.assignmentsPercent !== undefined) {
       writer.uint32(56).int32(message.assignmentsPercent);
     }
-    if (message.lateReason !== "") {
-      writer.uint32(66).string(message.lateReason);
-    }
     if (message.recordedByName !== "") {
       writer.uint32(74).string(message.recordedByName);
     }
@@ -1066,12 +1245,6 @@ export const CompletionRow: MessageFns<CompletionRow> = {
     if (message.requiredPercent !== undefined) {
       writer.uint32(96).int32(message.requiredPercent);
     }
-    if (message.retakeOn !== undefined) {
-      LocalDate.encode(message.retakeOn, writer.uint32(106).fork()).join();
-    }
-    if (message.retakePercent !== undefined) {
-      writer.uint32(112).int32(message.retakePercent);
-    }
     for (const v of message.goals) {
       GoalRating.encode(v!, writer.uint32(122).fork()).join();
     }
@@ -1083,6 +1256,9 @@ export const CompletionRow: MessageFns<CompletionRow> = {
     }
     if (message.goalsOpen !== false) {
       writer.uint32(144).bool(message.goalsOpen);
+    }
+    for (const v of message.upgrades) {
+      Upgrade.encode(v!, writer.uint32(154).fork()).join();
     }
     return writer;
   },
@@ -1156,14 +1332,6 @@ export const CompletionRow: MessageFns<CompletionRow> = {
             message.assignmentsPercent = reader.int32();
             continue;
           }
-          case 8: {
-            if (tag !== 66) {
-              break;
-            }
-
-            message.lateReason = reader.string();
-            continue;
-          }
           case 9: {
             if (tag !== 74) {
               break;
@@ -1196,22 +1364,6 @@ export const CompletionRow: MessageFns<CompletionRow> = {
             message.requiredPercent = reader.int32();
             continue;
           }
-          case 13: {
-            if (tag !== 106) {
-              break;
-            }
-
-            message.retakeOn = LocalDate.decode(reader, reader.uint32());
-            continue;
-          }
-          case 14: {
-            if (tag !== 112) {
-              break;
-            }
-
-            message.retakePercent = reader.int32();
-            continue;
-          }
           case 15: {
             if (tag !== 122) {
               break;
@@ -1242,6 +1394,14 @@ export const CompletionRow: MessageFns<CompletionRow> = {
             }
 
             message.goalsOpen = reader.bool();
+            continue;
+          }
+          case 19: {
+            if (tag !== 154) {
+              break;
+            }
+
+            message.upgrades.push(Upgrade.decode(reader, reader.uint32()));
             continue;
           }
         }
@@ -1281,11 +1441,6 @@ export const CompletionRow: MessageFns<CompletionRow> = {
         : isSet(object.assignments_percent)
         ? globalThis.Number(object.assignments_percent)
         : undefined,
-      lateReason: isSet(object.lateReason)
-        ? globalThis.String(object.lateReason)
-        : isSet(object.late_reason)
-        ? globalThis.String(object.late_reason)
-        : "",
       recordedByName: isSet(object.recordedByName)
         ? globalThis.String(object.recordedByName)
         : isSet(object.recorded_by_name)
@@ -1306,16 +1461,6 @@ export const CompletionRow: MessageFns<CompletionRow> = {
         : isSet(object.required_percent)
         ? globalThis.Number(object.required_percent)
         : undefined,
-      retakeOn: isSet(object.retakeOn)
-        ? LocalDate.fromJSON(object.retakeOn)
-        : isSet(object.retake_on)
-        ? LocalDate.fromJSON(object.retake_on)
-        : undefined,
-      retakePercent: isSet(object.retakePercent)
-        ? globalThis.Number(object.retakePercent)
-        : isSet(object.retake_percent)
-        ? globalThis.Number(object.retake_percent)
-        : undefined,
       goals: globalThis.Array.isArray(object?.goals)
         ? object.goals.map((e: any) => GoalRating.fromJSON(e))
         : [],
@@ -1330,6 +1475,9 @@ export const CompletionRow: MessageFns<CompletionRow> = {
         : isSet(object.goals_open)
         ? globalThis.Boolean(object.goals_open)
         : false,
+      upgrades: globalThis.Array.isArray(object?.upgrades)
+        ? object.upgrades.map((e: any) => Upgrade.fromJSON(e))
+        : [],
     };
   },
 
@@ -1356,9 +1504,6 @@ export const CompletionRow: MessageFns<CompletionRow> = {
     if (message.assignmentsPercent !== undefined) {
       obj.assignmentsPercent = Math.round(message.assignmentsPercent);
     }
-    if (message.lateReason !== "") {
-      obj.lateReason = message.lateReason;
-    }
     if (message.recordedByName !== "") {
       obj.recordedByName = message.recordedByName;
     }
@@ -1371,12 +1516,6 @@ export const CompletionRow: MessageFns<CompletionRow> = {
     if (message.requiredPercent !== undefined) {
       obj.requiredPercent = Math.round(message.requiredPercent);
     }
-    if (message.retakeOn !== undefined) {
-      obj.retakeOn = LocalDate.toJSON(message.retakeOn);
-    }
-    if (message.retakePercent !== undefined) {
-      obj.retakePercent = Math.round(message.retakePercent);
-    }
     if (message.goals?.length) {
       obj.goals = message.goals.map((e) => GoalRating.toJSON(e));
     }
@@ -1388,6 +1527,9 @@ export const CompletionRow: MessageFns<CompletionRow> = {
     }
     if (message.goalsOpen !== false) {
       obj.goalsOpen = message.goalsOpen;
+    }
+    if (message.upgrades?.length) {
+      obj.upgrades = message.upgrades.map((e) => Upgrade.toJSON(e));
     }
     return obj;
   },
@@ -1404,7 +1546,6 @@ export const CompletionRow: MessageFns<CompletionRow> = {
     message.comment = object.comment ?? "";
     message.testsPercent = object.testsPercent ?? undefined;
     message.assignmentsPercent = object.assignmentsPercent ?? undefined;
-    message.lateReason = object.lateReason ?? "";
     message.recordedByName = object.recordedByName ?? "";
     message.recordedOn = (object.recordedOn !== undefined && object.recordedOn !== null)
       ? LocalDate.fromPartial(object.recordedOn)
@@ -1413,14 +1554,11 @@ export const CompletionRow: MessageFns<CompletionRow> = {
       ? LocalDate.fromPartial(object.assessedOn)
       : undefined;
     message.requiredPercent = object.requiredPercent ?? undefined;
-    message.retakeOn = (object.retakeOn !== undefined && object.retakeOn !== null)
-      ? LocalDate.fromPartial(object.retakeOn)
-      : undefined;
-    message.retakePercent = object.retakePercent ?? undefined;
     message.goals = object.goals?.map((e) => GoalRating.fromPartial(e)) || [];
     message.enrolmentId = object.enrolmentId ?? "";
     message.individual = object.individual ?? false;
     message.goalsOpen = object.goalsOpen ?? false;
+    message.upgrades = object.upgrades?.map((e) => Upgrade.fromPartial(e)) || [];
     return message;
   },
 };
@@ -1600,15 +1738,7 @@ export const StoredGoalRatings: MessageFns<StoredGoalRatings> = {
 };
 
 function createBaseGetCompletionsResponse(): GetCompletionsResponse {
-  return {
-    offeringId: "",
-    epoch: undefined,
-    closingPassed: false,
-    canRecord: false,
-    readOnly: false,
-    rows: [],
-    passPercent: undefined,
-  };
+  return { offeringId: "", epoch: undefined, canRecord: false, readOnly: false, rows: [], passPercent: undefined };
 }
 
 export const GetCompletionsResponse: MessageFns<GetCompletionsResponse> = {
@@ -1618,9 +1748,6 @@ export const GetCompletionsResponse: MessageFns<GetCompletionsResponse> = {
     }
     if (message.epoch !== undefined) {
       Epoch.encode(message.epoch, writer.uint32(18).fork()).join();
-    }
-    if (message.closingPassed !== false) {
-      writer.uint32(24).bool(message.closingPassed);
     }
     if (message.canRecord !== false) {
       writer.uint32(32).bool(message.canRecord);
@@ -1664,14 +1791,6 @@ export const GetCompletionsResponse: MessageFns<GetCompletionsResponse> = {
             }
 
             message.epoch = Epoch.decode(reader, reader.uint32());
-            continue;
-          }
-          case 3: {
-            if (tag !== 24) {
-              break;
-            }
-
-            message.closingPassed = reader.bool();
             continue;
           }
           case 4: {
@@ -1726,11 +1845,6 @@ export const GetCompletionsResponse: MessageFns<GetCompletionsResponse> = {
         ? globalThis.String(object.offering_id)
         : "",
       epoch: isSet(object.epoch) ? Epoch.fromJSON(object.epoch) : undefined,
-      closingPassed: isSet(object.closingPassed)
-        ? globalThis.Boolean(object.closingPassed)
-        : isSet(object.closing_passed)
-        ? globalThis.Boolean(object.closing_passed)
-        : false,
       canRecord: isSet(object.canRecord)
         ? globalThis.Boolean(object.canRecord)
         : isSet(object.can_record)
@@ -1760,9 +1874,6 @@ export const GetCompletionsResponse: MessageFns<GetCompletionsResponse> = {
     if (message.epoch !== undefined) {
       obj.epoch = Epoch.toJSON(message.epoch);
     }
-    if (message.closingPassed !== false) {
-      obj.closingPassed = message.closingPassed;
-    }
     if (message.canRecord !== false) {
       obj.canRecord = message.canRecord;
     }
@@ -1785,7 +1896,6 @@ export const GetCompletionsResponse: MessageFns<GetCompletionsResponse> = {
     const message = createBaseGetCompletionsResponse();
     message.offeringId = object.offeringId ?? "";
     message.epoch = (object.epoch !== undefined && object.epoch !== null) ? Epoch.fromPartial(object.epoch) : undefined;
-    message.closingPassed = object.closingPassed ?? false;
     message.canRecord = object.canRecord ?? false;
     message.readOnly = object.readOnly ?? false;
     message.rows = object.rows?.map((e) => CompletionRow.fromPartial(e)) || [];
@@ -1803,9 +1913,8 @@ function createBaseCompletionEntry(): CompletionEntry {
     assignmentsPercent: undefined,
     assessedOn: undefined,
     requiredPercent: undefined,
-    retakeOn: undefined,
-    retakePercent: undefined,
     goalLevels: [],
+    upgrades: [],
   };
 }
 
@@ -1832,18 +1941,15 @@ export const CompletionEntry: MessageFns<CompletionEntry> = {
     if (message.requiredPercent !== undefined) {
       writer.uint32(56).int32(message.requiredPercent);
     }
-    if (message.retakeOn !== undefined) {
-      LocalDate.encode(message.retakeOn, writer.uint32(66).fork()).join();
-    }
-    if (message.retakePercent !== undefined) {
-      writer.uint32(72).int32(message.retakePercent);
-    }
     if (message.goalLevels.length !== 0) {
       writer.uint32(82).fork();
       for (const v of message.goalLevels) {
         writer.int32(v);
       }
       writer.join();
+    }
+    for (const v of message.upgrades) {
+      Upgrade.encode(v!, writer.uint32(90).fork()).join();
     }
     return writer;
   },
@@ -1917,22 +2023,6 @@ export const CompletionEntry: MessageFns<CompletionEntry> = {
             message.requiredPercent = reader.int32();
             continue;
           }
-          case 8: {
-            if (tag !== 66) {
-              break;
-            }
-
-            message.retakeOn = LocalDate.decode(reader, reader.uint32());
-            continue;
-          }
-          case 9: {
-            if (tag !== 72) {
-              break;
-            }
-
-            message.retakePercent = reader.int32();
-            continue;
-          }
           case 10: {
             if (tag === 80) {
               message.goalLevels.push(reader.int32() as any);
@@ -1950,6 +2040,14 @@ export const CompletionEntry: MessageFns<CompletionEntry> = {
             }
 
             break;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.upgrades.push(Upgrade.decode(reader, reader.uint32()));
+            continue;
           }
         }
         if ((tag & 7) === 4 || tag === 0) {
@@ -1992,21 +2090,12 @@ export const CompletionEntry: MessageFns<CompletionEntry> = {
         : isSet(object.required_percent)
         ? globalThis.Number(object.required_percent)
         : undefined,
-      retakeOn: isSet(object.retakeOn)
-        ? LocalDate.fromJSON(object.retakeOn)
-        : isSet(object.retake_on)
-        ? LocalDate.fromJSON(object.retake_on)
-        : undefined,
-      retakePercent: isSet(object.retakePercent)
-        ? globalThis.Number(object.retakePercent)
-        : isSet(object.retake_percent)
-        ? globalThis.Number(object.retake_percent)
-        : undefined,
       goalLevels: globalThis.Array.isArray(object?.goalLevels)
         ? object.goalLevels.map((e: any) => goalLevelFromJSON(e))
         : globalThis.Array.isArray(object?.goal_levels)
         ? object.goal_levels.map((e: any) => goalLevelFromJSON(e))
         : [],
+      upgrades: globalThis.Array.isArray(object?.upgrades) ? object.upgrades.map((e: any) => Upgrade.fromJSON(e)) : [],
     };
   },
 
@@ -2033,14 +2122,11 @@ export const CompletionEntry: MessageFns<CompletionEntry> = {
     if (message.requiredPercent !== undefined) {
       obj.requiredPercent = Math.round(message.requiredPercent);
     }
-    if (message.retakeOn !== undefined) {
-      obj.retakeOn = LocalDate.toJSON(message.retakeOn);
-    }
-    if (message.retakePercent !== undefined) {
-      obj.retakePercent = Math.round(message.retakePercent);
-    }
     if (message.goalLevels?.length) {
       obj.goalLevels = message.goalLevels.map((e) => goalLevelToJSON(e));
+    }
+    if (message.upgrades?.length) {
+      obj.upgrades = message.upgrades.map((e) => Upgrade.toJSON(e));
     }
     return obj;
   },
@@ -2059,17 +2145,14 @@ export const CompletionEntry: MessageFns<CompletionEntry> = {
       ? LocalDate.fromPartial(object.assessedOn)
       : undefined;
     message.requiredPercent = object.requiredPercent ?? undefined;
-    message.retakeOn = (object.retakeOn !== undefined && object.retakeOn !== null)
-      ? LocalDate.fromPartial(object.retakeOn)
-      : undefined;
-    message.retakePercent = object.retakePercent ?? undefined;
     message.goalLevels = object.goalLevels?.map((e) => e) || [];
+    message.upgrades = object.upgrades?.map((e) => Upgrade.fromPartial(e)) || [];
     return message;
   },
 };
 
 function createBaseRecordCompletionsRequest(): RecordCompletionsRequest {
-  return { idempotencyKey: "", offeringId: "", entries: [], reason: "" };
+  return { idempotencyKey: "", offeringId: "", entries: [] };
 }
 
 export const RecordCompletionsRequest: MessageFns<RecordCompletionsRequest> = {
@@ -2082,9 +2165,6 @@ export const RecordCompletionsRequest: MessageFns<RecordCompletionsRequest> = {
     }
     for (const v of message.entries) {
       CompletionEntry.encode(v!, writer.uint32(26).fork()).join();
-    }
-    if (message.reason !== "") {
-      writer.uint32(34).string(message.reason);
     }
     return writer;
   },
@@ -2126,14 +2206,6 @@ export const RecordCompletionsRequest: MessageFns<RecordCompletionsRequest> = {
             message.entries.push(CompletionEntry.decode(reader, reader.uint32()));
             continue;
           }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.reason = reader.string();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2161,7 +2233,6 @@ export const RecordCompletionsRequest: MessageFns<RecordCompletionsRequest> = {
       entries: globalThis.Array.isArray(object?.entries)
         ? object.entries.map((e: any) => CompletionEntry.fromJSON(e))
         : [],
-      reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
     };
   },
 
@@ -2176,9 +2247,6 @@ export const RecordCompletionsRequest: MessageFns<RecordCompletionsRequest> = {
     if (message.entries?.length) {
       obj.entries = message.entries.map((e) => CompletionEntry.toJSON(e));
     }
-    if (message.reason !== "") {
-      obj.reason = message.reason;
-    }
     return obj;
   },
 
@@ -2190,13 +2258,12 @@ export const RecordCompletionsRequest: MessageFns<RecordCompletionsRequest> = {
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.offeringId = object.offeringId ?? "";
     message.entries = object.entries?.map((e) => CompletionEntry.fromPartial(e)) || [];
-    message.reason = object.reason ?? "";
     return message;
   },
 };
 
 function createBaseCompletionEntryError(): CompletionEntryError {
-  return { studentId: "", field: "", code: "" };
+  return { studentId: "", field: "", code: "", index: 0 };
 }
 
 export const CompletionEntryError: MessageFns<CompletionEntryError> = {
@@ -2209,6 +2276,9 @@ export const CompletionEntryError: MessageFns<CompletionEntryError> = {
     }
     if (message.code !== "") {
       writer.uint32(26).string(message.code);
+    }
+    if (message.index !== 0) {
+      writer.uint32(32).int32(message.index);
     }
     return writer;
   },
@@ -2250,6 +2320,14 @@ export const CompletionEntryError: MessageFns<CompletionEntryError> = {
             message.code = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.index = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2271,6 +2349,7 @@ export const CompletionEntryError: MessageFns<CompletionEntryError> = {
         : "",
       field: isSet(object.field) ? globalThis.String(object.field) : "",
       code: isSet(object.code) ? globalThis.String(object.code) : "",
+      index: isSet(object.index) ? globalThis.Number(object.index) : 0,
     };
   },
 
@@ -2285,6 +2364,9 @@ export const CompletionEntryError: MessageFns<CompletionEntryError> = {
     if (message.code !== "") {
       obj.code = message.code;
     }
+    if (message.index !== 0) {
+      obj.index = Math.round(message.index);
+    }
     return obj;
   },
 
@@ -2296,6 +2378,7 @@ export const CompletionEntryError: MessageFns<CompletionEntryError> = {
     message.studentId = object.studentId ?? "";
     message.field = object.field ?? "";
     message.code = object.code ?? "";
+    message.index = object.index ?? 0;
     return message;
   },
 };
@@ -3456,13 +3539,12 @@ function createBaseMyCompletion(): MyCompletion {
     comment: "",
     testsPercent: undefined,
     assignmentsPercent: undefined,
-    retakeOn: undefined,
     assessedOn: undefined,
     requiredPercent: undefined,
-    retakePercent: undefined,
     goals: [],
     recordedByName: "",
     recordedOn: undefined,
+    upgrades: [],
   };
 }
 
@@ -3495,17 +3577,11 @@ export const MyCompletion: MessageFns<MyCompletion> = {
     if (message.assignmentsPercent !== undefined) {
       writer.uint32(72).int32(message.assignmentsPercent);
     }
-    if (message.retakeOn !== undefined) {
-      LocalDate.encode(message.retakeOn, writer.uint32(82).fork()).join();
-    }
     if (message.assessedOn !== undefined) {
       LocalDate.encode(message.assessedOn, writer.uint32(90).fork()).join();
     }
     if (message.requiredPercent !== undefined) {
       writer.uint32(96).int32(message.requiredPercent);
-    }
-    if (message.retakePercent !== undefined) {
-      writer.uint32(104).int32(message.retakePercent);
     }
     for (const v of message.goals) {
       GoalRating.encode(v!, writer.uint32(114).fork()).join();
@@ -3515,6 +3591,9 @@ export const MyCompletion: MessageFns<MyCompletion> = {
     }
     if (message.recordedOn !== undefined) {
       LocalDate.encode(message.recordedOn, writer.uint32(130).fork()).join();
+    }
+    for (const v of message.upgrades) {
+      Upgrade.encode(v!, writer.uint32(138).fork()).join();
     }
     return writer;
   },
@@ -3604,14 +3683,6 @@ export const MyCompletion: MessageFns<MyCompletion> = {
             message.assignmentsPercent = reader.int32();
             continue;
           }
-          case 10: {
-            if (tag !== 82) {
-              break;
-            }
-
-            message.retakeOn = LocalDate.decode(reader, reader.uint32());
-            continue;
-          }
           case 11: {
             if (tag !== 90) {
               break;
@@ -3626,14 +3697,6 @@ export const MyCompletion: MessageFns<MyCompletion> = {
             }
 
             message.requiredPercent = reader.int32();
-            continue;
-          }
-          case 13: {
-            if (tag !== 104) {
-              break;
-            }
-
-            message.retakePercent = reader.int32();
             continue;
           }
           case 14: {
@@ -3658,6 +3721,14 @@ export const MyCompletion: MessageFns<MyCompletion> = {
             }
 
             message.recordedOn = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 17: {
+            if (tag !== 138) {
+              break;
+            }
+
+            message.upgrades.push(Upgrade.decode(reader, reader.uint32()));
             continue;
           }
         }
@@ -3703,11 +3774,6 @@ export const MyCompletion: MessageFns<MyCompletion> = {
         : isSet(object.assignments_percent)
         ? globalThis.Number(object.assignments_percent)
         : undefined,
-      retakeOn: isSet(object.retakeOn)
-        ? LocalDate.fromJSON(object.retakeOn)
-        : isSet(object.retake_on)
-        ? LocalDate.fromJSON(object.retake_on)
-        : undefined,
       assessedOn: isSet(object.assessedOn)
         ? LocalDate.fromJSON(object.assessedOn)
         : isSet(object.assessed_on)
@@ -3717,11 +3783,6 @@ export const MyCompletion: MessageFns<MyCompletion> = {
         ? globalThis.Number(object.requiredPercent)
         : isSet(object.required_percent)
         ? globalThis.Number(object.required_percent)
-        : undefined,
-      retakePercent: isSet(object.retakePercent)
-        ? globalThis.Number(object.retakePercent)
-        : isSet(object.retake_percent)
-        ? globalThis.Number(object.retake_percent)
         : undefined,
       goals: globalThis.Array.isArray(object?.goals)
         ? object.goals.map((e: any) => GoalRating.fromJSON(e))
@@ -3736,6 +3797,9 @@ export const MyCompletion: MessageFns<MyCompletion> = {
         : isSet(object.recorded_on)
         ? LocalDate.fromJSON(object.recorded_on)
         : undefined,
+      upgrades: globalThis.Array.isArray(object?.upgrades)
+        ? object.upgrades.map((e: any) => Upgrade.fromJSON(e))
+        : [],
     };
   },
 
@@ -3768,17 +3832,11 @@ export const MyCompletion: MessageFns<MyCompletion> = {
     if (message.assignmentsPercent !== undefined) {
       obj.assignmentsPercent = Math.round(message.assignmentsPercent);
     }
-    if (message.retakeOn !== undefined) {
-      obj.retakeOn = LocalDate.toJSON(message.retakeOn);
-    }
     if (message.assessedOn !== undefined) {
       obj.assessedOn = LocalDate.toJSON(message.assessedOn);
     }
     if (message.requiredPercent !== undefined) {
       obj.requiredPercent = Math.round(message.requiredPercent);
-    }
-    if (message.retakePercent !== undefined) {
-      obj.retakePercent = Math.round(message.retakePercent);
     }
     if (message.goals?.length) {
       obj.goals = message.goals.map((e) => GoalRating.toJSON(e));
@@ -3788,6 +3846,9 @@ export const MyCompletion: MessageFns<MyCompletion> = {
     }
     if (message.recordedOn !== undefined) {
       obj.recordedOn = LocalDate.toJSON(message.recordedOn);
+    }
+    if (message.upgrades?.length) {
+      obj.upgrades = message.upgrades.map((e) => Upgrade.toJSON(e));
     }
     return obj;
   },
@@ -3806,19 +3867,16 @@ export const MyCompletion: MessageFns<MyCompletion> = {
     message.comment = object.comment ?? "";
     message.testsPercent = object.testsPercent ?? undefined;
     message.assignmentsPercent = object.assignmentsPercent ?? undefined;
-    message.retakeOn = (object.retakeOn !== undefined && object.retakeOn !== null)
-      ? LocalDate.fromPartial(object.retakeOn)
-      : undefined;
     message.assessedOn = (object.assessedOn !== undefined && object.assessedOn !== null)
       ? LocalDate.fromPartial(object.assessedOn)
       : undefined;
     message.requiredPercent = object.requiredPercent ?? undefined;
-    message.retakePercent = object.retakePercent ?? undefined;
     message.goals = object.goals?.map((e) => GoalRating.fromPartial(e)) || [];
     message.recordedByName = object.recordedByName ?? "";
     message.recordedOn = (object.recordedOn !== undefined && object.recordedOn !== null)
       ? LocalDate.fromPartial(object.recordedOn)
       : undefined;
+    message.upgrades = object.upgrades?.map((e) => Upgrade.fromPartial(e)) || [];
     return message;
   },
 };
@@ -8130,9 +8188,9 @@ export const SetIndividualGoalsResponse: MessageFns<SetIndividualGoalsResponse> 
  * The completions of an offering. Authorization rows (PROFILES §3): "Module completion (with a participant's individual learning
  * goals): record / view" ◐ a teacher records for the offerings she teaches, ✓ the school admin for every offering, and R every
  * teacher reads every completion (ADR-27, *Every teacher reads every student's school data*). Students, guardians, the secretary
- * and the other roles are PERMISSION_DENIED "permission denied"; a call without a session is UNAUTHENTICATED "no session". A
- * completion that is recorded or changed tells the student, her guardians and her coach, never the person who recorded it, and
- * reaches their open screens live (PROFILES §3, *Changes and who is informed*).
+ * and the other roles are PERMISSION_DENIED "permission denied"; a call without a session is UNAUTHENTICATED "no session". Saving a
+ * sheet tells nobody (the one notice per epoch and the notice of *Bitte abmelden* to the coach aside, PROFILES §3, *Changes and who
+ * is informed*) and reaches the open screens live.
  */
 export type CompletionServiceDefinition = typeof CompletionServiceDefinition;
 export const CompletionServiceDefinition = {
@@ -8141,10 +8199,10 @@ export const CompletionServiceDefinition = {
   methods: {
     /**
      * The completions of one released offering: its epoch (with the closing week), one row per confirmed participant (trial
-     * enrolments take no completion) by class and name, with the saved completion or none (*Offen*), whether the closing week has
-     * passed and whether the caller records. A teacher who does not teach the offering reads it with read_only set; no
-     * PERMISSION_DENIED of its own. Errors: INVALID_ARGUMENT "offering_id" for a malformed ID; NOT_FOUND "offering" for an offering
-     * that does not exist or is not RELEASED (a draft or cancelled one).
+     * enrolments take no completion) by class and name, with the saved completion or none (*Offen*) and whether the caller
+     * records. A teacher who does not teach the offering reads it with read_only set; no PERMISSION_DENIED of its own. Errors:
+     * INVALID_ARGUMENT "offering_id" for a malformed ID; NOT_FOUND "offering" for an offering that does not exist or is not RELEASED
+     * (a draft or cancelled one).
      */
     getCompletions: {
       name: "GetCompletions",
@@ -8156,17 +8214,15 @@ export const CompletionServiceDefinition = {
     },
     /**
      * Records the completions of some participants of an offering in one transaction (once per idempotency key): each entry sets
-     * the status, the comment and the percents of one participant and replaces what was saved; an entry equal to the saved
-     * completion changes nothing and tells nobody. An entry with a value that does not fit is not saved and comes back in `errors`
-     * with the field; the other entries are saved (UJ-16.E7). After the closing week of the epoch (REQ-CUST-GOV-021, ADR-23) the
-     * call needs a reason that is stored with each completion it saves and written to the audit trail as an override; it is
-     * never blocked. Each completion saved tells its student, her guardians and her coach (never the caller) in the same
-     * transaction. Errors: PERMISSION_DENIED "offering" for a teacher who does not teach the offering (the school admin passes) and
-     * PERMISSION_DENIED "permission denied" for every other role; NOT_FOUND "offering"; INVALID_ARGUMENT "idempotency_key" (no
-     * UUID, or a key used before by another person or for another call), "offering_id", "entries" (none, more than 200 or a
-     * student twice), "status" (neither COMPLETED nor NOT_COMPLETED) or "reason" (more than 500 characters after trimming
-     * spaces); FAILED_PRECONDITION "closing_week_passed" when the closing week is over, an entry would be saved and the reason is
-     * empty.
+     * the status, the comment, the percents and the upgrades of one participant and replaces what was saved; an entry equal to the
+     * saved completion changes nothing. The sheet saves each value as it is entered, from the first day of the epoch and also after
+     * its closing week, with no reason and no warning. A value that does not fit is not saved and comes back in `errors` with its
+     * field; the other values of the entry and the other entries are saved (UJ-16.E7, E11). Saving tells nobody; only a change to
+     * REMOVAL_REQUESTED sends one notice to the student's coach (and her deputy during her period), the to-do *Abmelden* follows from
+     * the state (UJ-16.S50). Errors: PERMISSION_DENIED "offering" for a teacher who does not teach the offering (the school admin
+     * passes) and PERMISSION_DENIED "permission denied" for every other role; NOT_FOUND "offering"; INVALID_ARGUMENT
+     * "idempotency_key" (no UUID, or a key used before by another person or for another call), "offering_id", "entries" (none, more
+     * than 200 or a student twice) or "status" (UNSPECIFIED or unknown).
      */
     recordCompletions: {
       name: "RecordCompletions",

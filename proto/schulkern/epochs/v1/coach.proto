@@ -204,6 +204,19 @@ message GetCoacheePlanResponse {
   // The grids unlocked for the student in the school year of the epoch, and for the coach and the school admin the grids
   // to choose from (slice 2D.13; REQ-CUST-ACAD-042); can_unlock is false when read_only. Always set.
   GridUnlocks grid_unlocks = 14;
+  // The enrolments of the plan that a teacher marked *Bitte abmelden* and that are still held (slice 2F.9; UJ-16.S50): the coach
+  // sees the comment beside the cell and takes the student out with *Abmelden*. Never shown to the student or her guardians.
+  repeated RemovalRequest removal_requests = 15;
+}
+
+// A teacher's request to take a student out of a module: *Bitte abmelden* on the completion sheet (slice 2F.9).
+message RemovalRequest {
+  // The ID of the enrolment (UUID).
+  string enrolment_id = 1;
+  // The display name of the teacher who asked (the person who saved the sheet).
+  string teacher_name = 2;
+  // The comment of the sheet, at most 500 characters; empty for none.
+  string comment = 3;
 }
 
 // Asks to confirm a submitted epoch plan.

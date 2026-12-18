@@ -285,6 +285,14 @@ a{color:inherit}
             </div>
           </sc-if>
 
+          <sc-if value="{{hasAsked}}" hint-placeholder-val="{{ false }}">
+            <section class="sk-card" aria-labelledby="cp-asked" style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px">
+              <h3 class="sk-h3" id="cp-asked">Holzwerkstatt II · Do 13:30–15:45</h3>
+              <span class="sk-chip sk-chip--warn sk-xs" style="height: auto; min-height: 24px; white-space: normal"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Bitte abmelden von Lukas Meier: «Der Werkraum ist für sie zu laut.»</span>
+              <button type="button" class="sk-btn">Abmelden</button>
+            </section>
+          </sc-if>
+
           <sc-if value="{{noPlan}}" hint-placeholder-val="{{ false }}">
             <div class="sk-empty" style="border: 1px dashed var(--sk-border-strong); border-radius: var(--sk-r)">
               <div class="sk-strong">{{emptyTitle}}</div>
@@ -366,7 +374,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Schnuppern","Angebot verschoben","Anfrage Modul abgeben"],"section":"Board state"},"ansicht":{"editor":"enum","default":"Coach","options":["Coach","Nur lesen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1700}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Schnuppern","Angebot verschoben","Anfrage Modul abgeben","Bitte abmelden"],"section":"Board state"},"ansicht":{"editor":"enum","default":"Coach","options":["Coach","Nur lesen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1700}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -552,6 +560,7 @@ class Component extends DCLogic {
       })),
       dFirst: sel.name.split(' ')[0],
       hasReq: (this.props.stand ?? 'Normal') === 'Anfrage Modul abgeben' && sel.name === 'Nora Keller', reqOpen: !st.req,
+      hasAsked: (this.props.stand ?? 'Normal') === 'Bitte abmelden' && sel.name === 'Nora Keller',
       reqState: st.req === 'yes' ? 'Angenommen' : (st.req === 'no' ? 'Zurückgewiesen' : 'Wartet auf Entscheid'),
       reqYes: () => this.setState({ req: 'yes' }), reqNo: () => this.setState({ req: 'no' }),
       dLabel: 'Plan von ' + sel.name, dIni: sel.name.split(' ').map((s) => s[0]).join(''), dName: sel.name,

@@ -1,6 +1,6 @@
 import { expect, test } from '../../fixtures';
 import { NORA, coachWorld } from '../../fixtures/coach';
-import { DONE, closingWeek, entry, record } from '../../fixtures/completions';
+import { DONE, NOT_DONE, chooseStatus, closingWeek, enter, entry, record } from '../../fixtures/completions';
 import { signIn } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
 import { PETRA } from '../../fixtures/weekplans';
@@ -54,13 +54,12 @@ test.describe('UJ-15 Meine Abschlüsse', () => {
     // Petra Lang saves *Nicht abgeschlossen* with 45 % and 60 % and a comment in *Abschluss*; Nora's list follows without a reload.
     await petra.goto(`/modules/offering/${w.world.offerings['recht']}?tab=completion`);
     const row = petra.getByTestId('cmp.row').filter({ hasText: NORA.name });
-    await row.getByTestId('cmp.no').click();
+    await chooseStatus(row, NOT_DONE);
     await row.getByTestId('cmp.sheet').click();
-    await row.getByTestId('cmp.tests').fill('45');
-    await row.getByTestId('cmp.tasks').fill('60');
-    await row.getByTestId('cmp.comment').fill('Drei Aufträge fehlen.');
-    await petra.getByTestId('cmp.save').click();
-    await expect(petra.getByTestId('cmp.status')).toHaveText('Gespeichert.');
+    await enter(row.getByTestId('cmp.tests'), '45');
+    await enter(row.getByTestId('cmp.tasks'), '60');
+    await enter(row.getByTestId('cmp.comment'), 'Drei Aufträge fehlen.');
+    await expect(row.getByTestId('cmp.row.saved')).toBeVisible();
     await expect(recht.getByTestId('cp.row.state')).toHaveText('Nicht abgeschlossen');
     await expect(recht.getByTestId('cp.row.percent')).toHaveText('45 % · 60 %');
     await expect(recht.getByTestId('cp.row.comment')).toHaveText('Drei Aufträge fehlen.');

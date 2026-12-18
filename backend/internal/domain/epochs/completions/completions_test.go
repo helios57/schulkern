@@ -20,6 +20,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/completions"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 	"github.com/helios57/schulkern/backend/internal/testfx"
@@ -122,19 +123,29 @@ func entry(student string, st epochsv1.CompletionStatus, comment string, tests, 
 }
 
 const (
-	done = epochsv1.CompletionStatus_COMPLETION_STATUS_COMPLETED
-	not  = epochsv1.CompletionStatus_COMPLETION_STATUS_NOT_COMPLETED
+	done    = epochsv1.CompletionStatus_COMPLETION_STATUS_COMPLETED
+	not     = epochsv1.CompletionStatus_COMPLETION_STATUS_NOT_COMPLETED
+	upgrade = epochsv1.CompletionStatus_COMPLETION_STATUS_COMPLETED_UPGRADE
+	visited = epochsv1.CompletionStatus_COMPLETION_STATUS_ATTENDED
+	missing = epochsv1.CompletionStatus_COMPLETION_STATUS_WORK_MISSING
+	removal = epochsv1.CompletionStatus_COMPLETION_STATUS_REMOVAL_REQUESTED
 )
 
-func (s *site) record(ctx context.Context, offering, reason string, entries ...*epochsv1.CompletionEntry) (*epochsv1.RecordCompletionsResponse, error) {
-	return s.svc.RecordCompletions(ctx, &epochsv1.RecordCompletionsRequest{IdempotencyKey: key(), OfferingId: offering, Entries: entries, Reason: reason})
+func (s *site) record(ctx context.Context, offering string, entries ...*epochsv1.CompletionEntry) (*epochsv1.RecordCompletionsResponse, error) {
+	return s.svc.RecordCompletions(ctx, &epochsv1.RecordCompletionsRequest{IdempotencyKey: key(), OfferingId: offering, Entries: entries})
 }
 
 func (s *site) notices(kind string) string {
 	return s.count(`SELECT count(*) FROM notifications WHERE kind = $1`, kind)
 }
 
-// UJ-16.E6: recording, the notices, the live event, the open rows; UJ-16.E7: a percent outside 0-100 is not saved, the others are.
+// sheetNotices counts the notices a sheet can send: the old two of a completion and the request of *Bitte abmelden*.
+func (s *site) sheetNotices() string {
+	return s.count(`SELECT count(*) FROM notifications WHERE kind IN ($1, $2, $3)`, completions.KindRecorded, completions.KindChanged, completions.KindRemovalRequested)
+}
+
+// UJ-16.S11, E7: recording, the live event, the open rows; a percent outside 0-100 is not saved while the other values and rows are;
+// saving tells nobody.
 func TestRecordCompletions(t *testing.T) {
 	s := newSite(t)
 	lara, ben, tim := s.student("Lara", "Wenger"), s.student("Ben", "Kaufmann"), s.student("Tim", "Aebi")
@@ -143,7 +154,7 @@ func TestRecordCompletions(t *testing.T) {
 	lukas := s.user("Lukas", "Meier")
 
 	got, err := s.svc.GetCompletions(lukas, &epochsv1.GetCompletionsRequest{OfferingId: off})
-	if err != nil || len(got.Rows) != 3 || !got.CanRecord || got.ReadOnly || got.ClosingPassed {
+	if err != nil || len(got.Rows) != 3 || !got.CanRecord || got.ReadOnly {
 		t.Fatalf("before: %v %v", got, err)
 	}
 	for _, r := range got.Rows {
@@ -152,116 +163,303 @@ func TestRecordCompletions(t *testing.T) {
 		}
 	}
 
-	// A first recording: two of three, one with a comment and percents, one with 120 % that is not saved.
+	// A first recording: Lara complete, Ben with 120 % in the tests: his status and comment are saved, the 120 is not.
 	first := key()
 	req := &epochsv1.RecordCompletionsRequest{IdempotencyKey: first, OfferingId: off, Entries: []*epochsv1.CompletionEntry{
 		entry(lara, done, "  Sauber gearbeitet. ", pct(80), pct(95)),
-		entry(ben, not, "Fehlte oft.", pct(120), nil),
+		entry(ben, not, "Fehlte oft.", pct(120), pct(40)),
 	}}
 	out, err := s.svc.RecordCompletions(lukas, req)
-	if err != nil || out.Saved != 1 || len(out.Errors) != 1 || out.Errors[0].StudentId != ben || out.Errors[0].Field != "tests_percent" || out.Errors[0].Code != "range" {
+	if err != nil || out.Saved != 2 || len(out.Errors) != 1 || out.Errors[0].StudentId != ben || out.Errors[0].Field != "tests_percent" || out.Errors[0].Code != "range" {
 		t.Fatalf("record: %v %v", out, err)
 	}
 	rows := map[string]*epochsv1.CompletionRow{}
 	for _, r := range out.Completions.Rows {
 		rows[r.StudentId] = r
 	}
-	if r := rows[lara]; r.Status != done || r.Comment != "Sauber gearbeitet." || r.TestsPercent == nil || *r.TestsPercent != 80 || *r.AssignmentsPercent != 95 || r.RecordedByName != "Lukas Meier" || r.LateReason != "" {
+	if r := rows[lara]; r.Status != done || r.Comment != "Sauber gearbeitet." || r.TestsPercent == nil || *r.TestsPercent != 80 || *r.AssignmentsPercent != 95 || r.RecordedByName != "Lukas Meier" {
 		t.Fatalf("lara: %v", r)
 	}
-	if rows[ben].Status != epochsv1.CompletionStatus_COMPLETION_STATUS_UNSPECIFIED || rows[tim].RecordedOn != nil {
-		t.Fatalf("the rest stays open: %v %v", rows[ben], rows[tim])
+	if r := rows[ben]; r.Status != not || r.Comment != "Fehlte oft." || r.TestsPercent != nil || r.AssignmentsPercent == nil || *r.AssignmentsPercent != 40 {
+		t.Fatalf("ben keeps what fits: %v", r)
 	}
-	// The notices go to the circle of the student, never to the teacher who recorded it (he is her coach).
-	if n := s.notices(completions.KindRecorded); n == "0" {
-		t.Fatal("nobody was told")
+	if rows[tim].Status != epochsv1.CompletionStatus_COMPLETION_STATUS_UNSPECIFIED || rows[tim].RecordedOn != nil {
+		t.Fatalf("the rest stays open: %v", rows[tim])
 	}
-	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, completions.KindRecorded, s.userID("Lukas", "Meier")); n != "0" {
-		t.Fatalf("the actor was told: %s", n)
+	// The error does not take back a value that was saved: 120 again keeps 70, the comment changes.
+	if ch, err := s.record(lukas, off, entry(ben, not, "Fehlte oft.", pct(70), pct(40))); err != nil || ch.Saved != 1 || len(ch.Errors) != 0 {
+		t.Fatalf("ben 70: %v %v", ch, err)
 	}
-	if n := s.count(`SELECT count(*) FROM domain_events WHERE type = $1 AND scopes @> ARRAY['office', 'teachers']`, completions.EventType); n != "1" {
+	if ch, err := s.record(lukas, off, entry(ben, not, "Fehlte sehr oft.", pct(120), pct(40))); err != nil || ch.Saved != 1 || len(ch.Errors) != 1 {
+		t.Fatalf("ben 120: %v %v", ch, err)
+	} else {
+		for _, r := range ch.Completions.Rows {
+			if r.StudentId == ben && (r.Comment != "Fehlte sehr oft." || *r.TestsPercent != 70) {
+				t.Fatalf("a saved value is lost: %v", r)
+			}
+		}
+	}
+	// Saving tells nobody; the live event reaches the office and the teachers.
+	if n := s.sheetNotices(); n != "0" {
+		t.Fatalf("saving told %s people", n)
+	}
+	if n := s.count(`SELECT count(*) FROM domain_events WHERE type = $1 AND scopes @> ARRAY['office', 'teachers']`, completions.EventType); n != "3" {
 		t.Fatalf("live events: %s", n)
 	}
 	// The same key again returns the same answer and records nothing twice.
-	told := s.notices(completions.KindRecorded)
-	if again, err := s.svc.RecordCompletions(lukas, req); err != nil || again.Saved != 1 || s.notices(completions.KindRecorded) != told {
+	if again, err := s.svc.RecordCompletions(lukas, req); err != nil || again.Saved != 2 {
 		t.Fatalf("repeat: %v %v", again, err)
 	}
-	// An entry equal to the saved one changes nothing and tells nobody.
-	if same, err := s.record(lukas, off, "", entry(lara, done, "Sauber gearbeitet.", pct(80), pct(95))); err != nil || same.Saved != 0 || s.notices(completions.KindRecorded) != told {
+	if n := s.count(`SELECT count(*) FROM domain_events WHERE type = $1`, completions.EventType); n != "3" {
+		t.Fatalf("a repeat sent an event: %s", n)
+	}
+	// An entry equal to the saved one changes nothing.
+	if same, err := s.record(lukas, off, entry(lara, done, "Sauber gearbeitet.", pct(80), pct(95))); err != nil || same.Saved != 0 {
 		t.Fatalf("same: %v %v", same, err)
 	}
-	// A change tells again, with the status before.
-	if ch, err := s.record(lukas, off, "", entry(lara, not, "Doch nicht.", pct(80), pct(95)), entry(tim, done, "", nil, nil)); err != nil || ch.Saved != 2 {
-		t.Fatalf("change: %v %v", ch, err)
-	}
-	if s.notices(completions.KindChanged) == "0" || s.notices(completions.KindRecorded) == told {
-		t.Fatal("the change and the first recording of Tim were not told")
-	}
-	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'COMPLETION_RECORDED_LATE'`); n != "0" {
-		t.Fatalf("an audit row inside the closing week: %s", n)
-	}
-	// A student who is no participant, a comment that is too long and a student twice or none.
+	// A student who is no participant, a comment that is too long and a percent below 0.
 	other := s.student("Noah", "Stucki")
 	long := make([]byte, 501)
 	for i := range long {
 		long[i] = 'x'
 	}
-	bad, err := s.record(lukas, off, "", entry(other, done, "", nil, nil), entry(lara, done, string(long), nil, nil), entry(ben, done, "", nil, pct(-1)))
-	if err != nil || bad.Saved != 0 || len(bad.Errors) != 3 {
+	bad, err := s.record(lukas, off, entry(other, done, "", nil, nil), entry(lara, done, string(long), pct(80), pct(95)), entry(tim, done, "", nil, pct(-1)))
+	if err != nil || bad.Saved != 1 || len(bad.Errors) != 3 {
 		t.Fatalf("errors: %v %v", bad, err)
+	}
+	for _, r := range bad.Completions.Rows {
+		if r.StudentId == lara && r.Comment != "Sauber gearbeitet." {
+			t.Errorf("a comment that is too long replaced the saved one: %q", r.Comment)
+		}
+		if r.StudentId == tim && (r.Status != done || r.AssignmentsPercent != nil) {
+			t.Errorf("tim: %v", r)
+		}
 	}
 	for _, c := range []struct {
 		name    string
 		entries []*epochsv1.CompletionEntry
 		off     string
 	}{{"entries", nil, off}, {"entries", []*epochsv1.CompletionEntry{entry(lara, done, "", nil, nil), entry(lara, not, "", nil, nil)}, off},
-		{"status", []*epochsv1.CompletionEntry{entry(lara, 0, "", nil, nil)}, off}, {"offering_id", []*epochsv1.CompletionEntry{entry(lara, done, "", nil, nil)}, "x"}} {
-		if _, err := s.record(lukas, c.off, "", c.entries...); code(err) != codes.InvalidArgument || status.Convert(err).Message() != c.name {
+		{"status", []*epochsv1.CompletionEntry{entry(lara, 0, "", nil, nil)}, off}, {"status", []*epochsv1.CompletionEntry{entry(lara, 99, "", nil, nil)}, off},
+		{"offering_id", []*epochsv1.CompletionEntry{entry(lara, done, "", nil, nil)}, "x"}} {
+		if _, err := s.record(lukas, c.off, c.entries...); code(err) != codes.InvalidArgument || status.Convert(err).Message() != c.name {
 			t.Errorf("%s: %v", c.name, err)
 		}
 	}
 	if _, err := s.svc.RecordCompletions(lukas, &epochsv1.RecordCompletionsRequest{IdempotencyKey: "x", OfferingId: off, Entries: []*epochsv1.CompletionEntry{entry(lara, done, "", nil, nil)}}); code(err) != codes.InvalidArgument {
 		t.Errorf("key: %v", err)
 	}
-	if _, err := s.record(lukas, off, string(long), entry(lara, done, "", nil, nil)); status.Convert(err).Message() != "reason" {
-		t.Errorf("reason: %v", err)
+}
+
+// UJ-16.S51, S11: all six statuses are stored and read back; *Abgeschlossen mit Upgrade* needs no upgrade; upgrades keep their order and
+// are any number with an optional date and an optional percent; the WS of the three completed ones count (mine.go).
+func TestSixStatusesAndUpgrades(t *testing.T) {
+	s := newSite(t)
+	lara, ben, tim := s.student("Lara", "Wenger"), s.student("Ben", "Kaufmann"), s.student("Tim", "Aebi")
+	off := s.offering("Holzwerkstatt III", 4, 1, 2, lara, ben, tim)
+	s.at(2026, 12, 16)
+	lukas := s.user("Lukas", "Meier")
+	for i, st := range []epochsv1.CompletionStatus{done, upgrade, not, visited, missing, removal} {
+		out, err := s.record(lukas, off, entry(lara, st, "", nil, nil))
+		if err != nil || out.Saved != 1 || len(out.Errors) != 0 {
+			t.Fatalf("status %v: %v %v", st, out, err)
+		}
+		for _, r := range out.Completions.Rows {
+			if r.StudentId == lara && (r.Status != st || len(r.Upgrades) != 0) {
+				t.Fatalf("%d: %v", i, r)
+			}
+		}
+	}
+	// Two upgrades on a sheet with an assessment date: the first with a date only, the second with a percent only; in their order.
+	up := func(on *commonv1.LocalDate, percent *int32) *epochsv1.Upgrade {
+		return &epochsv1.Upgrade{On: on, Percent: percent}
+	}
+	e := entry(tim, missing, "", nil, nil)
+	e.AssessedOn = day(2026, 12, 15)
+	if _, err := s.record(lukas, off, e); err != nil {
+		t.Fatal(err)
+	}
+	e.Status = upgrade
+	e.Upgrades = []*epochsv1.Upgrade{up(day(2027, 1, 8), nil)}
+	if out, err := s.record(lukas, off, e); err != nil || out.Saved != 1 {
+		t.Fatalf("first upgrade: %v %v", out, err)
+	}
+	e.Upgrades = append(e.Upgrades, up(nil, pct(80)))
+	out, err := s.record(lukas, off, e)
+	if err != nil || out.Saved != 1 || len(out.Errors) != 0 {
+		t.Fatalf("second upgrade: %v %v", out, err)
+	}
+	for _, r := range out.Completions.Rows {
+		if r.StudentId == tim && (r.Status != upgrade || len(r.Upgrades) != 2 || r.Upgrades[0].On.Day != 8 || r.Upgrades[0].Percent != nil ||
+			r.Upgrades[1].On != nil || *r.Upgrades[1].Percent != 80) {
+			t.Fatalf("upgrades: %v", r)
+		}
+	}
+	// An upgrade with neither date nor percent is saved too; the same list again changes nothing.
+	e.Upgrades = append(e.Upgrades, up(nil, nil))
+	if out, err := s.record(lukas, off, e); err != nil || out.Saved != 1 || len(out.Errors) != 0 {
+		t.Fatalf("empty upgrade: %v %v", out, err)
+	}
+	if out, err := s.record(lukas, off, e); err != nil || out.Saved != 0 {
+		t.Fatalf("same list: %v %v", out, err)
+	}
+	// An upgrade before the assessment, one with 120 % and a date that does not exist are errors with their position and are not
+	// saved; the valid one in between and the other values of the sheet are saved.
+	e.Comment = "Nachgereicht"
+	e.Upgrades = []*epochsv1.Upgrade{up(day(2027, 1, 8), nil), up(day(2026, 12, 10), nil), up(nil, pct(120)), up(day(2027, 1, 20), pct(90)), up(day(2027, 2, 30), nil)}
+	out, err = s.record(lukas, off, e)
+	if err != nil || out.Saved != 1 || len(out.Errors) != 3 {
+		t.Fatalf("errors: %v %v", out, err)
+	}
+	want := map[int32]string{1: "upgrade_on:before_assessment", 2: "upgrade_percent:range", 4: "upgrade_on:invalid"}
+	for _, er := range out.Errors {
+		if want[er.Index] != er.Field+":"+er.Code {
+			t.Errorf("error %v", er)
+		}
+	}
+	for _, r := range out.Completions.Rows {
+		if r.StudentId == tim && (r.Comment != "Nachgereicht" || len(r.Upgrades) != 4 || r.Upgrades[0].On.Day != 8 || r.Upgrades[1].Percent == nil || *r.Upgrades[1].Percent != 80 ||
+			r.Upgrades[2].On != nil || r.Upgrades[3].On.Month != 1 || r.Upgrades[3].On.Day != 20 || *r.Upgrades[3].Percent != 90) {
+			// The invalid ones at positions 1 and 2 keep what was saved there, position 4 had none and is left out; position 3 is new.
+			t.Errorf("tim after the errors: %v", r)
+		}
+	}
+	// More than 50 upgrades are refused as a whole.
+	many := make([]*epochsv1.Upgrade, 51)
+	for i := range many {
+		many[i] = up(nil, pct(1))
+	}
+	e.Upgrades = many
+	if out, err := s.record(lukas, off, e); err != nil || len(out.Errors) != 1 || out.Errors[0].Field != "upgrades" || out.Errors[0].Code != "too_many" {
+		t.Fatalf("too many: %v %v", out, err)
+	}
+	// Moving the assessment date behind a saved upgrade does not delete it.
+	e.Upgrades = []*epochsv1.Upgrade{up(day(2027, 1, 8), nil)}
+	e.AssessedOn = day(2027, 1, 12)
+	if out, err := s.record(lukas, off, e); err != nil || len(out.Errors) != 1 || out.Errors[0].Code != "before_assessment" {
+		t.Fatalf("assessment behind the upgrade: %v %v", out, err)
 	}
 }
 
-// UJ-16.E6: after the closing week the call needs a reason, which is stored, badged and audited; it is never blocked.
-func TestClosingWeekPassed(t *testing.T) {
+// The WS of *Abgeschlossen*, *Abgeschlossen mit Upgrade* and *Besucht* count as completed; *LK oder Produkt fehlt* and *Nicht
+// abgeschlossen* as enrolled only; *Bitte abmelden* is open and the family sees neither it nor its comment.
+func TestWsOfTheSixStatuses(t *testing.T) {
+	for st, counts := range map[string]bool{"COMPLETED": true, "COMPLETED_UPGRADE": true, "ATTENDED": true, "NOT_COMPLETED": false,
+		"WORK_MISSING": false, "REMOVAL_REQUESTED": false, "": false} {
+		if completions.CountsAsCompleted(st) != counts {
+			t.Errorf("%q counts as completed: %t", st, !counts)
+		}
+	}
+}
+
+// UJ-16.E41: sheets of the previous binary (before 0152: upgrades NULL, a second attempt in retake_on and retake_percent) read as
+// upgrades; the migration rewrote nothing; the next save stores the new form and the second attempt counts once.
+//
+// @UJ-16.E41
+func TestSheetsOfThePreviousBinary(t *testing.T) {
+	s := newSite(t)
+	jonas, mia, elin := s.student("Lara", "Wenger"), s.student("Ben", "Kaufmann"), s.student("Tim", "Aebi")
+	off := s.offering("Holzwerkstatt III", 4, 1, 2, jonas, mia, elin)
+	s.at(2027, 1, 6)
+	lukas := s.user("Lukas", "Meier")
+	// What the previous binary wrote: status COMPLETED or NOT_COMPLETED, the second attempt, a late reason; upgrades stays NULL.
+	legacy := func(student, status, retake string, percent int, late string) {
+		t.Helper()
+		if _, err := s.pool.Exec(context.Background(), `
+			INSERT INTO module_completions (enrolment_id, status, comment, retake_on, retake_percent, late_reason, recorded_by, recorded_at)
+			VALUES ((SELECT en.enrolment_id FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+			         WHERE pl.student_id = $1::uuid AND en.offering_id = $2::uuid),
+			        $3, '', NULLIF($4, '')::date, NULLIF($5, 0), NULLIF($6, ''), $7::uuid, $8)`,
+			student, off, status, retake, percent, late, s.userID("Lukas", "Meier"), s.clock.Now()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	legacy(jonas, "COMPLETED", "2026-12-17", 70, "")
+	legacy(mia, "NOT_COMPLETED", "2026-12-17", 40, "")
+	legacy(elin, "COMPLETED", "", 0, "Lernkontrolle krankheitshalber nachgeholt")
+	if n := s.count(`SELECT count(*) FROM module_completions WHERE upgrades IS NULL`); n != "3" {
+		t.Fatalf("upgrades of the legacy rows: %s", n)
+	}
+	sheet := func(student string) *epochsv1.CompletionRow {
+		t.Helper()
+		got, err := s.svc.GetCompletionSheet(lukas, &epochsv1.GetCompletionSheetRequest{OfferingId: off, StudentId: student})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got.Row
+	}
+	if r := sheet(jonas); r.Status != upgrade || len(r.Upgrades) != 1 || r.Upgrades[0].On.Day != 17 || *r.Upgrades[0].Percent != 70 {
+		t.Errorf("jonas: %v", r)
+	}
+	if r := sheet(mia); r.Status != not || len(r.Upgrades) != 1 || r.Upgrades[0].On.Month != 12 || *r.Upgrades[0].Percent != 40 {
+		t.Errorf("mia: %v", r)
+	}
+	if r := sheet(elin); r.Status != done || len(r.Upgrades) != 0 {
+		t.Errorf("elin shows no reason and no upgrade: %v", r)
+	}
+	// Reading rewrote nothing and told nobody.
+	if n := s.count(`SELECT count(*) FROM module_completions WHERE upgrades IS NULL AND status IN ('COMPLETED', 'NOT_COMPLETED')`); n != "3" {
+		t.Errorf("reading rewrote a sheet: %s", n)
+	}
+	// Mia's sheet is saved once more with a comment: it holds exactly one upgrade, stored in the new form; the second attempt is not added twice.
+	mine := sheet(mia)
+	e := entry(mia, not, "Nachgetragen", nil, nil)
+	e.Upgrades = mine.Upgrades
+	if out, err := s.record(lukas, off, e); err != nil || out.Saved != 1 || len(out.Errors) != 0 {
+		t.Fatalf("save: %v %v", out, err)
+	}
+	if r := sheet(mia); r.Comment != "Nachgetragen" || len(r.Upgrades) != 1 || *r.Upgrades[0].Percent != 40 {
+		t.Errorf("mia after: %v", r)
+	}
+	if n := s.count(`SELECT count(*) FROM module_completions WHERE upgrades IS NOT NULL`); n != "1" {
+		t.Errorf("sheets in the new form: %s", n)
+	}
+	// A legacy sheet saved unchanged from what the screen showed (Jonas as COMPLETED_UPGRADE with his upgrade) changes nothing.
+	same := entry(jonas, upgrade, "", nil, nil)
+	same.Upgrades = sheet(jonas).Upgrades
+	if out, err := s.record(lukas, off, same); err != nil || out.Saved != 0 {
+		t.Errorf("unchanged: %v %v", out, err)
+	}
+	if n := s.sheetNotices(); n != "0" {
+		t.Errorf("notices: %s", n)
+	}
+	// The student reads the same: Jonas' module completed through the upgrade, with its WS.
+	got, err := s.svc.GetMyCompletions(s.as(s.id(`SELECT user_id::text FROM students WHERE student_id = $1::uuid`, jonas)), &epochsv1.GetMyCompletionsRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, ep := range got.Epochs {
+		for _, r := range ep.Rows {
+			if r.EnrolmentId != "" && r.Status == upgrade && len(r.Upgrades) == 1 {
+				found = true
+			}
+		}
+	}
+	if !found {
+		t.Errorf("the student's list: %v", got)
+	}
+}
+
+// UJ-16.E6: after the closing week an entry needs no reason, shows no badge, writes no audit row and tells nobody.
+func TestLateEntryIsNormal(t *testing.T) {
 	s := newSite(t)
 	lara, ben := s.student("Lara", "Wenger"), s.student("Ben", "Kaufmann")
 	off := s.offering("Holzwerkstatt III", 4, 1, 2, lara, ben)
 	lukas := s.user("Lukas", "Meier")
 	s.at(2027, 1, 6)
-
-	if got, err := s.svc.GetCompletions(lukas, &epochsv1.GetCompletionsRequest{OfferingId: off}); err != nil || !got.ClosingPassed {
-		t.Fatalf("closing week: %v %v", got, err)
-	}
-	if _, err := s.record(lukas, off, "  ", entry(lara, done, "", nil, nil)); status.Convert(err).Message() != "closing_week_passed" || code(err) != codes.FailedPrecondition {
-		t.Fatalf("without a reason: %v", err)
-	}
-	if n := s.count(`SELECT count(*) FROM module_completions`); n != "0" {
-		t.Fatalf("saved without a reason: %s", n)
-	}
-	got, err := s.record(lukas, off, " Lernkontrolle krankheitshalber nachgeholt ", entry(lara, done, "", nil, nil), entry(ben, not, "", nil, nil))
+	got, err := s.record(lukas, off, entry(lara, done, "", nil, nil), entry(ben, not, "", nil, nil))
 	if err != nil || got.Saved != 2 {
-		t.Fatalf("with a reason: %v %v", got, err)
+		t.Fatalf("late: %v %v", got, err)
 	}
-	for _, r := range got.Completions.Rows {
-		if r.LateReason != "Lernkontrolle krankheitshalber nachgeholt" {
-			t.Errorf("badge: %v", r)
-		}
+	if n := s.count(`SELECT count(*) FROM module_completions WHERE late_reason IS NOT NULL`); n != "0" {
+		t.Errorf("a late reason was stored: %s", n)
 	}
-	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'COMPLETION_RECORDED_LATE' AND override AND field = 'CLOSING_WEEK_PASSED'
-		AND reason = 'Lernkontrolle krankheitshalber nachgeholt' AND related_id = $1::uuid`, off); n != "2" {
-		t.Fatalf("audit rows: %s", n)
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'COMPLETION_RECORDED_LATE'`); n != "0" {
+		t.Errorf("an audit row: %s", n)
 	}
-	// Nothing to save: no reason needed.
-	if same, err := s.record(lukas, off, "", entry(lara, done, "", nil, nil)); err != nil || same.Saved != 0 {
-		t.Fatalf("same: %v %v", same, err)
+	if n := s.sheetNotices(); n != "0" {
+		t.Errorf("notices: %s", n)
 	}
 }
 
@@ -274,7 +472,7 @@ func TestCompletionsDenied(t *testing.T) {
 	one := entry(lara, done, "", nil, nil)
 
 	simon := s.user("Simon", "Hunziker")
-	if _, err := s.record(simon, off, "", one); code(err) != codes.PermissionDenied || status.Convert(err).Message() != "offering" {
+	if _, err := s.record(simon, off, one); code(err) != codes.PermissionDenied || status.Convert(err).Message() != "offering" {
 		t.Fatalf("another teacher: %v", err)
 	}
 	got, err := s.svc.GetCompletions(simon, &epochsv1.GetCompletionsRequest{OfferingId: off})
@@ -284,21 +482,21 @@ func TestCompletionsDenied(t *testing.T) {
 	studentCtx := s.as(s.id(`SELECT user_id::text FROM students WHERE student_id = $1::uuid`, lara))
 	guardian := s.as(s.id(`SELECT g.user_id::text FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id WHERE sg.student_id = $1::uuid AND g.user_id IS NOT NULL LIMIT 1`, lara))
 	for name, ctx := range map[string]context.Context{"student": studentCtx, "guardian": guardian, "secretary": s.staff(authz.RoleSecretary)} {
-		if _, err := s.record(ctx, off, "", one); code(err) != codes.PermissionDenied {
+		if _, err := s.record(ctx, off, one); code(err) != codes.PermissionDenied {
 			t.Errorf("%s records: %v", name, err)
 		}
 		if _, err := s.svc.GetCompletions(ctx, &epochsv1.GetCompletionsRequest{OfferingId: off}); code(err) != codes.PermissionDenied {
 			t.Errorf("%s reads: %v", name, err)
 		}
 	}
-	if _, err := s.record(context.Background(), off, "", one); code(err) != codes.Unauthenticated {
+	if _, err := s.record(context.Background(), off, one); code(err) != codes.Unauthenticated {
 		t.Errorf("no session: %v", err)
 	}
 	// The school admin records for any offering; an unknown or unreleased offering is NOT_FOUND.
-	if got, err := s.record(s.staff(authz.RoleSchoolAdmin), off, "", one); err != nil || got.Saved != 1 {
+	if got, err := s.record(s.staff(authz.RoleSchoolAdmin), off, one); err != nil || got.Saved != 1 {
 		t.Fatalf("admin: %v %v", got, err)
 	}
-	if _, err := s.record(simon, uuid.New().String(), "", one); code(err) != codes.NotFound {
+	if _, err := s.record(simon, uuid.New().String(), one); code(err) != codes.NotFound {
 		t.Errorf("unknown: %v", err)
 	}
 	if _, err := s.svc.GetCompletions(simon, &epochsv1.GetCompletionsRequest{OfferingId: uuid.New().String()}); code(err) != codes.NotFound {
@@ -351,67 +549,177 @@ func TestRenderers(t *testing.T) {
 	}
 }
 
-// PROFILES §3, *Changes and who is informed*: the student's own account, each guardian with custody or academic view, and the coach
-// get one notice per completion saved; a guardian who is info-only gets none, and neither does the person who recorded it.
-func TestCompletionNotices(t *testing.T) {
+// UJ-16.S50: *Bitte abmelden* tells the student's coach and her deputy of the day once each with the teacher's comment, never the
+// teacher, the student or her guardians; saving the same status again, or the comment, tells nobody again; a later status tells nobody.
+func TestRemovalRequestNotice(t *testing.T) {
+	s := newSite(t)
+	ben, tim := s.student("Ben", "Kaufmann"), s.student("Tim", "Aebi")
+	off := s.offering("Holzwerkstatt III", 4, 1, 2, ben, tim)
+	s.at(2026, 10, 28)
+	lukas := s.user("Lukas", "Meier")
+	coach := s.id(`SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se LEFT JOIN classes c ON c.class_id = se.class_id WHERE se.student_id = $1::uuid`, ben)
+	deputy := s.userID("Simon", "Hunziker")
+	if coach == deputy || coach == s.userID("Lukas", "Meier") {
+		t.Skip("the fixture has no coach apart from the teacher and the deputy")
+	}
+	if _, err := s.pool.Exec(context.Background(), `INSERT INTO coach_deputies (coach_user_id, deputy_user_id, period, set_at) VALUES ($1::uuid, $2::uuid, '[2026-10-01,2026-11-30)', $3)`, coach, deputy, s.clock.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := s.record(lukas, off, entry(ben, removal, "Falsch eingeschrieben, er hatte das Modul schon.", nil, nil)); err != nil || out.Saved != 1 {
+		t.Fatalf("record: %v %v", out, err)
+	}
+	told := func(user string) string {
+		return s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid AND subject_id = $3::uuid AND related_id = $4::uuid`,
+			completions.KindRemovalRequested, user, ben, off)
+	}
+	if told(coach) != "1" || told(deputy) != "1" {
+		t.Fatalf("coach %s, deputy %s", told(coach), told(deputy))
+	}
+	if n := s.sheetNotices(); n != "2" {
+		t.Fatalf("notices in all: %s", n)
+	}
+	// The comment and the teacher's name are in the text the coach reads.
+	completions.RegisterTopics()
+	got := completions.Renderers()[completions.KindRemovalRequested].Render(i18n.DeCH, notify.View{
+		Student: &notify.Student{ID: "s1", FirstName: "Ben", LastName: "Kaufmann"},
+		Params:  notify.Params{Before: "Holzwerkstatt III", Subject: "Lukas Meier", Message: "Falsch eingeschrieben."}})
+	if got.What != "Lukas Meier bittet, Ben Kaufmann aus «Holzwerkstatt III» abzumelden. Kommentar: Falsch eingeschrieben." || got.Link != "/coachees?student=s1" {
+		t.Errorf("text: %+v", got)
+	}
+	// The comment changes, the same status is saved again: no second notice.
+	if _, err := s.record(lukas, off, entry(ben, removal, "Er hatte das Modul schon, siehe Zeugnis.", nil, nil)); err != nil {
+		t.Fatal(err)
+	}
+	// The teacher takes it back: the to-do is gone, nobody is told; asking again tells again.
+	if _, err := s.record(lukas, off, entry(ben, done, "", nil, nil)); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.sheetNotices(); n != "2" {
+		t.Fatalf("notices after the changes: %s", n)
+	}
+	if _, err := s.record(lukas, off, entry(ben, removal, "Doch falsch.", nil, nil)); err != nil {
+		t.Fatal(err)
+	}
+	if told(coach) != "2" || told(deputy) != "2" {
+		t.Errorf("a second request: coach %s, deputy %s", told(coach), told(deputy))
+	}
+	// A teacher who is the coach of the student herself is not told of her own request; the student's own list sees the module as open,
+	// without status, comment or sheet, and its WS do not count as completed.
+	if _, err := s.record(lukas, off, entry(tim, removal, "Nicht für die Familie", pct(50), nil)); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND subject_id = $2::uuid`, completions.KindRemovalRequested, tim); n != "0" {
+		t.Errorf("Tim's coach is the teacher: %s notices", n)
+	}
+	got2, err := s.svc.GetMyCompletions(s.as(s.id(`SELECT user_id::text FROM students WHERE student_id = $1::uuid`, tim)), &epochsv1.GetMyCompletionsRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := 0
+	for _, ep := range got2.Epochs {
+		for _, r := range ep.Rows {
+			if r.EnrolmentId == "" {
+				continue
+			}
+			seen++
+			if r.Status != epochsv1.CompletionStatus_COMPLETION_STATUS_UNSPECIFIED || r.Comment != "" || r.RecordedByName != "" || r.TestsPercent != nil || len(r.Upgrades) != 0 {
+				t.Errorf("the family sees %v", r)
+			}
+			if ep.Totals.CompletedTenths != 0 {
+				t.Errorf("completed WS: %d", ep.Totals.CompletedTenths)
+			}
+		}
+	}
+	if seen == 0 {
+		t.Error("the module is not listed for the student")
+	}
+}
+
+// Saving a sheet tells nobody, whatever the status: the student, her guardians and her coach get no notice from an entry
+// (PROFILES §3, *Changes and who is informed*); the live events are the only effect.
+func TestSavingTellsNobody(t *testing.T) {
 	s := newSite(t)
 	ben, tim := s.student("Ben", "Kaufmann"), s.student("Tim", "Aebi")
 	off := s.offering("Holzwerkstatt III", 4, 1, 2, ben, tim)
 	s.at(2026, 12, 15)
 	lukas := s.user("Lukas", "Meier")
-	guardians := func(student string) []string {
-		found, err := s.pool.Query(context.Background(), `SELECT g.user_id::text FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
-			WHERE sg.student_id = $1::uuid ORDER BY g.user_id`, student)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer found.Close()
-		var out []string
-		for found.Next() {
-			var id string
-			if err := found.Scan(&id); err != nil {
-				t.Fatal(err)
-			}
-			out = append(out, id)
-		}
-		return out
-	}
-	// The second guardian of each child is info-only.
-	benG, timG := guardians(ben), guardians(tim)
-	if len(benG) != 2 || len(timG) != 2 {
-		t.Fatalf("guardians: %v %v", benG, timG)
-	}
-	for _, g := range []string{benG[1], timG[1]} {
-		if _, err := s.pool.Exec(context.Background(), `UPDATE student_guardians SET custody = false, academic_view = false, info_only = true WHERE guardian_id = (SELECT guardian_id FROM guardians WHERE user_id = $1::uuid)`, g); err != nil {
+	for _, st := range []epochsv1.CompletionStatus{done, upgrade, not, visited, missing} {
+		if _, err := s.record(lukas, off, entry(ben, st, "x"+st.String(), pct(50), nil), entry(tim, st, "", nil, nil)); err != nil {
 			t.Fatal(err)
 		}
 	}
-	coach := func(student string) string {
-		return s.id(`SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se LEFT JOIN classes c ON c.class_id = se.class_id WHERE se.student_id = $1::uuid`, student)
+	if n := s.sheetNotices(); n != "0" {
+		t.Errorf("notices: %s", n)
 	}
-	if _, err := s.record(lukas, off, "", entry(ben, done, "", nil, nil), entry(tim, not, "", nil, nil)); err != nil {
+}
+
+// plant makes every write of the kind fail until the returned function is called (a trigger that raises).
+func (s *site) plant(table, op string) func() {
+	s.t.Helper()
+	ctx := context.Background()
+	if _, err := s.pool.Exec(ctx, `CREATE OR REPLACE FUNCTION planted_failure() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN RAISE EXCEPTION 'planted'; END $$`); err != nil {
+		s.t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(ctx, `CREATE TRIGGER planted BEFORE `+op+` ON `+table+` FOR EACH ROW EXECUTE FUNCTION planted_failure()`); err != nil {
+		s.t.Fatal(err)
+	}
+	return func() {
+		if _, err := s.pool.Exec(ctx, `DROP TRIGGER planted ON `+table); err != nil {
+			s.t.Fatal(err)
+		}
+	}
+}
+
+// A write that fails in the middle of a recording is INTERNAL and rolls the whole call back: no sheet, no notice, no event; the same
+// call goes through once the table works again. A sheet whose stored upgrades cannot be read is INTERNAL too, never a wrong list.
+func TestRecordCompletions_failingWrites(t *testing.T) {
+	s := newSite(t)
+	ben := s.student("Ben", "Kaufmann")
+	off := s.offering("Holzwerkstatt III", 4, 1, 2, ben)
+	s.at(2026, 12, 15)
+	lukas := s.user("Lukas", "Meier")
+	for _, table := range []string{"module_completions", "notifications", "domain_events"} {
+		unplant := s.plant(table, "INSERT")
+		_, err := s.record(lukas, off, entry(ben, removal, "Falsch.", nil, nil))
+		unplant()
+		if code(err) != codes.Internal {
+			t.Errorf("planted %s: %v", table, err)
+		}
+		if n := s.count(`SELECT count(*) FROM module_completions`); n != "0" {
+			t.Errorf("planted %s: a sheet was saved (%s)", table, n)
+		}
+	}
+	if out, err := s.record(lukas, off, entry(ben, removal, "Falsch.", nil, nil)); err != nil || out.Saved != 1 {
+		t.Fatalf("after the failures: %v %v", out, err)
+	}
+	if _, err := s.pool.Exec(context.Background(), `UPDATE module_completions SET upgrades = '\xff'`); err != nil {
 		t.Fatal(err)
 	}
-	told := func(user, student string) string {
-		return s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid AND subject_id = $3::uuid`, completions.KindRecorded, user, student)
+	if _, err := s.record(lukas, off, entry(ben, done, "", nil, nil)); code(err) != codes.Internal {
+		t.Errorf("an unreadable list of upgrades on save: %v", err)
 	}
-	timUser := s.id(`SELECT user_id::text FROM students WHERE student_id = $1::uuid`, tim)
-	for _, c := range []struct {
-		who, user, student, want string
-	}{
-		{"Tim, her own account", timUser, tim, "1"},
-		{"Tim's guardian with custody", timG[0], tim, "1"},
-		{"Tim's info-only guardian", timG[1], tim, "0"},
-		{"Ben's guardian with custody", benG[0], ben, "1"},
-		{"Ben's info-only guardian", benG[1], ben, "0"},
-		{"Ben's coach", coach(ben), ben, "1"},
-		{"Lukas, Tim's coach and the recorder", s.userID("Lukas", "Meier"), tim, "0"},
-	} {
-		if got := told(c.user, c.student); got != c.want {
-			t.Errorf("%s: %s notices, want %s", c.who, got, c.want)
-		}
+	if _, err := s.svc.GetCompletions(lukas, &epochsv1.GetCompletionsRequest{OfferingId: off}); code(err) != codes.Internal {
+		t.Errorf("an unreadable list of upgrades on read: %v", err)
 	}
-	if n := s.notices(completions.KindRecorded); n != "4" {
-		t.Errorf("notices: %s, want 4 (Tim, a guardian of each child, Ben's coach)", n)
+}
+
+// *Bitte abmelden* of a student who has no coach tells nobody and still saves.
+func TestRemovalRequest_withoutACoach(t *testing.T) {
+	s := newSite(t)
+	ben := s.student("Ben", "Kaufmann")
+	off := s.offering("Holzwerkstatt III", 4, 1, 2, ben)
+	s.at(2026, 12, 15)
+	if _, err := s.pool.Exec(context.Background(), `UPDATE student_enrollments SET coach_user_id = NULL WHERE student_id = $1::uuid`, ben); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(context.Background(), `UPDATE classes SET class_teacher_user_id = NULL`); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := s.record(s.user("Lukas", "Meier"), off, entry(ben, removal, "x", nil, nil)); err != nil || out.Saved != 1 {
+		t.Fatalf("record: %v %v", out, err)
+	}
+	if n := s.sheetNotices(); n != "0" {
+		t.Errorf("notices: %s", n)
 	}
 }

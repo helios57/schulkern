@@ -7,9 +7,16 @@ const (
 	// NoticeCompletionRecorded takes {student}, {module} and {status}; NoticeCompletionChanged the same and {was} (the status before).
 	NoticeCompletionRecorded Key = "notice.completion_recorded"
 	NoticeCompletionChanged  Key = "notice.completion_changed"
-	// The two states of a completion, as the notices and the week plan print them.
+	// NoticeRemovalRequested takes {teacher}, {student} and {module}; NoticeRemovalRequestedWith the same and {comment}: a teacher set a
+	// student to *Bitte abmelden* (slice 2F.9; UJ-16.S50).
+	NoticeRemovalRequested     Key = "notice.removal_requested"
+	NoticeRemovalRequestedWith Key = "notice.removal_requested_with"
+	// The states of a completion, as the notices and the week plan print them. *Bitte abmelden* prints as PrintCompletionOpen.
 	CompletionStateCompleted    Key = "completion.state.completed"
 	CompletionStateNotCompleted Key = "completion.state.not_completed"
+	CompletionStateUpgrade      Key = "completion.state.upgrade"
+	CompletionStateAttended     Key = "completion.state.attended"
+	CompletionStateWorkMissing  Key = "completion.state.work_missing"
 	// PrintCompletionOpen stands under a module of the week plan whose completion is not recorded yet.
 	PrintCompletionOpen Key = "print.completion.open"
 )
@@ -30,6 +37,11 @@ var completionCatalogs = map[Locale]map[Key]string{
 		NoticeCompletionChanged:     "Abschluss geändert: {student} in «{module}»: {was} → {status}.",
 		CompletionStateCompleted:    "Abgeschlossen",
 		CompletionStateNotCompleted: "Nicht abgeschlossen",
+		NoticeRemovalRequested:      "{teacher} bittet, {student} aus «{module}» abzumelden.",
+		NoticeRemovalRequestedWith:  "{teacher} bittet, {student} aus «{module}» abzumelden. Kommentar: {comment}",
+		CompletionStateUpgrade:      "Abgeschlossen mit Upgrade",
+		CompletionStateAttended:     "Besucht",
+		CompletionStateWorkMissing:  "LK oder Produkt fehlt",
 		PrintCompletionOpen:         "Offen",
 	},
 	FrCH: {
@@ -38,6 +50,11 @@ var completionCatalogs = map[Locale]map[Key]string{
 		NoticeCompletionChanged:     "Validation modifiée : {student} dans « {module} » : {was} → {status}.",
 		CompletionStateCompleted:    "Validé",
 		CompletionStateNotCompleted: "Non validé",
+		NoticeRemovalRequested:      "{teacher} demande de désinscrire {student} de « {module} ».",
+		NoticeRemovalRequestedWith:  "{teacher} demande de désinscrire {student} de « {module} ». Commentaire : {comment}",
+		CompletionStateUpgrade:      "Validé avec amélioration",
+		CompletionStateAttended:     "Fréquenté",
+		CompletionStateWorkMissing:  "Évaluation ou produit manquant",
 		PrintCompletionOpen:         "En suspens",
 	},
 	ItCH: {
@@ -46,6 +63,11 @@ var completionCatalogs = map[Locale]map[Key]string{
 		NoticeCompletionChanged:     "Conclusione modificata: {student} in «{module}»: {was} → {status}.",
 		CompletionStateCompleted:    "Concluso",
 		CompletionStateNotCompleted: "Non concluso",
+		NoticeRemovalRequested:      "{teacher} chiede di cancellare {student} da «{module}».",
+		NoticeRemovalRequestedWith:  "{teacher} chiede di cancellare {student} da «{module}». Commento: {comment}",
+		CompletionStateUpgrade:      "Concluso con miglioramento",
+		CompletionStateAttended:     "Frequentato",
+		CompletionStateWorkMissing:  "Verifica o prodotto mancante",
 		PrintCompletionOpen:         "Aperto",
 	},
 	En: {
@@ -54,6 +76,11 @@ var completionCatalogs = map[Locale]map[Key]string{
 		NoticeCompletionChanged:     "Completion changed: {student} in “{module}”: {was} → {status}.",
 		CompletionStateCompleted:    "Completed",
 		CompletionStateNotCompleted: "Not completed",
+		NoticeRemovalRequested:      "{teacher} asks to unenrol {student} from “{module}”.",
+		NoticeRemovalRequestedWith:  "{teacher} asks to unenrol {student} from “{module}”. Comment: {comment}",
+		CompletionStateUpgrade:      "Completed with upgrade",
+		CompletionStateAttended:     "Attended",
+		CompletionStateWorkMissing:  "Assessment or product missing",
 		PrintCompletionOpen:         "Open",
 	},
 }

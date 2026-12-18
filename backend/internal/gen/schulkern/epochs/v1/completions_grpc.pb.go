@@ -52,28 +52,26 @@ const (
 // The completions of an offering. Authorization rows (PROFILES §3): "Module completion (with a participant's individual learning
 // goals): record / view" ◐ a teacher records for the offerings she teaches, ✓ the school admin for every offering, and R every
 // teacher reads every completion (ADR-27, *Every teacher reads every student's school data*). Students, guardians, the secretary
-// and the other roles are PERMISSION_DENIED "permission denied"; a call without a session is UNAUTHENTICATED "no session". A
-// completion that is recorded or changed tells the student, her guardians and her coach, never the person who recorded it, and
-// reaches their open screens live (PROFILES §3, *Changes and who is informed*).
+// and the other roles are PERMISSION_DENIED "permission denied"; a call without a session is UNAUTHENTICATED "no session". Saving a
+// sheet tells nobody (the one notice per epoch and the notice of *Bitte abmelden* to the coach aside, PROFILES §3, *Changes and who
+// is informed*) and reaches the open screens live.
 type CompletionServiceClient interface {
 	// The completions of one released offering: its epoch (with the closing week), one row per confirmed participant (trial
-	// enrolments take no completion) by class and name, with the saved completion or none (*Offen*), whether the closing week has
-	// passed and whether the caller records. A teacher who does not teach the offering reads it with read_only set; no
-	// PERMISSION_DENIED of its own. Errors: INVALID_ARGUMENT "offering_id" for a malformed ID; NOT_FOUND "offering" for an offering
-	// that does not exist or is not RELEASED (a draft or cancelled one).
+	// enrolments take no completion) by class and name, with the saved completion or none (*Offen*) and whether the caller
+	// records. A teacher who does not teach the offering reads it with read_only set; no PERMISSION_DENIED of its own. Errors:
+	// INVALID_ARGUMENT "offering_id" for a malformed ID; NOT_FOUND "offering" for an offering that does not exist or is not RELEASED
+	// (a draft or cancelled one).
 	GetCompletions(ctx context.Context, in *GetCompletionsRequest, opts ...grpc.CallOption) (*GetCompletionsResponse, error)
 	// Records the completions of some participants of an offering in one transaction (once per idempotency key): each entry sets
-	// the status, the comment and the percents of one participant and replaces what was saved; an entry equal to the saved
-	// completion changes nothing and tells nobody. An entry with a value that does not fit is not saved and comes back in `errors`
-	// with the field; the other entries are saved (UJ-16.E7). After the closing week of the epoch (REQ-CUST-GOV-021, ADR-23) the
-	// call needs a reason that is stored with each completion it saves and written to the audit trail as an override; it is
-	// never blocked. Each completion saved tells its student, her guardians and her coach (never the caller) in the same
-	// transaction. Errors: PERMISSION_DENIED "offering" for a teacher who does not teach the offering (the school admin passes) and
-	// PERMISSION_DENIED "permission denied" for every other role; NOT_FOUND "offering"; INVALID_ARGUMENT "idempotency_key" (no
-	// UUID, or a key used before by another person or for another call), "offering_id", "entries" (none, more than 200 or a
-	// student twice), "status" (neither COMPLETED nor NOT_COMPLETED) or "reason" (more than 500 characters after trimming
-	// spaces); FAILED_PRECONDITION "closing_week_passed" when the closing week is over, an entry would be saved and the reason is
-	// empty.
+	// the status, the comment, the percents and the upgrades of one participant and replaces what was saved; an entry equal to the
+	// saved completion changes nothing. The sheet saves each value as it is entered, from the first day of the epoch and also after
+	// its closing week, with no reason and no warning. A value that does not fit is not saved and comes back in `errors` with its
+	// field; the other values of the entry and the other entries are saved (UJ-16.E7, E11). Saving tells nobody; only a change to
+	// REMOVAL_REQUESTED sends one notice to the student's coach (and her deputy during her period), the to-do *Abmelden* follows from
+	// the state (UJ-16.S50). Errors: PERMISSION_DENIED "offering" for a teacher who does not teach the offering (the school admin
+	// passes) and PERMISSION_DENIED "permission denied" for every other role; NOT_FOUND "offering"; INVALID_ARGUMENT
+	// "idempotency_key" (no UUID, or a key used before by another person or for another call), "offering_id", "entries" (none, more
+	// than 200 or a student twice) or "status" (UNSPECIFIED or unknown).
 	RecordCompletions(ctx context.Context, in *RecordCompletionsRequest, opts ...grpc.CallOption) (*RecordCompletionsResponse, error)
 	// The completion sheet of one participant of an offering (slice 2F.2): her row with the sheet fields, the pass mark of the
 	// offering and the learning goals (the saved ones, or the module's current ones while nothing is recorded). Same rights as
@@ -353,28 +351,26 @@ func (c *completionServiceClient) DeleteTimeEntry(ctx context.Context, in *Delet
 // The completions of an offering. Authorization rows (PROFILES §3): "Module completion (with a participant's individual learning
 // goals): record / view" ◐ a teacher records for the offerings she teaches, ✓ the school admin for every offering, and R every
 // teacher reads every completion (ADR-27, *Every teacher reads every student's school data*). Students, guardians, the secretary
-// and the other roles are PERMISSION_DENIED "permission denied"; a call without a session is UNAUTHENTICATED "no session". A
-// completion that is recorded or changed tells the student, her guardians and her coach, never the person who recorded it, and
-// reaches their open screens live (PROFILES §3, *Changes and who is informed*).
+// and the other roles are PERMISSION_DENIED "permission denied"; a call without a session is UNAUTHENTICATED "no session". Saving a
+// sheet tells nobody (the one notice per epoch and the notice of *Bitte abmelden* to the coach aside, PROFILES §3, *Changes and who
+// is informed*) and reaches the open screens live.
 type CompletionServiceServer interface {
 	// The completions of one released offering: its epoch (with the closing week), one row per confirmed participant (trial
-	// enrolments take no completion) by class and name, with the saved completion or none (*Offen*), whether the closing week has
-	// passed and whether the caller records. A teacher who does not teach the offering reads it with read_only set; no
-	// PERMISSION_DENIED of its own. Errors: INVALID_ARGUMENT "offering_id" for a malformed ID; NOT_FOUND "offering" for an offering
-	// that does not exist or is not RELEASED (a draft or cancelled one).
+	// enrolments take no completion) by class and name, with the saved completion or none (*Offen*) and whether the caller
+	// records. A teacher who does not teach the offering reads it with read_only set; no PERMISSION_DENIED of its own. Errors:
+	// INVALID_ARGUMENT "offering_id" for a malformed ID; NOT_FOUND "offering" for an offering that does not exist or is not RELEASED
+	// (a draft or cancelled one).
 	GetCompletions(context.Context, *GetCompletionsRequest) (*GetCompletionsResponse, error)
 	// Records the completions of some participants of an offering in one transaction (once per idempotency key): each entry sets
-	// the status, the comment and the percents of one participant and replaces what was saved; an entry equal to the saved
-	// completion changes nothing and tells nobody. An entry with a value that does not fit is not saved and comes back in `errors`
-	// with the field; the other entries are saved (UJ-16.E7). After the closing week of the epoch (REQ-CUST-GOV-021, ADR-23) the
-	// call needs a reason that is stored with each completion it saves and written to the audit trail as an override; it is
-	// never blocked. Each completion saved tells its student, her guardians and her coach (never the caller) in the same
-	// transaction. Errors: PERMISSION_DENIED "offering" for a teacher who does not teach the offering (the school admin passes) and
-	// PERMISSION_DENIED "permission denied" for every other role; NOT_FOUND "offering"; INVALID_ARGUMENT "idempotency_key" (no
-	// UUID, or a key used before by another person or for another call), "offering_id", "entries" (none, more than 200 or a
-	// student twice), "status" (neither COMPLETED nor NOT_COMPLETED) or "reason" (more than 500 characters after trimming
-	// spaces); FAILED_PRECONDITION "closing_week_passed" when the closing week is over, an entry would be saved and the reason is
-	// empty.
+	// the status, the comment, the percents and the upgrades of one participant and replaces what was saved; an entry equal to the
+	// saved completion changes nothing. The sheet saves each value as it is entered, from the first day of the epoch and also after
+	// its closing week, with no reason and no warning. A value that does not fit is not saved and comes back in `errors` with its
+	// field; the other values of the entry and the other entries are saved (UJ-16.E7, E11). Saving tells nobody; only a change to
+	// REMOVAL_REQUESTED sends one notice to the student's coach (and her deputy during her period), the to-do *Abmelden* follows from
+	// the state (UJ-16.S50). Errors: PERMISSION_DENIED "offering" for a teacher who does not teach the offering (the school admin
+	// passes) and PERMISSION_DENIED "permission denied" for every other role; NOT_FOUND "offering"; INVALID_ARGUMENT
+	// "idempotency_key" (no UUID, or a key used before by another person or for another call), "offering_id", "entries" (none, more
+	// than 200 or a student twice) or "status" (UNSPECIFIED or unknown).
 	RecordCompletions(context.Context, *RecordCompletionsRequest) (*RecordCompletionsResponse, error)
 	// The completion sheet of one participant of an offering (slice 2F.2): her row with the sheet fields, the pass mark of the
 	// offering and the learning goals (the saved ones, or the module's current ones while nothing is recorded). Same rights as

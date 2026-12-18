@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { CompletionRow, CompletionStatus, GoalLevel } from '../../../../gen/schulkern/epochs/v1/completions';
-import { carryLevels, dayOf, draftOf, goalsProblem, isoOf, percentOf, recorded } from './completion';
+import {
+  Draft,
+  STATUS_CHOICES,
+  carryLevels,
+  dayOf,
+  draftOf,
+  entryOf,
+  goalsProblem,
+  isoOf,
+  percentOf,
+  recorded,
+  stateKeyOf,
+} from './completion';
 
 const row = (p: Partial<CompletionRow>): CompletionRow => ({
   studentId: 's',
@@ -10,13 +22,11 @@ const row = (p: Partial<CompletionRow>): CompletionRow => ({
   comment: '',
   testsPercent: undefined,
   assignmentsPercent: undefined,
-  lateReason: '',
   recordedByName: '',
   recordedOn: undefined,
   assessedOn: undefined,
   requiredPercent: undefined,
-  retakeOn: undefined,
-  retakePercent: undefined,
+  upgrades: [],
   goals: [],
   enrolmentId: 'e',
   individual: false,
@@ -50,10 +60,10 @@ describe('completion', () => {
       tasks: '0',
       assessed: '',
       required: '',
-      retakeOn: '',
-      retakePct: '',
+      upgrades: [],
       levels: [],
       dirty: false,
+      rev: 0,
       sheet: false,
     });
     expect(draftOf(row({}), true).sheet).toBe(true);
@@ -71,15 +81,67 @@ describe('completion', () => {
     const d = draftOf(
       row({
         assessedOn: { year: 2026, month: 12, day: 15 },
-        retakeOn: { year: 2026, month: 12, day: 17 },
-        retakePercent: 70,
+        upgrades: [
+          { on: { year: 2026, month: 12, day: 17 }, percent: 70 },
+          { on: undefined, percent: undefined },
+        ],
         goals: [
           { text: 'Sägen', level: 3, selfLevel: 0 },
           { text: 'Planen', level: 0, selfLevel: 0 },
         ],
       }),
     );
-    expect([d.assessed, d.retakeOn, d.retakePct, d.levels]).toEqual(['2026-12-15', '2026-12-17', '70', [3, 0]]);
+    expect([d.assessed, d.upgrades, d.levels]).toEqual([
+      '2026-12-15',
+      [
+        { on: '2026-12-17', pct: '70' },
+        { on: '', pct: '' },
+      ],
+      [3, 0],
+    ]);
+  });
+
+  it('offers the six statuses in the order of the sheet and names a saved one, open for none', () => {
+    expect(STATUS_CHOICES.map((c) => c.status)).toEqual([
+      CompletionStatus.COMPLETION_STATUS_COMPLETED,
+      CompletionStatus.COMPLETION_STATUS_COMPLETED_UPGRADE,
+      CompletionStatus.COMPLETION_STATUS_NOT_COMPLETED,
+      CompletionStatus.COMPLETION_STATUS_ATTENDED,
+      CompletionStatus.COMPLETION_STATUS_WORK_MISSING,
+      CompletionStatus.COMPLETION_STATUS_REMOVAL_REQUESTED,
+    ]);
+    expect(stateKeyOf(CompletionStatus.COMPLETION_STATUS_ATTENDED)).toBe('epochs.cmp.state.attended');
+    expect(stateKeyOf(CompletionStatus.COMPLETION_STATUS_UNSPECIFIED)).toBe('epochs.cmp.state.open');
+  });
+
+  it('builds the entry of a row: what is typed, a percent that is no number keeps the saved one and is reported', () => {
+    const saved = row({ testsPercent: 70, upgrades: [{ on: undefined, percent: 60 }] });
+    const d: Draft = {
+      ...draftOf(saved),
+      status: CompletionStatus.COMPLETION_STATUS_COMPLETED_UPGRADE,
+      tests: '8x',
+      tasks: '95',
+      required: '',
+      upgrades: [
+        { on: '2027-01-08', pct: '' },
+        { on: '', pct: 'abc' },
+      ],
+    };
+    const { entry, bad } = entryOf('s', d, saved);
+    expect(bad).toEqual(['upgrade_percent:1:range', 'tests_percent']);
+    expect(entry).toMatchObject({
+      studentId: 's',
+      status: CompletionStatus.COMPLETION_STATUS_COMPLETED_UPGRADE,
+      testsPercent: 70,
+      assignmentsPercent: 95,
+      requiredPercent: undefined,
+      upgrades: [
+        { on: { year: 2027, month: 1, day: 8 }, percent: undefined },
+        { on: undefined, percent: undefined },
+      ],
+    });
+    // Out of range is a number: the server judges it and answers with the field error.
+    expect(entryOf('s', { ...d, tests: '120' }, saved).entry.testsPercent).toBe(120);
   });
 
   it('reads and writes a day as an ISO text', () => {

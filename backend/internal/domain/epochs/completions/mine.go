@@ -16,8 +16,8 @@ import (
 
 // The completions of a student per epoch and school year (slice 2F.3; REQ-CUST-ACAD-018; UJ-15.S20, UJ-02.S7; board Completions): what
 // the student and her guardians see in *Meine Abschlüsse*. WS enrolled are the weekly hours of the confirmed enrolments and the
-// approved self modules; WS completed those of the modules recorded as COMPLETED, so a *Nicht abgeschlossen* module counts as enrolled
-// only. A module without WS (*Lernzeit*) is listed and counted in neither sum.
+// approved self modules; WS completed those of the modules recorded as *Abgeschlossen*, *Abgeschlossen mit Upgrade* or *Besucht*, so a module
+// that is *Nicht abgeschlossen*, *LK oder Produkt fehlt* or open (also after *Bitte abmelden*, which the family does not see) counts as enrolled only. A module without WS (*Lernzeit*) is listed and counted in neither sum.
 
 // count adds a row to a tile.
 func count(t *epochsv1.CompletionTotals, r *epochsv1.MyCompletion) {
@@ -26,7 +26,7 @@ func count(t *epochsv1.CompletionTotals, r *epochsv1.MyCompletion) {
 	}
 	t.Modules++
 	t.EnrolledTenths += r.WorkloadTenths
-	if r.Status == epochsv1.CompletionStatus_COMPLETION_STATUS_COMPLETED {
+	if CountsAsCompleted(storedName(r.Status)) {
 		t.CompletedModules++
 		t.CompletedTenths += r.WorkloadTenths
 	}
@@ -122,7 +122,7 @@ func epochRows(ctx context.Context, db catalog.DB, student, epoch string) ([]*ep
 		       coalesce((SELECT string_agg(u.first_name || ' ' || u.last_name, ', ' ORDER BY u.last_name, u.first_name)
 		                 FROM module_offering_teachers t JOIN users u ON u.user_id = t.user_id WHERE t.offering_id = o.offering_id), ''),
 		       coalesce((o.workload_ws * 10)::integer, 0), coalesce(mc.status, ''), coalesce(mc.comment, ''), mc.tests_percent, mc.tasks_percent,
-		       mc.retake_on, mc.assessed_on, coalesce(mc.required_percent, o.pass_percent), mc.retake_percent, mc.goal_ratings,
+		       mc.assessed_on, coalesce(mc.required_percent, o.pass_percent), `+upgradeCols+`, mc.goal_ratings,
 		       coalesce(en.individual_goals, m.learning_goals), sr.payload,
 		       coalesce(ru.first_name || ' ' || ru.last_name, ''), mc.recorded_at
 		FROM epoch_plans pl
@@ -140,13 +140,20 @@ func epochRows(ctx context.Context, db catalog.DB, student, epoch string) ([]*ep
 	rows, err := pgx.CollectRows(found, func(r pgx.CollectableRow) (*epochsv1.MyCompletion, error) {
 		var row epochsv1.MyCompletion
 		var st string
-		var tests, tasks, required, retakePct *int16
-		var retake, assessed, at *time.Time
+		var tests, tasks, required *int16
+		var assessed, at *time.Time
 		var stored, reflected []byte
 		var current []string
-		if err := r.Scan(&row.EnrolmentId, &row.Title, &row.Teachers, &row.WorkloadTenths, &st, &row.Comment, &tests, &tasks, &retake,
-			&assessed, &required, &retakePct, &stored, &current, &reflected, &row.RecordedByName, &at); err != nil {
+		sh := sheet{}
+		if err := r.Scan(&row.EnrolmentId, &row.Title, &row.Teachers, &row.WorkloadTenths, &st, &row.Comment, &tests, &tasks,
+			&assessed, &required, &sh.raw, &sh.has, &sh.retakeOn, &sh.retakePct, &stored, &current, &reflected, &row.RecordedByName, &at); err != nil {
 			return nil, err
+		}
+		sh.status = st
+		if st == RemovalRequested {
+			// *Bitte abmelden* is between the teacher and the coach: the family sees the module as open, without the sheet.
+			row.Comment, row.RecordedByName, at, tests, tasks, assessed, required, stored = "", "", nil, nil, nil, nil, nil, nil
+			sh = sheet{}
 		}
 		if assessed != nil {
 			row.AssessedOn = localDate(*assessed)
@@ -155,16 +162,16 @@ func epochRows(ctx context.Context, db catalog.DB, student, epoch string) ([]*ep
 			v := int32(*required)
 			row.RequiredPercent = &v
 		}
-		if retakePct != nil {
-			v := int32(*retakePct)
-			row.RetakePercent = &v
-		}
 		if at != nil {
 			row.RecordedOn = localDate(catalog.Day(*at))
 		}
 		row.Goals = goalsOf(stored, current)
 		applySelf(row.Goals, reflected)
-		row.Status = statusOf(st)
+		shown, ups, err := sh.read()
+		if err != nil {
+			return nil, err
+		}
+		row.Status, row.Upgrades = statusOf(shown), ups
 		if tests != nil {
 			v := int32(*tests)
 			row.TestsPercent = &v
@@ -172,9 +179,6 @@ func epochRows(ctx context.Context, db catalog.DB, student, epoch string) ([]*ep
 		if tasks != nil {
 			v := int32(*tasks)
 			row.AssignmentsPercent = &v
-		}
-		if retake != nil && st == Completed {
-			row.RetakeOn = localDate(*retake)
 		}
 		return &row, nil
 	})
@@ -207,4 +211,10 @@ func epochRows(ctx context.Context, db catalog.DB, student, epoch string) ([]*ep
 		return &row, nil
 	})
 	return append(rows, more...), err
+}
+
+// storedName is the text of a status as the table keeps it; empty for UNSPECIFIED.
+func storedName(s epochsv1.CompletionStatus) string {
+	name, _ := storedStatus(s)
+	return name
 }

@@ -164,6 +164,20 @@ export class TeacherWeekPage {
         link: `/modules/offering/${c.offeringId}`,
         query: { tab: 'completion' },
       });
+    // What a teacher marked *Bitte abmelden* in her coachees (slice 2F.9; UJ-16.S50): one row, *Abmelden (n)*, to the first plan.
+    const removals = this.week()?.removalsToDo ?? [];
+    if (removals.length > 0)
+      out.push({
+        key: 'removals',
+        e2e: 'removals',
+        n: removals.length,
+        title: this.i18n.t('epochs.week.todo.removals', { n: removals.length }),
+        sub: this.i18n.t('epochs.week.todo.removals.sub', {
+          names: [...new Set(removals.map((r) => r.name))].join(', '),
+        }),
+        link: '/coachees',
+        query: { student: removals[0].studentId, epoch: removals[0].epochId },
+      });
     // A self-module proposal waits for the coach (slice 2D.1; UJ-02.S3): one row for each, with the way to its review.
     for (const p of this.week()?.selfModules ?? [])
       out.push({

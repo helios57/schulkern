@@ -210,7 +210,7 @@ a{color:inherit}
           <span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>Abschlusswoche 14.–18.12.</span>
           <span class="sk-chip sk-num">{{progress}}</span>
         </div>
-        <p class="sk-sm sk-muted" style="margin: 0">Für jede Person Ja oder Nein wählen. Alles andere ist freiwillig und steht im Abschlussblatt: Prozente, Kommentar, Lernkontrolle, zweiter Versuch und Lernziele. Schülerinnen, Schüler und Eltern sehen den Abschluss nach dem Speichern sofort.</p>
+        <p class="sk-sm sk-muted" style="margin: 0">Für jede Person einen Status wählen. Alles andere ist freiwillig und steht im Abschlussblatt: Daten, Prozente, Upgrades, Lernziele und Kommentar. Jeder Wert wird beim Eintragen gespeichert.</p>
 
         <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
           <sc-for list="{{rows}}" as="s" hint-placeholder-count="11">
@@ -222,24 +222,32 @@ a{color:inherit}
                   <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px">
                     <span class="sk-xs sk-muted">{{s.cls}}</span>
                     <sc-if value="{{s.open}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn" style="min-height: 20px; padding: 0 8px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Offen</span></sc-if>
-                    <sc-if value="{{s.second}}" hint-placeholder-val="{{ false }}"><span class="sk-chip" style="min-height: 20px; padding: 0 8px">2. Versuch</span></sc-if>
+                    <sc-if value="{{s.saved}}" hint-placeholder-val="{{ false }}"><span class="sk-xs sk-muted" role="status">Gespeichert.</span></sc-if>
                   </span>
                 </span>
               </div>
-              <div class="sk-seg" role="group" aria-label="{{s.groupLabel}}" style="flex: 2 1 230px; min-width: 0; display: flex">
-                <button type="button" aria-pressed="{{s.done}}" onClick="{{s.setDone}}" style="{{s.doneStyle}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M5 12l5 5 9-10"/></svg>Ja</button>
-                <button type="button" aria-pressed="{{s.notDone}}" onClick="{{s.setNot}}" style="{{s.notStyle}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M6 6l12 12M18 6L6 18"/></svg>Nein</button>
+              <div class="sk-field" style="flex: 2 1 230px; min-width: 0">
+                <select class="sk-input" aria-label="{{s.groupLabel}}" value="{{s.status}}" onChange="{{s.setStatus}}" style="padding: 0 8px">
+                  <option value="">Status wählen</option>
+                  <option value="done">Abgeschlossen</option>
+                  <option value="upgrade">Abgeschlossen mit Upgrade</option>
+                  <option value="not">Nicht abgeschlossen</option>
+                  <option value="attended">Besucht</option>
+                  <option value="missing">LK oder Produkt fehlt</option>
+                  <option value="removal">Bitte abmelden</option>
+                </select>
               </div>
               <button type="button" class="sk-btn sk-btn--ghost" aria-expanded="{{s.sheetOpen}}" aria-label="{{s.sheetLabel}}" onClick="{{s.toggleSheet}}" style="flex: 0 0 auto; padding: 0 8px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{s.chev}}"/></svg>Abschlussblatt</button>
+                <sc-if value="{{s.removal}}" hint-placeholder-val="{{ false }}"><p class="sk-xs sk-muted" style="flex: 1 1 100%; margin: 0">Abmelden kann der Coach.</p></sc-if>
                 <sc-if value="{{s.sheetOpen}}" hint-placeholder-val="{{ false }}">
                   <div style="flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; padding-top: 10px; border-top: 1px solid var(--sk-border)">
                     <div class="sk-field" style="flex: 1 1 76px">
                       <label class="sk-label" for="{{s.idTests}}" style="margin-bottom: 2px">Lernkontrollen %</label>
-                      <input class="sk-input sk-num" id="{{s.idTests}}" type="text" inputmode="numeric" autocomplete="off" value="{{s.tests}}" onChange="{{s.setTests}}">
+                      <input class="sk-input sk-num" id="{{s.idTests}}" type="text" inputmode="numeric" autocomplete="off" aria-invalid="{{s.testsFlag}}" value="{{s.tests}}" onChange="{{s.setTests}}">
                     </div>
                     <div class="sk-field" style="flex: 1 1 76px">
                       <label class="sk-label" for="{{s.idTasks}}" style="margin-bottom: 2px">Aufträge %</label>
-                      <input class="sk-input sk-num" id="{{s.idTasks}}" type="text" inputmode="numeric" autocomplete="off" value="{{s.tasks}}" onChange="{{s.setTasks}}">
+                      <input class="sk-input sk-num" id="{{s.idTasks}}" type="text" inputmode="numeric" autocomplete="off" aria-invalid="{{s.tasksFlag}}" value="{{s.tasks}}" onChange="{{s.setTasks}}">
                     </div>
                     <div class="sk-field" style="flex: 3 1 180px">
                       <label class="sk-label" for="{{s.idComment}}" style="margin-bottom: 2px">Kommentar</label>
@@ -253,18 +261,21 @@ a{color:inherit}
                       <label class="sk-label" for="{{s.idNeed}}" style="margin-bottom: 2px">Verlangt %</label>
                       <input class="sk-input sk-num" id="{{s.idNeed}}" type="text" inputmode="numeric" autocomplete="off" value="{{s.need}}" onChange="{{s.setNeed}}">
                     </div>
-                    <div class="sk-field" style="flex: 1 1 140px">
-                      <label class="sk-label" for="{{s.idD2}}" style="margin-bottom: 2px">2. Versuch am</label>
-                      <input class="sk-input sk-num" id="{{s.idD2}}" type="text" inputmode="numeric" autocomplete="off" placeholder="TT.MM.JJJJ" aria-invalid="{{s.err2Flag}}" value="{{s.d2}}" onChange="{{s.setD2}}">
-                    </div>
-                    <div class="sk-field" style="flex: 1 1 90px">
-                      <label class="sk-label" for="{{s.idP2}}" style="margin-bottom: 2px">2. Versuch %</label>
-                      <input class="sk-input sk-num" id="{{s.idP2}}" type="text" inputmode="numeric" autocomplete="off" value="{{s.p2}}" onChange="{{s.setP2}}">
-                    </div>
-                    <sc-if value="{{s.hasErr2}}" hint-placeholder-val="{{ false }}">
-                      <div class="sk-error" style="flex: 1 1 100%"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>{{s.err2}}</div>
+                    <sc-if value="{{s.hasErr}}" hint-placeholder-val="{{ false }}">
+                      <div class="sk-error" role="alert" style="flex: 1 1 100%"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Nur 0 bis 100.</div>
                     </sc-if>
-                    <div class="sk-xs sk-muted" style="flex: 1 1 100%">Verlangt ist aus dem Angebot vorgeschlagen (60 %) und nur ein Hinweis: Den Abschluss entscheidet die Lehrperson. Der zweite Versuch ist freiwillig.</div>
+                    <div class="sk-xs sk-muted" style="flex: 1 1 100%">Bestehensgrenze des Angebots: 60 %. Sie wird angezeigt, nicht erzwungen.</div>
+                    <div class="sk-vstack" style="flex: 1 1 100%; min-width: 0">
+                      <sc-for list="{{s.upgrades}}" as="u" hint-placeholder-count="2">
+                        <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 8px">
+                          <div class="sk-field"><label class="sk-label" for="{{u.idOn}}" style="margin-bottom: 2px">{{u.labelOn}}</label><input class="sk-input sk-num" id="{{u.idOn}}" type="text" inputmode="numeric" autocomplete="off" placeholder="TT.MM.JJJJ" value="{{u.on}}" onChange="{{u.setOn}}"></div>
+                          <div class="sk-field"><label class="sk-label" for="{{u.idPct}}" style="margin-bottom: 2px">{{u.labelPct}}</label><input class="sk-input sk-num" id="{{u.idPct}}" type="text" inputmode="numeric" autocomplete="off" aria-invalid="{{u.flag}}" value="{{u.pct}}" onChange="{{u.setPct}}"></div>
+                          <button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{u.removeLabel}}" onClick="{{u.remove}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+                        </div>
+                        <sc-if value="{{u.hasErr}}" hint-placeholder-val="{{ false }}"><div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Zwischen 0 und 100 %.</div></sc-if>
+                      </sc-for>
+                      <button type="button" class="sk-btn" style="align-self: flex-start" onClick="{{s.addUpgrade}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Upgrade hinzufügen</button>
+                    </div>
                     <div class="sk-vstack" style="flex: 1 1 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r)">
                       <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><strong class="sk-sm">Individuelle Lernziele</strong><span class="sk-chip">individuell</span></div>
                       <div class="sk-xs sk-muted">Die Lernziele des Moduls sind der Anfang. Ziele lassen sich umformulieren, entfernen und ergänzen. Die anderen Teilnehmenden behalten die Modulziele.</div>
@@ -307,12 +318,8 @@ a{color:inherit}
             </div>
           </div>
         </sc-if>
-        <div class="sk-pin-bottom" style="display: flex; flex-direction: column; gap: 6px">
-          <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Beim Speichern werden die Lernenden, ihre Eltern und ihre Coaches informiert.</span></div>
-          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-            <span class="sk-sm sk-muted sk-num" role="status" style="flex: 1 1 160px">{{saveStatus}}</span>
-            <button type="button" class="sk-btn sk-btn--primary" onClick="{{save}}">Abschlüsse speichern</button>
-          </div>
+        <div class="sk-pin-bottom">
+          <div class="sk-notice-line" role="note"><span>Jeder Wert wird beim Eintragen gespeichert. Das Speichern benachrichtigt niemanden.</span></div>
         </div>
       </section>
     </sc-if>
@@ -320,25 +327,25 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Anfrage über dem Maximum","Nach der Abschlusswoche"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Anfrage über dem Maximum","Nach der Abschlusswoche"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2400}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.state = {
       panel: '', severalReason: '', severalTried: false,
-      view: 'done', dec: '', comment: '', err: false, saved: 'init', sheet: 'nora',
+      view: 'done', dec: '', comment: '', err: false, saved: 'nora', sheet: { nora: true, tim: true, sofia: true },
       rows: {
         david: { status: 'done', tests: '80', tasks: '85', comment: '' },
         elin: { status: 'done', tests: '85', tasks: '85', comment: '' },
-        finn: { status: 'done', tests: '70', tasks: '75', comment: '' },
-        jonas: { status: 'done', tests: '45', tasks: '60', comment: 'Im zweiten Anlauf geschafft.', d2: '17.12.2026', p2: '70' },
+        finn: { status: 'attended', tests: '70', tasks: '75', comment: '' },
+        jonas: { status: 'upgrade', tests: '45', tasks: '60', comment: 'Im zweiten Anlauf geschafft.', ups: [{ on: '17.12.2026', pct: '70' }] },
         lara: { status: 'done', tests: '90', tasks: '90', comment: '' },
         mia: { status: 'done', tests: '75', tasks: '80', comment: '' },
         olivia: { status: '', tests: '', tasks: '', comment: '' },
-        nora: { status: 'done', tests: '85', tasks: '90', comment: 'Sorgfältig gearbeitet, die Zinken sitzen sauber.', g: [3, 2, 1] },
-        sofia: { status: '', tests: '', tasks: '', comment: '' },
-        tim: { status: 'done', tests: '80', tasks: '70', comment: '' },
-        valentin: { status: 'done', tests: '65', tasks: '80', comment: '' },
+        nora: { status: 'upgrade', tests: '85', tasks: '90', comment: 'Sorgfältig gearbeitet, die Zinken sitzen sauber.', g: [3, 2, 1], ups: [{ on: '08.01.2027', pct: '' }, { on: '', pct: '80' }] },
+        sofia: { status: 'removal', tests: '', tasks: '', comment: 'Der Werkraum ist für sie zu laut; ein ruhigeres Modul wäre besser.' },
+        tim: { status: 'done', tests: '105', tasks: '70', comment: '' },
+        valentin: { status: 'missing', tests: '65', tasks: '', comment: 'Das Produkt fehlt noch.' },
         yara: { status: '', tests: '', tasks: '', comment: '' }
       }
     };
@@ -361,30 +368,41 @@ class Component extends DCLogic {
       ['tim', 'Tim Aebi', 'OS 7', 'Lukas Meier'],
       ['valentin', 'Valentin Sigrist', 'OS 8', 'Simon Hunziker']
     ].concat(accepted ? [['yara', 'Yara Sommer', 'OS 8', 'Petra Lang']] : []);
-    const set = (id, patch) => this.setState({ rows: Object.assign({}, st.rows, { [id]: Object.assign({}, st.rows[id], patch) }), saved: 'dirty' });
-    const seg = (on, tone) => 'flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 8px; white-space: normal; line-height: 1.15'
-      + (on ? '; color: var(--sk-' + tone + ')' : '');
+    // every value is saved as it is entered; a percent outside 0 to 100 shows its error and is not saved
+    const badPct = (v) => !!(v || '').trim() && !(/^\d{1,3}$/.test(v.trim()) && Number(v.trim()) <= 100);
+    const set = (id, patch) => {
+      const next = Object.assign({}, st.rows[id], patch);
+      const bad = badPct(next.tests) || badPct(next.tasks) || badPct(next.need) || (next.ups || []).some((u) => badPct(u.pct));
+      this.setState({ rows: Object.assign({}, st.rows, { [id]: next }), saved: bad ? '' : id });
+    };
     // completion sheet: the module's learning goals in its order; the student's own rating (self-reflection) is shown read-only
     const goalTexts = ['Ich kann eine Holzverbindung herstellen.', 'Ich kann genau messen und anreissen.', 'Ich kann sicher sägen und feilen.'];
     const selfRatings = { nora: ['gut', 'sehr gut', 'noch am Üben'], jonas: ['noch am Üben', 'gut', 'gut'] };
-    const day = (t) => { const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec((t || '').trim()); return m ? m[3] + m[2] + m[1] : ''; };
     const trials = [{ name: 'Ronja Zürcher', cls: 'OS 7', coach: 'Petra Lang' }];
     const rows = people.map((p) => {
-      const r = Object.assign({ date: st.rows[p[0]].status ? '15.12.2026' : '', need: '60', d2: '', p2: '', g: [0, 0, 0] }, st.rows[p[0]]);
-      const open = st.sheet === p[0];
-      let err2 = '';
-      if (r.p2 && !r.d2) err2 = 'Datum des zweiten Versuchs fehlt.';
-      else if (r.d2 && day(r.d2) && day(r.date) && day(r.d2) < day(r.date)) err2 = 'Der zweite Versuch liegt vor der Lernkontrolle.';
+      const r = Object.assign({ date: st.rows[p[0]].status ? '15.12.2026' : '', need: '60', ups: [], g: [0, 0, 0] }, st.rows[p[0]]);
+      const open = !!st.sheet[p[0]];
+      const setUps = (ups) => set(p[0], { ups: ups });
       const rate = (i, v) => () => set(p[0], { g: r.g.map((x, j) => (j === i ? (x === v ? 0 : v) : x)) });
       return {
-        sheetOpen: open, toggleSheet: () => this.setState({ sheet: open ? '' : p[0] }), sheetLabel: 'Abschlussblatt von ' + p[1],
+        sheetOpen: open, toggleSheet: () => this.setState({ sheet: Object.assign({}, st.sheet, { [p[0]]: !open }) }), sheetLabel: 'Abschlussblatt von ' + p[1],
         chev: open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6',
-        second: r.status === 'done' && !!r.d2 && !!r.p2 && !err2,
-        idDate: 'tm-date-' + p[0], idNeed: 'tm-need-' + p[0], idD2: 'tm-d2-' + p[0], idP2: 'tm-p2-' + p[0],
-        date: r.date, need: r.need, d2: r.d2, p2: r.p2,
+        saved: st.saved === p[0], removal: r.status === 'removal', status: r.status,
+        setStatus: (e) => set(p[0], { status: e.target.value }),
+        idDate: 'tm-date-' + p[0], idNeed: 'tm-need-' + p[0],
+        date: r.date, need: r.need,
         setDate: (e) => set(p[0], { date: e.target.value }), setNeed: (e) => set(p[0], { need: e.target.value }),
-        setD2: (e) => set(p[0], { d2: e.target.value }), setP2: (e) => set(p[0], { p2: e.target.value }),
-        err2: err2, hasErr2: !!err2, err2Flag: err2 ? 'true' : 'false',
+        testsFlag: badPct(r.tests) ? 'true' : 'false', tasksFlag: badPct(r.tasks) ? 'true' : 'false',
+        hasErr: badPct(r.tests) || badPct(r.tasks) || badPct(r.need),
+        upgrades: r.ups.map((u, i) => ({
+          idOn: 'tm-up-on-' + p[0] + i, idPct: 'tm-up-pct-' + p[0] + i, on: u.on, pct: u.pct,
+          labelOn: 'Upgrade ' + (i + 1) + ' am', labelPct: 'Upgrade ' + (i + 1) + ' %', removeLabel: 'Upgrade ' + (i + 1) + ' entfernen',
+          flag: badPct(u.pct) ? 'true' : 'false', hasErr: badPct(u.pct),
+          setOn: (e) => setUps(r.ups.map((x, j) => (j === i ? Object.assign({}, x, { on: e.target.value }) : x))),
+          setPct: (e) => setUps(r.ups.map((x, j) => (j === i ? Object.assign({}, x, { pct: e.target.value }) : x))),
+          remove: () => setUps(r.ups.filter((x, j) => j !== i))
+        })),
+        addUpgrade: () => setUps(r.ups.concat([{ on: '', pct: '' }])),
         goals: goalTexts.map((t, i) => ({
           n: (i + 1) + '.', text: t, label: 'Lernziel ' + (i + 1) + ' von ' + p[1],
           self: selfRatings[p[0]] ? 'Selbsteinschätzung: ' + selfRatings[p[0]][i] : 'Noch keine Selbsteinschätzung',
@@ -392,10 +410,8 @@ class Component extends DCLogic {
         })),
         exc: p[0] === 'elin', by: p[0] === 'elin' ? 'eingetragen von Lukas Meier' : '',
         name: p[1], cls: p[2], coach: p[3], ini: p[1].split(' ').map((s) => s[0]).join(''),
-        open: !r.status, done: r.status === 'done', notDone: r.status === 'not',
+        open: !r.status,
         groupLabel: 'Abschluss von ' + p[1],
-        setDone: () => set(p[0], { status: 'done' }), setNot: () => set(p[0], { status: 'not' }),
-        doneStyle: seg(r.status === 'done', 'ok'), notStyle: seg(r.status === 'not', 'danger'),
         idTests: 'tm-tests-' + p[0], idTasks: 'tm-tasks-' + p[0], idComment: 'tm-note-' + p[0],
         tests: r.tests, tasks: r.tasks, comment: r.comment,
         setTests: (e) => set(p[0], { tests: e.target.value }),
@@ -412,7 +428,7 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1900px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 2400px',
       trials: trials, trialNote: 'Schnuppern: Ronja Zürcher (OS 7) ist dabei, ohne Abschlussblatt und ohne Wochenstunden.',
       places: people.length + ' von 12 · 1 Schnuppern', placesPct: Math.round(100 * people.length / 12) + '%',
       dOpen: !st.dec, dOk: st.dec === 'ok', dNo: st.dec === 'no',
@@ -442,15 +458,11 @@ class Component extends DCLogic {
       closeSeveral: () => this.setState({ panel: '', severalTried: false }),
       rows: rows,
       progress: entered + ' von ' + rows.length + ' eingetragen',
-      save: () => this.setState({ saved: 'saved' }),
       decShown: !!st.decShown, toggleDec: () => this.setState({ decShown: !st.decShown }), decToggle: st.decShown ? 'Zuklappen' : 'Yara Sommer, OS 8 · Regel nicht erfüllt · jetzt entscheiden',
       isLate: (this.props.stand ?? 'Normal') === 'Nach der Abschlusswoche',
       hasCap: (this.props.stand ?? 'Normal') === 'Anfrage über dem Maximum', capOpen: !st.cap,
       capState: st.cap === 'yes' ? 'Angenommen' : (st.cap === 'no' ? 'Zurückgewiesen' : 'Wartet auf Entscheid'),
-      capYes: () => this.setState({ cap: 'yes' }), capNo: () => this.setState({ cap: 'no' }),
-      saveStatus: st.saved === 'saved'
-        ? 'Gespeichert um 15:52. ' + entered + ' von ' + rows.length + ' Abschlüssen sind eingetragen und für die Familien sichtbar.'
-        : (st.saved === 'dirty' ? 'Änderungen noch nicht gespeichert.' : 'Zuletzt gespeichert am 15.12.2026, 16:40.')
+      capYes: () => this.setState({ cap: 'yes' }), capNo: () => this.setState({ cap: 'no' })
     };
   }
 }

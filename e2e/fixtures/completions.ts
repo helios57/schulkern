@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { firstValueFrom } from 'rxjs';
 import {
   CompletionServiceDefinition,
@@ -21,7 +21,21 @@ const completions = CompletionServiceDefinition;
 
 export const DONE = CompletionStatus.COMPLETION_STATUS_COMPLETED;
 export const NOT_DONE = CompletionStatus.COMPLETION_STATUS_NOT_COMPLETED;
+export const UPGRADED = CompletionStatus.COMPLETION_STATUS_COMPLETED_UPGRADE;
+export const ATTENDED = CompletionStatus.COMPLETION_STATUS_ATTENDED;
+export const WORK_MISSING = CompletionStatus.COMPLETION_STATUS_WORK_MISSING;
+export const REMOVAL_REQUESTED = CompletionStatus.COMPLETION_STATUS_REMOVAL_REQUESTED;
 
+/** Chooses a status in the row of a participant of *Abschluss*; the sheet saves it as chosen. */
+export async function chooseStatus(row: Locator, status: CompletionStatus): Promise<void> {
+  await row.getByTestId('cmp.select').selectOption(String(status));
+}
+
+/** Enters a value in a field of the sheet and leaves the field, which saves it (no save button). */
+export async function enter(field: Locator, value: string): Promise<void> {
+  await field.fill(value);
+  await field.blur();
+}
 /** The closing week of Epoch 2 starts on Monday 2026-12-14. */
 export const CLOSING_DAY = '2026-12-14T09:00:00+01:00';
 
@@ -39,9 +53,8 @@ export function entry(
     assignmentsPercent: undefined,
     assessedOn: undefined,
     requiredPercent: undefined,
-    retakeOn: undefined,
-    retakePercent: undefined,
     goalLevels: [],
+    upgrades: [],
     ...extra,
   };
 }
@@ -60,7 +73,6 @@ export async function record(
         idempotencyKey: crypto.randomUUID(),
         offeringId,
         entries,
-        reason: '',
       }),
     );
     if (answer.errors.length > 0) throw new Error(`recording: ${JSON.stringify(answer.errors)}`);

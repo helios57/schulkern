@@ -360,7 +360,6 @@
   "cp.col.comment": "Teacher’s feedback",
   "cp.col.reflection": "Self-reflection",
   "cp.state.done": "Completed",
-  "cp.state.retake": "Completed (second attempt)",
   "cp.state.not": "Not completed",
   "cp.state.open": "Open",
   "cp.none": "There are no modules in this epoch yet.",
@@ -378,7 +377,6 @@
   "cp.sheet.noassessment": "no assessment",
   "cp.sheet.tests": "Tests",
   "cp.sheet.of": "{percent} % of required {required} %",
-  "cp.sheet.retake": "2nd attempt",
   "cp.sheet.tasks": "Assignments",
   "cp.sheet.comment": "Feedback",
   "cp.sheet.by": "Recorded by",
@@ -491,5 +489,9 @@
   "cn.epoch.label": "Epoch reflection",
   "cn.show": "Show entries",
   "rf.individual": "individual",
-  "rf.rerate": "New learning goals: please rate yourself again."
+  "rf.rerate": "New learning goals: please rate yourself again.",
+  "cp.state.upgrade": "Completed with upgrade",
+  "cp.state.attended": "Attended",
+  "cp.state.missing": "Assessment or product missing",
+  "cp.sheet.upgrade": "Upgrade {n}"
 }

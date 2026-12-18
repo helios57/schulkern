@@ -121,7 +121,7 @@ func TestSelfReflection(t *testing.T) {
 	// The teacher's sheet shows her rating next to his own (UJ-15.S27).
 	rated := sheet(tim, done)
 	rated.GoalLevels = []epochsv1.GoalLevel{veryGood, good, practising}
-	if out, err := s.record(lukas, off, "", rated); err != nil || out.Saved != 1 {
+	if out, err := s.record(lukas, off, rated); err != nil || out.Saved != 1 {
 		t.Fatalf("record: %v %v", out, err)
 	}
 	row := s.row(lukas, off, tim).Row
@@ -164,7 +164,7 @@ func TestSelfReflectionReviewAfterAGoalWasRemoved(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.setGoals("Sägen", "Schleifen")
-	if out, err := s.record(s.user("Lukas", "Meier"), off, "", sheet(tim, done)); err != nil || out.Saved != 1 {
+	if out, err := s.record(s.user("Lukas", "Meier"), off, sheet(tim, done)); err != nil || out.Saved != 1 {
 		t.Fatalf("record: %v %v", out, err)
 	}
 	got, err := s.save(me, en, []epochsv1.GoalLevel{good, veryGood}, []string{"a"}, &epochsv1.ReflectionReview{EstimateRight: yes, Next: "Mehr üben."})
@@ -338,7 +338,7 @@ func TestGetMyCompletions(t *testing.T) {
 	s.selfModule(tim, "PROPOSED")
 	// Nicht abgeschlossen with percents and a comment: listed with them, enrolled and not completed.
 	nope := entry(tim, not, "Drei Aufträge fehlen.", pct(45), pct(60))
-	if _, err := s.record(lukas, holz, "", nope, entry(lara, done, "", nil, nil)); err != nil {
+	if _, err := s.record(lukas, holz, nope, entry(lara, done, "", nil, nil)); err != nil {
 		t.Fatal(err)
 	}
 	got, err = mine(me, tim)
@@ -356,15 +356,37 @@ func TestGetMyCompletions(t *testing.T) {
 	if y := got.Year; y.Modules != 2 || y.CompletedTenths != 15 || y.EnrolledTenths != ws+15 {
 		t.Fatalf("year: %v", y)
 	}
-	// A second attempt that completes the module shows its date; the module counts as completed.
-	retake := entry(tim, done, "", pct(40), nil)
-	retake.AssessedOn, retake.RetakeOn, retake.RetakePercent = day(2026, 12, 14), day(2026, 12, 17), pct(70)
-	if out, err := s.record(lukas, holz, "", retake); err != nil || out.Saved != 1 {
+	// An upgrade that completes the module shows its date; the module counts as completed.
+	retake := entry(tim, upgrade, "", pct(40), nil)
+	retake.AssessedOn, retake.Upgrades = day(2026, 12, 14), []*epochsv1.Upgrade{{On: day(2026, 12, 17), Percent: pct(70)}}
+	if out, err := s.record(lukas, holz, retake); err != nil || out.Saved != 1 {
 		t.Fatalf("retake: %v %v", out, err)
 	}
-	if got, err = mine(me, ""); err != nil || got.Epochs[1].Rows[0].RetakeOn.Day != 17 || got.Epochs[1].Totals.CompletedTenths != ws+15 {
+	if got, err = mine(me, ""); err != nil || got.Epochs[1].Rows[0].Upgrades[0].On.Day != 17 || got.Epochs[1].Rows[0].Status != upgrade || got.Epochs[1].Totals.CompletedTenths != ws+15 {
 		t.Fatalf("retake rows: %v %v", got, err)
 	}
+	// *Besucht* counts as completed, *LK oder Produkt fehlt* and *Bitte abmelden* do not (the latter is not shown to the family).
+	for st, completed := range map[epochsv1.CompletionStatus]bool{visited: true, missing: false, removal: false} {
+		if _, err := s.record(lukas, holz, entry(tim, st, "Nicht für die Familie", nil, nil)); err != nil {
+			t.Fatal(err)
+		}
+		got, err := mine(me, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		row := got.Epochs[1].Rows[0]
+		shown := st
+		if st == removal {
+			shown = epochsv1.CompletionStatus_COMPLETION_STATUS_UNSPECIFIED
+		}
+		if row.Status != shown || (got.Epochs[1].Totals.CompletedTenths == ws+15) != completed || (st == removal && row.Comment != "") {
+			t.Errorf("%v: %v %v", st, row, got.Epochs[1].Totals)
+		}
+	}
+	if _, err := s.record(lukas, holz, retake); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = mine(me, "")
 	if got.Epochs[1].Rows[0].Teachers != "Lukas Meier" {
 		t.Errorf("teachers: %q", got.Epochs[1].Rows[0].Teachers)
 	}

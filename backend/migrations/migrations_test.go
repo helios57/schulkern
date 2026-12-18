@@ -279,3 +279,90 @@ func TestMigration0150_trialAtOnce(t *testing.T) {
 		t.Errorf("a regular pending enrolment: %s %q %q", s, w, n)
 	}
 }
+
+// 0152 widens the status check and adds `upgrades`, and rewrites no row: a sheet of the previous binary (a second attempt in the old
+// columns, upgrades NULL) is as it was, and the previous binary's statuses still pass (UJ-16.E41). The test puts the clone back to
+// the state before the file, writes the old sheets and runs the file.
+func TestMigration0152_completionStatesRewriteNothing(t *testing.T) {
+	pool := testfx.NewPool(t)
+	ctx := context.Background()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec(`ALTER TABLE module_completions DROP CONSTRAINT module_completions_status_check, DROP COLUMN upgrades`)
+	exec(`ALTER TABLE module_completions ADD CONSTRAINT module_completions_status_check CHECK (status IN ('COMPLETED', 'NOT_COMPLETED'))`)
+	var module, epoch, student string
+	if err := pool.QueryRow(ctx, `SELECT (SELECT module_id::text FROM modules LIMIT 1), (SELECT epoch_id::text FROM epochs LIMIT 1),
+		(SELECT student_id::text FROM students LIMIT 1)`).Scan(&module, &epoch, &student); err != nil {
+		t.Fatal(err)
+	}
+	var plan string
+	if err := pool.QueryRow(ctx, `INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, created_at, updated_at)
+		VALUES ($1::uuid, $2::uuid, 16, 18, now(), now()) RETURNING plan_id::text`, student, epoch).Scan(&plan); err != nil {
+		t.Fatal(err)
+	}
+	sheet := func(status, retake string, percent int, late string) string {
+		t.Helper()
+		var offering, enrolment string
+		if err := pool.QueryRow(ctx, `INSERT INTO module_offerings (module_id, epoch_id, status, released_at, created_at, updated_at)
+			VALUES ($1::uuid, $2::uuid, 'RELEASED', now(), now(), now()) RETURNING offering_id::text`, module, epoch).Scan(&offering); err != nil {
+			t.Fatal(err)
+		}
+		if err := pool.QueryRow(ctx, `INSERT INTO enrolments (plan_id, offering_id, status, created_at, updated_at)
+			VALUES ($1::uuid, $2::uuid, 'CONFIRMED', now(), now()) RETURNING enrolment_id::text`, plan, offering).Scan(&enrolment); err != nil {
+			t.Fatal(err)
+		}
+		exec(`INSERT INTO module_completions (enrolment_id, status, retake_on, retake_percent, late_reason, recorded_at)
+			VALUES ($1::uuid, $2, NULLIF($3, '')::date, NULLIF($4, 0), NULLIF($5, ''), now())`, enrolment, status, retake, percent, late)
+		return enrolment
+	}
+	jonas := sheet("COMPLETED", "2026-12-17", 70, "")
+	mia := sheet("NOT_COMPLETED", "2026-12-17", 40, "")
+	elin := sheet("COMPLETED", "", 0, "nach der Abschlusswoche")
+	read := func() map[string]string {
+		t.Helper()
+		rows, err := pool.Query(ctx, `SELECT enrolment_id::text, status || '|' || coalesce(retake_on::text, '') || '|' || coalesce(retake_percent::text, '') || '|' || coalesce(late_reason, '')
+			FROM module_completions`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		out := map[string]string{}
+		for rows.Next() {
+			var id, v string
+			if err := rows.Scan(&id, &v); err != nil {
+				t.Fatal(err)
+			}
+			out[id] = v
+		}
+		return out
+	}
+	was := read()
+	if _, err := pool.Exec(ctx, `INSERT INTO module_completions (enrolment_id, status, recorded_at) VALUES ($1::uuid, 'ATTENDED', now())`, jonas); err == nil {
+		t.Fatal("the previous check takes ATTENDED")
+	}
+	sql, err := migrations.FS.ReadFile("0152_epochs_completion_states.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec(string(sql))
+	now := read()
+	for _, id := range []string{jonas, mia, elin} {
+		if was[id] == "" || now[id] != was[id] {
+			t.Errorf("sheet %s: %q became %q", id, was[id], now[id])
+		}
+	}
+	var nulls int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM module_completions WHERE upgrades IS NULL`).Scan(&nulls); err != nil || nulls != 3 {
+		t.Errorf("upgrades is NULL on %d sheets: %v", nulls, err)
+	}
+	for _, status := range []string{"COMPLETED_UPGRADE", "ATTENDED", "WORK_MISSING", "REMOVAL_REQUESTED"} {
+		exec(`UPDATE module_completions SET status = $2 WHERE enrolment_id = $1::uuid`, mia, status)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE module_completions SET status = 'MAYBE' WHERE enrolment_id = $1::uuid`, mia); err == nil {
+		t.Error("an unknown status is accepted")
+	}
+}

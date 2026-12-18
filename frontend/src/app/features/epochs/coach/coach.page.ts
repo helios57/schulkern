@@ -196,6 +196,11 @@ export class CoachPage {
     () => !this.readOnly() && this.detail()?.plan?.state === PlanState.PLAN_STATE_CONFIRMED,
   );
 
+  /** The request of a teacher (*Bitte abmelden*) on an enrolment of the plan that is open, if there is one (slice 2F.9). */
+  protected askedOf(enrolmentId: string) {
+    return this.detail()?.removalRequests.find((r) => r.enrolmentId === enrolmentId);
+  }
+
   /** *Definitiv einschreiben* on a trial, or, after the confirmation, *Ausschreiben* of a trial or an enrolment (slice 2F.8). */
   protected async decideEnrolment(enrolmentId: string, convert: boolean): Promise<void> {
     const d = this.detail();

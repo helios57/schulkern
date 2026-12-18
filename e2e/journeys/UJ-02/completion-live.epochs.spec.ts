@@ -1,17 +1,17 @@
 import { expect, test } from '../../fixtures';
 import { NORA, coachWorld } from '../../fixtures/coach';
-import { closingWeek, recordAllBut } from '../../fixtures/completions';
+import { DONE, chooseStatus, closingWeek, enter, recordAllBut } from '../../fixtures/completions';
 import { signIn } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
 import { decideSelf, proposeSelf } from '../../fixtures/self';
 import { noticeCount } from '../../fixtures/weekplans';
 
 // UJ-02.S7 (slice 2F.3, feature epochs, boards TeacherModule and Completions; REQ-CUST-ACAD-018): in the closing week Lukas Meier
-// records Nora's last completion, Holzwerkstatt II, in *Abschluss*; Nora and her mother see it live in *Meine Abschlüsse*, both get a
-// notice, and the tile of Epoche 2 reads 19 of 20,5 WS and 13 of 14 modules.
+// records Nora's last completion, Holzwerkstatt II, in *Abschluss*; Nora and her mother see it live in *Meine Abschlüsse*, saving tells
+// nobody (the one notice per epoch is slice 2F.10), and the tile of Epoche 2 reads 19 of 20,5 WS and 13 of 14 modules.
 
 test.describe('UJ-02 the completion appears live for the student and her mother', () => {
-  test('Lukas saves Abgeschlossen with 85 % and 90 % in Holzwerkstatt II: Nora and Mirjam see it live and are told, Epoche 2 reads 19 von 20,5 WS @UJ-02.S7 @phone', async ({
+  test('Lukas saves Abgeschlossen with 85 % and 90 % in Holzwerkstatt II: Nora and Mirjam see it live and are not told, Epoche 2 reads 19 von 20,5 WS @UJ-02.S7 @phone', async ({
     server,
     mail,
     newPage,
@@ -45,13 +45,12 @@ test.describe('UJ-02 the completion appears live for the student and her mother'
     // Lukas Meier opens *Abschluss* of Holzwerkstatt II and records Nora.
     await w.lukas.goto(`/modules/offering/${w.world.offerings['holz']}?tab=completion`);
     const row = w.lukas.getByTestId('cmp.row').filter({ hasText: NORA.name });
-    await row.getByTestId('cmp.yes').click();
+    await chooseStatus(row, DONE);
     await row.getByTestId('cmp.sheet').click();
-    await row.getByTestId('cmp.tests').fill('85');
-    await row.getByTestId('cmp.tasks').fill('90');
-    await row.getByTestId('cmp.comment').fill('Sorgfältig gearbeitet, die Zinken sitzen sauber.');
-    await w.lukas.getByTestId('cmp.save').click();
-    await expect(w.lukas.getByTestId('cmp.status')).toHaveText('Gespeichert.');
+    await enter(row.getByTestId('cmp.tests'), '85');
+    await enter(row.getByTestId('cmp.tasks'), '90');
+    await enter(row.getByTestId('cmp.comment'), 'Sorgfältig gearbeitet, die Zinken sitzen sauber.');
+    await expect(row.getByTestId('cmp.row.saved')).toBeVisible();
 
     // Without a reload, Nora and her mother see the completion with its percentages and the comment, and the new tiles.
     for (const page of [nora, mirjam]) {
@@ -70,9 +69,9 @@ test.describe('UJ-02 the completion appears live for the student and her mother'
     await shot('UJ-02.S7', 'Completions', nora);
     await shot('UJ-02.S7', 'Completions', mirjam);
 
-    // Both get one notice for the one completion Lukas saved.
+    // Saving tells nobody (the one notice per epoch comes with slice 2F.10).
     await server.quiesce();
-    expect(await noticeCount(nora, server)).toBe(before.nora + 1);
-    expect(await noticeCount(mirjam, server)).toBe(before.mirjam + 1);
+    expect(await noticeCount(nora, server)).toBe(before.nora);
+    expect(await noticeCount(mirjam, server)).toBe(before.mirjam);
   });
 });
