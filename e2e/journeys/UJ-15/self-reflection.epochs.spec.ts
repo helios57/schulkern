@@ -90,7 +90,8 @@ test.describe('UJ-15 the self-reflection', () => {
     );
     await expect(nora.getByTestId('rf.answer.3')).toHaveValue('Feilen und die Regeln an der Bandsäge.');
 
-    // Her connection is cut and she keeps typing: the text stays on the screen with the status *Nicht gespeichert*; once the connection is back it is saved.
+    // Her connection is cut and she keeps typing: the client holds the call while it reconnects, so the text stays on the screen and is
+    // saved once the connection is back. (A save that is refused is judged in my-reflection.page.spec.ts.)
     const longer = 'Das Anreissen mit dem Streichmass und dem Winkel.';
     cut = true;
     await Promise.all(open.splice(0).map((ws) => ws.close({ code: 1011 })));
