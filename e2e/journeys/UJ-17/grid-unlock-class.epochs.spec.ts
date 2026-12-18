@@ -21,7 +21,8 @@ import { studentIds } from '../../fixtures/week';
 
 const YEAR = seed.roster.schoolYear;
 const upper = OBERSTUFE_SPIELHAUSEN.name;
-const CLASS = '3./4. Klasse';
+const CLASS = seed.roster.classes[1]!.name;
+const OTHER_CLASS = seed.roster.classes[2]!.name;
 const NINE = [
   'Leo Keller',
   'Mael Wyss',
@@ -33,7 +34,8 @@ const NINE = [
   'Tobias Suter',
   'Alina Tanner',
 ];
-const SEVEN = NINE.filter((n) => n !== 'Anna Nussbaum' && n !== 'Rafael Oberli');
+const ANNA = NINE[2]!;
+const SEVEN = NINE.filter((n) => n !== ANNA && n !== 'Rafael Oberli');
 const told = (child: string) =>
   `Für ${child} sind jetzt auch die Angebote von «${upper}» sichtbar, bis Ende Schuljahr ${YEAR}.`;
 const guardiansOf = (child: string) =>
@@ -115,11 +117,7 @@ test.describe('UJ-17 the office unlocks another level for a class', () => {
     await shot('UJ-17.S80', 'Classes', andrea);
 
     // She unticks Anna Nussbaum and saves.
-    await andrea
-      .getByTestId('unlockMany.row')
-      .filter({ hasText: 'Anna Nussbaum' })
-      .getByTestId('unlockMany.row.select')
-      .uncheck();
+    await andrea.getByTestId('unlockMany.row').filter({ hasText: ANNA }).getByTestId('unlockMany.row.select').uncheck();
     await expect(andrea.getByTestId('unlockMany.save')).toHaveText('Freischalten (7)');
     await andrea.getByTestId('unlockMany.save').click();
     await expect(andrea.getByTestId('unlockMany.result')).toHaveText(
@@ -131,13 +129,13 @@ test.describe('UJ-17 the office unlocks another level for a class', () => {
     // (nothing of 3./4. Klasse carries over), and back at 3./4. Klasse Anna is ticked again and no result stands.
     await andrea
       .getByTestId('people.classes.class')
-      .filter({ hasText: '5./6. Klasse' })
+      .filter({ hasText: OTHER_CLASS })
       .getByTestId('people.classes.class.unlock')
       .click();
-    await expect(andrea.getByTestId('unlockMany.title')).toContainText('5./6. Klasse');
+    await expect(andrea.getByTestId('unlockMany.title')).toContainText(OTHER_CLASS);
     await expect(andrea.getByTestId('unlockMany.result')).toHaveCount(0);
     await expect(andrea.getByTestId('unlockMany.row')).not.toHaveCount(0);
-    await expect(andrea.getByTestId('unlockMany.row.name').filter({ hasText: 'Anna Nussbaum' })).toHaveCount(0);
+    await expect(andrea.getByTestId('unlockMany.row.name').filter({ hasText: ANNA })).toHaveCount(0);
     for (const box of await andrea.getByTestId('unlockMany.row.select').all()) await expect(box).toBeChecked();
     await andrea
       .getByTestId('people.classes.class')
@@ -147,7 +145,7 @@ test.describe('UJ-17 the office unlocks another level for a class', () => {
     await expect(andrea.getByTestId('unlockMany.title')).toContainText(CLASS);
     await expect(andrea.getByTestId('unlockMany.result')).toHaveCount(0);
     await expect(
-      andrea.getByTestId('unlockMany.row').filter({ hasText: 'Anna Nussbaum' }).getByTestId('unlockMany.row.select'),
+      andrea.getByTestId('unlockMany.row').filter({ hasText: ANNA }).getByTestId('unlockMany.row.select'),
     ).toBeChecked();
 
     // The families are told (by Andrea Brunner), once per child; the coaches once per run with their students.
@@ -172,7 +170,7 @@ test.describe('UJ-17 the office unlocks another level for a class', () => {
     await withRpc(page, server, async (admin) => {
       const preview = await unlockMany(
         admin,
-        [made.all.get('Anna Nussbaum')!, made.all.get('Rafael Oberli')!],
+        [made.all.get(ANNA)!, made.all.get('Rafael Oberli')!],
         made.world.epochId,
         made.world.grids[upper]!,
         true,

@@ -11064,7 +11064,7 @@
    "path": "/api/v1/schulkern.epochs.v1.EnrolmentAdminService/AddToWaitlist",
    "feature": "epochs",
    "summary": "Puts a student who holds no active enrolment in the offering at the end of its waitlist (WAITLISTED, entered by the caller).",
-   "description": "Puts a student who holds no active enrolment in the offering at the end of its waitlist (WAITLISTED, entered by the caller). FAILED_PRECONDITION \"not_limited\" for an offering without a maximum and \"not_drawn\" before its places are settled (the draw ran, or the window closed with no request left) and \"not_full\" while a place is free (a free place goes to the next accepted enrolment); ALREADY_EXISTS \"enrolled\" when she holds an active enrolment (a cancelled or rejected one does not count); NOT_FOUND \"offering\" for an offering that does not exist for her (a draft, a personal offering of another student) and \"student\" for one who is not enrolled at the school today. INVALID_ARGUMENT \"offering_id\" (offering_id or student_id is not a UUID). PERMISSION_DENIED \"school admin\" for anyone else.",
+   "description": "Puts a student who holds no active enrolment in the offering at the end of its waitlist (WAITLISTED, entered by the caller). FAILED_PRECONDITION \"not_limited\" for an offering without a maximum and \"not_drawn\" before its places are settled (the draw ran, or the window closed with no request left), \"not_full\" while a place is free (a free place goes to the next accepted enrolment) and \"other_grid\" for an offering of a time grid that does not show to her (unlock the grid first); ALREADY_EXISTS \"enrolled\" when she holds an active enrolment (a cancelled or rejected one does not count); NOT_FOUND \"offering\" for an offering that does not exist for her (a draft, a personal offering of another student) and \"student\" for one who is not enrolled at the school today. INVALID_ARGUMENT \"offering_id\" (offering_id or student_id is not a UUID). PERMISSION_DENIED \"school admin\" for anyone else.",
    "command": true,
    "template": true,
    "notes": [],
@@ -11091,6 +11091,7 @@
     "not_limited",
     "not_drawn",
     "not_full",
+    "other_grid",
     "enrolled",
     "offering",
     "student",
@@ -11149,7 +11150,7 @@
    "path": "/api/v1/schulkern.epochs.v1.EnrolmentAdminService/EnrolOverMaximum",
    "feature": "epochs",
    "summary": "Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason stored and audited, the *Ausnahme* chip).",
-   "description": "Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason stored and audited, the *Ausnahme* chip). The reason is required (INVALID_ARGUMENT \"reason\"; at most 500 characters). The school admin and a teacher of the offering enrol at once; the student's coach sends it as a request (send_request), anyone else is PERMISSION_DENIED \"override\", and a coach who does not act for the student PERMISSION_DENIED \"student\". FAILED_PRECONDITION \"not_limited\" for an offering without a maximum and \"not_full\" while a place is free; ALREADY_EXISTS \"enrolled\" when she holds a confirmed enrolment. INVALID_ARGUMENT \"offering_id\" (offering_id or student_id is not a UUID); NOT_FOUND \"offering\" and \"student\" as for AddToWaitlist. A waitlisted student leaves the waitlist.",
+   "description": "Enrols a student although the offering is full (CONFIRMED with the warning CAPACITY, the reason stored and audited, the *Ausnahme* chip). The reason is required (INVALID_ARGUMENT \"reason\"; at most 500 characters). The school admin and a teacher of the offering enrol at once; the student's coach sends it as a request (send_request), anyone else is PERMISSION_DENIED \"override\", and a coach who does not act for the student PERMISSION_DENIED \"student\". FAILED_PRECONDITION \"not_limited\" for an offering without a maximum \"not_full\" while a place is free and \"other_grid\" for an offering of a time grid that does not show to her (unlock the grid first); ALREADY_EXISTS \"enrolled\" when she holds a confirmed enrolment. INVALID_ARGUMENT \"offering_id\" (offering_id or student_id is not a UUID); NOT_FOUND \"offering\" and \"student\" as for AddToWaitlist. A waitlisted student leaves the waitlist.",
    "command": true,
    "template": true,
    "notes": [],
@@ -11179,6 +11180,7 @@
     "student",
     "not_limited",
     "not_full",
+    "other_grid",
     "enrolled",
     "offering_id",
     "offering"
@@ -13040,7 +13042,7 @@
    "path": "/api/v1/schulkern.epochs.v1.PlanService/Enrol",
    "feature": "epochs",
    "summary": "Picks an offering.",
-   "description": "Picks an offering. With replace_enrolment_id the enrolment of that choice is removed in the same step; a second window the offering takes is cleared of the choice that stood alone in it. A pick that clashes, breaks a module rule or comes after the window closed is no error: it is saved as PENDING with the warnings (CLASH, RULE_*, WINDOW_CLOSED). INVALID_ARGUMENT \"offering_id\", \"replace_enrolment_id\", \"student_id\", \"alternative_offering_id\" (not one of the offering's alternatives), \"student_note\" (over 500 characters) and \"idempotency_key\" (not a UUID, or used for another command). NOT_FOUND \"offering\" for an offering the student may not see (a draft, a cancelled or another student's personal one), \"epoch\", and \"enrolment\" for a replace_enrolment_id that is not in her plan. PERMISSION_DENIED \"student\" for a plan the caller may not change; \"on_behalf\" when staff pick with trial or an alternative (those stay with the student and her guardians). FAILED_PRECONDITION \"window_not_open\" before the enrolment window opens; \"window_closed\" when the choice to replace holds a place (not PENDING) after the window closed; \"rejected\" for an offering whose enrolment was rejected (only staff who decide enrol her again) and for replacing a rejected enrolment; \"plan_confirmed\" when the student or a guardian changes a plan the coach confirmed: it is binding, and nothing changes; staff on behalf are not refused; \"year_over\" when staff enrol in an epoch of another school year than the one that holds today.",
+   "description": "Picks an offering. With replace_enrolment_id the enrolment of that choice is removed in the same step; a second window the offering takes is cleared of the choice that stood alone in it. A pick that clashes, breaks a module rule or comes after the window closed is no error: it is saved as PENDING with the warnings (CLASH, RULE_*, WINDOW_CLOSED). INVALID_ARGUMENT \"offering_id\", \"replace_enrolment_id\", \"student_id\", \"alternative_offering_id\" (not one of the offering's alternatives), \"student_note\" (over 500 characters) and \"idempotency_key\" (not a UUID, or used for another command). NOT_FOUND \"offering\" for an offering the student may not see (a draft, a cancelled or another student's personal one), \"epoch\", and \"enrolment\" for a replace_enrolment_id that is not in her plan. PERMISSION_DENIED \"student\" for a plan the caller may not change; \"on_behalf\" when staff pick with trial or an alternative (those stay with the student and her guardians). FAILED_PRECONDITION \"window_not_open\" before the enrolment window opens; \"window_closed\" when the choice to replace holds a place (not PENDING) after the window closed; \"rejected\" for an offering whose enrolment was rejected (only staff who decide enrol her again) and for replacing a rejected enrolment; \"plan_confirmed\" when the student or a guardian changes a plan the coach confirmed: it is binding, and nothing changes; staff on behalf are not refused; \"year_over\" when staff enrol in an epoch of another school year than the one that holds today; \"other_grid\" when staff enrol a student in a released offering of a time grid that does not show to her (unlock the grid for her first; the student and her guardians get NOT_FOUND \"offering\").",
    "command": true,
    "template": true,
    "notes": [],
@@ -13082,7 +13084,8 @@
     "window_closed",
     "rejected",
     "plan_confirmed",
-    "year_over"
+    "year_over",
+    "other_grid"
    ],
    "warningCodes": [
     "CLASH",

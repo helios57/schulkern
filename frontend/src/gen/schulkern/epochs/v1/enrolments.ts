@@ -3699,7 +3699,8 @@ export const EnrolmentAdminServiceDefinition = {
      * Puts a student who holds no active enrolment in the offering at the end of its waitlist
      * (WAITLISTED, entered by the caller). FAILED_PRECONDITION "not_limited" for an offering without a
      * maximum and "not_drawn" before its places are settled (the draw ran, or the window closed with no request
-     * left) and "not_full" while a place is free (a free place goes to the next accepted enrolment);
+     * left), "not_full" while a place is free (a free place goes to the next accepted enrolment) and
+     * "other_grid" for an offering of a time grid that does not show to her (unlock the grid first);
      * ALREADY_EXISTS "enrolled" when she holds an active enrolment (a cancelled or rejected one does not count);
      * NOT_FOUND "offering" for an offering that does not exist for her (a draft, a personal offering of another
      * student) and "student" for one who is not enrolled at the school today. INVALID_ARGUMENT "offering_id"
@@ -3719,7 +3720,8 @@ export const EnrolmentAdminServiceDefinition = {
      * characters). The school admin and a teacher of the offering enrol at once; the student's coach sends it as
      * a request (send_request), anyone else is PERMISSION_DENIED "override", and a coach who does not act for the
      * student PERMISSION_DENIED "student". FAILED_PRECONDITION "not_limited" for an offering without a maximum
-     * and "not_full" while a place is free; ALREADY_EXISTS "enrolled" when she holds a confirmed enrolment.
+     * "not_full" while a place is free and "other_grid" for an offering of a time grid that does not show to her (unlock the
+     * grid first); ALREADY_EXISTS "enrolled" when she holds a confirmed enrolment.
      * INVALID_ARGUMENT "offering_id" (offering_id or student_id is not a UUID); NOT_FOUND "offering" and
      * "student" as for AddToWaitlist. A waitlisted student leaves the waitlist.
      */
