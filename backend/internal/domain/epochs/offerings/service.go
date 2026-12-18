@@ -716,7 +716,10 @@ func lockFor(ctx context.Context, tx pgx.Tx, p session.Principal, id string) (ro
 	if !isUUID(id) {
 		return row{}, status.Error(codes.InvalidArgument, "offering_id")
 	}
-	if _, err := tx.Exec(ctx, `SELECT 1 FROM module_offerings WHERE offering_id = $1::uuid FOR UPDATE`, id); err != nil {
+	// The offering and, when it is in a series, every offering of it, in offering_id order: the one lock order of the series commands and of
+	// the draw job (setSeriesMax, drawOneSeries), so a change of the maximum and the draw never wait for each other in a cycle.
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM module_offerings WHERE offering_id = $1::uuid
+		OR (series_id IS NOT NULL AND series_id = (SELECT series_id FROM module_offerings WHERE offering_id = $1::uuid)) ORDER BY offering_id FOR UPDATE`, id); err != nil {
 		return row{}, err
 	}
 	r, err := one(ctx, tx, p, id)
