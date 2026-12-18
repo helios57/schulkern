@@ -269,3 +269,26 @@ func TestCoachDeputy_yearOver(t *testing.T) {
 		t.Fatalf("an earlier year: %v", err)
 	}
 }
+
+// Earlier years are read-only (REQ-CUST-ACAD-040): deciding on an enrolment of an epoch of an earlier school year is year_over;
+// removing, submitting, confirming and returning cannot even name such an epoch (NotFound epoch).
+func TestStaffActionsInAnEarlierYear_yearOver(t *testing.T) {
+	w := decideSite(t, 0)
+	id := w.pending(w.studentUser)
+	w.mustExec(`INSERT INTO academic_years (name, period) VALUES ('2025/26', daterange('2025-08-17', '2026-07-12'))`)
+	old := w.id(`INSERT INTO epochs (academic_year_id, number, active_period, enrolment_window, closing_week, draw_seed)
+		SELECT academic_year_id, 1, daterange('2025-08-17', '2025-10-04'), tstzrange('2025-08-01', '2025-08-10'), daterange('2025-09-29', '2025-10-04'), 1
+		FROM academic_years WHERE name = '2025/26' RETURNING epoch_id::text`)
+	w.mustExec(`UPDATE module_offerings SET epoch_id = $2::uuid WHERE offering_id = $1::uuid`, w.offering, old)
+	w.mustExec(`UPDATE epoch_plans SET epoch_id = $2::uuid WHERE student_id = $1::uuid`, w.student, old)
+	if _, err := w.decide(w.coach, id, true, ""); code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "year_over") {
+		t.Errorf("deciding in an earlier year: %v", err)
+	}
+	if _, err := w.svc.Withdraw(w.as(w.coach), &epochsv1.WithdrawRequest{IdempotencyKey: key(), StudentId: w.student, EnrolmentId: id}); code(err) != codes.NotFound {
+		t.Errorf("removing in an earlier year: %v", err)
+	}
+	coach := plans.NewCoachService(w.svc)
+	if _, err := coach.ConfirmPlan(w.as(w.coach), &epochsv1.ConfirmPlanRequest{IdempotencyKey: key(), StudentId: w.student, EpochId: old}); code(err) != codes.NotFound {
+		t.Errorf("confirming in an earlier year: %v", err)
+	}
+}

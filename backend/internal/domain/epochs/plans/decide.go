@@ -325,6 +325,12 @@ func (s *Service) DecideEnrolment(ctx context.Context, req *epochsv1.DecideEnrol
 			// teacher nor the student's coach is refused like for any offering.
 			return status.Error(codes.PermissionDenied, "enrolment")
 		}
+		// Earlier years are read-only (REQ-CUST-ACAD-040).
+		if e, err := epochByID(ctx, tx, now, epochID); err != nil {
+			return err
+		} else if err := currentYearOnly(ctx, tx, now, e); err != nil {
+			return err
+		}
 		// A rejection inside a whole-year series ends this epoch and every later one (below), so the series' locks come first (lock.go).
 		seriesID, whole, err := seriesFlag(ctx, tx, offeringID)
 		if err != nil {
