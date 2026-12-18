@@ -10,6 +10,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
@@ -118,5 +119,41 @@ func TestFeature_registersItsKindsOfRequest(t *testing.T) {
 		if err == nil || strings.Contains(err.Error(), "no kind") == registered {
 			t.Errorf("%s (registered: %v): %v", kind, registered, err)
 		}
+	}
+}
+
+// Every start of the feature asks for the backfill of the coach reminders, and the key makes it one job; a start that cannot queue it fails.
+func TestFeature_startQueuesTheRemindersBackfillOnce(t *testing.T) {
+	pool := testfx.NewPool(t)
+	ctx := context.Background()
+	deps := feature.Deps{Pool: pool, Clock: clocktest.NewFakeClock(testfx.FixtureStart()), Notices: notify.NewRegistry()}
+	for i := 0; i < 2; i++ {
+		on, err := feature.New([]feature.Feature{epochs.Feature()}, []string{epochs.Name})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := on.Start(deps, registrar{}, jobs.NewRunner(nil, nil, nil)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var n int
+	if err := pool.QueryRow(ctx, `SELECT count(*)::integer FROM background_jobs WHERE kind = 'epochs.reminders_backfill'`).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("%d backfill jobs: %v", n, err)
+	}
+	if _, err := pool.Exec(ctx, `DELETE FROM background_jobs WHERE kind = 'epochs.reminders_backfill'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `CREATE FUNCTION planted_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'planted'; END $$`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `CREATE TRIGGER planted BEFORE INSERT ON background_jobs FOR EACH ROW EXECUTE FUNCTION planted_failure()`); err != nil {
+		t.Fatal(err)
+	}
+	on, err := feature.New([]feature.Feature{epochs.Feature()}, []string{epochs.Name})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := on.Start(deps, registrar{}, jobs.NewRunner(nil, nil, nil)); err == nil {
+		t.Fatal("a start that cannot queue the backfill was fine")
 	}
 }
