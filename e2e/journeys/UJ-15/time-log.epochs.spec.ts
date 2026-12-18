@@ -66,6 +66,8 @@ test.describe('UJ-15 the time log of a self module', () => {
     await expect(nora.getByTestId('tl.minutes')).toHaveValue('60');
     await nora.getByTestId('tl.minutes').fill('50');
     await nora.getByTestId('tl.save').click();
+    await expect(nora.getByTestId('tl.entry').filter({ hasText: 'Gehäuse gebaut' })).toContainText('50 min');
+    await expect(nora.getByTestId('tl.minutes')).toHaveValue('');
     // A further entry is logged and taken away again.
     await log('2026-11-12', '20', 'Test');
     await expect(nora.getByTestId('tl.entry')).toHaveCount(4);

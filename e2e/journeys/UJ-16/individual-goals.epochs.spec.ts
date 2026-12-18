@@ -159,7 +159,7 @@ async function sheetOf(page: Page, offering: string, name: string) {
 }
 
 test.describe('UJ-16 individual learning goals', () => {
-  test('Lukas removes one goal and rewords another for Jonas: his sheet and, live, his self-reflection show them as individuell, an unchanged rating is kept, the new goal is unrated, Jonas and his mother are told and Lukas is not @UJ-16.S28', async ({
+  test('Lukas removes one goal and rewords another for Jonas: his sheet and, live, his self-reflection show them as individuell, an unchanged rating is kept, the new goal is unrated, Jonas and his mother are told and Lukas is not @UJ-16.S28 @phone', async ({
     server,
     mail,
     newPage,
@@ -185,6 +185,9 @@ test.describe('UJ-16 individual learning goals', () => {
       .poll(() => row.getByTestId('ge.input').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value)))
       .toEqual(GOALS);
     await row.getByTestId('ge.remove').first().click();
+    // The remaining lines are drawn before the second goal is reworded (fill selects the text that is on the screen).
+    await expect(row.getByTestId('ge.input')).toHaveCount(2);
+    await expect(row.getByTestId('ge.input').first()).toHaveValue(GOALS[1]!);
     await row.getByTestId('ge.input').first().fill(REWORDED);
     await shot('UJ-16.S28', 'TeacherModule', w.lukas);
     await row.getByTestId('ge.save').click();
@@ -394,6 +397,9 @@ test.describe('UJ-16 individual learning goals', () => {
     const row = await sheetOf(w.lukas, w.offering, 'Yara Sommer');
     await row.getByTestId('cmp.goals.edit').click();
     await row.getByTestId('ge.remove').first().click();
+    // The remaining lines are drawn before the second goal is reworded (fill selects the text that is on the screen).
+    await expect(row.getByTestId('ge.input')).toHaveCount(2);
+    await expect(row.getByTestId('ge.input').first()).toHaveValue(GOALS[1]!);
     await row.getByTestId('ge.input').first().fill(REWORDED);
     await row.getByTestId('ge.save').click();
     await expect(row.getByTestId('cmp.goals.badge')).toHaveText('individuell');
