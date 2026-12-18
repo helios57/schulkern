@@ -78,7 +78,10 @@ export class MyGoalField {
   private async load(): Promise<void> {
     if (!this.epochId()) return;
     try {
+      const seen = this.save.version;
       const g = await this.api.goal(this.studentId(), this.epochId());
+      // A change or a save finished meanwhile: this answer is older than the screen.
+      if (seen !== this.save.version) return;
       this.hidden.set(false);
       this.data.set(g);
       // What is typed or in flight is not overwritten by the server's older state.

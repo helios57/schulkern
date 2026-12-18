@@ -59,9 +59,14 @@ export class SelfCompletion {
     });
   }
 
+  /** Moves with every change on the screen and with a save: a load that began before it holds an older state. */
+  private version = 0;
+
   private async load(): Promise<void> {
     try {
+      const seen = this.version;
       const d = await this.api.getSelf(this.selfModuleId());
+      if (seen !== this.version) return;
       this.data.set(d);
       if (!this.dirty()) {
         this.choice.set(d.status);
@@ -75,12 +80,14 @@ export class SelfCompletion {
 
   protected pick(status: CompletionStatus): void {
     this.choice.set(status);
+    this.version++;
     this.dirty.set(true);
     this.savedNote.set(false);
   }
 
   protected typed(ev: Event): void {
     this.comment.set((ev.target as HTMLTextAreaElement).value);
+    this.version++;
     this.dirty.set(true);
     this.savedNote.set(false);
   }
@@ -88,8 +95,11 @@ export class SelfCompletion {
   protected async save(): Promise<void> {
     if (this.saving() || this.choice() === CompletionStatus.COMPLETION_STATUS_UNSPECIFIED) return;
     this.saving.set(true);
+    this.version++;
     try {
-      this.data.set(await this.api.recordSelf(this.selfModuleId(), this.choice(), this.comment()));
+      const saved = await this.api.recordSelf(this.selfModuleId(), this.choice(), this.comment());
+      this.version++;
+      this.data.set(saved);
       this.dirty.set(false);
       this.savedNote.set(true);
       this.failed.set(false);
