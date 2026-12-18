@@ -251,7 +251,7 @@ func (s *Service) planReminder(ctx context.Context, tx pgx.Tx, now time.Time, e 
 	})
 }
 
-// RemindersTopics names the topic of the neutral email of the two notices.
+// registerReminderTopics names the topic of the neutral email of the two notices.
 func registerReminderTopics() {
 	notify.RegisterTopic(KindTrialUndecided, i18n.NoticeTopicPlanReminder)
 	notify.RegisterTopic(KindPlansUnconfirmed, i18n.NoticeTopicPlanReminder)

@@ -429,3 +429,44 @@ func TestWithdraw_coachAfterTheWindowRemovesWithoutAReason(t *testing.T) {
 		t.Fatal("the student is told of both removals")
 	}
 }
+
+// A definitive enrolment removed while its epoch runs ends as WITHDRAWN (*abgebrochen*), one removed before the epoch as REMOVED, and a trial
+// is always REMOVED (REQ-CUST-ACAD-021; UJ-16.S47, S48).
+func TestWithdraw_causeFollowsTheEpoch(t *testing.T) {
+	w := decideSite(t, 0)
+	student := w.as(w.studentUser)
+	before, err := w.enrol(student, w.offering, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	running, err := w.enrol(student, w.offer("Geschichte: Entdeckungen", 0, 0, 0, 0, true), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	trial, err := w.trial(student, w.offer("Zeichnen", 3, 1, 1, 0, true), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.withdraw(w.studentUser, before.Enrolment.Id, nil); err != nil {
+		t.Fatal(err)
+	}
+	if w.cancelReason(before.Enrolment.Id) != "REMOVED" {
+		t.Fatal("before the epoch: REMOVED")
+	}
+	epoch, _ := w.closes()
+	e, err := catalog.Get(context.Background(), w.pool, epoch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.clock.Set(e.First.Add(9 * time.Hour))
+	// Her plan is not confirmed, so the window rule asks the coach for a reason.
+	if _, err := w.withdraw(w.coach, running.Enrolment.Id, func(r *epochsv1.WithdrawRequest) { r.OverrideReason = "besprochen" }); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.withdraw(w.coach, trial.Enrolment.Id, nil); err != nil {
+		t.Fatal(err)
+	}
+	if w.cancelReason(running.Enrolment.Id) != "WITHDRAWN" || w.cancelReason(trial.Enrolment.Id) != "REMOVED" {
+		t.Fatalf("while the epoch runs: %s and %s", w.cancelReason(running.Enrolment.Id), w.cancelReason(trial.Enrolment.Id))
+	}
+}
