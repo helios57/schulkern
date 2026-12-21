@@ -87,6 +87,7 @@ func (s *site) held(student, offering string) (state, note string, exception boo
 
 // UJ-16.S36 UJ-16.E30
 func TestEnrolStudents_classTeacher(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.classWorld()
 	admin := plans.NewAdminService(s.svc)
@@ -232,6 +233,7 @@ func TestEnrolStudents_classTeacher(t *testing.T) {
 
 // UJ-16.S37
 func TestEnrolStudents_offeringTeacher(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.classWorld()
 	admin := plans.NewAdminService(s.svc)
@@ -280,6 +282,7 @@ func TestEnrolStudents_offeringTeacher(t *testing.T) {
 // for a class teacher, nothing for any other teacher.
 // UJ-16.S36 UJ-16.S37 UJ-16.E30
 func TestGetTeacherOffering_pool(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.classWorld()
 	teacher := plans.NewTeacherService(s.svc)
@@ -337,6 +340,7 @@ func TestGetTeacherOffering_pool(t *testing.T) {
 // teachers, as a coach's request does (EnrolOverMaximum).
 // UJ-16.S42 UJ-16.E34
 func TestEnrolStudents_classTeacherCapacity(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.classWorld()
 	admin := plans.NewAdminService(s.svc)
@@ -364,6 +368,7 @@ func TestEnrolStudents_classTeacherCapacity(t *testing.T) {
 // (ADR-27); the school admin places at once. A request already made, drawn or waitlisted stays as it is.
 // UJ-16.S42 UJ-16.E34
 func TestEnrolStudents_classTeacherRequests(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.classWorld()
 	admin := plans.NewAdminService(s.svc)
@@ -410,6 +415,7 @@ func TestEnrolStudents_classTeacherRequests(t *testing.T) {
 // WINDOW_CLOSED that she owns, is REQUESTED with the exception, not CONFIRMED over the requests (ADR-27).
 // UJ-16.E34
 func TestEnrolStudents_classTeacherAfterTheWindowBeforeTheDraw(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.classWorld()
 	admin := plans.NewAdminService(s.svc)

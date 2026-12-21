@@ -339,7 +339,7 @@ func (s *Sender) digestSend(ctx context.Context, job jobs.Job) error {
 	l := i18n.Parse(locale)
 	lines := make([]string, 0, len(kinds))
 	for _, kind := range kinds {
-		key, ok := topics[kind]
+		key, ok := topicOf(kind)
 		if !ok {
 			key = i18n.NoticeTopicOther
 		}

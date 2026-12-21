@@ -52,6 +52,7 @@ func skipped(res *epochsv1.UnlockGridForStudentsResponse) map[string]string {
 // the office for any students; students it does not fit are skipped with their reason; every family is told once per child,
 // every coach who did not act once per run; one audit row per student; a student who is not the coach's own refuses the call.
 func TestUnlockSeveral(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.unlockWorld()
 	var mu sync.Mutex

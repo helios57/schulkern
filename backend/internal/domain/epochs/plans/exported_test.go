@@ -10,6 +10,7 @@ import (
 // UJ-15.S10 (slice 2E.1, 2F.4): the entry points other features use. PlanFor makes the student's draft plan once and
 // finds it again; ReleasedOfferings lists the released offerings of the epoch (or the one asked for) and nothing else.
 func TestPlanForAndReleasedOfferings(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	ctx := context.Background()
 	student := s.studentOf(s.students(1)[0])

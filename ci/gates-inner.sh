@@ -5,7 +5,9 @@
 # SCHULKERN_E2E_SHARD=i/N runs only the i-th of N parts of the journey suite and keeps its results
 # as a blob report ($OUT/blob/report-i.zip) instead of judging them; the gate journeys-report then
 # merges the reports of all N parts ($OUT/shards/blob, with SCHULKERN_E2E_SHARDS=N) and the go test
-# report ($OUT/shards/go-test.json) and judges them with the same step gate as an unsharded run.
+# reports of all M parts of the Go tests ($OUT/shards/go/go-test-j.json, SCHULKERN_GO_SHARD=j/M while
+# testing, SCHULKERN_GO_SHARDS=M while merging) and judges them with the same step gate as an
+# unsharded run.
 # The CI workflow runs the gates this way in parallel jobs (.github/workflows/gates.yml).
 #
 # Rules for a gate function (the runner's self-test and ci/selftest.sh hold them up):
@@ -26,7 +28,7 @@ mkdir -p "$OUT"
 # Reports and measurements of an earlier run must not vouch for this one (the step gate reads the
 # reports, the summary prints the sizes).
 rm -rf "$OUT/server-logs" "$OUT/blob"
-rm -f "$OUT/go-test.json" "$OUT/playwright.json" "$OUT/playwright-list.json" "$OUT/vitest.json" "$OUT/steps.txt" "$OUT/bundle.txt" "$OUT/binary.txt"
+rm -f "$OUT/go-test.json" "$OUT"/go-test-*.json "$OUT/playwright.json" "$OUT/playwright-list.json" "$OUT/vitest.json" "$OUT/steps.txt" "$OUT/bundle.txt" "$OUT/binary.txt"
 
 # Every gate, in the order they run. GATES_ONLY and GATES_EXCEPT may name only these.
 GATES="install db-sweep selftest gofmt go-vet eslint prettier deps no-now colour-literals locale-parity skipguard import-graph generated migrations frontend-build go-test vitest release-binary journeys journeys-report log-scan gitleaks privacy govulncheck npm-audit"
@@ -58,6 +60,21 @@ if [ -n "$shard" ]; then
   esac
   if [ -z "$shard_i" ] || [ "$shard_i" -gt "$shard_n" ]; then
     echo "gates: SCHULKERN_E2E_SHARD=\"$shard\" is not i/N with 1 <= i <= N; nothing was judged"
+    exit 2
+  fi
+fi
+# The same for the Go tests: SCHULKERN_GO_SHARD=i/N runs part i of N (gate go-test).
+go_shard=${SCHULKERN_GO_SHARD:-}
+if [ -n "$go_shard" ]; then
+  go_shard_i=${go_shard%%/*}
+  go_shard_n=${go_shard#*/}
+  case "$go_shard" in
+    */*/* | /* | */ | *[!0-9/]* | 0* | */0*) go_shard_i="" ;;
+    */*) ;;
+    *) go_shard_i="" ;;
+  esac
+  if [ -z "$go_shard_i" ] || [ "$go_shard_i" -gt "$go_shard_n" ]; then
+    echo "gates: SCHULKERN_GO_SHARD=\"$go_shard\" is not i/N with 1 <= i <= N; nothing was judged"
     exit 2
   fi
 fi
@@ -268,10 +285,23 @@ go_test() {
   cd backend
   # -race needs cgo (the toolchain image has gcc). The e2e tag adds the tests of the test build.
   # The JSON events feed the step gate; go-test-report.mjs prints them the way go test would.
+  # SCHULKERN_GO_SHARD=i/N runs only the packages that ci/shard-plan.mjs gives part i (balanced by
+  # their recorded durations); the report is kept as go-test-i.json, and the gate journeys-report
+  # merges the reports of all N parts. Every package of `go list` is in exactly one part.
+  report="$OUT/go-test.json"
+  set -- ./...
+  if [ -n "$go_shard" ]; then
+    go list -tags e2e ./... > "$OUT/go-packages.txt"
+    sed -e 's|^github.com/helios57/schulkern/backend$|.|' -e 's|^github.com/helios57/schulkern/backend/||' "$OUT/go-packages.txt" > "$OUT/go-packages-rel.txt"
+    node ../ci/shard-plan.mjs go "$go_shard" < "$OUT/go-packages-rel.txt" > "$OUT/go-shard-packages.txt"
+    set -- $(sed 's|^|./|' "$OUT/go-shard-packages.txt")
+    report="$OUT/go-test-$go_shard_i.json"
+    echo "go-test: part $go_shard runs $# of $(wc -l < "$OUT/go-packages.txt") packages"
+  fi
   rc=0
-  CGO_ENABLED=1 go test -json -race -tags e2e -count=1 -covermode=atomic -coverprofile="$OUT/cover.out" ./... > "$OUT/go-test.json" || rc=$?
+  CGO_ENABLED=1 go test -json -race -tags e2e -count=1 -covermode=atomic -coverprofile="$OUT/cover.out" "$@" > "$report" || rc=$?
   # Fails on a failed test and on a skipped one: the gates have PostgreSQL, so nothing may skip.
-  node ../ci/go-test-report.mjs "$OUT/go-test.json"
+  node ../ci/go-test-report.mjs "$report"
   [ "$rc" -eq 0 ] || { echo "go test failed (exit $rc)"; return 1; }
   node ../ci/check-coverage.mjs "$OUT/cover.out"
   no_leftover_databases
@@ -341,9 +371,18 @@ journeys() {
   # output fails its test (fixtures/harness.ts).
   cd e2e
   if [ -n "$shard" ]; then
-    # One part of the suite (the setup project runs in every part); its results go into a blob
-    # report that the gate journeys-report merges with the other parts' (e2e/playwright.config.ts).
-    PLAYWRIGHT_BLOB_OUTPUT_FILE="$OUT/blob/report-$shard_i.zip" npx playwright test --shard="$shard"
+    # One part of the suite: the spec files that ci/shard-plan.mjs gives this part, balanced by
+    # their recorded durations (ci/shard-durations.json; Playwright's --shard balances only by
+    # count). The setup project runs in every part. The results go into a blob report that the gate
+    # journeys-report merges with the other parts' (e2e/playwright.config.ts); it fails when a
+    # collected test is missing from the merged report, so a wrong plan cannot hide a test.
+    find smoke journeys -name '*.spec.ts' > "$OUT/spec-files.txt"
+    node ../ci/shard-plan.mjs journeys "$shard" < "$OUT/spec-files.txt" > "$OUT/shard-files.txt"
+    # One anchored pattern per file (Playwright reads a /…/ argument as a regular expression on the
+    # path), so a file never also selects another whose name ends the same way.
+    sed -e 's/[.]/\\./g' -e 's|^|/(^\|/)|' -e 's|$|$/|' "$OUT/shard-files.txt" > "$OUT/shard-filters.txt"
+    # The paths hold no blanks: one argument per line.
+    PLAYWRIGHT_BLOB_OUTPUT_FILE="$OUT/blob/report-$shard_i.zip" npx playwright test $(cat "$OUT/shard-filters.txt")
   else
     PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/playwright.json" npx playwright test
   fi
@@ -373,8 +412,8 @@ judge_journeys() {
   tail -n 1 "$OUT/steps.txt"
 }
 
-# The last job of the CI workflow: the blob reports of the N journey shards and the go test report
-# of the Go test job (downloaded into $OUT/shards) are merged and judged like one unsharded run.
+# The last job of the CI workflow: the blob reports of the N journey shards and the go test reports
+# of the M Go test jobs (downloaded into $OUT/shards) are merged and judged like one unsharded run.
 journeys_report() {
   in="$OUT/shards"
   shards=${SCHULKERN_E2E_SHARDS:-}
@@ -384,7 +423,24 @@ journeys_report() {
       return 1
       ;;
   esac
-  [ -s "$in/go-test.json" ] || { echo "journeys-report: not measured: no go test report at $in/go-test.json"; return 1; }
+  go_shards=${SCHULKERN_GO_SHARDS:-}
+  case "$go_shards" in
+    '' | *[!0-9]* | 0*)
+      echo "journeys-report: SCHULKERN_GO_SHARDS must name the number of Go test parts; nothing was judged"
+      return 1
+      ;;
+  esac
+  i=1
+  while [ "$i" -le "$go_shards" ]; do
+    [ -s "$in/go/go-test-$i.json" ] || { echo "journeys-report: the go test report of part $i/$go_shards is missing; nothing was judged"; return 1; }
+    i=$((i + 1))
+  done
+  ls "$in/go" > "$OUT/go-files.txt"
+  if [ "$(wc -l < "$OUT/go-files.txt")" -ne "$go_shards" ]; then
+    echo "journeys-report: $in/go holds other files than go-test-1.json … go-test-$go_shards.json:"
+    cat "$OUT/go-files.txt"
+    return 1
+  fi
   i=1
   while [ "$i" -le "$shards" ]; do
     [ -s "$in/blob/report-$i.zip" ] || { echo "journeys-report: the report of shard $i/$shards is missing; nothing was judged"; return 1; }
@@ -396,7 +452,15 @@ journeys_report() {
     cat "$OUT/blob-files.txt"
     return 1
   fi
-  cp "$in/go-test.json" "$OUT/go-test.json"
+  i=1
+  : > "$OUT/go-test.json"
+  while [ "$i" -le "$go_shards" ]; do
+    cat "$in/go/go-test-$i.json" >> "$OUT/go-test.json"
+    i=$((i + 1))
+  done
+  # Every package of the module ran in one of the parts, exactly once.
+  (cd backend && go list -tags e2e ./...) > "$OUT/go-packages.txt"
+  node ci/shard-plan.mjs check-go "$OUT/go-test.json" < "$OUT/go-packages.txt"
   (cd e2e && PLAYWRIGHT_JSON_OUTPUT_FILE="$OUT/playwright.json" npx --no-install playwright merge-reports --reporter=json "$in/blob" > /dev/null)
   echo "journeys-report: merged the reports of $shards shards"
   judge_journeys

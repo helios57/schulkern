@@ -12,6 +12,7 @@ import (
 // alternative, the notices, the live events) returns the error to the job runner and leaves nothing drawn, so the job's retry
 // draws once and the same way; the offering that fits everyone is confirmed in the same transaction.
 func TestDraw_failedDrawLeavesNothingAndRetries(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	people := s.students(4)
 	limited := s.offer("Töpfern", 2, 4, 4, 1, true)

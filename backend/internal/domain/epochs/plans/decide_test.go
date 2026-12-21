@@ -58,6 +58,7 @@ func (w *decideWorld) pending(student string) string {
 }
 
 func TestDecideEnrolment_acceptAndReject(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	id := w.pending(w.studentUser)
 
@@ -173,6 +174,7 @@ func TestDecideEnrolment_acceptAndReject(t *testing.T) {
 }
 
 func TestDecideEnrolment_places(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 1)
 	people := w.students(3)
 
@@ -232,6 +234,7 @@ func (w *decideWorld) coach2(studentUser string) string {
 // Every teacher reads a personal offering (question 11, slice 2D.9; UJ-16.E22), so a teacher who neither teaches it
 // nor coaches its student is refused its decision like for any offering: PERMISSION_DENIED, not NOT_FOUND.
 func TestDecideEnrolment_personalOfferingIsDeniedOutsideTheCircle(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	id := w.pending(w.studentUser)
 	other := w.id(`SELECT s.student_id::text FROM students s JOIN student_enrollments se ON se.student_id = s.student_id JOIN classes c USING (class_id)
@@ -253,6 +256,7 @@ func TestDecideEnrolment_personalOfferingIsDeniedOutsideTheCircle(t *testing.T) 
 }
 
 func TestTeacherService(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 2)
 	id := w.pending(w.studentUser)
 	teacher := plans.NewTeacherService(w.svc)
@@ -296,6 +300,7 @@ func TestTeacherService(t *testing.T) {
 }
 
 func TestDecisionRenderers(t *testing.T) {
+	t.Parallel()
 	r := plans.DecisionRenderers()
 	student := &notify.Student{FirstName: "Elin", LastName: "Bucher"}
 	v := notify.View{Student: student, Params: notify.Params{Before: "Robotik-Labor", Message: "nächstes Jahr"}}
@@ -320,6 +325,7 @@ func TestDecisionRenderers(t *testing.T) {
 }
 
 func TestDecideEnrolment_failures(t *testing.T) {
+	t.Parallel()
 	for _, table := range []string{"enrolments", "module_offerings", "students", "notifications", "domain_events", "processed_commands", "epoch_plans", "module_offering_teachers", "time_windows", "epochs"} {
 		t.Run(table, func(t *testing.T) {
 			w := decideSite(t, 0)
@@ -349,6 +355,7 @@ func TestDecideEnrolment_failures(t *testing.T) {
 // The epoch of the teacher's week: the first that has not ended, an epoch in its closing week yielding to
 // the next while that one's window is open; a named epoch is the one asked for.
 func TestTeacherService_epochOfTheWeek(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	teacher := plans.NewTeacherService(w.svc)
 	number := func(at time.Time) int32 {
@@ -388,6 +395,7 @@ func TestTeacherService_epochOfTheWeek(t *testing.T) {
 // A reused row (a rejected enrolment the school admin enrols over the maximum or puts on the waitlist) shows
 // nothing of the old decision.
 func TestDecideEnrolment_reusedRowLosesTheOldDecision(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 1)
 	people := w.students(3)
 	if _, err := w.enrol(w.as(people[0]), w.offering, ""); err != nil {
@@ -425,6 +433,7 @@ func TestDecideEnrolment_reusedRowLosesTheOldDecision(t *testing.T) {
 
 // Two deciders decide the same enrolment at once: one decision wins, the other is told it is no longer pending.
 func TestDecideEnrolment_concurrentDeciders(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	id := w.pending(w.studentUser)
 	type result struct {
@@ -474,6 +483,7 @@ func TestDecideEnrolment_concurrentDeciders(t *testing.T) {
 
 // A rejection stands: it cannot be withdrawn and re-enrolled, nor removed by a pick that covers its window.
 func TestWithdraw_rejectedEnrolmentStays(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	id := w.pending(w.studentUser)
 	if _, err := w.decide(w.teacher, id, false, "Nein"); err != nil {
@@ -499,6 +509,7 @@ func TestWithdraw_rejectedEnrolmentStays(t *testing.T) {
 // Withdrawing a confirmed place and accepting a pending enrolment at the same time never leaves a free place
 // with someone waitlisted.
 func TestWithdraw_concurrentWithAccept(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 1)
 	people := w.students(3)
 	// Two requests for the one place, so the draw runs; the loser leaves the waitlist again.
@@ -548,6 +559,7 @@ func TestWithdraw_concurrentWithAccept(t *testing.T) {
 
 // A teacher who is not the coach filters the pending list by a student and sees the rows of her offerings.
 func TestListPendingEnrolments_studentFilterForTheTeacher(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	w.pending(w.studentUser)
 	list, err := w.svc.ListPendingEnrolments(w.as(w.teacher), &epochsv1.ListPendingEnrolmentsRequest{StudentId: w.student})
@@ -559,6 +571,7 @@ func TestListPendingEnrolments_studentFilterForTheTeacher(t *testing.T) {
 // Removing an accepted enrolment and enrolling again (the Rückgängig) keeps the acceptance while the warnings
 // are the same, in the state an acceptance has now; other warnings make it a new pending request.
 func TestEnrol_restoredEnrolmentKeepsItsAcceptance(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 1)
 	w.exec(`INSERT INTO module_rules (module_id, kind) SELECT module_id, 'AGREEMENT' FROM modules WHERE title = 'Töpfern'`)
 	me := w.as(w.studentUser)

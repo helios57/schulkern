@@ -45,6 +45,7 @@ func initRun(t *testing.T, env map[string]string, args ...string) (string, error
 
 // The operator's mistakes on the command line are named, without repeating the values.
 func TestInitCommand_refusesAWrongCommandLine(t *testing.T) {
+	t.Parallel()
 	env := map[string]string{"SCHULKERN_DB_URL": "postgres://schulkern_app@127.0.0.1:1/schulkern?sslmode=disable"}
 	cases := []struct {
 		name string
@@ -80,6 +81,7 @@ func TestInitCommand_refusesAWrongCommandLine(t *testing.T) {
 }
 
 func TestInitCommand_initialisesOnceWithTheGivenNames(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	pool := testfx.NewEmpty(t)
 	env := map[string]string{"SCHULKERN_DB_URL": superDSN(pool)}

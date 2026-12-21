@@ -25,6 +25,7 @@ func (w *decideWorld) rule(offering string) {
 }
 
 func TestEnrolOnBehalf(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	secretary := w.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND roles & $2 = 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSecretary), int32(authz.RoleSchoolAdmin))
 	w.rule(w.offering)
@@ -96,6 +97,7 @@ func TestEnrolOnBehalf(t *testing.T) {
 }
 
 func TestEnrolOnBehalf_rejectedAndTrialAndLimit(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 2)
 	secretary := w.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND roles & $2 = 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSecretary), int32(authz.RoleSchoolAdmin))
 	id := w.pending(w.studentUser)
@@ -162,6 +164,7 @@ func TestEnrolOnBehalf_rejectedAndTrialAndLimit(t *testing.T) {
 
 // A write that fails while staff enrol, remove or look at a plan on a student's behalf is INTERNAL and rolls the change back.
 func TestEnrolOnBehalf_failures(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	free := w.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
 	other := w.offer("Theater", 2, 1, 1, 0, true)
@@ -194,6 +197,7 @@ func TestEnrolOnBehalf_failures(t *testing.T) {
 // Staff read the plan of every student but change it only for one whose enrolment is active today or starts
 // later: a student who left can be read (reports), not planned for; one admitted for next year can be planned for.
 func TestActOnBehalf_activeOrFutureEnrolment(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	free := w.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
 	if _, err := w.behalf(w.admin, free, "", false); err != nil {
@@ -219,6 +223,7 @@ func TestActOnBehalf_activeOrFutureEnrolment(t *testing.T) {
 }
 
 func TestSubmitOnBehalf_auditedAndTold(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	secretary := w.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND roles & $2 = 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSecretary), int32(authz.RoleSchoolAdmin))
 	if _, err := w.behalf(secretary, w.offering, "", false); err != nil {
@@ -249,6 +254,7 @@ func TestSubmitOnBehalf_auditedAndTold(t *testing.T) {
 }
 
 func TestStaffWhoIsAlsoAGuardianKeepsStaffRights(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	w.exec(`INSERT INTO guardians (user_id, created_at, updated_at) VALUES ($1::uuid, '2026-01-01', '2026-01-01')`, w.coach)
 	w.exec(`INSERT INTO student_guardians (student_id, guardian_id, custody, academic_view, billing, pickup, consent_authority, info_only, valid_period)
@@ -265,6 +271,7 @@ func TestStaffWhoIsAlsoAGuardianKeepsStaffRights(t *testing.T) {
 // Removing an accepted enrolment on a student's behalf and restoring it keeps the earlier decision, whoever
 // restores it; the restore itself is still marked, audited and told.
 func TestEnrolOnBehalf_restoreKeepsTheDecision(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 1)
 	secretary := w.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND roles & $2 = 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSecretary), int32(authz.RoleSchoolAdmin))
 	w.exec(`INSERT INTO module_rules (module_id, kind) SELECT module_id, 'AGREEMENT' FROM modules WHERE title = 'Töpfern'`)

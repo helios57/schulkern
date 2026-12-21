@@ -10,6 +10,7 @@ func env(m map[string]string) func(string) string {
 }
 
 func TestLoadConfig(t *testing.T) {
+	t.Parallel()
 	cfg, err := LoadConfig(env(map[string]string{
 		"SCHULKERN_ENV":            "production",
 		"SCHULKERN_BASE_URL":       "https://schule.example.ch/",
@@ -71,6 +72,7 @@ func TestLoadConfig(t *testing.T) {
 }
 
 func TestLoadConfig_refusesMissingAndInsecureValues(t *testing.T) {
+	t.Parallel()
 	valid := map[string]string{
 		"SCHULKERN_ENV":            "production",
 		"SCHULKERN_BASE_URL":       "https://schule.example.ch",
@@ -139,6 +141,7 @@ func TestLoadConfig_refusesMissingAndInsecureValues(t *testing.T) {
 // The demo mode (REQ-TECH-QA-012, UJ-13.E7): off by default, on with 1 outside production, refused in
 // production; the videos link only as an absolute https URL and only with the demo mode.
 func TestLoadConfig_demo(t *testing.T) {
+	t.Parallel()
 	base := func(envName string, extra map[string]string) map[string]string {
 		m := map[string]string{
 			"SCHULKERN_ENV": envName, "SCHULKERN_BASE_URL": "https://test.example.ch", "SCHULKERN_DB_URL": "postgres://x@postgres/schulkern",
@@ -189,6 +192,7 @@ func TestLoadConfig_demo(t *testing.T) {
 // The OAuth clients (slice 1C.4): only complete ones, Microsoft bound to one tenant; without them
 // no provider exists.
 func TestLoadConfig_oauthClients(t *testing.T) {
+	t.Parallel()
 	base := map[string]string{
 		"SCHULKERN_ENV": "development", "SCHULKERN_BASE_URL": "http://127.0.0.1:8080", "SCHULKERN_DB_URL": "postgres://x@postgres/schulkern",
 		"SMTP_HOST": "mailpit", "SMTP_FROM": "schule@demo.schulkern.test", "SCHULKERN_BLOB_DIR": "/tmp/blobs",

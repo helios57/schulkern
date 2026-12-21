@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"sync"
 	"time"
 	"uuid"
 
@@ -308,6 +309,9 @@ func decodeMail(b []byte) (mailTo, error) {
 	return m, nil
 }
 
+// topicsMu guards topics (RegisterTopic, topicOf).
+var topicsMu sync.RWMutex
+
 // topics are the names of the kinds in the neutral email: a topic, never who or which child.
 var topics = map[string]i18n.Key{
 	KindCoachChanged:        i18n.NoticeTopicCoach,
@@ -365,7 +369,7 @@ func (s *Sender) send(ctx context.Context, job jobs.Job) error {
 	if err != nil {
 		return jobs.Classify("database", err)
 	}
-	topic, ok := topics[m.kind]
+	topic, ok := topicOf(m.kind)
 	if !ok {
 		topic = i18n.NoticeTopicOther
 	}
@@ -383,4 +387,17 @@ func isUUID(s string) bool {
 
 // RegisterTopic sets the topic of the neutral email of a feature's notice kind (otherwise the email
 // names "Änderung"). An enabled feature calls it at start, before the server serves.
-func RegisterTopic(kind string, key i18n.Key) { topics[kind] = key }
+func RegisterTopic(kind string, key i18n.Key) {
+	topicsMu.Lock()
+	defer topicsMu.Unlock()
+	topics[kind] = key
+}
+
+// topicOf reads the topic of a kind. The lock matters where several servers start in one process (the Go tests of the
+// test build), each registering the topics of its features.
+func topicOf(kind string) (i18n.Key, bool) {
+	topicsMu.RLock()
+	defer topicsMu.RUnlock()
+	key, ok := topics[kind]
+	return key, ok
+}

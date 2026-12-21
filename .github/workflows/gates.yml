@@ -1,6 +1,7 @@
 # Runs the same gates as a developer machine (ci/gates.sh, every gate inside pinned containers),
-# split into parallel jobs: the journey suite in JOURNEY_SHARDS parts, the Go tests, and every other
-# gate. The last job, "gates", merges the journey parts with the Go test report and judges them with
+# split into parallel jobs: the journey suite in JOURNEY_SHARDS parts, the Go tests in GO_SHARDS parts,
+# and every other gate. Both are split by recorded duration (ci/shard-plan.mjs, ci/shard-durations.json).
+# The last job, "gates", merges the journey parts with the Go test parts and judges them with
 # the step gate exactly as an unsharded run does (ci/gates-inner.sh, gate journeys-report); it fails
 # when any job failed or any part is missing. The runner needs only Docker; there is no setup-go or
 # setup-node.
@@ -20,7 +21,9 @@ concurrency:
 
 env:
   # The number of journey parts; the job "shards" derives the matrix of the job "journeys" (1 … JOURNEY_SHARDS) from it.
-  JOURNEY_SHARDS: "8"
+  JOURNEY_SHARDS: "12"
+  # The number of Go test parts; the matrix of the job "go-test" is 1 … GO_SHARDS (job "shards").
+  GO_SHARDS: "3"
   # Two journey workers per job: with four, the race-enabled servers and browsers overload the 4-core runner.
   SCHULKERN_E2E_WORKERS: "2"
   # The base the step gate compares PLAN's Finished slices with (it may only grow): the commit
@@ -40,6 +43,7 @@ jobs:
       - uses: ./.github/actions/toolchain
         with:
           save-cache: "true"
+          go-cache: static
       - name: Gates except go-test and the journeys
         # Through sh: the scripts need no executable bit on the runner.
         run: sh ci/gates.sh --except "go-test journeys log-scan"
@@ -47,35 +51,60 @@ jobs:
           # The privacy gate's denylist, kept outside the repository (AGENTS.md §9). Without it the
           # gate fails here (CI=true); the checker never prints a match or a pattern.
           SCHULKERN_PRIVACY_DENYLIST: ${{ secrets.SCHULKERN_PRIVACY_DENYLIST }}
+      - name: Save the Go caches
+        if: success() && github.event_name == 'push'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/schulkern-cache
+          key: go-static-${{ hashFiles('backend/go.sum', 'tools/go.sum', 'package-lock.json', 'ci/toolchain/Dockerfile') }}-${{ github.sha }}
 
+  # The Go tests in GO_SHARDS parts; like the journey parts, the job "gates" merges their reports and fails when one is missing.
   go-test:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    needs: shards
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.shards.outputs.go) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # the upgrade tests build the newest rolled-out tag
       - uses: ./.github/actions/toolchain
-      - name: Go tests with the race detector and coverage
+        with:
+          go-cache: go-test-${{ matrix.part }}
+      - name: Go tests with the race detector and coverage, part ${{ matrix.part }} of ${{ env.GO_SHARDS }}
         # The embedded frontend is built first, as in a full run, so the Go tests serve the real bundle.
         run: sh ci/gates.sh --only "install frontend-build go-test"
-      - name: Keep the go test report
+        env:
+          SCHULKERN_GO_SHARD: ${{ matrix.part }}/${{ env.GO_SHARDS }}
+      - name: Save the Go caches
+        if: success() && github.event_name == 'push'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/schulkern-cache
+          key: go-go-test-${{ matrix.part }}-${{ hashFiles('backend/go.sum', 'tools/go.sum', 'package-lock.json', 'ci/toolchain/Dockerfile') }}-${{ github.sha }}
+      - name: Keep the go test report of this part
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: go-test-report
-          path: ci/.out/go-test.json
+          name: go-test-report-${{ matrix.part }}
+          path: ci/.out/go-test-${{ matrix.part }}.json
           if-no-files-found: error
           retention-days: 7
 
-  # The one source of the part count: the matrix of "journeys" is 1 … JOURNEY_SHARDS, never a second list.
+  # The one source of the part counts: the matrices of "journeys" and "go-test" are 1 … JOURNEY_SHARDS and 1 … GO_SHARDS, never a second list.
   shards:
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     outputs:
       list: ${{ steps.list.outputs.list }}
+      go: ${{ steps.list.outputs.go }}
     steps:
       - id: list
-        run: echo "list=[$(seq -s, 1 "$JOURNEY_SHARDS")]" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "list=[$(seq -s, 1 "$JOURNEY_SHARDS")]" >> "$GITHUB_OUTPUT"
+          echo "go=[$(seq -s, 1 "$GO_SHARDS")]" >> "$GITHUB_OUTPUT"
 
   # "Re-run failed jobs" repeats only the red part: the reports of the green parts belong to the run and stay (7 days),
   # so the job "gates" still merges all of them; a red part uploads no report (the step is skipped), so none is replaced.
@@ -93,8 +122,17 @@ jobs:
         with:
           fetch-depth: 0 # the step gate reads the history of PLAN Status
       - uses: ./.github/actions/toolchain
+        with:
+          go-cache: journeys
       - name: Journeys, part ${{ matrix.shard }} of ${{ env.JOURNEY_SHARDS }}
         run: sh ci/gates.sh --only "install frontend-build journeys log-scan" --shard "${{ matrix.shard }}/$JOURNEY_SHARDS"
+      # One part saves the cache of the journey build (the race build of schulkern-e2e and the tools); every part restores it.
+      - name: Save the Go caches
+        if: success() && github.event_name == 'push' && matrix.shard == 1
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/schulkern-cache
+          key: go-journeys-${{ hashFiles('backend/go.sum', 'tools/go.sum', 'package-lock.json', 'ci/toolchain/Dockerfile') }}-${{ github.sha }}
       - name: Keep the blob report of this part
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -138,11 +176,15 @@ jobs:
         with:
           fetch-depth: 0 # the step gate reads the history of PLAN Status
       - uses: ./.github/actions/toolchain
-      - name: Fetch the go test report
+        with:
+          # The cache of the job "static": it holds the tools this job compiles (dbsweep) and the npm downloads.
+          go-cache: static
+      - name: Fetch the go test reports of the Go test parts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: go-test-report
-          path: ci/.out/shards
+          pattern: go-test-report-*
+          merge-multiple: true
+          path: ci/.out/shards/go
       - name: Fetch the blob reports of the journey parts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -153,6 +195,7 @@ jobs:
         run: sh ci/gates.sh --only "install journeys-report"
         env:
           SCHULKERN_E2E_SHARDS: ${{ env.JOURNEY_SHARDS }}
+          SCHULKERN_GO_SHARDS: ${{ env.GO_SHARDS }}
       # The journey screenshots of this build: the workflow "image" adds them to the test image.
       - name: Fetch the screenshots of the journey parts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

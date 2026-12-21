@@ -30,6 +30,7 @@ func (s *site) saveRules(ctx context.Context, grid string, rules ...*epochsv1.Gr
 // default grid and a foreign site are refused, the family is told once, an unlock is refused for such a grid, and the
 // removal of the rule hides the offerings again but keeps the enrolments.
 func TestGridRules_showAGridToAGrade(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.unlockWorld()
 	var facts []string
@@ -150,6 +151,7 @@ func TestGridRules_showAGridToAGrade(t *testing.T) {
 // REQ-CUST-ACAD-043: a rule for the grid that is her own, or a class that moved to another site, tells nobody; a rule of every
 // site on a grid of all sites with a level shows it everywhere.
 func TestGridRules_ownGridAndSiteMove(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.unlockWorld()
 	admin := s.as(w.admin)
@@ -195,6 +197,7 @@ func TestGridRules_ownGridAndSiteMove(t *testing.T) {
 // REALTIME §2: the streams of the student and her guardians carry the scope of a grid the rule shows to her grade, and lose
 // it with the rule or with a move of her class.
 func TestGridRules_streamsFollow(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.unlockWorld()
 	svc := events.NewService(s.pool, events.NewHub()).WithClock(clocktest.NewFakeClock(s.clock.Now()))
@@ -220,6 +223,7 @@ func TestGridRules_streamsFollow(t *testing.T) {
 }
 
 func TestGridRules_noticeTexts(t *testing.T) {
+	t.Parallel()
 	render := plans.GridRuleRenderers()[plans.KindGridRule]
 	if !render.AboutStudent {
 		t.Fatal("the notice is about a student")
@@ -265,6 +269,7 @@ func TestGridRules_noticeTexts(t *testing.T) {
 // REQ-CUST-ACAD-043: a rule saved in the summer break, while the window of the next school year's first epoch is open, reaches
 // the students of that year: their families are told and their streams follow, although nobody is enrolled today.
 func TestGridRules_reachTheNextYearInTheBreak(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.unlockWorld()
 	var facts []string
@@ -310,6 +315,7 @@ func TestGridRules_reachTheNextYearInTheBreak(t *testing.T) {
 // UJ-16.S33 with UJ-17.S79: taking an unlock back while the school's rule still shows the grid changes nothing she sees, so
 // nobody is told that the grid is gone; the audit row of the removal is still written.
 func TestGridRules_aRemovedUnlockUnderARuleTellsNobody(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.unlockWorld()
 	grade := int32(s.count(`SELECT grade::integer FROM student_enrollments WHERE student_id = $1::uuid LIMIT 1`, w.student))
@@ -335,6 +341,7 @@ func TestGridRules_aRemovedUnlockUnderARuleTellsNobody(t *testing.T) {
 // now and g+1 next year, with the rule moving from g to g+1, is told once per year that flipped and her
 // streams follow, although she sees the grid before and after in one of the two years.
 func TestGridRules_aChangeInOneYearAndTheOtherIsAChange(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.unlockWorld()
 	var facts []string

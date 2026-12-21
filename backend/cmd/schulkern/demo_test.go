@@ -115,6 +115,7 @@ func demoServer(t *testing.T, bin, db, operator string, extra map[string]string)
 
 // @UJ-13.S6
 func TestDemoReset_restoresTheSeedAndKeepsFeedbackAndTesters(t *testing.T) {
+	t.Parallel()
 	bin := build(t)
 	pool := testfx.NewEmpty(t)
 	db := dsn(t, pool)
@@ -316,6 +317,7 @@ func itoa(n int) string { return strconv.Itoa(n) }
 
 // @UJ-13.S7
 func TestGallery_theRunningBuildServesItsScreenshots(t *testing.T) {
+	t.Parallel()
 	bin := build(t)
 	pool := testfx.NewPool(t)
 	dir := t.TempDir()
@@ -371,6 +373,7 @@ func TestGallery_theRunningBuildServesItsScreenshots(t *testing.T) {
 
 // @UJ-13.E7
 func TestDemo_offHasNoRouteAndProductionRefusesIt(t *testing.T) {
+	t.Parallel()
 	bin := build(t)
 	pool := testfx.NewPool(t)
 	db := dsn(t, pool)
@@ -427,6 +430,7 @@ func TestDemo_offHasNoRouteAndProductionRefusesIt(t *testing.T) {
 
 // @UJ-13.E8
 func TestDemo_signInGivesOnlyAPersonaAndExactlyItsRoles(t *testing.T) {
+	t.Parallel()
 	bin := build(t)
 	pool := testfx.NewEmpty(t)
 	db := dsn(t, pool)
@@ -508,6 +512,7 @@ func TestDemo_signInGivesOnlyAPersonaAndExactlyItsRoles(t *testing.T) {
 // the office's pages never sees a tester's mailbox, also when testers were bound before. Testers and
 // the domain exclude each other; an address of another domain is refused.
 func TestDemo_roleAddressesOnTheDemoDomainAndNoTesterAddress(t *testing.T) {
+	t.Parallel()
 	bin := build(t)
 	pool := testfx.NewEmpty(t)
 	db := dsn(t, pool)
@@ -618,6 +623,7 @@ const rosterAccounts = 5 + 26 + 84
 // The first seeding of a fresh install (the Sync hook Job of components/demo-reset) seeds an empty
 // database once and leaves a seeded one, with the visitors' changes, alone.
 func TestDemoReset_ifUnseededSeedsOnlyAnEmptyDatabase(t *testing.T) {
+	t.Parallel()
 	bin := build(t)
 	pool := testfx.NewEmpty(t)
 	env := resetEnv(dsn(t, pool), "", t.TempDir())

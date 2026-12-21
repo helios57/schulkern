@@ -110,6 +110,7 @@ func all(state string, n int) []string {
 // sha256(seed ‖ first offering ‖ student) and confirms or waitlists each student in every offering at once; the draws of the other
 // epochs leave the series out.
 func TestSeriesDraw(t *testing.T) {
+	t.Parallel()
 	w := newPlacesWorld(t)
 	if err := w.setMax(w.offs[1], 2); err != nil {
 		t.Fatal(err)
@@ -220,6 +221,7 @@ func (s *site) epochSeed(number int) int64 {
 // the series' waitlist; the waitlist moves up only when every offering has a free place for the first student whose enrolment is not
 // pending; a place freed in one epoch only stays free for that epoch.
 func TestSeriesPlaces(t *testing.T) {
+	t.Parallel()
 	w := newPlacesWorld(t)
 	if err := w.setMax(w.offs[1], 2); err != nil {
 		t.Fatal(err)
@@ -406,6 +408,7 @@ func (w *placesWorld) seriesInvariant(max int) {
 // a maximum change racing the draw job of the series, never deadlock, never put a student over the maximum and leave every student
 // in the same state in every offering.
 func TestSeriesPlaces_concurrent(t *testing.T) {
+	t.Parallel()
 	t.Run("two accepts for one place", func(t *testing.T) {
 		w := newPlacesWorld(t)
 		if err := w.setMax(w.offs[1], 2); err != nil {
@@ -512,6 +515,7 @@ func TestSeriesPlaces_concurrent(t *testing.T) {
 // UJ-14.S30, UJ-14.E28 (Go side): a student whose series enrolments all wait as PENDING is left out of the waitlist promotion at every
 // maximum, also without one, and does not join an offering that joins the series before her enrolment is accepted.
 func TestSeriesPlaces_pendingStudent(t *testing.T) {
+	t.Parallel()
 	w := newPlacesWorld(t)
 	if err := w.setMax(w.offs[1], 2); err != nil {
 		t.Fatal(err)
@@ -547,6 +551,7 @@ func TestSeriesPlaces_pendingStudent(t *testing.T) {
 // UJ-14.S30 (Go side): a student whose series enrolments all wait as PENDING does not join an offering that joins the series; she joins
 // it when her enrolment is accepted.
 func TestSeriesJoin_pendingStudentStaysOut(t *testing.T) {
+	t.Parallel()
 	w := newPlacesWorld(t)
 	if err := w.save(true, w.offs[0], w.offs[1]); err != nil {
 		t.Fatal(err)
@@ -576,6 +581,7 @@ func TestSeriesJoin_pendingStudentStaysOut(t *testing.T) {
 // UJ-14.E27, UJ-14.E28 (Go side): when an offering leaves a whole-year series that stays whole-year, the waitlist of the shorter series
 // moves up if the epoch that left was the only one without a free place.
 func TestSeriesPlaces_promotionAfterAnOfferingLeft(t *testing.T) {
+	t.Parallel()
 	w := newPlacesWorld(t)
 	if err := w.setMax(w.offs[1], 2); err != nil {
 		t.Fatal(err)

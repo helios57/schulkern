@@ -38,6 +38,7 @@ func (s *site) saveBands(level string, v ...int32) {
 }
 
 func TestTargets_perLevel(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	coach := plans.NewCoachService(s.svc)
 	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
@@ -237,6 +238,7 @@ func first[T any](v T, err error) T {
 
 // The notice of an individual target reads in every language.
 func TestTargets_renderer(t *testing.T) {
+	t.Parallel()
 	r := plans.CoachRenderers()
 	v := notify.View{Kind: plans.KindPlanBandOwn, Student: &notify.Student{FirstName: "Mael", LastName: "Wyss"}, Params: notify.Params{Before: "160-180", After: "200-210"}}
 	v.Student.Sight.Guardian = true

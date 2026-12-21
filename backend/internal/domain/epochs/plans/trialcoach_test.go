@@ -40,6 +40,7 @@ func message(err error) string { return status.Convert(err).Message() }
 
 // UJ-15.S28: a trial is CONFIRMED at once whatever it meets: a clash, the closed window, a full offering.
 func TestTrial_takesEffectAtOnce(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	nora := s.as(s.students(1)[0])
 	full := s.offer("Töpfern", 2, 3, 3, 1, true)
@@ -73,6 +74,7 @@ func TestTrial_takesEffectAtOnce(t *testing.T) {
 
 // UJ-16.S46 UJ-16.E38: after the confirmation only the coach (and the deputy) and the school admin decide a trial.
 func TestTrial_afterTheConfirmationOnlyTheCoachDecides(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 10)
 	student := w.as(w.studentUser)
 	kept, err := w.enrol(student, w.offering, "")
@@ -147,6 +149,7 @@ func TestTrial_afterTheConfirmationOnlyTheCoachDecides(t *testing.T) {
 
 // UJ-16.S47 UJ-16.E39: before the confirmation the offering's teacher removes a trial; it disappears entirely.
 func TestTrial_removedEntirelyByTheTeacherBeforeTheConfirmation(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	student := w.as(w.studentUser)
 	tried, err := w.trial(student, w.offering, "")
@@ -185,6 +188,7 @@ func TestTrial_removedEntirelyByTheTeacherBeforeTheConfirmation(t *testing.T) {
 
 // UJ-16.S48: the coach removes from a confirmed plan at once, the warning is a hint; the school admin gets the warning first.
 func TestWithdraw_coachBelowTheMinimumRemovesAtOnce(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	held, err := w.enrol(w.as(w.studentUser), w.offering, "")
 	if err != nil {
@@ -210,6 +214,7 @@ func TestWithdraw_coachBelowTheMinimumRemovesAtOnce(t *testing.T) {
 
 // UJ-16.S46: the coach's deputy decides a trial of the coach's coachee during her period, and only then.
 func TestTrial_deputyDecidesDuringHerPeriod(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	tried, err := w.trial(w.as(w.studentUser), w.offering, "")
 	if err != nil {
@@ -229,6 +234,7 @@ func TestTrial_deputyDecidesDuringHerPeriod(t *testing.T) {
 
 // A confirmation that commits first wins over a teacher's decision on the same plan: the plan lock is shared, and the state is read under it.
 func TestTrial_teacherAndConfirmationShareThePlanLock(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	tried, err := w.trial(w.as(w.studentUser), w.offering, "")
 	if err != nil {
@@ -274,6 +280,7 @@ func TestTrial_teacherAndConfirmationShareThePlanLock(t *testing.T) {
 //
 // @UJ-16.S49
 func TestCoachReminders(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	ctx := context.Background()
 	student := w.as(w.studentUser)
@@ -372,6 +379,7 @@ func TestCoachReminders(t *testing.T) {
 
 // Epochs that existed before the reminders were built get theirs from the one backfill job a start of the feature queues, exactly once.
 func TestCoachReminders_backfillForExistingEpochs(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	ctx := context.Background()
 	reminders := `SELECT count(*) FROM background_jobs WHERE kind IN ('epochs.trial_reminder', 'epochs.plan_reminder')`

@@ -67,6 +67,7 @@ func lacks(t *testing.T, doc []byte, in ...string) {
 
 // UJ-15.S34 UJ-15.E23
 func TestCataloguePdf(t *testing.T) {
+	// Serial: it lowers the package-wide PDF limit (LimitPDF).
 	s := newSite(t)
 	nora, noraUser := s.id(`SELECT student_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`), ""
 	noraUser = s.id(`SELECT user_id::text FROM students WHERE student_id = $1::uuid`, nora)
@@ -150,6 +151,7 @@ func (s *site) exec2(sql string, args ...any) {
 
 // UJ-16.E13 UJ-15.S31
 func TestWeekPlanPdf(t *testing.T) {
+	// Serial: it lowers the package-wide PDF limit (LimitPDF).
 	s := newSite(t)
 	nora := s.id(`SELECT student_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`)
 	noraUser := s.id(`SELECT user_id::text FROM students WHERE student_id = $1::uuid`, nora)
@@ -249,6 +251,7 @@ func TestWeekPlanPdf(t *testing.T) {
 
 // UJ-16.S29
 func TestWeekOverviewPdf(t *testing.T) {
+	// Serial: it lowers the package-wide PDF limit (LimitPDF).
 	s := newSite(t)
 	coach := plans.NewCoachService(s.svc)
 	lukas := s.id(`SELECT user_id::text FROM users WHERE first_name = 'Lukas' AND last_name = 'Meier'`)
@@ -304,6 +307,7 @@ func TestWeekOverviewPdf(t *testing.T) {
 
 // A database that fails answers INTERNAL, never a half-written file.
 func TestPrintouts_failures(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	coach := plans.NewCoachService(s.svc)
 	lukas := s.as(s.id(`SELECT user_id::text FROM users WHERE first_name = 'Lukas' AND last_name = 'Meier'`))

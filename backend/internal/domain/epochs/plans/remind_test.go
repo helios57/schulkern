@@ -25,6 +25,7 @@ func (s *site) noticesAbout(user, kind, student string) int {
 
 // UJ-02.S5
 func TestSendPlanReminder(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	admin := plans.NewAdminService(s.svc)
 	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
@@ -163,6 +164,7 @@ func TestSendPlanReminder(t *testing.T) {
 // A failing write or read rolls the reminder back and answers INTERNAL; the people pages answer an error
 // for an unreadable epoch table, never a card.
 func TestSendPlanReminder_failures(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	admin := plans.NewAdminService(s.svc)
 	office := s.staff(authz.RoleSchoolAdmin)
@@ -233,6 +235,7 @@ func TestSendPlanReminder_failures(t *testing.T) {
 // Two admins sending at once: the sends of an epoch run one after the other, so exactly one goes out and
 // the other is refused as recently sent.
 func TestSendPlanReminder_parallelSendsOnce(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	admin := plans.NewAdminService(s.svc)
 	office := s.staff(authz.RoleSchoolAdmin)

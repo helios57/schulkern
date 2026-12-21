@@ -40,6 +40,7 @@ func appConn(t *testing.T) (*pgx.Conn, string) {
 // UJ-17.E12; migration 0033): it writes and reads entries, and PostgreSQL refuses UPDATE, DELETE
 // and TRUNCATE for lack of the right, before any trigger, on a school's database.
 func TestAuditTrail_theAppRoleHasInsertOnly(t *testing.T) {
+	// Serial: it sets the server-wide role schulkern_app (roles belong to the PostgreSQL server, not to a clone).
 	ctx := context.Background()
 	conn, _ := appConn(t)
 	if _, err := migrate.Apply(ctx, conn, migrations.FS, testfx.FixtureStart()); err != nil {
@@ -78,6 +79,7 @@ func TestAuditTrail_theAppRoleHasInsertOnly(t *testing.T) {
 // takes TRUNCATE back on its own database, also on an empty one that migration 0033 met before it
 // was a demo, and only there (the trigger of 0029 refuses it anywhere else).
 func TestAuditTrail_theDemoResetEmptiesItAsTheAppRole(t *testing.T) {
+	// Serial: it sets the server-wide role schulkern_app (roles belong to the PostgreSQL server, not to a clone).
 	ctx := context.Background()
 	conn, appDSN := appConn(t)
 	env := map[string]string{"SCHULKERN_ENV": "development", "SCHULKERN_DB_URL": appDSN, "SCHULKERN_BLOB_DIR": t.TempDir()}

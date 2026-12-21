@@ -30,6 +30,7 @@ func wsTicket(t *testing.T, s *server, cookies []*http.Cookie) (string, int) {
 // DPO; the Job output shows no personal data and the operator gets no session. It works also when
 // the school has no active admin at all (her account was locked), which no last-admin guard stops.
 func TestRecoverAdmin_theOperatorRecoversTheLockedOutSoleAdmin(t *testing.T) {
+	t.Parallel()
 	bin := build(t)
 	pool := testfx.NewPool(t)
 	mine := tag(t)

@@ -267,6 +267,7 @@ func endsUnavailable(t *testing.T, rpc *testfx.RPC, stream uint32) {
 //
 // @UJ-12.S2
 func TestUpgrade_NToNPlus1WithAConnectedClientThatResumes(t *testing.T) {
+	t.Parallel()
 	binN := buildRelease(t, previousRelease(t))
 	binNext, version := buildNext(t)
 	pool := testfx.NewPool(t)
@@ -367,6 +368,7 @@ func TestUpgrade_NToNPlus1WithAConnectedClientThatResumes(t *testing.T) {
 
 // @UJ-12.S3
 func TestRollback_NRunsOnTheSchemaOfNPlus1WithoutARestore(t *testing.T) {
+	t.Parallel()
 	binN := buildRelease(t, previousRelease(t))
 	binNext, version := buildNext(t)
 	pool := testfx.NewEmpty(t)

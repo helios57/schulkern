@@ -48,6 +48,7 @@ func (s *site) drawn(max, requests int) (string, []string, *plans.AdminService) 
 
 // UJ-17.S38 UJ-17.S39 UJ-02.S9 UJ-17.S68
 func TestAdminEnrolments(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	offering, people, admin := s.drawn(2, 3)
 	adminCtx, secretary := s.staff(authz.RoleSchoolAdmin), s.staff(authz.RoleSecretary)
@@ -233,6 +234,7 @@ func (s *site) mustExec(sql string, args ...any) {
 
 // UJ-17.S38 UJ-17.S39
 func TestAdminEdges(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	people := s.students(2)
 	unlimited := s.offer("Zeichnen", 2, 3, 3, 0, true)
@@ -262,6 +264,7 @@ func TestAdminEdges(t *testing.T) {
 
 // UJ-17.S38 UJ-17.S39
 func TestAdminFailuresAndTexts(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	offering, people, admin := s.drawn(1, 2)
 	adminCtx := s.staff(authz.RoleSchoolAdmin)
@@ -347,6 +350,7 @@ func TestAdminFailuresAndTexts(t *testing.T) {
 // A student the draw waitlisted, whose place was cancelled, is re-added by the office: the row is no longer
 // the draw's (AfterDraw, not Drawn).
 func TestAddToWaitlist_readdedAfterDraw(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	offering, _, admin := s.drawn(1, 2)
 	adminCtx := s.staff(authz.RoleSchoolAdmin)

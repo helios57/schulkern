@@ -64,6 +64,7 @@ func (w *wholeWorld) otherTeacher() string {
 // UJ-15.E30 (Go side): a pick that replaces an enrolment of a whole-year series, or a wider offering that would swallow a member of it,
 // answers series_whole_year and changes nothing: only RemoveFromSeries ends a member.
 func TestWholeYearSeries_replaceAndSubsume(t *testing.T) {
+	t.Parallel()
 	w := newWholeWorld(t)
 	four := w.offerings[3]
 	other := w.offerInEpoch(4, "Töpfern", 2, 4, 4, 0)
@@ -83,6 +84,7 @@ func TestWholeYearSeries_replaceAndSubsume(t *testing.T) {
 // UJ-15.E30 (Go side): Withdraw is refused for every calling role under the plan lock, SetAlternative and MoveEnrolment too; a confirmed
 // plan stops EnrolSeries with plan_confirmed.
 func TestWholeYearSeries_everyRoleRefused(t *testing.T) {
+	t.Parallel()
 	w := newWholeWorld(t)
 	enrolment := w.enrolmentIn(w.offerings[3])
 	secretary := w.as(w.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND roles & $2 = 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSecretary), int32(authz.RoleSchoolAdmin)))
@@ -118,6 +120,7 @@ func TestWholeYearSeries_everyRoleRefused(t *testing.T) {
 // later epochs ends from her first epoch on and no earlier, a foreign teacher, the secretary, the student and a guardian are denied;
 // the school admin may; every person is told once, never the one who did it.
 func TestWholeYearSeries_whoMayRemove(t *testing.T) {
+	t.Parallel()
 	w := newWholeWorld(t)
 	w.clock.Set(time.Date(2027, 1, 12, 9, 0, 0, 0, clock.Zurich))
 	later := w.otherTeacher()
@@ -193,6 +196,7 @@ func TestWholeYearSeries_whoMayRemove(t *testing.T) {
 // UJ-16.S38 (Go side): rejecting the PENDING enrolment of one epoch of a whole-year series never splits the year: it ends that epoch and
 // every later one as RemoveFromSeries does, with the rejection comment as the reason, one audit row each and one notice per person.
 func TestWholeYearSeries_rejectEndsTheYear(t *testing.T) {
+	t.Parallel()
 	w := newWholeWorld(t)
 	pending := w.enrolmentIn(w.offerings[0])
 	if _, err := w.svc.DecideEnrolment(w.as(w.otherTeacher()), &epochsv1.DecideEnrolmentRequest{IdempotencyKey: key(), EnrolmentId: pending, Comment: "Nein"}); code(err) != codes.PermissionDenied {
@@ -224,6 +228,7 @@ func TestWholeYearSeries_rejectEndsTheYear(t *testing.T) {
 
 // UJ-16.E38 (Go side): the teacher of a whole-year series ends only epochs whose plan the coach has not confirmed; the coach ends them all.
 func TestWholeYearSeries_teacherEndsOnlyUnconfirmedEpochs(t *testing.T) {
+	t.Parallel()
 	w := newWholeWorld(t)
 	w.confirmEpochPlan(w.nora, w.noraID, 4)
 	remove := func(who context.Context, from int32) error {

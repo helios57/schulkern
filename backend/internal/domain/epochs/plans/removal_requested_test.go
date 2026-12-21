@@ -37,6 +37,7 @@ func (w *decideWorld) todo(who string) []*epochsv1.RemovalToDo {
 }
 
 func TestRemovalRequested_coachRemovesIt(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	student := w.as(w.studentUser)
 	held, err := w.enrol(student, w.offering, "")
@@ -127,6 +128,7 @@ func TestRemovalRequested_coachRemovesIt(t *testing.T) {
 
 // A request of a past epoch or an enrolment that is gone is no to-do; a trial has no sheet, so none either.
 func TestRemovalRequested_onlyHeldEnrolmentsOfEpochsThatHaveNotEnded(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	held, err := w.enrol(w.as(w.studentUser), w.offering, "")
 	if err != nil {
@@ -151,6 +153,7 @@ func TestRemovalRequested_onlyHeldEnrolmentsOfEpochsThatHaveNotEnded(t *testing.
 // RemoveFromSeries: the epoch a teacher reported with *Bitte abmelden* ends REMOVED, the later epochs follow the rule (WITHDRAWN for a
 // running epoch, REMOVED for one that has not started) — here the reported epoch is the running one.
 func TestRemovalRequested_seriesEndsTheReportedEpochAsRemoved(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	s.clock.Set(time.Date(2026, 8, 20, 9, 0, 0, 0, clock.Zurich))
 	s.yearPlanning(&commonv1.LocalDate{Year: 2026, Month: 8, Day: 17})

@@ -143,6 +143,7 @@ func migrated(t *testing.T, pool *pgxpool.Pool) bool {
 
 // @UJ-12.E1
 func TestServe_productionRefusesToStartWithoutFieldKeysOrWithAnHTTPBaseURL(t *testing.T) {
+	t.Parallel()
 	bin := build(t)
 	pool := testfx.NewEmpty(t)
 	db := dsn(t, pool)
@@ -242,6 +243,7 @@ func snapshot(t *testing.T, pool *pgxpool.Pool) string {
 
 // @UJ-12.E7
 func TestInit_aSecondRunRefusesAndChangesNothing(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	bin := build(t)
 	pool := testfx.NewEmpty(t)

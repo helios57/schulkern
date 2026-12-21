@@ -84,6 +84,7 @@ func (s *site) count(sql string, args ...any) int {
 
 // UJ-15.E4 UJ-15.S10
 func TestAlternatives(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	nora := s.as(s.students(1)[0])
 	robotik := s.offer("Töpfern", 2, 4, 4, 2, true)
@@ -182,6 +183,7 @@ func TestAlternatives(t *testing.T) {
 
 // UJ-02.S16 UJ-15.S10
 func TestDraw(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	people := s.students(4)
 	limited := s.offer("Töpfern", 2, 4, 4, 1, true)
@@ -404,6 +406,7 @@ func TestDraw(t *testing.T) {
 // run, no position, no audit row; the family is told as for any confirmation. A later acceptance after the
 // close still takes the free place directly, and a full one waitlists (ADR-27).
 func TestDraw_fitsWithoutLottery(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 3)
 	s, offering := w.site, w.offering
 	people := s.students(4)
@@ -458,6 +461,7 @@ func TestDraw_fitsWithoutLottery(t *testing.T) {
 
 // A cancelled trial row that the draw revives as a move is a real place, never a trial.
 func TestDrawMoveClearsTrial(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	people := s.students(2)
 	limited := s.offer("Töpfern", 2, 4, 4, 1, true)
@@ -505,6 +509,7 @@ func TestDrawMoveClearsTrial(t *testing.T) {
 
 // A window that an admin closes early, to an instant that has passed, is still drawn by the next job tick.
 func TestDrawAfterEarlyClose(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	people := s.students(3)
 	limited := s.offer("Töpfern", 2, 4, 4, 1, true)
@@ -553,6 +558,7 @@ func mustDates(t *testing.T, s *site, epoch string) catalog.Dates {
 
 // UJ-02.E11: the order depends on the seed and on the offering, never on the order the IDs come in.
 func TestLottery(t *testing.T) {
+	t.Parallel()
 	students := []string{
 		"0197c4f0-0000-7000-8000-000000000001", "0197c4f0-0000-7000-8000-000000000002", "0197c4f0-0000-7000-8000-000000000003",
 		"0197c4f0-0000-7000-8000-000000000004", "0197c4f0-0000-7000-8000-000000000005", "0197c4f0-0000-7000-8000-000000000006",
@@ -576,6 +582,7 @@ func TestLottery(t *testing.T) {
 
 // The texts of the draw notices: the student herself, a guardian by first name, the coach by full name.
 func TestDrawRenderers(t *testing.T) {
+	t.Parallel()
 	r := plans.DrawRenderers()
 	student := func(own, guardian bool) *notify.Student {
 		return &notify.Student{FirstName: "Olivia", LastName: "Nyffeler", Sight: authz.StudentSight{Own: own, Guardian: guardian}}
@@ -617,6 +624,7 @@ func TestDrawRenderers(t *testing.T) {
 // An alternative named before its series was marked whole-year is never confirmed by the draw, so it is never cancelled later as
 // PROMOTED and the year is not split (REQ-CUST-ACAD-047).
 func TestDraw_wholeYearAlternativeIsNotAMoveTarget(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	people := s.students(2)
 	limited := s.offer("Töpfern", 2, 4, 4, 1, true)

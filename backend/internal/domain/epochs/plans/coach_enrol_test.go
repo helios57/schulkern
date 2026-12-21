@@ -18,6 +18,7 @@ import (
 
 // UJ-16.S45 UJ-16.E37
 func TestEnrolStudents_coach(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.classWorld()
 	admin := plans.NewAdminService(s.svc)
@@ -100,6 +101,7 @@ func TestEnrolStudents_coach(t *testing.T) {
 // The panel of a coach: only her coachees, and no whole-class action unless she is a class teacher too.
 // UJ-16.S45
 func TestGetTeacherOffering_coachPool(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.classWorld()
 	choir := s.offer("Geografie: Alpen", 5, 2, 2, 0, true)
@@ -140,6 +142,7 @@ func TestGetTeacherOffering_coachPool(t *testing.T) {
 // A deputy holds the right for the coach's coachees from the first to the last day of her period (REQ-CUST-GOV-030).
 // UJ-16.S45
 func TestEnrolStudents_coachDeputy(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.classWorld()
 	choir := s.offer("Geografie: Alpen", 5, 2, 2, 0, true)
@@ -168,6 +171,7 @@ func TestEnrolStudents_coachDeputy(t *testing.T) {
 // A coach owns the warnings of her coachees, not a place over the maximum: it waits for the offering's teachers.
 // UJ-16.S45
 func TestEnrolStudents_coachCapacity(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.classWorld()
 	admin := plans.NewAdminService(s.svc)
@@ -190,6 +194,7 @@ func TestEnrolStudents_coachCapacity(t *testing.T) {
 // A coach opens the panel in a school whose classes have no class teacher: the pool lists her coachees, none as a whole class.
 // UJ-16.S45
 func TestGetTeacherOffering_coachWithoutClassTeacher(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.classWorld()
 	s.exec(`UPDATE classes SET class_teacher_user_id = NULL`)

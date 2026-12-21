@@ -13,6 +13,7 @@ import (
 // UJ-17.S37: a move that fails in the middle (the old place, the new place, the audit row, the notices, the live events)
 // answers INTERNAL and leaves the student where she was; once the database works the same move goes through.
 func TestMoveEnrolment_writesThatFail(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	admin := plans.NewAdminService(s.svc)
 	adminCtx := s.staff(authz.RoleSchoolAdmin)

@@ -48,6 +48,7 @@ func (d *deputy) period(when string) {
 // A pending enrolment decided, the target band, the removal after the window and its request, the notice of a secretary's
 // entry that waits.
 func TestCoachDeputy_decisions(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	coach := plans.NewCoachService(w.svc)
 	d := &deputy{s: w.site, coach: w.coach, user: w.outsider}
@@ -148,6 +149,7 @@ func TestCoachDeputy_decisions(t *testing.T) {
 
 // A self module decided by the deputy, and the proposal told to her in her period.
 func TestCoachDeputy_selfModule(t *testing.T) {
+	t.Parallel()
 	w := newSelfWorld(t)
 	d := &deputy{s: w.site, coach: w.lukas, user: w.petra}
 	d.period("before")
@@ -184,6 +186,7 @@ func TestCoachDeputy_selfModule(t *testing.T) {
 
 // Another level unlocked for one student and for several by the deputy.
 func TestCoachDeputy_unlocks(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.unlockWorld()
 	other := s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND user_id <> $2::uuid ORDER BY user_id LIMIT 1`, int32(authz.RoleTeacher), w.coach)
@@ -217,6 +220,7 @@ func TestCoachDeputy_unlocks(t *testing.T) {
 // Removing a deputy whose period started keeps the days that have passed (slice 2D.19): what she decided stays decided
 // as the coach.
 func TestCoachDeputy_removalKeepsThePast(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	w.mustExec(`INSERT INTO coach_deputies (coach_user_id, deputy_user_id, period, set_at) VALUES ($1::uuid, $2::uuid, daterange('2026-10-05', '2026-10-20', '[]'), $3)`,
 		w.coach, w.outsider, w.clock.Now())
@@ -254,6 +258,7 @@ func TestCoachDeputy_removalKeepsThePast(t *testing.T) {
 
 // Staff enrol only in an epoch of the school year that holds today (year_over), and GetPlan tells them which one it is.
 func TestCoachDeputy_yearOver(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	if p, err := w.svc.GetPlan(w.as(w.coach), &epochsv1.GetPlanRequest{StudentId: w.student}); err != nil || !p.CurrentYear {
 		t.Fatalf("the current year: %v %v", p, err)
@@ -273,6 +278,7 @@ func TestCoachDeputy_yearOver(t *testing.T) {
 // Earlier years are read-only (REQ-CUST-ACAD-040): deciding on an enrolment of an epoch of an earlier school year is year_over;
 // removing, submitting, confirming and sending back cannot even name such an epoch (NotFound epoch).
 func TestStaffActionsInAnEarlierYear_yearOver(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	id := w.pending(w.studentUser)
 	w.mustExec(`INSERT INTO academic_years (name, period) VALUES ('2025/26', daterange('2025-08-17', '2026-07-12'))`)

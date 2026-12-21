@@ -17,6 +17,7 @@ import (
 // retry of catalog.Retried): both commands end with the data they would have left one after the other.
 // UJ-17.S40, UJ-17.E43
 func TestConcurrent_withdrawPromotesWhileTheAlternativeIsCancelled(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	people := s.students(3)
 	z := s.offer("Töpfern", 2, 4, 4, 1, true)

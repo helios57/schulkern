@@ -22,6 +22,7 @@ func (s *site) toSpielhausen(user string) {
 // UJ-17.S37, UJ-15.S38, REQ-CUST-ACAD-042: a target of another grid is not offered and a move to it is refused;
 // an alternative of another grid is refused; a cancelled or rejected enrolment does not keep an offering visible.
 func TestGrids_moveAndAlternativeStayOnTheStudentsGrid(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	admin := plans.NewAdminService(s.svc)
 	adminCtx := s.staff(authz.RoleSchoolAdmin)

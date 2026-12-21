@@ -26,6 +26,7 @@ func scalar[T any](t *testing.T, pool *pgxpool.Pool, sql string, args ...any) T 
 // REQ-CUST-ACAD-049, REQ-TECH-QA-012: the public demo school has two towns; the first keeps the default grid, the second has its own
 // classes and its own time grid with other start times, and the demo teacher's class sits in the second.
 func TestReset_theDemoHasTwoTowns(t *testing.T) {
+	t.Parallel()
 	pool := testfx.NewPool(t)
 	resetAt(t, pool, townsDay)
 	if len(seed.GridSites) != 2 {
@@ -58,6 +59,7 @@ func TestReset_theDemoHasTwoTowns(t *testing.T) {
 
 // REQ-CUST-ACAD-050: the demo has exactly one travel time, between its two towns.
 func TestReset_theDemoHasOneTravelTime(t *testing.T) {
+	t.Parallel()
 	pool := testfx.NewPool(t)
 	resetAt(t, pool, townsDay)
 	if n := scalar[int](t, pool, `SELECT count(*) FROM site_travel`); n != 1 {
@@ -73,6 +75,7 @@ func TestReset_theDemoHasOneTravelTime(t *testing.T) {
 // Every demo student's own grid holds a full catalog in every epoch, so a parent planning a child finds enough to choose from, and no
 // teacher is booked twice at the same real time on any grid.
 func TestReset_everyStudentsGridHoldsACatalog(t *testing.T) {
+	t.Parallel()
 	pool := testfx.NewPool(t)
 	resetAt(t, pool, townsDay)
 	ctx := context.Background()
@@ -122,6 +125,7 @@ func TestReset_everyStudentsGridHoldsACatalog(t *testing.T) {
 // A reset after a self module and an enrolment on each grid, the second town's too, leaves nothing that names a grid behind (the
 // nightly demo-reset must not break on them).
 func TestReset_afterSelfModulesAndEnrolmentsOnEveryGrid(t *testing.T) {
+	t.Parallel()
 	pool := testfx.NewPool(t)
 	resetAt(t, pool, townsDay)
 	ctx := context.Background()

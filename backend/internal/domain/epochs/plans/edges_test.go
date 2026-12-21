@@ -15,6 +15,7 @@ import (
 // what the call needs, and tables the planner cannot read.
 
 func TestEdges_refusals(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	people := s.students(2)
 	nora, mira := s.as(people[0]), s.as(people[1])
@@ -79,6 +80,7 @@ func TestEdges_refusals(t *testing.T) {
 // Every read behind the offering page, the search list, the conversion of a trial and the alternative
 // answers INTERNAL when its table cannot be read.
 func TestEdges_unreadableTables(t *testing.T) {
+	t.Parallel()
 	for _, table := range []string{"time_windows", "module_offerings", "modules", "module_rules", "epoch_plans", "enrolments", "students", "epochs", "rooms", "draw_runs", "offering_weeks"} {
 		t.Run(table, func(t *testing.T) {
 			s := newSite(t)

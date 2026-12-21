@@ -142,6 +142,7 @@ func one[T any](t *testing.T, pool *pgxpool.Pool, sql string, args ...any) T {
 // an open enrolment window at the reset instant (an existing one, or the next epoch's moved to it),
 // and the plans of the students with a login. A second reset gives the same.
 func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
+	t.Parallel()
 	from, to, _ := seed.SchoolYear(seed.FixtureStart())
 	eps := seed.Epochs(from, to)
 	last := eps[len(eps)-1].First
@@ -316,6 +317,7 @@ func checkOpenPlans(t *testing.T, pool *pgxpool.Pool, now time.Time) int {
 // instant; each combination (running 1 + open 2 up to running 5 and no window) resets without an error and gives
 // the plans of the open epoch (REQ-TECH-QA-011).
 func TestReset_everyEpochCombination(t *testing.T) {
+	t.Parallel()
 	from, to, _ := seed.SchoolYear(seed.FixtureStart())
 	eps := seed.Epochs(from, to)
 	at := func(d time.Time, add int) time.Time {
@@ -335,6 +337,7 @@ func TestReset_everyEpochCombination(t *testing.T) {
 		}
 		for name, tc := range cases {
 			t.Run(fmt.Sprintf("epoch %d %s", e.Number, name), func(t *testing.T) {
+				t.Parallel()
 				pool := testfx.NewPool(t)
 				took := resetAt(t, pool, tc.now)
 				t.Logf("the reset took %s", took)

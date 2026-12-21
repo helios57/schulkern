@@ -19,6 +19,7 @@ import (
 
 // UJ-17.S26 UJ-17.S52
 func TestFacts(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	ctx := context.Background()
 	facts := plans.Facts{}
@@ -105,6 +106,7 @@ func TestFacts(t *testing.T) {
 
 // A person page shows the plan only of a student enrolled today.
 func TestFacts_notEnrolled(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	leo := s.id(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
 	if got, err := (plans.Facts{}).Plan(context.Background(), s.pool, s.clock.Now(), leo); err != nil || got == nil {
@@ -121,6 +123,7 @@ func TestFacts_notEnrolled(t *testing.T) {
 
 // UJ-17.S53
 func TestFacts_coachChanged(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	ctx := context.Background()
 	leo := s.id(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
@@ -151,6 +154,7 @@ func (noExec) QueryRow(context.Context, string, ...any) pgx.Row        { return 
 // coaches see who has none; on its first day it runs; in the closing weeks of a running epoch the next epoch
 // is the one whose window is open.
 func TestEpochOfPlanAfterClose(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	nora := s.as(s.students(1)[0])
 	e2 := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
@@ -195,6 +199,7 @@ func epochNumber(t *testing.T, s *site, id string) int32 {
 
 // When every epoch of the year is over, the last one is no epoch to plan: no card, no plan on the person page.
 func TestFacts_allEpochsOver(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	ctx := context.Background()
 	nora := s.id(`SELECT student_id::text FROM students ORDER BY student_id LIMIT 1`)
@@ -219,6 +224,7 @@ func TestFacts_allEpochsOver(t *testing.T) {
 
 // A failing read or write is an error, never a card or a silent skip.
 func TestFacts_failures(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	ctx := context.Background()
 	leo := s.id(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
@@ -250,6 +256,7 @@ func TestFacts_failures(t *testing.T) {
 // UJ-17.S76: a level set by hand reaches the plan views of the student and her family (a plan event for her circle,
 // the office and every teacher), and the coach's view of the plan names the level and how it is held.
 func TestFacts_levelChanged(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	ctx := context.Background()
 	coach := plans.NewCoachService(s.svc)

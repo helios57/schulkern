@@ -13,6 +13,7 @@ import (
 // UJ-16.S11, UJ-17.S79, UJ-17.S80: a table that cannot be read answers INTERNAL on the teacher's week, the grid rules and
 // the unlock of several students, whichever read meets it first; with the table back the same calls work.
 func TestTeacherRulesUnlock_unreadableTables(t *testing.T) {
+	t.Parallel()
 	type call func(s *site, w unlockWorld, teacher string) error
 	week := func(s *site, _ unlockWorld, teacher string) error {
 		_, err := plans.NewTeacherService(s.svc).GetTeacherWeek(s.as(teacher), &epochsv1.GetTeacherWeekRequest{})
@@ -62,6 +63,7 @@ func TestTeacherRulesUnlock_unreadableTables(t *testing.T) {
 // UJ-16.S33, UJ-17.S37: a table that cannot be read answers INTERNAL on the unlock of one grid and on the move of an
 // enrolment, whichever read meets it first; with the table back the same call works.
 func TestUnlockAndMove_unreadableTables(t *testing.T) {
+	t.Parallel()
 	for _, table := range []string{"epochs", "academic_years", "time_grids", "student_grid_unlocks", "student_enrollments", "classes", "students"} {
 		t.Run("unlock without "+table, func(t *testing.T) {
 			s := newSite(t)
@@ -108,6 +110,7 @@ func TestUnlockAndMove_unreadableTables(t *testing.T) {
 // UJ-15.S10, UJ-17.S37: a table that cannot be read answers INTERNAL on the plan of a student (read by herself) and on the
 // enrolment list of an offering (read by the office), whichever read meets it first.
 func TestPlanAndRoster_unreadableTables(t *testing.T) {
+	t.Parallel()
 	for _, table := range []string{"epoch_plans", "enrolments", "module_offerings",
 		"time_windows", "self_modules", "epochs", "student_enrollments", "classes"} {
 		t.Run("plan without "+table, func(t *testing.T) {
@@ -159,6 +162,7 @@ func TestPlanAndRoster_unreadableTables(t *testing.T) {
 // UJ-15.S10, UJ-15.S12: a table that cannot be read answers INTERNAL when a student enrols and when she submits her plan,
 // whichever read meets it first; with the table back the same calls work.
 func TestEnrolAndSubmit_unreadableTables(t *testing.T) {
+	t.Parallel()
 	for _, table := range []string{"module_offerings", "epochs", "epoch_plans", "enrolments", "self_modules", "time_windows",
 		"student_enrollments", "classes", "students"} {
 		t.Run("enrol without "+table, func(t *testing.T) {

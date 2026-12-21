@@ -28,6 +28,7 @@ func (s *site) run(ctx context.Context, offering string, students []string, reas
 
 // UJ-17.S57 UJ-17.E37 UJ-17.E29
 func TestEnrolStudents(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	people := s.students(6)
 	ids := make([]string, len(people))
@@ -245,6 +246,7 @@ func TestEnrolStudents(t *testing.T) {
 // Several runs on one offering at once end with every student enrolled once and the places counted right (the lock order of lock.go).
 // UJ-17.S57
 func TestEnrolStudents_concurrent(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	people := s.students(6)
 	ids := make([]string, len(people))
@@ -284,6 +286,7 @@ func TestEnrolStudents_concurrent(t *testing.T) {
 // nothing behind; with a healthy database the same run goes through.
 // UJ-17.S57
 func TestEnrolStudents_writesThatFail(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	people := s.students(2)
 	ids := []string{s.studentOf(people[0]), s.studentOf(people[1])}
@@ -315,6 +318,7 @@ func TestEnrolStudents_writesThatFail(t *testing.T) {
 // A table that cannot be read answers INTERNAL, whichever read of a run meets it first.
 // UJ-17.S57
 func TestEnrolStudents_unreadableTables(t *testing.T) {
+	t.Parallel()
 	for _, table := range []string{"module_offerings", "students", "student_enrollments", "epoch_plans", "epochs", "enrolments", "module_offering_teachers",
 		"classes", "module_rules", "self_modules", "student_guardians", "users"} {
 		t.Run(table, func(t *testing.T) {
@@ -348,6 +352,7 @@ func TestEnrolStudents_unreadableTables(t *testing.T) {
 // student's circle and the offering's teachers are told once, never the coach whose decision freed it (slice 2D.5; UJ-17.S41).
 // UJ-17.S41
 func TestPromotionAfterAnApprovedRemoval(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	offering, people, _ := s.drawn(1, 2)
 	winner, loser := people[0], people[1]
@@ -380,6 +385,7 @@ func TestPromotionAfterAnApprovedRemoval(t *testing.T) {
 // A confirmed trial enrolment holds no place: the run turns it into a real one instead of skipping it as enrolled.
 // UJ-17.S57
 func TestEnrolStudents_aTrialBecomesARealPlace(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	people := s.students(1)
 	offering := s.offer("Zeichnen", 2, 3, 3, 0, true)
@@ -399,6 +405,7 @@ func TestEnrolStudents_aTrialBecomesARealPlace(t *testing.T) {
 // The preview of a run reads only: it makes no plan and holds no lock, so it never waits for a plan command (slice 2D.27).
 // UJ-17.S57
 func TestEnrolStudents_previewTakesNoPlanLock(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	people := s.students(2)
 	ids := []string{s.studentOf(people[0]), s.studentOf(people[1])}

@@ -10,6 +10,7 @@ import (
 // The warnings of a pick over every combination of the three rules (met or not), a clash and a closed
 // window, and the state each is saved in (slice 2B.4; DATA-MODEL §4, "Enrolment warnings").
 func TestWarningsAndState_table(t *testing.T) {
+	t.Parallel()
 	check := func(kind epochsv1.RuleKind, met bool) *epochsv1.RuleCheck {
 		return &epochsv1.RuleCheck{Rule: &epochsv1.ModuleRule{Kind: kind}, Met: met}
 	}
@@ -75,6 +76,7 @@ func TestWarningsAndState_table(t *testing.T) {
 
 // Overlap by real times: touching ends are no clash, an offering without a fixed time never clashes.
 func TestOverlap_realTimes(t *testing.T) {
+	t.Parallel()
 	at := func(day int32, from, to string) *epochsv1.Offering {
 		return &epochsv1.Offering{StartsAt: from, EndsAt: to, Fields: &epochsv1.OfferingFields{Weekday: day}}
 	}

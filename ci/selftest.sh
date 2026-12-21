@@ -781,17 +781,43 @@ rm -f "$TMP/list.json"
 must_fail "no list of the suite" 'not measured: no list of the suite' steps_listed
 
 # The gate journeys-report (ci/gates-inner.sh) refuses to judge without every shard's report.
+# GO_PARTS names the Go test parts whose reports are there (of two).
 journeys_report_gate() {
   rm -rf "$T/ci/.out/shards"
-  mkdir -p "$T/ci/.out/shards/blob"
-  cp "$TMP/go-test.json" "$T/ci/.out/shards/go-test.json"
+  mkdir -p "$T/ci/.out/shards/blob" "$T/ci/.out/shards/go"
+  for i in ${GO_PARTS-1 2}; do cp "$TMP/go-test.json" "$T/ci/.out/shards/go/go-test-$i.json"; done
   for i in "$@"; do echo planted > "$T/ci/.out/shards/blob/report-$i.zip"; done
-  SCHULKERN_E2E_SHARDS=3 GATES_ONLY=journeys-report sh "$T/ci/gates-inner.sh"
+  SCHULKERN_E2E_SHARDS=3 SCHULKERN_GO_SHARDS=2 GATES_ONLY=journeys-report sh "$T/ci/gates-inner.sh"
 }
 must_fail "journeys-report with the report of shard 2 of 3 missing" 'the report of shard 2/3 is missing' journeys_report_gate 1 3
 must_fail "journeys-report with a fourth report of three shards" 'holds other files than report-1\.zip' journeys_report_gate 1 2 3 4
 no_shard_count() { SCHULKERN_E2E_SHARDS="" GATES_ONLY=journeys-report sh "$T/ci/gates-inner.sh"; }
 must_fail "journeys-report without the number of shards" 'SCHULKERN_E2E_SHARDS must name the number' no_shard_count
+go_part_missing() { GO_PARTS=2 journeys_report_gate 1 2 3; }
+must_fail "journeys-report with the go test report of part 1 of 2 missing" 'the go test report of part 1/2 is missing' go_part_missing
+go_part_extra() { GO_PARTS="1 2 3" journeys_report_gate 1 2 3; }
+must_fail "journeys-report with a third go test report of two parts" 'holds other files than go-test-1.json' go_part_extra
+no_go_count() { SCHULKERN_E2E_SHARDS=3 SCHULKERN_GO_SHARDS="" GATES_ONLY=journeys-report sh "$T/ci/gates-inner.sh"; }
+must_fail "journeys-report without the number of Go test parts" 'SCHULKERN_GO_SHARDS must name the number' no_go_count
+bad_go_shard() { SCHULKERN_GO_SHARD=3/2 GATES_ONLY=go-test sh "$T/ci/gates-inner.sh"; }
+must_fail "a Go test part beyond the number of parts" 'SCHULKERN_GO_SHARD="3/2" is not i/N' bad_go_shard
+# The merged go test report holds every package of go list exactly once (ci/shard-plan.mjs check-go).
+printf '%s
+' "$MODULE/internal/planted" "$MODULE/internal/other" > "$TMP/packages.txt"
+must_fail "a package without a result in the merged go test report" 'no result for the package .*internal/other' node "$T/ci/shard-plan.mjs" check-go "$TMP/go-test.json" < "$TMP/packages.txt"
+cat "$TMP/go-test.json" "$TMP/go-test.json" > "$TMP/go-twice.json"
+must_fail "a package that ran in two parts" 'internal/planted ran in more than one part' node "$T/ci/shard-plan.mjs" check-go "$TMP/go-twice.json" < "$TMP/packages.txt"
+echo "$MODULE/internal/planted" > "$TMP/one-package.txt"
+must_pass "every package ran once" node "$T/ci/shard-plan.mjs" check-go "$TMP/go-test.json" < "$TMP/one-package.txt"
+# The parts of a plan hold every item exactly once.
+printf '%s
+' a b c d e f g > "$TMP/items.txt"
+plan_parts() {
+  : > "$TMP/planned.txt"
+  for i in 1 2 3; do node "$T/ci/shard-plan.mjs" journeys "$i/3" < "$TMP/items.txt" >> "$TMP/planned.txt" || return 1; done
+  sort "$TMP/planned.txt" | cmp -s - "$TMP/items.txt"
+}
+must_pass "the parts of a shard plan hold every item once" plan_parts
 bad_shard() { SCHULKERN_E2E_SHARD=4/3 GATES_ONLY=journeys sh "$T/ci/gates-inner.sh"; }
 must_fail "a journey shard beyond the number of shards" 'SCHULKERN_E2E_SHARD="4/3" is not i/N' bad_shard
 rm -rf "$T/ci/.out"
