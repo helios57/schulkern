@@ -60,12 +60,12 @@ const ClashGrid = "Spielhausen Blockzeit"
 // *Oberstufe*. The e2e fixture seed keeps the default levels.
 var DemoLevels = []GridLevel{{"Basisstufe", 0, 4}, {"Mittelstufe", 5, 8}, {"Oberstufe", 9, 12}}
 
-// BlockGrids are the grids of the public demo school for the *Basisstufe* and the *Mittelstufe* at both sites (wish #166), with
+// BlockGrids (in the order of their names, as the settings list them) are the grids of the public demo school for the *Basisstufe* and the *Mittelstufe* at both sites (wish #166), with
 // the *Blockzeiten* of BlockWindows; a level has the same times at one site.
 var BlockGrids = []GridDef{
 	{Name: "Basisstufe Lernwil", Site: "Lernwil", Level: "Basisstufe"},
-	{Name: "Mittelstufe Lernwil", Site: "Lernwil", Level: "Mittelstufe"},
 	{Name: "Basisstufe Spielhausen", Site: "Spielhausen", Level: "Basisstufe"},
+	{Name: "Mittelstufe Lernwil", Site: "Lernwil", Level: "Mittelstufe"},
 	{Name: "Mittelstufe Spielhausen", Site: "Spielhausen", Level: "Mittelstufe"},
 }
 
