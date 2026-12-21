@@ -7,7 +7,7 @@ inputs:
     description: Whether this job writes the layer cache back (one job does, so the jobs do not race)
     default: "false"
   go-cache:
-    description: The name of the Go cache this job restores (one per kind of build: static, go-test-i, journeys); empty for none
+    description: "The name of the Go cache this job restores (one per kind of build: static, go-test-i, journeys); empty for none"
     default: ""
 runs:
   using: composite
