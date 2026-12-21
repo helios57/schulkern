@@ -43,6 +43,7 @@ func enrolled(t *testing.T, s *site, student string, offerings ...string) int {
 // UJ-15.S41 (Go side): EnrolSeries enrols the student from an epoch on, each epoch under its own rules, all or nothing, and a
 // confirmed plan of one of the epochs refuses the whole action for the student and her guardians.
 func TestEnrolSeries(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	nora := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
 	noraID := s.id(`SELECT student_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`)

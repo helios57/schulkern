@@ -9,6 +9,7 @@
 #   ci/gates.sh --only journeys --shard 2/6  the second of six parts of the journey suite, kept as a
 #                                            blob report for the gate journeys-report
 #                                            (or SCHULKERN_E2E_SHARD=2/6; ci/gates-inner.sh)
+#   SCHULKERN_GO_SHARD=1/3 ci/gates.sh --only go-test   the first of three parts of the Go tests
 #
 # The CI workflow (.github/workflows/gates.yml) runs these same gates in parallel jobs with
 # --only, --except and --shard; its last job merges the journey shards and judges them with
@@ -59,6 +60,7 @@ if [ -n "${GATES_EXCEPT:-}" ]; then
 fi
 export GATES_ONLY="${GATES_ONLY:-}" GATES_EXCEPT="${GATES_EXCEPT:-}"
 export SCHULKERN_E2E_SHARD="${SCHULKERN_E2E_SHARD:-}" SCHULKERN_E2E_SHARDS="${SCHULKERN_E2E_SHARDS:-}"
+export SCHULKERN_GO_SHARD="${SCHULKERN_GO_SHARD:-}" SCHULKERN_GO_SHARDS="${SCHULKERN_GO_SHARDS:-}"
 
 # The privacy gate's denylist lives outside the repository (AGENTS.md §9): CI sets
 # SCHULKERN_PRIVACY_DENYLIST from its secret, a developer machine keeps it in this file. The
@@ -72,7 +74,7 @@ status=0
 if [ -n "$inner" ]; then
   start_run
   $compose run --rm -T -e SCHULKERN_PRIVACY_DENYLIST -e CI -e SCHULKERN_STEPS_BASE \
-    -e GATES_EXCEPT -e SCHULKERN_E2E_SHARD -e SCHULKERN_E2E_SHARDS "$@" dev sh ci/gates-inner.sh || status=$?
+    -e GATES_EXCEPT -e SCHULKERN_E2E_SHARD -e SCHULKERN_E2E_SHARDS -e SCHULKERN_GO_SHARD -e SCHULKERN_GO_SHARDS "$@" dev sh ci/gates-inner.sh || status=$?
   stop_services
 fi
 

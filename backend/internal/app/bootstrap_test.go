@@ -27,6 +27,7 @@ func bootstrapRun(t *testing.T, env map[string]string) (string, error) {
 
 // The bootstrap Job on a new installation, and again before the next upgrade.
 func TestBootstrapCommand_createsTheRolesOnceAndTheAppMigratesAsItsRole(t *testing.T) {
+	// Serial: it sets the server-wide role schulkern_app (roles belong to the PostgreSQL server, not to a clone).
 	ctx := context.Background()
 	pool := testfx.NewEmpty(t)
 	c := pool.Config().ConnConfig
@@ -82,6 +83,7 @@ func TestBootstrapCommand_createsTheRolesOnceAndTheAppMigratesAsItsRole(t *testi
 
 // The Secret's mistakes an operator makes: the Job names them and changes nothing.
 func TestBootstrapCommand_refusesAWrongSecret(t *testing.T) {
+	// Serial: it sets the server-wide role schulkern_app (roles belong to the PostgreSQL server, not to a clone).
 	pool := testfx.NewEmpty(t)
 	c := pool.Config().ConnConfig
 	super := superDSN(pool)

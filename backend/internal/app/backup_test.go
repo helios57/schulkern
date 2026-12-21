@@ -25,6 +25,7 @@ func writeBackup(t *testing.T, dir, name string, blobs ...string) {
 // The retention: the newest 48 backups, the newest of each of the newest 35 days, every tagged
 // one; a blob that no kept backup lists is removed.
 func TestPrune_keeps48HourlyAnd35DailyAndTaggedBackups(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	start := time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)
 	var all []string
@@ -99,6 +100,7 @@ func TestPrune_keeps48HourlyAnd35DailyAndTaggedBackups(t *testing.T) {
 
 // The password of a DSN travels in PGPASSWORD, never on pg_dump's command line.
 func TestPgEnv_keepsThePasswordOffTheCommandLine(t *testing.T) {
+	t.Parallel()
 	env, conninfo, err := pgEnv("postgres://schulkern_app:geheim@postgres:5432/schulkern?sslmode=disable")
 	if err != nil || strings.Contains(conninfo, "geheim") || !slices.Contains(env, "PGPASSWORD=geheim") ||
 		conninfo != "postgres://schulkern_app@postgres:5432/schulkern?sslmode=disable" {

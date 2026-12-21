@@ -42,6 +42,7 @@ func (s *site) snapshot() string {
 
 // UJ-15.E26 UJ-15.S37
 func TestConfirmedPlanIsBinding(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	coach := plans.NewCoachService(s.svc)
 	self := plans.NewSelfModuleService(s.svc)
@@ -168,6 +169,7 @@ func TestConfirmedPlanIsBinding(t *testing.T) {
 
 // UJ-15.E26
 func TestConfirmedPlanIsBinding_guardian(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	coach := plans.NewCoachService(s.svc)
 	self := plans.NewSelfModuleService(s.svc)
@@ -239,6 +241,7 @@ func TestConfirmedPlanIsBinding_guardian(t *testing.T) {
 // A removal after the window on a confirmed plan is not a closed window and no request: the student is sent to the
 // coach (owner, 2026-12-10, ADR-27); on a plan that is not confirmed the window decides as before.
 func TestConfirmedPlanWithdrawAfterWindow(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	coach := plans.NewCoachService(s.svc)
 	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
@@ -280,6 +283,7 @@ func TestConfirmedPlanWithdrawAfterWindow(t *testing.T) {
 // not a requested enrolment, not a trial); on a submitted plan the old reason stands (owner, 2026-12-10, ADR-27).
 // UJ-15.E26
 func TestConfirmedPlanRefusalComesFirst(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	coach := plans.NewCoachService(s.svc)
 	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)

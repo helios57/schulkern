@@ -72,6 +72,7 @@ func (w *decideWorld) withdraw(who, enrolment string, edit func(*epochsv1.Withdr
 
 // UJ-15.E2 UJ-17.S45 UJ-17.S46 UJ-17.E21
 func TestWithdrawAfterTheWindowIsARequest(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	held, err := w.enrol(w.as(w.studentUser), w.offering, "")
 	if err != nil {
@@ -244,6 +245,7 @@ func TestWithdrawAfterTheWindowIsARequest(t *testing.T) {
 // A removal by the owner of the rule after the window, from a plan the coach confirmed: the plan stays confirmed
 // (ADR-27; UJ-15.E2, E27).
 func TestWithdrawOnBehalfAfterTheWindow(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	held, err := w.enrol(w.as(w.studentUser), w.offering, "")
 	if err != nil {
@@ -298,6 +300,7 @@ func TestWithdrawOnBehalfAfterTheWindow(t *testing.T) {
 
 // UJ-16.S24 UJ-17.S45 UJ-17.E21
 func TestPlaceOverTheMaximumIsARequest(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	offering, people, admin := s.drawn(2, 2)
 	student := s.id(`SELECT student_id::text FROM students WHERE user_id = $1::uuid`, people[2])
@@ -408,6 +411,7 @@ func TestPlaceOverTheMaximumIsARequest(t *testing.T) {
 
 // The notices of the requests in the notification list, in the language of the reader.
 func TestRequestRenderers(t *testing.T) {
+	t.Parallel()
 	r := plans.RequestRenderers()
 	student := func(own, guardian bool) *notify.Student {
 		return &notify.Student{FirstName: "Nora", LastName: "Keller", Sight: authz.StudentSight{Own: own, Guardian: guardian}}
@@ -449,6 +453,7 @@ func TestRequestRenderers(t *testing.T) {
 
 // The request of a place over the maximum is replayed only while the situation is the one it was made in.
 func TestReplayOfAPlaceOverTheMaximumFails(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	offering, people, admin := s.drawn(2, 2)
 	student := s.id(`SELECT student_id::text FROM students WHERE user_id = $1::uuid`, people[2])
@@ -491,6 +496,7 @@ func TestReplayOfAPlaceOverTheMaximumFails(t *testing.T) {
 // A request the feature cannot make sense of any more (its payload is unreadable, the offering is gone, nobody coaches the
 // student) is still listed for the school admin, and deciding it fails without changing anything.
 func TestRequestsThatCannotBeRead(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	requests := w.requests()
 	admin := w.as(w.admin)
@@ -536,6 +542,7 @@ func TestRequestsThatCannotBeRead(t *testing.T) {
 
 // A database that fails answers INTERNAL without detail (the command's transaction cannot begin).
 func TestRequestCommandsOnAFailingDatabase(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	// Without a session nothing is asked of the database at all.
 	if _, err := w.svc.Withdraw(context.Background(), &epochsv1.WithdrawRequest{IdempotencyKey: key(), EnrolmentId: key()}); code(err) != codes.Unauthenticated {
@@ -557,6 +564,7 @@ func TestRequestCommandsOnAFailingDatabase(t *testing.T) {
 // A warning is an answer, not a change: nothing is stored for its idempotency key, so the same key may come again with a
 // reason or with a request (AGENTS.md §5).
 func TestAWarningStoresNothingForItsKey(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	first, err := w.enrol(w.as(w.studentUser), w.offering, "")
 	if err != nil {
@@ -608,6 +616,7 @@ func TestAWarningStoresNothingForItsKey(t *testing.T) {
 // (slice 2D.27; UJ-15.E2); a decision on a request the stored command cannot run says why.
 // UJ-15.E2
 func TestWithdrawRequestAskedByTwo(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	held, err := w.enrol(w.as(w.studentUser), w.offering, "")
 	if err != nil {

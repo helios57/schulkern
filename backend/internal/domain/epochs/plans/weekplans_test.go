@@ -48,6 +48,7 @@ func coacheeOf(list *epochsv1.ListCoacheesResponse, student string) *epochsv1.Co
 
 // UJ-16.S30 UJ-16.E21
 func TestWeekPlans_coachInEveryEpoch(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	coach := plans.NewCoachService(s.svc)
 	user := func(first, last string) string {
@@ -147,6 +148,7 @@ func must[T any](v T, err error) T {
 // UJ-16.S30: a plan of another school year shows without actions, on the class of that year; a change of it is
 // NOT_FOUND "epoch" (only the current school year changes).
 func TestWeekPlans_otherSchoolYears(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	coach := plans.NewCoachService(s.svc)
 	lukas := s.id(`SELECT user_id::text FROM users WHERE first_name = 'Lukas' AND last_name = 'Meier'`)
@@ -201,6 +203,7 @@ func TestWeekPlans_otherSchoolYears(t *testing.T) {
 
 // UJ-16.S31 UJ-16.E22
 func TestWeekPlans_everyTeacherReads(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	teacher := plans.NewTeacherService(s.svc)
 	coach := plans.NewCoachService(s.svc)
@@ -340,6 +343,7 @@ func TestWeekPlans_everyTeacherReads(t *testing.T) {
 
 // A table that cannot be read makes the teacher's reads INTERNAL.
 func TestWeekPlans_failures(t *testing.T) {
+	t.Parallel()
 	for _, table := range []string{"students", "student_enrollments", "academic_years", "epochs", "time_windows", "epoch_plans", "level_workload_bands", "module_offerings", "users"} {
 		t.Run(table, func(t *testing.T) {
 			s := newSite(t)

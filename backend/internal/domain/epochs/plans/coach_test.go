@@ -28,6 +28,7 @@ func (s *site) auditRows(action string) int {
 }
 
 func TestCoach(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	coach := plans.NewCoachService(s.svc)
 	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
@@ -203,6 +204,7 @@ func TestCoach(t *testing.T) {
 }
 
 func TestCoachRenderers(t *testing.T) {
+	t.Parallel()
 	r := plans.CoachRenderers()
 	student := &notify.Student{FirstName: "Nora", LastName: "Keller"}
 	for kind, want := range map[string]string{
@@ -240,6 +242,7 @@ func TestCoachRenderers(t *testing.T) {
 // A table that cannot be read or written makes the call INTERNAL, and a plan that was not saved yet is
 // not submitted; a database that is gone answers INTERNAL everywhere.
 func TestCoach_failures(t *testing.T) {
+	t.Parallel()
 	for _, table := range []string{"time_windows", "module_offerings", "epoch_plans", "enrolments", "students", "epochs", "level_workload_bands", "notifications", "admin_audit_log", "domain_events", "processed_commands"} {
 		t.Run(table, func(t *testing.T) {
 			s := newSite(t)
@@ -277,6 +280,7 @@ func TestCoach_failures(t *testing.T) {
 }
 
 func TestCoach_plantedFailures(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	coach := plans.NewCoachService(s.svc)
 	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
@@ -338,6 +342,7 @@ func TestCoach_plantedFailures(t *testing.T) {
 
 // A plan made later starts with the band the coach set on the student's latest plan.
 func TestCoach_bandCarriesOver(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	coach := plans.NewCoachService(s.svc)
 	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)

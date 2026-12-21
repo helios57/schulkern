@@ -33,6 +33,7 @@ func (s *site) user(email string) string {
 }
 
 func TestSubmitPlan(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
 	history := s.offer("Geschichte: Entdeckungen", 1, 2, 2, 0, true)
@@ -162,6 +163,7 @@ func second[T any](_ T, err error) error { return err }
 // UJ-17.S32: the tiles of the overview count the confirmed and the submitted plans and list the students
 // without an active enrolment with class and coach.
 func TestOverviewTiles(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
 	limited := s.offer("Töpfern", 2, 4, 4, 1, true)
@@ -207,6 +209,7 @@ func (s *site) exec(sql string, args ...any) {
 
 // The texts of the two notices to the coach, and the plan of a student without a coach.
 func TestPlanRenderers(t *testing.T) {
+	t.Parallel()
 	r := plans.PlanRenderers()
 	for kind, want := range map[string]string{plans.KindPlanSubmitted: "hat den Plan für Epoche 2 eingereicht", plans.KindPlanReopened: "ist wieder ein Entwurf"} {
 		v := notify.View{Kind: kind, Params: notify.Params{Before: "2"}, Student: &notify.Student{FirstName: "Nora", LastName: "Keller"}}
@@ -220,6 +223,7 @@ func TestPlanRenderers(t *testing.T) {
 }
 
 func TestSubmitPlan_edges(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
 	student := s.as(s.user("nora.keller@example.ch"))

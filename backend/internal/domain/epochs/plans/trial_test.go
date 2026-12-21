@@ -42,6 +42,7 @@ func (s *site) places(offering string) (enrolled, requested int32) {
 
 // UJ-15.S29
 func TestTrial_holdsNothingAndConvertsToARequest(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	people := s.students(3)
 	nora := s.as(people[0])
@@ -84,6 +85,7 @@ func TestTrial_holdsNothingAndConvertsToARequest(t *testing.T) {
 
 // UJ-15.S29
 func TestConvertTrial(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	nora := s.as(s.students(1)[0])
 	limited := s.offer("Töpfern", 2, 3, 3, 10, true)
@@ -136,6 +138,7 @@ func TestConvertTrial(t *testing.T) {
 
 // UJ-15.S29
 func TestConvertTrial_alternativeUnlimitedAndWindow(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	nora := s.as(s.students(1)[0])
 	limited := s.offer("Töpfern", 2, 4, 4, 5, true)
@@ -177,6 +180,7 @@ func TestConvertTrial_alternativeUnlimitedAndWindow(t *testing.T) {
 
 // UJ-15.S29
 func TestConvertTrial_denied(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	people := s.students(2)
 	nora, mira := s.as(people[0]), s.as(people[1])
@@ -218,6 +222,7 @@ func TestConvertTrial_denied(t *testing.T) {
 
 // A trial pick of a two-window offering does not clear the choice that stood alone in its second window.
 func TestTrial_doesNotClearAChoice(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	nora := s.as(s.students(1)[0])
 	second := s.offer("Mathematik: Prozentrechnen", 1, 5, 5, 0, true)
@@ -233,6 +238,7 @@ func TestTrial_doesNotClearAChoice(t *testing.T) {
 
 // A write that fails in the middle of a conversion is INTERNAL and leaves the trial as it was.
 func TestConvertTrial_failure(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	nora := s.as(s.students(1)[0])
 	free := s.offer("Geschichte: Entdeckungen", 0, 0, 0, 0, true)
@@ -249,6 +255,7 @@ func TestConvertTrial_failure(t *testing.T) {
 
 // UJ-15.S28: a trial in an offering without a fixed time counts neither a module nor a WS (REQ-CUST-ACAD-021).
 func TestTrial_withoutFixedTimeCountsNothing(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	nora := s.as(s.students(1)[0])
 	free := s.offer("Geschichte: Entdeckungen", 0, 0, 0, 0, true)
@@ -267,6 +274,7 @@ func TestTrial_withoutFixedTimeCountsNothing(t *testing.T) {
 // UJ-15.S28: the module count of the plan leaves out a trial and Lernzeit and counts the other enrolments, so the
 // planner and the search list read the same number (REQ-CUST-ACAD-021).
 func TestPlan_moduleCountLeavesOutTrialAndStudyTime(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	nora := s.as(s.students(1)[0])
 	s.mustExec(`UPDATE modules SET kind = 'STUDY_TIME', workload_ws = NULL WHERE title = 'Theater'`)

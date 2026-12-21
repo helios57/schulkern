@@ -14,6 +14,7 @@ import (
 
 // The fixture template holds the seed: the school and the personas.
 func TestFill_theTemplateHoldsTheSeed(t *testing.T) {
+	t.Parallel()
 	pool := testfx.NewPool(t)
 	ctx := context.Background()
 	var school string
@@ -57,6 +58,7 @@ func TestFill_theTemplateHoldsTheSeed(t *testing.T) {
 
 // Only invented people under the reserved domain, and no name twice.
 func TestPeople_areThePersonas(t *testing.T) {
+	t.Parallel()
 	seen := map[string]bool{}
 	for _, p := range seed.People() {
 		if !strings.HasSuffix(p.Email, "@example.ch") || !strings.HasPrefix(p.Persona, "UP-") || seen[p.Email] || seen[p.Persona] {
@@ -71,6 +73,7 @@ func TestPeople_areThePersonas(t *testing.T) {
 
 // e2e/fixtures/seed.json is the export of this package: the journey tests read the personas from it.
 func TestExport_theCommittedFileIsCurrent(t *testing.T) {
+	t.Parallel()
 	const path = "../../../e2e/fixtures/seed.json"
 	committed, err := os.ReadFile(path)
 	if err != nil {
@@ -84,6 +87,7 @@ func TestExport_theCommittedFileIsCurrent(t *testing.T) {
 
 // e2e/fixtures/roster/ holds the roster files of UJ-17 (RosterFiles), written by seedexport too.
 func TestRosterFiles_theCommittedFilesAreCurrent(t *testing.T) {
+	t.Parallel()
 	students, staff := seed.RosterFiles()
 	for path, want := range map[string][]byte{"../../../e2e/fixtures/roster/students.csv": students, "../../../e2e/fixtures/roster/staff.csv": staff} {
 		committed, err := os.ReadFile(path)
@@ -109,6 +113,7 @@ func TestRosterFiles_theCommittedFilesAreCurrent(t *testing.T) {
 // e2e/fixtures/roster/first-students.csv is the first export of UJ-13.S1 (FirstRosterFiles): every
 // pupil of the roster and, on line 38, the new pupil without a grade; staff.csv is shared.
 func TestFirstRosterFiles_theCommittedFileIsCurrent(t *testing.T) {
+	t.Parallel()
 	students, staff := seed.FirstRosterFiles()
 	_, second := seed.RosterFiles()
 	if !bytes.Equal(staff, second) {
@@ -130,6 +135,7 @@ func TestFirstRosterFiles_theCommittedFileIsCurrent(t *testing.T) {
 }
 
 func TestHash_followsTheData(t *testing.T) {
+	t.Parallel()
 	if len(seed.Hash()) != 64 || seed.Hash() != seed.Hash() {
 		t.Fatalf("the hash must be a stable SHA-256: %q", seed.Hash())
 	}
@@ -137,6 +143,7 @@ func TestHash_followsTheData(t *testing.T) {
 
 // SCHULKERN_TESTERS: address:persona, one address per persona; errors never name the address.
 func TestParseTesters(t *testing.T) {
+	t.Parallel()
 	got, err := seed.ParseTesters(" Owner+Admin@Example.org:UP-09 , owner+parent@example.org:UP-01 ")
 	if err != nil || len(got) != 2 || got["UP-09"] != "owner+admin@example.org" || got["UP-01"] != "owner+parent@example.org" {
 		t.Fatalf("%v, %v", got, err)
@@ -160,6 +167,7 @@ func TestParseTesters(t *testing.T) {
 
 // The demo profiles are the seed's personas, one per role.
 func TestDemoPeople_onePerRole(t *testing.T) {
+	t.Parallel()
 	var roles authz.Role
 	for _, p := range seed.DemoPeople() {
 		if got, ok := seed.ByPersona(p.Persona); !ok || got != p || roles&p.Roles != 0 {

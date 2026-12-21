@@ -40,6 +40,7 @@ func nextYearWithOffering(t *testing.T, s *site) (year, epoch, offering string) 
 // holds today; nobody is told and nothing is drawn, even for an offering that two students asked for. Both jobs come
 // again on the first day after the running year (slice 2D.27), when the opening is over and the draw runs.
 func TestNextYearEpoch_jobsDoNothing(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	ctx := context.Background()
 	_, epoch, offering := nextYearWithOffering(t, s)
@@ -87,6 +88,7 @@ func TestNextYearEpoch_jobsDoNothing(t *testing.T) {
 // UJ-17.S85 (Go side): on 2027-01-11 an epoch of 2027/28 with an open window changes nothing the planner and the
 // family's week plan read: they stay with 2026/27 (Epoch 3 runs, Epoch 4 is the next).
 func TestNextYearEpoch_plannerStaysWithTheYearOfToday(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	ctx := context.Background()
 	s.clock.Set(time.Date(2027, 1, 11, 8, 0, 0, 0, clock.Zurich))
@@ -110,6 +112,7 @@ func TestNextYearEpoch_plannerStaysWithTheYearOfToday(t *testing.T) {
 // UJ-17.S85 (Go side): in the summer gap (09.08.2027) the next year is the year of today; a window that is open
 // then tells the families and is drawn like any other.
 func TestNextYearEpoch_windowInTheSummerGap(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	ctx := context.Background()
 	var year, epoch string

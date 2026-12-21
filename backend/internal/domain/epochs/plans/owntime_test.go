@@ -31,6 +31,7 @@ func (s *site) offerOwn(module string, weekday int, start, end string) string {
 // own time; touching ends are no clash (W4 ends 14:30, Zeichnen begins 14:30), and one that overlaps no
 // window still clashes with another own time at the same hour.
 func TestEnrol_ownTimeClashesByRealTimes(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	nora := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
 	garden := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true) // 13:30-14:30

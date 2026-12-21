@@ -64,6 +64,7 @@ func (w *selfWorld) decide(ctx context.Context, id string, approve bool, comment
 
 // UJ-02.S3 UJ-16.E5
 func TestSelfModule_proposeReviseApprove(t *testing.T) {
+	t.Parallel()
 	w := newSelfWorld(t)
 	math := w.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
 	if _, err := w.enrol(w.noraCtx, math, ""); err != nil {
@@ -184,6 +185,7 @@ func TestSelfModule_proposeReviseApprove(t *testing.T) {
 
 // UJ-15.S21
 func TestSelfModule_occupiesItsWindow(t *testing.T) {
+	t.Parallel()
 	w := newSelfWorld(t)
 	film := w.offer("Theater", 4, 3, 3, 0, true)
 	sm, err := w.propose(w.noraCtx, "", fields("Kurzfilm", 20, 4, 3))
@@ -234,6 +236,7 @@ func TestSelfModule_occupiesItsWindow(t *testing.T) {
 
 // UJ-15.S23
 func TestSelfModule_guardianForChildWithoutLogin(t *testing.T) {
+	t.Parallel()
 	w := newSelfWorld(t)
 	mael := w.id(`SELECT student_id::text FROM students WHERE first_name = 'Mael' AND last_name = 'Wyss'`)
 	reto, sandra := w.user("reto@example.ch"), w.user("sandra@example.ch")
@@ -272,6 +275,7 @@ func TestSelfModule_guardianForChildWithoutLogin(t *testing.T) {
 
 // UJ-15.E10: the server refuses what the form does not send.
 func TestSelfModule_fields(t *testing.T) {
+	t.Parallel()
 	w := newSelfWorld(t)
 	fixed := w.id(`SELECT weekday::text FROM time_windows WHERE kind = 'FIXED' ORDER BY weekday LIMIT 1`)
 	_ = fixed
@@ -319,6 +323,7 @@ func TestSelfModule_fields(t *testing.T) {
 
 // PROFILES §3: who proposes, who reads, who decides.
 func TestSelfModule_rights(t *testing.T) {
+	t.Parallel()
 	w := newSelfWorld(t)
 	sm, err := w.propose(w.noraCtx, "", fields("Solar-Wetterstation", 15, 0, 0))
 	if err != nil {
@@ -394,6 +399,7 @@ func TestSelfModule_rights(t *testing.T) {
 
 // The notices are listed with the text of the reader's language and the link of the reader's role.
 func TestSelfRenderers(t *testing.T) {
+	t.Parallel()
 	r := plans.SelfRenderers()
 	if len(r) != 4 {
 		t.Fatalf("four notices: %d", len(r))
@@ -418,6 +424,7 @@ func TestSelfRenderers(t *testing.T) {
 // A write that fails in the middle of a change is INTERNAL and the whole change is rolled back; without a
 // database every call is INTERNAL (UJ-02.S3).
 func TestSelfModule_failures(t *testing.T) {
+	t.Parallel()
 	w := newSelfWorld(t)
 	sm, err := w.propose(w.noraCtx, "", fields("Solar-Wetterstation", 15, 0, 0))
 	if err != nil {
@@ -490,6 +497,7 @@ func TestSelfModule_failures(t *testing.T) {
 // done all the same; the other direction (a pick into an approved one's window) is the CLASH of the planner. A
 // proposal holds no window until it is approved. Touching ends do not clash.
 func TestSelfModule_clashOnApproval(t *testing.T) {
+	t.Parallel()
 	w := newSelfWorld(t)
 	film := w.offer("Theater", 4, 3, 3, 0, true)
 	if _, err := w.enrol(w.noraCtx, film, ""); err != nil {
@@ -524,6 +532,7 @@ func TestSelfModule_clashOnApproval(t *testing.T) {
 
 // A resubmission and a decision take no epoch that is over, like a proposal.
 func TestSelfModule_epochOver(t *testing.T) {
+	t.Parallel()
 	w := newSelfWorld(t)
 	waiting, _ := w.propose(w.noraCtx, "", fields("Wartet", 10, 0, 0))
 	back, _ := w.propose(w.noraCtx, "", fields("Zurück", 10, 0, 0))
@@ -542,6 +551,7 @@ func TestSelfModule_epochOver(t *testing.T) {
 // Two approved self modules of one student in overlapping windows are a clash too; the same window of the
 // other epoch's or another student's is not.
 func TestSelfModule_clashWithAnotherSelfModule(t *testing.T) {
+	t.Parallel()
 	w := newSelfWorld(t)
 	first, _ := w.propose(w.noraCtx, "", fields("Kurzfilm", 20, 4, 3))
 	if _, err := w.decide(w.lukasCtx, first.Id, true, ""); err != nil {
@@ -565,6 +575,7 @@ func TestSelfModule_clashWithAnotherSelfModule(t *testing.T) {
 // A proposal or resubmission the school admin makes on a student's behalf tells the family and the coach; the
 // admin who made it is told nothing (PROFILES §3).
 func TestSelfModule_staffProposalTellsFamily(t *testing.T) {
+	t.Parallel()
 	w := newSelfWorld(t)
 	sm, err := w.propose(w.adminCtx, w.nora, fields("Kurzfilm", 20, 0, 0))
 	if err != nil {
@@ -608,6 +619,7 @@ func TestSelfModule_staffProposalTellsFamily(t *testing.T) {
 // A self module of an earlier school year opens by its epoch (slice 2D.8): reading it, its plan and its week
 // works; a decision on it is refused because its epoch is over, not because the epoch is unknown.
 func TestSelfModule_earlierYear(t *testing.T) {
+	t.Parallel()
 	w := newSelfWorld(t)
 	year := w.id(`INSERT INTO academic_years (name, period) VALUES ('2024/25', '[2024-08-01,2025-08-01)') RETURNING academic_year_id::text`)
 	epoch := w.id(`INSERT INTO epochs (academic_year_id, number, active_period, enrolment_window, closing_week, draw_seed)
@@ -640,6 +652,7 @@ func TestSelfModule_earlierYear(t *testing.T) {
 // UJ-17.S57: enrolling several students into a window that a student's approved self module holds names the self module in the
 // clash (its title), never an empty one.
 func TestSelfModule_theClashOfSeveralNamesIt(t *testing.T) {
+	t.Parallel()
 	w := newSelfWorld(t)
 	film := w.offer("Theater", 4, 3, 3, 0, true)
 	sm, err := w.propose(w.noraCtx, "", fields("Kurzfilm", 20, 4, 3))
@@ -665,6 +678,7 @@ func TestSelfModule_theClashOfSeveralNamesIt(t *testing.T) {
 
 // UJ-02.S3: an approved self module is a module of the plan, a proposed one is not yet (REQ-CUST-ACAD-021).
 func TestSelfModule_moduleCountCountsOnlyApproved(t *testing.T) {
+	t.Parallel()
 	w := newSelfWorld(t)
 	count := func() int32 {
 		got, err := w.svc.GetPlan(w.noraCtx, &epochsv1.GetPlanRequest{})

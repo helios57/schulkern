@@ -10,6 +10,7 @@ import (
 // UJ-16.S34, UJ-17.S80: an unlock for several students that fails in the middle (the unlock row, the audit row, the notice,
 // the live event) answers INTERNAL and leaves no unlock behind; once the database works the same run goes through.
 func TestUnlockSeveral_writesThatFail(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.unlockWorld()
 	coach := s.as(w.coach)
@@ -37,6 +38,7 @@ func TestUnlockSeveral_writesThatFail(t *testing.T) {
 // REQ-CUST-ACAD-040: a run for an epoch of an earlier school year is refused (year_over), a preview too, and a list of
 // students that is empty or holds something that is no ID is INVALID_ARGUMENT.
 func TestUnlockSeveral_yearOverAndBadInput(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.unlockWorld()
 	coach := s.as(w.coach)

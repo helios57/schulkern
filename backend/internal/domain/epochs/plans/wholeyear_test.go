@@ -31,6 +31,7 @@ func msg(err error) string { return status.Convert(err).Message() }
 // family's and every staff Withdraw, SetAlternative and MoveEnrolment answer series_whole_year; RemoveFromSeries ends the epochs from a
 // chosen one on (REMOVED before the start, WITHDRAWN in the running one) for the coach, the offering's teacher and the school admin only.
 func TestWholeYearSeries(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	s.clock.Set(time.Date(2026, 8, 20, 9, 0, 0, 0, clock.Zurich))
 	s.yearPlanning(&commonv1.LocalDate{Year: 2026, Month: 8, Day: 17})
@@ -220,6 +221,7 @@ func TestWholeYearSeries(t *testing.T) {
 
 // The requests of RemoveFromSeries and GetSeriesEnrolments are checked field by field (UJ-16.E31).
 func TestWholeYearSeries_requestFields(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	noraID := s.id(`SELECT student_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`)
 	coach := s.as(s.id(`SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se JOIN classes c USING (class_id) WHERE se.student_id = $1::uuid`, noraID))
@@ -254,6 +256,7 @@ func TestWholeYearSeries_requestFields(t *testing.T) {
 
 // The texts of the series notice and of the notices around it, with and without the student the reader may see.
 func TestWholeYearSeries_texts(t *testing.T) {
+	t.Parallel()
 	r := plans.DrawRenderers()
 	student := func(own bool) *notify.Student {
 		return &notify.Student{FirstName: "Nora", LastName: "Keller", Sight: authz.StudentSight{Own: own, Guardian: !own}}

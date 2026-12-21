@@ -50,6 +50,7 @@ func (s *site) yearPlanning(date *commonv1.LocalDate) {
 // with a maximum REQUESTED until the draw of its own epoch at its own window close; a closed window keeps WINDOW_CLOSED;
 // each epoch has its own plan, a confirmed plan stops only its own epoch; clearing the date keeps every enrolment.
 func TestEnrol_yearPlanning(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	nora := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
 	noraID := s.id(`SELECT student_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`)
@@ -173,6 +174,7 @@ func (s *site) confirmEpochPlan(student context.Context, studentID string, epoch
 // UJ-15.S40 (Go side): the draw at the close of the window of Epoch 3 settles the requests of Epoch 3 only; the requests of the
 // students in Epoch 4, entered through the year planning too, wait for the draw of Epoch 4 with their plan unchanged (ADR-27).
 func TestDraw_yearPlanningSettlesOneEpoch(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	s.yearPlanning(&commonv1.LocalDate{Year: 2026, Month: 10, Day: 6})
 	users := s.users(2)
@@ -238,6 +240,7 @@ func (s *site) users(n int) []string {
 // The reminder of the admin stays tied to the window of its epoch: under the year planning a later epoch whose window has not
 // opened is still refused (window_not_open), and the epoch with the open window is still reminded (REQ-CUST-ACAD-045).
 func TestSendPlanReminder_yearPlanning(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	admin := plans.NewAdminService(s.svc)
 	office := s.staff(authz.RoleSchoolAdmin)

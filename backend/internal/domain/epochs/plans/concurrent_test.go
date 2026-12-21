@@ -14,6 +14,7 @@ import (
 
 // A rejection stands: a pick that names it as the enrolment it replaces is refused and leaves it alone.
 func TestEnrol_replacingARejectionIsRefused(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	id := w.pending(w.studentUser)
 	if _, err := w.decide(w.teacher, id, false, "Nein"); err != nil {
@@ -44,6 +45,7 @@ func both(a, b func() error) (error, error) {
 
 // The coach accepts a pending enrolment while the student picks another offering: both succeed.
 func TestConcurrent_decideAndEnrolOnOnePlan(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	id := w.pending(w.studentUser)
 	other := w.offer("Töpfern", 2, 4, 4, 0, true)
@@ -65,6 +67,7 @@ func TestConcurrent_decideAndEnrolOnOnePlan(t *testing.T) {
 // Two students swap their places between the same two full offerings in opposite directions at once:
 // both succeed, and each ends with the other's place.
 func TestConcurrent_swapBetweenTwoFullOfferings(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	a := s.offer("Töpfern", 2, 4, 4, 1, true)
 	b := s.offer("Töpfern", 2, 4, 4, 1, true)

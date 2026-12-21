@@ -13,6 +13,7 @@ import (
 // A write that fails in the middle of the draw, the promotion, the joining epoch and the loosening of a whole-year series ends the
 // whole change with an error and leaves everything as it was (UJ-15.S43, UJ-14.S30, E27, E28).
 func TestSeriesPlaces_plantedFailures(t *testing.T) {
+	t.Parallel()
 	type stage struct {
 		name   string
 		prep   func(w *placesWorld)

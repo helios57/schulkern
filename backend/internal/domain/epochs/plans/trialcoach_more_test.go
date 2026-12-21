@@ -20,6 +20,7 @@ import (
 
 // The texts of the two coach reminders in every locale: the list of the trials, one plan and several plans, with the link to the coach's page.
 func TestCoachReminderRenderers(t *testing.T) {
+	t.Parallel()
 	r := plans.CoachReminderRenderers()
 	for _, l := range []i18n.Locale{i18n.DeCH, i18n.FrCH, i18n.ItCH, i18n.En} {
 		trial := r[plans.KindTrialUndecided].Render(l, notify.View{Params: notify.Params{Before: "2", After: "Jonas Flury (Handarbeit)", Subject: "e1"}, RelatedID: "s1"})
@@ -40,6 +41,7 @@ func TestCoachReminderRenderers(t *testing.T) {
 
 // A reminder job for a payload that cannot be read, for an epoch that is gone and for dates that moved since does nothing.
 func TestCoachReminders_staleJobsDoNothing(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	ctx := context.Background()
 	epoch, _ := w.closes()
@@ -73,6 +75,7 @@ func TestCoachReminders_staleJobsDoNothing(t *testing.T) {
 
 // ConvertTrial and Withdraw refuse what is no request, and a removal that takes no WS away (a pending enrolment) is no workload warning.
 func TestTrial_refusalsAndNoWorkloadWarningForAPendingEnrolment(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	student := w.as(w.studentUser)
 	if _, err := w.svc.ConvertTrial(student, &epochsv1.ConvertTrialRequest{IdempotencyKey: key(), EnrolmentId: key(), StudentId: "x"}); code(err) != codes.InvalidArgument {
@@ -97,6 +100,7 @@ func TestTrial_refusalsAndNoWorkloadWarningForAPendingEnrolment(t *testing.T) {
 // A removal that leaves the total at or above the minimum of an individual target is no workload warning, also for the school admin; the
 // secretary decides no trial, before or after the confirmation.
 func TestWithdraw_aboveTheMinimumIsNoWarningAndTheSecretaryDecidesNoTrial(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	student := w.as(w.studentUser)
 	kept, err := w.enrol(student, w.offering, "")
@@ -134,6 +138,7 @@ func TestWithdraw_aboveTheMinimumIsNoWarningAndTheSecretaryDecidesNoTrial(t *tes
 
 // A write that fails in the middle of a trial decision, a removal or a reminder is INTERNAL (or a job error) and leaves everything as it was.
 func TestTrialCoach_failingWrites(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	ctx := context.Background()
 	student := w.as(w.studentUser)
@@ -183,6 +188,7 @@ func TestTrialCoach_failingWrites(t *testing.T) {
 // The participant list tells who may decide a trial row: the offering's teacher while the plan is not confirmed, the coach and the school
 // admin always, no other teacher (UJ-16.E38, E39).
 func TestTeacherOffering_trialRowsCarryWhoDecides(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	tried, err := w.trial(w.as(w.studentUser), w.offering, "")
 	if err != nil {
@@ -231,6 +237,7 @@ func TestTeacherOffering_trialRowsCarryWhoDecides(t *testing.T) {
 // The student takes her own trial back at any time without a warning (a change of her own, nobody is told), and the teacher of a limited
 // offering turns another trial definitively: her own warning (the closed window) is accepted and the place is asked for or taken.
 func TestTrial_studentRemovesAndTeacherConvertsInALimitedOffering(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 5)
 	student := w.as(w.studentUser)
 	tried, err := w.trial(student, w.offering, "")
@@ -262,6 +269,7 @@ func TestTrial_studentRemovesAndTeacherConvertsInALimitedOffering(t *testing.T) 
 // A write that fails in a removal from a confirmed plan (the coach's, the school admin's with a reason) or in a student's own trial is
 // INTERNAL and leaves the enrolment where it was.
 func TestTrialCoach_failingWritesOfRemovals(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	student := w.as(w.studentUser)
 	held, err := w.enrol(student, w.offering, "")
@@ -296,6 +304,7 @@ func TestTrialCoach_failingWritesOfRemovals(t *testing.T) {
 
 // A student's own conversion with a wrong alternative or a failing write is refused or INTERNAL and leaves the trial as it was.
 func TestTrial_conversionFailures(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 5)
 	student := w.as(w.studentUser)
 	tried, err := w.trial(student, w.offering, "")
@@ -323,6 +332,7 @@ func TestTrial_conversionFailures(t *testing.T) {
 
 // The student's own removal of a trial from a submitted plan returns it to a draft; a failing write there is INTERNAL and changes nothing.
 func TestTrial_studentRemovalFromASubmittedPlanFails(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	student := w.as(w.studentUser)
 	tried, err := w.trial(student, w.offering, "")
@@ -350,6 +360,7 @@ func TestTrial_studentRemovalFromASubmittedPlanFails(t *testing.T) {
 // A coach whose coachees all have a confirmed plan gets no reminder, and a coach with an undecided trial after the first week gets it
 // listed per student; a trial of another coach's coachee is not in hers.
 func TestCoachReminders_onlyWhereSomethingIsOpen(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	ctx := context.Background()
 	epoch, _ := w.closes()
@@ -396,6 +407,7 @@ func TestCoachReminders_onlyWhereSomethingIsOpen(t *testing.T) {
 // After the window the coach removes from a confirmed plan at once and without a reason (owner, 2026-12-18): the change is recorded as any
 // removal on behalf, it is no override, and the hint WORKLOAD_LOW comes only when the total falls below the minimum.
 func TestWithdraw_coachAfterTheWindowRemovesWithoutAReason(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	student := w.as(w.studentUser)
 	first, err := w.enrol(student, w.offering, "")
@@ -433,6 +445,7 @@ func TestWithdraw_coachAfterTheWindowRemovesWithoutAReason(t *testing.T) {
 // A definitive enrolment removed while its epoch runs ends as WITHDRAWN (*abgebrochen*), one removed before the epoch as REMOVED, and a trial
 // is always REMOVED (REQ-CUST-ACAD-021; UJ-16.S47, S48).
 func TestWithdraw_causeFollowsTheEpoch(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	student := w.as(w.studentUser)
 	before, err := w.enrol(student, w.offering, "")

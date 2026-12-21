@@ -17,6 +17,7 @@ import (
 
 // UJ-15.S25 UJ-14.S2 UJ-14.S20 UJ-14.S24
 func TestOfferingInfo(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	nora := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
 	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)

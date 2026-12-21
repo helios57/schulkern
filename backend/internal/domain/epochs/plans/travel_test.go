@@ -64,6 +64,7 @@ func (s *site) offerOn(module string, weekday int, start, end, room, grid, reaso
 // two sites, in the page before the tap and in the enrolment (PENDING, CLASH); a gap of exactly the travel time, the same site and no
 // travel time set are no clash. Nothing blocks.
 func TestEnrol_gapShorterThanTravelClashes(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	nora := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
 	sites, rooms := s.twoSites()
@@ -121,6 +122,7 @@ func TestEnrol_gapShorterThanTravelClashes(t *testing.T) {
 // UJ-14.E30 (REQ-CUST-ACAD-050): a teacher who teaches at both sites gets TEACHER_BUSY when she releases an offering that begins sooner after
 // her other one at the other site than the travel time; an override reason releases it as for any other warning.
 func TestRelease_teacherNeedsTimeToTravel(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	sites, rooms := s.twoSites()
 	s.setTravel(sites[0], sites[1], 40)
@@ -147,6 +149,7 @@ func TestRelease_teacherNeedsTimeToTravel(t *testing.T) {
 // UJ-15.S45 (REQ-CUST-ACAD-050): an offering without a room is at the site of its time grid, so it clashes with a room offering at the other
 // site when the gap is shorter than the travel time.
 func TestEnrol_gridSiteStandsInForTheRoom(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	nora := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
 	sites, rooms := s.twoSites()

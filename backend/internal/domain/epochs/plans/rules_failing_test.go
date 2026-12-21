@@ -12,6 +12,7 @@ import (
 // events) answers INTERNAL and leaves the rules as they were, for the save and for the removal of the last rule; saving
 // the same rules again changes and tells nobody.
 func TestGridRules_writesThatFail(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.unlockWorld()
 	admin := s.as(w.admin)

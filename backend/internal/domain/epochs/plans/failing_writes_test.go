@@ -18,6 +18,7 @@ import (
 // UJ-15.E2, UJ-15.E27, UJ-17.S45: a removal after the window or the request for it that fails in the middle (audit row,
 // notice, live event, request row) answers INTERNAL and leaves the plan, the audit trail and the requests as they were.
 func TestWithdrawAfterTheWindow_writesThatFail(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	held, err := w.enrol(w.as(w.studentUser), w.offering, "")
 	if err != nil {
@@ -65,6 +66,7 @@ func TestWithdrawAfterTheWindow_writesThatFail(t *testing.T) {
 // UJ-16.S33, UJ-17.S75: an unlock or its removal that fails in the middle answers INTERNAL and changes nothing; a grid
 // that does not exist is NOT_FOUND, a school year that is over refuses, and removing what is not unlocked is refused.
 func TestUnlock_writesThatFail(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.unlockWorld()
 	coach := s.as(w.coach)
@@ -115,6 +117,7 @@ func TestUnlock_writesThatFail(t *testing.T) {
 // UJ-15.E2, UJ-17.S45: a decision that fails in the middle (the enrolment, the plan, the audit row, the notice, the live
 // event) answers INTERNAL, the enrolment stays pending, and the decision works once the database does.
 func TestDecideEnrolment_writesThatFail(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	id := w.pending(w.studentUser)
 	for _, c := range []struct{ table, op string }{
@@ -140,6 +143,7 @@ func TestDecideEnrolment_writesThatFail(t *testing.T) {
 // UJ-17.S38: a draw that fails in the middle (the places, the notices, the live events) returns the error to the job runner
 // and keeps every request requested; the retry after the fault draws once, with the same result for the same seed.
 func TestDraw_writesThatFail(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	people := s.students(3)
 	offering := s.offer("Töpfern", 2, 4, 4, 2, true)
@@ -176,6 +180,7 @@ func TestDraw_writesThatFail(t *testing.T) {
 // UJ-17.S38, UJ-17.S39: a place over the maximum and a move to another group that fail in the middle (the places, the audit
 // row, the notices, the live events) answer INTERNAL and leave the places as they were; both work once the database does.
 func TestAdminEnrolments_writesThatFail(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	offering, people, admin := s.drawn(2, 3)
 	adminCtx := s.staff(authz.RoleSchoolAdmin)
@@ -243,6 +248,7 @@ func TestAdminEnrolments_writesThatFail(t *testing.T) {
 // transaction; when the audit row, the notice or the live event cannot be written the call answers INTERNAL and nothing
 // is changed, and it works once the database does.
 func TestOnBehalf_writesThatFail(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	secretary := w.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND roles & $2 = 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSecretary), int32(authz.RoleSchoolAdmin))
 	free := w.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
@@ -315,6 +321,7 @@ func TestOnBehalf_writesThatFail(t *testing.T) {
 // The reads of the coach, the teacher, the office and the pending list answer INTERNAL when a table they join cannot be
 // read, never an empty page: every call works first, and at least one fails without the table.
 func TestReads_unreadableTables(t *testing.T) {
+	t.Parallel()
 	// One clone for all tables: the calls only read, and each table is put back after its run.
 	w := decideSite(t, 0)
 	w.pending(w.studentUser)

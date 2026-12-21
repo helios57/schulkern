@@ -100,6 +100,7 @@ func (s *site) enrol(ctx context.Context, offering, replace string) (*epochsv1.E
 
 // UJ-15.S1 UJ-15.S3 UJ-15.S4 UJ-14.E22
 func TestPlanner(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	nora := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
 	guardian := s.as(s.id(`SELECT user_id::text FROM guardians ORDER BY user_id LIMIT 1`))
@@ -272,6 +273,7 @@ func TestPlanner(t *testing.T) {
 
 // UJ-15.S24
 func TestEnrolmentOpen(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	epochID := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
 	var d catalog.Dates
@@ -371,6 +373,7 @@ func (s *site) plant(table, op string) func() {
 // A write that fails in the middle of a change is INTERNAL, and the whole change is rolled back; a
 // database that is gone answers INTERNAL on every call.
 func TestPlanner_failures(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	nora := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
 	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
@@ -417,6 +420,7 @@ func TestPlanner_failures(t *testing.T) {
 // The notice of an opened window names the epoch and the closing time, links to the planner and carries
 // the topic of its email.
 func TestRenderer(t *testing.T) {
+	t.Parallel()
 	got := plans.Renderer().Render(i18n.DeCH, notify.View{Kind: plans.KindEnrolmentOpen, Params: notify.Params{Before: "2", After: "09.10.2026, 18:00"}})
 	if got.Topic != "Einschreibung offen" || got.Link != "/plan" || got.What != "Die Einschreibung für Epoche 2 ist offen bis 09.10.2026, 18:00." {
 		t.Errorf("%+v", got)
@@ -426,6 +430,7 @@ func TestRenderer(t *testing.T) {
 
 // Every call needs a session, and a student other than the caller's own is refused.
 func TestPlanner_noSession(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	none := context.Background()
 	calls := map[string]error{
@@ -466,6 +471,7 @@ func TestPlanner_noSession(t *testing.T) {
 
 // A table that cannot be read answers INTERNAL, whichever of the planner's reads meets it first.
 func TestPlanner_unreadableTables(t *testing.T) {
+	t.Parallel()
 	for _, table := range []string{"time_windows", "module_offerings", "epoch_plans", "enrolments", "students", "epochs", "processed_commands"} {
 		t.Run(table, func(t *testing.T) {
 			s := newSite(t)
@@ -504,6 +510,7 @@ func TestPlanner_unreadableTables(t *testing.T) {
 
 // The search list of slice 2B.2 (UJ-15.S5, S6, S7, S8, E8): text, filters and the clashes of the plan.
 func TestSearchOfferings(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	nora := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
 	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
@@ -598,6 +605,7 @@ func TestSearchOfferings(t *testing.T) {
 // a clash by real times, a closed window each save the enrolment as PENDING with the note; touching
 // ends and an offering without a fixed time are no clash; a pending enrolment is withdrawn any time.
 func TestEnrol_warningsWait(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	nora := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
 	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
@@ -648,6 +656,7 @@ func TestEnrol_warningsWait(t *testing.T) {
 // After the window closes a pick never removes a confirmed enrolment: neither by naming it nor by the
 // takeover of a second window; the overlap is the warning CLASH and the coach decides.
 func TestEnrol_noDirectRemovalAfterClose(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	nora := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
 	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
@@ -674,6 +683,7 @@ func TestEnrol_noDirectRemovalAfterClose(t *testing.T) {
 // A personal offering exists only for its student's family and the staff (slice 2B.4; UJ-14.S13, E11): another
 // student gets NOT_FOUND, every teacher reads it (question 11, slice 2D.9); the circle is told when it is released.
 func TestPersonalOffering(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	finn := s.id(`SELECT student_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`)
 	finnUser := s.id(`SELECT user_id::text FROM students WHERE student_id = $1::uuid`, finn)
@@ -741,6 +751,7 @@ func TestPersonalOffering(t *testing.T) {
 // UJ-15.S3: a pick that stood alone in the second window of a two-window offering goes with it only on the same grid; a choice of
 // another grid at the same time stays and the pick is the warning CLASH.
 func TestPlanner_theSubsumedPickIsOfTheSameGrid(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	nora := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
 	alone := s.offer("Naturlehre: Wasser", 1, 5, 5, 0, true)

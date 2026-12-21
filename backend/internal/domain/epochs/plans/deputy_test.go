@@ -19,6 +19,7 @@ import (
 // in for Lukas Meier from 06.10. to 08.10.2026. In that period she has the coach's rights on his coachees of the day
 // and their decisions in her lists; before and after, and for a student who is no longer his, she has none.
 func TestCoachDeputy_rights(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	coach, teacher := plans.NewCoachService(s.svc), plans.NewTeacherService(s.svc)
 	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)

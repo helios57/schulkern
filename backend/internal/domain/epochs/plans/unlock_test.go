@@ -93,6 +93,7 @@ func names(list []*epochsv1.GridOption) []string {
 // year, her family sees its offerings and can enrol, the grids that cannot be unlocked are refused, everyone concerned is
 // told once, and the removal keeps her enrolments.
 func TestUnlock_showsTheOfferingsOfAnotherGrid(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.unlockWorld()
 	var mu sync.Mutex
@@ -226,6 +227,7 @@ func TestUnlock_showsTheOfferingsOfAnotherGrid(t *testing.T) {
 // covers the site of her class; the unlock of the grid that is her own has no effect while it is hers and applies again
 // when her grid changes back; other school years are not touched.
 func TestUnlock_holdsForYearSiteAndGrid(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.unlockWorld()
 	coach := s.as(w.coach)
@@ -279,6 +281,7 @@ func TestUnlock_holdsForYearSiteAndGrid(t *testing.T) {
 
 // A year that is over takes no unlock (the plan of an earlier school year is read-only).
 func TestUnlock_notInAnotherSchoolYear(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.unlockWorld()
 	s.mustExec(`INSERT INTO academic_years (name, period) VALUES ('2025/26', daterange('2025-08-17', '2026-07-12'))`)
@@ -294,6 +297,7 @@ func TestUnlock_notInAnotherSchoolYear(t *testing.T) {
 // REALTIME-AND-TRANSPORT §2 and §3: the grid scopes of a family follow the unlock (the grid source of the epochs feature), and
 // nobody else gets it.
 func TestUnlock_streamsFollow(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.unlockWorld()
 	svc := events.NewService(s.pool, events.NewHub()).WithClock(clocktest.NewFakeClock(s.clock.Now()))
@@ -338,6 +342,7 @@ func TestUnlock_streamsFollow(t *testing.T) {
 // UJ-16.S33, E24: the notice names the child by her first name, the student reads "Für dich", and the removal says that the
 // enrolments stay; every locale has the text and the topic of the neutral email.
 func TestUnlock_noticeTexts(t *testing.T) {
+	t.Parallel()
 	render := plans.GridUnlockRenderers()[plans.KindGridUnlock]
 	if !render.AboutStudent {
 		t.Fatal("the notice is about a student")
@@ -375,6 +380,7 @@ func TestUnlock_noticeTexts(t *testing.T) {
 // view of another epoch of the school year (read on the first day of that epoch) without it; a student who is not enrolled
 // and a bad epoch ID are refused.
 func TestUnlock_viewsAndRefusals(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.unlockWorld()
 	coachSvc, teacherSvc := plans.NewCoachService(s.svc), plans.NewTeacherService(s.svc)
@@ -412,6 +418,7 @@ func TestUnlock_viewsAndRefusals(t *testing.T) {
 // A student who joins later (her enrolment begins after today) can have a grid unlocked like any other, as the buttons of
 // GetPlan and GetCoacheePlan promise (slice 2D.27; UJ-16.S33).
 func TestUnlock_forAStudentWhoJoinsLater(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	w := s.unlockWorld()
 	s.mustExec(`UPDATE student_enrollments SET active_period = daterange(($2::date), upper(active_period)) WHERE student_id = $1::uuid`,

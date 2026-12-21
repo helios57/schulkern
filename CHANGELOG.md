@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-21: faster CI runs (issue 218)
+
+The Go tests run in three parallel jobs and the journey suite in twelve; both are split by the durations recorded in `ci/shard-durations.json` (`ci/shard-plan.mjs`) instead of by count, and the job `gates` fails unless every Go package ran exactly once and every collected journey test is in the merged report. The database-heavy Go tests of `internal/seed`, `cmd/schulkern`, `internal/app` and the epoch plans run in parallel (`t.Parallel`); tests that set the server-wide app role or count the goroutines of the process stay serial. The jobs restore the Go build, module and npm caches of `main`. The topic table of the notices is guarded by a lock, because several servers start in one test process; the test PostgreSQL allows 256 locks per transaction for parallel demo resets.
+
 ## 2026-12-21: demo levels and time grids (wish 166)
 
 The public demo school has the levels *Basisstufe* (grades 0 to 4), *Mittelstufe* and *Oberstufe* and, at both sites, the time grids of the *Basisstufe* and the *Mittelstufe* with six windows of 45 minutes (*Blockzeiten*) each; step `UJ-13.S17`, slice 2F.9b. Seed data and configuration only.

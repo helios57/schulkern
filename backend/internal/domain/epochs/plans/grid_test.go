@@ -17,6 +17,7 @@ import (
 // offering does not exist for her; staff who act on her behalf are told other_grid (unlock the grid first); an offering of another grid that she is
 // enrolled in is placed by its real times.
 func TestGrids_aStudentSeesTheOfferingsOfHerGrid(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	ctx := context.Background()
 	finn := s.id(`SELECT student_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`)

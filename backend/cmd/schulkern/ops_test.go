@@ -184,6 +184,7 @@ func noPersonalData(t *testing.T, outputs ...result) {
 
 // @UJ-12.S1
 func TestInstall_bootstrapInitAndTheFirstSignIn(t *testing.T) {
+	// Serial: it sets the server-wide role schulkern_app (roles belong to the PostgreSQL server, not to a clone).
 	bin := build(t)
 	pool := testfx.NewEmpty(t)
 	c := pool.Config().ConnConfig
@@ -281,6 +282,7 @@ var backupLine = regexp.MustCompile(`^schulkern backup: ([0-9]{8}T[0-9]{6}): ([0
 
 // @UJ-12.S4
 func TestRestoreTest_theWeeklyJobRestoresTheNewestBackupAndMailsTheResult(t *testing.T) {
+	t.Parallel()
 	bin := build(t)
 	pool := testfx.NewPool(t)
 	mine := tag(t)
@@ -349,6 +351,7 @@ func TestRestoreTest_theWeeklyJobRestoresTheNewestBackupAndMailsTheResult(t *tes
 
 // @UJ-12.E5
 func TestBackupAge_twoFailedNightsAlertTheOperatorOnce(t *testing.T) {
+	t.Parallel()
 	bin := build(t)
 	pool := testfx.NewPool(t)
 	mine := tag(t)
@@ -505,6 +508,7 @@ func (p *proxy) restore() {
 
 // @UJ-12.E2
 func TestDatabaseOutage_readyzFailsAndTheClientResumesWithoutADoubleCommand(t *testing.T) {
+	t.Parallel()
 	bin := build(t)
 	pool := testfx.NewPool(t)
 	mine := tag(t)
@@ -605,6 +609,7 @@ func stampedOnce(t *testing.T, pool *pgxpool.Pool, n int) {
 
 // @UJ-12.E6
 func TestSecondInstance_oneMigrationLockOneRelayLeaderNoDoubleJob(t *testing.T) {
+	t.Parallel()
 	bin := build(t)
 	pool := testfx.NewEmpty(t)
 	mine := tag(t)
@@ -670,6 +675,7 @@ func TestSecondInstance_oneMigrationLockOneRelayLeaderNoDoubleJob(t *testing.T) 
 // left out), restored into a new database that bootstrap prepared; bootstrap on the restored
 // database sets the owner again, and a changed app password in the Secret takes effect.
 func TestBackupAndRestore_asTheAppRoleIntoANewDatabase(t *testing.T) {
+	// Serial: it sets the server-wide role schulkern_app (roles belong to the PostgreSQL server, not to a clone).
 	ctx := context.Background()
 	bin := build(t)
 	mine := tag(t)

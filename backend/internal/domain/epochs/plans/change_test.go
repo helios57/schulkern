@@ -85,6 +85,7 @@ func (w *decideWorld) circle(students ...string) map[string]bool {
 }
 
 func TestChangeReleasedOffering(t *testing.T) {
+	t.Parallel()
 	w := decideSite(t, 0)
 	people := w.students(3)
 	for _, u := range people {

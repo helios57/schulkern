@@ -123,6 +123,7 @@ func (s *site) fieldsOf(ctx context.Context, offering string) *epochsv1.Offering
 
 // UJ-17.S40 UJ-17.E18
 func TestCancelOfferingWithEnrolments(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	admin := s.staff(authz.RoleSchoolAdmin)
 	adminID := s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin))
@@ -257,6 +258,7 @@ func TestCancelOfferingWithEnrolments(t *testing.T) {
 
 // UJ-17.S37
 func TestMoveEnrolment(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	admin := plans.NewAdminService(s.svc)
 	adminCtx := s.staff(authz.RoleSchoolAdmin)
@@ -409,6 +411,7 @@ func TestMoveEnrolment(t *testing.T) {
 
 // UJ-17.E43
 func TestRaisedMaximumPromotes(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	offering, people, _ := s.drawn(1, 3)
 	adminCtx := s.staff(authz.RoleSchoolAdmin)
@@ -464,6 +467,7 @@ func TestRaisedMaximumPromotes(t *testing.T) {
 // UJ-17.E43 UJ-17.S41: a student the draw moved into her alternative leaves it when a raised maximum gives her the
 // place she was waitlisted for; the teachers of both offerings are told, nobody twice, the actor never.
 func TestRaisedMaximumPromotesFromTheAlternative(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	people := s.students(3)
 	z := s.offer("Töpfern", 2, 4, 4, 1, true)
@@ -527,6 +531,7 @@ func TestRaisedMaximumPromotesFromTheAlternative(t *testing.T) {
 // the target is her alternative now, so a freed place of the offering she waits for takes her out of it, and she
 // is never confirmed in both.
 func TestMoveOfADrawAlternativeStaysTheAlternative(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	people := s.students(3)
 	admin := plans.NewAdminService(s.svc)
@@ -578,6 +583,7 @@ func TestMoveOfADrawAlternativeStaysTheAlternative(t *testing.T) {
 }
 
 func TestMoveAndCancelRenderers(t *testing.T) {
+	t.Parallel()
 	r := plans.DrawRenderers()
 	student := func(own, guardian bool) *notify.Student {
 		return &notify.Student{FirstName: "Nora", LastName: "Keller", Sight: authz.StudentSight{Own: own, Guardian: guardian}}

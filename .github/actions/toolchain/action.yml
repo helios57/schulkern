@@ -6,6 +6,9 @@ inputs:
   save-cache:
     description: Whether this job writes the layer cache back (one job does, so the jobs do not race)
     default: "false"
+  go-cache:
+    description: The name of the Go cache this job restores (one per kind of build: static, go-test-i, journeys); empty for none
+    default: ""
 runs:
   using: composite
   steps:
@@ -48,3 +51,26 @@ runs:
       env:
         BEFORE: ${{ github.event.before }}
       run: git fetch --no-tags origin "$BEFORE" || true
+    # The Go build cache, the module cache and the npm download cache (the volumes schulkern_cache
+    # and schulkern_go_mod of deploy/compose.yaml) live in runner directories that actions/cache
+    # restores, so the race and coverage builds start warm instead of compiling every package
+    # cold. The volumes are bound to them before ci/compose.sh would create them empty. Only a
+    # push to main saves (the step "Save the Go caches" of the job), so pull requests read main's
+    # caches and never fill the repository's cache store. A stale or missing cache only costs time:
+    # Go keys every entry by its inputs.
+    - name: Bind the cache volumes to runner directories
+      if: inputs.go-cache != ''
+      shell: bash
+      run: |
+        mkdir -p "$RUNNER_TEMP/schulkern-cache/build" "$RUNNER_TEMP/schulkern-cache/mod"
+        docker volume create --driver local --opt type=none --opt o=bind --opt "device=$RUNNER_TEMP/schulkern-cache/build" schulkern_cache > /dev/null
+        docker volume create --driver local --opt type=none --opt o=bind --opt "device=$RUNNER_TEMP/schulkern-cache/mod" schulkern_go_mod > /dev/null
+    - name: Restore the Go caches
+      if: inputs.go-cache != ''
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/schulkern-cache
+        key: go-${{ inputs.go-cache }}-${{ hashFiles('backend/go.sum', 'tools/go.sum', 'package-lock.json', 'ci/toolchain/Dockerfile') }}-${{ github.sha }}
+        restore-keys: |
+          go-${{ inputs.go-cache }}-${{ hashFiles('backend/go.sum', 'tools/go.sum', 'package-lock.json', 'ci/toolchain/Dockerfile') }}-
+          go-${{ inputs.go-cache }}-

@@ -40,6 +40,7 @@ func (w *placesWorld) guardianOf(student string) string {
 // the person who did it is not; a draft, another maximum, an epoch that has started and an offering with enrolments of its own are
 // refused.
 func TestSeriesJoin(t *testing.T) {
+	t.Parallel()
 	w := newPlacesWorld(t)
 	// The series of Epochs 2-4 only; the offering of Epoch 5 is released on its own.
 	five := w.offs[3]
@@ -107,6 +108,7 @@ func TestSeriesJoin(t *testing.T) {
 // UJ-14.S30 (Go side): a student on the waitlist of a series with a maximum is on it in the offering that joins, at her place; one whose
 // enrolments all wait as PENDING stays out (TestSeriesJoin_pendingStudentStaysOut).
 func TestSeriesJoin_places(t *testing.T) {
+	t.Parallel()
 	w := newPlacesWorld(t)
 	if err := w.save(true, w.offs[0], w.offs[1]); err != nil {
 		t.Fatal(err)
@@ -151,6 +153,7 @@ func TestSeriesJoin_places(t *testing.T) {
 // a plain one and tell the students' families and coaches and the teachers once each, never the one who did it; the family can remove
 // a single epoch again.
 func TestSeriesLoosened(t *testing.T) {
+	t.Parallel()
 	w := newPlacesWorld(t)
 	student, user := w.students[0], w.users[0]
 	if _, err := w.enrol(w.as(user), w.offs[0], ""); err != nil {
@@ -218,6 +221,7 @@ func TestSeriesLoosened(t *testing.T) {
 // UJ-14.E28 (Go side): an offering leaves a series with a maximum before the series' draw: its requests go to the draw of its own epoch,
 // due at once when that window has closed; the maximum and the other epochs stay; taking the maximum away confirms every request.
 func TestSeriesLoosened_requestsGoToTheEpoch(t *testing.T) {
+	t.Parallel()
 	w := newPlacesWorld(t)
 	if err := w.setMax(w.offs[0], 1); err != nil {
 		t.Fatal(err)
@@ -261,6 +265,7 @@ func TestSeriesLoosened_requestsGoToTheEpoch(t *testing.T) {
 // confirmed enrolments stay (also above the maximum, with a reason), and a new enrolment waits at the end of the waitlist in every epoch
 // that has not ended.
 func TestSeriesMaxAfterTheWindows(t *testing.T) {
+	t.Parallel()
 	w := newPlacesWorld(t)
 	for _, u := range w.users[:3] {
 		if _, err := w.enrol(w.as(u), w.offs[0], ""); err != nil {
@@ -306,6 +311,7 @@ func TestSeriesMaxAfterTheWindows(t *testing.T) {
 // UJ-15.S43 UJ-14.S30 UJ-14.E27 (Go side): the texts of the notices of a whole-year series, with and without the student the reader may
 // see.
 func TestSeriesNotices_texts(t *testing.T) {
+	t.Parallel()
 	r := plans.DrawRenderers()
 	student := func(own bool) *notify.Student {
 		return &notify.Student{FirstName: "Nora", LastName: "Keller", Sight: authz.StudentSight{Own: own, Guardian: !own}}
@@ -348,6 +354,7 @@ func TestSeriesNotices_texts(t *testing.T) {
 // UJ-15.S43 (Go side): requests that fit the places of the series are confirmed at the close without a lottery, a run or a position; a
 // student whose series enrolments all wait for a decision does not join a later epoch (UJ-14.S30).
 func TestSeriesDraw_requestsThatFit(t *testing.T) {
+	t.Parallel()
 	w := newPlacesWorld(t)
 	if err := w.setMax(w.offs[1], 5); err != nil {
 		t.Fatal(err)
@@ -415,6 +422,7 @@ func TestSeriesDraw_requestsThatFit(t *testing.T) {
 // UJ-14.S30 (Go side): a student who was removed from the series from an epoch on is not enrolled in an epoch that joins later and is
 // told nothing; the student who stays is.
 func TestSeriesJoin_removedFromAnEpochOnStaysOut(t *testing.T) {
+	t.Parallel()
 	w := newPlacesWorld(t)
 	if err := w.save(true, w.offs[0], w.offs[1], w.offs[2]); err != nil {
 		t.Fatal(err)
@@ -460,6 +468,7 @@ func TestSeriesJoin_removedFromAnEpochOnStaysOut(t *testing.T) {
 // UJ-14.E27 (Go side): the notice that a whole-year series was loosened gives the epochs a student stays in as a range only when they
 // follow each other, else lists them.
 func TestSeriesLoosened_epochsThatDoNotFollow(t *testing.T) {
+	t.Parallel()
 	w := newPlacesWorld(t)
 	user := w.users[0]
 	if _, err := w.enrol(w.as(user), w.offs[0], ""); err != nil {
