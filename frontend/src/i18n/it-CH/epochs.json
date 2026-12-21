@@ -234,7 +234,6 @@
   "tm.trial.convert": "Iscrivi definitivamente",
   "tm.trial.remove": "Cancella",
   "tm.trial.hint": "Il piano è confermato dal coach; decide il coach.",
-  "coach.nofixed": "Senza orario fisso: {list}",
   "coach.week": "Settimana per fasce orarie",
   "coach.reason.label": "Motivo per confermare comunque",
   "coach.reason.error": "Senza motivo il piano resta inviato.",

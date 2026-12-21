@@ -25,7 +25,7 @@
         <span skChip [tone]="stateChip().tone" data-e2e="week.state"
           ><sk-icon [name]="stateChip().icon" />{{ stateChip().text }}</span
         >
-        <span skChip class="sk-num" data-e2e="week.summary">{{ summary() }}</span>
+        <span skChip class="sk-num sk-wk-sum" data-e2e="week.summary">{{ summary() }}</span>
         <span skChip><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('plan.week.live') }}</span>
       </div>
     }
@@ -129,6 +129,8 @@
     </section>
   }
 
+  <sk-nofixed-block [model]="m" />
+
   <section class="sk-vstack" [attr.aria-label]="i18n.t('plan.week')" data-e2e="week.grid">
     <div class="sk-pl-grid">
       @for (day of days; track day) {
@@ -192,14 +194,6 @@
         }
       }
     </div>
-    @if (noFixed().length > 0) {
-      <p class="sk-xs sk-muted sk-m0" data-e2e="week.nofixed">
-        {{ i18n.t('plan.week.nofixed') }}
-        @for (n of noFixed(); track n.id) {
-          <span lang="de">{{ n.title }}</span>
-        }
-      </p>
-    }
     @if (closing()) {
       <div class="sk-row sk-row--info" data-e2e="week.closing">
         <sk-icon name="calendar" /><span class="sk-grow sk-min0">{{ closing() }}</span>

@@ -770,3 +770,21 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* The block *Ohne feste Zeit* above the week grid (REQ-CUST-ACAD-053): cards like the grid's, before the days on a phone. */
+.sk-pl-nf-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 8px;
+}
+
+.sk-pl-nf-cards > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The sum may be long once it names the WS without a fixed time: it wraps instead of widening the page. */
+.sk-wk-sum {
+  max-width: 100%;
+  white-space: normal;
+}

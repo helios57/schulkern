@@ -169,8 +169,8 @@ test.describe('UJ-15 the self module of a student', () => {
     // Sandra has Mael's week: the self module under Ohne feste Zeit.
     await sandraPage.goto('/');
     await showEpoch2(sandraPage);
-    await expect(sandraPage.getByTestId('week.summary')).toHaveText('1 Modul · 1 WS');
-    await expect(sandraPage.getByTestId('week.nofixed')).toContainText('Vogelhaus bauen');
+    await expect(sandraPage.getByTestId('week.summary')).toHaveText('1 Modul · 1 WS, davon 1 WS ohne feste Zeit');
+    await expect(sandraPage.getByTestId('nofixed.title')).toHaveText('Vogelhaus bauen');
 
     // Reto and Sandra each got the notice of the approval, once; the coach who decided got none.
     const approval = 'Selbstmodul angenommen: Mael, «Vogelhaus bauen».';
@@ -307,7 +307,7 @@ test.describe('UJ-15 the self module of a student', () => {
     await nora.goto('/');
     await expect(nora.getByTestId('week.over')).toContainText('Epoche 2');
     await expect(nora.getByTestId('week.state')).toHaveText('Bestätigt von Lukas Meier');
-    await expect(nora.getByTestId('week.summary')).toHaveText('14 Module · 20,5 WS');
+    await expect(nora.getByTestId('week.summary')).toHaveText('14 Module · 20,5 WS, davon 1,5 WS ohne feste Zeit');
 
     // The grid by time window: Holzwerkstatt II (orange) and Theater (neutral) over two windows, Mathematik blue,
     // the Coaching block on Wednesday and Friday, Handarbeit as a trial, the rest free.
@@ -327,7 +327,7 @@ test.describe('UJ-15 the self module of a student', () => {
     await expect(weekCell(nora, 1, 5).getByTestId('week.cell.free')).toHaveText('Frei');
 
     // The self module has no fixed time: it is listed under Ohne feste Zeit and holds no window.
-    await expect(nora.getByTestId('week.nofixed')).toContainText('Solar-Wetterstation');
+    await expect(nora.getByTestId('nofixed.title')).toHaveText('Solar-Wetterstation');
     await expect(nora.getByTestId('week.cell.self')).toHaveCount(0);
 
     // Als Nächstes: today's modules with time, room and teacher; the closing week is announced.

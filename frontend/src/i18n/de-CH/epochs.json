@@ -234,7 +234,6 @@
   "tm.trial.convert": "Definitiv einschreiben",
   "tm.trial.remove": "Ausschreiben",
   "tm.trial.hint": "Der Plan ist vom Coach bestätigt; entscheiden kann der Coach.",
-  "coach.nofixed": "Ohne feste Zeit: {list}",
   "coach.week": "Woche nach Zeitfenstern",
   "coach.reason.label": "Begründung, um trotzdem zu bestätigen",
   "coach.reason.error": "Ohne Begründung bleibt der Plan eingereicht.",
