@@ -261,6 +261,7 @@ export class ModulesPage {
       const answer = await this.api.myOfferings();
       this.offerings.set(answer.offerings);
       this.epochs.set(answer.epochs);
+      this.failed.set(false);
     } catch (error) {
       console.warn('the offerings did not load', error);
       this.failed.set(true);
@@ -290,6 +291,7 @@ export class ModulesPage {
       this.all.set(all.modules);
       this.released.set(all.offerings);
       this.scope.set(all.scope);
+      this.failed.set(false);
     } catch (error) {
       console.warn('the modules did not load', error);
       // The page says so; a list read earlier stays on the screen (it may belong to the archive switched away from).
