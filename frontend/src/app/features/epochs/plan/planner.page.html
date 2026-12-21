@@ -168,6 +168,15 @@
     <span><sk-icon name="alert" />{{ i18n.t('plan.legend.rule') }}</span>
   </div>
 
+  <sk-nofixed-block [model]="m" [editable]="true" [canRemove]="canPick()" [busy]="busy()" (removed)="remove($event)" />
+  @if (canPropose()) {
+    <div class="sk-actions" data-e2e="plan.self.actions">
+      <a routerLink="/plan/self-module" [queryParams]="proposeParams()" class="sk-btn" data-e2e="plan.self.propose">{{
+        i18n.t('plan.self.propose')
+      }}</a>
+    </div>
+  }
+
   <div class="sk-until-wide">
     <div class="sk-seg sk-pl-days" role="group" [attr.aria-label]="i18n.t('plan.days')">
       @for (d of days; track d) {
@@ -177,15 +186,6 @@
       }
     </div>
   </div>
-
-  <sk-nofixed-block [model]="m" [editable]="true" [canRemove]="canPick()" [busy]="busy()" (removed)="remove($event)" />
-  @if (canPropose()) {
-    <div class="sk-actions" data-e2e="plan.self.actions">
-      <a routerLink="/plan/self-module" [queryParams]="proposeParams()" class="sk-btn" data-e2e="plan.self.propose">{{
-        i18n.t('plan.self.propose')
-      }}</a>
-    </div>
-  }
 
   <section class="sk-pl-grid" [attr.aria-label]="i18n.t('plan.week')" data-e2e="plan.grid">
     @for (d of days; track d) {

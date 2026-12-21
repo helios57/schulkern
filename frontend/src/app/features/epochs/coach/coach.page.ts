@@ -27,7 +27,7 @@ import { kindName } from '../teacher/labels';
 import { value } from '../../../core/people/labels';
 import { SchoolGrids } from '../plan/school-grids';
 import { PlanModel, WEEKDAYS, offeringTitle, tenths } from '../plan/plan';
-import { NoFixedBlock } from '../plan/nofixed-block';
+import { NoFixedBlock, noFixedTenths } from '../plan/nofixed-block';
 import { DecideApi } from '../decide/decide.api';
 import { DecisionCard } from '../decide/decision-card';
 import { DecisionList } from '../decide/decisions';
@@ -290,6 +290,12 @@ export class CoachPage {
       on: !this.detail()?.plan?.targetIndividual && b.index === this.detail()?.band,
     })),
   );
+  /** *davon 1 WS ohne feste Zeit* next to the total (REQ-CUST-ACAD-053); empty when none of the counted WS is without a time. */
+  protected readonly nofixedWs = computed(() => {
+    const m = this.model();
+    const n = m ? noFixedTenths(m) : 0;
+    return n > 0 ? this.i18n.t('plan.nofixedWs', { n: tenths(n, this.decimal()) }) : '';
+  });
   protected readonly ws = computed(() => tenths(this.detail()?.plan?.totalTenths ?? 0, this.decimal()));
   protected readonly hint = computed(() => {
     const d = this.detail();

@@ -192,6 +192,9 @@
                   <span skChip class="sk-num" data-e2e="coach.detail.ws">{{
                     i18n.t('epochs.coach.ws', { ws: ws(), n: m.modules })
                   }}</span>
+                  @if (nofixedWs(); as free) {
+                    <span skChip class="sk-num sk-wk-sum" data-e2e="coach.detail.nofixedWs">{{ free }}</span>
+                  }
                 }
                 @if (readOnly()) {
                   <span skChip data-e2e="coach.detail.readonly"
@@ -344,6 +347,7 @@
 
           @if (model(); as m) {
             @if (d.hasPlan) {
+              <sk-nofixed-block [model]="m" />
               @if (readOnly()) {
                 <div class="sk-until-wide">
                   <div class="sk-seg sk-pl-days" role="group" [attr.aria-label]="i18n.t('plan.days')">
@@ -542,7 +546,6 @@
                   }
                 }
               </section>
-              <sk-nofixed-block [model]="m" />
               @for (s of m.plan.selfModules; track s.id) {
                 <div class="sk-sm-other" data-e2e="coach.self">
                   <span class="sk-sm" lang="de" data-e2e="coach.self.title">{{ s.fields?.title }}</span>

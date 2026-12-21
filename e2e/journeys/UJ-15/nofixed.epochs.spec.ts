@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { firstValueFrom } from 'rxjs';
 import { ModuleKind } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
 import { PlanServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
@@ -61,10 +62,8 @@ test.describe('UJ-15 the block Ohne feste Zeit', () => {
     const block = w.nora.getByTestId('nofixed.block');
     await expect(block.getByTestId('nofixed.title')).toHaveText(['Vogelhaus', 'Lesetagebuch']);
     await expect(w.nora.getByTestId('plan.nofixedWs')).toHaveText('davon 1 WS ohne feste Zeit');
-    const above = await block.evaluate(
-      (el) => !!(el.compareDocumentPosition(document.querySelector('[data-e2e="plan.grid"]')!) & 4),
-    );
-    expect(above).toBe(true);
+    await expectBefore(w.nora, 'nofixed.block', ['plan.grid', 'plan.day']);
+    await expect(block.getByTestId('nofixed.remove')).toHaveCount(2);
     await shot('UJ-15.S48', 'Planner', w.nora);
 
     // Meine Woche: the same block with cards, the trial marked, the sum.
@@ -76,6 +75,8 @@ test.describe('UJ-15 the block Ohne feste Zeit', () => {
     await expect(cards.getByTestId('nofixed.meta')).toHaveText(['Lukas Meier', 'Petra Lang']);
     await expect(cards.getByTestId('nofixed.chip')).toHaveText(['Schnuppern']);
     await expect(w.nora.getByTestId('week.summary')).toContainText('davon 1 WS ohne feste Zeit');
+    await expectBefore(w.nora, 'nofixed.block', ['week.grid']);
+    await expect(w.nora.getByTestId('nofixed.remove')).toHaveCount(0);
     await shot('UJ-15.S48', 'MyWeek', w.nora);
 
     // The guardian reads the same block in Nora's week.
@@ -85,17 +86,58 @@ test.describe('UJ-15 the block Ohne feste Zeit', () => {
     await mirjam.getByTestId('week.epoch.2').click();
     await expect(mirjam.getByTestId('nofixed.title')).toHaveText(['Vogelhaus', 'Lesetagebuch']);
     await expect(mirjam.getByTestId('nofixed.chip')).toHaveText(['Schnuppern']);
+    await expect(mirjam.getByTestId('nofixed.remove')).toHaveCount(0);
 
     // The coach sees it in Nora's plan.
     await w.lukas.goto(`/coachees?student=${w.studentIds.nora}&epoch=${await epochIdOf(w.office, server, 2)}`);
     await expect(w.lukas.getByTestId('nofixed.title')).toHaveText(['Vogelhaus', 'Lesetagebuch']);
+    await expect(w.lukas.getByTestId('coach.detail.nofixedWs')).toHaveText('davon 1 WS ohne feste Zeit');
+    await expect(w.lukas.getByTestId('nofixed.remove')).toHaveCount(0);
+    await expectBefore(w.lukas, 'nofixed.block', ['coach.grid', 'coach.day']);
     await shot('UJ-15.S48', 'CoachPlans', w.lukas);
+  });
 
-    // No block without such a module: Jonas holds none, in his week and in his plan under Coachees.
-    await w.jonas.goto('/');
-    await w.jonas.getByTestId('week.epoch.2').click();
-    await expect(w.jonas.getByTestId('week.grid')).toBeVisible();
-    await expect(w.jonas.getByTestId('nofixed.block')).toHaveCount(0);
-    await expect(w.jonas.getByTestId('week.summary')).not.toContainText('ohne feste Zeit');
+  test('without a module without a fixed time no view shows the block or a davon @UJ-15.E35', async ({
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    const w = await coachWorld(server, mail, newPage, { mirjam: true, search: true });
+
+    await w.nora.goto('/plan');
+    await expect(w.nora.getByTestId('plan.grid')).toBeVisible();
+    await expect(w.nora.getByTestId('nofixed.block')).toHaveCount(0);
+    await expect(w.nora.getByTestId('plan.nofixedWs')).toHaveCount(0);
+    await shot('UJ-15.E35', 'Planner', w.nora);
+
+    await w.nora.goto('/');
+    await w.nora.getByTestId('week.epoch.2').click();
+    await expect(w.nora.getByTestId('week.grid')).toBeVisible();
+    await expect(w.nora.getByTestId('nofixed.block')).toHaveCount(0);
+    await expect(w.nora.getByTestId('week.summary')).not.toContainText('ohne feste Zeit');
+    await shot('UJ-15.E35', 'MyWeek', w.nora);
+
+    await w.lukas.goto(`/coachees?student=${w.studentIds.nora}&epoch=${await epochIdOf(w.office, server, 2)}`);
+    await expect(w.lukas.getByTestId('coach.detail.ws')).toBeVisible();
+    await expect(w.lukas.getByTestId('coach.grid')).toBeVisible();
+    await expect(w.lukas.getByTestId('nofixed.block')).toHaveCount(0);
+    await expect(w.lukas.getByTestId('coach.detail.nofixedWs')).toHaveCount(0);
+    await shot('UJ-15.E35', 'CoachPlans', w.lukas);
   });
 });
+
+/** The block stands before each of the given anchors that is on the page (grid, day tabs of a phone). */
+async function expectBefore(page: Page, block: string, anchors: string[]): Promise<void> {
+  const ok = await page.evaluate(
+    ([b, list]) => {
+      const el = document.querySelector(`[data-e2e="${b}"]`)!;
+      const found = list.flatMap((a) => [...document.querySelectorAll(`[data-e2e="${a}"]`)]);
+      return (
+        found.length > 0 && found.every((x) => !!(el.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING))
+      );
+    },
+    [block, anchors] as const,
+  );
+  expect(ok, `${block} stands before ${anchors.join(', ')}`).toBe(true);
+}

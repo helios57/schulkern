@@ -28,7 +28,12 @@ export interface NoFixedCard {
 /** The WS of the plan that have no fixed time and count, in tenths (a trial counts nothing yet). */
 export function noFixedTenths(m: PlanModel): number {
   const own = m.noFixedTime
-    .filter((n) => n.enrolment.status === EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED && !n.enrolment.trial)
+    .filter(
+      (n) =>
+        (n.enrolment.status === EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED ||
+          n.enrolment.status === EnrolmentStatus.ENROLMENT_STATUS_REQUESTED) &&
+        !n.enrolment.trial,
+    )
     .reduce((sum, n) => sum + n.offering.workloadTenths, 0);
   const self = m.selfNoFixed.reduce((sum, s) => sum + (s.fields?.workloadTenths ?? 0), 0);
   return own + self;
