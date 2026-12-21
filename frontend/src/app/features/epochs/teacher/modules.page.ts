@@ -292,8 +292,8 @@ export class ModulesPage {
       this.scope.set(all.scope);
     } catch (error) {
       console.warn('the modules did not load', error);
-      // Nothing is shown yet (first load or the archive switched): the page says so; else the old list stays.
-      if (this.mine() === null) this.failed.set(true);
+      // The page says so; a list read earlier stays on the screen (it may belong to the archive switched away from).
+      this.failed.set(true);
     }
   }
 
