@@ -198,7 +198,7 @@ a{color:inherit}
           <section class="sk-card" aria-label="Schnuppern" style="display: flex; flex-direction: column; gap: 6px">
             <div><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Schnuppern</span></div>
             <p class="sk-sm" style="margin: 0">Du schnupperst in diesem Modul, angenommen von Lukas Meier. Es steht in deinem Wochenplan, zählt keine Wochenstunden und belegt keinen Platz.</p>
-            <p class="sk-xs sk-muted" style="margin: 0">Gefällt es dir? Mit «Regulär einschreiben» gelten die normalen Regeln für Plätze und Wochenstunden.</p>
+            <p class="sk-xs sk-muted" style="margin: 0">Gefällt es dir? Mit «Definitiv einschreiben» gelten die normalen Regeln für Plätze und Wochenstunden.</p>
           </section>
         </sc-if>
       </aside>
@@ -395,7 +395,7 @@ class Component extends DCLogic {
       tnote: st.tnote, setTnote: (e) => this.setState({ tnote: e.target.value }),
       askTrial: () => this.setState({ trial: ex }), dropTrial: () => this.setState({ trial: '' }),
       showAct: !done && !isRej && !confirmed, isConfirmed: confirmed, isDone: done, isReq: isReq, isIn: isIn, isWait: isWait, isRej: isRej,
-      actLabel: isTrial ? 'Regulär einschreiben' : (warn ? 'Trotzdem einschreiben' : (o.max ? 'Platz anfragen' : 'Einschreiben')),
+      actLabel: isTrial ? 'Definitiv einschreiben' : (warn ? 'Trotzdem einschreiben' : (o.max ? 'Platz anfragen' : 'Einschreiben')),
       act: () => this.setState({ doneFor: ex }),
       undo: () => this.setState({ doneFor: '' }),
       undoLabel: isWait ? 'Einschreibung zurückziehen' : 'Aus dem Plan entfernen',
