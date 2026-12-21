@@ -1,7 +1,7 @@
 # User Journey `UJ-13`: Epoch Modules Alone, Adapters to Existing Systems & Test-Build Feedback
 
 - **Actors:** `UP-09` (School Admin), `UP-03` (OS Student Nora), `UP-04` (Teacher/Coach Lukas), `UP-12` (Secretary Andrea), `UP-15` (Operator Ivo)
-- **Requirements:** `REQ-CUST-ACAD-008`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-010`, `REQ-TECH-SYS-011`, `REQ-TECH-SEC-012`, `REQ-TECH-SEC-014`, `REQ-TECH-RPC-014`, `REQ-TECH-RPC-015`, `REQ-TECH-RPC-016`, `REQ-TECH-RPC-017`, `REQ-TECH-QA-011`, `REQ-TECH-QA-012`
+- **Requirements:** `REQ-CUST-ACAD-008`, `REQ-CUST-ACAD-038`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-010`, `REQ-TECH-SYS-011`, `REQ-TECH-SEC-012`, `REQ-TECH-SEC-014`, `REQ-TECH-RPC-014`, `REQ-TECH-RPC-015`, `REQ-TECH-RPC-016`, `REQ-TECH-RPC-017`, `REQ-TECH-QA-011`, `REQ-TECH-QA-012`
 - **Features:** core: S1 and E1 (Phase 1: the roster adapter), S13, S14, S15, S16, E10, E11 and E12 (Phase 1: the JSON API, its documentation, the MCP server and the roster import with dry run through them, milestone 1D), S4–S7, S9, S11, S12 and E3–E8 (Phase 0, on the test instance and the demo instance). Core + `epochs` only: S2, S3, S8, S10, S17 and E2 (Phase 2; the point of this journey: the feature works alone). The full epoch cycle is in `UJ-02` and `UJ-14`–`UJ-17`, which all run with only core + `epochs` too.
 - **Preconditions:**
   1. A fresh installation with no feature enabled (Phase 1 steps) or with `SCHULKERN_FEATURES=epochs` (Phase 2 steps; [ADR-24](../DECISIONS.md)): no half-day schedules, meals, finance or other features.
