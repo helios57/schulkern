@@ -78,48 +78,53 @@ func countsOf(t *testing.T, pool *pgxpool.Pool) yearCounts {
 }
 
 // checkGrids asserts the size of the catalog per time grid and epoch (REQ-TECH-QA-011): 60 to 80 released offerings on the default
-// grid and 36 to 44 on the second town's grid, each with one study-time offering in every module window of its grid.
+// grid, each with one study-time offering in every module window; on a grid that a student uses besides it, some windowed offerings and
+// BlockUntimed without a fixed time; on a grid nobody uses, none.
 func checkGrids(t *testing.T, pool *pgxpool.Pool) {
 	t.Helper()
 	rows, err := pool.Query(context.Background(), `
-		SELECT g.is_default, g.level_id IS NOT NULL, e.number,
-		       count(o.offering_id) FILTER (WHERE o.status = 'RELEASED'),
+		SELECT g.is_default, e.number,
+		       count(o.offering_id) FILTER (WHERE o.status = 'RELEASED' AND o.weekday IS NOT NULL),
+		       count(o.offering_id) FILTER (WHERE o.status = 'RELEASED' AND o.weekday IS NULL),
 		       count(o.offering_id) FILTER (WHERE o.status = 'RELEASED' AND m.kind = 'STUDY_TIME'),
-		       (SELECT count(*) FROM time_windows w WHERE w.grid_id = g.time_grid_id AND w.kind = 'MODULE')
+		       (SELECT count(*) FROM time_windows w WHERE w.grid_id = g.time_grid_id AND w.kind = 'MODULE'),
+		       EXISTS (SELECT 1 FROM student_enrollments se WHERE se.active_period @> lower(e.active_period) AND student_grid_id(se.student_id, lower(e.active_period)) = g.time_grid_id)
 		FROM epochs e CROSS JOIN time_grids g
 		LEFT JOIN module_offerings o ON o.epoch_id = e.epoch_id AND o.grid_id = g.time_grid_id
 		LEFT JOIN modules m ON m.module_id = o.module_id
-		GROUP BY g.time_grid_id, g.is_default, g.level_id, e.number ORDER BY g.is_default DESC, e.number`)
+		GROUP BY g.time_grid_id, g.is_default, e.number, e.active_period ORDER BY g.is_default DESC, e.number`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer rows.Close()
-	grids := 0
+	grids, unused := 0, 0
 	for rows.Next() {
-		var def, level bool
-		var epoch, released, study, windows int
-		if err := rows.Scan(&def, &level, &epoch, &released, &study, &windows); err != nil {
+		var def, used bool
+		var epoch, windowed, untimed, study, windows int
+		if err := rows.Scan(&def, &epoch, &windowed, &untimed, &study, &windows, &used); err != nil {
 			t.Fatal(err)
 		}
 		grids++
-		if level {
-			// A grid of the Basisstufe or the Mittelstufe (wish #166): 26 module windows of 45 minutes, offerings where a teacher is free
-			// and some without a fixed time.
-			if released < 20 || windows != 26 {
-				t.Errorf("epoch %d, a grid of one level: %d released offerings (want 20 or more), %d module windows (want 26)", epoch, released, windows)
+		switch {
+		case def:
+			if all := windowed + untimed; all < 60 || all > 80 || windows != 19 || study != windows {
+				t.Errorf("epoch %d, default grid: %d released offerings (want 60 to 80), %d of study time for %d module windows", epoch, all, study, windows)
 			}
-			continue
-		}
-		low, high := 36, 44
-		if def {
-			low, high = 60, 80
-		}
-		if released < low || released > high || windows != 19 || study != windows {
-			t.Errorf("epoch %d, default grid %t: %d released offerings (want %d to %d), %d of study time for %d module windows", epoch, def, released, low, high, study, windows)
+		case !used:
+			unused++
+			if windowed+untimed != 0 {
+				t.Errorf("epoch %d: a grid no student uses holds %d offerings", epoch, windowed+untimed)
+			}
+		default:
+			// A grid of the Basisstufe or the Mittelstufe (wish #166): windowed on Monday and Thursday where a teacher is free, and the rest
+			// without a fixed time.
+			if windowed < 3 || windowed > 12 || untimed != seed.BlockUntimed || study != 0 {
+				t.Errorf("epoch %d, a grid a student uses: %d windowed (want 3 to 12), %d without a fixed time (want %d), %d of study time (want 0)", epoch, windowed, untimed, seed.BlockUntimed, study)
+			}
 		}
 	}
-	if grids != 30 {
-		t.Errorf("%d rows of grid and epoch, want 6 grids in 5 epochs", grids)
+	if grids != 30 || unused != 10 {
+		t.Errorf("%d rows of grid and epoch, %d of them of grids nobody uses; want 6 grids in 5 epochs, two of the grids unused", grids, unused)
 	}
 }
 
@@ -172,12 +177,6 @@ func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
 				JOIN time_grids g ON g.time_grid_id = w.grid_id AND g.level_id IS NULL AND g.is_default JOIN epochs e ON e.epoch_id = o.epoch_id AND e.number = 2
 				WHERE w.kind = 'MODULE' GROUP BY g.time_grid_id, w.weekday, w.position) x`); n < 3 {
 				t.Errorf("a module window of the default grid has %d offerings", n)
-			}
-			// The second town's grid holds the study time and one module in each window.
-			if n := one[int](t, pool, `SELECT min(c) FROM (SELECT count(*) c FROM time_windows w JOIN time_grids g ON g.time_grid_id = w.grid_id AND g.name = 'Spielhausen'
-				JOIN module_offerings o ON o.grid_id = w.grid_id AND o.weekday = w.weekday AND w.position BETWEEN o.first_window AND o.last_window
-				JOIN epochs e ON e.epoch_id = o.epoch_id AND e.number = 2 WHERE w.kind = 'MODULE' GROUP BY w.weekday, w.position) x`); n < 2 {
-				t.Errorf("a module window of the second town's grid has %d offerings", n)
 			}
 			// Variety: no fixed time, an own time, places, rules, topics.
 			for what, sql := range map[string]string{

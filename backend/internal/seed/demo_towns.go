@@ -1,15 +1,19 @@
 package seed
 
 // The two towns of the public demo (REQ-CUST-ACAD-049, REQ-TECH-QA-012): the school has two sites in two different towns. The first
-// (Lernwil) keeps the school's default grid; the second (Spielhausen) has its own classes and its own time grid with other start times,
-// which holds a full catalog of released offerings in every epoch, so every student's grid offers enough to plan with. The offerings
-// of the second town are planned around the teachers' bookings of the default grid, so no teacher is booked twice. Lukas Meier's class
+// (Lernwil) has the OS classes on the school's default grid and the *5./6. Klasse* on the grid of the Mittelstufe there; the second
+// (Spielhausen) has its own classes, *Basisstufe* and *3./4. Klasse*, on the grids of the Basisstufe and the Mittelstufe there, with
+// other start times, and a grid of its own for the other levels there that no class reaches. Every grid that a student uses holds
+// released offerings in every epoch, so her grid offers enough to plan with (the default grid a full catalog, the others a few
+// windowed offerings and some without a fixed time); a grid nobody uses holds none. The offerings of the other grids are planned
+// around the teachers' bookings of the default grid, so no teacher is booked twice. Lukas Meier's class
 // sits in the second town, so the default of the level and site choice narrows to it and switching to the first shows the other
 // offerings. The names are invented. The e2e fixture seed has no site (UJ-17.S62 sets them up).
 
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
@@ -177,9 +181,10 @@ func (y *year) ids(sql string) (map[string]string, error) {
 	return out, rows.Err()
 }
 
-// townOfferingsOf creates and releases the offerings of the second town's grid in one epoch as the school admin: in every window up to
+// townOfferingsOf creates and releases the offerings of a grid of the demo in one epoch as the school admin: in every window up to
 // townsPerSlot offering of a module of the catalog, each with a teacher who is free at that real time (the bookings of the
-// default grid's specs and of the offerings made so far), in turn; a slot no teacher is free in stays empty.
+// default grid's specs and of the offerings made so far), in turn; a slot no teacher is free in stays empty. A grid of the Basisstufe or
+// the Mittelstufe (lenient) has no study time and is windowed on Monday and Thursday only.
 func (y *year) townOfferingsOf(e catalog.Epoch, specs []*spec, grid string, windows func(int) []GridWindow, lenient bool, busy agenda) (int, error) {
 	for _, sp := range specs {
 		busy.book(sp.teacher, sp.at)
@@ -199,8 +204,9 @@ func (y *year) townOfferingsOf(e catalog.Epoch, specs []*spec, grid string, wind
 	ctx := y.as(y.admin)
 	groups := map[string]int{}
 	made, k := 0, 0
-	// One study-time offering in every window of the grid, as the default grid has, each with a teacher who is free then.
-	for day := 1; day <= settings.Weekdays; day++ {
+	// One study-time offering in every window of the grid, as the default grid has, each with a teacher who is free then (a grid of the
+	// Basisstufe or the Mittelstufe, which only has to give its students something to plan with, has none).
+	for day := 1; !lenient && day <= settings.Weekdays; day++ {
 		for i, w := range windows(day) {
 			s := slot{day, w.Start, w.End}
 			teacher := ""
@@ -211,9 +217,6 @@ func (y *year) townOfferingsOf(e catalog.Epoch, specs []*spec, grid string, wind
 				}
 			}
 			k++
-			if teacher == "" && lenient {
-				continue
-			}
 			if teacher == "" {
 				return made, fmt.Errorf("no teacher is free for the study time of %s on weekday %d", w.Start, day)
 			}
@@ -226,6 +229,9 @@ func (y *year) townOfferingsOf(e catalog.Epoch, specs []*spec, grid string, wind
 		}
 	}
 	for day := 1; day <= settings.Weekdays; day++ {
+		if lenient && day != 1 && day != 4 {
+			continue // a grid of the Basisstufe or the Mittelstufe is windowed on Monday and Thursday only
+		}
 		for i, w := range windows(day) {
 			s := slot{day, w.Start, w.End}
 			for range townsPerSlot {
@@ -254,7 +260,7 @@ func (y *year) townOfferingsOf(e catalog.Epoch, specs []*spec, grid string, wind
 	}
 	// The teachers of a busy grid are all booked at the real times (several grids share the same times), so such a grid also offers
 	// modules without a fixed time, which book nobody, so its students have enough to plan with.
-	for j := 0; lenient && j < blockUntimed; j++ {
+	for j := 0; lenient && j < BlockUntimed; j++ {
 		m := modules[(k+j)%len(modules)]
 		groups[m.Title]++
 		f := &epochsv1.OfferingFields{EpochId: e.ID, NoFixedTime: true, GridId: grid, GroupLabel: fmt.Sprintf("S%d", groups[m.Title])}
@@ -266,8 +272,8 @@ func (y *year) townOfferingsOf(e catalog.Epoch, specs []*spec, grid string, wind
 	return made, nil
 }
 
-// blockUntimed is how many offerings without a fixed time a grid of the Basisstufe or the Mittelstufe holds per epoch.
-const blockUntimed = 20
+// BlockUntimed is how many offerings without a fixed time a used grid of the Basisstufe or the Mittelstufe holds per epoch.
+const BlockUntimed = 6
 
 // townOffering creates and releases one offering of the second town's grid; a warning that holds the release back is an error.
 func (y *year) townOffering(ctx context.Context, svc *offerings.Service, module, teacher string, f *epochsv1.OfferingFields) error {
@@ -283,4 +289,14 @@ func (y *year) townOffering(ctx context.Context, svc *offerings.Service, module,
 		return fmt.Errorf("an offering in %s was held back (%v)", TownGridName, released.Warnings)
 	}
 	return nil
+}
+
+// used reports whether a student of the school year that holds the reset instant has the grid as her own on its first day
+// (student_grid_id).
+func (y *year) used(grid string) (bool, error) {
+	from, _, _ := SchoolYear(y.now)
+	var n int
+	err := y.tx.QueryRow(y.ctx, `SELECT count(*) FROM student_enrollments se WHERE se.active_period @> $1::date AND student_grid_id(se.student_id, $1::date)::text = $2`,
+		from.Format(time.DateOnly), grid).Scan(&n)
+	return n > 0, err
 }

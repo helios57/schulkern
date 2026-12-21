@@ -141,19 +141,33 @@ func writeDemoYear(ctx context.Context, tx pgx.Tx, now time.Time, accounts map[s
 	if err != nil {
 		return fmt.Errorf("towns: %w", err)
 	}
+	// Only a grid that a student uses gets offerings (her planner needs them; the others would only cost time).
+	var grids []blockGrid
+	if ok, err := y.used(townGrid); err != nil {
+		return err
+	} else if ok {
+		grids = append(grids, blockGrid{id: townGrid})
+	}
+	for _, g := range y.blockGrids {
+		if ok, err := y.used(g.id); err != nil {
+			return err
+		} else if ok {
+			grids = append(grids, g)
+		}
+	}
 	all := make([][]*spec, len(eps))
 	for i, e := range eps {
 		if all[i], err = y.offerings(i, e); err != nil {
 			return fmt.Errorf("epoch %d: %w", e.Number, err)
 		}
 		busy := agenda{}
-		if _, err := y.townOfferingsOf(e, all[i], townGrid, townWindows, false, busy); err != nil {
-			return fmt.Errorf("epoch %d: %w", e.Number, err)
-		}
-		// The grids of the Basisstufe and the Mittelstufe hold what teachers are free for after the others (wish #166).
-		for _, g := range y.blockGrids {
-			site := g.site
-			if _, err := y.townOfferingsOf(e, all[i], g.id, func(day int) []GridWindow { return BlockWindows(site, day) }, true, busy); err != nil {
+		for _, g := range grids {
+			windows, block := townWindows, g.site != ""
+			if block {
+				site := g.site
+				windows = func(day int) []GridWindow { return BlockWindows(site, day) }
+			}
+			if _, err := y.townOfferingsOf(e, all[i], g.id, windows, block, busy); err != nil {
 				return fmt.Errorf("epoch %d: %w", e.Number, err)
 			}
 		}

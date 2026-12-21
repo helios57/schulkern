@@ -53,6 +53,7 @@ func TestReset_theDemoHasTwoTowns(t *testing.T) {
 	if town != seed.GridSites[1] {
 		t.Errorf("Lukas Meier's class is in %s, want %s", town, seed.GridSites[1])
 	}
+	checkLevelsAndBlockGrids(t, pool)
 }
 
 // REQ-CUST-ACAD-050: the demo has exactly one travel time, between its two towns.
@@ -95,8 +96,8 @@ func TestReset_everyStudentsGridHoldsACatalog(t *testing.T) {
 			t.Fatal(err)
 		}
 		epochs++
-		if students < 50 || least < 20 {
-			t.Errorf("epoch %d: the emptiest grid of %d students holds %d released offerings, want at least 20", number, students, least)
+		if students < 50 || least < 8 {
+			t.Errorf("epoch %d: the emptiest grid of %d students holds %d released offerings, want at least 8", number, students, least)
 		}
 	}
 	if epochs < 5 {
@@ -129,7 +130,7 @@ func TestReset_afterSelfModulesAndEnrolmentsOnEveryGrid(t *testing.T) {
 	plan := scalar[string](t, pool, `
 		INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, created_at, updated_at)
 		VALUES ($1::uuid, $2::uuid, 16, 18, now(), now()) RETURNING plan_id::text`, student, epoch)
-	for _, grid := range []string{`(SELECT time_grid_id FROM time_grids WHERE is_default)`, `(SELECT time_grid_id FROM time_grids WHERE name = 'Spielhausen')`} {
+	for _, grid := range []string{`(SELECT time_grid_id FROM time_grids WHERE is_default)`, `(SELECT time_grid_id FROM time_grids WHERE name = 'Mittelstufe Spielhausen')`} {
 		if _, err := pool.Exec(ctx, `
 			INSERT INTO self_modules (student_id, epoch_id, title, workload_ws, state, submitted_at, created_at, updated_at, grid_id)
 			VALUES ($1::uuid, $2::uuid, 'Eigenes Projekt', 1.0, 'PROPOSED', now(), now(), now(), `+grid+`)`, student, epoch); err != nil {
@@ -150,7 +151,7 @@ func TestReset_afterSelfModulesAndEnrolmentsOnEveryGrid(t *testing.T) {
 	if n := scalar[int](t, pool, `SELECT count(*) FROM catalog_scopes`); n != 1 {
 		t.Fatalf("%d saved choices before the reset", n)
 	}
-	if n := scalar[int](t, pool, `SELECT count(*) FROM self_modules WHERE grid_id IN (SELECT time_grid_id FROM time_grids WHERE name = 'Spielhausen')`); n != 1 {
+	if n := scalar[int](t, pool, `SELECT count(*) FROM self_modules WHERE grid_id IN (SELECT time_grid_id FROM time_grids WHERE name = 'Mittelstufe Spielhausen')`); n != 1 {
 		t.Fatalf("%d self modules on the town grid", n)
 	}
 	resetAt(t, pool, townsDay)
@@ -165,11 +166,10 @@ func TestReset_afterSelfModulesAndEnrolmentsOnEveryGrid(t *testing.T) {
 	}
 }
 
-// Wish #166: the demo has the levels Basisstufe, Mittelstufe and Oberstufe and, at both sites, a grid of the Basisstufe and of the
+// Wish #166 (run by TestReset_theDemoHasTwoTowns, on its reset): the demo has the levels Basisstufe, Mittelstufe and Oberstufe and, at both sites, a grid of the Basisstufe and of the
 // Mittelstufe with six windows of 45 minutes (the first four on Wednesday and Friday).
-func TestReset_theDemoHasLevelsAndBlockGrids(t *testing.T) {
-	pool := testfx.NewPool(t)
-	resetAt(t, pool, townsDay)
+func checkLevelsAndBlockGrids(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
 	levels := scalar[string](t, pool, `SELECT string_agg(name || ' ' || grade_from || '-' || grade_to, ', ' ORDER BY grade_from) FROM school_levels`)
 	if want := "Basisstufe 0-4, Mittelstufe 5-8, Oberstufe 9-12"; levels != want {
 		t.Errorf("levels %q, want %q", levels, want)
