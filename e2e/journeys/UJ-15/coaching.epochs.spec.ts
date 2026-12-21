@@ -57,7 +57,10 @@ test.describe('UJ-15 coaching in the week and in the week plan PDF', () => {
         grid: await gridId(admin, seed.grids.defaultName),
         window: await windowOf(admin, 2, '11:00'),
       }));
-      await saveAppointment(rpc, weekly(set.ids.get(NORA.name)!, standard.grid, 2, standard.window, [2026, 10, 20], 'Gruppenraum'));
+      await saveAppointment(
+        rpc,
+        weekly(set.ids.get(NORA.name)!, standard.grid, 2, standard.window, [2026, 10, 20], 'Gruppenraum'),
+      );
     } finally {
       rpc.close();
     }
@@ -77,7 +80,9 @@ test.describe('UJ-15 coaching in the week and in the week plan PDF', () => {
     await mirjam.goto('/');
     await mirjam.getByTestId('week.child').filter({ hasText: NORA.firstName }).click();
     await showEpoch2(mirjam);
-    await expect(weekCell(mirjam, 2, 3).getByTestId('coaching.card')).toHaveText('Coaching · Lukas Meier · Gruppenraum');
+    await expect(weekCell(mirjam, 2, 3).getByTestId('coaching.card')).toHaveText(
+      'Coaching · Lukas Meier · Gruppenraum',
+    );
     await shot('UJ-15.S49', 'MyWeek', mirjam);
 
     // The PDF shows the card without WS and the same total.
@@ -126,7 +131,10 @@ test.describe('UJ-15 coaching in the week and in the week plan PDF', () => {
 
     const rpc = await rawRpc(lukas.request, server.url);
     try {
-      const refused = await saveAppointment(rpc, weekly(world.nora, standard.grid, 2, standard.window, [2026, 10, 27])).then(
+      const refused = await saveAppointment(
+        rpc,
+        weekly(world.nora, standard.grid, 2, standard.window, [2026, 10, 27]),
+      ).then(
         () => undefined,
         (error: { code?: number; message?: string }) => error,
       );

@@ -82,7 +82,9 @@ test.describe('UJ-16 coaching appointments of the coach', () => {
     await expect(lukas.getByTestId('coaching.form')).toHaveCount(0);
 
     await expect(lukas.getByTestId('coaching.item').first()).toContainText('Zimmer 4');
-    await expect(lukas.getByTestId('coaching.card').first()).toHaveText('Coaching · Lukas Meier · Mi 13:30–14:00 · Zimmer 4');
+    await expect(lukas.getByTestId('coaching.card').first()).toHaveText(
+      'Coaching · Lukas Meier · Mi 13:30–14:00 · Zimmer 4',
+    );
     await expect(lukas.getByTestId('coach.detail.ws')).toHaveText(ws!);
     await shot('UJ-16.S56', 'CoachPlans', lukas);
 
@@ -196,7 +198,8 @@ test.describe('UJ-16 coaching appointments of the coach', () => {
       useSession(andrea, 'andrea'),
       signInByLink(mirjam, server, mail, MIRJAM),
     ]);
-    const counts = async () => [await noticeList(nora), await noticeList(mirjam), await noticeList(lukas)].map((l) => l.length);
+    const counts = async () =>
+      [await noticeList(nora), await noticeList(mirjam), await noticeList(lukas)].map((l) => l.length);
     const before = await counts();
     const audit = await newestAudit(page);
 
