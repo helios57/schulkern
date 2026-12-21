@@ -16,14 +16,28 @@ export class SingleFlight {
       this.again = true;
       return this.current;
     }
-    this.current = this.loop().finally(() => (this.current = null));
+    this.current = this.loop();
     return this.current;
   }
 
+  /**
+   * `current` is cleared in the same step in which `again` is found false, so a `run()` can never
+   * land between that check and the end of the promise and be lost. A failed load still lets a
+   * requested follow-up run; the outcome of the last load reaches the callers.
+   */
   private async loop(): Promise<void> {
-    do {
+    for (;;) {
       this.again = false;
-      await this.load();
-    } while (this.again);
+      let failure: { error: unknown } | null = null;
+      try {
+        await this.load();
+      } catch (error) {
+        failure = { error };
+      }
+      if (this.again) continue;
+      this.current = null;
+      if (failure) throw failure.error;
+      return;
+    }
   }
 }

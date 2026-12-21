@@ -52,4 +52,48 @@ describe('SingleFlight (issue 181)', () => {
     await flight.run();
     expect(n).toBe(2);
   });
+
+  it('a call in the step between the last check and the end of the load starts a new load, never gets lost', async () => {
+    let n = 0;
+    let late: Promise<void> | null = null;
+    const flight = new SingleFlight(async () => {
+      n++;
+    });
+    const first = flight.run();
+    // Runs when the load has ended and the loop has cleared itself, before the first promise's reactions.
+    void first.then(() => {
+      late = flight.run();
+    });
+    await first;
+    await late;
+    expect(n).toBe(2);
+  });
+
+  it('a rejected load reaches the caller and the next call starts again', async () => {
+    let n = 0;
+    const flight = new SingleFlight(async () => {
+      n++;
+      if (n === 1) throw new Error('down');
+    });
+    await expect(flight.run()).rejects.toThrow('down');
+    await flight.run();
+    expect(n).toBe(2);
+  });
+
+  it('a rejected load still runs the requested follow-up, and its outcome is the answer', async () => {
+    let n = 0;
+    const g = gate();
+    const flight = new SingleFlight(async () => {
+      n++;
+      if (n === 1) {
+        await g.promise;
+        throw new Error('down');
+      }
+    });
+    const first = flight.run();
+    const second = flight.run();
+    g.open();
+    await Promise.all([first, second]);
+    expect(n).toBe(2);
+  });
 });
