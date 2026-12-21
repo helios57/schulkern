@@ -168,9 +168,16 @@ func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
 				t.Errorf("study time in %d windows", n)
 			}
 			if n := one[int](t, pool, `SELECT min(c) FROM (SELECT count(*) c FROM time_windows w JOIN module_offerings o ON o.weekday = w.weekday
-				AND w.position BETWEEN o.first_window AND o.last_window JOIN epochs e ON e.epoch_id = o.epoch_id AND e.number = 2
-				WHERE w.kind = 'MODULE' GROUP BY w.weekday, w.position) x`); n < 3 {
-				t.Errorf("a module window has %d offerings", n)
+				AND w.position BETWEEN o.first_window AND o.last_window AND o.grid_id = w.grid_id
+				JOIN time_grids g ON g.time_grid_id = w.grid_id AND g.level_id IS NULL AND g.is_default JOIN epochs e ON e.epoch_id = o.epoch_id AND e.number = 2
+				WHERE w.kind = 'MODULE' GROUP BY g.time_grid_id, w.weekday, w.position) x`); n < 3 {
+				t.Errorf("a module window of the default grid has %d offerings", n)
+			}
+			// The second town's grid holds the study time and one module in each window.
+			if n := one[int](t, pool, `SELECT min(c) FROM (SELECT count(*) c FROM time_windows w JOIN time_grids g ON g.time_grid_id = w.grid_id AND g.name = 'Spielhausen'
+				JOIN module_offerings o ON o.grid_id = w.grid_id AND o.weekday = w.weekday AND w.position BETWEEN o.first_window AND o.last_window
+				JOIN epochs e ON e.epoch_id = o.epoch_id AND e.number = 2 WHERE w.kind = 'MODULE' GROUP BY w.weekday, w.position) x`); n < 2 {
+				t.Errorf("a module window of the second town's grid has %d offerings", n)
 			}
 			// Variety: no fixed time, an own time, places, rules, topics.
 			for what, sql := range map[string]string{
