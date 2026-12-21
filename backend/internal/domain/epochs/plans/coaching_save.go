@@ -214,21 +214,21 @@ func (c *CoachingService) resolve(ctx context.Context, tx querier, now time.Time
 			return r, status.Error(codes.FailedPrecondition, "coaching_fixed_block")
 		}
 	}
-	// The coach: the caller, or for the school admin the coach she names, else the coach of the first student.
-	next.coach = p.UserID
+	// The coach: a stored appointment keeps hers (the school admin may name another); a new one belongs to the coach of the first
+	// student (a deputy acts for her, never as the coach), the school admin may name the coach.
+	admin := p.Roles.Has(authz.RoleSchoolAdmin)
 	switch {
-	case r.prev != nil && !p.Roles.Has(authz.RoleSchoolAdmin):
+	case r.prev != nil:
 		next.coach = r.prev.coach
-	case p.Roles.Has(authz.RoleSchoolAdmin):
-		next.coach = d.coach
-		if next.coach == "" && r.prev != nil {
-			next.coach = r.prev.coach
+		if admin && d.coach != "" {
+			next.coach = d.coach
 		}
-		if next.coach == "" {
-			if err := tx.QueryRow(ctx, `SELECT coalesce(`+catalog.CoachSQL("$1::uuid", "$2::date")+`::text, $3)`, d.students[0], catalog.Day(now).Format(time.DateOnly), p.UserID).
-				Scan(&next.coach); err != nil {
-				return r, err
-			}
+	case admin && d.coach != "":
+		next.coach = d.coach
+	default:
+		if err := tx.QueryRow(ctx, `SELECT coalesce(`+catalog.CoachSQL("$1::uuid", "$2::date")+`::text, $3)`, d.students[0], catalog.Day(now).Format(time.DateOnly), p.UserID).
+			Scan(&next.coach); err != nil {
+			return r, err
 		}
 	}
 	if err := tx.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, next.coach).Scan(&next.coachName); err != nil {
@@ -269,9 +269,6 @@ func (c *CoachingService) SaveCoachingAppointment(ctx context.Context, req *epoc
 	}
 	out := &epochsv1.SaveCoachingAppointmentResponse{}
 	if req.GetCheckOnly() {
-		if !isUUID(req.GetIdempotencyKey()) {
-			return nil, status.Error(codes.InvalidArgument, "idempotency_key")
-		}
 		now := s.clock.Now()
 		err := func() error {
 			tx, err := s.pool.Begin(ctx)
@@ -365,13 +362,16 @@ func (c *CoachingService) store(ctx context.Context, tx pgx.Tx, now time.Time, p
 			a.id, a.coach, a.grid, a.weekday, window, starts, ends, a.repeat, a.first, last, a.note, reason, p.UserID, now, a.version); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `DELETE FROM coaching_appointment_students WHERE appointment_id = $1::uuid AND NOT (student_id = ANY($2::uuid[]))`,
-			a.id, a.students); err != nil {
-			return err
-		}
 	}
-	_, err := tx.Exec(ctx, `
-		INSERT INTO coaching_appointment_students (appointment_id, student_id) SELECT $1::uuid, unnest($2::uuid[]) ON CONFLICT DO NOTHING`, a.id, a.students)
+	// The new students first: the appointment goes with its last student row (migration 0154).
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO coaching_appointment_students (appointment_id, student_id) SELECT $1::uuid, unnest($2::uuid[]) ON CONFLICT DO NOTHING`, a.id, a.students); err != nil {
+		return err
+	}
+	if prev == nil {
+		return nil
+	}
+	_, err := tx.Exec(ctx, `DELETE FROM coaching_appointment_students WHERE appointment_id = $1::uuid AND NOT (student_id = ANY($2::uuid[]))`, a.id, a.students)
 	return err
 }
 

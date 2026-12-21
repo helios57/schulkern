@@ -158,7 +158,7 @@ export interface CoachingWarning {
 
 /** Saves an appointment. */
 export interface SaveCoachingAppointmentRequest {
-  /** A UUID per command. */
+  /** A UUID per command; a check_only call needs none. */
   idempotencyKey: string;
   /** The appointment; id empty for a new one. */
   appointment:
@@ -1475,7 +1475,7 @@ export const CoachingServiceDefinition = {
      * child). INVALID_ARGUMENT "student_id", "coach_user_id" or "epoch_id" (no UUID, or both of the first two set); NOT_FOUND "epoch"
      * for an unknown epoch or, with an empty epoch_id, when no school year holds today; PERMISSION_DENIED "student" for a student the
      * caller may not read (a student other than herself, a guardian without custody or academic view, a teacher for a student not
-     * enrolled today) and "coach" for another coach's list. Appointments of a grid that has Coaching-Termine off are left out.
+     * enrolled today) and "coach" for another coach's list (her deputy during her period and the school admin may read it); a family reads its own child only: of a group appointment the list names no other student. Appointments of a grid that has Coaching-Termine off are left out.
      */
     listCoachingAppointments: {
       name: "ListCoachingAppointments",
@@ -1488,7 +1488,7 @@ export const CoachingServiceDefinition = {
     /**
      * Enters a new appointment, or changes one in place (appointment.id set: the weekday, window or time, repetition, days, note
      * and students; the weeks before a change keep their cards only when a later slice's *ab* is used, so a change here applies to
-     * all days). Once per idempotency key. With check_only nothing is saved and the answer lists the warnings. A warning
+     * all days). Once per idempotency key. With check_only nothing is saved, no idempotency_key is needed and the answer lists the warnings. A warning
      * (COACHING_WINDOW_NOT_ALLOWED, COACHING_MAX_REACHED, COACHING_OVERLAP) is no refusal: without override_reason nothing is saved
      * and the call answers FAILED_PRECONDITION "coaching_warnings"; with one the appointment is saved, marked as an override and
      * audited with the reason. INVALID_ARGUMENT names the field: "idempotency_key", "appointment_id", "student_ids" (empty, or

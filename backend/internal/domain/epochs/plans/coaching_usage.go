@@ -1,0 +1,145 @@
+package plans
+
+// What coaching appointments mean for the time windows and grids of the school settings (REQ-CUST-ACAD-054; ADR-24): an
+// appointment in a window of a grid is a use of that window and grid like an offering, so the window cannot be removed, renumbered,
+// moved to another weekday or made a fixed block and the grid cannot be removed (the settings refuse with a way forward); a change
+// of the window's time moves the appointment with it, and the students concerned are told, her guardians where the grid says so.
+
+import (
+	"context"
+	"fmt"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
+)
+
+// CoachingUsage reports the appointments as uses of the grids and of their windows.
+type CoachingUsage struct{}
+
+// running names the appointments that still take place: their last day (the end of the school year when none is stored) is not
+// before the day $1.
+const running = `coalesce(a.last_day, (SELECT upper(y.period) - 1 FROM academic_years y WHERE y.period @> a.first_day), a.first_day) >= $1::date`
+
+// ListUses counts the appointments of each grid and, for those that lie in a window, of each window (integrity: every one; the
+// banner and the notice: those that still take place).
+func (CoachingUsage) ListUses(ctx context.Context, db settings.Querier, now time.Time) (settings.Uses, error) {
+	out := settings.Uses{Rooms: map[string]int{}, Subjects: map[string]int{}, Windows: map[string]int{}, Grids: map[string]int{}, WindowOpen: map[string]int{}, WindowEnrolments: map[string]int{}}
+	rows, err := db.Query(ctx, `
+		SELECT 'grid', a.grid_id::text, count(*)::integer FROM coaching_appointments a GROUP BY a.grid_id
+		UNION ALL
+		SELECT 'window', a.window_id::text, count(*)::integer FROM coaching_appointments a WHERE a.window_id IS NOT NULL GROUP BY a.window_id
+		UNION ALL
+		SELECT 'open', a.window_id::text, count(*)::integer FROM coaching_appointments a WHERE a.window_id IS NOT NULL AND `+running+` GROUP BY a.window_id
+		UNION ALL
+		SELECT 'students', a.window_id::text, count(DISTINCT s.student_id)::integer FROM coaching_appointments a
+		JOIN coaching_appointment_students s ON s.appointment_id = a.appointment_id WHERE a.window_id IS NOT NULL AND `+running+` GROUP BY a.window_id`,
+		catalog.Day(now).Format(time.DateOnly))
+	if err != nil {
+		return settings.Uses{}, fmt.Errorf("plans: counting the coaching appointments of the settings: %w", err)
+	}
+	var kind, id string
+	var n int
+	if _, err := pgx.ForEachRow(rows, []any{&kind, &id, &n}, func() error {
+		switch kind {
+		case "grid":
+			out.Grids[id] += n
+		case "window":
+			out.Windows[id] += n
+		case "open":
+			out.WindowOpen[id] += n
+		default:
+			out.WindowEnrolments[id] += n
+		}
+		return nil
+	}); err != nil {
+		return settings.Uses{}, fmt.Errorf("plans: counting the coaching appointments of the settings: %w", err)
+	}
+	return out, nil
+}
+
+// CoachingEffects tells the students of the appointments in a window whose time changes.
+type CoachingEffects struct{}
+
+// takesAppointments adds the window of a weekday ($2), a position ($3) and a grid ($4, empty for the default grid) to running.
+const takesAppointments = running + ` AND a.weekday = $2 AND a.window_id = (SELECT w.time_window_id FROM time_windows w
+	WHERE w.weekday = $2 AND w.position = $3 AND w.grid_id = coalesce(nullif($4, '')::uuid, default_time_grid_id()))`
+
+// Impact counts the students of the appointments in each changed window (the unit of the banner is the enrolment; the offerings
+// are counted by their own effects).
+func (CoachingEffects) Impact(ctx context.Context, db settings.Querier, changes []settings.WindowChange, now time.Time) ([]settings.WindowImpact, error) {
+	out := make([]settings.WindowImpact, len(changes))
+	for i, c := range changes {
+		out[i].WindowChange = c
+		if err := db.QueryRow(ctx, `
+			SELECT count(DISTINCT s.student_id)::integer FROM coaching_appointments a
+			JOIN coaching_appointment_students s ON s.appointment_id = a.appointment_id WHERE `+takesAppointments,
+			catalog.Day(now).Format(time.DateOnly), c.Weekday, c.Position, c.GridID).Scan(&out[i].Enrolments); err != nil {
+			return nil, fmt.Errorf("plans: counting the students of a window's appointments: %w", err)
+		}
+	}
+	return out, nil
+}
+
+// Changed tells each student of an appointment in a changed window, and her guardians with academic view where the grid's
+// *Eltern benachrichtigen* is on, in one notice with the windows that concern her (the notice of the offerings' windows).
+func (CoachingEffects) Changed(ctx context.Context, tx settings.Querier, changes []settings.WindowChange, actor, _ string, now time.Time) error {
+	lines := map[string]map[int]bool{}
+	for i, c := range changes {
+		rows, err := tx.Query(ctx, `
+			SELECT DISTINCT s.student_id::text, coalesce((SELECT g.notify_guardians FROM coaching_grid_settings g WHERE g.grid_id = a.grid_id), true)
+			FROM coaching_appointments a JOIN coaching_appointment_students s ON s.appointment_id = a.appointment_id WHERE `+takesAppointments,
+			catalog.Day(now).Format(time.DateOnly), c.Weekday, c.Position, c.GridID)
+		if err != nil {
+			return err
+		}
+		type told struct {
+			student   string
+			guardians bool
+		}
+		students, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (t told, err error) {
+			err = r.Scan(&t.student, &t.guardians)
+			return
+		})
+		if err != nil {
+			return err
+		}
+		for _, st := range students {
+			users, err := recipients(ctx, tx, now, st.student, st.guardians)
+			if err != nil {
+				return err
+			}
+			for _, u := range users {
+				if lines[u] == nil {
+					lines[u] = map[int]bool{}
+				}
+				lines[u][i] = true
+			}
+		}
+	}
+	people := make([]string, 0, len(lines))
+	for u := range lines {
+		people = append(people, u)
+	}
+	sort.Strings(people)
+	b := notify.NewBatch(actor, now)
+	for _, u := range people {
+		var parts []string
+		for i, c := range changes {
+			if lines[u][i] {
+				parts = append(parts, fmt.Sprintf("%d %s %s %s %s", c.Weekday, c.OldStart, c.OldEnd, c.Start, c.End))
+			}
+		}
+		if _, err := b.Add(ctx, tx, notify.Notice{Kind: offerings.KindWindowChanged, SubjectKind: notify.SubjectAccount, SubjectID: u,
+			Params: notify.Params{Before: strings.Join(parts, ";")}}, u); err != nil {
+			return err
+		}
+	}
+	return b.Close(ctx, tx)
+}

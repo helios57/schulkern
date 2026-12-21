@@ -42,3 +42,13 @@ BEGIN
 END $$;
 CREATE TRIGGER coaching_windows_prune AFTER UPDATE OF kind ON time_windows
     FOR EACH ROW WHEN (NEW.kind = 'FIXED' AND OLD.kind IS DISTINCT FROM NEW.kind) EXECUTE FUNCTION coaching_windows_prune();
+
+-- An appointment whose last student row goes (the cascade of a deleted student) goes with it.
+CREATE FUNCTION coaching_appointments_prune() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    DELETE FROM coaching_appointments a WHERE a.appointment_id IN (SELECT appointment_id FROM gone)
+        AND NOT EXISTS (SELECT 1 FROM coaching_appointment_students s WHERE s.appointment_id = a.appointment_id);
+    RETURN NULL;
+END $$;
+CREATE TRIGGER coaching_appointments_prune AFTER DELETE ON coaching_appointment_students
+    REFERENCING OLD TABLE AS gone FOR EACH STATEMENT EXECUTE FUNCTION coaching_appointments_prune();

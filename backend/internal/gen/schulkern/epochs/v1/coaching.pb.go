@@ -515,7 +515,7 @@ func (x *CoachingWarning) GetWeek() *v1.LocalDate {
 // Saves an appointment.
 type SaveCoachingAppointmentRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// A UUID per command.
+	// A UUID per command; a check_only call needs none.
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// The appointment; id empty for a new one.
 	Appointment *CoachingAppointment `protobuf:"bytes,2,opt,name=appointment,proto3" json:"appointment,omitempty"`

@@ -39,7 +39,9 @@ func (a *appt) sameTime(b *appt) bool {
 }
 
 // recipients are the accounts told about a student: her own and, when the grid says so, her guardians with academic view.
-func recipients(ctx context.Context, tx pgx.Tx, now time.Time, student string, guardians bool) ([]string, error) {
+func recipients(ctx context.Context, tx interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}, now time.Time, student string, guardians bool) ([]string, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT DISTINCT u FROM (
 		    SELECT user_id::text AS u FROM students WHERE student_id = $1::uuid
