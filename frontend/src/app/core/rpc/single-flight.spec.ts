@@ -8,7 +8,7 @@ function gate(): { promise: Promise<void>; open: () => void } {
   return { promise, open };
 }
 
-describe('SingleFlight (issue #181)', () => {
+describe('SingleFlight (issue 181)', () => {
   it('runs one load at a time and one follow-up for any number of calls meanwhile, so an older answer never lands last', async () => {
     // The server state moves 1 → 2 → 3 while the first load is on its way; the screen keeps what the last load read.
     let state = 1;

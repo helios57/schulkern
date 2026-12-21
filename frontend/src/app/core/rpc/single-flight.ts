@@ -1,5 +1,5 @@
 /**
- * One load at a time, plus one follow-up (issue #181). A live page loads again on every event; without
+ * One load at a time, plus one follow-up (issue 181). A live page loads again on every event; without
  * this, loads overlap, and an answer read before a change can arrive after the newer one and stay on
  * the screen. `run()` starts a load when none is running; while one runs, it asks for exactly one more
  * after it, however many events came meanwhile. The promise resolves once the screen holds an answer

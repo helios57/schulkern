@@ -247,7 +247,7 @@ export class ModulesPage {
 
   /**
    * One load at a time, plus one follow-up, for the offerings and for the modules: an older answer never lands
-   * after a newer one, and a burst of events (an import of many drafts) costs two loads, not one each (issue #181).
+   * after a newer one, and a burst of events (an import of many drafts) costs two loads, not one each (issue 181).
    */
   private readonly offeringLoads = new SingleFlight(() => this.fetchOfferings());
   private readonly schoolLoads = new SingleFlight(() => this.fetchSchool());

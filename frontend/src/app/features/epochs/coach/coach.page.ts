@@ -380,7 +380,7 @@ export class CoachPage {
     return this.asked().get(c.studentId) ?? 0;
   }
 
-  /** One load of the list at a time, plus one follow-up: an older answer never lands after a newer one (issue #181). */
+  /** One load of the list at a time, plus one follow-up: an older answer never lands after a newer one (issue 181). */
   private readonly loads = new SingleFlight(() => this.fetchList());
 
   private load(): Promise<void> {
