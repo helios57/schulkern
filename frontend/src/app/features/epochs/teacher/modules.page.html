@@ -32,7 +32,7 @@
   </button>
 </div>
 
-@if (failed()) {
+@if (offeringsFailed() || schoolFailed()) {
   <div class="sk-error" role="alert">{{ i18n.t('modules.loadFailed') }}</div>
 }
 

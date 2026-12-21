@@ -73,7 +73,8 @@ export class ModulesPage {
   protected readonly released = signal<readonly OfferingLink[]>([]);
   /** The level and site the list is narrowed to (slice 2E.8); unset for the secretary. */
   protected readonly scope = signal<CatalogScope | undefined>(undefined);
-  protected readonly failed = signal(false);
+  protected readonly offeringsFailed = signal(false);
+  protected readonly schoolFailed = signal(false);
   /** The filter *Archiviert* (slice 2A.9, UJ-14.E14): the archived modules instead of those in use. */
   protected readonly archived = signal(false);
 
@@ -261,10 +262,10 @@ export class ModulesPage {
       const answer = await this.api.myOfferings();
       this.offerings.set(answer.offerings);
       this.epochs.set(answer.epochs);
-      this.failed.set(false);
+      this.offeringsFailed.set(false);
     } catch (error) {
       console.warn('the offerings did not load', error);
-      this.failed.set(true);
+      this.offeringsFailed.set(true);
     }
   }
 
@@ -291,11 +292,11 @@ export class ModulesPage {
       this.all.set(all.modules);
       this.released.set(all.offerings);
       this.scope.set(all.scope);
-      this.failed.set(false);
+      this.schoolFailed.set(false);
     } catch (error) {
       console.warn('the modules did not load', error);
       // The page says so; a list read earlier stays on the screen (it may belong to the archive switched away from).
-      this.failed.set(true);
+      this.schoolFailed.set(true);
     }
   }
 
