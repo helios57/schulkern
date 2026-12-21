@@ -186,7 +186,7 @@ func (c *CoachingService) resolve(ctx context.Context, tx querier, now time.Time
 		return r, status.Error(codes.NotFound, "student")
 	}
 	if len(grids) != 1 {
-		return r, status.Error(codes.FailedPrecondition, "coaching_mixed_grids")
+		return r, status.Error(codes.InvalidArgument, "coaching_mixed_grids")
 	}
 	for g := range grids {
 		grid = g
