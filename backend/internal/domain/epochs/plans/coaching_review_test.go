@@ -229,23 +229,47 @@ func TestCoaching_windowChangeTellsOnlyTheChildWithoutTheSwitch(t *testing.T) {
 }
 
 // An appointment whose only day is a school holiday is not listed and not drawn on the cards of the week plan (REQ-CUST-ACAD-054).
-func TestCoaching_holidayOnlyIsNotListed(t *testing.T) {
+func TestCoaching_holidayOnlyStaysForTheCoach(t *testing.T) {
 	t.Parallel()
 	c := newCoachSite(t)
+	c.exec(`INSERT INTO school_holidays (academic_year_id, name, first_day, last_day) SELECT academic_year_id, 'Herbstferien', '2026-10-27', '2026-10-27' FROM academic_years LIMIT 1`)
 	one := weekly("", "15:00", "15:30", c.nora)
 	one.Repeat = epochsv1.CoachingRepeat_COACHING_REPEAT_ONCE
-	saved, err := c.save(c.lukas, one, "")
+	// No day outside the holidays: a soft warning, saved with a reason.
+	checked, err := c.svc.SaveCoachingAppointment(c.lukas, &epochsv1.SaveCoachingAppointmentRequest{Appointment: one, CheckOnly: true})
+	if err != nil || len(checked.Warnings) != 1 || checked.Warnings[0].Code != plans.WarnCoachingNoDay {
+		t.Fatalf("check: %v %v", checked, err)
+	}
+	if _, err := c.save(c.lukas, one, ""); err == nil || !strings.Contains(err.Error(), "coaching_warnings") {
+		t.Fatalf("without a reason: %v", err)
+	}
+	saved, err := c.save(c.lukas, one, "Ferienkurs, wird verschoben")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if list, err := c.list(c.noraCtx, c.nora); err != nil || len(list) != 1 {
-		t.Fatalf("before the holiday: %v %v", list, err)
-	}
-	c.exec(`INSERT INTO school_holidays (academic_year_id, name, first_day, last_day) SELECT academic_year_id, 'Herbstferien', '2026-10-27', '2026-10-27' FROM academic_years LIMIT 1`)
+	id := saved.Appointment.Id
+	// The family and the cards never see it.
 	if list, err := c.list(c.noraCtx, c.nora); err != nil || len(list) != 0 {
-		t.Fatalf("on the holiday: %v %v (%s)", list, err, saved.Appointment.Id)
+		t.Fatalf("the family: %v %v", list, err)
 	}
-	if list, err := c.svc.ListCoachingAppointments(c.lukas, &epochsv1.ListCoachingAppointmentsRequest{CoachUserId: c.lukasID}); err != nil || len(list.Appointments) != 0 {
-		t.Fatalf("the coach: %v %v", list, err)
+	// The coach and the school admin list it, marked, and the window and the grid count it.
+	mine, err := c.svc.ListCoachingAppointments(c.lukas, &epochsv1.ListCoachingAppointmentsRequest{CoachUserId: c.lukasID})
+	if err != nil || len(mine.Appointments) != 1 || !mine.Appointments[0].InHolidays {
+		t.Fatalf("the coach: %v %v", mine, err)
+	}
+	if list, err := c.svc.ListCoachingAppointments(c.admin, &epochsv1.ListCoachingAppointmentsRequest{StudentId: c.nora}); err != nil || len(list.Appointments) != 1 || !list.Appointments[0].InHolidays {
+		t.Fatalf("the admin: %v %v", list, err)
+	}
+	uses, err := plans.CoachingUsage{}.ListUses(context.Background(), c.pool, c.clock.Now())
+	if err != nil || uses.Grids[c.grid] != 1 {
+		t.Fatalf("uses: %+v %v", uses, err)
+	}
+	// Removed, nothing holds the grid any more.
+	if _, err := c.svc.DeleteCoachingAppointment(c.lukas, &epochsv1.DeleteCoachingAppointmentRequest{AppointmentId: id, IdempotencyKey: key()}); err != nil {
+		t.Fatal(err)
+	}
+	uses, err = plans.CoachingUsage{}.ListUses(context.Background(), c.pool, c.clock.Now())
+	if err != nil || uses.Grids[c.grid] != 0 {
+		t.Fatalf("uses after the removal: %+v %v", uses, err)
 	}
 }

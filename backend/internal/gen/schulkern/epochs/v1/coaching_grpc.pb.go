@@ -50,7 +50,7 @@ type CoachingServiceClient interface {
 	// Enters a new appointment, or changes one in place (appointment.id set: the weekday, window or time, repetition, days, note
 	// and students; the weeks before a change keep their cards only when a later slice's *ab* is used, so a change here applies to
 	// all days). Once per idempotency key. With check_only nothing is saved, no idempotency_key is needed and the answer lists the warnings. A warning
-	// (COACHING_WINDOW_NOT_ALLOWED, COACHING_MAX_REACHED, COACHING_OVERLAP) is no refusal: without override_reason nothing is saved
+	// (COACHING_WINDOW_NOT_ALLOWED, COACHING_MAX_REACHED, COACHING_OVERLAP, COACHING_NO_DAY: no day outside the school holidays) is no refusal: without override_reason nothing is saved
 	// and the call answers FAILED_PRECONDITION "coaching_warnings"; with one the appointment is saved, marked as an override and
 	// audited with the reason. INVALID_ARGUMENT names the field: "idempotency_key", "appointment_id", "student_ids" (empty, or
 	// not UUIDs), "weekday" (1-5), "window_id" (no UUID, or the window is not one of the grid and weekday), "time" (without a window_id: own start
@@ -127,7 +127,7 @@ type CoachingServiceServer interface {
 	// Enters a new appointment, or changes one in place (appointment.id set: the weekday, window or time, repetition, days, note
 	// and students; the weeks before a change keep their cards only when a later slice's *ab* is used, so a change here applies to
 	// all days). Once per idempotency key. With check_only nothing is saved, no idempotency_key is needed and the answer lists the warnings. A warning
-	// (COACHING_WINDOW_NOT_ALLOWED, COACHING_MAX_REACHED, COACHING_OVERLAP) is no refusal: without override_reason nothing is saved
+	// (COACHING_WINDOW_NOT_ALLOWED, COACHING_MAX_REACHED, COACHING_OVERLAP, COACHING_NO_DAY: no day outside the school holidays) is no refusal: without override_reason nothing is saved
 	// and the call answers FAILED_PRECONDITION "coaching_warnings"; with one the appointment is saved, marked as an override and
 	// audited with the reason. INVALID_ARGUMENT names the field: "idempotency_key", "appointment_id", "student_ids" (empty, or
 	// not UUIDs), "weekday" (1-5), "window_id" (no UUID, or the window is not one of the grid and weekday), "time" (without a window_id: own start

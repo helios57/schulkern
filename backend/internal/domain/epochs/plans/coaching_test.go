@@ -537,8 +537,8 @@ func TestCoaching_formAndGroup(t *testing.T) {
 		t.Fatalf("once: %v %v", saved, err)
 	}
 	c.exec(`INSERT INTO school_holidays (academic_year_id, name, first_day, last_day) SELECT academic_year_id, 'Herbstferien', '2026-10-27', '2026-10-27' FROM academic_years LIMIT 1`)
-	if w, _ := c.svc.SaveCoachingAppointment(c.lukas, &epochsv1.SaveCoachingAppointmentRequest{IdempotencyKey: key(), CheckOnly: true, Appointment: one}); len(w.GetWarnings()) != 0 {
-		t.Errorf("a holiday has no days: %v", w.Warnings)
+	if w, _ := c.svc.SaveCoachingAppointment(c.lukas, &epochsv1.SaveCoachingAppointmentRequest{IdempotencyKey: key(), CheckOnly: true, Appointment: one}); len(w.GetWarnings()) != 1 || w.Warnings[0].Code != plans.WarnCoachingNoDay {
+		t.Errorf("a holiday has no day, and only that is warned: %v", w.Warnings)
 	}
 	epoch := c.id(`SELECT epoch_id::text FROM epochs WHERE number = 1`)
 	if got, err := c.svc.ListCoachingAppointments(c.noraCtx, &epochsv1.ListCoachingAppointmentsRequest{EpochId: epoch}); err != nil || len(got.Appointments) != 0 {

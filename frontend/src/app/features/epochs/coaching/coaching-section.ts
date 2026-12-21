@@ -34,6 +34,11 @@ import { CoachingForm } from './coaching-form';
                       ><sk-icon name="alert" />{{ i18n.t('plan.coaching.mark.overlap') }}</span
                     >
                   }
+                  @if (a.inHolidays) {
+                    <span skChip tone="warn" data-e2e="coaching.item.holidays">{{
+                      i18n.t('plan.coaching.holidays')
+                    }}</span>
+                  }
                   @if (a.overrideReason) {
                     <span
                       skChip

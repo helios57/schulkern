@@ -109,6 +109,7 @@ export function weekly(
     rowVersion: 0n,
     overlap: false,
     overlapOfferingIds: [],
+    inHolidays: false,
   };
 }
 

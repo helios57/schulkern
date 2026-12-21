@@ -20,6 +20,8 @@ const (
 	WarnCoachingWindow  = "COACHING_WINDOW_NOT_ALLOWED"
 	WarnCoachingMax     = "COACHING_MAX_REACHED"
 	WarnCoachingOverlap = "COACHING_OVERLAP"
+	// WarnCoachingNoDay is an appointment none of whose days lies outside the school holidays.
+	WarnCoachingNoDay = "COACHING_NO_DAY"
 )
 
 // gridCoaching are the coaching settings of one grid.
@@ -135,6 +137,9 @@ func (c *CoachingService) overlapsOf(ctx context.Context, db querier, a *appt, s
 // warningsOf lists the warnings of the appointment a for its students (names by ID): the window, the maximum and the overlaps.
 func (c *CoachingService) warningsOf(ctx context.Context, db querier, a *appt, g gridCoaching, names map[string]string, off []span) ([]*epochsv1.CoachingWarning, error) {
 	var out []*epochsv1.CoachingWarning
+	if len(a.days(off)) == 0 {
+		out = append(out, &epochsv1.CoachingWarning{Code: WarnCoachingNoDay, Weekday: int32(a.weekday), StartsAt: a.starts, EndsAt: a.ends})
+	}
 	if len(g.marked) > 0 && (a.window == "" || !slices.Contains(g.marked, a.window)) {
 		out = append(out, &epochsv1.CoachingWarning{Code: WarnCoachingWindow, Weekday: int32(a.weekday), StartsAt: a.starts, EndsAt: a.ends})
 	}
