@@ -14,7 +14,7 @@ export const protobufFileName = "schulkern/epochs/v1/coaching.proto";
 
 /**
  * The messages of CoachingService (PROTO-CONTRACTS §3, epochs.v1): the coaching appointments of a coach for her coachees (slice
- * 2F.9d; REQ-CUST-ACAD-054, REQ-CUST-ACAD-023; UJ-16.S56, E46, E47, UJ-15.S49, E36; boards CoachPlans, TeacherWeek, MyWeek and
+ * 2F.9d and 2F.9e; REQ-CUST-ACAD-054, REQ-CUST-ACAD-023; UJ-16.S56, E46, E47, UJ-15.S49, E36; boards CoachPlans, TeacherWeek, MyWeek and
  * WeekPlanPdf; ADR-23, ADR-27; DATA-MODEL §4).
  */
 
@@ -118,6 +118,10 @@ export interface CoachingAppointment {
    * view draws no card for it and it is in no check, no printout and no family's list.
    */
   inHolidays: boolean;
+  /** In a list of an epoch: it begins after the first week of the epoch (the card says *ab* and the first day). */
+  startsInEpoch: boolean;
+  /** In a list of an epoch: it ends before the last week of the epoch, and is no one-off (the card says *bis* and the last day). */
+  endsInEpoch: boolean;
 }
 
 /** Asks for appointments. */
@@ -136,6 +140,8 @@ export interface ListCoachingAppointmentsResponse {
   appointments: CoachingAppointment[];
   /** The grid of the student has Coaching-Termine on (the dialog *Coaching eintragen* is offered); false for a coach's list. */
   enabled: boolean;
+  /** The windows of the student's grid marked *Coaching wählbar* (UUIDs; none marked: every window is allowed); empty for a coach's list. */
+  markedWindowIds: string[];
 }
 
 /** A warning of a save. */
@@ -158,7 +164,13 @@ export interface CoachingWarning {
   /** The end of the overlapped item. */
   endsAt: string;
   /** For COACHING_MAX_REACHED: the Monday of the week that holds too many. */
-  week: LocalDate | undefined;
+  week:
+    | LocalDate
+    | undefined;
+  /** For COACHING_MAX_REACHED: how many appointments the student would have in that week, and the grid's maximum. */
+  count: number;
+  /** The grid's maximum per student and week. */
+  max: number;
 }
 
 /** Saves an appointment. */
@@ -173,6 +185,8 @@ export interface SaveCoachingAppointmentRequest {
   checkOnly: boolean;
   /** The reason to save over warnings, at most 500 characters; empty without one. */
   overrideReason: string;
+  /** The day the change begins (*ab*): the weeks before stay as they were; unset changes all days. Only with appointment.id. */
+  fromDay: LocalDate | undefined;
 }
 
 /** The saved appointment, or the warnings of a check. */
@@ -189,6 +203,8 @@ export interface DeleteCoachingAppointmentRequest {
   appointmentId: string;
   /** A UUID per command. */
   idempotencyKey: string;
+  /** The day the removal begins (*ab*): the weeks before stay as they were; unset removes all days. */
+  fromDay: LocalDate | undefined;
 }
 
 /** The removal answers with nothing. */
@@ -225,6 +241,8 @@ function createBaseCoachingAppointment(): CoachingAppointment {
     overlap: false,
     overlapOfferingIds: [],
     inHolidays: false,
+    startsInEpoch: false,
+    endsInEpoch: false,
   };
 }
 
@@ -289,6 +307,12 @@ export const CoachingAppointment: MessageFns<CoachingAppointment> = {
     }
     if (message.inHolidays !== false) {
       writer.uint32(152).bool(message.inHolidays);
+    }
+    if (message.startsInEpoch !== false) {
+      writer.uint32(160).bool(message.startsInEpoch);
+    }
+    if (message.endsInEpoch !== false) {
+      writer.uint32(168).bool(message.endsInEpoch);
     }
     return writer;
   },
@@ -458,6 +482,22 @@ export const CoachingAppointment: MessageFns<CoachingAppointment> = {
             message.inHolidays = reader.bool();
             continue;
           }
+          case 20: {
+            if (tag !== 160) {
+              break;
+            }
+
+            message.startsInEpoch = reader.bool();
+            continue;
+          }
+          case 21: {
+            if (tag !== 168) {
+              break;
+            }
+
+            message.endsInEpoch = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -547,6 +587,16 @@ export const CoachingAppointment: MessageFns<CoachingAppointment> = {
         : isSet(object.in_holidays)
         ? globalThis.Boolean(object.in_holidays)
         : false,
+      startsInEpoch: isSet(object.startsInEpoch)
+        ? globalThis.Boolean(object.startsInEpoch)
+        : isSet(object.starts_in_epoch)
+        ? globalThis.Boolean(object.starts_in_epoch)
+        : false,
+      endsInEpoch: isSet(object.endsInEpoch)
+        ? globalThis.Boolean(object.endsInEpoch)
+        : isSet(object.ends_in_epoch)
+        ? globalThis.Boolean(object.ends_in_epoch)
+        : false,
     };
   },
 
@@ -609,6 +659,12 @@ export const CoachingAppointment: MessageFns<CoachingAppointment> = {
     if (message.inHolidays !== false) {
       obj.inHolidays = message.inHolidays;
     }
+    if (message.startsInEpoch !== false) {
+      obj.startsInEpoch = message.startsInEpoch;
+    }
+    if (message.endsInEpoch !== false) {
+      obj.endsInEpoch = message.endsInEpoch;
+    }
     return obj;
   },
 
@@ -642,6 +698,8 @@ export const CoachingAppointment: MessageFns<CoachingAppointment> = {
     message.overlap = object.overlap ?? false;
     message.overlapOfferingIds = object.overlapOfferingIds?.map((e) => e) || [];
     message.inHolidays = object.inHolidays ?? false;
+    message.startsInEpoch = object.startsInEpoch ?? false;
+    message.endsInEpoch = object.endsInEpoch ?? false;
     return message;
   },
 };
@@ -760,7 +818,7 @@ export const ListCoachingAppointmentsRequest: MessageFns<ListCoachingAppointment
 };
 
 function createBaseListCoachingAppointmentsResponse(): ListCoachingAppointmentsResponse {
-  return { appointments: [], enabled: false };
+  return { appointments: [], enabled: false, markedWindowIds: [] };
 }
 
 export const ListCoachingAppointmentsResponse: MessageFns<ListCoachingAppointmentsResponse> = {
@@ -770,6 +828,9 @@ export const ListCoachingAppointmentsResponse: MessageFns<ListCoachingAppointmen
     }
     if (message.enabled !== false) {
       writer.uint32(16).bool(message.enabled);
+    }
+    for (const v of message.markedWindowIds) {
+      writer.uint32(26).string(v!);
     }
     return writer;
   },
@@ -803,6 +864,14 @@ export const ListCoachingAppointmentsResponse: MessageFns<ListCoachingAppointmen
             message.enabled = reader.bool();
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.markedWindowIds.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -821,6 +890,11 @@ export const ListCoachingAppointmentsResponse: MessageFns<ListCoachingAppointmen
         ? object.appointments.map((e: any) => CoachingAppointment.fromJSON(e))
         : [],
       enabled: isSet(object.enabled) ? globalThis.Boolean(object.enabled) : false,
+      markedWindowIds: globalThis.Array.isArray(object?.markedWindowIds)
+        ? object.markedWindowIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.marked_window_ids)
+        ? object.marked_window_ids.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -832,6 +906,9 @@ export const ListCoachingAppointmentsResponse: MessageFns<ListCoachingAppointmen
     if (message.enabled !== false) {
       obj.enabled = message.enabled;
     }
+    if (message.markedWindowIds?.length) {
+      obj.markedWindowIds = message.markedWindowIds;
+    }
     return obj;
   },
 
@@ -842,12 +919,24 @@ export const ListCoachingAppointmentsResponse: MessageFns<ListCoachingAppointmen
     const message = createBaseListCoachingAppointmentsResponse();
     message.appointments = object.appointments?.map((e) => CoachingAppointment.fromPartial(e)) || [];
     message.enabled = object.enabled ?? false;
+    message.markedWindowIds = object.markedWindowIds?.map((e) => e) || [];
     return message;
   },
 };
 
 function createBaseCoachingWarning(): CoachingWarning {
-  return { code: "", studentId: "", studentName: "", title: "", weekday: 0, startsAt: "", endsAt: "", week: undefined };
+  return {
+    code: "",
+    studentId: "",
+    studentName: "",
+    title: "",
+    weekday: 0,
+    startsAt: "",
+    endsAt: "",
+    week: undefined,
+    count: 0,
+    max: 0,
+  };
 }
 
 export const CoachingWarning: MessageFns<CoachingWarning> = {
@@ -875,6 +964,12 @@ export const CoachingWarning: MessageFns<CoachingWarning> = {
     }
     if (message.week !== undefined) {
       LocalDate.encode(message.week, writer.uint32(66).fork()).join();
+    }
+    if (message.count !== 0) {
+      writer.uint32(72).int32(message.count);
+    }
+    if (message.max !== 0) {
+      writer.uint32(80).int32(message.max);
     }
     return writer;
   },
@@ -956,6 +1051,22 @@ export const CoachingWarning: MessageFns<CoachingWarning> = {
             message.week = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.count = reader.int32();
+            continue;
+          }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.max = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -994,6 +1105,8 @@ export const CoachingWarning: MessageFns<CoachingWarning> = {
         ? globalThis.String(object.ends_at)
         : "",
       week: isSet(object.week) ? LocalDate.fromJSON(object.week) : undefined,
+      count: isSet(object.count) ? globalThis.Number(object.count) : 0,
+      max: isSet(object.max) ? globalThis.Number(object.max) : 0,
     };
   },
 
@@ -1023,6 +1136,12 @@ export const CoachingWarning: MessageFns<CoachingWarning> = {
     if (message.week !== undefined) {
       obj.week = LocalDate.toJSON(message.week);
     }
+    if (message.count !== 0) {
+      obj.count = Math.round(message.count);
+    }
+    if (message.max !== 0) {
+      obj.max = Math.round(message.max);
+    }
     return obj;
   },
 
@@ -1039,12 +1158,14 @@ export const CoachingWarning: MessageFns<CoachingWarning> = {
     message.startsAt = object.startsAt ?? "";
     message.endsAt = object.endsAt ?? "";
     message.week = (object.week !== undefined && object.week !== null) ? LocalDate.fromPartial(object.week) : undefined;
+    message.count = object.count ?? 0;
+    message.max = object.max ?? 0;
     return message;
   },
 };
 
 function createBaseSaveCoachingAppointmentRequest(): SaveCoachingAppointmentRequest {
-  return { idempotencyKey: "", appointment: undefined, checkOnly: false, overrideReason: "" };
+  return { idempotencyKey: "", appointment: undefined, checkOnly: false, overrideReason: "", fromDay: undefined };
 }
 
 export const SaveCoachingAppointmentRequest: MessageFns<SaveCoachingAppointmentRequest> = {
@@ -1060,6 +1181,9 @@ export const SaveCoachingAppointmentRequest: MessageFns<SaveCoachingAppointmentR
     }
     if (message.overrideReason !== "") {
       writer.uint32(34).string(message.overrideReason);
+    }
+    if (message.fromDay !== undefined) {
+      LocalDate.encode(message.fromDay, writer.uint32(42).fork()).join();
     }
     return writer;
   },
@@ -1109,6 +1233,14 @@ export const SaveCoachingAppointmentRequest: MessageFns<SaveCoachingAppointmentR
             message.overrideReason = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.fromDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1139,6 +1271,11 @@ export const SaveCoachingAppointmentRequest: MessageFns<SaveCoachingAppointmentR
         : isSet(object.override_reason)
         ? globalThis.String(object.override_reason)
         : "",
+      fromDay: isSet(object.fromDay)
+        ? LocalDate.fromJSON(object.fromDay)
+        : isSet(object.from_day)
+        ? LocalDate.fromJSON(object.from_day)
+        : undefined,
     };
   },
 
@@ -1156,6 +1293,9 @@ export const SaveCoachingAppointmentRequest: MessageFns<SaveCoachingAppointmentR
     if (message.overrideReason !== "") {
       obj.overrideReason = message.overrideReason;
     }
+    if (message.fromDay !== undefined) {
+      obj.fromDay = LocalDate.toJSON(message.fromDay);
+    }
     return obj;
   },
 
@@ -1170,6 +1310,9 @@ export const SaveCoachingAppointmentRequest: MessageFns<SaveCoachingAppointmentR
       : undefined;
     message.checkOnly = object.checkOnly ?? false;
     message.overrideReason = object.overrideReason ?? "";
+    message.fromDay = (object.fromDay !== undefined && object.fromDay !== null)
+      ? LocalDate.fromPartial(object.fromDay)
+      : undefined;
     return message;
   },
 };
@@ -1264,7 +1407,7 @@ export const SaveCoachingAppointmentResponse: MessageFns<SaveCoachingAppointment
 };
 
 function createBaseDeleteCoachingAppointmentRequest(): DeleteCoachingAppointmentRequest {
-  return { appointmentId: "", idempotencyKey: "" };
+  return { appointmentId: "", idempotencyKey: "", fromDay: undefined };
 }
 
 export const DeleteCoachingAppointmentRequest: MessageFns<DeleteCoachingAppointmentRequest> = {
@@ -1274,6 +1417,9 @@ export const DeleteCoachingAppointmentRequest: MessageFns<DeleteCoachingAppointm
     }
     if (message.idempotencyKey !== "") {
       writer.uint32(18).string(message.idempotencyKey);
+    }
+    if (message.fromDay !== undefined) {
+      LocalDate.encode(message.fromDay, writer.uint32(26).fork()).join();
     }
     return writer;
   },
@@ -1307,6 +1453,14 @@ export const DeleteCoachingAppointmentRequest: MessageFns<DeleteCoachingAppointm
             message.idempotencyKey = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.fromDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1331,6 +1485,11 @@ export const DeleteCoachingAppointmentRequest: MessageFns<DeleteCoachingAppointm
         : isSet(object.idempotency_key)
         ? globalThis.String(object.idempotency_key)
         : "",
+      fromDay: isSet(object.fromDay)
+        ? LocalDate.fromJSON(object.fromDay)
+        : isSet(object.from_day)
+        ? LocalDate.fromJSON(object.from_day)
+        : undefined,
     };
   },
 
@@ -1342,6 +1501,9 @@ export const DeleteCoachingAppointmentRequest: MessageFns<DeleteCoachingAppointm
     if (message.idempotencyKey !== "") {
       obj.idempotencyKey = message.idempotencyKey;
     }
+    if (message.fromDay !== undefined) {
+      obj.fromDay = LocalDate.toJSON(message.fromDay);
+    }
     return obj;
   },
 
@@ -1352,6 +1514,9 @@ export const DeleteCoachingAppointmentRequest: MessageFns<DeleteCoachingAppointm
     const message = createBaseDeleteCoachingAppointmentRequest();
     message.appointmentId = object.appointmentId ?? "";
     message.idempotencyKey = object.idempotencyKey ?? "";
+    message.fromDay = (object.fromDay !== undefined && object.fromDay !== null)
+      ? LocalDate.fromPartial(object.fromDay)
+      : undefined;
     return message;
   },
 };
@@ -1512,16 +1677,20 @@ export const CoachingServiceDefinition = {
       options: {},
     },
     /**
-     * Enters a new appointment, or changes one in place (appointment.id set: the weekday, window or time, repetition, days, note
-     * and students; the weeks before a change keep their cards only when a later slice's *ab* is used, so a change here applies to
-     * all days). Once per idempotency key. With check_only nothing is saved, no idempotency_key is needed and the answer lists the warnings. A warning
+     * Enters a new appointment, or changes one (appointment.id set: the weekday, window or time, repetition, days, note and
+     * students). Without from_day a change applies to all days of the stored appointment. With from_day the weeks before that day
+     * stay as they were: a stored appointment that began before it ends the day before (its students unchanged), and the changed
+     * one is saved as a new appointment from the first day of its weekday on or after from_day (the request's first_day is
+     * ignored; every second week keeps its rhythm when weekday and repetition stay), so a student left out of the students leaves
+     * from that day on. Once per idempotency key. With check_only nothing is saved, no idempotency_key is needed and the answer lists the warnings. A warning
      * (COACHING_WINDOW_NOT_ALLOWED, COACHING_MAX_REACHED, COACHING_OVERLAP, COACHING_NO_DAY: no day outside the school holidays) is no refusal: without override_reason nothing is saved
      * and the call answers FAILED_PRECONDITION "coaching_warnings"; with one the appointment is saved, marked as an override and
      * audited with the reason. INVALID_ARGUMENT names the field: "idempotency_key", "appointment_id", "student_ids" (empty, or
      * not UUIDs), "weekday" (1-5), "window_id" (no UUID, or the window is not one of the grid and weekday), "time" (without a window_id: own start
      * and end not HH:MM, or start not before end; with a window_id the times are those of the window and are ignored), "repeat", "first_day" (not a date,
      * or not the weekday), "last_day" (before the first day, or not the first day with ONCE), "note" (over 120 characters),
-     * "override_reason" (over 500), "coaching_mixed_grids" (the students use more than one grid). NOT_FOUND "student" or
+     * "override_reason" (over 500), "coaching_mixed_grids" (the students use more than one grid), "from_day" (not a date, set without appointment_id, after the stored
+     * last day, or, for a one-off, after its day). NOT_FOUND "student" or
      * "appointment". FAILED_PRECONDITION "coaching_off" (the grid has Coaching-Termine off), "coaching_fixed_block" (a fixed block),
      * "coaching_warnings". PERMISSION_DENIED "student" for a student who is not the caller's coachee (the secretary, every other
      * teacher, a student and a guardian: "coaching"). A change of the note alone tells nobody.
@@ -1535,7 +1704,9 @@ export const CoachingServiceDefinition = {
       options: {},
     },
     /**
-     * Removes an appointment with all its days, once per idempotency key. INVALID_ARGUMENT "appointment_id" or "idempotency_key";
+     * Removes an appointment, once per idempotency key: with all its days, or with from_day from that day on (a stored appointment that
+     * began before it ends the day before; a one-off goes whole). INVALID_ARGUMENT "appointment_id", "idempotency_key" or "from_day"
+     * (not a date, or after the last day);
      * NOT_FOUND "appointment"; PERMISSION_DENIED as SaveCoachingAppointment. Tells the students and, where the grid says so, their
      * guardians.
      */

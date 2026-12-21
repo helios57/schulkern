@@ -872,5 +872,8 @@
   "coaching.childOnly": "seul l'enfant est informé",
   "coaching.error.load": "Les réglages du coaching ne se sont pas chargés.",
   "coaching.error.fixed": "Un bloc fixe ne peut pas être sélectionné.",
-  "coaching.error.failed": "Cela n'a pas fonctionné. Veuillez réessayer."
+  "coaching.error.failed": "Cela n'a pas fonctionné. Veuillez réessayer.",
+  "coach.row.nocoaching": "Coaching non saisi",
+  "coach.filter.nocoaching": "sans coaching ({n})",
+  "coach.select.coaching": "Saisir un coaching ({n})"
 }

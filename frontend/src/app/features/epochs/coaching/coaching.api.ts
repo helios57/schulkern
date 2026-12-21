@@ -1,5 +1,6 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
+import { LocalDate } from '../../../../gen/schulkern/common/v1/types';
 import { firstValueFrom } from 'rxjs';
 import {
   CoachingAppointment,
@@ -55,7 +56,7 @@ export class CoachingAppointmentsApi {
   save(
     idempotencyKey: string,
     appointment: CoachingAppointment,
-    opts: { checkOnly?: boolean; overrideReason?: string } = {},
+    opts: { checkOnly?: boolean; overrideReason?: string; fromDay?: LocalDate } = {},
   ): Promise<SaveCoachingAppointmentResponse> {
     return firstValueFrom(
       this.transport.request(this.service, this.service.methods.saveCoachingAppointment, {
@@ -63,6 +64,7 @@ export class CoachingAppointmentsApi {
         appointment,
         checkOnly: !!opts.checkOnly,
         overrideReason: opts.overrideReason ?? '',
+        fromDay: opts.fromDay,
       }),
     );
   }
@@ -78,12 +80,13 @@ export class CoachingAppointmentsApi {
       .sort((a, b) => a.weekday - b.weekday || a.position - b.position);
   }
 
-  /** Removes an appointment with all its days. */
-  async remove(appointmentId: string, idempotencyKey: string): Promise<void> {
+  /** Removes an appointment with all its days, or from a day on (the weeks before stay). */
+  async remove(appointmentId: string, idempotencyKey: string, fromDay?: LocalDate): Promise<void> {
     await firstValueFrom(
       this.transport.request(this.service, this.service.methods.deleteCoachingAppointment, {
         appointmentId,
         idempotencyKey,
+        fromDay,
       }),
     );
   }

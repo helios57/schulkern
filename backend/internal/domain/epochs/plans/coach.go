@@ -210,7 +210,64 @@ func (c *CoachService) coacheesOf(ctx context.Context, coach, epoch string, now 
 		x.BelowMinimum = x.HasPlan && x.TotalTenths < x.MinimumTenths
 		out = append(out, &x)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, c.coachingOf(ctx, now, out)
+}
+
+// coachingOf fills the grid of each coachee and whether she has no coaching yet (slice 2F.9e, REQ-CUST-ACAD-054): her grid takes
+// appointments and none of them has a day from the current week on.
+func (c *CoachService) coachingOf(ctx context.Context, now time.Time, list []*epochsv1.Coachee) error {
+	if len(list) == 0 {
+		return nil
+	}
+	ids := make([]string, len(list))
+	for i, x := range list {
+		ids[i] = x.StudentId
+	}
+	today := catalog.Day(now)
+	rows, err := c.s.pool.Query(ctx, `
+		SELECT s.student_id::text, g::text, coalesce((SELECT enabled FROM coaching_grid_settings WHERE grid_id = g), false)
+		FROM students s CROSS JOIN LATERAL (SELECT student_grid_id(s.student_id, $2::date) AS g) x WHERE s.student_id = ANY($1::uuid[])`,
+		ids, today.Format(time.DateOnly))
+	if err != nil {
+		return err
+	}
+	type facts struct {
+		grid string
+		on   bool
+	}
+	grids := map[string]facts{}
+	var id string
+	var f facts
+	if _, err := pgx.ForEachRow(rows, []any{&id, &f.grid, &f.on}, func() error { grids[id] = f; return nil }); err != nil {
+		return err
+	}
+	monday := today.AddDate(0, 0, -((int(today.Weekday()) + 6) % 7))
+	held, err := loadAppts(ctx, c.s.pool, `coalesce(a.last_day, (SELECT upper(y.period) - 1 FROM academic_years y WHERE y.period @> a.first_day), a.first_day) >= $1::date
+		AND EXISTS (SELECT 1 FROM coaching_appointment_students x WHERE x.appointment_id = a.appointment_id AND x.student_id = ANY($2::uuid[]))`,
+		false, monday.Format(time.DateOnly), ids)
+	if err != nil {
+		return err
+	}
+	off, err := holidays(ctx, c.s.pool)
+	if err != nil {
+		return err
+	}
+	has := map[string]bool{}
+	for _, a := range held {
+		if slices.ContainsFunc(a.days(off), func(d time.Time) bool { return !d.Before(monday) }) {
+			for _, s := range a.students {
+				has[s] = true
+			}
+		}
+	}
+	for _, x := range list {
+		x.GridId = grids[x.StudentId].grid
+		x.CoachingMissing = grids[x.StudentId].on && !has[x.StudentId]
+	}
+	return nil
 }
 
 // GetCoacheePlan reads one coachee's plan as a week.

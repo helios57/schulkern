@@ -164,7 +164,8 @@ func (c *CoachingService) warningsOf(ctx context.Context, db querier, a *appt, g
 			slices.SortFunc(weeks, time.Time.Compare)
 			for _, w := range weeks {
 				if total[w]+mine[w] > g.max {
-					out = append(out, &epochsv1.CoachingWarning{Code: WarnCoachingMax, StudentId: s, StudentName: names[s], Week: catalog.DateProto(w)})
+					out = append(out, &epochsv1.CoachingWarning{Code: WarnCoachingMax, StudentId: s, StudentName: names[s], Week: catalog.DateProto(w),
+						Count: int32(total[w] + mine[w]), Max: int32(g.max)})
 					break
 				}
 			}

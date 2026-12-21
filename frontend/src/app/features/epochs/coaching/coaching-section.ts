@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { CoachingAppointment } from '../../../../gen/schulkern/epochs/v1/coaching';
 import { I18n } from '../../../core/i18n/i18n';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
-import { cardLine } from './coaching';
+import { SessionStore } from '../../../core/rpc/session.store';
+import { cardLine, isoDay, parseIso } from './coaching';
 import { CoachingAppointmentsApi } from './coaching.api';
 import { CoachingForm } from './coaching-form';
 
@@ -83,28 +84,65 @@ import { CoachingForm } from './coaching-form';
             data-e2e="coaching.delete"
           >
             <sk-icon name="alert" />
-            <span>{{ i18n.t('plan.coaching.delete.title') }} {{ text(r) }}</span>
-            <span class="sk-actions">
-              <button
-                skButton
-                variant="primary"
-                type="button"
-                [disabled]="busy()"
-                (click)="remove(r)"
-                data-e2e="coaching.delete.confirm"
-              >
-                {{ i18n.t('plan.coaching.delete.confirm') }}
-              </button>
-              <button
-                skButton
-                type="button"
-                [disabled]="busy()"
-                (click)="removing.set(undefined)"
-                data-e2e="coaching.delete.cancel"
-              >
-                {{ i18n.t('plan.coaching.delete.cancel') }}
-              </button>
-            </span>
+            <div class="sk-vstack sk-vstack--tight sk-grow">
+              <span>{{ i18n.t('plan.coaching.delete.title') }} {{ text(r) }}</span>
+              @if (r.studentIds.length > 1) {
+                <span class="sk-sm" data-e2e="coaching.delete.group">{{ i18n.t('plan.coaching.delete.group') }}</span>
+              }
+              <label class="sk-field">
+                <span class="sk-label">{{ i18n.t('plan.coaching.delete.from') }}</span>
+                <input
+                  class="sk-input sk-num"
+                  type="date"
+                  [value]="removeFrom()"
+                  (input)="removeFrom.set(dateOf($event))"
+                  data-e2e="coaching.delete.from"
+                />
+              </label>
+              <span class="sk-actions">
+                @if (r.studentIds.length > 1) {
+                  <button
+                    skButton
+                    variant="primary"
+                    type="button"
+                    [disabled]="busy() || !validFrom()"
+                    (click)="removeOne(r)"
+                    data-e2e="coaching.delete.one"
+                  >
+                    {{ i18n.t('plan.coaching.delete.only', { name: studentName() }) }}
+                  </button>
+                  <button
+                    skButton
+                    type="button"
+                    [disabled]="busy() || !validFrom()"
+                    (click)="remove(r)"
+                    data-e2e="coaching.delete.confirm"
+                  >
+                    {{ i18n.t('plan.coaching.delete.all') }}
+                  </button>
+                } @else {
+                  <button
+                    skButton
+                    variant="primary"
+                    type="button"
+                    [disabled]="busy() || !validFrom()"
+                    (click)="remove(r)"
+                    data-e2e="coaching.delete.confirm"
+                  >
+                    {{ i18n.t('plan.coaching.delete.confirm') }}
+                  </button>
+                }
+                <button
+                  skButton
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="removing.set(undefined)"
+                  data-e2e="coaching.delete.cancel"
+                >
+                  {{ i18n.t('plan.coaching.delete.cancel') }}
+                </button>
+              </span>
+            </div>
           </div>
         }
         @if (failed()) {
@@ -157,6 +195,14 @@ export class CoachingSection {
   protected readonly removing = signal<CoachingAppointment | undefined>(undefined);
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
+  private readonly session = inject(SessionStore);
+  /** The day a removal begins (*ab*), "2026-11-03"; today to begin with. */
+  protected readonly removeFrom = signal('');
+  protected readonly validFrom = computed(() => !!parseIso(this.removeFrom()));
+
+  protected dateOf(event: Event): string {
+    return (event.target as HTMLInputElement).value;
+  }
 
   protected text(a: CoachingAppointment): string {
     return cardLine(this.i18n, a, 'coach');
@@ -179,7 +225,28 @@ export class CoachingSection {
 
   protected askRemove(a: CoachingAppointment): void {
     this.failed.set(false);
+    this.removeFrom.set(isoDay(this.session.me()?.today));
     this.removing.set(a);
+  }
+
+  /** Takes this child out of a group appointment from the day on: the same appointment without her. */
+  protected async removeOne(a: CoachingAppointment): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.failed.set(false);
+    try {
+      await this.api.save(
+        crypto.randomUUID(),
+        { ...a, overrideReason: '', studentIds: a.studentIds.filter((s) => s !== this.studentId()), studentNames: [] },
+        { fromDay: parseIso(this.removeFrom()) },
+      );
+      this.removing.set(undefined);
+    } catch (error) {
+      console.warn('the child was not taken out of the coaching appointment', error);
+      this.failed.set(true);
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected async remove(a: CoachingAppointment): Promise<void> {
@@ -187,7 +254,7 @@ export class CoachingSection {
     this.busy.set(true);
     this.failed.set(false);
     try {
-      await this.api.remove(a.id, crypto.randomUUID());
+      await this.api.remove(a.id, crypto.randomUUID(), parseIso(this.removeFrom()));
       this.removing.set(undefined);
     } catch (error) {
       console.warn('the coaching appointment was not removed', error);

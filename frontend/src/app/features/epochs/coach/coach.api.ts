@@ -18,6 +18,9 @@ const OFFERING_EVENT = 'schulkern.epochs.v1.OfferingChanged';
 const TYPES_EVENT = 'schulkern.epochs.v1.OfferingTypesChanged';
 /** The live event of a change of the bands of a level (scope school; slice 2D.25): the coach's choice follows. */
 const BANDS_EVENT = 'schulkern.epochs.v1.LevelBandsChanged';
+/** The live events of a coaching appointment and of the coaching settings of a grid (slice 2F.9e): *Coaching nicht eingetragen* follows. */
+const COACHING_EVENT = 'schulkern.epochs.v1.CoachingAppointmentChanged';
+const COACHING_SETTINGS_EVENT = 'schulkern.epochs.v1.CoachingSettingsChanged';
 /** The live event of a plan that changed (scopes: the circle, the office and every teacher). */
 const PLAN_EVENT = 'schulkern.epochs.v1.PlanChanged';
 /** The live event of a change to the people, here a coach's deputy appointed, changed or removed (scopes: the office, the
@@ -44,6 +47,8 @@ export class CoachApi {
     const subs = [
       events?.of(OFFERING_EVENT).subscribe(bump),
       events?.of(PLAN_EVENT).subscribe(bump),
+      events?.of(COACHING_EVENT).subscribe(bump),
+      events?.of(COACHING_SETTINGS_EVENT).subscribe(bump),
       events?.of(PEOPLE_EVENT).subscribe(bump),
       events?.of(TYPES_EVENT).subscribe(bump),
       events?.of(BANDS_EVENT).subscribe(bump),

@@ -40,6 +40,7 @@ import { CoachingUnplaced } from '../coaching/coaching-unplaced';
 import { CoachingCard } from '../coaching/coaching-card';
 import { CoachingSection } from '../coaching/coaching-section';
 import { coachingFeed, overlappedOfferings, placedIn, unplaced } from '../coaching/coaching';
+import { CoachingForm } from '../coaching/coaching-form';
 import { CoachApi } from './coach.api';
 import { PlanNotes } from './plan-notes';
 import { SeriesRemoval } from './series-removal';
@@ -77,6 +78,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
     Button,
     Chip,
     CoachingCard,
+    CoachingForm,
     CoachingUnplaced,
     CoachingSection,
     DecisionCard,
@@ -160,7 +162,14 @@ export class CoachPage {
   protected readonly state = PlanState;
   protected readonly en = EnrolmentStatus;
   private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
-  protected readonly coachees = computed(() => this.list()?.coachees ?? []);
+  private readonly all = computed(() => this.list()?.coachees ?? []);
+  /** *ohne Coaching*: only the coachees whose grid takes coaching appointments and who have none yet (slice 2F.9e). */
+  protected readonly withoutCoaching = signal(false);
+  protected readonly missing = computed(() => this.all().filter((c) => c.coachingMissing).length);
+  /** The coachees the list shows (the filter *ohne Coaching* applies). */
+  protected readonly coachees = computed(() =>
+    this.withoutCoaching() ? this.all().filter((c) => c.coachingMissing) : this.all(),
+  );
   /** The coaches she stands in for today with their coachees (slice 2D.19): *In Stellvertretung für … · bis …*. */
   protected readonly deputyFor = computed(() => this.list()?.deputyFor ?? []);
   protected readonly epochs = computed(() => this.list()?.epochs ?? []);
@@ -168,7 +177,7 @@ export class CoachPage {
   protected readonly readOnly = computed(() => !!this.detail()?.readOnly);
   /** The epoch of the list has not opened its window yet: *Noch kein Plan*. */
   protected readonly notYet = computed(() => notYet(this.list()?.epoch));
-  protected readonly counts = computed(() => counts(this.coachees()));
+  protected readonly counts = computed(() => counts(this.all()));
   /** *Auswählen*: the coachees carry a box, and the chosen ones get another level unlocked in one step (slice 2D.18). */
   protected readonly selecting = signal(false);
   protected readonly picked = signal<ReadonlySet<string>>(new Set());
@@ -481,6 +490,7 @@ export class CoachPage {
   }
 
   protected stopSelecting(): void {
+    this.coachingMany.set(false);
     this.selecting.set(false);
     this.unlocking.set(false);
     this.picked.set(new Set());
@@ -492,6 +502,27 @@ export class CoachPage {
     else next.add(c.studentId);
     this.picked.set(next);
   }
+
+  /** The one grid of the ticked coachees; empty for none or for several (no *Coaching eintragen*, `coaching_mixed_grids`). */
+  protected readonly pickedGrid = computed(() => {
+    const grids = new Set(
+      this.coachees()
+        .filter((c) => this.picked().has(c.studentId))
+        .map((c) => c.gridId),
+    );
+    return grids.size === 1 ? [...grids][0] : '';
+  });
+  protected readonly pickedIds = computed(() => this.pickedStudents().map((s) => s.id));
+  protected readonly pickedNames = computed(() => this.pickedStudents().map((s) => s.name));
+  protected readonly mixedGrids = computed(() => this.picked().size > 1 && !this.pickedGrid());
+  /** The dialog *Coaching eintragen* for the ticked coachees is open. */
+  protected readonly coachingMany = signal(false);
+
+  /** The coaching appointment was saved: back to the list. */
+  protected readonly leaveCoaching = (): void => {
+    this.coachingMany.set(false);
+    this.stopSelecting();
+  };
 
   /** The closing of the panel of several students: back to the list. */
   protected readonly leaveUnlock = (): void => this.stopSelecting();

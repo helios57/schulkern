@@ -143,7 +143,8 @@ func (Facts) CoachChanged(ctx context.Context, tx people.Querier, now time.Time,
 			return err
 		}
 	}
-	return nil
+	// The moved students leave the old coach's coaching appointments from today on (slice 2F.9e, REQ-CUST-ACAD-054).
+	return leaveOldCoaches(ctx, tx, now, students)
 }
 
 // LevelChanged lets the plan views of the student and her family draw the grid of her new level (slice 2D.15): the
