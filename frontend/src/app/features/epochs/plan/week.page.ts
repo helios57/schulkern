@@ -15,13 +15,27 @@ import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { colourOf, date, slotText } from '../teacher/offering-labels';
 import { kindName } from '../teacher/labels';
+import { CoachingAppointmentsApi } from '../coaching/coaching.api';
+import { CoachingUnplaced } from '../coaching/coaching-unplaced';
+import { CoachingCard } from '../coaching/coaching-card';
+import { coachingFeed, overlappedOfferings, placedIn, unplaced } from '../coaching/coaching';
 import { Cell, PlanModel, WEEKDAYS, offeringTitle, tenths, weekdayOf } from './plan';
 import { SchoolGrids } from './school-grids';
 import { MyGoalField } from './my-goal';
 import { NoFixedBlock, noFixedTenths } from './nofixed-block';
 import { PlanApi } from './plan.api';
 import { stateKey } from './self-module';
-import { WEEK_STATE_KEY, WeekState, dayModules, defaultEpoch, openEpochs, openItems, runsOn, weekCells } from './week';
+import {
+  WEEK_STATE_KEY,
+  WeekCell,
+  WeekState,
+  dayModules,
+  defaultEpoch,
+  openEpochs,
+  openItems,
+  runsOn,
+  weekCells,
+} from './week';
 
 const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3', 'plan.day.4', 'plan.day.5'];
 
@@ -34,7 +48,18 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
  */
 @Component({
   selector: 'sk-my-week-page',
-  imports: [Button, CalendarExport, Chip, Icon, MyGoalField, NoFixedBlock, PrintButton, RouterLink],
+  imports: [
+    Button,
+    CalendarExport,
+    Chip,
+    CoachingCard,
+    CoachingUnplaced,
+    Icon,
+    MyGoalField,
+    NoFixedBlock,
+    PrintButton,
+    RouterLink,
+  ],
   templateUrl: './week.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,6 +76,26 @@ export class MyWeekPage {
   /** *Wochenplan als PDF* of the epoch on the screen (slice 2E.5; UJ-15.S31). */
   protected readonly makeWeekPlan = () => this.api.weekPlanPdf(this.epoch()?.id ?? '');
   private readonly session = inject(SessionStore);
+  /** The coaching appointments of the child on the screen, or of the student herself (slice 2F.9d; UJ-15.S49). */
+  private readonly coachingApi = inject(CoachingAppointmentsApi);
+  private readonly coaching = coachingFeed(this.coachingApi, () => {
+    const epochId = this.model()?.grid.epoch?.id;
+    return epochId ? { studentId: this.api.child(), epochId } : null;
+  });
+  /** The offerings of the enrolments that an appointment overlaps: their cards carry the mark *Überschneidung*. */
+  protected readonly overlapped = computed(() => overlappedOfferings(this.coaching.list()));
+
+  /** The appointments that overlap no window of the grid. */
+  protected readonly unplaced = computed(() => unplaced(this.coaching.list(), this.model()?.grid.windows ?? []));
+
+  /** The appointments that stand in a cell of a weekday: a module over two windows reaches to its end. */
+  protected coachingIn(day: number, c: WeekCell) {
+    const end =
+      c.span > 1 && c.cell.chosen && c.cell.chosen.endsAt > c.cell.window.endsAt
+        ? c.cell.chosen.endsAt
+        : c.cell.window.endsAt;
+    return placedIn(this.coaching.list(), day, c.cell.window.startsAt, end);
+  }
 
   protected readonly days = WEEKDAYS;
   protected readonly model = signal<PlanModel | undefined>(undefined);

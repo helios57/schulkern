@@ -101,6 +101,7 @@
         </div>
       }
     }
+    <sk-coaching-unplaced [appointments]="unplaced()" mode="start" />
     <div class="sk-pl-grid" role="group" [attr.aria-label]="i18n.t('epochs.week.timetable')">
       @for (day of days; track day) {
         <div class="sk-only-wide sk-pl-cell sk-pl-head" [style.--c]="day" [style.--r]="1">{{ dayName(day) }}</div>
@@ -128,6 +129,9 @@
                 }
                 <span class="sk-xs" data-e2e="week.cell.meta">{{ meta(o) }}</span>
               </div>
+            }
+            @for (a of cell.coaching; track a.id) {
+              <sk-coaching-card [appointment]="a" mode="start" />
             }
           </div>
         }

@@ -1,3 +1,7 @@
+import { CoachingAppointmentsApi } from '../coaching/coaching.api';
+import { CoachingUnplaced } from '../coaching/coaching-unplaced';
+import { CoachingCard } from '../coaching/coaching-card';
+import { coachingFeed, overlappedOfferings, placedIn, unplaced } from '../coaching/coaching';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
@@ -76,7 +80,18 @@ interface Option {
  */
 @Component({
   selector: 'sk-planner-page',
-  imports: [Chip, EnrolSheet, EpochChoice, GridUnlockPanel, Icon, NoFixedBlock, RouterLink, UndoToast],
+  imports: [
+    Chip,
+    CoachingCard,
+    CoachingUnplaced,
+    EnrolSheet,
+    EpochChoice,
+    GridUnlockPanel,
+    Icon,
+    NoFixedBlock,
+    RouterLink,
+    UndoToast,
+  ],
   templateUrl: './planner.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -95,6 +110,21 @@ export class PlannerPage {
 
   protected readonly days = WEEKDAYS;
   protected readonly model = signal<PlanModel | undefined>(undefined);
+  /** The coaching appointments of the student on the screen (slice 2F.9d): cards in the windows, a mark on a clashing pick. */
+  private readonly coachingApi = inject(CoachingAppointmentsApi);
+  private readonly coaching = coachingFeed(this.coachingApi, () => {
+    const epochId = this.model()?.grid.epoch?.id;
+    return epochId ? { studentId: this.api.child(), epochId } : null;
+  });
+  protected readonly overlapped = computed(() => overlappedOfferings(this.coaching.list()));
+
+  /** The appointments that overlap no window of the grid. */
+  protected readonly unplaced = computed(() => unplaced(this.coaching.list(), this.model()?.grid.windows ?? []));
+
+  /** The appointments that stand in a window of a weekday. */
+  protected coachingIn(weekday: number, cell: Cell) {
+    return placedIn(this.coaching.list(), weekday, cell.window.startsAt, cell.window.endsAt);
+  }
   protected readonly failed = signal(false);
   protected readonly notStudent = signal(false);
   protected readonly error = signal(false);

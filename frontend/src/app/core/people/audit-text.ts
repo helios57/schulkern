@@ -108,6 +108,7 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   OVERRIDE_DECLINED: 'people.trail.action.OVERRIDE_DECLINED',
   PLAN_CONFIRMED_OVERRIDE: 'people.trail.action.PLAN_CONFIRMED_OVERRIDE',
   COMPLETION_RECORDED_LATE: 'people.trail.action.COMPLETION_RECORDED_LATE',
+  COACHING_CHANGED: 'people.trail.action.COACHING_CHANGED',
 };
 
 /** The choices of the action filter: the overrides, then the actions in groups (UJ-17.S25). */
@@ -687,6 +688,10 @@ export class AuditText {
           total: this.decimal(entry.before),
           min: this.decimal(entry.after),
         });
+      case 'COACHING_CHANGED':
+        if (!entry.before) return this.i18n.t('people.trail.change.coachingNew', { after: entry.after });
+        if (!entry.after) return this.i18n.t('people.trail.change.coachingRemoved', { before: entry.before });
+        return this.i18n.t('people.trail.change.coachingChanged', { before: entry.before, after: entry.after });
       case 'COMPLETION_RECORDED_LATE':
         return this.i18n.t('people.trail.change.completionLate', { offering: entry.after });
     }

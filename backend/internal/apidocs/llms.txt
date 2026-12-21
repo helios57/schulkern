@@ -183,6 +183,12 @@
 - /api/v1/schulkern.epochs.v1.CoachService/ReturnPlan  [roles TEACHER,SCHOOL_ADMIN]: Sends a SUBMITTED or CONFIRMED plan back (DRAFT with the note; the enrolments are untouched).
 - /api/v1/schulkern.epochs.v1.CoachService/SetTargetBand  [roles TEACHER,SCHOOL_ADMIN]: Sets the target of a plan to one of the bands of the student's level (band 1–3) or to an individual target (target: from–to WS, *Eigene Vorgabe*).
 
+### CoachingService
+
+- /api/v1/schulkern.epochs.v1.CoachingService/DeleteCoachingAppointment  [roles TEACHER,SCHOOL_ADMIN]: Removes an appointment with all its days, once per idempotency key.
+- /api/v1/schulkern.epochs.v1.CoachingService/ListCoachingAppointments  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The appointments of one student that meet an epoch (first day on or before the epoch's last day, last day on or after its first day), or, with coach_user_id, the appointments of that coach (the caller herself, or any ...
+- /api/v1/schulkern.epochs.v1.CoachingService/SaveCoachingAppointment  [roles TEACHER,SCHOOL_ADMIN]: Enters a new appointment, or changes one in place (appointment.id set: the weekday, window or time, repetition, days, note and students; the weeks before a change keep their cards only when a later slice's *ab* is use...
+
 ### CompletionService
 
 - /api/v1/schulkern.epochs.v1.CompletionService/DeleteTimeEntry  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Deletes an entry (once per idempotency key); the same rights as SaveTimeEntry, and its errors PERMISSION_DENIED "self_module", INVALID_ARGUMENT "entry_id" and FAILED_PRECONDITION "time_log_locked".

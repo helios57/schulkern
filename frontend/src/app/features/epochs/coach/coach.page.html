@@ -341,6 +341,18 @@
 
           <sk-request-list [studentId]="d.studentId" />
 
+          @if (d.grid?.gridId) {
+            <sk-coaching-section
+              [appointments]="coaching.list()"
+              [enabled]="coaching.enabled()"
+              [studentId]="d.studentId"
+              [studentName]="firstName()"
+              [gridId]="d.grid?.gridId ?? ''"
+              [readOnly]="readOnly()"
+              data-e2e="coach.detail.coaching"
+            />
+          }
+
           @if (d.grid?.epoch?.id; as epochOfPlan) {
             <sk-plan-notes [studentId]="d.studentId" [epochId]="epochOfPlan" data-e2e="coach.detail.notes" />
           }
@@ -348,6 +360,7 @@
           @if (model(); as m) {
             @if (d.hasPlan) {
               <sk-nofixed-block [model]="m" />
+              <sk-coaching-unplaced [appointments]="unplaced()" mode="coach" />
               @if (readOnly()) {
                 <div class="sk-until-wide">
                   <div class="sk-seg sk-pl-days" role="group" [attr.aria-label]="i18n.t('plan.days')">
@@ -412,6 +425,11 @@
                             data-e2e="coach.cell.slot"
                           >
                             <span class="sk-strong" lang="de" data-e2e="coach.cell.title">{{ title(h.offering) }}</span>
+                            @if (overlapped().has(h.offering.id)) {
+                              <span skChip tone="warn" class="sk-xs" data-e2e="coach.cell.overlap"
+                                ><sk-icon name="alert" />{{ i18n.t('plan.coaching.mark.overlap') }}</span
+                              >
+                            }
                             @if (h.offering.typeLabel || h.offering.typeColour) {
                               <span class="sk-xs sk-strong" data-e2e="coach.cell.art">{{
                                 h.offering.typeLabel || kindText(h.offering)
@@ -542,6 +560,9 @@
                           </div>
                         }
                       }
+                      @for (a of coachingIn(day, cell.window); track a.id) {
+                        <sk-coaching-card [appointment]="a" mode="coach" />
+                      }
                     </div>
                   }
                 }
@@ -562,10 +583,12 @@
                 </div>
               }
             } @else if (readOnly()) {
+              <sk-coaching-unplaced [appointments]="coaching.list()" mode="coach" />
               <div class="sk-empty sk-co-empty" data-e2e="coach.empty.plan">
                 <div class="sk-strong">{{ i18n.t('epochs.coach.empty.read', { name: firstName() }) }}</div>
               </div>
             } @else {
+              <sk-coaching-unplaced [appointments]="coaching.list()" mode="coach" />
               <div class="sk-empty sk-co-empty" data-e2e="coach.empty.plan">
                 <div class="sk-strong">{{ i18n.t('epochs.coach.empty.title', { name: firstName() }) }}</div>
                 <div>{{ i18n.t('epochs.coach.empty.text') }}</div>

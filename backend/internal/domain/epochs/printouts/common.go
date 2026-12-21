@@ -14,6 +14,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 	"github.com/helios57/schulkern/backend/internal/pdf"
 )
@@ -27,6 +28,8 @@ type Context struct {
 	// Completions holds the completion of the confirmed enrolments a week plan prints, by enrolment ID: COMPLETED, NOT_COMPLETED or ""
 	// for one still open (slice 2F.1, UJ-15.S31). Nil while the plan does not show completions (before the closing week).
 	Completions map[string]string
+	// Coaching holds the coaching appointments a week plan prints, by student (slice 2F.9d; REQ-CUST-ACAD-054): a card without WS.
+	Coaching map[string][]*epochsv1.CoachingAppointment
 }
 
 func (c Context) t(key i18n.Key, params map[string]string) string {
