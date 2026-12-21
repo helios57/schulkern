@@ -2121,7 +2121,10 @@ type EnrolResponse struct {
 	// The new enrolment with its status and warnings.
 	Enrolment *Enrolment `protobuf:"bytes,1,opt,name=enrolment,proto3" json:"enrolment,omitempty"`
 	// The plan after the pick.
-	Plan          *Plan `protobuf:"bytes,2,opt,name=plan,proto3" json:"plan,omitempty"`
+	Plan *Plan `protobuf:"bytes,2,opt,name=plan,proto3" json:"plan,omitempty"`
+	// The offering lies at the time of a coaching appointment of the student (slice 2F.9d; REQ-CUST-ACAD-054): the hint *Coaching*,
+	// no CLASH and no decision.
+	Coaching      bool `protobuf:"varint,3,opt,name=coaching,proto3" json:"coaching,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2168,6 +2171,13 @@ func (x *EnrolResponse) GetPlan() *Plan {
 		return x.Plan
 	}
 	return nil
+}
+
+func (x *EnrolResponse) GetCoaching() bool {
+	if x != nil {
+		return x.Coaching
+	}
+	return false
 }
 
 // Names, changes or clears the alternative of a REQUESTED enrolment.
@@ -4342,10 +4352,11 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\n" +
 	"enrolments\x18\x01 \x03(\v2\x1e.schulkern.epochs.v1.EnrolmentR\n" +
 	"enrolments\x12#\n" +
-	"\repoch_numbers\x18\x02 \x03(\x05R\fepochNumbers\"|\n" +
+	"\repoch_numbers\x18\x02 \x03(\x05R\fepochNumbers\"\x98\x01\n" +
 	"\rEnrolResponse\x12<\n" +
 	"\tenrolment\x18\x01 \x01(\v2\x1e.schulkern.epochs.v1.EnrolmentR\tenrolment\x12-\n" +
-	"\x04plan\x18\x02 \x01(\v2\x19.schulkern.epochs.v1.PlanR\x04plan\"\xba\x01\n" +
+	"\x04plan\x18\x02 \x01(\v2\x19.schulkern.epochs.v1.PlanR\x04plan\x12\x1a\n" +
+	"\bcoaching\x18\x03 \x01(\bR\bcoaching\"\xba\x01\n" +
 	"\x15SetAlternativeRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +

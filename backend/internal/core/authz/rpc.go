@@ -183,11 +183,16 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.PlanService/SubmitPlan": ActionPlanBuild,
 	// The coach's plans (slice 2C.1): the row "Confirm an epoch plan, send it back, set the target band"; the
 	// service decides whose coachee.
-	"/schulkern.epochs.v1.CoachService/ListCoachees":   ActionCoachPlans,
-	"/schulkern.epochs.v1.CoachService/GetCoacheePlan": ActionCoachPlans,
-	"/schulkern.epochs.v1.CoachService/ConfirmPlan":    ActionCoachPlans,
-	"/schulkern.epochs.v1.CoachService/ReturnPlan":     ActionCoachPlans,
-	"/schulkern.epochs.v1.CoachService/SetTargetBand":  ActionCoachPlans,
+	// The coaching appointments (slice 2F.9d): the coach and the school admin change them, the service checks the coachee; the
+	// student, her guardians, every teacher and the office read them, the service decides whose.
+	"/schulkern.epochs.v1.CoachingService/SaveCoachingAppointment":   ActionCoachPlans,
+	"/schulkern.epochs.v1.CoachingService/DeleteCoachingAppointment": ActionCoachPlans,
+	"/schulkern.epochs.v1.CoachingService/ListCoachingAppointments":  ActionPlanBuild,
+	"/schulkern.epochs.v1.CoachService/ListCoachees":                 ActionCoachPlans,
+	"/schulkern.epochs.v1.CoachService/GetCoacheePlan":               ActionCoachPlans,
+	"/schulkern.epochs.v1.CoachService/ConfirmPlan":                  ActionCoachPlans,
+	"/schulkern.epochs.v1.CoachService/ReturnPlan":                   ActionCoachPlans,
+	"/schulkern.epochs.v1.CoachService/SetTargetBand":                ActionCoachPlans,
 	// The offerings of another level for one student (slice 2D.13): her coach, the secretary and the school admin.
 	"/schulkern.epochs.v1.PlanService/SetGridUnlock":         ActionGridUnlock,
 	"/schulkern.epochs.v1.PlanService/UnlockGridForStudents": ActionGridUnlock,

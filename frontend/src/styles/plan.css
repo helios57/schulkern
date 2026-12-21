@@ -777,3 +777,15 @@
 .sk-pl-nf-cards .sk-pl-remove {
   align-self: flex-start;
 }
+
+/* The card *Coaching* of a week view (slice 2F.9d): the coaching style, no subject or Art colour; an overlap draws a solid warning border. */
+.sk-pl-coaching {
+  border: 1px dashed var(--sk-accent);
+  background: var(--sk-accent-soft);
+  color: var(--sk-text);
+}
+
+.sk-pl-coaching--overlap {
+  border-style: solid;
+  border-color: var(--sk-warn);
+}

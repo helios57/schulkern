@@ -209,6 +209,11 @@ const (
 	// missing=2", the required reason; an export without that warning writes no row, the history of the exports holds it).
 	EnrolmentsExported Action = "ENROLMENTS_EXPORTED"
 
+	// CoachingChanged: a coaching appointment entered, changed or removed for one student (slice 2F.9d, REQ-CUST-ACAD-054; subject
+	// the student, related the appointment, field "coaching", before and after "<weekday> <start>-<end> <repeat> <first>..<last>
+	// <note>", empty for none; reason and override when it was saved over warnings).
+	CoachingChanged Action = "COACHING_CHANGED"
+
 	// APICall: a command made with a personal API key whose service wrote no row of its own (slice 1D.20,
 	// REQ-TECH-SEC-014; subject the school, field the method, after the result code such as "OK" or
 	// "INVALID_ARGUMENT"; never a body, a name or a reason). The row's via_api_key names the key.

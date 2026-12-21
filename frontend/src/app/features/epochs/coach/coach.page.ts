@@ -35,6 +35,11 @@ import { DecisionList } from '../decide/decisions';
 import { formatWs, parseWs } from '../../../core/settings/bands';
 import { RequestList } from '../../../core/requests/request-list';
 import { RequestsApi } from '../../../core/requests/requests.api';
+import { CoachingAppointmentsApi } from '../coaching/coaching.api';
+import { CoachingUnplaced } from '../coaching/coaching-unplaced';
+import { CoachingCard } from '../coaching/coaching-card';
+import { CoachingSection } from '../coaching/coaching-section';
+import { coachingFeed, overlappedOfferings, placedIn, unplaced } from '../coaching/coaching';
 import { CoachApi } from './coach.api';
 import { PlanNotes } from './plan-notes';
 import { SeriesRemoval } from './series-removal';
@@ -71,6 +76,9 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
   imports: [
     Button,
     Chip,
+    CoachingCard,
+    CoachingUnplaced,
+    CoachingSection,
     DecisionCard,
     Field,
     GridUnlockPanel,
@@ -104,6 +112,14 @@ export class CoachPage {
   protected readonly makeWeekPlan = () =>
     this.api.weekPlanPdf(this.selected(), this.list()?.epoch?.id ?? this.epochId());
   private readonly api = inject(CoachApi);
+  /** The coaching appointments of the selected child (slice 2F.9d): the cards of the week and the list below the notes. */
+  private readonly coachingApi = inject(CoachingAppointmentsApi);
+  protected readonly coaching = coachingFeed(this.coachingApi, () => {
+    const studentId = this.selected();
+    return studentId ? { studentId, epochId: this.list()?.epoch?.id ?? '' } : null;
+  });
+  /** The offerings of the child's enrolments that an appointment overlaps: their cards carry the mark *Überschneidung*. */
+  protected readonly overlapped = computed(() => overlappedOfferings(this.coaching.list()));
   private readonly decide = inject(DecideApi);
   private readonly requests = inject(RequestsApi);
   /** The open requests to the coach per student (slice 2D.4): *1 Anfrage offen* in the list. */
@@ -118,6 +134,14 @@ export class CoachPage {
   protected readonly waitingList = new DecisionList();
 
   protected readonly days = WEEKDAYS;
+
+  /** The appointments that overlap no window of the child's grid. */
+  protected readonly unplaced = computed(() => unplaced(this.coaching.list(), this.model()?.grid.windows ?? []));
+
+  /** The appointments of the child that stand in a window of a weekday. */
+  protected coachingIn(day: number, w: { startsAt: string; endsAt: string }) {
+    return placedIn(this.coaching.list(), day, w.startsAt, w.endsAt);
+  }
   protected readonly list = signal<ListCoacheesResponse | undefined>(undefined);
   protected readonly selected = signal(this.studentParam);
   protected readonly detail = signal<GetCoacheePlanResponse | undefined>(undefined);

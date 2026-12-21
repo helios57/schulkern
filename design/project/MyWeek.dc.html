@@ -118,6 +118,14 @@ a{color:inherit}
                     <span class="sk-only-desk" style="font-weight: 500">{{c.meta}}</span>
                   </a>
                 </sc-if>
+                <sc-if value="{{c.hasExtra}}" hint-placeholder-val="{{ false }}">
+                  <a href="#coaching" class="sk-slot sk-slot--study" aria-label="{{c.extraAria}}" style="min-height: 44px; padding: 4px clamp(2px, 0.9cqw, 6px); text-decoration: none">
+                    <span class="sk-only-phone sk-num" style="text-align: center; font-size: 11px">Coach</span>
+                    <span class="sk-only-desk" lang="de" style="overflow-wrap: anywhere">Coaching · Lukas Meier · Gruppenraum</span>
+                    <span class="sk-only-desk" style="font-weight: 500">ohne WS</span>
+                    <span class="sk-chip sk-chip--warn">Überschneidung</span>
+                  </a>
+                </sc-if>
                 <sc-if value="{{c.isEmpty}}" hint-placeholder-val="{{ false }}"><div style="flex: 1; min-height: 44px; border: 1px dashed var(--sk-border); border-radius: calc(var(--sk-r)*.6)"></div></sc-if>
               </div>
             </sc-for>
@@ -300,8 +308,10 @@ class Component extends DCLogic {
         isSlot: v !== '.', isEmpty: v === '.',
         cls: 'sk-slot' + (!m ? ' sk-slot--free' : (m.pending ? ' sk-slot--pending' : (m.study ? ' sk-slot--study' : ''))),
         title: m ? m.t : 'Frei', code: m ? INFO[v][0] : 'frei', href: m ? 'OfferingInfo.dc.html' : 'Planner.dc.html', aria: d + ' ' + t[0] + ' ' + (m ? m.t : 'frei'),
-        meta: m ? (m.topic ? 'Thema: ' + m.topic + ' · ' : '') + (m.meta || (m.ws ? fmt(m.ws) + ' WS' : 'ohne WS')) : ''
+        meta: m ? (m.topic ? 'Thema: ' + m.topic + ' · ' : '') + (m.meta || (m.ws ? fmt(m.ws) + ' WS' : 'ohne WS')) : '',
+        hasExtra: !parent && v === 'hand', extraAria: 'Di 11:00 Coaching mit Lukas Meier im Gruppenraum, Überschneidung mit Handarbeit'
       });
+      if (!parent && v === 'hand') dayRows[d].push({ start: '11:00', title: 'Coaching · Lukas Meier', meta: 'bis 12:00 · Gruppenraum · ohne WS · Überschneidung', href: '#coaching' });
       if (v !== '.') dayRows[d].push({
         start: t[0], title: m ? m.t : 'Frei', href: m ? 'OfferingInfo.dc.html' : 'Planner.dc.html',
         meta: m ? 'bis ' + (long ? times[d][r + 1][1] : t[1]) + ' · ' + INFO[v][1] + ' · ' + INFO[v][2] + (m.trial ? ' · Schnuppern' : '') + (m.topic ? ' · Thema: ' + m.topic : '') : 'kein Modul gewählt'

@@ -243,6 +243,10 @@ export class DashboardPage {
         return this.i18n.t('people.trail.change.enrolmentRejected', { offering: entry.after });
       case 'OVERRIDE_DECLINED':
         return this.i18n.t('people.trail.change.overrideDeclined', { offering: entry.after });
+      case 'COACHING_CHANGED':
+        if (!entry.before) return this.i18n.t('people.trail.change.coachingNew', { after: entry.after });
+        if (!entry.after) return this.i18n.t('people.trail.change.coachingRemoved', { before: entry.before });
+        return this.i18n.t('people.trail.change.coachingChanged', { before: entry.before, after: entry.after });
       case 'ENROLMENT_MOVED':
         return this.i18n.t('people.trail.change.enrolmentMoved', { before: entry.before, after: entry.after });
       case 'PLAN_CONFIRMED_OVERRIDE':

@@ -222,11 +222,15 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.PlanService/ConvertTrial":    planBuilders,
 	"/schulkern.epochs.v1.PlanService/SubmitPlan":      planBuilders,
 	// The coach's plans (slice 2C.1): UP-04 (own coachees, the service decides) and UP-09.
-	"/schulkern.epochs.v1.CoachService/ListCoachees":   moduleWriters,
-	"/schulkern.epochs.v1.CoachService/GetCoacheePlan": moduleWriters,
-	"/schulkern.epochs.v1.CoachService/ConfirmPlan":    moduleWriters,
-	"/schulkern.epochs.v1.CoachService/ReturnPlan":     moduleWriters,
-	"/schulkern.epochs.v1.CoachService/SetTargetBand":  moduleWriters,
+	// The coaching appointments (slice 2F.9d): teachers and the school admin change (the service checks the coachee), the plan viewers read.
+	"/schulkern.epochs.v1.CoachingService/SaveCoachingAppointment":   moduleWriters,
+	"/schulkern.epochs.v1.CoachingService/DeleteCoachingAppointment": moduleWriters,
+	"/schulkern.epochs.v1.CoachingService/ListCoachingAppointments":  planBuilders,
+	"/schulkern.epochs.v1.CoachService/ListCoachees":                 moduleWriters,
+	"/schulkern.epochs.v1.CoachService/GetCoacheePlan":               moduleWriters,
+	"/schulkern.epochs.v1.CoachService/ConfirmPlan":                  moduleWriters,
+	"/schulkern.epochs.v1.CoachService/ReturnPlan":                   moduleWriters,
+	"/schulkern.epochs.v1.CoachService/SetTargetBand":                moduleWriters,
 	// Deciding pending enrolments and the teacher's week (slice 2C.2): UP-04 (own offerings and coachees, the
 	// service decides) and UP-09; the secretary never decides.
 	// The offerings of another level for one student (slice 2D.13): UP-04 (own coachees, the service decides), UP-09 and the

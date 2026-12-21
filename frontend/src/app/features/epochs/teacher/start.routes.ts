@@ -1,3 +1,4 @@
+import { CoachingAppointmentsApi } from '../coaching/coaching.api';
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { I18n } from '../../../core/i18n/i18n';
@@ -15,7 +16,7 @@ import { TeacherApi } from './teacher.api';
 export const teacherStartRoutes: Routes = [
   {
     path: '',
-    providers: [TeacherApi, DecideApi],
+    providers: [TeacherApi, CoachingAppointmentsApi, DecideApi],
     resolve: {
       epochs: () => inject(I18n).register('epochs', epochsDictionary),
       plan: () => inject(I18n).register('plan', planDictionary),

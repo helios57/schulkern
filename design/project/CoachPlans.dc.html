@@ -130,7 +130,7 @@ a{color:inherit}
           <button type="button" class="sk-btn sk-btn--ghost" onClick="{{back}}" style="margin-left: -12px; padding: 0 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Alle Coachees</button>
         </div>
         <section class="sk-sheet" aria-label="{{dLabel}}" style="display: flex; flex-direction: column; gap: 16px; padding: clamp(12px, 4cqw, 20px)">
-          <div class="sk-actions"><a href="WeekPlanPdf.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Wochenplan als PDF</a></div>
+          <div class="sk-actions"><a href="WeekPlanPdf.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Wochenplan als PDF</a><sc-if value="{{hasCoaching}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn" style="min-height: 44px">Coaching eintragen</button></sc-if></div>
           <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
             <span class="sk-avatar" aria-hidden="true">{{dIni}}</span>
             <div style="flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
@@ -264,6 +264,14 @@ a{color:inherit}
                       <span class="sk-only-desk" style="font-weight: 500">{{c.meta}}</span>
                     </div>
                   </sc-if>
+                  <sc-if value="{{c.hasExtra}}" hint-placeholder-val="{{ false }}">
+                    <div class="sk-slot sk-slot--study" style="min-height: 44px; padding: 4px clamp(2px, 0.9cqw, 6px)">
+                      <span class="sk-only-phone sk-num" style="text-align: center; font-size: 11px">Coach</span>
+                      <span class="sk-only-desk" lang="de" style="overflow-wrap: anywhere">Coaching · Lukas Meier · Gruppenraum</span>
+                      <span class="sk-only-desk" style="font-weight: 500">ohne WS</span>
+                      <sc-if value="{{c.extraClash}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn">Überschneidung</span></sc-if>
+                    </div>
+                  </sc-if>
                   <sc-if value="{{c.isEmpty}}" hint-placeholder-val="{{ false }}"><div style="flex: 1; min-height: 44px"></div></sc-if>
                 </div>
               </sc-for>
@@ -283,6 +291,39 @@ a{color:inherit}
               <span style="flex: 1 1 200px; min-width: 0">{{noTime}}</span>
               <sc-if value="{{selfLink}}" hint-placeholder-val="{{ false }}"><a href="SelfModuleReview.dc.html" class="sk-btn sk-btn--ghost" style="padding: 0 8px">Selbstmodul ansehen</a></sc-if>
             </div>
+          </sc-if>
+
+          <sc-if value="{{hasCoachList}}" hint-placeholder-val="{{ true }}">
+            <section class="sk-card" aria-labelledby="cp-coaching" style="display: flex; flex-direction: column; gap: 8px">
+              <h3 class="sk-h3" id="cp-coaching" style="margin: 0">Coaching</h3>
+              <ul class="sk-list">
+                <li style="min-height: 44px"><span class="sk-list-main"><span class="sk-list-title">Di 11:00–12:00 · Fenster W3 · wöchentlich</span><span class="sk-list-meta">Lukas Meier · Gruppenraum · ab 12.01.2027 <span class="sk-chip sk-chip--warn">Überschneidung</span> <span class="sk-chip">Ausnahme</span></span></span><button type="button" class="sk-btn" style="min-height: 44px">Bearbeiten</button><button type="button" class="sk-btn sk-btn--ghost" style="min-height: 44px">Entfernen</button></li>
+                <li style="min-height: 44px"><span class="sk-list-main"><span class="sk-list-title">Mi 13:30–14:00 · eigene Zeit · einmal</span><span class="sk-list-meta">Lukas Meier · Zimmer 4 · 20.01.2027</span></span><button type="button" class="sk-btn" style="min-height: 44px">Bearbeiten</button><button type="button" class="sk-btn sk-btn--ghost" style="min-height: 44px">Entfernen</button></li>
+              </ul>
+            </section>
+            <section class="sk-card" aria-label="Coaching eintragen" style="display: flex; flex-direction: column; gap: 10px">
+              <h3 class="sk-h3" style="margin: 0">Coaching eintragen</h3>
+              <div class="sk-field"><label class="sk-label" for="co-day">Wochentag</label><select id="co-day" class="sk-input"><option>Montag</option><option selected>Dienstag</option><option>Mittwoch</option><option>Donnerstag</option><option>Freitag</option></select></div>
+              <div class="sk-field"><label class="sk-label" for="co-win">Fenster des Rasters oder eigene Zeit</label><select id="co-win" class="sk-input"><option selected>W3 · 11:00–12:00</option><option>W4 · 13:30–14:30</option><option>Eigene Zeit</option></select></div>
+              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+                <div class="sk-field"><label class="sk-label" for="co-from">Von</label><input id="co-from" class="sk-input sk-num" type="text" inputmode="numeric" autocomplete="off" value="11:00"></div>
+                <div class="sk-field"><label class="sk-label" for="co-to">Bis</label><input id="co-to" class="sk-input sk-num" type="text" inputmode="numeric" autocomplete="off" value="12:00"></div>
+              </div>
+              <div class="sk-field"><label class="sk-label" id="co-rep">Wiederholung</label><div class="sk-seg" role="group" aria-labelledby="co-rep" style="flex-wrap: wrap"><button type="button" aria-pressed="true">wöchentlich</button><button type="button" aria-pressed="false">alle zwei Wochen</button><button type="button" aria-pressed="false">einmal</button></div></div>
+              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+                <div class="sk-field"><label class="sk-label" for="co-first">Erster Tag</label><input id="co-first" class="sk-input sk-num" type="text" inputmode="numeric" autocomplete="off" value="12.01.2027"></div>
+                <div class="sk-field"><label class="sk-label" for="co-last">Letzter Tag</label><input id="co-last" class="sk-input sk-num" type="text" inputmode="numeric" autocomplete="off" value="25.06.2027"></div>
+              </div>
+              <div class="sk-field"><label class="sk-label" for="co-note">Notiz</label><textarea id="co-note" class="sk-input" rows="2" maxlength="120">Lernstand besprechen</textarea><div class="sk-help">Höchstens 120 Zeichen.</div></div>
+              <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary">Speichern</button><button type="button" class="sk-btn">Abbrechen</button></div>
+            </section>
+            <section class="sk-card" aria-label="Überschneidung" style="display: flex; flex-direction: column; gap: 8px">
+              <h3 class="sk-h3" style="margin: 0">Überschneidung</h3>
+              <div class="sk-row" style="background: var(--sk-warn-soft); border-color: transparent; color: var(--sk-warn)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span style="flex: 1; min-width: 0">Das Coaching am Di 11:00–12:00 überschneidet sich mit:</span></div>
+              <ul class="sk-list"><li style="min-height: 44px"><span class="sk-list-main"><span class="sk-list-title">Nora Keller: Handarbeit (Di 11:00–12:00)</span></span></li></ul>
+              <div class="sk-field"><label class="sk-label" for="co-reason">Begründung</label><textarea id="co-reason" class="sk-input" rows="2"></textarea><div class="sk-error" role="alert">Bitte eine Begründung angeben.</div></div>
+              <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary">Trotzdem speichern</button><button type="button" class="sk-btn">Abbrechen</button></div>
+            </section>
           </sc-if>
 
           <sc-if value="{{hasAsked}}" hint-placeholder-val="{{ false }}">
@@ -500,8 +541,10 @@ class Component extends DCLogic {
         isSlot: true, isEmpty: false,
         cls: 'sk-slot' + (!m ? ' sk-slot--free' : (waits || m.pending ? ' sk-slot--pending' : (m.study ? ' sk-slot--study' : ''))),
         title: m ? m.t : 'Frei', short: m ? m.s : 'frei',
+        hasExtra: sel.id === 'nora' && key === 'Di3', extraClash: !!m,
         meta: !m ? '' : (waits ? (sel.dec.trial ? 'Schnuppern · wartet' : 'wartet auf Entscheid') : (sel.dec && sel.dec.trial && key === sel.dec.key ? 'Schnuppern · ohne WS' : (m.ws ? fmt(m.ws) + ' WS' + (m.pending ? ' · angefragt' : '') : 'ohne WS')))
       });
+      if (sel.id === 'nora' && key === 'Di3') dayRows[d].push({ start: t[0], title: 'Coaching · Lukas Meier', meta: 'bis ' + t[1] + ' · Gruppenraum · ohne WS' + (m ? ' · Überschneidung' : '') });
       if (m) dayRows[d].push({ start: t[0], title: m.t, meta: 'bis ' + (long ? times[d][r + 1][1] : t[1]) + ' · ' + cells[cells.length - 1].meta });
     }));
 
@@ -582,6 +625,7 @@ class Component extends DCLogic {
       decTitle: sel.dec ? (sel.dec.trial ? 'Schnuppern in ' : 'Einschreibung in ') + M[sel.dec.mod].t + ' · ' + sel.dec.when : '',
       decWarnLabel: sel.dec && sel.dec.trial ? 'Schnuppern:' : 'Regel nicht erfüllt:',
       hasClash: movedCase && sel.id === 'nora',
+      hasCoaching: true, hasCoachList: sel.id === 'nora',
       decRule: sel.dec ? sel.dec.rule : '', decNote: sel.dec ? sel.dec.note : '', decNoteBy: 'Notiz von ' + first + ':',
       decComment: st.decComment, setDecComment: (e) => this.setState({ decComment: e.target.value, decErr: false }),
       decInvalid: st.decErr ? 'true' : 'false', decErr: st.decErr,

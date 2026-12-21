@@ -1119,7 +1119,8 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 			out.Enrolment = en
 		}
 	}
-	return nil
+	out.Coaching, err = coachesAt(ctx, tx, e, student, me)
+	return err
 }
 
 // Withdraw removes an enrolment. Inside the enrolment window the student, her guardian or staff remove it at once;

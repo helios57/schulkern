@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-21: slice 2F.9d, the coach enters a coaching appointment (issue 349, wish 176)
+
+A coach enters a coaching appointment for one coachee in her plan (*Coaching eintragen*: weekday, a window of the grid or an own time, repetition, first and last day, note); the card *Coaching* shows in the coach's plan, on her *Start*, in the student's and guardians' *Meine Woche* and in the week plan PDF, without WS. Warnings (outside the windows *Coaching wählbar*, over *Höchstens pro Woche*, overlap) are saved with a reason; the child, and the guardians where the grid says so, are told. New service `CoachingService` (`ListCoachingAppointments`, `SaveCoachingAppointment`, `DeleteCoachingAppointment`), migration 0154; a window that becomes a fixed block loses its mark *Coaching wählbar*.
+
 ## 2026-12-21: slice 2F.9c, coaching settings of a time grid (issue 348, wish 176)
 
 The school admin sets per time grid whether coaches enter *Coaching-Termine*, the windows that take offerings in which coaching may lie (*Coaching wählbar*; a fixed block cannot be marked), *Höchstens pro Woche* (1 to 10 or empty) and *Eltern benachrichtigen* (`CatalogService.ListCoachingSettings`, `SaveCoachingSettings`; `coaching_grid_settings` and `coaching_windows`, migration 0153; `REQ-CUST-ACAD-054`; `UJ-17.S90`, `E74`). The page *Zeitfenster* shows the summary of each grid and marks the windows. One audit row per grid, open pages follow live, nobody is told. The appointments themselves follow in slices 2F.9d and 2F.9e.

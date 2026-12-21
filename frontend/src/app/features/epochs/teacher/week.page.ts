@@ -12,6 +12,10 @@ import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { OverrideRequest, OwnerRole } from '../../../../gen/schulkern/core/v1/override';
 import { RequestsApi } from '../../../core/requests/requests.api';
+import { CoachingAppointmentsApi } from '../coaching/coaching.api';
+import { CoachingUnplaced } from '../coaching/coaching-unplaced';
+import { CoachingCard } from '../coaching/coaching-card';
+import { coachingFeed, unplaced } from '../coaching/coaching';
 import { DecisionCard } from '../decide/decision-card';
 import { DecisionList } from '../decide/decisions';
 import { WEEKDAYS, isOwnTime, offeringTitle, tenths } from '../plan/plan';
@@ -31,7 +35,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
  */
 @Component({
   selector: 'sk-teacher-week-page',
-  imports: [CalendarExport, Chip, DecisionCard, Icon, RouterLink],
+  imports: [CalendarExport, Chip, CoachingCard, CoachingUnplaced, DecisionCard, Icon, RouterLink],
   templateUrl: './week.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,6 +53,12 @@ export class TeacherWeekPage {
   /** The open requests the teacher owns (slice 2D.4; UJ-16.S24). */
   private readonly openRequests = signal<OverrideRequest[]>([]);
   private readonly session = inject(SessionStore);
+  /** Her own coaching appointments (slice 2F.9d; UJ-16.S56): the cards of *Start*. */
+  private readonly coaching = coachingFeed(inject(CoachingAppointmentsApi), () => {
+    const userId = this.session.me()?.userId;
+    const epochId = this.week()?.epoch?.id;
+    return userId && epochId ? { coachUserId: userId, epochId } : null;
+  });
 
   protected readonly value = value;
   protected readonly days = WEEKDAYS;
@@ -232,8 +242,11 @@ export class TeacherWeekPage {
     }
   }
 
+  /** Her appointments that overlap no window of the drawn grid. */
+  protected readonly unplaced = computed(() => unplaced(this.coaching.list(), this.week()?.windows ?? []));
+
   protected cells(day: number) {
-    return weekCells(this.week()?.windows ?? [], this.offerings(), day);
+    return weekCells(this.week()?.windows ?? [], this.offerings(), day, this.coaching.list());
   }
 
   /** *Zeitraster*: draws another grid of the school. */

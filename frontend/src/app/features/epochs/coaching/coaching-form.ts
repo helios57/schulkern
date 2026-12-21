@@ -1,0 +1,396 @@
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { GrpcError, GrpcStatus } from 'nggorpc';
+import { CoachingAppointment, CoachingRepeat, CoachingWarning } from '../../../../gen/schulkern/epochs/v1/coaching';
+import { TimeWindow } from '../../../../gen/schulkern/core/v1/settings';
+import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { Button } from '../../../ui/button';
+import { WEEKDAYS } from '../plan/plan';
+import {
+  CoachingDraft,
+  DRAFT_ERROR_KEY,
+  DraftError,
+  NOTE_MAX,
+  REASON_MAX,
+  appointmentOf,
+  checkDraft,
+  draftOf,
+  emptyDraft,
+  parseIso,
+  warningLine,
+  weekdayOfDate,
+} from './coaching';
+import { CoachingAppointmentsApi } from './coaching.api';
+
+/** The refusals the form shows as its own text; any other answer is the general failure. */
+const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3', 'plan.day.4', 'plan.day.5'];
+
+const REFUSALS: Readonly<Record<string, I18nKey>> = {
+  coaching_off: 'plan.coaching.error.off',
+  coaching_mixed_grids: 'plan.coaching.error.grids',
+};
+
+/**
+ * The dialog *Coaching eintragen* and the sheet *Überschneidung* (board CoachPlans, slice 2F.9d; UJ-16.S56, E46; ADR-23): the
+ * coach enters or changes an appointment for one child (a group appointment keeps its students). *Speichern* checks first; with
+ * warnings the sheet lists them and *Trotzdem speichern* saves with a reason (stored, audited, badged).
+ */
+@Component({
+  selector: 'sk-coaching-form',
+  imports: [Button],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="sk-pl-sheet-wrap">
+      @if (!warnings()) {
+        <form
+          class="sk-sheet sk-pl-sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="coaching-form-title"
+          novalidate
+          (submit)="$event.preventDefault(); save()"
+          data-e2e="coaching.form"
+        >
+          <h2 class="sk-h3 sk-m0" id="coaching-form-title">
+            {{ i18n.t(draft().id ? 'plan.coaching.form.edit' : 'plan.coaching.form.title') }}
+          </h2>
+          <p class="sk-sm sk-muted sk-m0" data-e2e="coaching.form.for">
+            {{ i18n.t('plan.coaching.form.for', { name: names() }) }}
+          </p>
+          <div class="sk-field">
+            <label class="sk-label" for="cf-weekday">{{ i18n.t('plan.coaching.form.weekday') }}</label>
+            <select
+              class="sk-input"
+              id="cf-weekday"
+              (change)="setWeekday(value($event))"
+              data-e2e="coaching.form.weekday"
+            >
+              <option value="0" [selected]="draft().weekday === 0">
+                {{ i18n.t('plan.coaching.form.weekday.pick') }}
+              </option>
+              @for (d of days; track d) {
+                <option [value]="d" [selected]="draft().weekday === d">{{ i18n.t(dayKey(d)) }}</option>
+              }
+            </select>
+            @if (error() === 'weekday') {
+              <div class="sk-error" role="alert" data-e2e="coaching.form.error">{{ errorText() }}</div>
+            }
+          </div>
+          <div class="sk-field">
+            <label class="sk-label" for="cf-window">{{ i18n.t('plan.coaching.form.window') }}</label>
+            <select class="sk-input" id="cf-window" (change)="setWindow(value($event))" data-e2e="coaching.form.window">
+              @for (w of windowsOfDay(); track w.position) {
+                <option [value]="w.id" [selected]="draft().windowId === w.id">{{ w.startsAt }}–{{ w.endsAt }}</option>
+              }
+              <option value="" [selected]="draft().windowId === ''">
+                {{ i18n.t('plan.coaching.form.window.own') }}
+              </option>
+            </select>
+          </div>
+          @if (!draft().windowId) {
+            <div class="sk-row">
+              <div class="sk-field">
+                <label class="sk-label" for="cf-start">{{ i18n.t('plan.coaching.form.start') }}</label>
+                <input
+                  class="sk-input sk-num"
+                  id="cf-start"
+                  type="time"
+                  [value]="draft().start"
+                  (input)="patch({ start: value($event) })"
+                  data-e2e="coaching.form.start"
+                />
+              </div>
+              <div class="sk-field">
+                <label class="sk-label" for="cf-end">{{ i18n.t('plan.coaching.form.end') }}</label>
+                <input
+                  class="sk-input sk-num"
+                  id="cf-end"
+                  type="time"
+                  [value]="draft().end"
+                  (input)="patch({ end: value($event) })"
+                  data-e2e="coaching.form.end"
+                />
+              </div>
+            </div>
+            @if (error() === 'time') {
+              <div class="sk-error" role="alert" data-e2e="coaching.form.error">{{ errorText() }}</div>
+            }
+          }
+          <div class="sk-field">
+            <label class="sk-label" for="cf-repeat">{{ i18n.t('plan.coaching.form.repeat') }}</label>
+            <select class="sk-input" id="cf-repeat" (change)="setRepeat(value($event))" data-e2e="coaching.form.repeat">
+              @for (r of repeats; track r.value) {
+                <option [value]="r.value" [selected]="draft().repeat === r.value">{{ i18n.t(r.key) }}</option>
+              }
+            </select>
+          </div>
+          <div class="sk-field">
+            <label class="sk-label" for="cf-first">{{ i18n.t('plan.coaching.form.first') }}</label>
+            <input
+              class="sk-input sk-num"
+              id="cf-first"
+              type="date"
+              [value]="draft().first"
+              (input)="patch({ first: value($event) })"
+              data-e2e="coaching.form.first"
+            />
+            @if (error() === 'first') {
+              <div class="sk-error" role="alert" data-e2e="coaching.form.error">{{ errorText() }}</div>
+            }
+          </div>
+          @if (draft().repeat !== once) {
+            <div class="sk-field">
+              <label class="sk-label" for="cf-last">{{ i18n.t('plan.coaching.form.last') }}</label>
+              <input
+                class="sk-input sk-num"
+                id="cf-last"
+                type="date"
+                [value]="draft().last"
+                (input)="patch({ last: value($event) })"
+                data-e2e="coaching.form.last"
+              />
+              <div class="sk-help">{{ i18n.t('plan.coaching.form.last.help') }}</div>
+              @if (error() === 'last') {
+                <div class="sk-error" role="alert" data-e2e="coaching.form.error">{{ errorText() }}</div>
+              }
+            </div>
+          }
+          <div class="sk-field">
+            <label class="sk-label" for="cf-note">{{ i18n.t('plan.coaching.form.note') }}</label>
+            <input
+              class="sk-input"
+              id="cf-note"
+              type="text"
+              autocomplete="off"
+              [attr.maxlength]="noteMax"
+              [value]="draft().note"
+              (input)="patch({ note: value($event) })"
+              data-e2e="coaching.form.note"
+            />
+            <div class="sk-help">{{ i18n.t('plan.coaching.form.note.help') }}</div>
+          </div>
+          @if (failed()) {
+            <p class="sk-error sk-m0" role="alert" data-e2e="coaching.form.failed">{{ failedText() }}</p>
+          }
+          <div class="sk-actions">
+            <button skButton type="button" [disabled]="busy()" (click)="closed.emit()" data-e2e="coaching.form.cancel">
+              {{ i18n.t('plan.coaching.form.cancel') }}
+            </button>
+            <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="coaching.form.save">
+              {{ i18n.t('plan.coaching.form.save') }}
+            </button>
+          </div>
+        </form>
+      } @else {
+        <section
+          class="sk-sheet sk-pl-sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="coaching-sheet-title"
+          data-e2e="coaching.sheet"
+        >
+          <h2 class="sk-h3 sk-m0" id="coaching-sheet-title">{{ i18n.t('plan.coaching.sheet.title') }}</h2>
+          <ul class="sk-pl-warns" data-e2e="coaching.sheet.warnings">
+            @for (line of warningLines(); track $index) {
+              <li data-e2e="coaching.sheet.warning">{{ line }}</li>
+            }
+          </ul>
+          <p class="sk-sm sk-m0">{{ i18n.t('plan.coaching.sheet.intro') }}</p>
+          <div class="sk-field">
+            <label class="sk-label" for="cf-reason">{{ i18n.t('plan.coaching.sheet.reason') }}</label>
+            <textarea
+              class="sk-input"
+              id="cf-reason"
+              rows="3"
+              [attr.maxlength]="reasonMax"
+              [attr.aria-invalid]="reasonMissing()"
+              [value]="reason()"
+              (input)="setReason($event)"
+              data-e2e="coaching.sheet.reason"
+            ></textarea>
+            @if (reasonMissing()) {
+              <div class="sk-error" role="alert" data-e2e="coaching.sheet.reason.error">
+                {{ i18n.t('plan.coaching.sheet.reason.missing') }}
+              </div>
+            }
+          </div>
+          @if (failed()) {
+            <p class="sk-error sk-m0" role="alert" data-e2e="coaching.sheet.failed">{{ failedText() }}</p>
+          }
+          <div class="sk-actions">
+            <button
+              skButton
+              type="button"
+              [disabled]="busy()"
+              (click)="warnings.set(undefined)"
+              data-e2e="coaching.sheet.back"
+            >
+              {{ i18n.t('plan.coaching.sheet.cancel') }}
+            </button>
+            <button
+              skButton
+              variant="primary"
+              type="button"
+              [disabled]="busy()"
+              (click)="confirm()"
+              data-e2e="coaching.sheet.confirm"
+            >
+              {{ i18n.t('plan.coaching.sheet.confirm') }}
+            </button>
+          </div>
+        </section>
+      }
+    </div>
+  `,
+})
+export class CoachingForm implements OnInit {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(CoachingAppointmentsApi);
+  protected readonly days = WEEKDAYS;
+  protected readonly once = CoachingRepeat.COACHING_REPEAT_ONCE;
+  protected readonly noteMax = NOTE_MAX;
+  protected readonly reasonMax = REASON_MAX;
+  protected readonly repeats: readonly { value: CoachingRepeat; key: I18nKey }[] = [
+    { value: CoachingRepeat.COACHING_REPEAT_WEEKLY, key: 'plan.coaching.repeat.weekly' },
+    { value: CoachingRepeat.COACHING_REPEAT_BIWEEKLY, key: 'plan.coaching.repeat.biweekly' },
+    { value: CoachingRepeat.COACHING_REPEAT_ONCE, key: 'plan.coaching.form.repeat.once' },
+  ];
+
+  /** The students of the appointment: a new one takes this child. */
+  readonly studentIds = input.required<readonly string[]>();
+  /** Their names, for "für Mael". */
+  readonly studentNames = input.required<readonly string[]>();
+  /** The time grid of the children: its module windows are offered (a fixed block takes no appointment). */
+  readonly gridId = input.required<string>();
+  /** The appointment to change; unset for a new one. */
+  readonly appointment = input<CoachingAppointment | undefined>(undefined);
+  /** The appointment was saved. */
+  readonly saved = output<void>();
+  /** The dialog was left. */
+  readonly closed = output<void>();
+
+  protected readonly draft = signal<CoachingDraft>(emptyDraft());
+  protected readonly error = signal<DraftError | undefined>(undefined);
+  protected readonly warnings = signal<readonly CoachingWarning[] | undefined>(undefined);
+  protected readonly reason = signal('');
+  protected readonly reasonMissing = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly failed = signal<I18nKey | undefined>(undefined);
+  private readonly key = crypto.randomUUID();
+  private readonly windows = signal<readonly TimeWindow[]>([]);
+
+  protected readonly names = computed(() => this.studentNames().join(', '));
+  protected readonly windowsOfDay = computed(() => this.windows().filter((w) => w.weekday === this.draft().weekday));
+  protected readonly warningLines = computed(() => (this.warnings() ?? []).map((w) => warningLine(this.i18n, w)));
+  protected readonly errorText = computed(() => {
+    const e = this.error();
+    if (!e) return '';
+    const first = parseIso(this.draft().first);
+    return this.i18n.t(DRAFT_ERROR_KEY[e], {
+      day: this.i18n.t(this.dayKey(this.draft().weekday || (first ? weekdayOfDate(first) : 1))),
+    });
+  });
+  protected readonly failedText = computed(() => {
+    const k = this.failed();
+    return k ? this.i18n.t(k) : '';
+  });
+
+  ngOnInit(): void {
+    // The form opens on the appointment to change, else empty; the windows of the grid follow.
+    const a = this.appointment();
+    if (a) this.draft.set(draftOf(a));
+    this.api.windows(this.gridId()).then(
+      (list) => this.windows.set(list),
+      (error: unknown) => console.warn('the time windows did not load', error),
+    );
+  }
+
+  protected dayKey(d: number): I18nKey {
+    return LONG_DAYS[d - 1] ?? LONG_DAYS[0];
+  }
+
+  protected value(event: Event): string {
+    return (event.target as HTMLInputElement).value;
+  }
+
+  protected setReason(event: Event): void {
+    this.reason.set((event.target as HTMLTextAreaElement).value);
+    this.reasonMissing.set(false);
+  }
+
+  protected patch(p: Partial<CoachingDraft>): void {
+    this.draft.update((d) => ({ ...d, ...p }));
+    this.error.set(undefined);
+  }
+
+  protected setWeekday(text: string): void {
+    const weekday = Number(text);
+    // The first window of the new day stands in; a day without windows takes an own time.
+    const first = this.windows().find((w) => w.weekday === weekday);
+    this.patch({ weekday, windowId: first?.id ?? '' });
+  }
+
+  protected setWindow(id: string): void {
+    this.patch({ windowId: id });
+  }
+
+  protected setRepeat(text: string): void {
+    this.patch({ repeat: Number(text) as CoachingRepeat });
+  }
+
+  private request(): CoachingAppointment {
+    return appointmentOf(this.draft(), this.appointment()?.studentIds ?? this.studentIds());
+  }
+
+  /** Checks the form, then asks the server for the warnings; none: saved. */
+  protected async save(): Promise<void> {
+    if (this.busy()) return;
+    const bad = checkDraft(this.draft());
+    this.error.set(bad);
+    if (bad) return;
+    this.busy.set(true);
+    this.failed.set(undefined);
+    try {
+      const checked = await this.api.save(this.key, this.request(), { checkOnly: true });
+      if (checked.warnings.length > 0) {
+        this.warnings.set(checked.warnings);
+        return;
+      }
+      await this.api.save(this.key, this.request());
+      this.saved.emit();
+    } catch (error) {
+      this.fail(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** *Trotzdem speichern*: saves over the warnings with the reason. */
+  protected async confirm(): Promise<void> {
+    if (this.busy()) return;
+    if (!this.reason().trim()) {
+      this.reasonMissing.set(true);
+      return;
+    }
+    this.busy.set(true);
+    this.failed.set(undefined);
+    try {
+      await this.api.save(this.key, this.request(), { overrideReason: this.reason().trim() });
+      this.saved.emit();
+    } catch (error) {
+      this.fail(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private fail(error: unknown): void {
+    console.warn('the coaching appointment was not saved', error);
+    if (error instanceof GrpcError && error.code === GrpcStatus.PERMISSION_DENIED) {
+      this.failed.set('plan.coaching.error.denied');
+    } else if (error instanceof GrpcError && REFUSALS[error.message]) {
+      this.failed.set(REFUSALS[error.message]);
+    } else {
+      this.failed.set('plan.coaching.error.failed');
+    }
+  }
+}

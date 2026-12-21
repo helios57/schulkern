@@ -607,7 +607,14 @@ export interface EnrolResponse {
     | Enrolment
     | undefined;
   /** The plan after the pick. */
-  plan: Plan | undefined;
+  plan:
+    | Plan
+    | undefined;
+  /**
+   * The offering lies at the time of a coaching appointment of the student (slice 2F.9d; REQ-CUST-ACAD-054): the hint *Coaching*,
+   * no CLASH and no decision.
+   */
+  coaching: boolean;
 }
 
 /** Names, changes or clears the alternative of a REQUESTED enrolment. */
@@ -4504,7 +4511,7 @@ export const EnrolSeriesResponse: MessageFns<EnrolSeriesResponse> = {
 };
 
 function createBaseEnrolResponse(): EnrolResponse {
-  return { enrolment: undefined, plan: undefined };
+  return { enrolment: undefined, plan: undefined, coaching: false };
 }
 
 export const EnrolResponse: MessageFns<EnrolResponse> = {
@@ -4514,6 +4521,9 @@ export const EnrolResponse: MessageFns<EnrolResponse> = {
     }
     if (message.plan !== undefined) {
       Plan.encode(message.plan, writer.uint32(18).fork()).join();
+    }
+    if (message.coaching !== false) {
+      writer.uint32(24).bool(message.coaching);
     }
     return writer;
   },
@@ -4547,6 +4557,14 @@ export const EnrolResponse: MessageFns<EnrolResponse> = {
             message.plan = Plan.decode(reader, reader.uint32());
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.coaching = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4563,6 +4581,7 @@ export const EnrolResponse: MessageFns<EnrolResponse> = {
     return {
       enrolment: isSet(object.enrolment) ? Enrolment.fromJSON(object.enrolment) : undefined,
       plan: isSet(object.plan) ? Plan.fromJSON(object.plan) : undefined,
+      coaching: isSet(object.coaching) ? globalThis.Boolean(object.coaching) : false,
     };
   },
 
@@ -4573,6 +4592,9 @@ export const EnrolResponse: MessageFns<EnrolResponse> = {
     }
     if (message.plan !== undefined) {
       obj.plan = Plan.toJSON(message.plan);
+    }
+    if (message.coaching !== false) {
+      obj.coaching = message.coaching;
     }
     return obj;
   },
@@ -4586,6 +4608,7 @@ export const EnrolResponse: MessageFns<EnrolResponse> = {
       ? Enrolment.fromPartial(object.enrolment)
       : undefined;
     message.plan = (object.plan !== undefined && object.plan !== null) ? Plan.fromPartial(object.plan) : undefined;
+    message.coaching = object.coaching ?? false;
     return message;
   },
 };

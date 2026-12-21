@@ -1,3 +1,4 @@
+import { CoachingAppointmentsApi } from '../coaching/coaching.api';
 import { Routes } from '@angular/router';
 import { I18n } from '../../../core/i18n/i18n';
 import { inject } from '@angular/core';
@@ -19,7 +20,7 @@ import { SelfModuleApi } from './self-module.api';
 export const planRoutes: Routes = [
   {
     path: '',
-    providers: [PlanApi, SelfModuleApi, SchoolGrids, MyCompletionsApi],
+    providers: [PlanApi, CoachingAppointmentsApi, SelfModuleApi, SchoolGrids, MyCompletionsApi],
     resolve: {
       texts: () => inject(I18n).register('plan', planDictionary),
       modules: () => inject(I18n).register('modules', modulesDictionary),

@@ -169,6 +169,7 @@
   </div>
 
   <sk-nofixed-block [model]="m" [editable]="true" [canRemove]="canPick()" [busy]="busy()" (removed)="remove($event)" />
+  <sk-coaching-unplaced [appointments]="unplaced()" />
   @if (canPropose()) {
     <div class="sk-actions" data-e2e="plan.self.actions">
       <a routerLink="/plan/self-module" [queryParams]="proposeParams()" class="sk-btn" data-e2e="plan.self.propose">{{
@@ -266,6 +267,11 @@
                         >{{ o.offering.subjectName }}</span
                       >
                     }
+                    @if (overlapped().has(o.offering.id)) {
+                      <span skChip tone="warn" class="sk-pl-chip" data-e2e="plan.option.overlap"
+                        ><sk-icon name="alert" />{{ i18n.t('plan.coaching.mark.overlap') }}</span
+                      >
+                    }
                     @if (o.doubled) {
                       <span skChip tone="warn" class="sk-pl-chip" data-e2e="plan.option.doubled"
                         ><sk-icon name="alert" />{{ i18n.t('plan.doubled', { titles: o.doubled }) }}</span
@@ -334,6 +340,9 @@
               </button>
             }
           </div>
+        }
+        @for (a of coachingIn(x.weekday, x.cell); track a.id) {
+          <sk-coaching-card [appointment]="a" />
         }
       </div>
     }

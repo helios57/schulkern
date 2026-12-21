@@ -216,6 +216,7 @@ func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
 		}
 		out.blocks = append(out.blocks, &planBlock{weekday: int(f.GetWeekday()), from: from, to: to, lead: f.GetTitle(), when: when, info: info})
 	}
+	c.layoutCoaching(&out, v, covered)
 	return out
 }
 

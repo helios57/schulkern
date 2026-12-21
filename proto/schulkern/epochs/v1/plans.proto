@@ -612,6 +612,9 @@ message EnrolResponse {
   Enrolment enrolment = 1;
   // The plan after the pick.
   Plan plan = 2;
+  // The offering lies at the time of a coaching appointment of the student (slice 2F.9d; REQ-CUST-ACAD-054): the hint *Coaching*,
+  // no CLASH and no decision.
+  bool coaching = 3;
 }
 
 // Names, changes or clears the alternative of a REQUESTED enrolment.
