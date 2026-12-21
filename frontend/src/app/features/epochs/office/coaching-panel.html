@@ -1,0 +1,93 @@
+@if (ready()) {
+  <section class="sk-card sk-st-card sk-kinds" aria-labelledby="coaching-t" data-e2e="coaching">
+    <h2 class="sk-h3 sk-m0" id="coaching-t">{{ i18n.t('epochs.coaching.title') }}</h2>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('epochs.coaching.lead') }}</p>
+    @if (failed()) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="coaching.failed">{{ i18n.t('epochs.coaching.error.load') }}</p>
+    }
+    <p class="sk-sm sk-strong sk-m0" data-e2e="coaching.summary">{{ summary() }}</p>
+    <label class="sk-check">
+      <input
+        type="checkbox"
+        [checked]="draft().enabled"
+        [disabled]="!editable()"
+        (change)="setEnabled($any($event.target).checked)"
+        data-e2e="coaching.enabled"
+      />{{ i18n.t('epochs.coaching.enabled') }}
+    </label>
+    @if (draft().enabled) {
+      <fieldset class="sk-vstack" data-e2e="coaching.windows">
+        <legend class="sk-label">{{ i18n.t('epochs.coaching.windows.legend') }}</legend>
+        <p class="sk-help sk-m0">{{ i18n.t('epochs.coaching.windows.help') }}</p>
+        @for (d of days(); track d.day) {
+          <div class="sk-vstack" role="group" [attr.aria-label]="dayName(d.day)" data-e2e="coaching.day">
+            <p class="sk-sm sk-strong sk-m0">{{ dayName(d.day) }}</p>
+            @for (r of d.rows; track r.id) {
+              @if (r.n === null) {
+                <p class="sk-sm sk-muted sk-m0" data-e2e="coaching.fixed" [attr.data-window]="r.id">
+                  {{ rowText(r) }}: {{ i18n.t('epochs.coaching.fixed') }}
+                </p>
+              } @else {
+                <label class="sk-check" data-e2e="coaching.window" [attr.data-window]="r.id">
+                  <input
+                    type="checkbox"
+                    [checked]="draft().windowIds.has(r.id)"
+                    [disabled]="!editable()"
+                    (change)="toggle(r.id)"
+                  />{{ rowText(r) }}
+                </label>
+              }
+            }
+          </div>
+        }
+      </fieldset>
+      <sk-field
+        [label]="i18n.t('epochs.coaching.max')"
+        [help]="i18n.t('epochs.coaching.max.help')"
+        [error]="maxError()"
+      >
+        <input
+          skInput
+          class="sk-num"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          maxlength="2"
+          [value]="draft().max"
+          [disabled]="!editable()"
+          (input)="setMax(value($event))"
+          data-e2e="coaching.max"
+        />
+      </sk-field>
+      <label class="sk-check">
+        <input
+          type="checkbox"
+          [checked]="draft().notify"
+          [disabled]="!editable()"
+          (change)="setNotify($any($event.target).checked)"
+          data-e2e="coaching.notify"
+        />{{ i18n.t('epochs.coaching.notify') }}
+      </label>
+      <p class="sk-help sk-m0">{{ i18n.t('epochs.coaching.notify.help') }}</p>
+    }
+    @if (error()) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="coaching.error">{{ error() }}</p>
+    }
+    <div class="sk-actions">
+      <button
+        skButton
+        variant="primary"
+        class="sk-btn--block"
+        type="button"
+        [disabled]="saving() || !dirty() || !editable()"
+        (click)="save()"
+        data-e2e="coaching.save"
+      >
+        {{ i18n.t('epochs.coaching.save') }}
+      </button>
+    </div>
+    @if (note()) {
+      <p class="sk-sm sk-strong sk-m0" role="status" data-e2e="coaching.note">{{ note() }}</p>
+    }
+  </section>
+}

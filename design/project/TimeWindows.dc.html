@@ -117,6 +117,28 @@ a{color:inherit}
       <p class="sk-sm sk-strong" role="status" style="margin: 0">Die Arten sind gespeichert.</p>
     </section>
 
+    <!-- Coaching-Termine des gewaehlten Rasters (Folge 2F.9c): Schalter, wählbare Fenster, Höchstzahl, Eltern; die Zusammenfassung zeigt den gespeicherten Stand. Ein fester Block steht ohne Auswahl da. -->
+    <section class="sk-card" aria-labelledby="tw-t-coaching" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px">
+      <h2 class="sk-h3" id="tw-t-coaching" style="margin: 0">Coaching</h2>
+      <p class="sk-sm sk-muted" style="margin: 0">Die Coaches tragen die Coaching-Termine ihrer Coachees selbst ein. Aus: Dieses Raster hat keine Coaching-Termine; ein fester Block «Coaching» bleibt davon unberührt.</p>
+      <p class="sk-sm sk-strong" style="margin: 0">Coaching-Termine: 2 Fenster wählbar · höchstens 2 pro Woche · Eltern werden benachrichtigt</p>
+      <label class="sk-check"><input type="checkbox" checked>Coaching-Termine</label>
+      <fieldset style="border: 0; margin: 0; padding: 0; display: grid; gap: 6px">
+        <legend class="sk-label">Coaching wählbar</legend>
+        <p class="sk-help" style="margin: 0">Markiere die Zeitfenster, in denen Coaching liegen darf. Ohne Markierung sind alle Zeiten erlaubt; ein Termin ausserhalb ist nur eine Warnung.</p>
+        <p class="sk-sm sk-strong" style="margin: 0">Dienstag</p>
+        <label class="sk-check"><input type="checkbox">Zeitfenster 2 · 09:45–10:45</label>
+        <label class="sk-check"><input type="checkbox" checked>Zeitfenster 3 · 11:00–12:00</label>
+        <p class="sk-sm sk-strong" style="margin: 0">Mittwoch</p>
+        <p class="sk-sm sk-muted" style="margin: 0">Fester Block Coaching · 11:00–11:45: nicht wählbar</p>
+      </fieldset>
+      <div class="sk-field"><label class="sk-label" for="tw-cmax">Höchstens pro Woche</label><input class="sk-input sk-num" id="tw-cmax" type="text" inputmode="numeric" value="0" aria-invalid="true"><span class="sk-help">Wie viele Coaching-Termine ein Kind pro Woche höchstens hat, 1 bis 10; leer heisst ohne Höchstzahl.</span><span class="sk-error" role="alert">1 bis 10 oder leer.</span></div>
+      <label class="sk-check"><input type="checkbox" checked>Eltern benachrichtigen</label>
+      <p class="sk-help" style="margin: 0">Ein neuer, geänderter oder entfernter Termin wird auch den Eltern gemeldet. Ausgeschaltet erfährt es nur das Kind.</p>
+      <button type="button" class="sk-btn sk-btn--primary" style="min-height: 44px; width: 100%">Speichern</button>
+      <p class="sk-sm sk-strong" role="status" style="margin: 0">Gespeichert.</p>
+    </section>
+
     <div class="sk-cols">
 
       <div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
@@ -149,6 +171,7 @@ a{color:inherit}
                 <div style="flex: 1 1 110px; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px">
                   <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px">
                     <span class="sk-xs sk-muted">{{w.useText}}</span>
+                    <sc-if value="{{w.coachingMark}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Coaching wählbar</span></sc-if>
                     <sc-if value="{{w.changed}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Geändert</span></sc-if>
                     <sc-if value="{{w.isNew}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neu</span></sc-if>
                   </span>
@@ -352,7 +375,7 @@ class Component extends DCLogic {
         idS: 'tw-s-' + w.id, idE: 'tw-e-' + w.id, s: w.s, e: w.e,
         setS: setTime(i, 's'), setE: setTime(i, 'e'),
         useText: u ? u.text : 'Noch nicht genutzt',
-        changed: isChanged(w), isNew: !savedById[w.id],
+        coachingMark: w.id === 'Di3' || w.id === 'Do3', changed: isChanged(w), isNew: !savedById[w.id],
         hasErr: !!err, err: err,
         remove: remove(w, i), removeLabel: 'Zeitfenster ' + (i + 1) + ' entfernen',
         blocked: st.blocked === w.id,

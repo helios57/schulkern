@@ -280,5 +280,6 @@
   "api.keys": "Alle Schlüssel der Schule",
   "api.keys.empty": "Noch niemand hat einen API-Schlüssel erstellt.",
   "api.keys.failed": "Die Schlüssel lassen sich gerade nicht laden.",
-  "api.revokeQuestion": "Schlüssel «{name}» von {owner} widerrufen? Die Person erhält eine Mitteilung und eine E-Mail."
+  "api.revokeQuestion": "Schlüssel «{name}» von {owner} widerrufen? Die Person erhält eine Mitteilung und eine E-Mail.",
+  "tw.coaching.mark": "Coaching wählbar"
 }

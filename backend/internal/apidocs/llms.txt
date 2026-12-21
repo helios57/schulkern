@@ -154,6 +154,7 @@
 - /api/v1/schulkern.epochs.v1.CatalogService/DissolveOfferingSeries  [roles TEACHER,SCHOOL_ADMIN]: Dissolves the series an offering is in: every offering of it is unlinked, and nobody's enrolments change.
 - /api/v1/schulkern.epochs.v1.CatalogService/GetOffering  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: One offering.
 - /api/v1/schulkern.epochs.v1.CatalogService/GetWeekProgramme  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The week programme of an offering: one entry per school week of its epoch with the texts (empty for a week without any).
+- /api/v1/schulkern.epochs.v1.CatalogService/ListCoachingSettings  [every role]: The coaching settings of the time grids (slice 2F.9c): every signed-in role reads them (the appointments of a later slice follow them), the school admin alone saves them.
 - /api/v1/schulkern.epochs.v1.CatalogService/ListEpochOfferings  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The offering catalog of an epoch (board Catalog): the epochs of the school year that holds today with their number of offerings, and every offering of the chosen epoch the caller may see (a draft only for its teachers...
 - /api/v1/schulkern.epochs.v1.CatalogService/ListEpochs  [read only; roles SCHOOL_ADMIN]: The epochs of a school year by number, and the years to choose from: the one that holds today (the default) or the one after it (year_id).
 - /api/v1/schulkern.epochs.v1.CatalogService/ListGridGradeRules  [roles SCHOOL_ADMIN]: The grades that also see the offerings of a time grid, *Auch sichtbar für*: the school admin alone reads and saves them.
@@ -161,6 +162,7 @@
 - /api/v1/schulkern.epochs.v1.CatalogService/ListMyOfferings  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The offerings (PROFILES §3, "Epochs: catalog and offerings").
 - /api/v1/schulkern.epochs.v1.CatalogService/ListOfferingTypes  [read only; every role]: The kinds (*Arten*) of the time grids: every signed-in role reads them, the school admin alone saves and removes them.
 - /api/v1/schulkern.epochs.v1.CatalogService/ReleaseOffering  [roles TEACHER,SCHOOL_ADMIN]: Releases a draft: students and guardians see it from now on.
+- /api/v1/schulkern.epochs.v1.CatalogService/SaveCoachingSettings  [roles SCHOOL_ADMIN]: Saves the settings of one grid, once per idempotency key: one audit row when they changed.
 - /api/v1/schulkern.epochs.v1.CatalogService/SaveEpoch  [roles SCHOOL_ADMIN]: Creates an epoch (no id; it gets the next number of the school year) or changes one.
 - /api/v1/schulkern.epochs.v1.CatalogService/SaveGridGradeRules  [roles SCHOOL_ADMIN]: Saves the whole list of one grid, once per idempotency key: one audit row when it changed, open clients live, and a notice to the family of each student who sees the grid's offerings because of the change or no longer...
 - /api/v1/schulkern.epochs.v1.CatalogService/SaveLevelWorkloadBands  [roles SCHOOL_ADMIN]: Saves the bands of one level, the whole list.

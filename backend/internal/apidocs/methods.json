@@ -6937,6 +6937,77 @@
   {
    "service": "CatalogService",
    "package": "schulkern.epochs.v1",
+   "name": "ListCoachingSettings",
+   "path": "/api/v1/schulkern.epochs.v1.CatalogService/ListCoachingSettings",
+   "feature": "epochs",
+   "summary": "The coaching settings of the time grids (slice 2F.9c): every signed-in role reads them (the appointments of a later slice follow them), the school admin alone saves them.",
+   "description": "The coaching settings of the time grids (slice 2F.9c): every signed-in role reads them (the appointments of a later slice follow them), the school admin alone saves them. A grid without a row has Coaching-Termine off. A change is audited (field coaching_settings), reaches open clients live (CoachingSettingsChanged) and tells nobody; existing appointments stay. The settings of one grid, or of every grid for an empty grid_id (a grid without a row reads as off, with notify_guardians on). INVALID_ARGUMENT \"grid\" for a grid_id that is no UUID; NOT_FOUND \"grid\" for an unknown grid.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.read",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "TEACHER",
+     "SECRETARY",
+     "KITCHEN_STAFF",
+     "CARE_STAFF",
+     "BUS_DRIVER",
+     "FINANCE_ADMIN",
+     "SCHOOL_ADMIN",
+     "DPO_AUDITOR"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "grid"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ListCoachingSettingsRequest",
+    "fullName": "schulkern.epochs.v1.ListCoachingSettingsRequest",
+    "description": "Asks for the coaching settings of one grid or of every grid.",
+    "fields": [
+     {
+      "name": "grid_id",
+      "json": "gridId",
+      "type": "string",
+      "description": "The ID of the time grid (UUID); empty for every grid."
+     }
+    ]
+   },
+   "response": {
+    "name": "ListCoachingSettingsResponse",
+    "fullName": "schulkern.epochs.v1.ListCoachingSettingsResponse",
+    "description": "The coaching settings asked for.",
+    "fields": [
+     {
+      "name": "settings",
+      "json": "settings",
+      "type": "CoachingSettings[]",
+      "description": "One entry per grid asked for, the default grid first, then by name."
+     }
+    ]
+   },
+   "example": {
+    "gridId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"gridId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/ListCoachingSettings"
+  },
+  {
+   "service": "CatalogService",
+   "package": "schulkern.epochs.v1",
    "name": "ListEpochOfferings",
    "path": "/api/v1/schulkern.epochs.v1.CatalogService/ListEpochOfferings",
    "feature": "epochs",
@@ -7458,6 +7529,88 @@
     "offeringId": "\u003cid from a List... answer\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/ReleaseOffering"
+  },
+  {
+   "service": "CatalogService",
+   "package": "schulkern.epochs.v1",
+   "name": "SaveCoachingSettings",
+   "path": "/api/v1/schulkern.epochs.v1.CatalogService/SaveCoachingSettings",
+   "feature": "epochs",
+   "summary": "Saves the settings of one grid, once per idempotency key: one audit row when they changed.",
+   "description": "Saves the settings of one grid, once per idempotency key: one audit row when they changed. Switched off, the marked windows and the maximum stay stored for the next time. INVALID_ARGUMENT \"idempotency_key\", \"grid\" (no UUID), \"max_per_week\" (outside 1-10), \"window\" (an id that is no UUID or no window of the grid), \"coaching_fixed_block\" (a fixed block marked); NOT_FOUND \"grid\" for an unknown grid. School admin only; PERMISSION_DENIED for everyone else.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "grid",
+    "max_per_week",
+    "window",
+    "coaching_fixed_block"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveCoachingSettingsRequest",
+    "fullName": "schulkern.epochs.v1.SaveCoachingSettingsRequest",
+    "description": "Saves the coaching settings of one grid.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice."
+     },
+     {
+      "name": "settings",
+      "json": "settings",
+      "type": "CoachingSettings",
+      "description": "The settings to store; grid_id names the grid."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveCoachingSettingsResponse",
+    "fullName": "schulkern.epochs.v1.SaveCoachingSettingsResponse",
+    "description": "The settings of the grid after the save.",
+    "fields": [
+     {
+      "name": "settings",
+      "json": "settings",
+      "type": "CoachingSettings",
+      "description": "The stored settings."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "settings": {
+     "gridId": "\u003cid from a List... answer\u003e",
+     "enabled": "\u003ctrue or false: ask the person\u003e",
+     "windowIds": [
+      "\u003cid from a List... answer\u003e"
+     ],
+     "maxPerWeek": "\u003cnumber\u003e",
+     "notifyGuardians": "\u003ctrue or false: ask the person\u003e"
+    }
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"settings\":{\"gridId\":\"\u003cid from a List... answer\u003e\",\"enabled\":\"\u003ctrue or false: ask the person\u003e\",\"windowIds\":[\"\u003cid from a List... answer\u003e\"],\"maxPerWeek\":\"\u003cnumber\u003e\",\"notifyGuardians\":\"\u003ctrue or false: ask the person\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/SaveCoachingSettings"
   },
   {
    "service": "CatalogService",

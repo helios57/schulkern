@@ -102,6 +102,9 @@
   @if (kindsPanel(); as panel) {
     <ng-container [ngComponentOutlet]="panel" [ngComponentOutletInputs]="{ gridId: gridId() }" />
   }
+  @if (coachingPanel(); as panel) {
+    <ng-container [ngComponentOutlet]="panel" [ngComponentOutletInputs]="coachingInputs()" />
+  }
   <div class="sk-cols">
     <div class="sk-tw-col">
       <div class="sk-seg sk-tw-days" role="group" [attr.aria-label]="i18n.t('settings.tw.weekday')">
@@ -160,6 +163,11 @@
               <div class="sk-tw-state">
                 <span>
                   <span class="sk-xs sk-muted" data-e2e="tw.row.use">{{ useText(r.w, r.n) }}</span>
+                  @if (marked(r.w)) {
+                    <span skChip tone="accent" data-e2e="tw.row.coaching"
+                      ><sk-icon name="check" />{{ i18n.t('settings.tw.coaching.mark') }}</span
+                    >
+                  }
                   @if (changedKeys().has(r.w.key)) {
                     <span skChip tone="warn" data-e2e="tw.row.changed"
                       ><sk-icon name="alert" />{{ i18n.t('settings.tw.changed') }}</span

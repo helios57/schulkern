@@ -5766,6 +5766,36 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.CoachingSettings": {
+        "description": "The coaching settings of one time grid.",
+        "properties": {
+          "enabled": {
+            "description": "Whether coaches enter coaching appointments in this grid (default off).",
+            "type": "boolean"
+          },
+          "gridId": {
+            "description": "The ID of the time grid (UUID).",
+            "type": "string"
+          },
+          "maxPerWeek": {
+            "description": "The most appointments one student has in a week; 0 means no maximum, else 1-10.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "notifyGuardians": {
+            "description": "Whether the guardians with academic view are told of an appointment (default on); the student always is.",
+            "type": "boolean"
+          },
+          "windowIds": {
+            "description": "The windows that take offerings in which coaching may lie (Coaching wählbar); none marked means every window and any own time are allowed. Window IDs (UUID) of the grid, never a fixed block.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.CompletionEntry": {
         "description": "One participant's completion as the screen sends it.",
         "properties": {
@@ -8743,6 +8773,29 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.ListCoachingSettingsRequest": {
+        "description": "Asks for the coaching settings of one grid or of every grid.",
+        "properties": {
+          "gridId": {
+            "description": "The ID of the time grid (UUID); empty for every grid.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListCoachingSettingsResponse": {
+        "description": "The coaching settings asked for.",
+        "properties": {
+          "settings": {
+            "description": "One entry per grid asked for, the default grid first, then by name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.CoachingSettings"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.ListEpochOfferingsRequest": {
         "description": "Asks for the offerings of one epoch.",
         "properties": {
@@ -10817,6 +10870,30 @@
           "rule": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.ModuleRule",
             "description": "The module rule that was evaluated."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveCoachingSettingsRequest": {
+        "description": "Saves the coaching settings of one grid.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice.",
+            "type": "string"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.CoachingSettings",
+            "description": "The settings to store; grid_id names the grid."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveCoachingSettingsResponse": {
+        "description": "The settings of the grid after the save.",
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.CoachingSettings",
+            "description": "The stored settings."
           }
         },
         "type": "object"
@@ -19107,6 +19184,84 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.epochs.v1.CatalogService/ListCoachingSettings": {
+      "post": {
+        "description": "The coaching settings of the time grids (slice 2F.9c): every signed-in role reads them (the appointments of a later slice follow them), the school admin alone saves them. A grid without a row has Coaching-Termine off. A change is audited (field coaching_settings), reaches open clients live (CoachingSettingsChanged) and tells nobody; existing appointments stay. The settings of one grid, or of every grid for an empty grid_id (a grid without a row reads as off, with notify_guardians on). INVALID_ARGUMENT \"grid\" for a grid_id that is no UUID; NOT_FOUND \"grid\" for an unknown grid.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "CatalogService_ListCoachingSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "gridId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.ListCoachingSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.ListCoachingSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The coaching settings of the time grids (slice 2F.9c): every signed-in role reads them (the appointments of a later slice follow them), the school admin alone saves them.",
+        "tags": [
+          "CatalogService"
+        ],
+        "x-schulkern-action": "settings.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "grid"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN",
+          "DPO_AUDITOR"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.epochs.v1.CatalogService/ListEpochOfferings": {
       "post": {
         "description": "The offering catalog of an epoch (board Catalog): the epochs of the school year that holds today with their number of offerings, and every offering of the chosen epoch the caller may see (a draft only for its teachers and the office), by weekday and time window, those without a fixed time last, with the enrolment counts. Teachers, secretary and school admin. INVALID_ARGUMENT \"epoch_id\" for an ID that is not a UUID; an unknown one lists no offerings. No limit on the number.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
@@ -19608,6 +19763,100 @@
           "TEACHER_BUSY",
           "ROOM_BUSY"
         ]
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.CatalogService/SaveCoachingSettings": {
+      "post": {
+        "description": "Saves the settings of one grid, once per idempotency key: one audit row when they changed. Switched off, the marked windows and the maximum stay stored for the next time. INVALID_ARGUMENT \"idempotency_key\", \"grid\" (no UUID), \"max_per_week\" (outside 1-10), \"window\" (an id that is no UUID or no window of the grid), \"coaching_fixed_block\" (a fixed block marked); NOT_FOUND \"grid\" for an unknown grid. School admin only; PERMISSION_DENIED for everyone else.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "CatalogService_SaveCoachingSettings",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "settings": {
+                  "gridId": "\u003cid from a List... answer\u003e",
+                  "enabled": "\u003ctrue or false: ask the person\u003e",
+                  "windowIds": [
+                    "\u003cid from a List... answer\u003e"
+                  ],
+                  "maxPerWeek": "\u003cnumber\u003e",
+                  "notifyGuardians": "\u003ctrue or false: ask the person\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SaveCoachingSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SaveCoachingSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves the settings of one grid, once per idempotency key: one audit row when they changed.",
+        "tags": [
+          "CatalogService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "grid",
+          "max_per_week",
+          "window",
+          "coaching_fixed_block"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/SaveEpoch": {

@@ -178,6 +178,58 @@ export interface SaveGridGradeRulesResponse {
   rules: GridGradeRule[];
 }
 
+/** The coaching settings of one time grid. */
+export interface CoachingSettings {
+  /** The ID of the time grid (UUID). */
+  gridId: string;
+  /** Whether coaches enter coaching appointments in this grid (default off). */
+  enabled: boolean;
+  /**
+   * The windows that take offerings in which coaching may lie (Coaching wählbar); none marked means every window and any
+   * own time are allowed. Window IDs (UUID) of the grid, never a fixed block.
+   */
+  windowIds: string[];
+  /** The most appointments one student has in a week; 0 means no maximum, else 1-10. */
+  maxPerWeek: number;
+  /** Whether the guardians with academic view are told of an appointment (default on); the student always is. */
+  notifyGuardians: boolean;
+}
+
+/** Asks for the coaching settings of one grid or of every grid. */
+export interface ListCoachingSettingsRequest {
+  /** The ID of the time grid (UUID); empty for every grid. */
+  gridId: string;
+}
+
+/** The coaching settings asked for. */
+export interface ListCoachingSettingsResponse {
+  /** One entry per grid asked for, the default grid first, then by name. */
+  settings: CoachingSettings[];
+}
+
+/** Saves the coaching settings of one grid. */
+export interface SaveCoachingSettingsRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice. */
+  idempotencyKey: string;
+  /** The settings to store; grid_id names the grid. */
+  settings: CoachingSettings | undefined;
+}
+
+/** The settings of the grid after the save. */
+export interface SaveCoachingSettingsResponse {
+  /** The stored settings. */
+  settings: CoachingSettings | undefined;
+}
+
+/**
+ * The live event of a change of the coaching settings of a grid (scope school): the grid's ID only. Open clients load
+ * the settings again.
+ */
+export interface CoachingSettingsChanged {
+  /** The ID of the time grid (UUID) whose settings changed. */
+  gridId: string;
+}
+
 /**
  * The live event of a change of the Arten of a grid (scope school): the grid's ID only. Open clients load the
  * offerings again.
@@ -1767,6 +1819,532 @@ export const SaveGridGradeRulesResponse: MessageFns<SaveGridGradeRulesResponse> 
   fromPartial(object: DeepPartial<SaveGridGradeRulesResponse>): SaveGridGradeRulesResponse {
     const message = createBaseSaveGridGradeRulesResponse();
     message.rules = object.rules?.map((e) => GridGradeRule.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseCoachingSettings(): CoachingSettings {
+  return { gridId: "", enabled: false, windowIds: [], maxPerWeek: 0, notifyGuardians: false };
+}
+
+export const CoachingSettings: MessageFns<CoachingSettings> = {
+  encode(message: CoachingSettings, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.gridId !== "") {
+      writer.uint32(10).string(message.gridId);
+    }
+    if (message.enabled !== false) {
+      writer.uint32(16).bool(message.enabled);
+    }
+    for (const v of message.windowIds) {
+      writer.uint32(26).string(v!);
+    }
+    if (message.maxPerWeek !== 0) {
+      writer.uint32(32).int32(message.maxPerWeek);
+    }
+    if (message.notifyGuardians !== false) {
+      writer.uint32(40).bool(message.notifyGuardians);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CoachingSettings {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCoachingSettings();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.gridId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.enabled = reader.bool();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.windowIds.push(reader.string());
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.maxPerWeek = reader.int32();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.notifyGuardians = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CoachingSettings {
+    return {
+      gridId: isSet(object.gridId)
+        ? globalThis.String(object.gridId)
+        : isSet(object.grid_id)
+        ? globalThis.String(object.grid_id)
+        : "",
+      enabled: isSet(object.enabled) ? globalThis.Boolean(object.enabled) : false,
+      windowIds: globalThis.Array.isArray(object?.windowIds)
+        ? object.windowIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.window_ids)
+        ? object.window_ids.map((e: any) => globalThis.String(e))
+        : [],
+      maxPerWeek: isSet(object.maxPerWeek)
+        ? globalThis.Number(object.maxPerWeek)
+        : isSet(object.max_per_week)
+        ? globalThis.Number(object.max_per_week)
+        : 0,
+      notifyGuardians: isSet(object.notifyGuardians)
+        ? globalThis.Boolean(object.notifyGuardians)
+        : isSet(object.notify_guardians)
+        ? globalThis.Boolean(object.notify_guardians)
+        : false,
+    };
+  },
+
+  toJSON(message: CoachingSettings): unknown {
+    const obj: any = {};
+    if (message.gridId !== "") {
+      obj.gridId = message.gridId;
+    }
+    if (message.enabled !== false) {
+      obj.enabled = message.enabled;
+    }
+    if (message.windowIds?.length) {
+      obj.windowIds = message.windowIds;
+    }
+    if (message.maxPerWeek !== 0) {
+      obj.maxPerWeek = Math.round(message.maxPerWeek);
+    }
+    if (message.notifyGuardians !== false) {
+      obj.notifyGuardians = message.notifyGuardians;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<CoachingSettings>): CoachingSettings {
+    return CoachingSettings.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<CoachingSettings>): CoachingSettings {
+    const message = createBaseCoachingSettings();
+    message.gridId = object.gridId ?? "";
+    message.enabled = object.enabled ?? false;
+    message.windowIds = object.windowIds?.map((e) => e) || [];
+    message.maxPerWeek = object.maxPerWeek ?? 0;
+    message.notifyGuardians = object.notifyGuardians ?? false;
+    return message;
+  },
+};
+
+function createBaseListCoachingSettingsRequest(): ListCoachingSettingsRequest {
+  return { gridId: "" };
+}
+
+export const ListCoachingSettingsRequest: MessageFns<ListCoachingSettingsRequest> = {
+  encode(message: ListCoachingSettingsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.gridId !== "") {
+      writer.uint32(10).string(message.gridId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListCoachingSettingsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListCoachingSettingsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.gridId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListCoachingSettingsRequest {
+    return {
+      gridId: isSet(object.gridId)
+        ? globalThis.String(object.gridId)
+        : isSet(object.grid_id)
+        ? globalThis.String(object.grid_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ListCoachingSettingsRequest): unknown {
+    const obj: any = {};
+    if (message.gridId !== "") {
+      obj.gridId = message.gridId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListCoachingSettingsRequest>): ListCoachingSettingsRequest {
+    return ListCoachingSettingsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ListCoachingSettingsRequest>): ListCoachingSettingsRequest {
+    const message = createBaseListCoachingSettingsRequest();
+    message.gridId = object.gridId ?? "";
+    return message;
+  },
+};
+
+function createBaseListCoachingSettingsResponse(): ListCoachingSettingsResponse {
+  return { settings: [] };
+}
+
+export const ListCoachingSettingsResponse: MessageFns<ListCoachingSettingsResponse> = {
+  encode(message: ListCoachingSettingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.settings) {
+      CoachingSettings.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListCoachingSettingsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListCoachingSettingsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.settings.push(CoachingSettings.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListCoachingSettingsResponse {
+    return {
+      settings: globalThis.Array.isArray(object?.settings)
+        ? object.settings.map((e: any) => CoachingSettings.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ListCoachingSettingsResponse): unknown {
+    const obj: any = {};
+    if (message.settings?.length) {
+      obj.settings = message.settings.map((e) => CoachingSettings.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListCoachingSettingsResponse>): ListCoachingSettingsResponse {
+    return ListCoachingSettingsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ListCoachingSettingsResponse>): ListCoachingSettingsResponse {
+    const message = createBaseListCoachingSettingsResponse();
+    message.settings = object.settings?.map((e) => CoachingSettings.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseSaveCoachingSettingsRequest(): SaveCoachingSettingsRequest {
+  return { idempotencyKey: "", settings: undefined };
+}
+
+export const SaveCoachingSettingsRequest: MessageFns<SaveCoachingSettingsRequest> = {
+  encode(message: SaveCoachingSettingsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.settings !== undefined) {
+      CoachingSettings.encode(message.settings, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveCoachingSettingsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveCoachingSettingsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.settings = CoachingSettings.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveCoachingSettingsRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      settings: isSet(object.settings) ? CoachingSettings.fromJSON(object.settings) : undefined,
+    };
+  },
+
+  toJSON(message: SaveCoachingSettingsRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.settings !== undefined) {
+      obj.settings = CoachingSettings.toJSON(message.settings);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveCoachingSettingsRequest>): SaveCoachingSettingsRequest {
+    return SaveCoachingSettingsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveCoachingSettingsRequest>): SaveCoachingSettingsRequest {
+    const message = createBaseSaveCoachingSettingsRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.settings = (object.settings !== undefined && object.settings !== null)
+      ? CoachingSettings.fromPartial(object.settings)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseSaveCoachingSettingsResponse(): SaveCoachingSettingsResponse {
+  return { settings: undefined };
+}
+
+export const SaveCoachingSettingsResponse: MessageFns<SaveCoachingSettingsResponse> = {
+  encode(message: SaveCoachingSettingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.settings !== undefined) {
+      CoachingSettings.encode(message.settings, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveCoachingSettingsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveCoachingSettingsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.settings = CoachingSettings.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveCoachingSettingsResponse {
+    return { settings: isSet(object.settings) ? CoachingSettings.fromJSON(object.settings) : undefined };
+  },
+
+  toJSON(message: SaveCoachingSettingsResponse): unknown {
+    const obj: any = {};
+    if (message.settings !== undefined) {
+      obj.settings = CoachingSettings.toJSON(message.settings);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveCoachingSettingsResponse>): SaveCoachingSettingsResponse {
+    return SaveCoachingSettingsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveCoachingSettingsResponse>): SaveCoachingSettingsResponse {
+    const message = createBaseSaveCoachingSettingsResponse();
+    message.settings = (object.settings !== undefined && object.settings !== null)
+      ? CoachingSettings.fromPartial(object.settings)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseCoachingSettingsChanged(): CoachingSettingsChanged {
+  return { gridId: "" };
+}
+
+export const CoachingSettingsChanged: MessageFns<CoachingSettingsChanged> = {
+  encode(message: CoachingSettingsChanged, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.gridId !== "") {
+      writer.uint32(10).string(message.gridId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CoachingSettingsChanged {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCoachingSettingsChanged();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.gridId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CoachingSettingsChanged {
+    return {
+      gridId: isSet(object.gridId)
+        ? globalThis.String(object.gridId)
+        : isSet(object.grid_id)
+        ? globalThis.String(object.grid_id)
+        : "",
+    };
+  },
+
+  toJSON(message: CoachingSettingsChanged): unknown {
+    const obj: any = {};
+    if (message.gridId !== "") {
+      obj.gridId = message.gridId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<CoachingSettingsChanged>): CoachingSettingsChanged {
+    return CoachingSettingsChanged.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<CoachingSettingsChanged>): CoachingSettingsChanged {
+    const message = createBaseCoachingSettingsChanged();
+    message.gridId = object.gridId ?? "";
     return message;
   },
 };
@@ -7913,6 +8491,38 @@ export const CatalogServiceDefinition = {
       requestType: SaveGridGradeRulesRequest as typeof SaveGridGradeRulesRequest,
       requestStream: false,
       responseType: SaveGridGradeRulesResponse as typeof SaveGridGradeRulesResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The coaching settings of the time grids (slice 2F.9c; REQ-CUST-ACAD-054; UJ-17.S90, E74): every signed-in role
+     * reads them (the appointments of a later slice follow them), the school admin alone saves them. A grid without a
+     * row has Coaching-Termine off. A change is audited (field coaching_settings), reaches open clients live
+     * (CoachingSettingsChanged) and tells nobody; existing appointments stay.
+     *
+     * The settings of one grid, or of every grid for an empty grid_id (a grid without a row reads as off, with
+     * notify_guardians on). INVALID_ARGUMENT "grid" for a grid_id that is no UUID; NOT_FOUND "grid" for an unknown grid.
+     */
+    listCoachingSettings: {
+      name: "ListCoachingSettings",
+      requestType: ListCoachingSettingsRequest as typeof ListCoachingSettingsRequest,
+      requestStream: false,
+      responseType: ListCoachingSettingsResponse as typeof ListCoachingSettingsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Saves the settings of one grid, once per idempotency key: one audit row when they changed. Switched off, the
+     * marked windows and the maximum stay stored for the next time. INVALID_ARGUMENT "idempotency_key", "grid" (no UUID),
+     * "max_per_week" (outside 1-10), "window" (an id that is no UUID or no window of the grid), "coaching_fixed_block"
+     * (a fixed block marked); NOT_FOUND "grid" for an unknown grid. School admin only; PERMISSION_DENIED for everyone
+     * else.
+     */
+    saveCoachingSettings: {
+      name: "SaveCoachingSettings",
+      requestType: SaveCoachingSettingsRequest as typeof SaveCoachingSettingsRequest,
+      requestStream: false,
+      responseType: SaveCoachingSettingsResponse as typeof SaveCoachingSettingsResponse,
       responseStream: false,
       options: {},
     },

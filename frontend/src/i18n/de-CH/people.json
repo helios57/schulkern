@@ -843,5 +843,14 @@
   "audit.yearPlanning": "Einschreibung für das ganze Schuljahr ab: {before} → {after}",
   "audit.offeringSeries": "Reihe von Angeboten: {before} → {after}",
   "trail.action.COMPLETION_RECORDED_LATE": "Abschluss nach der Abschlusswoche eingetragen",
-  "trail.change.completionLate": "Abschluss in «{offering}» nach der Abschlusswoche eingetragen"
+  "trail.change.completionLate": "Abschluss in «{offering}» nach der Abschlusswoche eingetragen",
+  "audit.coaching": "«{grid}»: Coaching-Termine {after} (bisher {before})",
+  "audit.coaching.off": "aus",
+  "audit.coaching.on": "ein · {windows} · {max} · {parents}",
+  "audit.coaching.windows": "{n} Fenster wählbar",
+  "audit.coaching.allTimes": "alle Zeiten",
+  "audit.coaching.max": "höchstens {n} pro Woche",
+  "audit.coaching.noMax": "ohne Höchstzahl",
+  "audit.coaching.told": "Eltern benachrichtigt",
+  "audit.coaching.childOnly": "nur das Kind benachrichtigt"
 }

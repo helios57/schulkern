@@ -226,6 +226,30 @@ function ruled(value: string): { grid: string; rules: string[] } {
   }
 }
 
+/** The coaching settings of a time grid as the audit trail stores them (slice 2F.9c). */
+interface CoachingAudit {
+  grid: string;
+  enabled: boolean;
+  windows: number;
+  max: number;
+  notify: boolean;
+}
+
+function coached(value: string): CoachingAudit {
+  try {
+    const p = JSON.parse(value) as Partial<CoachingAudit>;
+    return {
+      grid: String(p.grid ?? ''),
+      enabled: p.enabled === true,
+      windows: Number(p.windows ?? 0),
+      max: Number(p.max ?? 0),
+      notify: p.notify !== false,
+    };
+  } catch {
+    return { grid: '', enabled: false, windows: 0, max: 0, notify: true };
+  }
+}
+
 /**
  * The texts of an audit entry in the reader's language: the dashboard's one-line summary (what) and
  * the columns of the full trail (board AuditTrail). The trail stores IDs, field names and values;
@@ -460,6 +484,26 @@ export class AuditText {
         before: was.rules.join(', ') || none,
         after: is.rules.join(', ') || none,
       });
+    }
+    // Slice 2F.9c: the coaching settings of a time grid.
+    if (entry.field === 'coaching_settings') {
+      const was = coached(entry.before);
+      const is = coached(entry.after);
+      const state = (c: CoachingAudit) =>
+        c.enabled
+          ? this.i18n.t('people.audit.coaching.on', {
+              windows:
+                c.windows > 0
+                  ? this.i18n.t('people.audit.coaching.windows', { n: c.windows })
+                  : this.i18n.t('people.audit.coaching.allTimes'),
+              max:
+                c.max > 0
+                  ? this.i18n.t('people.audit.coaching.max', { n: c.max })
+                  : this.i18n.t('people.audit.coaching.noMax'),
+              parents: this.i18n.t(c.notify ? 'people.audit.coaching.told' : 'people.audit.coaching.childOnly'),
+            })
+          : this.i18n.t('people.audit.coaching.off');
+      return this.i18n.t('people.audit.coaching', { grid: is.grid || was.grid, before: state(was), after: state(is) });
     }
     // Slice 1D.17: the school's classes.
     if (entry.field === 'class') {

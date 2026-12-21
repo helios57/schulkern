@@ -843,5 +843,14 @@
   "audit.yearPlanning": "Inscription pour toute l'année scolaire dès le : {before} → {after}",
   "audit.offeringSeries": "Série d'offres : {before} → {after}",
   "trail.action.COMPLETION_RECORDED_LATE": "Validation saisie après la semaine de clôture",
-  "trail.change.completionLate": "Validation dans « {offering} » saisie après la semaine de clôture"
+  "trail.change.completionLate": "Validation dans « {offering} » saisie après la semaine de clôture",
+  "audit.coaching": "« {grid} » : rendez-vous de coaching {after} (avant : {before})",
+  "audit.coaching.off": "désactivés",
+  "audit.coaching.on": "activés · {windows} · {max} · {parents}",
+  "audit.coaching.windows": "{n} plages possibles",
+  "audit.coaching.allTimes": "toutes les heures",
+  "audit.coaching.max": "au plus {n} par semaine",
+  "audit.coaching.noMax": "sans maximum",
+  "audit.coaching.told": "parents informés",
+  "audit.coaching.childOnly": "seul l'enfant est informé"
 }

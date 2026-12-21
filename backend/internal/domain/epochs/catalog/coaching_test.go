@@ -1,0 +1,205 @@
+package catalog_test
+
+import (
+	"context"
+	"testing"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+)
+
+// defaultGrid is the ID of the default grid.
+func (s *site) defaultGrid() string {
+	s.t.Helper()
+	var id string
+	if err := s.pool.QueryRow(context.Background(), `SELECT time_grid_id::text FROM time_grids WHERE is_default`).Scan(&id); err != nil {
+		s.t.Fatal(err)
+	}
+	return id
+}
+
+// window returns the ID of a window of the default grid by weekday and kind (the first by position).
+func (s *site) window(grid string, weekday int, kind string) string {
+	s.t.Helper()
+	var id string
+	if err := s.pool.QueryRow(context.Background(),
+		`SELECT time_window_id::text FROM time_windows WHERE grid_id = $1::uuid AND weekday = $2 AND kind = $3 ORDER BY position DESC LIMIT 1`,
+		grid, weekday, kind).Scan(&id); err != nil {
+		s.t.Fatal(err)
+	}
+	return id
+}
+
+func (s *site) coaching(grid string) *epochsv1.CoachingSettings {
+	s.t.Helper()
+	out, err := s.svc.ListCoachingSettings(s.admin, &epochsv1.ListCoachingSettingsRequest{GridId: grid})
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	return out.Settings[0]
+}
+
+func (s *site) saveCoaching(c *epochsv1.CoachingSettings) (*epochsv1.SaveCoachingSettingsResponse, error) {
+	return s.svc.SaveCoachingSettings(s.admin, &epochsv1.SaveCoachingSettingsRequest{IdempotencyKey: key(), Settings: c})
+}
+
+// UJ-17.S90 UJ-17.E74 (Go side): a grid without a row is off with the guardians told; a save stores the switch, the marked
+// windows, the maximum and the choice of the guardians, with one audit row and one live event per change and no notice;
+// an unchanged save writes nothing; the limits and the fixed block are refused and save nothing.
+func TestCoachingSettings(t *testing.T) {
+	s := newSite(t)
+	grid := s.defaultGrid()
+	tue, thu, fixed := s.window(grid, 2, "MODULE"), s.window(grid, 4, "MODULE"), s.window(grid, 3, "FIXED")
+	audit := `SELECT count(*) FROM admin_audit_log WHERE field = $1 AND related_id = $2::uuid`
+	events := `SELECT count(*) FROM domain_events WHERE type = $1`
+
+	first := s.coaching(grid)
+	if first.Enabled || len(first.WindowIds) != 0 || first.MaxPerWeek != 0 || !first.NotifyGuardians {
+		t.Fatalf("a grid without a row: %v", first)
+	}
+	all, err := s.svc.ListCoachingSettings(s.admin, &epochsv1.ListCoachingSettingsRequest{})
+	if err != nil || len(all.Settings) < 1 || all.Settings[0].GridId != grid {
+		t.Fatalf("every grid, the default first: %v %v", all, err)
+	}
+
+	got, err := s.saveCoaching(&epochsv1.CoachingSettings{GridId: grid, Enabled: true, WindowIds: []string{thu, tue, thu}, MaxPerWeek: 2, NotifyGuardians: true})
+	if err != nil || !got.Settings.Enabled || got.Settings.MaxPerWeek != 2 || len(got.Settings.WindowIds) != 2 || got.Settings.WindowIds[0] != tue {
+		t.Fatalf("save: %v %v", got, err)
+	}
+	if now := s.coaching(grid); now.MaxPerWeek != 2 || !now.Enabled || len(now.WindowIds) != 2 || now.WindowIds[1] != thu {
+		t.Fatalf("stored: %v", now)
+	}
+	if s.count(audit, catalog.CoachingAuditField, grid) != 1 || s.count(events, catalog.CoachingEventType) != 1 || s.count(`SELECT count(*) FROM notifications`) != 0 {
+		t.Fatal("one audit row and one event per change, and nobody is told")
+	}
+	// The same settings again write nothing.
+	if _, err := s.saveCoaching(&epochsv1.CoachingSettings{GridId: grid, Enabled: true, WindowIds: []string{tue, thu}, MaxPerWeek: 2, NotifyGuardians: true}); err != nil ||
+		s.count(audit, catalog.CoachingAuditField, grid) != 1 || s.count(events, catalog.CoachingEventType) != 1 {
+		t.Fatalf("an unchanged save: %v", err)
+	}
+	// Off keeps the marks and the maximum; the guardians are no longer told.
+	off, err := s.saveCoaching(&epochsv1.CoachingSettings{GridId: grid, Enabled: false, WindowIds: []string{tue, thu}, MaxPerWeek: 2, NotifyGuardians: false})
+	if err != nil || off.Settings.Enabled || len(s.coaching(grid).WindowIds) != 2 || s.coaching(grid).NotifyGuardians || s.count(audit, catalog.CoachingAuditField, grid) != 2 {
+		t.Fatalf("off: %v %v", off, err)
+	}
+	// No window and no maximum: everything is free.
+	if _, err := s.saveCoaching(&epochsv1.CoachingSettings{GridId: grid, Enabled: true, NotifyGuardians: true}); err != nil ||
+		len(s.coaching(grid).WindowIds) != 0 || s.coaching(grid).MaxPerWeek != 0 || s.count(`SELECT count(*) FROM coaching_windows`) != 0 {
+		t.Fatalf("no marks: %v", err)
+	}
+
+	// The limits and the fixed block save nothing.
+	before := s.count(audit, catalog.CoachingAuditField, grid)
+	refused := map[string]*epochsv1.CoachingSettings{
+		"max_per_week":         {GridId: grid, Enabled: true, MaxPerWeek: 11},
+		"window":               {GridId: grid, WindowIds: []string{"x"}},
+		"coaching_fixed_block": {GridId: grid, WindowIds: []string{tue, fixed}},
+		"grid":                 {GridId: "x"},
+	}
+	for code, c := range refused {
+		if _, err := s.saveCoaching(c); status.Code(err) != codes.InvalidArgument || status.Convert(err).Message() != code {
+			t.Errorf("%s: %v", code, err)
+		}
+	}
+	if _, err := s.saveCoaching(&epochsv1.CoachingSettings{GridId: grid, MaxPerWeek: -1}); status.Code(err) != codes.InvalidArgument {
+		t.Errorf("a negative maximum: %v", err)
+	}
+	if _, err := s.saveCoaching(&epochsv1.CoachingSettings{GridId: grid, WindowIds: []string{"00000000-0000-4000-8000-000000000001"}}); status.Code(err) != codes.InvalidArgument {
+		t.Errorf("a window of no grid: %v", err)
+	}
+	if _, err := s.saveCoaching(&epochsv1.CoachingSettings{GridId: "00000000-0000-4000-8000-000000000001"}); status.Code(err) != codes.NotFound {
+		t.Errorf("an unknown grid: %v", err)
+	}
+	if _, err := s.svc.SaveCoachingSettings(s.admin, &epochsv1.SaveCoachingSettingsRequest{IdempotencyKey: "x", Settings: &epochsv1.CoachingSettings{GridId: grid}}); status.Code(err) != codes.InvalidArgument {
+		t.Errorf("a key that is no UUID: %v", err)
+	}
+	if s.count(audit, catalog.CoachingAuditField, grid) != before {
+		t.Fatal("a refused save writes no audit row")
+	}
+
+	// A window of another grid is no window of this one.
+	var other string
+	if err := s.pool.QueryRow(context.Background(), `INSERT INTO time_grids (name, is_default, level_id) VALUES ('Zweites', false, $1::uuid) RETURNING time_grid_id::text`, s.level("Primarschule")).Scan(&other); err != nil {
+		t.Fatal(err)
+	}
+	var foreign string
+	if err := s.pool.QueryRow(context.Background(),
+		`INSERT INTO time_windows (weekday, position, starts_at, ends_at, kind, grid_id) VALUES (1, 1, '08:00', '09:00', 'MODULE', $1::uuid) RETURNING time_window_id::text`, other).Scan(&foreign); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.saveCoaching(&epochsv1.CoachingSettings{GridId: grid, WindowIds: []string{foreign}}); status.Code(err) != codes.InvalidArgument {
+		t.Errorf("a window of another grid: %v", err)
+	}
+	if _, err := s.saveCoaching(&epochsv1.CoachingSettings{GridId: other, Enabled: true, WindowIds: []string{foreign}}); err != nil || s.coaching(grid).Enabled != true {
+		t.Fatalf("the other grid: %v", err)
+	}
+	// Removing the window removes its mark; a window turned into a fixed block is no longer listed.
+	if _, err := s.pool.Exec(context.Background(), `UPDATE time_windows SET kind = 'FIXED', label = 'Block' WHERE time_window_id = $1::uuid`, foreign); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.coaching(other); len(got.WindowIds) != 0 {
+		t.Fatalf("a fixed block is not marked: %v", got)
+	}
+	if _, err := s.pool.Exec(context.Background(), `DELETE FROM time_windows WHERE time_window_id = $1::uuid`, foreign); err != nil || s.count(`SELECT count(*) FROM coaching_windows WHERE window_id = $1::uuid`, foreign) != 0 {
+		t.Fatalf("the mark goes with the window: %v", err)
+	}
+
+	// A repeated key answers the first answer without a second audit row; a key of another call is refused.
+	k := key()
+	req := &epochsv1.SaveCoachingSettingsRequest{IdempotencyKey: k, Settings: &epochsv1.CoachingSettings{GridId: grid, Enabled: true, MaxPerWeek: 3, NotifyGuardians: true}}
+	if _, err := s.svc.SaveCoachingSettings(s.admin, req); err != nil {
+		t.Fatal(err)
+	}
+	n := s.count(audit, catalog.CoachingAuditField, grid)
+	if again, err := s.svc.SaveCoachingSettings(s.admin, req); err != nil || again.Settings.MaxPerWeek != 3 || s.count(audit, catalog.CoachingAuditField, grid) != n {
+		t.Fatalf("a repeat: %v %v", again, err)
+	}
+	if _, err := s.svc.SetYearPlanningDate(s.admin, &epochsv1.SetYearPlanningDateRequest{IdempotencyKey: k}); status.Code(err) != codes.InvalidArgument {
+		t.Errorf("a key of another call: %v", err)
+	}
+
+	// Reading: a grid that is no UUID, an unknown grid, no session.
+	if _, err := s.svc.ListCoachingSettings(s.admin, &epochsv1.ListCoachingSettingsRequest{GridId: "x"}); status.Code(err) != codes.InvalidArgument {
+		t.Errorf("list, no UUID: %v", err)
+	}
+	if _, err := s.svc.ListCoachingSettings(s.admin, &epochsv1.ListCoachingSettingsRequest{GridId: "00000000-0000-4000-8000-000000000001"}); status.Code(err) != codes.NotFound {
+		t.Errorf("list, unknown grid: %v", err)
+	}
+	if _, err := s.svc.ListCoachingSettings(context.Background(), &epochsv1.ListCoachingSettingsRequest{}); status.Code(err) != codes.Unauthenticated {
+		t.Errorf("list, no session: %v", err)
+	}
+	if _, err := s.svc.SaveCoachingSettings(context.Background(), &epochsv1.SaveCoachingSettingsRequest{IdempotencyKey: key()}); status.Code(err) != codes.Unauthenticated {
+		t.Errorf("save, no session: %v", err)
+	}
+	// Every role reads (the matrix decides who may call); the service itself only needs a session.
+	teacher := session.WithPrincipal(context.Background(), session.Principal{UserID: "00000000-0000-4000-8000-000000000002", SessionID: "t", Roles: authz.RoleTeacher})
+	if got, err := s.svc.ListCoachingSettings(teacher, &epochsv1.ListCoachingSettingsRequest{GridId: grid}); err != nil || !got.Settings[0].Enabled {
+		t.Errorf("a teacher reads: %v %v", got, err)
+	}
+}
+
+// A table that cannot be read or written makes the calls INTERNAL.
+func TestCoachingSettings_failures(t *testing.T) {
+	s := newSite(t)
+	grid := s.defaultGrid()
+	if _, err := s.pool.Exec(context.Background(), `ALTER TABLE coaching_windows RENAME TO gone_coaching_windows`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.svc.ListCoachingSettings(s.admin, &epochsv1.ListCoachingSettingsRequest{}); status.Code(err) != codes.Internal {
+		t.Errorf("list without the marks: %v", err)
+	}
+	if _, err := s.saveCoaching(&epochsv1.CoachingSettings{GridId: grid, Enabled: true}); status.Code(err) != codes.Internal {
+		t.Errorf("save without the marks: %v", err)
+	}
+	if _, err := s.pool.Exec(context.Background(), `ALTER TABLE gone_coaching_windows RENAME TO coaching_windows; ALTER TABLE coaching_grid_settings RENAME TO gone_coaching`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.svc.ListCoachingSettings(s.admin, &epochsv1.ListCoachingSettingsRequest{}); status.Code(err) != codes.Internal {
+		t.Errorf("list without the settings: %v", err)
+	}
+}

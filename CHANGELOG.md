@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-21: slice 2F.9c, coaching settings of a time grid (issue 348, wish 176)
+
+The school admin sets per time grid whether coaches enter *Coaching-Termine*, the windows that take offerings in which coaching may lie (*Coaching wählbar*; a fixed block cannot be marked), *Höchstens pro Woche* (1 to 10 or empty) and *Eltern benachrichtigen* (`CatalogService.ListCoachingSettings`, `SaveCoachingSettings`; `coaching_grid_settings` and `coaching_windows`, migration 0153; `REQ-CUST-ACAD-054`; `UJ-17.S90`, `E74`). The page *Zeitfenster* shows the summary of each grid and marks the windows. One audit row per grid, open pages follow live, nobody is told. The appointments themselves follow in slices 2F.9d and 2F.9e.
+
 ## 2026-12-21: faster CI runs (issue 218)
 
 The Go tests run in three parallel jobs and the journey suite in twelve; both are split by the durations recorded in `ci/shard-durations.json` (`ci/shard-plan.mjs`) instead of by count, and the job `gates` fails unless every Go package ran exactly once and every collected journey test is in the merged report. The database-heavy Go tests of `internal/seed`, `cmd/schulkern`, `internal/app` and the epoch plans run in parallel (`t.Parallel`); tests that set the server-wide app role or count the goroutines of the process stay serial. The jobs restore the Go build, module and npm caches of `main`. The topic table of the notices is guarded by a lock, because several servers start in one test process; the test PostgreSQL allows 256 locks per transaction for parallel demo resets.
