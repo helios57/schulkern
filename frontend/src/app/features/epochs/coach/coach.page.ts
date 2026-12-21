@@ -14,6 +14,7 @@ import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { SelfModule, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { EnrolmentStatus, PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { SingleFlight } from '../../../core/rpc/single-flight';
 import { Button } from '../../../ui/button';
 import { PrintButton } from '../exports/print-button';
 import { Chip } from '../../../ui/chip';
@@ -379,7 +380,14 @@ export class CoachPage {
     return this.asked().get(c.studentId) ?? 0;
   }
 
-  private async load(): Promise<void> {
+  /** One load of the list at a time, plus one follow-up: an older answer never lands after a newer one (issue #181). */
+  private readonly loads = new SingleFlight(() => this.fetchList());
+
+  private load(): Promise<void> {
+    return this.loads.run();
+  }
+
+  private async fetchList(): Promise<void> {
     try {
       const list = await this.api.list(this.epochId());
       this.list.set(list);

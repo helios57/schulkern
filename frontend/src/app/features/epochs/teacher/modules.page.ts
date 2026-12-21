@@ -3,6 +3,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { SessionStore } from '../../../core/rpc/session.store';
+import { SingleFlight } from '../../../core/rpc/single-flight';
 import { CatalogScope, Module, ModuleKind, OfferingLink } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering, OfferingStatus } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { I18n } from '../../../core/i18n/i18n';
@@ -117,7 +118,6 @@ export class ModulesPage {
 
   /** The released offerings' requests and the enrolments waiting for a decision, by offering (UJ-14.S19). */
   private countsSeq = 0;
-  private offeringsSeq = 0;
   private readonly counts = signal<ReadonlyMap<string, { places: string; waiting: string }>>(new Map());
   protected readonly countsOf = (o: Offering) => this.counts().get(o.id);
 
@@ -245,11 +245,20 @@ export class ModulesPage {
     }
   }
 
-  private async loadOfferings(): Promise<void> {
-    const seq = ++this.offeringsSeq;
+  /**
+   * One load at a time, plus one follow-up, for the offerings and for the modules: an older answer never lands
+   * after a newer one, and a burst of events (an import of many drafts) costs two loads, not one each (issue #181).
+   */
+  private readonly offeringLoads = new SingleFlight(() => this.fetchOfferings());
+  private readonly schoolLoads = new SingleFlight(() => this.fetchSchool());
+
+  private loadOfferings(): Promise<void> {
+    return this.offeringLoads.run();
+  }
+
+  private async fetchOfferings(): Promise<void> {
     try {
       const answer = await this.api.myOfferings();
-      if (seq !== this.offeringsSeq) return;
       this.offerings.set(answer.offerings);
       this.epochs.set(answer.epochs);
     } catch (error) {
@@ -258,7 +267,16 @@ export class ModulesPage {
     }
   }
 
-  private async load(): Promise<void> {
+  /** The modules and the subjects (again, in place: nothing blinks and the filters stay). */
+  private load(): Promise<void> {
+    return this.schoolLoads.run();
+  }
+
+  private reloadSchool(): Promise<void> {
+    return this.schoolLoads.run();
+  }
+
+  private async fetchSchool(): Promise<void> {
     try {
       const archived = this.archived();
       const [mine, all, settings] = await Promise.all([
@@ -274,27 +292,8 @@ export class ModulesPage {
       this.scope.set(all.scope);
     } catch (error) {
       console.warn('the modules did not load', error);
-      this.failed.set(true);
-    }
-  }
-
-  /** The modules and the subjects again, in place: nothing blinks and the filters stay. */
-  private async reloadSchool(): Promise<void> {
-    try {
-      const archived = this.archived();
-      const [mine, all, settings] = await Promise.all([
-        this.api.mine(archived),
-        this.api.school(archived),
-        this.api.schoolSettings(),
-      ]);
-      this.schoolSubjects.set(settings?.subjects ?? []);
-      this.manyGrids.set((settings?.timeGrids.length ?? 0) > 1);
-      this.mine.set(mine);
-      this.all.set(all.modules);
-      this.released.set(all.offerings);
-      this.scope.set(all.scope);
-    } catch (error) {
-      console.warn('the modules did not load again', error);
+      // Nothing is shown yet (first load or the archive switched): the page says so; else the old list stays.
+      if (this.mine() === null) this.failed.set(true);
     }
   }
 
