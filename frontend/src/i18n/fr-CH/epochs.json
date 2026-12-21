@@ -234,7 +234,6 @@
   "tm.trial.convert": "Inscrire définitivement",
   "tm.trial.remove": "Désinscrire",
   "tm.trial.hint": "Le plan est confirmé par le coach ; le coach décide.",
-  "coach.nofixed": "Sans horaire fixe : {list}",
   "coach.week": "Semaine par créneaux",
   "coach.reason.label": "Motif pour confirmer malgré tout",
   "coach.reason.error": "Sans motif, le plan reste soumis.",

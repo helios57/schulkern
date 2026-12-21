@@ -27,6 +27,7 @@ import { kindName } from '../teacher/labels';
 import { value } from '../../../core/people/labels';
 import { SchoolGrids } from '../plan/school-grids';
 import { PlanModel, WEEKDAYS, offeringTitle, tenths } from '../plan/plan';
+import { NoFixedBlock } from '../plan/nofixed-block';
 import { DecideApi } from '../decide/decide.api';
 import { DecisionCard } from '../decide/decision-card';
 import { DecisionList } from '../decide/decisions';
@@ -76,6 +77,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
     Icon,
     Input,
     NgTemplateOutlet,
+    NoFixedBlock,
     PlanNotes,
     PrintButton,
     RequestList,
@@ -569,14 +571,6 @@ export class CoachPage {
       .filter((h) => h.offering.id !== id)
       .map((h) => offeringTitle(h.offering))
       .join(', ');
-  }
-
-  /** "Lesetagebuch (1 WS), …": the choices without a fixed time. */
-  protected nofixed(m: PlanModel): string {
-    return [
-      ...m.noFixedTime.map((n) => offeringTitle(n.offering)),
-      ...m.selfNoFixed.map((s) => s.fields?.title ?? ''),
-    ].join(', ');
   }
 
   protected setReason(e: Event): void {

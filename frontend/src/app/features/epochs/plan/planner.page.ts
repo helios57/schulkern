@@ -34,6 +34,7 @@ import {
   waitsToOpen,
   weekdayOf,
 } from './plan';
+import { noFixedTenths } from './nofixed-block';
 import { EpochChoice } from './epoch-choice';
 import { SchoolGrids } from './school-grids';
 import { PlanApi } from './plan.api';
@@ -261,6 +262,16 @@ export class PlannerPage {
     const n = this.model()?.plan.trialTenths ?? 0;
     return n > 0 ? this.i18n.t('plan.trialWs', { n: tenths(n, this.decimal()) }) : '';
   });
+  /** *davon 2 WS ohne feste Zeit* next to the total (REQ-CUST-ACAD-053); empty when none of the counted WS is without a time. */
+  protected readonly nofixedWs = computed(() => {
+    const m = this.model();
+    const n = m ? noFixedTenths(m) : 0;
+    return n > 0 ? this.i18n.t('plan.nofixedWs', { n: tenths(n, this.decimal()) }).replace(/^,\s*/, '') : '';
+  });
+  /** "Selbstauftrag · Lukas Meier": the kind and the teachers of a choice without a fixed time. */
+  protected nofixedMeta(o: Offering): string {
+    return [o.typeLabel || kindName(this.i18n, o.moduleKind), o.teacherNames.join(', ')].filter(Boolean).join(' · ');
+  }
   protected readonly hint = computed(() => {
     const m = this.model();
     if (!m) return '';

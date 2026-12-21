@@ -234,7 +234,6 @@
   "tm.trial.convert": "Enrol definitively",
   "tm.trial.remove": "Remove",
   "tm.trial.hint": "The coach confirmed the plan; the coach decides.",
-  "coach.nofixed": "No fixed time: {list}",
   "coach.week": "Week by time windows",
   "coach.reason.label": "Reason to confirm anyway",
   "coach.reason.error": "Without a reason the plan stays submitted.",

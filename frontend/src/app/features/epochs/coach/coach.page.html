@@ -542,11 +542,7 @@
                   }
                 }
               </section>
-              @if (m.noFixedTime.length + m.selfNoFixed.length > 0) {
-                <p class="sk-xs sk-muted" data-e2e="coach.nofixed">
-                  {{ i18n.t('epochs.coach.nofixed', { list: nofixed(m) }) }}
-                </p>
-              }
+              <sk-nofixed-block [model]="m" />
               @for (s of m.plan.selfModules; track s.id) {
                 <div class="sk-sm-other" data-e2e="coach.self">
                   <span class="sk-sm" lang="de" data-e2e="coach.self.title">{{ s.fields?.title }}</span>

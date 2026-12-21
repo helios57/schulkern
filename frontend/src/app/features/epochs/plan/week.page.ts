@@ -18,6 +18,7 @@ import { kindName } from '../teacher/labels';
 import { Cell, PlanModel, WEEKDAYS, offeringTitle, tenths, weekdayOf } from './plan';
 import { SchoolGrids } from './school-grids';
 import { MyGoalField } from './my-goal';
+import { NoFixedBlock, noFixedTenths } from './nofixed-block';
 import { PlanApi } from './plan.api';
 import { stateKey } from './self-module';
 import { WEEK_STATE_KEY, WeekState, dayModules, defaultEpoch, openEpochs, openItems, runsOn, weekCells } from './week';
@@ -33,7 +34,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
  */
 @Component({
   selector: 'sk-my-week-page',
-  imports: [Button, CalendarExport, Chip, Icon, MyGoalField, PrintButton, RouterLink],
+  imports: [Button, CalendarExport, Chip, Icon, MyGoalField, NoFixedBlock, PrintButton, RouterLink],
   templateUrl: './week.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -117,10 +118,12 @@ export class MyWeekPage {
   protected readonly summary = computed(() => {
     const m = this.model();
     if (!m) return '';
-    return this.i18n.t(m.modules === 1 ? 'plan.week.summary.one' : 'plan.week.summary.many', {
+    const text = this.i18n.t(m.modules === 1 ? 'plan.week.summary.one' : 'plan.week.summary.many', {
       n: m.modules,
       ws: tenths(m.plan.totalTenths, this.decimal()),
     });
+    const free = noFixedTenths(m);
+    return free > 0 ? `${text}${this.i18n.t('plan.nofixedWs', { n: tenths(free, this.decimal()) })}` : text;
   });
   protected readonly today = computed(() => {
     const d = this.session.me()?.today;
@@ -183,10 +186,6 @@ export class MyWeekPage {
     }));
     return [...items, ...selfs];
   });
-  protected readonly noFixed = computed(() => [
-    ...(this.model()?.noFixedTime ?? []).map((x) => ({ id: x.offering.id, title: offeringTitle(x.offering) })),
-    ...(this.model()?.selfNoFixed ?? []).map((s) => ({ id: s.id, title: s.fields?.title ?? '' })),
-  ]);
 
   constructor() {
     effect(() => {
