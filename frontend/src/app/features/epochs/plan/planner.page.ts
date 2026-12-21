@@ -3,7 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Enrolment, EnrolmentStatus, GridUnlocks, PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
-import { SelfModule, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
+import { SelfModule } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
@@ -34,11 +34,10 @@ import {
   waitsToOpen,
   weekdayOf,
 } from './plan';
-import { noFixedTenths } from './nofixed-block';
+import { NoFixedBlock, noFixedTenths } from './nofixed-block';
 import { EpochChoice } from './epoch-choice';
 import { SchoolGrids } from './school-grids';
 import { PlanApi } from './plan.api';
-import { stateKey } from './self-module';
 import { UndoToast } from './undo-toast';
 
 /** The long names of the weekdays 1–5. */
@@ -77,7 +76,7 @@ interface Option {
  */
 @Component({
   selector: 'sk-planner-page',
-  imports: [Chip, EnrolSheet, EpochChoice, GridUnlockPanel, Icon, RouterLink, UndoToast],
+  imports: [Chip, EnrolSheet, EpochChoice, GridUnlockPanel, Icon, NoFixedBlock, RouterLink, UndoToast],
   templateUrl: './planner.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -136,7 +135,6 @@ export class PlannerPage {
       : '',
   );
   protected readonly state = PlanState;
-  protected readonly selfApproved = SelfModuleState.SELF_MODULE_STATE_APPROVED;
 
   protected readonly epoch = computed(() => this.model()?.grid.epoch);
   private readonly schoolGrids = inject(SchoolGrids);
@@ -268,10 +266,6 @@ export class PlannerPage {
     const n = m ? noFixedTenths(m) : 0;
     return n > 0 ? this.i18n.t('plan.nofixedWs', { n: tenths(n, this.decimal()) }).replace(/^,\s*/, '') : '';
   });
-  /** "Selbstauftrag · Lukas Meier": the kind and the teachers of a choice without a fixed time. */
-  protected nofixedMeta(o: Offering): string {
-    return [o.typeLabel || kindName(this.i18n, o.moduleKind), o.teacherNames.join(', ')].filter(Boolean).join(' · ');
-  }
   protected readonly hint = computed(() => {
     const m = this.model();
     if (!m) return '';
@@ -565,18 +559,6 @@ export class PlannerPage {
     this.sheet.set(undefined);
   }
 
-  protected wsOf(o: Offering): string {
-    return o.workloadTenths ? this.i18n.t('plan.ws', { n: tenths(o.workloadTenths, this.decimal()) }) : '';
-  }
-
-  /** The chip of a choice without a fixed time: a trial, or waiting for a decision. */
-  protected nofixedChip(en: Enrolment): { key: I18nKey; tone: 'ok' | 'warn' } | undefined {
-    return (
-      trialChip(en) ??
-      (en.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING ? { key: 'plan.waiting', tone: 'warn' } : undefined)
-    );
-  }
-
   protected title(o: Offering): string {
     return offeringTitle(o);
   }
@@ -589,11 +571,6 @@ export class PlannerPage {
       ws,
       ...(m.fields?.weekday ? [m.startsAt + '–' + m.endsAt] : []),
     ].join(' · ');
-  }
-
-  /** The state of a self module that does not count yet (*Vorgeschlagen*, *Überarbeitung verlangt*), else its approval. */
-  protected selfState(m: SelfModule): string {
-    return this.i18n.t(stateKey(m));
   }
 
   /** The caller may propose a self module: the student, or a guardian for a child without a login. */

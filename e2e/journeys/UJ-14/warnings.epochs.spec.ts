@@ -179,9 +179,9 @@ test.describe('UJ-14 warnings wait for a decision', () => {
 
     // In the plan it is listed under Ohne feste Zeit.
     await page.getByTestId('browse.nav.week').click();
-    const item = page.getByTestId('plan.nofixed.item');
-    await expect(item.getByTestId('plan.nofixed.title')).toHaveText(['Deutsch: Lesetagebuch']);
-    await expect(item.getByTestId('plan.nofixed.ws')).toHaveText(['1 WS']);
+    const item = page.getByTestId('nofixed.item');
+    await expect(item.getByTestId('nofixed.title')).toHaveText(['Deutsch: Lesetagebuch']);
+    await expect(item.getByTestId('nofixed.ws')).toHaveText(['1 WS']);
     await expect(page.getByTestId('plan.ws')).toHaveText('20');
   });
 

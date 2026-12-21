@@ -63,8 +63,8 @@ test.describe('UJ-15 the self module of a student', () => {
     await w.nora.goto('/plan');
     await showDay(w.nora, 4);
     await expect(w.nora.getByTestId('plan.self')).toHaveCount(0);
-    await expect(w.nora.getByTestId('plan.self.nofixed.title')).toHaveText(['Kurzfilm']);
-    await expect(w.nora.getByTestId('plan.self.nofixed.chip')).toHaveText(['Vorgeschlagen']);
+    await expect(w.nora.getByTestId('nofixed.title')).toHaveText(['Kurzfilm']);
+    await expect(w.nora.getByTestId('nofixed.chip')).toHaveText(['Vorgeschlagen']);
 
     // Lukas approves; Norah and her mother get a notice each.
     await w.lukas.goto(`/coachees/self-modules/${id}`);

@@ -1,19 +1,28 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
-import { I18n } from '../../../core/i18n/i18n';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
+import { Enrolment, EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
+import { SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
+import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { Chip } from '../../../ui/chip';
+import { Icon } from '../../../ui/icon';
 import { colourOf } from '../teacher/offering-labels';
 import { kindName } from '../teacher/labels';
-import { PlanModel, offeringTitle, tenths } from './plan';
+import { PlanModel, offeringTitle, tenths, trialChip } from './plan';
+import { stateKey } from './self-module';
 
-/** One card of the block: a module of the plan without a fixed time, or an approved self module. */
+/** One card of the block: a module of the plan without a fixed time, or a self module without a window. */
 export interface NoFixedCard {
   id: string;
   title: string;
+  link: string;
   ws: string;
-  meta: string;
   kind: string;
+  teachers: string;
   colour: number;
-  trial: boolean;
+  chip?: { key: I18nKey; tone: 'ok' | 'warn' };
+  /** The enrolment a card can remove; none for a self module. */
+  held?: { enrolment: Enrolment; offering: Offering };
 }
 
 /** The WS of the plan that have no fixed time and count, in tenths (a trial counts nothing yet). */
@@ -26,18 +35,25 @@ export function noFixedTenths(m: PlanModel): number {
 }
 
 /**
- * The block *Ohne feste Zeit* above the week grid (slice W179, REQ-CUST-ACAD-053; UJ-15.S48): one card per module of
- * the plan that holds no time window, shaped like the cards of the grid, a trial marked *Schnuppern*. The planner, *Meine
- * Woche* (student and guardian) and the coach's plan show the same block; on a phone it stands before the days.
+ * The block *Ohne feste Zeit* above the week grid (slice 2F.9a, REQ-CUST-ACAD-053; UJ-15.S48): one card per module of
+ * the plan that holds no time window, shaped like the cards of the grid, a trial marked *Schnuppern*; nothing when
+ * there is none. The planner, *Meine Woche* (student and guardian) and the coach's plan show the same block; the planner
+ * makes it `editable` (links, *Entfernen*, the self modules that wait for a decision). On a phone it stands before the days.
  */
 @Component({
   selector: 'sk-nofixed-block',
+  imports: [Chip, Icon, RouterLink],
   templateUrl: './nofixed-block.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NoFixedBlock {
   protected readonly i18n = inject(I18n);
   readonly model = input.required<PlanModel>();
+  /** The planner: titles link to the offering, self modules that wait for a decision are listed, *Entfernen* may show. */
+  readonly editable = input(false);
+  readonly canRemove = input(false);
+  readonly busy = input(false);
+  readonly removed = output<{ enrolment: Enrolment; offering: Offering }>();
 
   private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
 
@@ -48,21 +64,38 @@ export class NoFixedBlock {
       ...m.noFixedTime.map((n) => ({
         id: n.offering.id,
         title: offeringTitle(n.offering),
+        link: `/plan/offerings/${n.offering.id}`,
         ws: ws(n.offering.workloadTenths),
-        meta: [ws(n.offering.workloadTenths), n.offering.teacherNames.join(', ')].filter(Boolean).join(' · '),
         kind: n.offering.typeLabel || kindName(this.i18n, n.offering.moduleKind),
+        teachers: n.offering.teacherNames.join(', '),
         colour: colourOf(n.offering),
-        trial: n.enrolment.trial,
+        chip:
+          trialChip(n.enrolment) ??
+          (n.enrolment.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING
+            ? { key: 'plan.waiting' as const, tone: 'warn' as const }
+            : undefined),
+        held: n,
       })),
-      ...m.selfNoFixed.map((s) => ({
+      ...(this.editable() ? m.selfOutside : m.selfNoFixed).map((s) => ({
         id: s.id,
         title: s.fields?.title ?? '',
+        link: `/plan/self-module/${s.id}`,
         ws: ws(s.fields?.workloadTenths ?? 0),
-        meta: ws(s.fields?.workloadTenths ?? 0),
         kind: s.typeLabel || this.i18n.t('plan.self.tag'),
+        teachers: '',
         colour: s.typeColour || 0,
-        trial: false,
+        chip: this.editable()
+          ? {
+              key: stateKey(s),
+              tone: s.state === SelfModuleState.SELF_MODULE_STATE_APPROVED ? ('ok' as const) : ('warn' as const),
+            }
+          : undefined,
+        held: undefined,
       })),
     ];
   });
+
+  protected removable(c: NoFixedCard): boolean {
+    return this.editable() && this.canRemove() && !!c.held && !c.held.offering.series?.wholeYear;
+  }
 }

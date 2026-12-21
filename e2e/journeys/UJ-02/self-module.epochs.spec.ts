@@ -113,8 +113,8 @@ test.describe('UJ-02 a self module with the coach', () => {
     await expect(w.nora.getByTestId('plan.ws')).toHaveText('20,5');
     await expect(w.nora.getByTestId('plan.target')).toHaveText('Ziel 22–24 · 14 Module');
     await expect(w.nora.getByTestId('plan.hint')).toContainText('Noch 1,5 WS bis zu deinem Ziel.');
-    await expect(w.nora.getByTestId('plan.self.nofixed.title')).toHaveText([TITLE]);
-    await expect(w.nora.getByTestId('plan.self.nofixed.chip')).toHaveText(['Angenommen']);
+    await expect(w.nora.getByTestId('nofixed.title')).toHaveText([TITLE]);
+    await expect(w.nora.getByTestId('nofixed.chip')).toHaveText(['Angenommen']);
     await shot('UJ-02.S3', 'Planner', w.nora);
 
     // The notices: the coach got one for the proposal and one for the resubmission, Norah and her mother one for

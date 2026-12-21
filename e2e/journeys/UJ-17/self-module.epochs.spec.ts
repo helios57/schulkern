@@ -45,13 +45,13 @@ test.describe('UJ-17 the school admin and a self module', () => {
     await openStudent(page, NORA.name);
     await page.getByTestId('people.person.plan.open').click();
     await expect(page.getByTestId('plan.behalf')).toBeVisible();
-    const row = page.getByTestId('plan.self.nofixed');
-    await expect(row.getByTestId('plan.self.nofixed.title')).toHaveText(['Kurzfilm']);
-    await expect(row.getByTestId('plan.self.nofixed.chip')).toHaveText(['Vorgeschlagen']);
+    const row = page.getByTestId('nofixed.item');
+    await expect(row.getByTestId('nofixed.title')).toHaveText(['Kurzfilm']);
+    await expect(row.getByTestId('nofixed.chip')).toHaveText(['Vorgeschlagen']);
     await shot('UJ-17.E41', 'Planner');
 
     // The proposal offers the decision.
-    await row.getByTestId('plan.self.nofixed.title').click();
+    await row.getByTestId('nofixed.title').click();
     await expect(page.getByTestId('self.chip.state')).toHaveText('Vorgeschlagen');
     await expect(page.getByTestId('self.decide')).toHaveText('Vorschlag entscheiden');
     await shot('UJ-17.E41', 'SelfModule');
@@ -78,7 +78,7 @@ test.describe('UJ-17 the school admin and a self module', () => {
     // Back to Nora's plan: Kurzfilm counts.
     await page.getByTestId('review.list').click();
     await expect(page.getByTestId('plan.behalf')).toBeVisible();
-    await expect(row.getByTestId('plan.self.nofixed.chip')).toHaveText(['Angenommen']);
+    await expect(row.getByTestId('nofixed.chip')).toHaveText(['Angenommen']);
     await page.goto('/notifications');
     await expect(
       page.getByTestId('notifications.entry').or(page.getByTestId('notifications.empty')).first(),

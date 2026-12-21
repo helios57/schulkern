@@ -208,9 +208,9 @@ test.describe('UJ-15 remove and undo', () => {
 
     await page.getByTestId('browse.nav.week').click();
     await expect(page.getByTestId('plan.grid')).toBeVisible();
-    const row = page.getByTestId('plan.nofixed.item');
-    await expect(row.getByTestId('plan.nofixed.title')).toHaveText(['Lesetagebuch']);
-    const remove = row.getByTestId('plan.nofixed.remove');
+    const row = page.getByTestId('nofixed.item');
+    await expect(row.getByTestId('nofixed.title')).toHaveText(['Lesetagebuch']);
+    const remove = row.getByTestId('nofixed.remove');
     await expect(remove).toHaveText('Entfernen');
     await expect(remove).toHaveAccessibleName('Lesetagebuch entfernen');
     expect((await remove.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -228,7 +228,7 @@ test.describe('UJ-15 remove and undo', () => {
     // Rückgängig: the enrolment is back as it was, and the meter.
     await page.getByTestId('plan.undo.act').click();
     await expect(page.getByTestId('plan.undo')).toHaveCount(0);
-    await expect(row.getByTestId('plan.nofixed.title')).toHaveText(['Lesetagebuch']);
+    await expect(row.getByTestId('nofixed.title')).toHaveText(['Lesetagebuch']);
     await expect(page.getByTestId('plan.ws')).toHaveText('20');
     expect((await planOf(page, server)).byOffering.get(lesetagebuch)).toEqual(was);
 
@@ -237,7 +237,7 @@ test.describe('UJ-15 remove and undo', () => {
     expect(await mail.recipients()).toEqual(before);
 
     // The title opens the offering page.
-    await row.getByTestId('plan.nofixed.title').click();
+    await row.getByTestId('nofixed.title').click();
     await expect(page.getByTestId('info.remove')).toBeVisible();
 
     // She submits the plan and Lukas confirms it: the row stays, without Entfernen.
@@ -246,8 +246,8 @@ test.describe('UJ-15 remove and undo', () => {
     await expect(page.getByTestId('plan.state')).not.toHaveText('Entwurf · gespeichert');
     await coachConfirms(newPage, server);
     await expect(page.getByTestId('plan.state')).toHaveText('Bestätigt');
-    await expect(row.getByTestId('plan.nofixed.title')).toHaveText(['Lesetagebuch']);
-    await expect(row.getByTestId('plan.nofixed.remove')).toHaveCount(0);
+    await expect(row.getByTestId('nofixed.title')).toHaveText(['Lesetagebuch']);
+    await expect(row.getByTestId('nofixed.remove')).toHaveCount(0);
   });
 
   test('the Rückgängig toast disappears live when the coach confirms the plan meanwhile (UJ-15.S36, no second step test)', async ({
@@ -265,7 +265,7 @@ test.describe('UJ-15 remove and undo', () => {
     expect(world.offerings['lesetagebuch']).toBeTruthy();
     await page.getByTestId('browse.nav.week').click();
     await expect(page.getByTestId('plan.grid')).toBeVisible();
-    await page.getByTestId('plan.nofixed.item').getByTestId('plan.nofixed.remove').click();
+    await page.getByTestId('nofixed.item').getByTestId('nofixed.remove').click();
     await expect(page.getByTestId('plan.undo.text')).toHaveText('Lesetagebuch entfernt');
 
     // The plan is submitted without the page (her own session), so the toast stays while it is not binding.
@@ -328,16 +328,16 @@ test.describe('UJ-15 remove and undo', () => {
 
     await page.goto('/plan');
     await expect(page.getByTestId('plan.grid')).toBeVisible();
-    const row = page.getByTestId('plan.nofixed.item');
-    await expect(row.getByTestId('plan.nofixed.chip')).toHaveText('Schnuppern');
-    await row.getByTestId('plan.nofixed.remove').click();
+    const row = page.getByTestId('nofixed.item');
+    await expect(row.getByTestId('nofixed.chip')).toHaveText('Schnuppern');
+    await row.getByTestId('nofixed.remove').click();
     await expect(page.getByTestId('plan.undo.text')).toHaveText('Lesetagebuch entfernt');
     await expect(row).toHaveCount(0);
 
     // Rückgängig: a trial again, as it was.
     await page.getByTestId('plan.undo.act').click();
     await expect(page.getByTestId('plan.undo')).toHaveCount(0);
-    await expect(row.getByTestId('plan.nofixed.chip')).toHaveText('Schnuppern');
+    await expect(row.getByTestId('nofixed.chip')).toHaveText('Schnuppern');
     const back = (await planOf(page, server)).byOffering.get(lesetagebuch)!;
     expect(back.trial).toBe(true);
     expect(back.status).toBe(was.status);
@@ -396,9 +396,9 @@ test.describe('UJ-15 remove and undo', () => {
     const noraId = await coacheeId(rpc, NORA.name).finally(() => rpc.close());
     await lukas.goto(`/plan?student=${noraId}`);
     await expect(lukas.getByTestId('plan.behalf')).toBeVisible();
-    const row = lukas.getByTestId('plan.nofixed.item');
-    await expect(row.getByTestId('plan.nofixed.title')).toHaveText(['Lesetagebuch']);
-    await row.getByTestId('plan.nofixed.remove').click();
+    const row = lukas.getByTestId('nofixed.item');
+    await expect(row.getByTestId('nofixed.title')).toHaveText(['Lesetagebuch']);
+    await row.getByTestId('nofixed.remove').click();
     await expect(row).toHaveCount(0);
     expect((await planFor(lukas, server, noraId)).enrolments.some((e) => e.offeringId === lesetagebuch)).toBe(false);
     // The removal is finished once the page is idle again (the plan's buttons are enabled): only then is "no toast"
@@ -414,13 +414,13 @@ test.describe('UJ-15 remove and undo', () => {
 
     // Lukas removes it for her and brings it back as it was: confirmed, without a note, trial or alternative of hers
     // (Rückgängig on behalf sends none of them).
-    await expect(row.getByTestId('plan.nofixed.title')).toHaveText(['Lesetagebuch']);
-    await row.getByTestId('plan.nofixed.remove').click();
+    await expect(row.getByTestId('nofixed.title')).toHaveText(['Lesetagebuch']);
+    await row.getByTestId('nofixed.remove').click();
     await expect(lukas.getByTestId('plan.undo.text')).toHaveText('Lesetagebuch entfernt');
     await expect(row).toHaveCount(0);
     await lukas.getByTestId('plan.undo.act').click();
     await expect(lukas.getByTestId('plan.undo')).toHaveCount(0);
-    await expect(row.getByTestId('plan.nofixed.title')).toHaveText(['Lesetagebuch']);
+    await expect(row.getByTestId('nofixed.title')).toHaveText(['Lesetagebuch']);
     const back = (await planFor(lukas, server, noraId)).enrolments.find((e) => e.offeringId === lesetagebuch)!;
     expect(back).toBeDefined();
     expect(back.status).toBe(was.status);
@@ -450,9 +450,9 @@ test.describe('UJ-15 remove and undo', () => {
     const noraId = await coacheeId(rpc, NORA.name).finally(() => rpc.close());
     await lukas.goto(`/plan?student=${noraId}`);
     await expect(lukas.getByTestId('plan.behalf')).toBeVisible();
-    const row = lukas.getByTestId('plan.nofixed.item');
-    await expect(row.getByTestId('plan.nofixed.chip')).toHaveText('Schnuppern');
-    await row.getByTestId('plan.nofixed.remove').click();
+    const row = lukas.getByTestId('nofixed.item');
+    await expect(row.getByTestId('nofixed.chip')).toHaveText('Schnuppern');
+    await row.getByTestId('nofixed.remove').click();
     await expect(row).toHaveCount(0);
     expect((await planFor(lukas, server, noraId)).enrolments.some((e) => e.offeringId === lesetagebuch)).toBe(false);
     await expect(lukas.getByTestId('plan.submit')).toBeEnabled();
