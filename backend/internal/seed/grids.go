@@ -55,3 +55,29 @@ const DefaultGridName = "Standardraster"
 
 // ClashGrid is the grid UJ-17.E44 tries to add for the site and level of the first grid.
 const ClashGrid = "Spielhausen Blockzeit"
+
+// DemoLevels are the levels of the public demo school (wish #166): the *Basisstufe* with the playgroup, the *Mittelstufe* and the
+// *Oberstufe*. The e2e fixture seed keeps the default levels.
+var DemoLevels = []GridLevel{{"Basisstufe", 0, 4}, {"Mittelstufe", 5, 8}, {"Oberstufe", 9, 12}}
+
+// BlockGrids are the grids of the public demo school for the *Basisstufe* and the *Mittelstufe* at both sites (wish #166), with
+// the *Blockzeiten* of BlockWindows; a level has the same times at one site.
+var BlockGrids = []GridDef{
+	{Name: "Basisstufe Lernwil", Site: "Lernwil", Level: "Basisstufe"},
+	{Name: "Mittelstufe Lernwil", Site: "Lernwil", Level: "Mittelstufe"},
+	{Name: "Basisstufe Spielhausen", Site: "Spielhausen", Level: "Basisstufe"},
+	{Name: "Mittelstufe Spielhausen", Site: "Spielhausen", Level: "Mittelstufe"},
+}
+
+// BlockWindows are the six windows of 45 minutes of a site on a weekday (1 Monday to 5 Friday): Monday, Tuesday and Thursday all six,
+// Wednesday and Friday the first four, the afternoon is free.
+func BlockWindows(site string, day int) []GridWindow {
+	all := []GridWindow{{"08:25", "09:10"}, {"09:15", "10:00"}, {"10:25", "11:10"}, {"11:10", "11:55"}, {"13:45", "14:30"}, {"14:30", "15:15"}}
+	if site == GridSites[1] {
+		all = []GridWindow{{"08:15", "09:00"}, {"09:00", "09:45"}, {"10:10", "10:55"}, {"10:55", "11:40"}, {"13:30", "14:15"}, {"14:30", "15:15"}}
+	}
+	if day == 3 || day == 5 {
+		return all[:4]
+	}
+	return all
+}

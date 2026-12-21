@@ -82,26 +82,34 @@ func countsOf(t *testing.T, pool *pgxpool.Pool) yearCounts {
 func checkGrids(t *testing.T, pool *pgxpool.Pool) {
 	t.Helper()
 	rows, err := pool.Query(context.Background(), `
-		SELECT g.is_default, e.number,
+		SELECT g.is_default, g.level_id IS NOT NULL, e.number,
 		       count(o.offering_id) FILTER (WHERE o.status = 'RELEASED'),
 		       count(o.offering_id) FILTER (WHERE o.status = 'RELEASED' AND m.kind = 'STUDY_TIME'),
 		       (SELECT count(*) FROM time_windows w WHERE w.grid_id = g.time_grid_id AND w.kind = 'MODULE')
 		FROM epochs e CROSS JOIN time_grids g
 		LEFT JOIN module_offerings o ON o.epoch_id = e.epoch_id AND o.grid_id = g.time_grid_id
 		LEFT JOIN modules m ON m.module_id = o.module_id
-		GROUP BY g.time_grid_id, g.is_default, e.number ORDER BY g.is_default DESC, e.number`)
+		GROUP BY g.time_grid_id, g.is_default, g.level_id, e.number ORDER BY g.is_default DESC, e.number`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer rows.Close()
 	grids := 0
 	for rows.Next() {
-		var def bool
+		var def, level bool
 		var epoch, released, study, windows int
-		if err := rows.Scan(&def, &epoch, &released, &study, &windows); err != nil {
+		if err := rows.Scan(&def, &level, &epoch, &released, &study, &windows); err != nil {
 			t.Fatal(err)
 		}
 		grids++
+		if level {
+			// A grid of the Basisstufe or the Mittelstufe (wish #166): 26 module windows of 45 minutes, offerings where a teacher is free
+			// and some without a fixed time.
+			if released < 20 || windows != 26 {
+				t.Errorf("epoch %d, a grid of one level: %d released offerings (want 20 or more), %d module windows (want 26)", epoch, released, windows)
+			}
+			continue
+		}
 		low, high := 36, 44
 		if def {
 			low, high = 60, 80
@@ -110,8 +118,8 @@ func checkGrids(t *testing.T, pool *pgxpool.Pool) {
 			t.Errorf("epoch %d, default grid %t: %d released offerings (want %d to %d), %d of study time for %d module windows", epoch, def, released, low, high, study, windows)
 		}
 	}
-	if grids != 10 {
-		t.Errorf("%d rows of grid and epoch, want 2 grids in 5 epochs", grids)
+	if grids != 30 {
+		t.Errorf("%d rows of grid and epoch, want 6 grids in 5 epochs", grids)
 	}
 }
 
@@ -156,7 +164,7 @@ func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
 			t.Logf("offerings per epoch %v, plans %d, enrolments %d", first.released, first.plans, first.enrolments)
 			// Study time in every module window, and several offerings in each.
 			if n := one[int](t, pool, `SELECT count(DISTINCT (o.weekday, o.first_window)) FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
-				JOIN epochs e ON e.epoch_id = o.epoch_id WHERE m.kind = 'STUDY_TIME' AND e.number = 2`); n != 19 {
+				JOIN epochs e ON e.epoch_id = o.epoch_id WHERE m.kind = 'STUDY_TIME' AND o.grid_id IN (SELECT time_grid_id FROM time_grids WHERE level_id IS NULL) AND e.number = 2`); n != 19 {
 				t.Errorf("study time in %d windows", n)
 			}
 			if n := one[int](t, pool, `SELECT min(c) FROM (SELECT count(*) c FROM time_windows w JOIN module_offerings o ON o.weekday = w.weekday

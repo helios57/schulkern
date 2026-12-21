@@ -186,6 +186,16 @@ export interface Seed {
     clashGrid: string;
     /** The travel time between the two sites in minutes (REQ-CUST-ACAD-050). */
     travelMinutes: number;
+    /** The levels of the public demo school (wish #166). */
+    demoLevels: { name: string; from: number; to: number }[];
+    /** The demo's grids of the Basisstufe and the Mittelstufe at both sites, with their windows on Monday and on Wednesday. */
+    demoGrids: {
+      name: string;
+      site: string;
+      level: string;
+      monday: { start: string; end: string }[];
+      wednesday: { start: string; end: string }[];
+    }[];
   };
 }
 

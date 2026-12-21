@@ -73,7 +73,57 @@ func (y *year) towns(ctx context.Context) (string, error) {
 	if _, _, err := settings.SaveWindows(ctx, y.tx, id, windows, settings.Uses{}); err != nil {
 		return "", fmt.Errorf("windows of %s: %w", TownGridName, err)
 	}
+	if err := y.blocks(ctx, siteIDs); err != nil {
+		return "", err
+	}
 	return id, nil
+}
+
+// blocks writes the demo's levels (DemoLevels) and the four grids of the *Basisstufe* and the *Mittelstufe* at both sites with their
+// Blockzeiten (BlockGrids; wish #166). The grid of the second town without a level stays for the *Oberstufe* there, the default grid
+// for the *Oberstufe* of the first town.
+func (y *year) blocks(ctx context.Context, siteIDs map[string]string) error {
+	have, err := settings.ReadLevels(ctx, y.tx)
+	if err != nil {
+		return err
+	}
+	byName := map[string]string{}
+	for _, l := range have {
+		byName[l.Name] = l.ID
+	}
+	levels := make([]settings.Level, 0, len(DemoLevels))
+	for _, l := range DemoLevels {
+		levels = append(levels, settings.Level{ID: byName[l.Name], Name: l.Name, From: l.From, To: l.To})
+	}
+	// A level of the default list that the demo drops goes with the save; one the demo keeps by name keeps its ID.
+	if _, err := settings.SaveLevels(ctx, y.tx, levels); err != nil {
+		return fmt.Errorf("levels: %w", err)
+	}
+	saved, err := settings.ReadLevels(ctx, y.tx)
+	if err != nil {
+		return err
+	}
+	levelIDs := map[string]string{}
+	for _, l := range saved {
+		levelIDs[l.Name] = l.ID
+	}
+	for _, g := range BlockGrids {
+		id, _, err := settings.SaveGrid(ctx, y.tx, settings.Grid{Name: g.Name, SiteID: siteIDs[g.Site], LevelID: levelIDs[g.Level]})
+		if err != nil {
+			return fmt.Errorf("grid %s: %w", g.Name, err)
+		}
+		var windows []settings.TimeWindow
+		for day := 1; day <= settings.Weekdays; day++ {
+			for i, w := range BlockWindows(g.Site, day) {
+				windows = append(windows, settings.TimeWindow{Weekday: day, Position: i + 1, Start: w.Start, End: w.End, Kind: settings.WindowModule})
+			}
+		}
+		if _, _, err := settings.SaveWindows(ctx, y.tx, id, windows, settings.Uses{}); err != nil {
+			return fmt.Errorf("windows of %s: %w", g.Name, err)
+		}
+		y.blockGrids = append(y.blockGrids, blockGrid{id: id, site: g.Site})
+	}
+	return nil
 }
 
 // travel sets the travel time between the two towns (REQ-CUST-ACAD-050).
@@ -130,8 +180,7 @@ func (y *year) ids(sql string) (map[string]string, error) {
 // townOfferingsOf creates and releases the offerings of the second town's grid in one epoch as the school admin: in every window up to
 // townsPerSlot offering of a module of the catalog, each with a teacher who is free at that real time (the bookings of the
 // default grid's specs and of the offerings made so far), in turn; a slot no teacher is free in stays empty.
-func (y *year) townOfferingsOf(e catalog.Epoch, specs []*spec, grid string) (int, error) {
-	busy := agenda{}
+func (y *year) townOfferingsOf(e catalog.Epoch, specs []*spec, grid string, windows func(int) []GridWindow, lenient bool, busy agenda) (int, error) {
 	for _, sp := range specs {
 		busy.book(sp.teacher, sp.at)
 		busy.book(sp.second, sp.at)
@@ -152,7 +201,7 @@ func (y *year) townOfferingsOf(e catalog.Epoch, specs []*spec, grid string) (int
 	made, k := 0, 0
 	// One study-time offering in every window of the grid, as the default grid has, each with a teacher who is free then.
 	for day := 1; day <= settings.Weekdays; day++ {
-		for i, w := range townWindows(day) {
+		for i, w := range windows(day) {
 			s := slot{day, w.Start, w.End}
 			teacher := ""
 			for n := range order {
@@ -162,6 +211,9 @@ func (y *year) townOfferingsOf(e catalog.Epoch, specs []*spec, grid string) (int
 				}
 			}
 			k++
+			if teacher == "" && lenient {
+				continue
+			}
 			if teacher == "" {
 				return made, fmt.Errorf("no teacher is free for the study time of %s on weekday %d", w.Start, day)
 			}
@@ -174,7 +226,7 @@ func (y *year) townOfferingsOf(e catalog.Epoch, specs []*spec, grid string) (int
 		}
 	}
 	for day := 1; day <= settings.Weekdays; day++ {
-		for i, w := range townWindows(day) {
+		for i, w := range windows(day) {
 			s := slot{day, w.Start, w.End}
 			for range townsPerSlot {
 				m := modules[k%len(modules)]
@@ -200,8 +252,22 @@ func (y *year) townOfferingsOf(e catalog.Epoch, specs []*spec, grid string) (int
 			}
 		}
 	}
+	// The teachers of a busy grid are all booked at the real times (several grids share the same times), so such a grid also offers
+	// modules without a fixed time, which book nobody, so its students have enough to plan with.
+	for j := 0; lenient && j < blockUntimed; j++ {
+		m := modules[(k+j)%len(modules)]
+		groups[m.Title]++
+		f := &epochsv1.OfferingFields{EpochId: e.ID, NoFixedTime: true, GridId: grid, GroupLabel: fmt.Sprintf("S%d", groups[m.Title])}
+		if err := y.townOffering(ctx, svc, y.modules[m.Title], order[(k+j)%len(order)], f); err != nil {
+			return made, err
+		}
+		made++
+	}
 	return made, nil
 }
+
+// blockUntimed is how many offerings without a fixed time a grid of the Basisstufe or the Mittelstufe holds per epoch.
+const blockUntimed = 20
 
 // townOffering creates and releases one offering of the second town's grid; a warning that holds the release back is an error.
 func (y *year) townOffering(ctx context.Context, svc *offerings.Service, module, teacher string, f *epochsv1.OfferingFields) error {

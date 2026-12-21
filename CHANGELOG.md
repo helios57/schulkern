@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-21: demo levels and time grids (wish 166)
+
+The public demo school has the levels *Basisstufe* (grades 0 to 4), *Mittelstufe* and *Oberstufe* and, at both sites, the time grids of the *Basisstufe* and the *Mittelstufe* with six windows of 45 minutes (*Blockzeiten*) each; step `UJ-13.S17`, slice 2F.9b. Seed data and configuration only.
+
 ## 2026-12-18: three reports of the head of the partner school (issues 173, 175, 177)
 
 In *Meine Abschlüsse* *Ansehen* opens the sheet directly below its module row, and a second click closes it. In *Alle Module* each *Teilnehmende* link names its offering (epoch, weekday and start time, *Gruppe* and the label) and the links stand one per line, grouped by epoch; `OfferingLink` carries `weekday` and `starts_at`. A trial in an offering without a fixed time counts neither a module nor a WS in the planner (a test now holds it).

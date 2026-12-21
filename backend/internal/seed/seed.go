@@ -278,6 +278,13 @@ func Export() []byte {
 	type named struct {
 		Name string `json:"name"`
 	}
+	type demoGrid struct {
+		Name      string       `json:"name"`
+		Site      string       `json:"site"`
+		Level     string       `json:"level"`
+		Monday    []gridWindow `json:"monday"`
+		Wednesday []gridWindow `json:"wednesday"`
+	}
 	type gridsExport struct {
 		DefaultName       string      `json:"defaultName"`
 		Sites             []named     `json:"sites"`
@@ -289,6 +296,10 @@ func Export() []byte {
 		Oberstufe         gridDef     `json:"oberstufe"`
 		ClashGrid         string      `json:"clashGrid"`
 		TravelMinutes     int         `json:"travelMinutes"`
+		// What the public demo school has from the start (demo_towns.go, wish #166): its levels and the four grids of the Basisstufe and
+		// the Mittelstufe, with their windows on a Monday (six) and on a Wednesday (the first four).
+		DemoLevels []gridLevel `json:"demoLevels"`
+		DemoGrids  []demoGrid  `json:"demoGrids"`
 	}
 	names := func(list []string) []named {
 		out := make([]named, 0, len(list))
@@ -313,6 +324,19 @@ func Export() []byte {
 		gx.Grids = append(gx.Grids, convert(g))
 	}
 	gx.Oberstufe = convert(OberstufeGrid)
+	for _, l := range DemoLevels {
+		gx.DemoLevels = append(gx.DemoLevels, gridLevel{l.Name, l.From, l.To})
+	}
+	for _, g := range BlockGrids {
+		d := demoGrid{Name: g.Name, Site: g.Site, Level: g.Level}
+		for _, w := range BlockWindows(g.Site, 1) {
+			d.Monday = append(d.Monday, gridWindow{w.Start, w.End})
+		}
+		for _, w := range BlockWindows(g.Site, 3) {
+			d.Wednesday = append(d.Wednesday, gridWindow{w.Start, w.End})
+		}
+		gx.DemoGrids = append(gx.DemoGrids, d)
+	}
 	out, err := json.MarshalIndent(struct {
 		School       school           `json:"school"`
 		Calendar     calendar         `json:"calendar"`

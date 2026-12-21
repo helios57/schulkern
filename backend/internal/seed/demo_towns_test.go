@@ -129,7 +129,7 @@ func TestReset_afterSelfModulesAndEnrolmentsOnEveryGrid(t *testing.T) {
 	plan := scalar[string](t, pool, `
 		INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, created_at, updated_at)
 		VALUES ($1::uuid, $2::uuid, 16, 18, now(), now()) RETURNING plan_id::text`, student, epoch)
-	for _, grid := range []string{`(SELECT time_grid_id FROM time_grids WHERE is_default)`, `(SELECT time_grid_id FROM time_grids WHERE NOT is_default)`} {
+	for _, grid := range []string{`(SELECT time_grid_id FROM time_grids WHERE is_default)`, `(SELECT time_grid_id FROM time_grids WHERE name = 'Spielhausen')`} {
 		if _, err := pool.Exec(ctx, `
 			INSERT INTO self_modules (student_id, epoch_id, title, workload_ws, state, submitted_at, created_at, updated_at, grid_id)
 			VALUES ($1::uuid, $2::uuid, 'Eigenes Projekt', 1.0, 'PROPOSED', now(), now(), now(), `+grid+`)`, student, epoch); err != nil {
@@ -150,7 +150,7 @@ func TestReset_afterSelfModulesAndEnrolmentsOnEveryGrid(t *testing.T) {
 	if n := scalar[int](t, pool, `SELECT count(*) FROM catalog_scopes`); n != 1 {
 		t.Fatalf("%d saved choices before the reset", n)
 	}
-	if n := scalar[int](t, pool, `SELECT count(*) FROM self_modules WHERE grid_id IN (SELECT time_grid_id FROM time_grids WHERE NOT is_default)`); n != 1 {
+	if n := scalar[int](t, pool, `SELECT count(*) FROM self_modules WHERE grid_id IN (SELECT time_grid_id FROM time_grids WHERE name = 'Spielhausen')`); n != 1 {
 		t.Fatalf("%d self modules on the town grid", n)
 	}
 	resetAt(t, pool, townsDay)
@@ -160,7 +160,43 @@ func TestReset_afterSelfModulesAndEnrolmentsOnEveryGrid(t *testing.T) {
 	if n := scalar[int](t, pool, `SELECT count(*) FROM self_modules WHERE title = 'Eigenes Projekt'`); n != 0 {
 		t.Errorf("%d self modules survived the reset", n)
 	}
-	if n := scalar[int](t, pool, `SELECT count(*) FROM time_grids WHERE NOT is_default`); n != 1 {
-		t.Errorf("%d town grids after the reset", n)
+	if n := scalar[int](t, pool, `SELECT count(*) FROM time_grids WHERE NOT is_default`); n != 1+len(seed.BlockGrids) {
+		t.Errorf("%d grids besides the default grid after the reset, want the second town's and %d of the Basisstufe and the Mittelstufe", n, len(seed.BlockGrids))
+	}
+}
+
+// Wish #166: the demo has the levels Basisstufe, Mittelstufe and Oberstufe and, at both sites, a grid of the Basisstufe and of the
+// Mittelstufe with six windows of 45 minutes (the first four on Wednesday and Friday).
+func TestReset_theDemoHasLevelsAndBlockGrids(t *testing.T) {
+	pool := testfx.NewPool(t)
+	resetAt(t, pool, townsDay)
+	levels := scalar[string](t, pool, `SELECT string_agg(name || ' ' || grade_from || '-' || grade_to, ', ' ORDER BY grade_from) FROM school_levels`)
+	if want := "Basisstufe 0-4, Mittelstufe 5-8, Oberstufe 9-12"; levels != want {
+		t.Errorf("levels %q, want %q", levels, want)
+	}
+	for _, g := range seed.BlockGrids {
+		for day := 1; day <= 5; day++ {
+			got := scalar[string](t, pool, `
+				SELECT string_agg(to_char(w.starts_at, 'HH24:MI') || '-' || to_char(w.ends_at, 'HH24:MI'), ' ' ORDER BY w.position)
+				FROM time_windows w JOIN time_grids tg ON tg.time_grid_id = w.grid_id
+				JOIN sites s ON s.site_id = tg.site_id JOIN school_levels l ON l.level_id = tg.level_id
+				WHERE tg.name = $1 AND s.name = $2 AND l.name = $3 AND w.weekday = $4`, g.Name, g.Site, g.Level, day)
+			want := ""
+			for _, w := range seed.BlockWindows(g.Site, day) {
+				if want != "" {
+					want += " "
+				}
+				want += w.Start + "-" + w.End
+			}
+			if got != want {
+				t.Errorf("%s, weekday %d: windows %q, want %q", g.Name, day, got, want)
+			}
+		}
+	}
+	if first := seed.BlockWindows(seed.GridSites[0], 1)[0]; first != (seed.GridWindow{Start: "08:25", End: "09:10"}) {
+		t.Errorf("Lernwil starts with %v", first)
+	}
+	if n := len(seed.BlockWindows(seed.GridSites[1], 3)); n != 4 {
+		t.Errorf("%d windows on Wednesday, want 4", n)
 	}
 }

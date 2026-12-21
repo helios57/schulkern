@@ -84,20 +84,24 @@ type spec struct {
 	epochIndex       int
 }
 
+// blockGrid is a grid of the Basisstufe or the Mittelstufe at one site (BlockGrids) as written.
+type blockGrid struct{ id, site string }
+
 type year struct {
-	ctx      context.Context
-	tx       pgx.Tx
-	now      time.Time
-	log      *slog.Logger
-	admin    session.Principal
-	keys     []string
-	instants []time.Time
-	openJobs []string          // the enrolment-open jobs that existed before the seed wrote anything
-	modules  map[string]string // title → module ID
-	rooms    map[string]string // name → room ID
-	teachers map[string]string // last name → user ID
-	entries  []*entry
-	windows  map[int][]settings.TimeWindow // weekday → module windows
+	blockGrids []blockGrid
+	ctx        context.Context
+	tx         pgx.Tx
+	now        time.Time
+	log        *slog.Logger
+	admin      session.Principal
+	keys       []string
+	instants   []time.Time
+	openJobs   []string          // the enrolment-open jobs that existed before the seed wrote anything
+	modules    map[string]string // title → module ID
+	rooms      map[string]string // name → room ID
+	teachers   map[string]string // last name → user ID
+	entries    []*entry
+	windows    map[int][]settings.TimeWindow // weekday → module windows
 }
 
 func (y *year) key() string {
@@ -142,8 +146,16 @@ func writeDemoYear(ctx context.Context, tx pgx.Tx, now time.Time, accounts map[s
 		if all[i], err = y.offerings(i, e); err != nil {
 			return fmt.Errorf("epoch %d: %w", e.Number, err)
 		}
-		if _, err := y.townOfferingsOf(e, all[i], townGrid); err != nil {
+		busy := agenda{}
+		if _, err := y.townOfferingsOf(e, all[i], townGrid, townWindows, false, busy); err != nil {
 			return fmt.Errorf("epoch %d: %w", e.Number, err)
+		}
+		// The grids of the Basisstufe and the Mittelstufe hold what teachers are free for after the others (wish #166).
+		for _, g := range y.blockGrids {
+			site := g.site
+			if _, err := y.townOfferingsOf(e, all[i], g.id, func(day int) []GridWindow { return BlockWindows(site, day) }, true, busy); err != nil {
+				return fmt.Errorf("epoch %d: %w", e.Number, err)
+			}
 		}
 	}
 	if err := y.plans(eps, all, accounts[Nora.Persona]); err != nil {
