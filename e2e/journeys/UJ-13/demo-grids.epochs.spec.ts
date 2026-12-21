@@ -34,15 +34,17 @@ test.describe('UJ-13 demo school levels and grids', () => {
     for (const g of demoGrids) {
       await select.selectOption({ label: g.name });
       await expect(page.getByTestId('tw.grid.scope')).toHaveText(`${g.site} · ${g.level}`);
-      await expect(page.getByTestId('tw.total')).toHaveText(`${g.monday.length * 3 + g.wednesday.length * 2} Zeitfenster pro Woche`);
+      await expect(page.getByTestId('tw.total')).toHaveText(
+        `${g.monday.length * 3 + g.wednesday.length * 2} Zeitfenster pro Woche`,
+      );
       await expect(page.getByTestId('tw.row').nth(0).getByTestId('tw.row.start')).toHaveValue(g.monday[0]!.start);
       await expect(page.getByTestId('tw.row').nth(0).getByTestId('tw.row.end')).toHaveValue(g.monday[0]!.end);
     }
     // Lernwil starts later than Spielhausen, and both have six windows on Monday.
-    expect(demoGrids[0]!.monday[0]!.start > demoGrids[2]!.monday[0]!.start).toBe(true);
+    expect(demoGrids[0]!.monday[0]!.start > demoGrids[1]!.monday[0]!.start).toBe(true);
     expect(demoGrids.map((g) => g.monday.length)).toEqual([6, 6, 6, 6]);
     expect(demoGrids.map((g) => g.wednesday.length)).toEqual([4, 4, 4, 4]);
-    await select.selectOption({ label: demoGrids[1]!.name });
+    await select.selectOption({ label: demoGrids[2]!.name });
     await shot('UJ-13.S17', 'TimeWindows');
   });
 });
