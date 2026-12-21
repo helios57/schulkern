@@ -121,11 +121,14 @@ test.describe('UJ-15 coaching in the week and in the week plan PDF', () => {
 
     await showEpoch2(nora);
     await expect(nora.getByTestId('week.cell.fixed').filter({ hasText: 'Coaching' })).toHaveCount(2);
+    await expect(nora.getByTestId('week.grid')).toBeVisible();
     await expect(nora.getByTestId('coaching.card')).toHaveCount(0);
     await shot('UJ-15.E36', 'MyWeek', nora);
     await lukas.goto('/coachees');
     await lukas.getByTestId('coach.row').filter({ hasText: NORA.name }).click();
     await expect(lukas.getByTestId('coach.detail')).toBeVisible();
+    await expect(lukas.getByTestId('coach.detail.name')).toHaveText(NORA.name);
+    await expect(lukas.getByTestId('coach.detail.ws')).toBeVisible();
     await expect(lukas.getByTestId('coaching.add')).toHaveCount(0);
     await shot('UJ-15.E36', 'CoachPlans', lukas);
 

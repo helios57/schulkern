@@ -188,8 +188,8 @@ func TestCoaching_windowsInUse(t *testing.T) {
 	if _, err := save(later, "Längere Pause"); err != nil {
 		t.Fatal(err)
 	}
-	if c.told(offerings.KindWindowChanged, noraTold) != 1 || c.told(offerings.KindWindowChanged, mirjam) != 1 || c.told(offerings.KindWindowChanged, c.lukasID) != 0 {
-		t.Errorf("notices: Nora %d, Mirjam %d", c.told(offerings.KindWindowChanged, noraTold), c.told(offerings.KindWindowChanged, mirjam))
+	if c.told(offerings.KindWindowChanged, noraTold) != 1 || c.told(offerings.KindWindowChanged, mirjam) != 1 || c.told(offerings.KindWindowChanged, c.lukasID) != 1 {
+		t.Errorf("notices: Nora %d, Mirjam %d, her coach %d", c.told(offerings.KindWindowChanged, noraTold), c.told(offerings.KindWindowChanged, mirjam), c.told(offerings.KindWindowChanged, c.lukasID))
 	}
 	got, err := c.list(c.noraCtx, c.nora)
 	if err != nil || len(got) != 1 || got[0].StartsAt != "11:15" {
@@ -221,8 +221,31 @@ func TestCoaching_windowChangeTellsOnlyTheChildWithoutTheSwitch(t *testing.T) {
 	if _, err := svc.SaveTimeWindows(c.admin, &corev1.SaveTimeWindowsRequest{IdempotencyKey: key(), ExpectedVersion: cur.Settings.Version, TimeWindows: list, OverrideReason: "Verschoben"}); err != nil {
 		t.Fatal(err)
 	}
-	if c.told(offerings.KindWindowChanged, c.noraUser) != 1 || c.count(`SELECT count(*)::integer FROM notifications WHERE kind = $1`, offerings.KindWindowChanged) != 1 {
+	// Only the child and her coach are told; her guardians are not (the switch is off).
+	if c.told(offerings.KindWindowChanged, c.noraUser) != 1 || c.told(offerings.KindWindowChanged, c.lukasID) != 1 || c.count(`SELECT count(*)::integer FROM notifications WHERE kind = $1`, offerings.KindWindowChanged) != 2 {
 		t.Errorf("notices: %d", c.count(`SELECT count(*)::integer FROM notifications WHERE kind = $1`, offerings.KindWindowChanged))
 	}
 	_ = authz.RoleSchoolAdmin
+}
+
+// An appointment whose only day is a school holiday is not listed and not drawn on the cards of the week plan (REQ-CUST-ACAD-054).
+func TestCoaching_holidayOnlyIsNotListed(t *testing.T) {
+	t.Parallel()
+	c := newCoachSite(t)
+	one := weekly("", "15:00", "15:30", c.nora)
+	one.Repeat = epochsv1.CoachingRepeat_COACHING_REPEAT_ONCE
+	saved, err := c.save(c.lukas, one, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if list, err := c.list(c.noraCtx, c.nora); err != nil || len(list) != 1 {
+		t.Fatalf("before the holiday: %v %v", list, err)
+	}
+	c.exec(`INSERT INTO school_holidays (academic_year_id, name, first_day, last_day) SELECT academic_year_id, 'Herbstferien', '2026-10-27', '2026-10-27' FROM academic_years LIMIT 1`)
+	if list, err := c.list(c.noraCtx, c.nora); err != nil || len(list) != 0 {
+		t.Fatalf("on the holiday: %v %v (%s)", list, err, saved.Appointment.Id)
+	}
+	if list, err := c.svc.ListCoachingAppointments(c.lukas, &epochsv1.ListCoachingAppointmentsRequest{CoachUserId: c.lukasID}); err != nil || len(list.Appointments) != 0 {
+		t.Fatalf("the coach: %v %v", list, err)
+	}
 }

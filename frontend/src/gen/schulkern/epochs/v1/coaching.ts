@@ -1495,8 +1495,8 @@ export const CoachingServiceDefinition = {
      * not UUIDs), "weekday" (1-5), "window_id" (no UUID, or the window is not one of the grid and weekday), "time" (without a window_id: own start
      * and end not HH:MM, or start not before end; with a window_id the times are those of the window and are ignored), "repeat", "first_day" (not a date,
      * or not the weekday), "last_day" (before the first day, or not the first day with ONCE), "note" (over 120 characters),
-     * "override_reason" (over 500). NOT_FOUND "student" or "appointment". FAILED_PRECONDITION "coaching_off" (the grid has
-     * Coaching-Termine off), "coaching_mixed_grids" (the students use more than one grid), "coaching_fixed_block" (a fixed block),
+     * "override_reason" (over 500), "coaching_mixed_grids" (the students use more than one grid). NOT_FOUND "student" or
+     * "appointment". FAILED_PRECONDITION "coaching_off" (the grid has Coaching-Termine off), "coaching_fixed_block" (a fixed block),
      * "coaching_warnings". PERMISSION_DENIED "student" for a student who is not the caller's coachee (the secretary, every other
      * teacher, a student and a guardian: "coaching"). A change of the note alone tells nobody.
      */

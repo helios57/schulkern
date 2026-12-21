@@ -557,7 +557,7 @@ func TestCoaching_mixedGrids(t *testing.T) {
 	if c.id(`SELECT student_grid_id($1::uuid, '2026-10-27')::text`, c.mael) == c.id(`SELECT student_grid_id($1::uuid, '2026-10-27')::text`, c.nora) {
 		t.Fatal("Mael and Nora must use different grids")
 	}
-	if _, err := c.save(c.lukas, weekly("", "13:30", "14:00", c.mael, c.nora), ""); code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "coaching_mixed_grids") {
+	if _, err := c.save(c.lukas, weekly("", "13:30", "14:00", c.mael, c.nora), ""); code(err) != codes.InvalidArgument || !strings.Contains(err.Error(), "coaching_mixed_grids") {
 		t.Fatalf("mixed: %v", err)
 	}
 	// The grid of Mael has the switch off.

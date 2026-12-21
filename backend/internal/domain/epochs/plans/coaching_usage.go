@@ -87,13 +87,13 @@ func (CoachingEffects) Impact(ctx context.Context, db settings.Querier, changes 
 	return out, nil
 }
 
-// Changed tells each student of an appointment in a changed window, and her guardians with academic view where the grid's
+// Changed tells each student of an appointment in a changed window and the coach of the appointment, and the guardians with academic view where the grid's
 // *Eltern benachrichtigen* is on, in one notice with the windows that concern her (the notice of the offerings' windows).
 func (CoachingEffects) Changed(ctx context.Context, tx settings.Querier, changes []settings.WindowChange, actor, _ string, now time.Time) error {
 	lines := map[string]map[int]bool{}
 	for i, c := range changes {
 		rows, err := tx.Query(ctx, `
-			SELECT DISTINCT s.student_id::text, coalesce((SELECT g.notify_guardians FROM coaching_grid_settings g WHERE g.grid_id = a.grid_id), true)
+			SELECT DISTINCT s.student_id::text, a.coach_user_id::text, coalesce((SELECT g.notify_guardians FROM coaching_grid_settings g WHERE g.grid_id = a.grid_id), true)
 			FROM coaching_appointments a JOIN coaching_appointment_students s ON s.appointment_id = a.appointment_id WHERE `+takesAppointments,
 			catalog.Day(now).Format(time.DateOnly), c.Weekday, c.Position, c.GridID)
 		if err != nil {
@@ -101,16 +101,22 @@ func (CoachingEffects) Changed(ctx context.Context, tx settings.Querier, changes
 		}
 		type told struct {
 			student   string
+			coach     string
 			guardians bool
 		}
 		students, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (t told, err error) {
-			err = r.Scan(&t.student, &t.guardians)
+			err = r.Scan(&t.student, &t.coach, &t.guardians)
 			return
 		})
 		if err != nil {
 			return err
 		}
 		for _, st := range students {
+			// The coach of the appointment is told like the students; no guardian rule applies to her.
+			if lines[st.coach] == nil {
+				lines[st.coach] = map[int]bool{}
+			}
+			lines[st.coach][i] = true
 			users, err := recipients(ctx, tx, now, st.student, st.guardians)
 			if err != nil {
 				return err

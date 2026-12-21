@@ -168,6 +168,12 @@ func (a *appt) days(off []span) []time.Time {
 	return out
 }
 
+// takesPlaceIn tells whether the appointment has a day in the epoch that is no school holiday: one whose days all fall in
+// holidays is not listed, drawn or printed.
+func (a *appt) takesPlaceIn(off []span, e catalog.Epoch) bool {
+	return slices.ContainsFunc(a.days(off), func(d time.Time) bool { return !d.Before(e.First) && !d.After(e.Last) })
+}
+
 // meets tells whether two appointments, or an appointment and an item, share a day: some day of a is in the days of b.
 func share(a, b []time.Time) bool {
 	for _, d := range a {
@@ -284,6 +290,9 @@ func (c *CoachingService) ListCoachingAppointments(ctx context.Context, req *epo
 	reason := p.Roles.Has(authz.RoleSchoolAdmin) || coach != ""
 	staff := p.Roles&(authz.RoleTeacher|authz.Office|authz.RoleSchoolAdmin) != 0
 	for _, a := range list {
+		if !a.takesPlaceIn(off, e) {
+			continue
+		}
 		pa := a.proto(reason || a.coach == p.UserID)
 		students := a.students
 		if student != "" {
@@ -321,8 +330,15 @@ func coachingCards(ctx context.Context, db querier, e catalog.Epoch, students []
 	if err != nil {
 		return nil, err
 	}
+	off, err := holidays(ctx, db)
+	if err != nil {
+		return nil, err
+	}
 	out := map[string][]*epochsv1.CoachingAppointment{}
 	for _, a := range list {
+		if !a.takesPlaceIn(off, e) {
+			continue
+		}
 		for _, s := range a.students {
 			if slices.Contains(students, s) {
 				out[s] = append(out[s], a.proto(false))
