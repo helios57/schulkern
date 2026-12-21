@@ -53,7 +53,7 @@ flowchart LR
     P0["0 skeleton<br/>K1–K10"] --> P1["1 core<br/>1A · 1B · 1C · 1D"] --> P2["2 epochs<br/>2A–2G<br/>first test version<br/>(2H waits with 1D)"] --> P3["3 finance<br/>and meals"] --> P4["4 payroll"] --> P510["5–10 features<br/>in the owner's order"] --> P11["11 v1.0"]
 ```
 
-Phases 0–2 hold 559 steps (34 · 148 · 377) in 133 slices. They are planned in full below; phases 3–11 get their slice plan when Phase 2 is accepted, which happens at the exit of milestone 2G, while 2H waits with milestone 1D (owner, 2026-12-12) (Phase 3, finance and meals, is planned in slices at that exit, so its first slice can start right after that roll-out; Phase 4, payroll, is planned in slices when Phase 3 ends).
+Phases 0–2 hold 561 steps (34 · 148 · 379) in 134 slices. They are planned in full below; phases 3–11 get their slice plan when Phase 2 is accepted, which happens at the exit of milestone 2G, while 2H waits with milestone 1D (owner, 2026-12-12) (Phase 3, finance and meals, is planned in slices at that exit, so its first slice can start right after that roll-out; Phase 4, payroll, is planned in slices when Phase 3 ends).
 
 ## 1. How We Build
 
@@ -284,7 +284,7 @@ Owner, 2026-12-08: these functions of the partner school's current system are `M
 
 **Exit of Phase 1 (milestone 1D):** all 148 steps green in `core-only`; authorization matrix covers every core RPC; security review of the letters (merge fields, recipients, the info-only choice), of the check entries and of the further sign-in addresses and linked accounts; phase review done. **Owner can test:** assign a chore and check it, enter a pass and print the list for an excursion day, plan a dentist round and mark the class, send a letter to the two Primary classes and print it two-sided, add a second sign-in address and a Google account with another address and sign in with each.
 
-## 6. Phase 2: Epoch Modules (377 Steps)
+## 6. Phase 2: Epoch Modules (379 Steps)
 
 Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`–`0199`. Proto: `epochs.v1`. Backend: `internal/domain/epochs/{catalog,plan,enrol,draw,decide,selfmodule,completion,report,ical,export,importer}`; frontend: `features/epochs/{teacher,student,coach,office}`. Seed v4 (added in 2A.1 and extended per slice): epochs 1–5 of 2026/27, the fixture table of `UJ-02` (Nora's plan with WS per offering), modules `WER-001`…, the offerings of the boards.
 
@@ -387,7 +387,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 
 **Exit of 2E:** **Owner can test:** print a participant list, subscribe to the family calendar on the phone, choose a daily summary, import a sample catalog.
 
-### Milestone 2F: Completions, Self-Reflection, Weekly Reflection, Time Log, Individual Goals, Trial and Removal by the Coach, Completion States and Reminders, Feedback per Level (57 Steps)
+### Milestone 2F: Completions, Self-Reflection, Weekly Reflection, Time Log, Individual Goals, Trial and Removal by the Coach, Completion States and Reminders, Feedback per Level (59 Steps)
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -432,7 +432,7 @@ Owner, 2026-12-08 (`MUST`, [AGENTS §9](../AGENTS.md)). Proto `epochs.v1` (`Surv
 | **2H.2** Coach survey | Students rate their coach; results for the coach and the school admin only (for now) | `UJ-19.S17`, `S18`, `E17`, `E18`, `E35` | Coach statements (setting, four locales), coach results; schema and export anonymity Go test | Same boards, coach variant | The S18 test writes the answers itself (Lukas 8 of 10, Petra Lang 4 of 11) through the survey service after the survey opens, not in the fixture template | 2H.1 |
 | **2H.3** Survey form limits | A comment has at most 500 characters | `UJ-19.E31` | Field limit 500 on the answer comment (server and form) | `SurveyAnswer` (new) | Go test on 500 and 501 | 2H.1 |
 
-**Exit of 2H** (later, with milestone 1D): all 377 steps of Phase 2 green in `alone-epochs`; security review of the survey anonymity. **Owner can test:** open the survey, answer as a student, read the results as a teacher after closing.
+**Exit of 2H** (later, with milestone 1D): all 379 steps of Phase 2 green in `alone-epochs`; security review of the survey anonymity. **Owner can test:** open the survey, answer as a student, read the results as a teacher after closing.
 
 ## 7. Step → Slice Table (Source of `e2e/steps.tsv`)
 
