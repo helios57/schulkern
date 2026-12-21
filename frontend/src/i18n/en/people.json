@@ -843,5 +843,14 @@
   "audit.yearPlanning": "Enrolment for the whole school year from: {before} → {after}",
   "audit.offeringSeries": "Offering series: {before} → {after}",
   "trail.action.COMPLETION_RECORDED_LATE": "Completion recorded after the closing week",
-  "trail.change.completionLate": "Completion in “{offering}” recorded after the closing week"
+  "trail.change.completionLate": "Completion in “{offering}” recorded after the closing week",
+  "audit.coaching": "«{grid}»: coaching appointments {after} (was {before})",
+  "audit.coaching.off": "off",
+  "audit.coaching.on": "on · {windows} · {max} · {parents}",
+  "audit.coaching.windows": "{n} windows selectable",
+  "audit.coaching.allTimes": "all times",
+  "audit.coaching.max": "at most {n} per week",
+  "audit.coaching.noMax": "no maximum",
+  "audit.coaching.told": "guardians notified",
+  "audit.coaching.childOnly": "only the child notified"
 }

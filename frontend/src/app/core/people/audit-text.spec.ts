@@ -43,6 +43,26 @@ describe('the texts of the audit trail', () => {
     expect(text.change({ ...change, before: 'x', after: '' })).toContain('"before":"people.none"');
   });
 
+  it('names the coaching settings of a grid before and after (slice 2F.9c)', () => {
+    const change = entry({
+      action: 'SETTINGS_CHANGED',
+      override: false,
+      field: 'coaching_settings',
+      before: '{"grid":"Standardraster","enabled":false,"windows":0,"max":0,"notify":true}',
+      after: '{"grid":"Standardraster","enabled":true,"windows":2,"max":2,"notify":false}',
+    });
+    const t = text.change(change);
+    expect(t).toContain('people.audit.coaching{"grid":"Standardraster","before":"people.audit.coaching.off"');
+    expect(t).toContain('people.audit.coaching.on');
+    expect(t).toContain('people.audit.coaching.windows');
+    expect(t).toContain('people.audit.coaching.max');
+    expect(t).toContain('people.audit.coaching.childOnly');
+    const bare = text.change({ ...change, before: 'x', after: '{"grid":"G","enabled":true,"windows":0,"max":0}' });
+    expect(bare).toContain('people.audit.coaching.allTimes');
+    expect(bare).toContain('people.audit.coaching.noMax');
+    expect(bare).toContain('people.audit.coaching.told');
+  });
+
   it('names the epochs of a series before and after, none as people.none (slice 2D.22)', () => {
     const change = entry({
       action: 'SETTINGS_CHANGED',

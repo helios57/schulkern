@@ -49,6 +49,8 @@ const (
 	CatalogService_DeleteOfferingType_FullMethodName     = "/schulkern.epochs.v1.CatalogService/DeleteOfferingType"
 	CatalogService_ListGridGradeRules_FullMethodName     = "/schulkern.epochs.v1.CatalogService/ListGridGradeRules"
 	CatalogService_SaveGridGradeRules_FullMethodName     = "/schulkern.epochs.v1.CatalogService/SaveGridGradeRules"
+	CatalogService_ListCoachingSettings_FullMethodName   = "/schulkern.epochs.v1.CatalogService/ListCoachingSettings"
+	CatalogService_SaveCoachingSettings_FullMethodName   = "/schulkern.epochs.v1.CatalogService/SaveCoachingSettings"
 )
 
 // CatalogServiceClient is the client API for CatalogService service.
@@ -279,6 +281,20 @@ type CatalogServiceClient interface {
 	// exist, "grade" (outside 0-12 or a grade twice for the same site), "rules" (more than 60), "idempotency_key", "grid"
 	// (no UUID); NOT_FOUND "grid" for an unknown grid. School admin only; PERMISSION_DENIED for everyone else.
 	SaveGridGradeRules(ctx context.Context, in *SaveGridGradeRulesRequest, opts ...grpc.CallOption) (*SaveGridGradeRulesResponse, error)
+	// The coaching settings of the time grids (slice 2F.9c; REQ-CUST-ACAD-054; UJ-17.S90, E74): every signed-in role
+	// reads them (the appointments of a later slice follow them), the school admin alone saves them. A grid without a
+	// row has Coaching-Termine off. A change is audited (field coaching_settings), reaches open clients live
+	// (CoachingSettingsChanged) and tells nobody; existing appointments stay.
+	//
+	// The settings of one grid, or of every grid for an empty grid_id (a grid without a row reads as off, with
+	// notify_guardians on). INVALID_ARGUMENT "grid" for a grid_id that is no UUID; NOT_FOUND "grid" for an unknown grid.
+	ListCoachingSettings(ctx context.Context, in *ListCoachingSettingsRequest, opts ...grpc.CallOption) (*ListCoachingSettingsResponse, error)
+	// Saves the settings of one grid, once per idempotency key: one audit row when they changed. Switched off, the
+	// marked windows and the maximum stay stored for the next time. INVALID_ARGUMENT "idempotency_key", "grid" (no UUID),
+	// "max_per_week" (outside 1-10), "window" (an id that is no UUID or no window of the grid), "coaching_fixed_block"
+	// (a fixed block marked); NOT_FOUND "grid" for an unknown grid. School admin only; PERMISSION_DENIED for everyone
+	// else.
+	SaveCoachingSettings(ctx context.Context, in *SaveCoachingSettingsRequest, opts ...grpc.CallOption) (*SaveCoachingSettingsResponse, error)
 }
 
 type catalogServiceClient struct {
@@ -539,6 +555,26 @@ func (c *catalogServiceClient) SaveGridGradeRules(ctx context.Context, in *SaveG
 	return out, nil
 }
 
+func (c *catalogServiceClient) ListCoachingSettings(ctx context.Context, in *ListCoachingSettingsRequest, opts ...grpc.CallOption) (*ListCoachingSettingsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListCoachingSettingsResponse)
+	err := c.cc.Invoke(ctx, CatalogService_ListCoachingSettings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *catalogServiceClient) SaveCoachingSettings(ctx context.Context, in *SaveCoachingSettingsRequest, opts ...grpc.CallOption) (*SaveCoachingSettingsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SaveCoachingSettingsResponse)
+	err := c.cc.Invoke(ctx, CatalogService_SaveCoachingSettings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CatalogServiceServer is the server API for CatalogService service.
 // All implementations must embed UnimplementedCatalogServiceServer
 // for forward compatibility.
@@ -767,6 +803,20 @@ type CatalogServiceServer interface {
 	// exist, "grade" (outside 0-12 or a grade twice for the same site), "rules" (more than 60), "idempotency_key", "grid"
 	// (no UUID); NOT_FOUND "grid" for an unknown grid. School admin only; PERMISSION_DENIED for everyone else.
 	SaveGridGradeRules(context.Context, *SaveGridGradeRulesRequest) (*SaveGridGradeRulesResponse, error)
+	// The coaching settings of the time grids (slice 2F.9c; REQ-CUST-ACAD-054; UJ-17.S90, E74): every signed-in role
+	// reads them (the appointments of a later slice follow them), the school admin alone saves them. A grid without a
+	// row has Coaching-Termine off. A change is audited (field coaching_settings), reaches open clients live
+	// (CoachingSettingsChanged) and tells nobody; existing appointments stay.
+	//
+	// The settings of one grid, or of every grid for an empty grid_id (a grid without a row reads as off, with
+	// notify_guardians on). INVALID_ARGUMENT "grid" for a grid_id that is no UUID; NOT_FOUND "grid" for an unknown grid.
+	ListCoachingSettings(context.Context, *ListCoachingSettingsRequest) (*ListCoachingSettingsResponse, error)
+	// Saves the settings of one grid, once per idempotency key: one audit row when they changed. Switched off, the
+	// marked windows and the maximum stay stored for the next time. INVALID_ARGUMENT "idempotency_key", "grid" (no UUID),
+	// "max_per_week" (outside 1-10), "window" (an id that is no UUID or no window of the grid), "coaching_fixed_block"
+	// (a fixed block marked); NOT_FOUND "grid" for an unknown grid. School admin only; PERMISSION_DENIED for everyone
+	// else.
+	SaveCoachingSettings(context.Context, *SaveCoachingSettingsRequest) (*SaveCoachingSettingsResponse, error)
 	mustEmbedUnimplementedCatalogServiceServer()
 }
 
@@ -851,6 +901,12 @@ func (UnimplementedCatalogServiceServer) ListGridGradeRules(context.Context, *Li
 }
 func (UnimplementedCatalogServiceServer) SaveGridGradeRules(context.Context, *SaveGridGradeRulesRequest) (*SaveGridGradeRulesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveGridGradeRules not implemented")
+}
+func (UnimplementedCatalogServiceServer) ListCoachingSettings(context.Context, *ListCoachingSettingsRequest) (*ListCoachingSettingsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListCoachingSettings not implemented")
+}
+func (UnimplementedCatalogServiceServer) SaveCoachingSettings(context.Context, *SaveCoachingSettingsRequest) (*SaveCoachingSettingsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveCoachingSettings not implemented")
 }
 func (UnimplementedCatalogServiceServer) mustEmbedUnimplementedCatalogServiceServer() {}
 func (UnimplementedCatalogServiceServer) testEmbeddedByValue()                        {}
@@ -1323,6 +1379,42 @@ func _CatalogService_SaveGridGradeRules_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CatalogService_ListCoachingSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListCoachingSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).ListCoachingSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_ListCoachingSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).ListCoachingSettings(ctx, req.(*ListCoachingSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CatalogService_SaveCoachingSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveCoachingSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).SaveCoachingSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_SaveCoachingSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).SaveCoachingSettings(ctx, req.(*SaveCoachingSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CatalogService_ServiceDesc is the grpc.ServiceDesc for CatalogService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1429,6 +1521,14 @@ var CatalogService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SaveGridGradeRules",
 			Handler:    _CatalogService_SaveGridGradeRules_Handler,
+		},
+		{
+			MethodName: "ListCoachingSettings",
+			Handler:    _CatalogService_ListCoachingSettings_Handler,
+		},
+		{
+			MethodName: "SaveCoachingSettings",
+			Handler:    _CatalogService_SaveCoachingSettings_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

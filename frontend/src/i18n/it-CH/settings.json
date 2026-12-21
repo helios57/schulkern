@@ -280,5 +280,6 @@
   "api.keys": "Tutte le chiavi della scuola",
   "api.keys.empty": "Nessuno ha ancora creato una chiave API.",
   "api.keys.failed": "Al momento le chiavi non si possono caricare.",
-  "api.revokeQuestion": "Revocare la chiave «{name}» di {owner}? La persona riceve una notifica e un’e-mail."
+  "api.revokeQuestion": "Revocare la chiave «{name}» di {owner}? La persona riceve una notifica e un’e-mail.",
+  "tw.coaching.mark": "Coaching selezionabile"
 }

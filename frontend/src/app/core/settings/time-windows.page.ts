@@ -10,6 +10,7 @@ import { WeekBlock, WeekGrid } from '../../ui/week-grid';
 import { zurichTime } from '../format/zurich-time';
 import { I18n } from '../i18n/i18n';
 import { gradeNames, value } from '../people/labels';
+import { CoachingNotes } from './coaching-notes';
 import { GridRuleNotes } from './grid-rule-notes';
 import { SessionStore } from '../rpc/session.store';
 import { SettingsApi } from './settings.api';
@@ -66,6 +67,9 @@ export class TimeWindowsPage {
   /** *Auch sichtbar für* of the grid, also a part of the feature epochs (slice 2D.17). */
   protected readonly rulesPanel = signal<Type<unknown> | null>(null);
   private readonly ruleNotes = inject(GridRuleNotes);
+  /** The coaching settings of the grid, also a part of the feature epochs (slice 2F.9c). */
+  protected readonly coachingPanel = signal<Type<unknown> | null>(null);
+  private readonly coachingNotes = inject(CoachingNotes);
 
   protected readonly value = value;
   protected readonly weekdays = WEEKDAYS;
@@ -119,6 +123,16 @@ export class TimeWindowsPage {
     isDefault: this.grid()?.isDefault ?? false,
     sites: this.sites(),
   }));
+  /** What the panel of the coaching settings needs of the grid: its saved windows. */
+  protected readonly coachingInputs = computed(() => {
+    const s = this.settings();
+    return { gridId: this.gridId(), windows: s ? windowsOfGrid(s, this.gridId()) : [] };
+  });
+  /** Whether a window carries the mark *Coaching wählbar* of the saved settings of this grid. */
+  protected marked(w: WindowDraft): boolean {
+    const m = this.coachingNotes.marks();
+    return m.enabled && m.gridId === this.gridId() && w.id !== '' && m.windowIds.has(w.id);
+  }
   protected readonly reached = computed(() => {
     const classes = this.grid()?.classes ?? [];
     return this.i18n.t('settings.tw.grid.classes', {
@@ -197,7 +211,7 @@ export class TimeWindowsPage {
           column: d - 1,
           start,
           end,
-          label: w.fixed ? w.label.trim() : '',
+          label: w.fixed ? w.label.trim() : this.marked(w) ? this.i18n.t('settings.tw.coaching.mark') : '',
           tone: w.fixed ? 'fixed' : !w.id ? 'added' : d === this.day() ? 'selected' : 'neutral',
         });
       }
@@ -214,6 +228,7 @@ export class TimeWindowsPage {
     if (this.session.features().includes('epochs')) {
       void import('../../features/epochs/office/kinds-panel').then((m) => this.kindsPanel.set(m.KindsPanel));
       void import('../../features/epochs/office/grid-rules-panel').then((m) => this.rulesPanel.set(m.GridRulesPanel));
+      void import('../../features/epochs/office/coaching-panel').then((m) => this.coachingPanel.set(m.CoachingPanel));
     }
     this.api.load().catch((error: unknown) => {
       console.warn('the settings did not load', error);
