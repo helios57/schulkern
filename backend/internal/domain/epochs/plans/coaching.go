@@ -238,7 +238,12 @@ func (c *CoachingService) ListCoachingAppointments(ctx context.Context, req *epo
 		return nil, status.Error(codes.InvalidArgument, "coach_user_id")
 	}
 	if coach != "" && coach != p.UserID && !p.Roles.Has(authz.RoleSchoolAdmin) {
-		return nil, status.Error(codes.PermissionDenied, "coach")
+		// Her deputy reads her appointments during her period.
+		if dep, err := deputyOf(ctx, s.pool, now, coach); err != nil {
+			return nil, s.done("finding the deputy", err)
+		} else if dep != p.UserID {
+			return nil, status.Error(codes.PermissionDenied, "coach")
+		}
 	}
 	student := ""
 	if coach == "" {
@@ -277,11 +282,19 @@ func (c *CoachingService) ListCoachingAppointments(ctx context.Context, req *epo
 		return nil, s.done("reading the holidays", err)
 	}
 	reason := p.Roles.Has(authz.RoleSchoolAdmin) || coach != ""
+	staff := p.Roles&(authz.RoleTeacher|authz.Office|authz.RoleSchoolAdmin) != 0
 	for _, a := range list {
 		pa := a.proto(reason || a.coach == p.UserID)
 		students := a.students
 		if student != "" {
 			students = []string{student}
+			// A family reads its child only: the other students of a group appointment stay unnamed.
+			if !staff {
+				pa.StudentIds, pa.StudentNames = []string{student}, nil
+				if i := slices.Index(a.students, student); i >= 0 {
+					pa.StudentNames = []string{a.names[i]}
+				}
+			}
 		}
 		found, err := c.overlapsOf(ctx, s.pool, a, students, coach != "", off)
 		if err != nil {

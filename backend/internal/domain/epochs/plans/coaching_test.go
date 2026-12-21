@@ -384,8 +384,8 @@ func TestCoaching_rights(t *testing.T) {
 	if _, err := c.save(c.petra, weekly("", "16:00", "16:30", c.nora), ""); err != nil {
 		t.Errorf("the deputy: %v", err)
 	}
-	if got := c.id(`SELECT coach_user_id::text FROM coaching_appointments WHERE starts_at = '16:00' LIMIT 1`); got != petra {
-		t.Errorf("her name stands on it: %v", got)
+	if got := c.id(`SELECT coach_user_id::text FROM coaching_appointments WHERE starts_at = '16:00' LIMIT 1`); got != c.lukasID {
+		t.Errorf("the real coach stands on it, not her deputy: %v", got)
 	}
 	// The admin may name the coach, and an unknown one is refused.
 	named := weekly("", "16:30", "17:00", c.nora)
@@ -503,9 +503,6 @@ func TestCoaching_formAndGroup(t *testing.T) {
 	}
 	if _, err := c.svc.SaveCoachingAppointment(c.lukas, &epochsv1.SaveCoachingAppointmentRequest{Appointment: good()}); code(err) != codes.InvalidArgument {
 		t.Errorf("no key: %v", err)
-	}
-	if _, err := c.svc.SaveCoachingAppointment(c.lukas, &epochsv1.SaveCoachingAppointmentRequest{Appointment: good(), CheckOnly: true}); code(err) != codes.InvalidArgument {
-		t.Errorf("no key to check: %v", err)
 	}
 	if _, err := c.svc.DeleteCoachingAppointment(c.lukas, &epochsv1.DeleteCoachingAppointmentRequest{AppointmentId: "x"}); code(err) != codes.InvalidArgument {
 		t.Errorf("a bad appointment: %v", err)

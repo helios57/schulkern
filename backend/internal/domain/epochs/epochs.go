@@ -165,6 +165,9 @@ func Feature() feature.Feature {
 			if r.Usages != nil {
 				r.Usages.Add(offerings.Usage{})
 				r.Usages.AddEffects(offerings.Effects{})
+				// The coaching appointments are uses of the grids and windows too (slice 2F.9d).
+				r.Usages.Add(plans.CoachingUsage{})
+				r.Usages.AddEffects(plans.CoachingEffects{})
 			}
 			// The dashboard, the person page and a coach move of the people pages (slice 2C.5).
 			if r.People != nil {
