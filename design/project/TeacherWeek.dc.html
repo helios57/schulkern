@@ -36,7 +36,7 @@ a{color:inherit}
   <main class="sk-main">
     <header class="sk-pagehead">
       <div>
-        <div class="sk-over">Epoche 2 · 26.10.–18.12.2026</div>
+        <div class="sk-over">{{overLine}}</div>
         <h1 class="sk-h1">Meine Woche</h1>
         <div style="display: flex; flex-wrap: wrap; gap: 6px">
           <span class="sk-chip sk-num">6 Angebote</span>
@@ -203,7 +203,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1660}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zeit":{"editor":"enum","default":"Abschlusswoche","options":["Abschlusswoche","Nach der Abschlusswoche"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1660}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -270,7 +270,11 @@ class Component extends DCLogic {
       { n: '1', title: 'Einschreibung aus der Coaching-Gruppe wartet auf Entscheid', sub: 'Nora Keller · Mathematik: Gleichungen · Regel nicht erfüllt', href: 'CoachPlans.dc.html' },
       { n: '1', title: 'Selbstmodul-Vorschlag prüfen', sub: 'Nora Keller · Solar-Wetterstation · 1,5 WS', href: 'SelfModuleReview.dc.html' },
       { n: '1', title: 'Abmelden (1)', sub: 'Bitte abmelden: Nora Keller', href: 'CoachPlans.dc.html' },
-      { n: '5', title: 'Modulabschlüsse eintragen', sub: 'Abschlusswoche 14.–18.12. · 5 Angebote mit Abschluss', href: 'TeacherModule.dc.html' }
+      // Tweak «zeit»: in the closing week the to-do counts the offerings with a sheet; after it, it stays until every status is
+      // recorded and counts the open completions, without a warning (late entries need no reason; the school's reminders come on top)
+      this.props.zeit === 'Nach der Abschlusswoche'
+        ? { n: '2', title: 'Abschlüsse eintragen', sub: '2 offen · Holzwerkstatt II · Epoche 2', href: 'TeacherModule.dc.html' }
+        : { n: '5', title: 'Abschlüsse eintragen', sub: 'Abschlusswoche 14.–18.12. · 5 Angebote mit Abschluss', href: 'TeacherModule.dc.html' }
     ];
     let dStatus = '';
     if (st.dec === 'ok') dStatus = 'Angenommen' + (st.comment.trim() ? ': «' + st.comment.trim() + '»' : '.') + ' Yara steht auf der Teilnehmerliste (12 von 12).';
@@ -281,6 +285,7 @@ class Component extends DCLogic {
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1660px',
+      overLine: this.props.zeit === 'Nach der Abschlusswoche' ? 'Weihnachtsferien · Epoche 3 ab 04.01.2027' : 'Epoche 2 · 26.10.–18.12.2026',
       todos: todos, cells: cells, dayList: dayKeys.map((d) => ({ name: dayLong[d], rows: dayRows[d] })).filter((d) => d.rows.length > 0), timeAlign: phone ? 'text-align: center' : '',
       offers: ['lern', 'math', 'holz', 'geom', 'werken', 'rat'].map((id) => ({ title: M[id].t, when: M[id].when, room: M[id].room, ws: M[id].ws, people: M[id].n })),
       dOpen: !st.dec, dOk: st.dec === 'ok', dNo: st.dec === 'no',

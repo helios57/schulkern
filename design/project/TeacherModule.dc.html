@@ -312,13 +312,7 @@ a{color:inherit}
         <p class="sk-xs sk-muted" style="margin: 0">{{trialNote}}</p>
 
         <sc-if value="{{isLate}}" hint-placeholder-val="{{ false }}">
-          <div class="sk-banner"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
-            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
-              <span><span class="sk-strong">Die Abschlusswoche ist vorbei (14.–18.12.).</span> Eintragen geht trotzdem; es braucht eine Begründung.</span>
-              <label class="sk-label" for="tm-late" style="margin: 0">Begründung</label>
-              <input class="sk-input" id="tm-late" type="text" autocomplete="off" placeholder="z. B. Lernkontrolle krankheitshalber nachgeholt">
-            </div>
-          </div>
+          <p class="sk-xs sk-muted" style="margin: 0">Nach der Abschlusswoche wird jeder Eintrag gleich gespeichert, ohne Begründung. Solange etwas offen ist, kommen die Erinnerungen der Schule.</p>
         </sc-if>
         <div class="sk-pin-bottom">
           <div class="sk-notice-line" role="note"><span>Jeder Wert wird beim Eintragen gespeichert. Das Speichern benachrichtigt niemanden.</span></div>

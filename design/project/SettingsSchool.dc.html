@@ -884,6 +884,56 @@ Notizen</textarea><div class="sk-help">Eine Zeile pro Feld.</div></div>
             </div>
           </sc-if>
         </section>
+
+        <section class="sk-card" aria-labelledby="ss-t-rem" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 8px; min-height: 44px">
+            <h2 class="sk-h3" id="ss-t-rem" style="flex: 1">Erinnerungen an offene Abschlüsse <span class="sk-chip" style="margin-left: 6px">nur mit Modulen</span></h2>
+            <sc-if value="{{viewRem}}" hint-placeholder-val="{{ true }}">
+              <button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Erinnerungen an offene Abschlüsse bearbeiten" onClick="{{openRem}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button>
+            </sc-if>
+          </div>
+          <sc-if value="{{viewRem}}" hint-placeholder-val="{{ true }}">
+            <dl class="sk-kv">
+              <sc-for list="{{remRows}}" as="k" hint-placeholder-count="4">
+                <dt>{{k.k}}</dt><dd>{{k.v}}</dd>
+              </sc-for>
+            </dl>
+            <p class="sk-help" style="margin: 0">Nach der Abschlusswoche bekommt jede Lehrperson mit offenen Abschlüssen eine Mitteilung pro Angebot mit der Zahl der offenen, für ein Selbstmodul der Coach. Die E-Mail nennt kein Kind und kein Ergebnis. Eintragen geht jederzeit, ohne Begründung.</p>
+          </sc-if>
+          <sc-if value="{{editRem}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-form">
+              <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0">
+                <legend class="sk-label" style="padding: 0">Anzahl Erinnerungen</legend>
+                <div class="sk-seg" role="group" aria-label="Anzahl Erinnerungen">
+                  <sc-for list="{{remCounts}}" as="c" hint-placeholder-count="4">
+                    <button type="button" aria-pressed="{{c.on}}" onClick="{{c.pick}}">{{c.label}}</button>
+                  </sc-for>
+                </div>
+              </fieldset>
+              <sc-for list="{{remForm}}" as="f" hint-placeholder-count="3">
+                <div class="sk-field">
+                  <label class="sk-label" for="{{f.id}}">{{f.label}}</label>
+                  <div style="display: flex; align-items: center; gap: 8px">
+                    <input class="sk-input sk-num" id="{{f.id}}" type="text" inputmode="numeric" autocomplete="off" value="{{f.days}}" aria-invalid="{{f.bad}}" aria-describedby="{{f.describedBy}}" onChange="{{f.set}}" style="width: 96px; flex: none">
+                    <span class="sk-sm">{{f.unit}}</span>
+                  </div>
+                  <sc-if value="{{f.bad}}" hint-placeholder-val="{{ false }}">
+                    <div class="sk-error" id="{{f.errId}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Eine ganze Zahl ab 1 eingeben.</div>
+                  </sc-if>
+                  <div class="sk-help" id="{{f.helpId}}">{{f.help}}</div>
+                </div>
+              </sc-for>
+              <div class="sk-help" style="margin-top: 0">Vorgabe: drei Erinnerungen, 7 Tage nach der Abschlusswoche, 14 Tage nach der ersten und 7 Tage vor der nächsten Epoche. Jede Erinnerung kommt an ihrem eigenen Tag.</div>
+              <div class="sk-actions">
+                <button type="button" class="sk-btn" onClick="{{cancel}}">Abbrechen</button>
+                <button type="button" class="sk-btn sk-btn--primary" onClick="{{saveRem}}">Speichern</button>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{savedRem}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-xs sk-muted" role="status">Gespeichert um 14:02</div>
+          </sc-if>
+        </section>
       </div>
     </div>
   </main>
@@ -915,7 +965,8 @@ class Component extends DCLogic {
       refl: {},
       bands: { list: [{ from: '16', to: '18' }, { from: '22', to: '24' }, { from: '28', to: '28' }] },
       // levels with completion sheets: show modules marked «Zählt nicht» on the report (default no); a level with Rückmeldung has none
-      excl: { Unterstufe: null, Mittelstufe: null, Oberstufe: false }
+      excl: { Unterstufe: null, Mittelstufe: null, Oberstufe: false },
+      rem: { n: 3, days: ['7', '14', '7'] }
     };
   }
   renderVals() {
@@ -986,6 +1037,13 @@ class Component extends DCLogic {
     const GRADES = { '7': '5. Klasse', '8': '6. Klasse', '9': '7. Klasse (Oberstufe)', '10': '8. Klasse', '11': '9. Klasse' };
 
     const num = (s) => { const t = String(s).trim().replace(',', '.'); return t === '' ? NaN : Number(t); };
+    // reminders of open completions (school setting, defaults of the partner school): label, unit, help
+    const REM = [
+      ['1. Erinnerung', 'Tage nach der Abschlusswoche', 'Gezählt ab dem letzten Tag der Abschlusswoche.'],
+      ['2. Erinnerung', 'Tage nach der ersten', 'Gezählt ab dem Tag der ersten Erinnerung.'],
+      ['3. Erinnerung', 'Tage vor der nächsten Epoche', 'Vor der letzten Epoche eines Schuljahrs zählt die erste Epoche des nächsten.']
+    ];
+    const okDays = (v) => /^\d{1,2}$/.test(String(v).trim()) && Number(v) >= 1;
     const fmt = (n) => String(n).replace('.', ',');
     const badBand = (b) => { const a = num(b.from); const z = num(b.to); return !(a > 0) || !(z >= a); };
 
@@ -1176,7 +1234,17 @@ class Component extends DCLogic {
         reflList('Antworten auf die Aussagen', 'Antwort', 1, ['Immer', 'Meistens', 'Selten', 'Nie']),
         reflList('Aussagen pro Woche', 'Aussage', 2, reflStatements.slice(0, 3).concat([''])),
         reflList('Fragen am Ende der Epoche', 'Frage', 2, reflQuestions.slice(0, 2))
-      ] : []
+      ] : [],
+      viewRem: !is('rem'), editRem: is('rem'), savedRem: st.saved === 'rem', openRem: open('rem'),
+      remRows: [{ k: 'Anzahl', v: st.rem.n === 0 ? 'keine Erinnerungen' : String(st.rem.n) }].concat(REM.slice(0, st.rem.n).map((r, i) => ({ k: r[0], v: st.rem.days[i] + ' ' + r[1] }))),
+      remCounts: [0, 1, 2, 3].map((n) => ({ label: n === 0 ? 'Keine' : String(n), on: is('rem') && d.n === n, pick: only('rem', () => setD({ n: n })) })),
+      remForm: is('rem') ? REM.slice(0, d.n).map((r, i) => ({
+        id: 'ss-rem-' + i, helpId: 'ss-rem-help-' + i, errId: 'ss-rem-err-' + i, label: r[0], unit: r[1], help: r[2], days: d.days[i],
+        bad: st.err === 'rem' && !okDays(d.days[i]),
+        describedBy: (st.err === 'rem' && !okDays(d.days[i]) ? 'ss-rem-err-' + i + ' ' : '') + 'ss-rem-help-' + i,
+        set: (e) => setD({ days: d.days.map((x, j) => (j === i ? e.target.value : x)) })
+      })) : [],
+      saveRem: () => (d.days.slice(0, d.n).every(okDays) ? commit('rem', { n: d.n, days: d.days.slice() }) : this.setState({ err: 'rem' }))
     };
   }
 }

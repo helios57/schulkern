@@ -71,12 +71,12 @@ a{color:inherit}
         <div>Sobald jemand etwas ändert oder entscheidet, das dich betrifft, steht es hier.</div>
       </div>
     </sc-if>
-    <p class="sk-xs sk-muted" style="margin: 0; max-width: 720px">Ob du dazu auch eine E-Mail bekommst, stellst du im <a href="Account.dc.html">Konto</a> ein. E-Mails nennen nur das Thema und führen hierher.</p>
+    <p class="sk-xs sk-muted" style="margin: 0; max-width: 720px">Ob du dazu auch eine E-Mail bekommst, stellst du im <a href="Account.dc.html">Konto</a> ein. E-Mails und Push nennen nur das Thema, nie ein Kind oder ein Ergebnis, und führen hierher.</p>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"rolle":{"editor":"enum","default":"Schülerin","options":["Schülerin","Elternteil","Elternteil (Einstellungen der Schule)","Lehrperson","Schulleitung","Personal (Lohn)","Elternteil (Stundenplan, Gesundheit, Berichte)","Elternteil (Austritt der Lehrperson)","Nachfolge (Austritt)","Schulleitung (Gesuche und Aufgaben)","Lehrperson (Berichte)","Elternteil (Post)","Lehrperson (Post)","Elternteil (Austritt und Datenschutz)","Elternteil (Wiedereinschreibung)","Elternteil (Rechte geändert)","Coach (Familienänderungen)"],"section":"Board state"},"liste":{"editor":"enum","default":"Mit Einträgen","options":["Mit Einträgen","Leer"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1320}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"rolle":{"editor":"enum","default":"Schülerin","options":["Schülerin","Elternteil","Elternteil (Einstellungen der Schule)","Lehrperson","Schulleitung","Personal (Lohn)","Elternteil (Stundenplan, Gesundheit, Berichte)","Elternteil (Austritt der Lehrperson)","Nachfolge (Austritt)","Schulleitung (Gesuche und Aufgaben)","Lehrperson (Berichte)","Elternteil (Post)","Lehrperson (Post)","Elternteil (Austritt und Datenschutz)","Elternteil (Wiedereinschreibung)","Elternteil (Rechte geändert)","Coach (Familienänderungen)"],"section":"Board state"},"liste":{"editor":"enum","default":"Mit Einträgen","options":["Mit Einträgen","Leer"],"section":"Board state"},"zeit":{"editor":"enum","default":"Laufende Epoche","options":["Laufende Epoche","Nach Epoche 2"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1320}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -100,7 +100,7 @@ class Component extends DCLogic {
       'Schülerin': { who: 'Nora Keller', ini: 'NK', menu: family, items: [
         ['n1', 1, 'Heute, 14:02', 'Holzwerkstatt II', 'Zeit: Di 13:30–15:45 → Do 13:30–15:45', 'Lukas Meier (Lehrperson)', 'Der Werkraum ist am Dienstag besetzt.', 'Zum Wochenplan', 'Planner.dc.html'],
         ['n2', 1, 'Gestern, 16:10', 'Schnuppern in Handarbeit', 'Wartet auf Entscheid → angenommen', 'Lukas Meier (Coach)', 'Zwei Wochen sind in Ordnung.', 'Zum Modul', 'OfferingInfo.dc.html'],
-        ['n3', 1, '15.12.2026, 16:40', 'Mathematik: Prozentrechnen', 'Abschluss: offen → abgeschlossen', 'Lukas Meier (Lehrperson)', '', 'Zum Abschlussblatt', 'Completions.dc.html'],
+        ['n3', 1, '28.10.2026, 07:50', 'Geografie: Alpen · G1', 'Raum: Zimmer 5 → Zimmer 7', 'Petra Lang (Lehrperson)', '', 'Zum Wochenplan', 'Planner.dc.html'],
         ['n4', 0, '07.10.2026, 09:15', 'Dein Plan für Epoche 2', 'Eingereicht → bestätigt', 'Lukas Meier (Coach)', '', 'Zu meiner Woche', 'MyWeek.dc.html'],
         ['n5', 0, '06.10.2026, 11:30', 'Selbstmodul «Solar-Wetterstation»', 'Vorgeschlagen → angenommen', 'Lukas Meier (Coach)', 'Guter Plan. Denk an die Messreihe über zwei Wochen.', 'Zum Selbstmodul', 'SelfModule.dc.html']
       ] },
@@ -185,9 +185,29 @@ class Component extends DCLogic {
         ['n3', 0, '28.09.2026, 20:31', 'Elterngespräch · Mael Wyss', 'Mi 07.10.2026, 17:00: abgesagt, der Termin ist wieder frei', 'Reto Wyss (Vater)', '', 'Zu den Buchungen', 'Conferences.dc.html']
       ] }
     };
+    // Tweak «zeit»: after Epoch 2 (seen on 08.01.2027). A single completion entry tells nobody; the student and the coach get one
+    // notice once every module of the epoch has a status, the guardians when the coach clicks *Eltern benachrichtigen* or on the
+    // first day of the next epoch with the state then; a teacher with open completions gets the reminders of the school's setting.
+    const after = {
+      'Schülerin': [
+        ['a1', 1, '17.12.2026, 10:40', 'Epoche 2 · Abschlüsse', 'Die Abschlüsse der Epoche 2 sind eingetragen.', 'Automatisch', '', 'Zu meinen Abschlüssen', 'Completions.dc.html']
+      ],
+      'Elternteil': [
+        ['a1', 1, '04.01.2027, 06:00', 'Leo · Epoche 2 · Abschlüsse', 'Die Abschlüsse von Leo in Epoche 2 sind eingetragen, 1 ist noch offen.', 'Automatisch, am ersten Tag der Epoche 3', '', 'Zu Leos Modulabschlüssen', 'Completions.dc.html'],
+        ['a2', 1, '18.12.2026, 08:15', 'Nora · Epoche 2 · Abschlüsse', 'Die Abschlüsse von Nora in Epoche 2 sind eingetragen.', 'Lukas Meier (Coach)', '', 'Zu Noras Modulabschlüssen', 'Completions.dc.html']
+      ],
+      'Lehrperson': [
+        ['a1', 1, '08.01.2027, 06:00', 'Erinnerung · Holzwerkstatt II', '1 Abschluss offen: Holzwerkstatt II (Epoche 2)', 'Automatisch, 3. Erinnerung', '', 'Zum Abschluss', 'TeacherModule.dc.html'],
+        ['a2', 1, '04.01.2027, 06:00', 'Finn Gerber · Epoche 2 · Abschlüsse', 'Die Abschlüsse der Epoche 2 sind eingetragen, 1 ist noch offen.', 'Automatisch, am ersten Tag der Epoche 3', '', 'Zu Finns Plan', 'CoachPlans.dc.html'],
+        ['a3', 0, '28.12.2026, 06:00', 'Erinnerung · Holzwerkstatt II', '2 Abschlüsse offen: Holzwerkstatt II (Epoche 2)', 'Automatisch, 2. Erinnerung', '', 'Zum Abschluss', 'TeacherModule.dc.html'],
+        ['a4', 0, '25.12.2026, 06:00', 'Erinnerung · Holzwerkstatt II', '2 Abschlüsse offen: Holzwerkstatt II (Epoche 2)', 'Automatisch, 1. Erinnerung', '', 'Zum Abschluss', 'TeacherModule.dc.html'],
+        ['a5', 0, '17.12.2026, 10:40', 'Nora Keller · Epoche 2 · Abschlüsse', 'Die Abschlüsse der Epoche 2 sind eingetragen.', 'Automatisch', '', 'Zu Noras Plan', 'CoachPlans.dc.html']
+      ]
+    };
     const r = roles[role] || roles['Schülerin'];
-    const all = this.props.liste === 'Leer' ? [] : r.items;
-    const isNew = (x) => !!x[1] && !st.read[role + x[0]] && !st.read[role + 'all'];
+    const late = this.props.zeit === 'Nach Epoche 2' && !!after[role];
+    const all = this.props.liste === 'Leer' ? [] : (late ? after[role] : r.items);
+    const isNew = (x) => !!x[1] && !st.read[role + x[0]] && !st.read[role + (late ? 'late' : '') + 'all'];
     const unread = all.filter(isNew).length;
     return {
       hue: this.props.hue ?? 220,
@@ -198,7 +218,7 @@ class Component extends DCLogic {
       unread: String(unread), hasUnread: unread > 0,
       bellLabel: unread ? 'Mitteilungen, ' + unread + ' ungelesen' : 'Mitteilungen, alle gelesen',
       unreadLabel: unread === 0 ? 'Alles gelesen' : (unread === 1 ? '1 ungelesen' : unread + ' ungelesen'),
-      readAll: () => this.setState({ read: Object.assign({}, st.read, { [role + 'all']: true }) }),
+      readAll: () => this.setState({ read: Object.assign({}, st.read, { [role + (late ? 'late' : '') + 'all']: true }) }),
       hasItems: all.length > 0, noItems: all.length === 0,
       items: all.map((x) => ({
         isNew: isNew(x), isRead: !isNew(x), unreadAttr: isNew(x) ? 'true' : 'false', dotCls: isNew(x) ? 'sk-dot' : 'sk-dot sk-dot--read', state: isNew(x) ? 'Neu' : 'Gelesen', when: x[2], topic: x[3], what: x[4], by: x[5], msg: x[6], hasMsg: !!x[6], link: x[7], href: x[8],

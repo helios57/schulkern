@@ -199,6 +199,27 @@ a{color:inherit}
             </sc-if>
           </div>
 
+          <sc-if value="{{hasDone}}" hint-placeholder-val="{{ false }}">
+            <section class="sk-card" aria-labelledby="cp-done" style="display: flex; flex-direction: column; gap: 10px">
+              <div class="sk-cluster">
+                <h3 class="sk-h3 sk-grow" id="cp-done">Abschlüsse Epoche 2</h3>
+                <sc-if value="{{doneAll}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Eingetragen</span></sc-if>
+                <sc-if value="{{doneOpen}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>{{doneOpenChip}}</span></sc-if>
+              </div>
+              <p class="sk-sm" style="margin: 0" id="cp-done-state"><span class="sk-strong">{{doneLine}}</span></p>
+              <sc-if value="{{doneCanSend}}" hint-placeholder-val="{{ true }}">
+                <p class="sk-xs sk-muted" style="margin: 0">{{doneAuto}}</p>
+                <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>{{doneTell}}</span></div>
+                <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{notifyParents}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg>Eltern benachrichtigen</button></div>
+              </sc-if>
+              <sc-if value="{{doneBlocked}}" hint-placeholder-val="{{ false }}">
+                <div class="sk-actions"><button type="button" class="sk-btn" aria-disabled="true" aria-describedby="cp-done-state cp-done-why" style="opacity: .55; cursor: not-allowed"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg>Eltern benachrichtigen</button></div>
+                <p class="sk-xs sk-muted" style="margin: 0" id="cp-done-why">{{doneWhy}}</p>
+              </sc-if>
+              <div class="sk-sm" role="status">{{doneStatus}}</div>
+            </section>
+          </sc-if>
+
           <sc-if value="{{hasDecision}}" hint-placeholder-val="{{ false }}">
             <section aria-labelledby="cp-dec" style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--sk-accent); border-radius: calc(var(--sk-r) + 4px); background: var(--sk-accent-soft)">
               <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
@@ -472,7 +493,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Schnuppern","Angebot verschoben","Anfrage Modul abgeben","Bitte abmelden","Ausserhalb der Halbtage"],"section":"Board state"},"ansicht":{"editor":"enum","default":"Coach","options":["Coach","Nur lesen"],"section":"Board state"},"bereiche":{"editor":"enum","default":"Pläne und Auswertungen","options":["Pläne und Auswertungen","Mit Berichten und Notfallkarten"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2280}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Schnuppern","Angebot verschoben","Anfrage Modul abgeben","Bitte abmelden","Ausserhalb der Halbtage","Abschlüsse eingetragen","Abschlüsse offen"],"section":"Board state"},"ansicht":{"editor":"enum","default":"Coach","options":["Coach","Nur lesen"],"section":"Board state"},"bereiche":{"editor":"enum","default":"Pläne und Auswertungen","options":["Pläne und Auswertungen","Mit Berichten und Notfallkarten"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2280}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -571,6 +592,15 @@ class Component extends DCLogic {
       return { picks: picks, ws: ws, count: count, band: band, state: state, level: level, decOpen: decOpen, decOk: decOk, extras: extras };
     };
 
+    // Tweak «stand» *Abschlüsse eingetragen* / *Abschlüsse offen* (18.12.2026, after the closing week of Epoch 2): the card
+    // *Abschlüsse Epoche 2* with *Eltern benachrichtigen* (Nora: every module recorded) or unavailable (Elin: one open)
+    const doneCase = this.props.stand === 'Abschlüsse eingetragen';
+    const openDoneCase = this.props.stand === 'Abschlüsse offen';
+    const sKey = this.props.stand ?? 'Normal';
+    if (this._s !== sKey) { this._s = sKey; if (openDoneCase) st.sel = 'elin'; if (doneCase) st.sel = 'nora'; if (doneCase || openDoneCase) st.open = true; }
+    if (doneCase || openDoneCase) {
+      people.forEach((p) => { if (p.state === 'sub') { p.state = 'ok'; p.when = 'bestätigt am 09.10.'; } p.dec = null; });
+    }
     const sel = people.find((p) => p.id === st.sel);
     const v = view(sel);
     const first = sel.name.split(' ')[0];
@@ -705,7 +735,17 @@ class Component extends DCLogic {
       tellLine: first + ' und die Eltern werden informiert (Portal und neutrale E-Mail).',
       sendBack: () => this.setState({ done: Object.assign({}, st.done, { [sel.id]: 'back' }) }),
       backLabel: 'Zurückgeben an ' + first,
-      status: status
+      status: status,
+      hasDone: (doneCase && sel.id === 'nora' || openDoneCase && sel.id === 'elin') && !ro,
+      doneAll: doneCase && sel.id === 'nora', doneOpen: openDoneCase && sel.id === 'elin', doneOpenChip: '1 offen',
+      doneLine: openDoneCase ? 'Noch 1 Abschluss offen.' : (st.parentsSent ? 'Eltern benachrichtigt am 18.12.2026 von Lukas Meier' : 'Abschlüsse eingetragen · Eltern noch nicht benachrichtigt'),
+      doneCanSend: doneCase && sel.id === 'nora' && !st.parentsSent && !ro,
+      doneBlocked: openDoneCase && sel.id === 'elin' && !ro,
+      doneWhy: 'Eltern benachrichtigen geht, sobald alle Abschlüsse der Epoche 2 eingetragen sind. Sonst bekommen die Eltern die Mitteilung am 04.01.2027, dem ersten Tag der Epoche 3, mit dem Stand von dann.',
+      doneAuto: 'Nora und du habt die Mitteilung schon bekommen. Ohne Klick bekommen die Eltern sie am 04.01.2027, dem ersten Tag der Epoche 3.',
+      doneTell: 'Mirjam Keller (Mutter) wird informiert (Portal und neutrale E-Mail).',
+      notifyParents: () => this.setState({ parentsSent: true }),
+      doneStatus: doneCase && st.parentsSent ? 'Mirjam Keller ist benachrichtigt. Am 04.01.2027 geht keine zweite Mitteilung hinaus.' : ''
     };
   }
 }
