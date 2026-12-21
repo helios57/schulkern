@@ -53,7 +53,7 @@ flowchart LR
     P0["0 skeleton<br/>K1–K10"] --> P1["1 core<br/>1A · 1B · 1C · 1D"] --> P2["2 epochs<br/>2A–2G<br/>first test version<br/>(2H waits with 1D)"] --> P3["3 finance<br/>and meals"] --> P4["4 payroll"] --> P510["5–10 features<br/>in the owner's order"] --> P11["11 v1.0"]
 ```
 
-Phases 0–2 hold 561 steps (34 · 148 · 379) in 134 slices. They are planned in full below; phases 3–11 get their slice plan when Phase 2 is accepted, which happens at the exit of milestone 2G, while 2H waits with milestone 1D (owner, 2026-12-12) (Phase 3, finance and meals, is planned in slices at that exit, so its first slice can start right after that roll-out; Phase 4, payroll, is planned in slices when Phase 3 ends).
+Phases 0–2 hold 562 steps (34 · 148 · 380) in 135 slices. They are planned in full below; phases 3–11 get their slice plan when Phase 2 is accepted, which happens at the exit of milestone 2G, while 2H waits with milestone 1D (owner, 2026-12-12) (Phase 3, finance and meals, is planned in slices at that exit, so its first slice can start right after that roll-out; Phase 4, payroll, is planned in slices when Phase 3 ends).
 
 ## 1. How We Build
 
@@ -286,7 +286,7 @@ Owner, 2026-12-08: these functions of the partner school's current system are `M
 
 **Exit of Phase 1 (milestone 1D):** all 148 steps green in `core-only`; authorization matrix covers every core RPC; security review of the letters (merge fields, recipients, the info-only choice), of the check entries and of the further sign-in addresses and linked accounts; phase review done. **Owner can test:** assign a chore and check it, enter a pass and print the list for an excursion day, plan a dentist round and mark the class, send a letter to the two Primary classes and print it two-sided, add a second sign-in address and a Google account with another address and sign in with each.
 
-## 6. Phase 2: Epoch Modules (379 Steps)
+## 6. Phase 2: Epoch Modules (380 Steps)
 
 Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`–`0199`. Proto: `epochs.v1`. Backend: `internal/domain/epochs/{catalog,plan,enrol,draw,decide,selfmodule,completion,report,ical,export,importer}`; frontend: `features/epochs/{teacher,student,coach,office}`. Seed v4 (added in 2A.1 and extended per slice): epochs 1–5 of 2026/27, the fixture table of `UJ-02` (Nora's plan with WS per offering), modules `WER-001`…, the offerings of the boards.
 
@@ -426,7 +426,7 @@ Milestone issue: [#210](https://github.com/helios57/schulkern/issues/210) (its s
 | **2G.5** Real-size seed | Story, acceptance criteria, tests and definition of done: [#192](https://github.com/helios57/schulkern/issues/192) | `UJ-13.S8` | — | — | — | 2B.2, 2B.6, 2F.2, 2G.1 |
 | **2G.6** School statistics, a teacher's year list, modules that do not count | Story, acceptance criteria, tests and definition of done: [#193](https://github.com/helios57/schulkern/issues/193) | `UJ-17.S56`, `UJ-16.S27`, `E14` (`go`), `UJ-14.S22`, `E15` | — | — | — | 2G.3, 2G.4, 2F.12 |
 
-**Exit of 2G, which is the exit of Phase 2 (owner, 2026-12-12; 2H waits with milestone 1D; [#194](https://github.com/helios57/schulkern/issues/194)):** the 367 steps of Phase 2 outside 2H green in `alone-epochs`, the steps of the finished Phase 1 slices still green in `core-only`; security review of the statistics and PDFs (coach, teacher's year list and admin scope); the code review and the security review on the phase diff, recorded in Status; roll-out; Phase 2 is offered to the users as the first test version. **Owner can test:** read the epoch report on screen, open the year report and the coach statistics, print the group overview, and a full epoch cycle on the test instance (teacher creates and releases, student plans and enrols, coach decides and confirms, draw, timetable, completion, self-reflection, epoch report as PDF). The owner accepts the build and approves it for the school's installation, which then sets the new image reference ([ADR-25](DECISIONS.md)); the school imports its real roster and its module catalog.
+**Exit of 2G, which is the exit of Phase 2 (owner, 2026-12-12; 2H waits with milestone 1D; [#194](https://github.com/helios57/schulkern/issues/194)):** the 368 steps of Phase 2 outside 2H green in `alone-epochs`, the steps of the finished Phase 1 slices still green in `core-only`; security review of the statistics and PDFs (coach, teacher's year list and admin scope); the code review and the security review on the phase diff, recorded in Status; roll-out; Phase 2 is offered to the users as the first test version. **Owner can test:** read the epoch report on screen, open the year report and the coach statistics, print the group overview, and a full epoch cycle on the test instance (teacher creates and releases, student plans and enrols, coach decides and confirms, draw, timetable, completion, self-reflection, epoch report as PDF). The owner accepts the build and approves it for the school's installation, which then sets the new image reference ([ADR-25](DECISIONS.md)); the school imports its real roster and its module catalog.
 
 ### Milestone 2H: Surveys (12 Steps)
 
@@ -440,7 +440,7 @@ Owner, 2026-12-08 (`MUST`, [AGENTS §9](../AGENTS.md)). Proto `epochs.v1` (`Surv
 | **2H.2** Coach survey | Story, acceptance criteria, tests and definition of done: [#208](https://github.com/helios57/schulkern/issues/208) | `UJ-19.S17`, `S18`, `E17`, `E18`, `E35` | — | — | — | 2H.1 |
 | **2H.3** Survey form limits | Story, acceptance criteria, tests and definition of done: [#209](https://github.com/helios57/schulkern/issues/209) | `UJ-19.E31` | — | — | — | 2H.1 |
 
-**Exit of 2H** (later, with milestone 1D): all 379 steps of Phase 2 green in `alone-epochs`; security review of the survey anonymity. **Owner can test:** open the survey, answer as a student, read the results as a teacher after closing.
+**Exit of 2H** (later, with milestone 1D): all 380 steps of Phase 2 green in `alone-epochs`; security review of the survey anonymity. **Owner can test:** open the survey, answer as a student, read the results as a teacher after closing.
 
 ## 7. Step → Slice Table (Source of `e2e/steps.tsv`)
 
