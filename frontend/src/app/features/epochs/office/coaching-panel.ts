@@ -119,6 +119,11 @@ export class CoachingPanel {
     });
   }
 
+  /** Whether the checkbox of an event is ticked. */
+  protected checked(event: Event): boolean {
+    return (event.target as HTMLInputElement).checked;
+  }
+
   protected dayName(day: number): string {
     return this.i18n.t(DAY_LONG[day]!);
   }

@@ -203,3 +203,52 @@ func TestCoachingSettings_failures(t *testing.T) {
 		t.Errorf("list without the settings: %v", err)
 	}
 }
+
+// A write that fails inside the save is INTERNAL and saves nothing: each step of the save in turn.
+func TestCoachingSettings_failingWrites(t *testing.T) {
+	s := newSite(t)
+	grid := s.defaultGrid()
+	tue := s.window(grid, 2, "MODULE")
+	exec := func(sql string) {
+		t.Helper()
+		if _, err := s.pool.Exec(context.Background(), sql); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+	}
+	exec(`CREATE FUNCTION boom() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'boom'; END $$`)
+	next := &epochsv1.CoachingSettings{GridId: grid, Enabled: true, WindowIds: []string{tue}, MaxPerWeek: 2, NotifyGuardians: true}
+	for _, c := range []struct{ table, when string }{
+		{"coaching_grid_settings", "INSERT"},
+		{"coaching_windows", "INSERT"},
+		{"admin_audit_log", "INSERT"},
+		{"domain_events", "INSERT"},
+		{"processed_commands", "INSERT"},
+	} {
+		exec(`CREATE TRIGGER boom BEFORE ` + c.when + ` ON ` + c.table + ` FOR EACH ROW EXECUTE FUNCTION boom()`)
+		if _, err := s.saveCoaching(next); status.Code(err) != codes.Internal {
+			t.Errorf("a failing write to %s: %v", c.table, err)
+		}
+		exec(`DROP TRIGGER boom ON ` + c.table)
+	}
+	if got := s.coaching(grid); got.Enabled || len(got.WindowIds) != 0 {
+		t.Fatalf("a failed save stores nothing: %v", got)
+	}
+	// The marks of a stored save are replaced inside the save: a failing delete is INTERNAL too.
+	if _, err := s.saveCoaching(next); err != nil {
+		t.Fatal(err)
+	}
+	exec(`CREATE TRIGGER boom BEFORE DELETE ON coaching_windows FOR EACH ROW EXECUTE FUNCTION boom()`)
+	if _, err := s.saveCoaching(&epochsv1.CoachingSettings{GridId: grid, Enabled: true, MaxPerWeek: 3, NotifyGuardians: true}); status.Code(err) != codes.Internal {
+		t.Errorf("a failing delete: %v", err)
+	}
+	exec(`DROP TRIGGER boom ON coaching_windows`)
+	// The tables the save reads: the idempotency record, the windows.
+	exec(`ALTER TABLE processed_commands RENAME TO gone_commands`)
+	if _, err := s.saveCoaching(next); status.Code(err) != codes.Internal {
+		t.Errorf("without the record of commands: %v", err)
+	}
+	exec(`ALTER TABLE gone_commands RENAME TO processed_commands; ALTER TABLE time_windows RENAME TO gone_windows`)
+	if _, err := s.saveCoaching(next); status.Code(err) != codes.Internal {
+		t.Errorf("without the windows: %v", err)
+	}
+}

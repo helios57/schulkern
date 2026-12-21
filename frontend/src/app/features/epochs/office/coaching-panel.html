@@ -11,7 +11,7 @@
         type="checkbox"
         [checked]="draft().enabled"
         [disabled]="!editable()"
-        (change)="setEnabled($any($event.target).checked)"
+        (change)="setEnabled(checked($event))"
         data-e2e="coaching.enabled"
       />{{ i18n.t('epochs.coaching.enabled') }}
     </label>
@@ -64,7 +64,7 @@
           type="checkbox"
           [checked]="draft().notify"
           [disabled]="!editable()"
-          (change)="setNotify($any($event.target).checked)"
+          (change)="setNotify(checked($event))"
           data-e2e="coaching.notify"
         />{{ i18n.t('epochs.coaching.notify') }}
       </label>
