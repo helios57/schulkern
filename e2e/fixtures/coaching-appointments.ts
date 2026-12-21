@@ -35,7 +35,9 @@ export interface CoachingWorld {
 /** UJ-17.S90's settings, written as the school admin (the grids of UJ-17.S69 stand). */
 export async function coachingSettings(admin: RawRpc): Promise<void> {
   const standard = await gridId(admin, seed.grids.defaultName);
-  const windows = (await standardWindows(admin)).filter((w) => !w.fixed && w.start === '11:00' && [2, 4].includes(w.weekday));
+  const windows = (await standardWindows(admin)).filter(
+    (w) => !w.fixed && w.start === '11:00' && [2, 4].includes(w.weekday),
+  );
   await saveCoaching(admin, {
     gridId: standard,
     enabled: true,
@@ -44,7 +46,13 @@ export async function coachingSettings(admin: RawRpc): Promise<void> {
     notifyGuardians: true,
   });
   const spielhausen = await gridId(admin, seed.grids.grids[0]!.name);
-  await saveCoaching(admin, { gridId: spielhausen, enabled: true, windowIds: [], maxPerWeek: 0, notifyGuardians: false });
+  await saveCoaching(admin, {
+    gridId: spielhausen,
+    enabled: true,
+    windowIds: [],
+    maxPerWeek: 0,
+    notifyGuardians: false,
+  });
   await coachingOf(admin, spielhausen);
 }
 
@@ -55,7 +63,12 @@ export async function coachingWorld(admin: RawRpc, options: { settings: boolean 
   await withoutLernzeit(admin, world);
   const ids = await studentIds(admin);
   if (options.settings) await coachingSettings(admin);
-  return { nora: ids.get(NORA.name)!, mael: ids.get('Mael Wyss')!, ben: ids.get('Ben Aeschlimann')!, offerings: world.offerings };
+  return {
+    nora: ids.get(NORA.name)!,
+    mael: ids.get('Mael Wyss')!,
+    ben: ids.get('Ben Aeschlimann')!,
+    offerings: world.offerings,
+  };
 }
 
 /** Nora is enrolled in *Handarbeit* (Tue W3). */
@@ -69,7 +82,14 @@ export async function windowOf(admin: RawRpc, weekday: number, start: string): P
 }
 
 /** A weekly appointment of the caller for one student in a window of the grid, from a day, with a note. */
-export function weekly(student: string, grid: string, weekday: number, windowId: string, first: [number, number, number], note = ''): CoachingAppointment {
+export function weekly(
+  student: string,
+  grid: string,
+  weekday: number,
+  windowId: string,
+  first: [number, number, number],
+  note = '',
+): CoachingAppointment {
   return {
     id: '',
     coachUserId: '',
@@ -111,7 +131,11 @@ export function saveAppointment(
 /** Calls ListCoachingAppointments for a student of the epoch being planned. */
 export function listAppointments(rpc: RawRpc, studentId: string) {
   return firstValueFrom(
-    rpc.transport.request(coaching, coaching.methods.listCoachingAppointments, { studentId, coachUserId: '', epochId: '' }),
+    rpc.transport.request(coaching, coaching.methods.listCoachingAppointments, {
+      studentId,
+      coachUserId: '',
+      epochId: '',
+    }),
   );
 }
 
@@ -129,7 +153,10 @@ export function deleteAppointment(rpc: RawRpc, appointmentId: string) {
  * The study time *Lernzeit* of Lukas Meier on Tue W3 (UJ-15 precondition 2) is not part of the coaching journeys: the coach teaches
  * nothing in the window of the appointments, so only the overlaps the steps name are warned about.
  */
-export async function withoutLernzeit(admin: RawRpc, world: CoachingWorld | { offerings: Record<string, string> }): Promise<void> {
+export async function withoutLernzeit(
+  admin: RawRpc,
+  world: CoachingWorld | { offerings: Record<string, string> },
+): Promise<void> {
   await firstValueFrom(
     admin.transport.request(CatalogServiceDefinition, CatalogServiceDefinition.methods.cancelOffering, {
       idempotencyKey: crypto.randomUUID(),
