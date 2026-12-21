@@ -2162,6 +2162,221 @@
       ]
     },
     "clashGrid": "Spielhausen Blockzeit",
-    "travelMinutes": 40
+    "travelMinutes": 40,
+    "demoLevels": [
+      {
+        "name": "Basisstufe",
+        "from": 0,
+        "to": 4
+      },
+      {
+        "name": "Mittelstufe",
+        "from": 5,
+        "to": 8
+      },
+      {
+        "name": "Oberstufe",
+        "from": 9,
+        "to": 12
+      }
+    ],
+    "demoGrids": [
+      {
+        "name": "Basisstufe Lernwil",
+        "site": "Lernwil",
+        "level": "Basisstufe",
+        "monday": [
+          {
+            "start": "08:25",
+            "end": "09:10"
+          },
+          {
+            "start": "09:15",
+            "end": "10:00"
+          },
+          {
+            "start": "10:25",
+            "end": "11:10"
+          },
+          {
+            "start": "11:10",
+            "end": "11:55"
+          },
+          {
+            "start": "13:45",
+            "end": "14:30"
+          },
+          {
+            "start": "14:30",
+            "end": "15:15"
+          }
+        ],
+        "wednesday": [
+          {
+            "start": "08:25",
+            "end": "09:10"
+          },
+          {
+            "start": "09:15",
+            "end": "10:00"
+          },
+          {
+            "start": "10:25",
+            "end": "11:10"
+          },
+          {
+            "start": "11:10",
+            "end": "11:55"
+          }
+        ]
+      },
+      {
+        "name": "Mittelstufe Lernwil",
+        "site": "Lernwil",
+        "level": "Mittelstufe",
+        "monday": [
+          {
+            "start": "08:25",
+            "end": "09:10"
+          },
+          {
+            "start": "09:15",
+            "end": "10:00"
+          },
+          {
+            "start": "10:25",
+            "end": "11:10"
+          },
+          {
+            "start": "11:10",
+            "end": "11:55"
+          },
+          {
+            "start": "13:45",
+            "end": "14:30"
+          },
+          {
+            "start": "14:30",
+            "end": "15:15"
+          }
+        ],
+        "wednesday": [
+          {
+            "start": "08:25",
+            "end": "09:10"
+          },
+          {
+            "start": "09:15",
+            "end": "10:00"
+          },
+          {
+            "start": "10:25",
+            "end": "11:10"
+          },
+          {
+            "start": "11:10",
+            "end": "11:55"
+          }
+        ]
+      },
+      {
+        "name": "Basisstufe Spielhausen",
+        "site": "Spielhausen",
+        "level": "Basisstufe",
+        "monday": [
+          {
+            "start": "08:15",
+            "end": "09:00"
+          },
+          {
+            "start": "09:00",
+            "end": "09:45"
+          },
+          {
+            "start": "10:10",
+            "end": "10:55"
+          },
+          {
+            "start": "10:55",
+            "end": "11:40"
+          },
+          {
+            "start": "13:30",
+            "end": "14:15"
+          },
+          {
+            "start": "14:30",
+            "end": "15:15"
+          }
+        ],
+        "wednesday": [
+          {
+            "start": "08:15",
+            "end": "09:00"
+          },
+          {
+            "start": "09:00",
+            "end": "09:45"
+          },
+          {
+            "start": "10:10",
+            "end": "10:55"
+          },
+          {
+            "start": "10:55",
+            "end": "11:40"
+          }
+        ]
+      },
+      {
+        "name": "Mittelstufe Spielhausen",
+        "site": "Spielhausen",
+        "level": "Mittelstufe",
+        "monday": [
+          {
+            "start": "08:15",
+            "end": "09:00"
+          },
+          {
+            "start": "09:00",
+            "end": "09:45"
+          },
+          {
+            "start": "10:10",
+            "end": "10:55"
+          },
+          {
+            "start": "10:55",
+            "end": "11:40"
+          },
+          {
+            "start": "13:30",
+            "end": "14:15"
+          },
+          {
+            "start": "14:30",
+            "end": "15:15"
+          }
+        ],
+        "wednesday": [
+          {
+            "start": "08:15",
+            "end": "09:00"
+          },
+          {
+            "start": "09:00",
+            "end": "09:45"
+          },
+          {
+            "start": "10:10",
+            "end": "10:55"
+          },
+          {
+            "start": "10:55",
+            "end": "11:40"
+          }
+        ]
+      }
+    ]
   }
 }
