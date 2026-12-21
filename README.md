@@ -165,7 +165,7 @@ flowchart LR
 | 📱 Smallest screen | **320 px**, 44 px tap targets, WCAG 2.2 AA | `axe-core` on every page |
 | 🧪 Tests | **≥ 90 %** coverage on core Go packages · every journey step has an E2E test | CI gate |
 | 🔁 Recovery | RPO ≤ 1 h · RTO < 30 min | Weekly automated restore test |
-| 🗂️ Specification | **251** requirements · **19** journeys · **825** tested steps · **15** personas · **29** ADRs | Traceability matrix |
+| 🗂️ Specification | **252** requirements · **19** journeys · **827** tested steps · **15** personas · **29** ADRs | Traceability matrix |
 
 ---
 
