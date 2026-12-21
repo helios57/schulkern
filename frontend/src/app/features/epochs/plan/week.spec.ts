@@ -3,6 +3,7 @@ import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { Enrolment, EnrolmentStatus, GetWeekGridResponse, Plan } from '../../../../gen/schulkern/epochs/v1/plans';
 import { PlanModel } from './plan';
+import { noFixedTenths } from './nofixed-block';
 import { dayModules, defaultEpoch, openEpochs, openItems, runsOn, weekCells, weekState } from './week';
 
 const window = (weekday: number, position: number, fixed = false) => ({
@@ -88,5 +89,28 @@ describe('my week', () => {
       enrolment('e5', 'gone', EnrolmentStatus.ENROLMENT_STATUS_PENDING),
     ]);
     expect(openItems(m).map((i) => [i.offering.id, i.state])).toEqual([['hand', 'waitlisted']]);
+  });
+});
+
+describe('the WS without a fixed time', () => {
+  it('counts what the server totals: requested and confirmed, never a trial, pending or waitlisted', () => {
+    const own = (id: string, tenths: number) =>
+      Offering.fromPartial({ id, moduleTitle: id, workloadTenths: tenths, fields: { weekday: 0 } });
+    const free = new PlanModel(
+      GetWeekGridResponse.fromPartial({
+        windows: [],
+        offerings: [own('a', 10), own('b', 15), own('c', 20), own('d', 5), own('e', 30)],
+      }),
+      Plan.fromPartial({
+        enrolments: [
+          enrolment('1', 'a', EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED),
+          enrolment('2', 'b', EnrolmentStatus.ENROLMENT_STATUS_REQUESTED),
+          enrolment('3', 'c', EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED, true),
+          enrolment('4', 'd', EnrolmentStatus.ENROLMENT_STATUS_PENDING),
+          enrolment('5', 'e', EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED),
+        ],
+      }),
+    );
+    expect(noFixedTenths(free)).toBe(25);
   });
 });

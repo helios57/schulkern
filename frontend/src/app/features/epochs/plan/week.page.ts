@@ -123,7 +123,7 @@ export class MyWeekPage {
       ws: tenths(m.plan.totalTenths, this.decimal()),
     });
     const free = noFixedTenths(m);
-    return free > 0 ? `${text}${this.i18n.t('plan.nofixedWs', { n: tenths(free, this.decimal()) })}` : text;
+    return free > 0 ? `${text}${this.i18n.t('plan.nofixedWs.more', { n: tenths(free, this.decimal()) })}` : text;
   });
   protected readonly today = computed(() => {
     const d = this.session.me()?.today;

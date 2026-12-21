@@ -264,7 +264,7 @@ export class PlannerPage {
   protected readonly nofixedWs = computed(() => {
     const m = this.model();
     const n = m ? noFixedTenths(m) : 0;
-    return n > 0 ? this.i18n.t('plan.nofixedWs', { n: tenths(n, this.decimal()) }).replace(/^,\s*/, '') : '';
+    return n > 0 ? this.i18n.t('plan.nofixedWs', { n: tenths(n, this.decimal()) }) : '';
   });
   protected readonly hint = computed(() => {
     const m = this.model();

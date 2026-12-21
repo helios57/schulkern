@@ -84,7 +84,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-050` | MUST | Travel time between sites | `UP-09`, `UP-12`, `UP-03`, `UP-04` | `UJ-17.S87`, `UJ-17.E71`, `UJ-15.S45`, `UJ-15.E31`, `UJ-14.E30` |
 | `REQ-CUST-ACAD-051` | MUST | Evaluation per level and offering feedback (*Rückmeldung*) | `UP-09`, `UP-12`, `UP-04` | `UJ-17.S89`, `UJ-17.E73`, `UJ-16.S53`, `UJ-16.E42`, `UJ-16.E43` |
 | `REQ-CUST-ACAD-052` | MUST | Year summary of an offering (*Jahreszusammenfassung*) | `UP-04`, `UP-01` | `UJ-16.S54`, `UJ-16.E44`, `UJ-02.S18` |
-| `REQ-CUST-ACAD-053` | MUST | The block *Ohne feste Zeit* above the week grid | `UP-03`, `UP-01`, `UP-04` | `UJ-15.S48` |
+| `REQ-CUST-ACAD-053` | MUST | The block *Ohne feste Zeit* above the week grid | `UP-03`, `UP-01`, `UP-04` | `UJ-15.S48`, `UJ-15.E35` |
 | `REQ-CUST-OPS-001` | MUST | One-tap absence | `UP-01`, `UP-04` | `UJ-03.S1`, `UJ-03.E2`, `UJ-03.E8`, `UJ-03.E15` |
 | `REQ-CUST-OPS-002` | MUST | Cascade | `UP-01`, `UP-04`..`UP-07` | `UJ-03.S1`, `UJ-03.E2`, `UJ-03.E4`, `UJ-03.E6` |
 | `REQ-CUST-OPS-003` | MUST | Meal subscriptions | `UP-01`, `UP-05` | `UJ-03.S1`, `UJ-03.S2`, `UJ-03.S11`, `UJ-03.S12`, `UJ-03.E6`, `UJ-03.E12` |
