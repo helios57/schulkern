@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
@@ -142,9 +143,9 @@ type resolved struct {
 	// fewer: the change only takes students out (tail: from a day on, so the others keep the stored appointment untouched and the
 	// students taken out get a copy of it that ends the day before).
 	fewer, tail bool
-	grid       gridCoaching
-	names      map[string]string
-	off        []span
+	grid        gridCoaching
+	names       map[string]string
+	off         []span
 }
 
 // resolve checks the request against the data in the caller's transaction: the stored appointment, the students and the caller's
@@ -475,7 +476,7 @@ func (c *CoachingService) endStored(ctx context.Context, tx pgx.Tx, now time.Tim
 
 // splitOff copies a stored appointment for the students that left it from a day on: the copy ends the day before, so they keep the
 // days before (the stored one goes on for the others, unchanged).
-func splitOff(ctx context.Context, tx pgx.Tx, now time.Time, stored *appt, leavers []string, from time.Time) error {
+func splitOff(ctx context.Context, tx execQuerier, now time.Time, stored *appt, leavers []string, from time.Time) error {
 	var id string
 	err := tx.QueryRow(ctx, `
 		INSERT INTO coaching_appointments (coach_user_id, grid_id, weekday, window_id, starts_at, ends_at, repeat, first_day, last_day, note,
@@ -490,8 +491,14 @@ func splitOff(ctx context.Context, tx pgx.Tx, now time.Time, stored *appt, leave
 	return err
 }
 
+// execQuerier is the part of a transaction the appointment writes need: the follow-up of a coach move gets one from core.
+type execQuerier interface {
+	querier
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}
+
 // endAppointment ends the appointment on the day before a day (which is after its first day).
-func endAppointment(ctx context.Context, tx pgx.Tx, now time.Time, a *appt, from time.Time) error {
+func endAppointment(ctx context.Context, tx execQuerier, now time.Time, a *appt, from time.Time) error {
 	_, err := tx.Exec(ctx, `UPDATE coaching_appointments SET last_day = $2, updated_at = $3, row_version = $4 WHERE appointment_id = $1::uuid`,
 		a.id, from.AddDate(0, 0, -1), now, now.UnixMicro())
 	return err

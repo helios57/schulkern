@@ -33,6 +33,8 @@ const coachee = (extra: Partial<Coachee>): Coachee => ({
   bands: [],
   minimumTenths: 160,
   targetIndividual: false,
+  gridId: 'g',
+  coachingMissing: false,
   ...extra,
 });
 
