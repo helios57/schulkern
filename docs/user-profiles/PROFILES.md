@@ -133,7 +133,7 @@ Only the owner (and always the school admin, who sees every request in the offic
 | Workload below the minimum (confirming a plan, or a removal from a confirmed plan) | The student's coach (own coachees); her removal from a confirmed plan needs no reason and shows only a hint, the school admin's needs a reason (owner, 2026-12-18) |
 | Offering over its maximum (add a student with a reason; a maximum below the confirmed count) | The offering's teacher, decided in the participant list |
 | Releasing an offering in a window in which its teacher already teaches (or in a booked room, `REQ-CUST-ACAD-017`) | The offering's teacher |
-| On a coaching appointment (`REQ-CUST-ACAD-054`): outside the windows *Coaching wählbar* of the grid, over the grid's *Höchstens pro Woche*, overlapping an enrolment, an offering of the coach or another appointment | The student's coach (own coachees; her deputy during her period), with a reason |
+| On a coaching appointment (`REQ-CUST-ACAD-054`): outside the windows *Coaching wählbar* of the grid, over the grid's *Höchstens pro Woche*, overlapping an enrolment, an offering of the coach or another appointment, or with no day outside the school holidays | The student's coach (own coachees; her deputy during her period), with a reason |
 | Half-day minimum, schedule notice deadline, rollover checks, admissions capacity, offer expiry, overlapping epochs, a changed time window that is in use (offerings, self modules or coaching appointments), cancelling an offering with enrolments after the epoch started | School admin |
 | Missing export data (people without an external ID in the enrolments export) | Office (secretary, school admin) |
 | Past-date absence, bus capacity | Secretary |
