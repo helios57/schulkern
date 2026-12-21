@@ -215,7 +215,7 @@ test.describe('UJ-15 search list', () => {
     await main.evaluate((el) => el.scrollTo(0, el.scrollHeight));
     const end = await box(bar);
     expect(top.y - end.y).toBeGreaterThan(0);
-    const l = await box(page.getByTestId('plan.nofixed'));
+    const l = await box(page.getByTestId('plan.grid'));
     expect(end.y + end.height).toBeLessThanOrEqual(l.y + 1);
   });
 

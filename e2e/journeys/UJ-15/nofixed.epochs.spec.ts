@@ -58,8 +58,8 @@ test.describe('UJ-15 the block Ohne feste Zeit', () => {
 
     // The planner: the block stands before the grid and the sum names the WS without a fixed time.
     await w.nora.goto('/plan');
-    const block = w.nora.getByTestId('plan.nofixed');
-    await expect(block.getByTestId('plan.nofixed.title')).toHaveText(['Vogelhaus', 'Lesetagebuch']);
+    const block = w.nora.getByTestId('nofixed.block');
+    await expect(block.getByTestId('nofixed.title')).toHaveText(['Vogelhaus', 'Lesetagebuch']);
     await expect(w.nora.getByTestId('plan.nofixedWs')).toHaveText('davon 1 WS ohne feste Zeit');
     const above = await block.evaluate(
       (el) => !!(el.compareDocumentPosition(document.querySelector('[data-e2e="plan.grid"]')!) & 4),
@@ -72,8 +72,9 @@ test.describe('UJ-15 the block Ohne feste Zeit', () => {
     await w.nora.getByTestId('week.epoch.2').click();
     const cards = w.nora.getByTestId('nofixed.item');
     await expect(cards.getByTestId('nofixed.title')).toHaveText(['Vogelhaus', 'Lesetagebuch']);
-    await expect(cards.getByTestId('nofixed.meta')).toHaveText(['1 WS · Lukas Meier', '1 WS · Petra Lang']);
-    await expect(cards.getByTestId('nofixed.trial')).toHaveText(['Schnuppern']);
+    await expect(cards.getByTestId('nofixed.ws')).toHaveText(['1 WS', '1 WS']);
+    await expect(cards.getByTestId('nofixed.meta')).toHaveText(['Lukas Meier', 'Petra Lang']);
+    await expect(cards.getByTestId('nofixed.chip')).toHaveText(['Schnuppern']);
     await expect(w.nora.getByTestId('week.summary')).toContainText('davon 1 WS ohne feste Zeit');
     await shot('UJ-15.S48', 'MyWeek', w.nora);
 
@@ -83,14 +84,18 @@ test.describe('UJ-15 the block Ohne feste Zeit', () => {
     await mirjam.getByTestId('week.child').filter({ hasText: 'Norah' }).click();
     await mirjam.getByTestId('week.epoch.2').click();
     await expect(mirjam.getByTestId('nofixed.title')).toHaveText(['Vogelhaus', 'Lesetagebuch']);
-    await expect(mirjam.getByTestId('nofixed.trial')).toHaveText(['Schnuppern']);
+    await expect(mirjam.getByTestId('nofixed.chip')).toHaveText(['Schnuppern']);
 
     // The coach sees it in Nora's plan.
     await w.lukas.goto(`/coachees?student=${w.studentIds.nora}&epoch=${await epochIdOf(w.office, server, 2)}`);
     await expect(w.lukas.getByTestId('nofixed.title')).toHaveText(['Vogelhaus', 'Lesetagebuch']);
     await shot('UJ-15.S48', 'CoachPlans', w.lukas);
 
-    // No block without such a module: Jonas holds none.
+    // No block without such a module: Jonas holds none, in his week and in his plan under Coachees.
+    await w.jonas.goto('/');
+    await w.jonas.getByTestId('week.epoch.2').click();
+    await expect(w.jonas.getByTestId('week.grid')).toBeVisible();
     await expect(w.jonas.getByTestId('nofixed.block')).toHaveCount(0);
+    await expect(w.jonas.getByTestId('week.summary')).not.toContainText('ohne feste Zeit');
   });
 });

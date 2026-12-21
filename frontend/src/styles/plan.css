@@ -461,21 +461,6 @@
   color: var(--sk-muted, inherit);
 }
 
-/* The choices without a fixed time under the week grid. */
-.sk-pl-nofixed {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.sk-pl-nofixed .sk-row {
-  flex-wrap: wrap;
-}
-
-.sk-pl-nofixed .sk-pl-remove {
-  margin-inline-start: auto;
-}
-
 .sk-oi-alt {
   margin: 0;
   min-width: 0;
@@ -787,4 +772,8 @@
 .sk-wk-sum {
   max-width: 100%;
   white-space: normal;
+}
+
+.sk-pl-nf-cards .sk-pl-remove {
+  align-self: flex-start;
 }

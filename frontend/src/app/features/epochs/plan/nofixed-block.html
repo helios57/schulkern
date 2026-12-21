@@ -4,11 +4,32 @@
     <div class="sk-pl-nf-cards">
       @for (c of cards(); track c.id) {
         <div class="sk-slot sk-pl-slot" [attr.data-colour]="c.colour || null" data-e2e="nofixed.item">
-          <span class="sk-strong" lang="de" data-e2e="nofixed.title">{{ c.title }}</span>
+          @if (editable()) {
+            <a [routerLink]="c.link" class="sk-strong" lang="de" data-e2e="nofixed.title">{{ c.title }}</a>
+          } @else {
+            <span class="sk-strong" lang="de" data-e2e="nofixed.title">{{ c.title }}</span>
+          }
           <span class="sk-xs sk-strong" data-e2e="nofixed.kind">{{ c.kind }}</span>
-          <span class="sk-xs sk-pl-light sk-num" data-e2e="nofixed.meta">{{ c.meta }}</span>
-          @if (c.trial) {
-            <span class="sk-xs sk-strong" data-e2e="nofixed.trial">{{ i18n.t('plan.trial') }}</span>
+          <span class="sk-xs sk-pl-light sk-num" data-e2e="nofixed.ws">{{ c.ws }}</span>
+          @if (c.teachers) {
+            <span class="sk-xs sk-pl-light" data-e2e="nofixed.meta">{{ c.teachers }}</span>
+          }
+          @if (c.chip; as chip) {
+            <span skChip [tone]="chip.tone" data-e2e="nofixed.chip"
+              ><sk-icon [name]="chip.tone === 'ok' ? 'check' : 'clock'" />{{ i18n.t(chip.key) }}</span
+            >
+          }
+          @if (removable(c)) {
+            <button
+              type="button"
+              class="sk-btn sk-btn--ghost sk-pl-remove"
+              [attr.aria-label]="i18n.t('plan.search.remove.label', { title: c.title })"
+              [disabled]="busy()"
+              (click)="removed.emit(c.held!)"
+              data-e2e="nofixed.remove"
+            >
+              {{ i18n.t('plan.search.remove') }}
+            </button>
           }
         </div>
       }
